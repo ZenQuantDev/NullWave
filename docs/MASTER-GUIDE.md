@@ -99,15 +99,19 @@
 
 ## 2. Current state snapshot
 
-- Main HEAD: `29a57a3`.
-- Working tree: clean.
-- Local tests: 793/793 passing.
+- Main HEAD: `67dd939` (pushed).
+- Local working tree has plural-count and path-identity edits pending.
+- Local build: green; local tests: 814/814 passing.
+- CI run #46 for pushed HEAD: green on `windows-latest` and `ubuntu-latest`; the Linux symlink
+  regression test passed on Ubuntu (Windows skips it).
 - The v0.6.5 tag is pending deletion/recreation.
 - Post-tag close-out work has landed on main.
+- Localization coverage, missing-key tripwire, Russian translation ratchet, issue templates,
+  `.gitignore` TestResults entry, and Unix directory-symlink guard have landed.
 - Phase 28 docs scaffold has landed.
 - `release.yml` scaffold has landed but is unsmoked.
-- Open gates: CI green on windows-latest and ubuntu-latest, dip feel, support-bundle redaction
-  spot-check, release workflow smoke, and clean-machine verification.
+- Open gates: CI validation of local edits, dip feel, support-bundle redaction spot-check,
+  release workflow smoke, v0.6.5 retag, and clean-machine verification.
 
 ---
 
