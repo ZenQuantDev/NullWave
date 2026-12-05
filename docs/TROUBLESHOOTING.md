@@ -34,13 +34,27 @@ OpenWeather specifically: no key → no weather-based mood hints, everything els
 
 ### About redaction — read this before trusting "paths are redacted"
 
-Crash reports, copied logs, and support bundles are run through `DiagnosticsRedactor` **before
-anything leaves the machine**. The *strong, verifiable* coverage is the **user-profile prefix**
-(`C:\Users\<name>`, `/home/<name>`) and **known secret keys**. The implementation we can inspect
-does **not** guarantee redaction of secondary-drive / network roots (e.g. `D:\…`) or deeper trailing
-path segments — those may remain in some outputs. **Verify your build's actual coverage** before
-relying on the broad claim:
+Crash reports, copied diagnostics, clipboard diagnostics, and exported support-bundle
+`prefs.json` are run through `DiagnosticsRedactor`. Redaction covers Windows absolute paths,
+UNC paths, Unix home paths, Windows bare paths, and likely secret/path fields in preferences
+JSON.
+
+If preferences JSON redaction fails, the original `prefs.json` is withheld rather than copied
+into the support bundle.
+
+On-disk local Serilog logs may still contain raw paths. The redaction guarantee applies to
+exported/copied diagnostics, not to every log already stored locally.
+
+Before sharing a bundle, verify it in **Settings → DevTools**:
+
+1. Export a support bundle.
+2. Inspect `prefs.json` and the included logs for usernames, absolute paths, UNC paths, and secrets.
+3. Withhold the bundle if prefs redaction fails or unexpected sensitive values remain.
 
 ```powershell
 Select-String -Path Helpers\Diagnostics\DiagnosticsRedactor.cs -Pattern 'Regex|Replace|Users|home|Redact' |
   Select-Object LineNumber, Line
+```
+
+Sources: `Helpers/Diagnostics/DiagnosticsRedactor.cs`, Settings → DevTools support-bundle export,
+and local Serilog configuration.

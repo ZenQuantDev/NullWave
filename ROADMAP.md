@@ -1,6 +1,6 @@
 # NullWave - Roadmap
 
-> Last updated: 24-Nov-2026
+> Last updated: 05-Dec-2026
 
 ---
 
@@ -27,8 +27,8 @@
 | **v0.6.2**  | Correctness             | Shipped 02-Oct-2026: DownloadService concurrency fixes, Mood AI prompt schema, unified TagTaxonomy, Spotify bridge fixes.                                                                                                                                                                                                                                                                             |
 | **v0.6.3**  | Responsiveness          | Shipped 11-Oct-2026: Async hardware detection, LibraryService hot-path optimization, clean-machine first-run onboarding.                                                                                                                                                                                                                                                                              |
 | **v0.6.4**  | "Foundations"           | Shipped 24-Oct-2026: Architecture overhaul, O(1) duplicate detection, strict UTC enforcement, badge catalog, radio hardening, download reliability.                                                                                                                                                                                                                                                   |
-| **v0.6.5**  | Hardening & File Safety | beta.1 31-Oct, beta.2 12-Nov; stable close-out adds Files Browser v1, EFS/locked playback guards, live EN/RU switching, diagnostics redaction, the Ubuntu overlay CI fix + smart-playlist header/name/window fixes, and the motion-consistency pass (timing tokens, page/panel/sidebar/Files convergence, sidebar Filters+Sources promotion, filter-switch dip-dissolve, ControlStyles tokenization). |
-| **v0.6.6**  | Launch Readiness        | Feature freeze, `/docs` wiki, Velopack installers, Reddit launch prep.                                                                                                                                                                                                                                                                                                                                |
+| **v0.6.5**  | Hardening & File Safety | Stable tag is pending deletion/recreation; current main contains post-tag close-out. Landed work includes the motion pass (timing tokens, structural convergence, sidebar promotion, filter dip-dissolve, ControlStyles tokenization), smart-playlist fixes, Ubuntu overlay fix, README badges, Phase 28 docs, and the release matrix scaffold. |
+| **v0.6.6**  | Launch Readiness        | Launch Readiness now focuses on docs completion, release matrix smoke, repo hygiene, clean-machine verification, and feature freeze. |
 | **v0.7.0+** | Ecosystem               | Media keys (MPRIS/SMTC), macOS build, Subsonic server, multi-source search plugin.                                                                                                                                                                                                                                                                                                                    |
 
 ---
@@ -502,9 +502,10 @@
 
 ---
 
-## Phase 27 - v0.6.5 "Hardening & File Safety" 🔄
+## Phase 27 - v0.6.5 "Hardening & File Safety" ✅
 
 **Goal:** Ship N1-N6 file safety, playback hardening, settings reorganization, and the Windows/Ubuntu CI matrix in v0.6.5; these items belong to v0.6.5, not v0.6.6.
+The `v0.6.5` tag will be recreated after final verification.
 
 - ✅ **Wallpaper v1 pulled forward into v0.6.3**: Whole-window wallpaper, class-gated chrome, readability floors, presets.
 - ✅ **File safety N1–N6**: unified FileNamer, TagWriteMode, import modes, Recycle Bin removal, safe export pipeline; regression coverage included
@@ -517,19 +518,28 @@
 - ✅ **Ubuntu CI green**: overlay/overlayfs allowlist + OS-aware stable-id test.
 - ✅ **Smart-playlist correctness**: header gating, rename-reset, 30-day recency window, NameKey/locale parity (regression-tested).
 - ✅ **README badge cluster** + license/packaging wording.
+- 🟡 **Runtime verification pending**: dip feel, CI green on current main, support-bundle redaction spot-check.
 - 📋 **Deferred hardening (correctness, not gating 0.6.5)**: Linux path-identity — `LibraryService.GetIdentityKeys` lowercases paths unconditionally while the file-browser lookup is OS-aware, so a cross-OS library move can duplicate rows. Fix = make identity keys OS-aware like `StableIdForPath`.
-- 📋 **Recursive-search symlink-loop guard (Linux)**: `FileAttributes.ReparsePoint` is unreliable for symlinks on Unix; OR-in `File.IsSymbolicLink` on non-Windows so a symlinked music tree can't hang the crawl (and verify `IsReparsePoint` is actually populated in `FileBrowserService`).
+- 📋 **Deferred Unix symlink-loop guard**: `FileAttributes.ReparsePoint` is unreliable for symlinks on Unix; OR-in `File.IsSymbolicLink` on non-Windows so a symlinked music tree can't hang the crawl (and verify `IsReparsePoint` is actually populated in `FileBrowserService`).
 
 ---
 
-## Phase 28 - v0.6.6 "Launch Readiness" 📋
+## Phase 28 - v0.6.6 "Launch Readiness" 🔄
 
 **Goal:** Survive the first impression on Reddit.
 
-- 📋 **Documentation**: `/docs` folder (install, sources, Mood Mix, troubleshooting, architecture, privacy).
-- 🔄 **Repo Hygiene**: `THIRD-PARTY-NOTICES.md` exists; verify `.gitignore` and add issue templates asking for diagnostics.
-- 🔄 **Release Packaging**: Windows Setup/Portable via `scripts/build-release.ps1` (Velopack `full`/`fx` channels); Linux AppImage/Flatpak still planned.
-- 📋 **Feature Freeze**: 1-2 weeks before launch, bug fixes only, clean-machine install verification.
+- 🔄 **Documentation**:
+  - ✅ `docs/ARCHITECTURE.md` draft landed
+  - ✅ `docs/INSTALL.md` draft landed, updated
+  - ✅ `docs/SOURCES.md` draft landed
+  - ✅ `docs/TROUBLESHOOTING.md` draft landed, redaction wording updated
+  - ✅ `docs/MOOD-MIX.md` added by this task
+  - ✅ `docs/README.md` added by this task
+  - ✅ `docs/PROJECT-STATE.md` added by this task
+- 📋 **Repo Hygiene**: `THIRD-PARTY-NOTICES.md`, issue templates, and `.gitignore` audit.
+- 🟡 **Release Packaging**: `release.yml` scaffold landed, but workflow_dispatch smoke is needed; add `fetch-depth: 0` to release checkout steps.
+- 📋 **Feature Freeze**: feature freeze pending.
+- 📋 **Clean-machine verification**: install verification pending.
 - 📋 Portable-build audio verification: local mp3/flac/m4a, https radio, first-try YouTube import on a clean data dir.
 - ✅ _(motion + launch-hardening landed in v0.6.5; 0.6.6 is now docs / installers / freeze only)_
 - 📋 **Installer matrix**: Velopack is Windows-only by nature; Linux/macOS native artifacts (AppImage/Flatpak/.dmg) need a GitHub Actions matrix where each OS builds its own — do not attempt from a Windows host (the reverted `hdiutil`/`tar`/`packId` failures were exactly this).

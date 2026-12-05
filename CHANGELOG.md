@@ -5,6 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [0.6.5] - 25-Nov-2026
 
+> Release-truth note: the current `[0.6.5]` section describes the intended stable close-out
+> payload on `main`. The existing `v0.6.5` tag will be deleted and recreated after final
+> verification. Until retagged, treat `v0.6.5` as close-out pending, not immutable published stable.
+
 ### Added
 
 - **File Browser keep-in-place imports**: "Add to library" and bulk import from Files force the keep-in-place path, matching the UI promise.
