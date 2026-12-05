@@ -115,7 +115,8 @@ public partial class LibraryService : IDisposable
     private static IEnumerable<string> GetIdentityKeys(Track t)
     {
         if (!string.IsNullOrWhiteSpace(t.Url)) yield return $"url:{t.Url.ToLowerInvariant()}";
-        if (!string.IsNullOrWhiteSpace(t.FilePath)) yield return $"path:{t.FilePath.ToLowerInvariant()}";
+        if (!string.IsNullOrWhiteSpace(t.FilePath))
+            yield return $"path:{(OperatingSystem.IsWindows() ? t.FilePath.ToLowerInvariant() : t.FilePath)}";
 
         var normTitle = TrackNormalizer.NormalizeForCompare(t.Title);
         var normArtist = TrackNormalizer.NormalizeForCompare(t.Artist);
