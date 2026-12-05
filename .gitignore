@@ -469,3 +469,5 @@ scripts/publish-artifacts/
 .stfolder/
 
 .stfolder
+
+TestResults/
