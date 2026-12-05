@@ -9,6 +9,7 @@ using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Serilog;
+using NullWave.Helpers.Localization;
 using NullWave.Models;
 using NullWave.Services;
 using NullWave.Services.SmartSorting;
@@ -137,9 +138,20 @@ public partial class LibraryViewModel : ObservableObject
     public bool IsSortedByDate => CurrentSort == SortField.DateAdded;
     public bool IsSortedByLength => CurrentSort == SortField.Length;
 
-    public string ResultCountLabel => Tracks.Count == 1
-        ? LocalizationService.Instance["Library_ResultCount_One"]
-        : string.Format(LocalizationService.Instance["Library_ResultCount_Format"], Tracks.Count);
+    public string ResultCountLabel
+    {
+        get
+        {
+            var category = PluralRules.GetCategory(Tracks.Count, LocalizationService.Instance.CurrentLanguage);
+            var key = category switch
+            {
+                "one" => "Library_ResultCount_One",
+                "few" => "Library_ResultCount_Few",
+                _ => "Library_ResultCount_Format"
+            };
+            return string.Format(LocalizationService.Instance[key], Tracks.Count);
+        }
+    }
     /// <summary>Only the main Library VM should trigger the AI playlist generation prompt.</summary>
     public bool IsAiPromptEnabled { get; set; }
 

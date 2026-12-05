@@ -7,6 +7,7 @@ using System.Windows.Input;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using NullWave.Helpers;
+using NullWave.Helpers.Localization;
 using NullWave.Models;
 using NullWave.Services;
 using NullWave.ViewModels.Base;
@@ -121,9 +122,16 @@ public class PlaylistViewModel : ViewModelBase
     {
         get
         {
-            var fmt = LocalizationService.Instance["Playlist_RESULTCount_Format"];
-            if (string.IsNullOrEmpty(fmt) || fmt.StartsWith("[")) fmt = "{0} tracks";
-            return string.Format(fmt, FilteredTracks.Count);
+            var category = PluralRules.GetCategory(FilteredTracks.Count, LocalizationService.Instance.CurrentLanguage);
+            var key = category switch
+            {
+                "one" => "Playlist_RESULTCount_One",
+                "few" => "Playlist_RESULTCount_Few",
+                _ => "Playlist_RESULTCount_Format"
+            };
+            var format = LocalizationService.Instance[key];
+            if (string.IsNullOrEmpty(format) || format.StartsWith("[")) format = "{0} tracks";
+            return string.Format(format, FilteredTracks.Count);
         }
     }
     public ObservableCollection<Playlist> Playlists { get; } = new();
