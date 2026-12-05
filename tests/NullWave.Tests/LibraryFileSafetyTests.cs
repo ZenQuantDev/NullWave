@@ -125,6 +125,32 @@ public sealed class LibraryFileSafetyTests : IDisposable
     }
 
     [Fact]
+    public void Add_path_identity_is_case_insensitive_only_on_windows()
+    {
+        var firstPath = Path.Combine(_root, "CaseTrack.mp3");
+        var secondPath = Path.Combine(_root, "casetrack.mp3");
+        File.WriteAllBytes(firstPath, new byte[] { 1, 2, 3 });
+        File.WriteAllBytes(secondPath, new byte[] { 4, 5, 6 });
+        var first = new Track
+        {
+            Title = "First",
+            Artist = "Artist One",
+            FilePath = firstPath,
+            Source = TrackSource.Local
+        };
+        var second = new Track
+        {
+            Title = "Second",
+            Artist = "Artist Two",
+            FilePath = secondPath,
+            Source = TrackSource.Local
+        };
+
+        Assert.True(_library.Add(first));
+        Assert.Equal(!OperatingSystem.IsWindows(), _library.Add(second));
+    }
+
+    [Fact]
     public async Task Folder_export_keeps_original_file_bytes_unchanged()
     {
         var sourceDirectory = Path.Combine(_root, "source");
