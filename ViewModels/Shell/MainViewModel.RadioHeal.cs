@@ -16,13 +16,15 @@ public partial class MainViewModel
     private async Task PreviewRadioHealAsync()
     {
         var activity = ToastService.Instance.StartLiveActivity(
-            "Radio check", "Checking stations…", isIndeterminate: true, scope: "radio-heal");
+            LocalizationService.Instance["RadioHeal_Check"],
+            LocalizationService.Instance["RadioHeal_Checking"],
+            isIndeterminate: true, scope: "radio-heal");
         try
         {
             if (!_radioHealer.IsProviderAvailable)
             {
                 ToastService.Instance.CompleteLiveActivity(
-                    activity, "Radio provider unavailable.", finalType: ToastType.Warning);
+                    activity, LocalizationService.Instance["RadioHeal_ProviderUnavailable"], finalType: ToastType.Warning);
                 return;
             }
 
@@ -41,7 +43,7 @@ public partial class MainViewModel
         catch (Exception ex)
         {
             ToastService.Instance.CompleteLiveActivity(
-                activity, "Radio check failed.", finalType: ToastType.Error);
+                activity, LocalizationService.Instance["RadioHeal_CheckFailed"], finalType: ToastType.Error);
             Log.Warning(ex, "[RadioHeal] preview failed");
         }
     }
@@ -53,7 +55,7 @@ public partial class MainViewModel
             if (!_radioHealer.IsProviderAvailable)
             {
                 ToastService.Instance.Show(
-                    "Radio provider unavailable.", ToastType.Warning, scope: "radio-heal");
+                    LocalizationService.Instance["RadioHeal_ProviderUnavailable"], ToastType.Warning, scope: "radio-heal");
                 return;
             }
 
@@ -64,31 +66,34 @@ public partial class MainViewModel
             if (moved.Count == 0 && dead.Count == 0)
             {
                 ToastService.Instance.Show(
-                    "All radio streams are up to date.", ToastType.Info, scope: "radio-heal");
+                    LocalizationService.Instance["RadioHeal_AllUpToDate"], ToastType.Info, scope: "radio-heal");
                 return;
             }
 
             var message = new StringBuilder();
-            message.AppendLine($"{moved.Count} station(s) moved to a new URL:");
+            message.AppendLine(string.Format(LocalizationService.Instance["RadioHeal_MovedSummaryFormat"], moved.Count));
             foreach (var item in moved.Take(10)) message.AppendLine($"  • {item.Track.Title}");
-            if (moved.Count > 10) message.AppendLine($"  …and {moved.Count - 10} more");
+            if (moved.Count > 10)
+                message.AppendLine(string.Format(
+                    LocalizationService.Instance["RadioHeal_MoreFormat"], moved.Count - 10));
             message.AppendLine();
-            message.AppendLine($"{dead.Count} station(s) no longer exist in the directory.");
-            message.AppendLine("They will be tagged 'dead' and kept in your library.");
+            message.AppendLine(string.Format(LocalizationService.Instance["RadioHeal_DeadSummaryFormat"], dead.Count));
+            message.AppendLine(LocalizationService.Instance["RadioHeal_DeadKept"]);
             foreach (var item in dead.Take(10)) message.AppendLine($"  • {item.Track.Title}");
 
             var confirmed = await DialogService.Instance.ShowDialogAsync<bool>(
-                new Views.ConfirmDialog("Repair radio streams?", message.ToString()));
+                new Views.ConfirmDialog(LocalizationService.Instance["RadioHeal_RepairTitle"], message.ToString()));
             if (!confirmed) return;
 
             var changed = await _radioHealer.ApplyAsync(preview);
             Dispatcher.UIThread.Post(() => { Library.Refresh(); RadioLibrary.Refresh(); });
             ToastService.Instance.Show(
-                $"Repaired {changed} radio station(s).", ToastType.Success, scope: "radio-heal");
+                string.Format(LocalizationService.Instance["RadioHeal_RepairedFormat"], changed),
+                ToastType.Success, scope: "radio-heal");
         }
         catch (Exception ex)
         {
-            ToastService.Instance.Show("Radio repair failed.", ToastType.Error, scope: "radio-heal");
+            ToastService.Instance.Show(LocalizationService.Instance["RadioHeal_RepairFailed"], ToastType.Error, scope: "radio-heal");
             Log.Warning(ex, "[RadioHeal] repair failed");
         }
     }
@@ -103,7 +108,7 @@ public partial class MainViewModel
                 {
                     Player.RetryTrack(track);
                     ToastService.Instance.Show(
-                        $"Stream moved — reconnected to '{track.Title}'.",
+                        string.Format(LocalizationService.Instance["RadioHeal_StreamMoved"], track.Title),
                         ToastType.Info,
                         scope: "radio-heal");
                 });

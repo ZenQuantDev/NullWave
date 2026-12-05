@@ -312,7 +312,9 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             if (!Settings.ScrobbleToLastFm) return;
             if (_plugins.Get<LastFmMetadataProvider>() is not { } lastFmProvider || !lastFmProvider.IsConfiguredForScrobbling) return;
             if (!await lastFmProvider.ScrobbleAsync(title, artist, playedAt))
-                ToastService.Instance.Show($"Scrobble failed for '{title}'.", ToastType.Warning, scope: "scrobble");
+                ToastService.Instance.Show(
+                    string.Format(LocalizationService.Instance["Main_ScrobbleFailed"], title),
+                    ToastType.Warning, scope: "scrobble");
         };
 
         Player.UpdateSkipPenaltyCap(Settings.SkipPenaltyCap);

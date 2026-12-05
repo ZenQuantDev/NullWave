@@ -114,7 +114,8 @@ public partial class LibraryViewModel : ObservableObject
     [ObservableProperty] private bool _isListFadingIn;  // rising edge -> view fades NEW list 0->1
 
     public bool HasMultiSelection => SelectionCount > 1;
-    public string SelectionCountLabel => $"{SelectionCount} selected";
+    public string SelectionCountLabel =>
+        string.Format(LocalizationService.Instance["Common_SelectedCount"], SelectionCount);
 
     public enum LibraryView { All, Favorites, Recent, Source }
 
@@ -136,7 +137,9 @@ public partial class LibraryViewModel : ObservableObject
     public bool IsSortedByDate => CurrentSort == SortField.DateAdded;
     public bool IsSortedByLength => CurrentSort == SortField.Length;
 
-    public string ResultCountLabel => Tracks.Count == 1 ? "1 track" : $"{Tracks.Count} tracks";
+    public string ResultCountLabel => Tracks.Count == 1
+        ? LocalizationService.Instance["Library_ResultCount_One"]
+        : string.Format(LocalizationService.Instance["Library_ResultCount_Format"], Tracks.Count);
     /// <summary>Only the main Library VM should trigger the AI playlist generation prompt.</summary>
     public bool IsAiPromptEnabled { get; set; }
 

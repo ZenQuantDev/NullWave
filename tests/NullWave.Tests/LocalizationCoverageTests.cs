@@ -139,6 +139,61 @@ public class LocalizationCoverageTests
             $"Locale values are null or empty:\n{string.Join("\n", failures)}");
     }
 
+    private static readonly string[] IdenticalAllowlist =
+    {
+        "Dialog_Confirm_Title",
+        "OnboardingV2_Directory_Placeholder",
+        "OnboardingV2_Vlc_Label",
+        "OnboardingV2_YouTube_Placeholder",
+        "OnboardingV2_YouTube_Title",
+        "Onboarding_LastFm_Title",
+        "Onboarding_Weather_Title",
+        "Onboarding_YouTube_Title",
+        "Profile_Source_SoundCloud",
+        "Profile_Source_YouTube",
+        "Radio_MoodDialog_StreamPlaceholder",
+        "Settings_ApiKeys_SoundCloud_Title",
+        "Settings_ApiKeys_Weather_Title",
+        "Settings_ApiKeys_YouTube_Desc",
+        "Settings_ApiKeys_YouTube_Placeholder",
+        "Settings_ApiKeys_YouTube_Title",
+        "Settings_Appearance_Signature_Title",
+        "Settings_Help_Api_LastFm_Title",
+        "Settings_Help_Api_Weather_Title",
+        "Settings_Help_Api_YouTube_Title",
+        "Settings_Help_Search_Line1",
+        "Settings_Help_Search_Line2",
+        "Settings_Integrations_Plugin_LastFm_Name",
+        "Settings_Integrations_Plugin_OpenWeather_Name",
+        "Settings_Integrations_Provider_LastFm",
+        "Settings_Integrations_Provider_OpenWeather",
+        "Settings_Integrations_Provider_YtDlp",
+        "Settings_Updates_Section_App",
+        "Sidebar_Source_LastFm",
+        "Sidebar_Source_SoundCloud",
+        "Sidebar_Source_YouTube"
+    };
+
+    [Fact]
+    public void Russian_values_are_translated_except_allowlist()
+    {
+        var failures = new List<string>();
+        var allowlist = IdenticalAllowlist.ToHashSet(StringComparer.Ordinal);
+
+        foreach (var key in Locales.English.Keys.OrderBy(key => key, StringComparer.Ordinal))
+        {
+            if (!Locales.Russian.TryGetValue(key, out var russianValue)) continue;
+            if (!Locales.English.TryGetValue(key, out var englishValue)) continue;
+            if (string.IsNullOrWhiteSpace(russianValue)) continue;
+            if (allowlist.Contains(key)) continue;
+            if (string.Equals(russianValue, englishValue, StringComparison.Ordinal))
+                failures.Add($"{key} -> {russianValue}");
+        }
+
+        Assert.True(failures.Count == 0,
+            $"Russian locale values are identical to English and are not allowlisted:\n{string.Join("\n", failures)}");
+    }
+
     [Fact]
     public void Localization_report()
     {
