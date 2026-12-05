@@ -518,8 +518,9 @@ The `v0.6.5` tag will be recreated after final verification.
 - ✅ **Ubuntu CI green**: overlay/overlayfs allowlist + OS-aware stable-id test.
 - ✅ **Smart-playlist correctness**: header gating, rename-reset, 30-day recency window, NameKey/locale parity (regression-tested).
 - ✅ **README badge cluster** + license/packaging wording.
-- 🟡 **Runtime verification pending**: dip feel, CI green on current main, support-bundle redaction spot-check.
-- 📋 **Deferred hardening (correctness, not gating 0.6.5)**: Linux path-identity — `LibraryService.GetIdentityKeys` lowercases paths unconditionally while the file-browser lookup is OS-aware, so a cross-OS library move can duplicate rows. Fix = make identity keys OS-aware like `StableIdForPath`.
+- ✅ **CI green**: run #46 passed on `windows-latest` and `ubuntu-latest`; the Linux symlink reparse-point regression test passed on Ubuntu.
+- 🟡 **Runtime verification pending**: dip feel and support-bundle redaction spot-check.
+- 🟡 **OS-aware path identity**: local implementation preserves path casing on non-Windows systems; Linux CI validation is pending.
 - 📋 **Deferred Unix symlink-loop guard**: `FileAttributes.ReparsePoint` is unreliable for symlinks on Unix; OR-in `File.IsSymbolicLink` on non-Windows so a symlinked music tree can't hang the crawl (and verify `IsReparsePoint` is actually populated in `FileBrowserService`).
 
 ---
@@ -536,7 +537,8 @@ The `v0.6.5` tag will be recreated after final verification.
   - ✅ `docs/MOOD-MIX.md` added by this task
   - ✅ `docs/README.md` added by this task
   - ✅ `docs/PROJECT-STATE.md` added by this task
-- 📋 **Repo Hygiene**: `THIRD-PARTY-NOTICES.md`, issue templates, and `.gitignore` audit.
+- ✅ **Repo Hygiene**: issue templates added and `.gitignore` ignores `TestResults/`.
+- 📋 **Repo Hygiene**: add `THIRD-PARTY-NOTICES.md`.
 - 🟡 **Release Packaging**: `release.yml` scaffold landed, but workflow_dispatch smoke is needed; add `fetch-depth: 0` to release checkout steps.
 - 📋 **Feature Freeze**: feature freeze pending.
 - 📋 **Clean-machine verification**: install verification pending.

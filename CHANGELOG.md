@@ -11,6 +11,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
+- **Localization coverage**: tests verify locale key parity, referenced keys, and format
+  placeholders; a missing-key runtime warning and Russian translation ratchet prevent regressions.
+- **GitHub issue templates**: added bug-report and feature-request forms.
 - **File Browser keep-in-place imports**: "Add to library" and bulk import from Files force the keep-in-place path, matching the UI promise.
 - **File Browser sorting & search**: Sort by name, date modified, size or type with a direction
   toggle (folders stay on top in both directions); debounced, depth-limited recursive search that
@@ -28,6 +31,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Changed
 
+- **Repository hygiene**: `.gitignore` now excludes `TestResults/`.
 - **Diagnostics**: Crash reports, copied logs and support bundles (preferences and logs) have
   local paths and secrets redacted before anything leaves the machine.
 - **Playback**: SetRate skips redundant native calls when the rate is unchanged.
@@ -42,6 +46,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
+- **Localization**: remaining user-facing strings are localized, and previously untranslated
+  Russian values are translated; library and playlist track counts use Russian plural forms.
+- **Library identity**: file paths preserve case when checking track identity on non-Windows systems.
+- **File Browser**: Unix directory symlinks are detected as reparse points to prevent recursive
+  traversal loops.
+- **Build SDK selection**: `global.json` uses the full .NET SDK version `10.0.100`.
 - **File Browser / Playback**: Encrypted (EFS) or locked audio files show a lock badge with a clear
   reason; playback refuses unreadable local files up front - one toast, no auto-next cascade.
   Crossfade no longer consumes a queued track whose file is unreadable.
