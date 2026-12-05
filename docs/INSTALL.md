@@ -17,6 +17,7 @@ It needs **VLC** for playback and **yt-dlp** for downloads; both are auto-probed
 ## Windows
 
 Run the installer:
+
 - **`full`** — self-contained, bundles the .NET runtime. Largest, zero prerequisites.
 - **`fx`** — framework-dependent, fetches the .NET 10 Desktop Runtime. Smaller.
 
@@ -30,9 +31,22 @@ a missing key disables that provider (e.g. OpenWeather mood hints) without affec
 ## Linux
 
 The release matrix publishes a self-contained `nullwave-linux-x64.tar.gz`. Extract and run the
-binary; set `NULLWAVE_HOME` to relocate the data directory (default is the platform data dir via
-`NullWavePaths`). On Fedora/SELinux systems, LibVLC may need symlinks into `/usr/lib`. An AppImage
-is planned as a separate matrix step (needs `appimagetool` + a runtime).
+binary. The default data directory is `~/.nullwave/`, containing keys, profile data, the library,
+downloads, artwork, and logs:
+
+```text
+~/.nullwave/
+├── keys.enc
+├── profile.json
+├── avatar.png
+├── library.db
+├── downloads/
+├── art/
+└── logs/
+```
+
+Set `NULLWAVE_HOME` to relocate the data directory. On Fedora/SELinux systems, LibVLC may need
+symlinks into `/usr/lib`. An AppImage is planned as a separate matrix step (needs `appimagetool` + a runtime).
 
 ## macOS
 
@@ -50,4 +64,4 @@ paths and secrets before export.
 
 Encrypted (EFS) or locked files show a lock badge and refuse playback up front (one toast, no
 auto-next cascade). Radio streams self-heal on failure via their `radiobrowser:<uuid>` tag. See
-`docs/TROUBLESHOOTING.md` (landing next) for the full matrix.
+[TROUBLESHOOTING.md](TROUBLESHOOTING.md) for the full matrix.

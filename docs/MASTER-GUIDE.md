@@ -99,14 +99,15 @@
 
 ## 2. Current state snapshot
 
-- App version on the release branch: 0.6.5-beta.2 (unpublished). Published tag: 0.6.5-beta.1.
-- Release branch is ahead of origin; close-out commits not yet pushed.
-- CI: matrix configured and both jobs required by branch protection; not yet run on the
-  beta.2 close-out changes. Ubuntu green is unproven for this cycle.
-- Tests: 758 passing locally on Windows. Ubuntu pending.
-- Merge gate proven earlier by a deliberate-break run (banned API fails both jobs).
-- Open hard gates before tagging: §3.12 plugin packaging, §3.8 R1 release truth,
-  §3.2 reduced smoke matrix.
+- Main HEAD: `29a57a3`.
+- Working tree: clean.
+- Local tests: 793/793 passing.
+- The v0.6.5 tag is pending deletion/recreation.
+- Post-tag close-out work has landed on main.
+- Phase 28 docs scaffold has landed.
+- `release.yml` scaffold has landed but is unsmoked.
+- Open gates: CI green on windows-latest and ubuntu-latest, dip feel, support-bundle redaction
+  spot-check, release workflow smoke, and clean-machine verification.
 
 ---
 
