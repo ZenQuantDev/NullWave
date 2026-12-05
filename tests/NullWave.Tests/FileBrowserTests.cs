@@ -111,6 +111,34 @@ public class DriveDiffTests
     }
 }
 
+public class SymlinkLoopGuardTests
+{
+    [Fact]
+    public async Task Linux_symlink_back_to_parent_is_reparse_point()
+    {
+        if (OperatingSystem.IsWindows()) return;
+
+        var tempDir = Directory.CreateTempSubdirectory("nullwave_symlink_");
+        try
+        {
+            var parent = Path.Combine(tempDir.FullName, "parent");
+            Directory.CreateDirectory(parent);
+            var child = Path.Combine(parent, "child");
+            Directory.CreateDirectory(child);
+            Directory.CreateSymbolicLink(Path.Combine(child, "back"), parent);
+
+            var listing = await new FileBrowserService().ListFolderAsync(child, showHidden: true);
+            var symlink = listing.Nodes.Single(node => node.Name == "back");
+
+            Assert.True(symlink.IsReparsePoint);
+        }
+        finally
+        {
+            tempDir.Delete(recursive: true);
+        }
+    }
+}
+
 public class LocaleSourceDuplicateTests
 {
     [Theory]

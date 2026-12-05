@@ -96,7 +96,7 @@ var places = new[]
                         Name = info.Name,
                         Type = FileSystemNodeType.Folder,
                         LastModified = info.LastWriteTimeUtc,
-                        IsReparsePoint = (info.Attributes & FileAttributes.ReparsePoint) != 0
+                        IsReparsePoint = GetIsReparsePoint(dir)
                     });
                 }
 
@@ -361,7 +361,13 @@ var places = new[]
     private static bool GetIsReparsePoint(string path)
     {
         try
-        { return (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0; }
+        {
+            if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
+                return true;
+            if (!OperatingSystem.IsWindows())
+                return Directory.ResolveLinkTarget(path, returnFinalTarget: false) != null;
+            return false;
+        }
         catch { return false; }
     }
 
