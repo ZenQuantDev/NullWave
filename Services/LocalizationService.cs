@@ -32,6 +32,7 @@ public class LocalizationService : INotifyPropertyChanged
                 return val;
             if (Locales.English.TryGetValue(key, out var englishVal))
                 return englishVal;
+            Serilog.Log.Warning("[Locale] Missing key: {Key}", key);
             return $"[{key}]";
         }
     }
