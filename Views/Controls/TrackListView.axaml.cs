@@ -186,8 +186,8 @@ public partial class TrackListView : DockPanel
 
         if (includeMediaToggles)
         {
-            AddItem(menu, "Mark as Audiobook", vm.MarkAsAudiobookCommand, null);
-            AddItem(menu, "Mark as Music", vm.MarkAsMusicCommand, null);
+            AddItem(menu, LocalizationService.Instance["ContextMenu_MarkAudiobook"], vm.MarkAsAudiobookCommand, null);
+            AddItem(menu, LocalizationService.Instance["ContextMenu_MarkMusic"], vm.MarkAsMusicCommand, null);
             menu.Items.Add(new Separator());
         }
 

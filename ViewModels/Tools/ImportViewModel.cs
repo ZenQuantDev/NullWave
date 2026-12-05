@@ -65,8 +65,8 @@ public class ImportViewModel : ViewModelBase
         if (files.Count > 1)
         {
             activity = ToastService.Instance.StartLiveActivity(
-                "Importing Files",
-                $"Importing 0/{files.Count}...",
+                LocalizationService.Instance["Import_ActivityTitle"],
+                string.Format(LocalizationService.Instance["Import_ActivityProgress"], 0, files.Count),
                 isIndeterminate: false);
         }
 
@@ -136,7 +136,7 @@ public class ImportViewModel : ViewModelBase
             {
                 ToastService.Instance.UpdateLiveActivity(
                     activity,
-                    message: $"Importing {i + 1}/{files.Count}... ({added} added, {skipped} skipped)",
+                    message: string.Format(LocalizationService.Instance["Import_ActivityUpdate"], i + 1, files.Count, added, skipped),
                     progressValue: (i + 1) * 100.0 / files.Count,
                     isIndeterminate: false);
             }
@@ -146,9 +146,11 @@ public class ImportViewModel : ViewModelBase
 
         if (activity != null)
         {
-            var modeText = copyToLibrary ? "copied to library" : "kept in place";
+            var modeText = copyToLibrary
+                ? LocalizationService.Instance["Import_ModeCopied"]
+                : LocalizationService.Instance["Import_ModeKept"];
             ToastService.Instance.CompleteLiveActivity(
-                activity, $"Import complete ({modeText}) - {added} added, {skipped} skipped.");
+                activity, string.Format(LocalizationService.Instance["Import_CompleteFormat"], modeText, added, skipped));
         }
 
         return new ImportResult(added, skipped, failed);
@@ -156,7 +158,7 @@ public class ImportViewModel : ViewModelBase
 
     private async Task ImportFolderAsync()
     {
-        var folderPath = await DialogService.Instance.PickFolderAsync("Select Folder to Import");
+        var folderPath = await DialogService.Instance.PickFolderAsync(LocalizationService.Instance["Import_FolderPickerTitle"]);
         if (string.IsNullOrEmpty(folderPath)) return;
 
         try
@@ -173,7 +175,7 @@ public class ImportViewModel : ViewModelBase
 
             if (files.Count == 0)
             {
-                ToastService.Instance.Show("No supported audio files found in that folder.", ToastType.Warning);
+                ToastService.Instance.Show(LocalizationService.Instance["Import_NoSupportedFiles"], ToastType.Warning);
                 NullActionLogger.ImportFailed(folderPath, "No supported audio files found.", nameof(ImportViewModel));
                 return;
             }
@@ -189,7 +191,9 @@ public class ImportViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            ToastService.Instance.Show($"Folder import failed: {ex.Message}", ToastType.Error);
+            ToastService.Instance.Show(
+                string.Format(LocalizationService.Instance["Import_FolderFailed"], ex.Message),
+                ToastType.Error);
             NullActionLogger.ImportFailed(folderPath, ex.Message, nameof(ImportViewModel));
             NullActionLogger.Error(nameof(ImportViewModel), ex, $"Failed while executing folder batch processing layout for: {folderPath}");
         }

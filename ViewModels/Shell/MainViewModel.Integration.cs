@@ -275,7 +275,9 @@ public partial class MainViewModel
                 _library.AddToQueue(t.Id); 
                 count++;
             }
-            if (count > 0) ToastService.Instance.Show($"Added {count} track(s) to queue", ToastType.Info, durationMs: 2500, scope: "queue-add");
+            if (count > 0) ToastService.Instance.Show(
+                string.Format(LocalizationService.Instance["Main_AddedQueueFormat"], count),
+                ToastType.Info, durationMs: 2500, scope: "queue-add");
         };
 
         Library.NavigateToLibraryRequested += () => CurrentPage = "Library";
@@ -323,7 +325,7 @@ public partial class MainViewModel
                 if (_activePlaylistImports.Contains(normalizedUrl))
                 {
                     Log.Information("[MainViewModel] Playlist import already in progress: {Url}", normalizedUrl);
-                    ToastService.Instance.Show("This playlist is already being imported.", ToastType.Info, scope: "import");
+                    ToastService.Instance.Show(LocalizationService.Instance["Main_AlreadyImporting"], ToastType.Info, scope: "import");
                     return;
                 }
                 _activePlaylistImports.Add(normalizedUrl);
@@ -333,8 +335,8 @@ public partial class MainViewModel
             if (playlistUrl.Contains("list=RD", StringComparison.OrdinalIgnoreCase))
             {
                 var confirmDialog = new Views.ConfirmDialog(
-                    "Large Auto-Generated Mix",
-                    "This is a YouTube auto-generated mix that may contain 1000+ tracks. Importing it will take a long time and may hit rate limits.\n\nContinue anyway?");
+                    LocalizationService.Instance["Main_LargeMixTitle"],
+                    LocalizationService.Instance["Main_LargeMixMessage"]);
                 
                 var confirmed = await DialogService.Instance.ShowDialogAsync<bool>(confirmDialog);
                 if (!confirmed)
@@ -348,7 +350,7 @@ public partial class MainViewModel
             {
                 if (_plugins.Get<YtDlpDownloadProvider>() is not { } ytDlpProvider || !ytDlpProvider.SupportsUrl(playlistUrl))
                 {
-                    ToastService.Instance.Show("Downloads are disabled. Enable yt-dlp in Settings.", ToastType.Warning);
+                    ToastService.Instance.Show(LocalizationService.Instance["Main_DownloadsDisabled"], ToastType.Warning);
                     return;
                 }
 
@@ -570,7 +572,7 @@ public partial class MainViewModel
         Dispatcher.UIThread.Post(() =>
         {
             Library.Refresh(); Library.RefreshArtistGroups();
-            if (isInteractive) ToastService.Instance.Show("Track download completed.", ToastType.Success, scope: "download");
+            if (isInteractive) ToastService.Instance.Show(LocalizationService.Instance["Main_TrackDownloadComplete"], ToastType.Success, scope: "download");
         });
     }
 
@@ -579,7 +581,7 @@ public partial class MainViewModel
         Dispatcher.UIThread.Post(() =>
         {
             Library.Refresh();
-            if (isInteractive) ToastService.Instance.Show("Track download failed.", ToastType.Error, scope: "download");
+            if (isInteractive) ToastService.Instance.Show(LocalizationService.Instance["Main_TrackDownloadFailed"], ToastType.Error, scope: "download");
         });
     }
 
