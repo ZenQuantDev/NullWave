@@ -1220,6 +1220,12 @@ public static partial class Locales
         ["Profile_Badge_RadioExplorer_Desc"] = "Saved 10+ radio stations.",
         ["Profile_Badge_Bookworm"] = "Bookworm",
         ["Profile_Badge_Bookworm_Desc"] = "50+ hours of audiobooks.",
+        ["Profile_Badge_Dev"] = "Developer",
+        ["Profile_Badge_Dev_Desc"] = "Core contributor to NullWave.",
+        ["Profile_Badge_EarlyAdopter"] = "Early Adopter",
+        ["Profile_Badge_EarlyAdopter_Desc"] = "Joined before August 2026.",
+        ["Profile_Badge_Streak"] = "On a Streak",
+        ["Profile_Badge_Streak_Desc"] = "Listening streak of 7+ days.",
 
         ["Player_Status_Buffering"] = "Buffering…",
 
