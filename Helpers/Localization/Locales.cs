@@ -177,7 +177,9 @@ public static partial class Locales
         ["Settings_About_Section_Links"] = "LINKS",
         ["Settings_About_Link_Issues"] = "Report an issue",
         ["Settings_About_Link_Changelog"] = "Changelog",
-        ["Settings_About_Link_License"] = "License (MIT)",
+        ["Settings_About_Link_License"] = "License (MIT with Attribution)",
+        ["Settings_About_ThirdPartyNotice"] = "NullWave uses LGPL-licensed libraries; see the third-party notices.",
+        ["Settings_About_Link_ThirdPartyNotices"] = "Third-party notices",
         ["Settings_About_CopyDebug"] = "Copy debug info to clipboard",
         ["Settings_About_Footer"] = "Made with ♥ by ZenQuant",
 

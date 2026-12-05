@@ -8,6 +8,7 @@ using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using NullWave.Helpers;
 using NullWave.Helpers.Localization;
+using NullWave.Helpers.Logging;
 using NullWave.Models;
 using NullWave.Services;
 using NullWave.ViewModels.Base;
@@ -63,12 +64,16 @@ public class PlaylistViewModel : ViewModelBase
     public async Task ImportM3uPlaylistAsync(M3uImportPreview preview, string playlistName)
     {
         var playlist = _playlists.Create(playlistName);
+        NullActionLogger.PlaylistCreated(playlist.Id.ToString(), playlist.Name, nameof(PlaylistViewModel));
         
         foreach (var match in preview.Matches)
         {
-            if (match.MatchedTrack != null)
+            if (match.MatchedTrack != null && _playlists.AddTrack(playlist.Id, match.MatchedTrack))
             {
-                _playlists.AddTrack(playlist.Id, match.MatchedTrack);
+                NullActionLogger.PlaylistTrackAdded(
+                    playlist.Id.ToString(),
+                    match.MatchedTrack.Id.ToString(),
+                    nameof(PlaylistViewModel));
             }
         }
         
@@ -259,7 +264,15 @@ public class PlaylistViewModel : ViewModelBase
             if (SelectedPlaylist == null || SelectedTracks.Count == 0) return;
             var tracksToRemove = SelectedTracks.ToList();
             foreach (var track in tracksToRemove)
-                _playlists.RemoveTrack(SelectedPlaylist.Id, track.Id);
+            {
+                if (_playlists.RemoveTrack(SelectedPlaylist.Id, track.Id))
+                {
+                    NullActionLogger.User(
+                        "PlaylistTrackRemoved",
+                        $"playlist={SelectedPlaylist.Id} track={track.Id}",
+                        nameof(PlaylistViewModel));
+                }
+            }
             RefreshFilteredTracks();
             SelectedTracks.Clear();
             await Task.CompletedTask;
@@ -296,6 +309,7 @@ public class PlaylistViewModel : ViewModelBase
         if (string.IsNullOrWhiteSpace(name)) return;
         if (_playlists.NameExists(name)) name = $"{name} ({Guid.NewGuid().ToString()[..4]})";
         var playlist = _playlists.Create(name);
+        NullActionLogger.PlaylistCreated(playlist.Id.ToString(), playlist.Name, nameof(PlaylistViewModel));
         Playlists.Add(playlist);
         SelectedPlaylist = playlist;
         Log.Information("[Playlist] Created: {Name}", name);
@@ -307,6 +321,7 @@ public class PlaylistViewModel : ViewModelBase
     {
         var snapshot = target;
         _playlists.Remove(target.Id);
+        NullActionLogger.PlaylistDeleted(target.Id.ToString(), nameof(PlaylistViewModel));
         Playlists.Remove(target);
         if (SelectedPlaylist?.Id == target.Id) SelectedPlaylist = null;
         PlaylistsChanged?.Invoke();
@@ -327,10 +342,26 @@ public class PlaylistViewModel : ViewModelBase
         var playlist = SelectedPlaylist;
         var added = _playlists.AddTrack(playlist.Id, track);
         if (added)
+        {
+            NullActionLogger.PlaylistTrackAdded(
+                playlist.Id.ToString(),
+                track.Id.ToString(),
+                nameof(PlaylistViewModel));
             ToastService.Instance.Show($"Added '{track.Title}' to '{playlist.Name}'.", ToastType.Success, durationMs: 5000,
                 actionText: "Undo",
-                actionCallback: () => { _playlists.RemoveTrack(playlist.Id, track.Id); RefreshFilteredTracks(); },
+                actionCallback: () =>
+                {
+                    if (_playlists.RemoveTrack(playlist.Id, track.Id))
+                    {
+                        NullActionLogger.User(
+                            "PlaylistTrackRemoved",
+                            $"playlist={playlist.Id} track={track.Id}",
+                            nameof(PlaylistViewModel));
+                    }
+                    RefreshFilteredTracks();
+                },
                 scope: "playlist-add");
+        }
         else
             ToastService.Instance.Show($"'{track.Title}' is already in '{playlist.Name}'.", ToastType.Info, scope: "playlist-add");
         RefreshFilteredTracks();
@@ -361,7 +392,16 @@ public class PlaylistViewModel : ViewModelBase
         var existing = Playlists.FirstOrDefault(p => p.Id != SelectedPlaylist.Id && p.Name.Equals(trimmed, StringComparison.OrdinalIgnoreCase));
         if (existing != null) { ToastService.Instance.Show($"A playlist named '{trimmed}' already exists.", ToastType.Warning); return; }
         var oldName = SelectedPlaylist.Name;
-        _playlists.Rename(SelectedPlaylist.Id, trimmed);
+        var renamed = _playlists.Rename(SelectedPlaylist.Id, trimmed);
+        if (renamed)
+        {
+            NullActionLogger.User(
+                "PlaylistRenamed",
+                SelectedPlaylist.Id.ToString(),
+                nameof(PlaylistViewModel),
+                oldName,
+                trimmed);
+        }
         Refresh();
         SelectedPlaylist = Playlists.FirstOrDefault(p => p.Name == trimmed) ?? SelectedPlaylist;
         ToastService.Instance.Show($"Renamed '{oldName}' to '{trimmed}'.", ToastType.Success);
@@ -372,8 +412,16 @@ public class PlaylistViewModel : ViewModelBase
     private void RemoveFromPlaylist(Track? track)
     {
         if (track == null || SelectedPlaylist == null) return;
-        var removed = _playlists.RemoveTrack(SelectedPlaylist.Id, track.Id);
-        if (removed) ToastService.Instance.Show($"Removed '{track.Title}' from '{SelectedPlaylist.Name}'.", ToastType.Info);
+        var playlist = SelectedPlaylist;
+        var removed = _playlists.RemoveTrack(playlist.Id, track.Id);
+        if (removed)
+        {
+            NullActionLogger.User(
+                "PlaylistTrackRemoved",
+                $"playlist={playlist.Id} track={track.Id}",
+                nameof(PlaylistViewModel));
+            ToastService.Instance.Show($"Removed '{track.Title}' from '{playlist.Name}'.", ToastType.Info);
+        }
         RefreshFilteredTracks();
     }
 
