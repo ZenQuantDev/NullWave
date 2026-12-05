@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using NullWave.Helpers.Localization;
+using NullWave.Services;
 using Xunit.Abstractions;
 
 namespace NullWave.Tests;
@@ -7,6 +8,15 @@ namespace NullWave.Tests;
 public class LocalizationCoverageTests
 {
     private static readonly string RepoRoot = FindRepoRoot();
+    private sealed record ComposedKeyFamily(string Source, string Prefix, Func<IEnumerable<string>> Members);
+
+    private static readonly ComposedKeyFamily[] ComposedKeyFamilies =
+    {
+        new("SortField", "Sort_", () => Enum.GetNames<SortField>()),
+        new("SettingsWindow.axaml page ids", "Settings_PageTitle_", GetSettingsPageIds),
+        new("SettingsWindow.axaml page ids", "Settings_PageDesc_", GetSettingsPageIds)
+    };
+
     private readonly ITestOutputHelper _output;
 
     public LocalizationCoverageTests(ITestOutputHelper output)
@@ -65,7 +75,9 @@ public class LocalizationCoverageTests
             new Regex(@"LocalizationService\.Instance\[\s*""([A-Za-z0-9_]+)""\s*\]", RegexOptions.CultureInvariant),
             new Regex(@"\bloc\[\s*""([A-Za-z0-9_]+)""\s*\]", RegexOptions.CultureInvariant),
             new Regex(@"\bL\(\s*""([A-Za-z0-9_]+)""\s*\)", RegexOptions.CultureInvariant),
-            new Regex(@"\b(?:Key\s*=\s*|NameKey:\s*)""([A-Za-z0-9_]+)""", RegexOptions.CultureInvariant)
+            new Regex(@"\b(?:Key\s*=\s*|NameKey:\s*)""([A-Za-z0-9_]+)""", RegexOptions.CultureInvariant),
+            new Regex(@"\b[A-Za-z0-9_]*Key\s*[:=]\s*""([A-Za-z0-9_]+)""", RegexOptions.CultureInvariant),
+            new Regex("\"(?<key>(?:Scene_|BuiltIn_|Profile_Badge_)[A-Za-z0-9_]+)\"", RegexOptions.CultureInvariant)
         };
 
         foreach (var file in EnumerateCSharpSourceFiles())
@@ -76,7 +88,7 @@ public class LocalizationCoverageTests
                 foreach (Match match in regex.Matches(text))
                 {
                     var key = match.Groups[1].Value;
-                    if (regex == regexes[3]
+                    if ((regex == regexes[3] || regex == regexes[4])
                         && (!key.Contains('_')
                             || !char.IsLetter(key[0])))
                         continue;
@@ -90,8 +102,44 @@ public class LocalizationCoverageTests
             }
         }
 
+        var jsonKeyRegex = new Regex(
+            "\"(?:nameKey|descKey)\"\\s*:\\s*\"([A-Za-z0-9_]+)\"",
+            RegexOptions.CultureInvariant);
+        foreach (var file in EnumerateAssetJsonFiles())
+        {
+            var text = File.ReadAllText(file);
+            foreach (Match match in jsonKeyRegex.Matches(text))
+            {
+                var key = match.Groups[1].Value;
+                if (!KeyExistsInEveryLocale(key))
+                {
+                    var line = GetLineNumber(text, match.Index);
+                    failures.Add($"{key} -> {GetDisplayPath(file)}:{line}");
+                }
+            }
+        }
+
         Assert.True(failures.Count == 0,
-            $"C# locale key literals missing from one or more locales:\n{string.Join("\n", failures)}");
+            $"Referenced locale keys missing from one or more locales:\n{string.Join("\n", failures)}");
+    }
+
+    [Fact]
+    public void Composed_locale_keys_cover_every_member()
+    {
+        var failures = new List<string>();
+
+        foreach (var family in ComposedKeyFamilies)
+        {
+            foreach (var member in family.Members())
+            {
+                var key = family.Prefix + member;
+                if (!KeyExistsInEveryLocale(key))
+                    failures.Add($"{key} -> {family.Source} -> {member}");
+            }
+        }
+
+        Assert.True(failures.Count == 0,
+            $"Composed locale keys missing from one or more locales:\n{string.Join("\n", failures)}");
     }
 
     [Fact]
@@ -220,6 +268,21 @@ public class LocalizationCoverageTests
         }
 
         _output.WriteLine("");
+        _output.WriteLine("Composed-key prefixes detected:");
+        var prefixRegex = new Regex(
+            "\"(?<prefix>[A-Za-z0-9_]*_)\"\\s*\\+",
+            RegexOptions.CultureInvariant);
+        foreach (var file in EnumerateCSharpSourceFiles())
+        {
+            var text = File.ReadAllText(file);
+            foreach (Match match in prefixRegex.Matches(text))
+            {
+                var line = GetLineNumber(text, match.Index);
+                _output.WriteLine($"{GetDisplayPath(file)}:{line} {match.Groups["prefix"].Value}");
+            }
+        }
+
+        _output.WriteLine("");
         _output.WriteLine("Dynamic-key sites:");
         foreach (var file in EnumerateCSharpSourceFiles())
         {
@@ -239,6 +302,12 @@ public class LocalizationCoverageTests
     private static HashSet<string> CaptureLocaleKeys()
     {
         var keys = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var family in ComposedKeyFamilies)
+        {
+            foreach (var member in family.Members())
+                keys.Add(family.Prefix + member);
+        }
+
         var xamlRegex = new Regex(@"\{loc:Loc\s+([A-Za-z0-9_]+)\s*\}", RegexOptions.CultureInvariant);
 
         foreach (var file in EnumerateFiles(
@@ -256,7 +325,9 @@ public class LocalizationCoverageTests
             new Regex(@"LocalizationService\.Instance\[\s*""([A-Za-z0-9_]+)""\s*\]", RegexOptions.CultureInvariant),
             new Regex(@"\bloc\[\s*""([A-Za-z0-9_]+)""\s*\]", RegexOptions.CultureInvariant),
             new Regex(@"\bL\(\s*""([A-Za-z0-9_]+)""\s*\)", RegexOptions.CultureInvariant),
-            new Regex(@"\b(?:Key\s*=\s*|NameKey:\s*)""([A-Za-z0-9_]+)""", RegexOptions.CultureInvariant)
+            new Regex(@"\b(?:Key\s*=\s*|NameKey:\s*)""([A-Za-z0-9_]+)""", RegexOptions.CultureInvariant),
+            new Regex(@"\b[A-Za-z0-9_]*Key\s*[:=]\s*""([A-Za-z0-9_]+)""", RegexOptions.CultureInvariant),
+            new Regex("\"(?<key>(?:Scene_|BuiltIn_|Profile_Badge_)[A-Za-z0-9_]+)\"", RegexOptions.CultureInvariant)
         };
 
         foreach (var file in EnumerateCSharpSourceFiles())
@@ -267,7 +338,7 @@ public class LocalizationCoverageTests
                 foreach (Match match in regex.Matches(text))
                 {
                     var key = match.Groups[1].Value;
-                    if (regex == regexes[3]
+                    if ((regex == regexes[3] || regex == regexes[4])
                         && (!key.Contains('_')
                             || !char.IsLetter(key[0])))
                         continue;
@@ -276,7 +347,39 @@ public class LocalizationCoverageTests
             }
         }
 
+        var jsonKeyRegex = new Regex(
+            "\"(?:nameKey|descKey)\"\\s*:\\s*\"([A-Za-z0-9_]+)\"",
+            RegexOptions.CultureInvariant);
+        foreach (var file in EnumerateAssetJsonFiles())
+        {
+            var text = File.ReadAllText(file);
+            foreach (Match match in jsonKeyRegex.Matches(text))
+                keys.Add(match.Groups[1].Value);
+        }
+
         return keys;
+    }
+
+    private static IEnumerable<string> EnumerateAssetJsonFiles()
+    {
+        var assetsPath = Path.Combine(RepoRoot, "Assets");
+        if (!Directory.Exists(assetsPath)) yield break;
+
+        foreach (var file in EnumerateFilesUnder(
+                     assetsPath,
+                     "*.json",
+                     ["bin", "obj", ".git", "tests", "tools", "plugins"]))
+            yield return file;
+    }
+
+    private static IEnumerable<string> GetSettingsPageIds()
+    {
+        var path = Path.Combine(RepoRoot, "Views", "SettingsWindow.axaml");
+        var text = File.ReadAllText(path);
+        return Regex.Matches(text, "CommandParameter=\"([A-Za-z0-9_]+)\"", RegexOptions.CultureInvariant)
+            .Select(match => match.Groups[1].Value)
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
     }
 
     private static bool KeyExistsInEveryLocale(string key)

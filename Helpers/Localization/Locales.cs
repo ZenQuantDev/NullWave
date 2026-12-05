@@ -878,6 +878,8 @@ public static partial class Locales
         ["Sort_Title"] = "Title",
         ["Sort_Artist"] = "Artist",
         ["Sort_Source"] = "Source",
+        ["Sort_Length"] = "Length",
+        ["Sort_Custom"] = "Custom",
 
         // Player Tooltips & Statuses
         ["Player_Tooltip_ShuffleNormal"] = "Shuffle: Normal",
@@ -898,6 +900,8 @@ public static partial class Locales
         ["Player_Status_EndOfLibrary"] = "End of library",
 
         // Playlist Result Count
+        ["Playlist_RESULTCount_One"] = "{0} track",
+        ["Playlist_RESULTCount_Few"] = "{0} tracks",
         ["Playlist_RESULTCount_Format"] = "{0} tracks",
 
         // MainWindow
@@ -1484,7 +1488,8 @@ public static partial class Locales
         ["Profile_Default_Bio"] = "No bio yet",
         ["Profile_Saved"] = "Saved",
         ["Common_SelectedCount"] = "{0} selected",
-        ["Library_ResultCount_One"] = "1 track",
+        ["Library_ResultCount_One"] = "{0} track",
+        ["Library_ResultCount_Few"] = "{0} tracks",
         ["Library_ResultCount_Format"] = "{0} tracks",
         ["ContextMenu_MarkAudiobook"] = "Mark as Audiobook",
         ["ContextMenu_MarkMusic"] = "Mark as Music",
