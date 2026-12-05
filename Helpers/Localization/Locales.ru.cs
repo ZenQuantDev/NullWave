@@ -860,6 +860,8 @@ public static partial class Locales
         ["Sort_Title"] = "Название",
         ["Sort_Artist"] = "Исполнитель",
         ["Sort_Source"] = "Источник",
+        ["Sort_Length"] = "Длительность",
+        ["Sort_Custom"] = "Вручную",
 
         // Player Tooltips & Statuses
         ["Player_Tooltip_ShuffleNormal"] = "Перемешивание: Обычное",
@@ -880,7 +882,9 @@ public static partial class Locales
         ["Player_Status_EndOfLibrary"] = "Конец библиотеки",
 
         // Playlist Result Count
-        ["Playlist_RESULTCount_Format"] = "Треков: {0}",
+        ["Playlist_RESULTCount_One"] = "{0} трек",
+        ["Playlist_RESULTCount_Few"] = "{0} трека",
+        ["Playlist_RESULTCount_Format"] = "{0} треков",
 
         // MainWindow
         ["MainWindow_Search_Placeholder"] = "Поиск (напр., 'artist:tame impala', 'is:favorite', или 'ai:chill hip-hop')...",
@@ -1462,7 +1466,8 @@ public static partial class Locales
         ["Profile_Default_Bio"] = "Пока нет описания",
         ["Profile_Saved"] = "Сохранено",
         ["Common_SelectedCount"] = "Выбрано: {0}",
-        ["Library_ResultCount_One"] = "1 трек",
+        ["Library_ResultCount_One"] = "{0} трек",
+        ["Library_ResultCount_Few"] = "{0} трека",
         ["Library_ResultCount_Format"] = "{0} треков",
         ["ContextMenu_MarkAudiobook"] = "Пометить как аудиокнигу",
         ["ContextMenu_MarkMusic"] = "Пометить как музыку",
