@@ -336,8 +336,8 @@ public partial class SettingsViewModel
     public void ReportYouTubeThumbsRefetched(int count)
     {
         ToastService.Instance.Show(count == 0
-            ? "No YouTube thumbnails needed healing."
-            : $"Healed {count} YouTube thumbnail(s) with aspect-preserving crop.",
+            ? LocalizationService.Instance["Settings_DevTools_ThumbsHealedNone"]
+            : string.Format(LocalizationService.Instance["Settings_DevTools_ThumbsHealed"], count),
             ToastType.Success, scope: "maintenance");
     }
 

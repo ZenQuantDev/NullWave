@@ -159,7 +159,7 @@ public partial class UserProfileViewModel
         if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime d && d.MainWindow?.Clipboard is { } cb)
         {
             await cb.SetTextAsync(ShareString);
-            ToastService.Instance.Show("Share string copied to clipboard!", ToastType.Success);
+            ToastService.Instance.Show(LocalizationService.Instance["Toast_Profile_ShareCopied"], ToastType.Success);
         }
     }
 
@@ -169,12 +169,12 @@ public partial class UserProfileViewModel
         if (string.IsNullOrWhiteSpace(input)) return;
         string payloadStr = input.StartsWith("nullwave://p/", StringComparison.OrdinalIgnoreCase) ? input.Substring("nullwave://p/".Length) : input;
         var payload = ProfileShareService.Decode(payloadStr);
-        if (payload == null) { ToastService.Instance.Show("Invalid NullWave share code.", ToastType.Error); return; }
+        if (payload == null) { ToastService.Instance.Show(LocalizationService.Instance["Toast_Profile_InvalidCode"], ToastType.Error); return; }
         LastGuest = payload;
         GuestOverlap = ProfileShareService.ComputeTasteOverlap(payload, _library?.GetAll() ?? new List<Track>());
         OnPropertyChanged(nameof(LastGuest));
         OnPropertyChanged(nameof(GuestOverlapText));
-        ToastService.Instance.Show($"Loaded {payload.Name}'s profile!", ToastType.Success);
+        ToastService.Instance.Show(string.Format(LocalizationService.Instance["Toast_Profile_Loaded"], payload.Name), ToastType.Success);
     }
 
     private void QueueMatchingTracks()

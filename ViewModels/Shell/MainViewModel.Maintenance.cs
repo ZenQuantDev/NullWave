@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -27,9 +28,7 @@ public partial class MainViewModel
                     configuredDirectory,
                     NullWavePaths.DownloadsDir,
                     ConfirmOrphanSweepAsync);
-            return () => Settings.ReportSweepComplete(
-                result.Scanned, result.Orphaned, result.Moved, result.Failed, dryRun,
-                result.GuardRefused, result.UsedFallback, result.Cancelled);
+            return () => { if (result.Relinked > 0) Library.Refresh(); Settings.ReportSweepComplete(result, dryRun); };
         });
 
         Settings.VacuumDatabaseRequested += () => RunMaintenanceTask("VacuumDatabase", false, async () =>
@@ -77,25 +76,23 @@ public partial class MainViewModel
             return () => { Settings.ReportArtistMergeComplete(groups.Count, merged); Library.Refresh(); Library.RefreshArtistGroups(); };
         });
 
-        Settings.ClearThumbnailsRequested += () => RunMaintenanceTask("ClearThumbnails", false, async () =>
+        Settings.ClearThumbnailsRequested += () => RunMaintenanceTask("ClearThumbnails", false, async ct =>
         {
             int cleared = await Task.Run(() => { var count = _library.GetAll().Count(t => !string.IsNullOrEmpty(t.AlbumArtPath)); _library.ClearAllArt(); return count; });
-            _library.RebackfillThumbnails();
+            _library.RebackfillThumbnails(ct);
+            ct.ThrowIfCancellationRequested();
             await Task.Delay(500);
             _enrichment.BackfillAsync();
             await Task.Delay(1500);
             return () => { Settings.ReportThumbnailsCleared(cleared); Library.Refresh(); };
         });
 
-        Settings.RefetchYouTubeThumbsRequested += () =>
+        Settings.RefetchYouTubeThumbsRequested += () => RunMaintenanceTask("RefetchYouTubeThumbs", false, async ct =>
         {
-            _ = Task.Run(() =>
-            {
-                var count = _library.RefetchYouTubeThumbnails();
-                _library.RebackfillThumbnails();
-                Avalonia.Threading.Dispatcher.UIThread.Post(() => Settings.ReportYouTubeThumbsRefetched(count));
-            });
-        };
+            var count = await Task.Run(() => { var n = _library.RefetchYouTubeThumbnails(); _library.RebackfillThumbnails(ct); return n; });
+            ct.ThrowIfCancellationRequested();
+            return () => Settings.ReportYouTubeThumbsRefetched(count);
+        });
 
         Settings.RepairPathsRequested += () => RunMaintenanceTask("RepairPaths", false, async () =>
         {
@@ -110,8 +107,7 @@ public partial class MainViewModel
 
         Settings.ReimportAssetsRequested += () => RunMaintenanceTask("ReimportAssets", false, async () =>
         {
-            var dir = _prefsService.Current.DownloadDirectory;
-            if (string.IsNullOrWhiteSpace(dir)) dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".nullwave", "downloads");
+            var dir = NullWavePaths.ResolveDownloadsDir(_prefsService.Current.DownloadDirectory);
             var relinked = await Task.Run(() => _library.ReimportAssets(dir));
             return () => { Library.Refresh(); Settings.ReportReimportComplete(relinked); };
         });
@@ -171,15 +167,33 @@ public partial class MainViewModel
         });
     }
 
+    /// <summary>
+    /// Different tasks run side by side (the database serializes its own writes); the same task never
+    /// runs twice at once. The task is always released, success or failure, so one crash can no longer
+    /// lock every Maintenance button until restart.
+    /// </summary>
     private void RunMaintenanceTask(string taskName, bool dryRun, Func<Task<Action>> taskFactory)
+        => RunMaintenanceTask(taskName, dryRun, _ => taskFactory(), cancellable: false);
+
+    /// <summary>Cancellable form: the live toast gets a Cancel button that trips the token.</summary>
+    private void RunMaintenanceTask(string taskName, bool dryRun, Func<CancellationToken, Task<Action>> taskFactory, bool cancellable = true)
     {
-        if (_isMaintenanceRunning) return;
-        _isMaintenanceRunning = true;
+        string taskLabel = LocalizationService.Instance[$"Settings_Maintenance_Task_{taskName}"];
+        lock (_runningMaintenance)
+        {
+            if (!_runningMaintenance.Add(taskName))
+            {
+                ToastService.Instance.Show(
+                    string.Format(LocalizationService.Instance["Settings_Maintenance_Task_AlreadyRunning"], taskLabel),
+                    ToastType.Info, scope: "maintenance");
+                return;
+            }
+        }
 
         _ = Task.Run(async () =>
         {
             LiveNotification? activity = null;
-            string taskLabel = LocalizationService.Instance[$"Settings_Maintenance_Task_{taskName}"];
+            using var cts = new CancellationTokenSource();
             string activityLabel = string.Format(
                 LocalizationService.Instance[dryRun ? "Settings_Maintenance_Task_Previewing" : "Settings_Maintenance_Task_Running"],
                 taskLabel);
@@ -191,26 +205,53 @@ public partial class MainViewModel
                     isIndeterminate: true,
                     scope: "maintenance"));
 
+            if (cancellable && activity != null)
+            {
+                var live = activity;
+                await Dispatcher.UIThread.InvokeAsync(() =>
+                {
+                    live.ActionButtonText = LocalizationService.Instance["Common_Cancel"];
+                    live.ActionCommand = new RelayCommand(() =>
+                    {
+                        try { cts.Cancel(); } catch (ObjectDisposedException) { } // task already finished
+                        live.ShowActionButton = false;
+                        live.Message = LocalizationService.Instance["Settings_Maintenance_Task_Cancelling"];
+                    });
+                    live.ShowActionButton = true;
+                });
+            }
+
             try
             {
-                var uiCallback = await taskFactory();
+                var uiCallback = await taskFactory(cts.Token);
                 await Dispatcher.UIThread.InvokeAsync(() =>
                 {
                     uiCallback();
-                    _isMaintenanceRunning = false;
+                });
+            }
+            catch (OperationCanceledException) when (cts.IsCancellationRequested)
+            {
+                var cancelled = string.Format(LocalizationService.Instance["Settings_Maintenance_Task_Cancelled"], taskLabel);
+                await Dispatcher.UIThread.InvokeAsync(() =>
+                {
+                    ToastService.Instance.CompleteLiveActivity(activity, cancelled, finalType: ToastType.Info);
+                    Settings.ReportMaintenanceFailed(taskName, cancelled);
+                    Library.Refresh();
                 });
             }
             catch (Exception ex)
             {
                 NullActionLogger.Error(nameof(MainViewModel), ex, $"{taskName} failed");
+                var failed = string.Format(LocalizationService.Instance["Settings_Maintenance_Task_Failed"], taskLabel);
                 await Dispatcher.UIThread.InvokeAsync(() =>
                 {
-                    ToastService.Instance.CompleteLiveActivity(
-                        activity,
-                        string.Format(LocalizationService.Instance["Settings_Maintenance_Task_Failed"], taskLabel),
-                        finalType: ToastType.Error);
-                    _isMaintenanceRunning = false;
+                    ToastService.Instance.CompleteLiveActivity(activity, failed, finalType: ToastType.Error);
+                    Settings.ReportMaintenanceFailed(taskName, failed);
                 });
+            }
+            finally
+            {
+                lock (_runningMaintenance) _runningMaintenance.Remove(taskName);
             }
         });
     }
@@ -219,11 +260,8 @@ public partial class MainViewModel
     {
         var strings = LocalizationService.Instance;
         var message = string.Format(strings["Settings_Maintenance_Sweep_Confirm"], orphaned, scanned);
-        var dialog = new Views.ConfirmDialog(
-            strings["Settings_Maintenance_Sweep_Confirm_Title"],
-            message);
-        var dialogTask = await Dispatcher.UIThread.InvokeAsync(
-            () => DialogService.Instance.ShowDialogAsync<bool>(dialog));
-        return dialogTask == true;
+        // Runs inside RunMaintenanceTask's Task.Run, so the dialog is built on the UI thread.
+        return await DialogService.Instance.ShowDialogAsync<bool>(
+            () => new Views.ConfirmDialog(strings["Settings_Maintenance_Sweep_Confirm_Title"], message));
     }
 }

@@ -49,7 +49,19 @@ public static class WallpaperBuiltIns
         oledSafe: false,
         exclusive: true);
 
-    public static readonly IReadOnlyList<BuiltInDef> All = new[] { StarryNight };
+    // Public-domain art and NASA imagery; credits in THIRD-PARTY-NOTICES.md.
+    public static readonly BuiltInDef Greatwave = new("greatwave", "BuiltIn_greatwave", "BuiltIn_greatwave_Desc",
+        "avares://NullWave/Assets/Art/great-wave.jpg", oledSafe: false, exclusive: false);
+    public static readonly BuiltInDef Impression = new("impression", "BuiltIn_impression", "BuiltIn_impression_Desc",
+        "avares://NullWave/Assets/Art/impression-sunrise.jpg", oledSafe: false, exclusive: false);
+    public static readonly BuiltInDef Starryrhone = new("starryrhone", "BuiltIn_starryrhone", "BuiltIn_starryrhone_Desc",
+        "avares://NullWave/Assets/Art/starry-rhone.jpg", oledSafe: false, exclusive: false);
+    public static readonly BuiltInDef Temeraire = new("temeraire", "BuiltIn_temeraire", "BuiltIn_temeraire_Desc",
+        "avares://NullWave/Assets/Art/temeraire.jpg", oledSafe: false, exclusive: false);
+    public static readonly BuiltInDef Earthrise = new("earthrise", "BuiltIn_earthrise", "BuiltIn_earthrise_Desc",
+        "avares://NullWave/Assets/Art/earthrise.jpg", oledSafe: true, exclusive: false);
+
+    public static readonly IReadOnlyList<BuiltInDef> All = new[] { Greatwave, Impression, Starryrhone, Temeraire, Earthrise, StarryNight };
 
     public static BuiltInDef? Find(string? id) =>
         string.IsNullOrWhiteSpace(id)

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Threading;
 using NullWave.Helpers;
@@ -41,15 +42,8 @@ public partial class LibraryService
         var missing = GetAll().Where(t => !string.IsNullOrEmpty(t.FilePath) && !File.Exists(t.FilePath)).ToList();
         if (missing.Count == 0) return 0;
 
-        var pref = _prefs?.Current.DownloadDirectory;
-        var downloadsDir = string.IsNullOrWhiteSpace(pref) ? NullWavePaths.DownloadsDir : pref;
-
-        if (string.IsNullOrWhiteSpace(downloadsDir) || !Directory.Exists(downloadsDir)) return 0;
-
-        var audioExts = new[] { ".mp3", ".m4a", ".flac", ".wav", ".ogg", ".opus" };
-        var orphans = Directory.EnumerateFiles(downloadsDir, "*.*", SearchOption.AllDirectories)
-            .Where(f => audioExts.Contains(Path.GetExtension(f).ToLowerInvariant()))
-            .ToList();
+        var orphans = EnumerateDownloadedAudio().ToList();
+        if (orphans.Count == 0) return 0;
 
         int relinked = 0;
 
@@ -81,30 +75,11 @@ public partial class LibraryService
         if (track == null || string.IsNullOrEmpty(track.FilePath) || File.Exists(track.FilePath))
             return false;
 
-        var pref = _prefs?.Current.DownloadDirectory;
-        var downloadsDir = string.IsNullOrWhiteSpace(pref) ? NullWavePaths.DownloadsDir : pref;
-
-        if (string.IsNullOrWhiteSpace(downloadsDir) || !Directory.Exists(downloadsDir))
-            return false;
-
-        var audioExts = new[] { ".mp3", ".m4a", ".flac", ".wav", ".ogg", ".opus" };
         var urlId = ExtractYouTubeId(track.Url);
         var id8 = track.Id.ToString("N")[..8];
         var wanted = TrackNormalizer.NormalizeForCompare($"{track.Artist} - {track.Title}");
 
-        string? match = null;
-
-        try
-        {
-            match = Directory.EnumerateFiles(downloadsDir, "*.*", SearchOption.AllDirectories)
-                .Where(f => audioExts.Contains(Path.GetExtension(f).ToLowerInvariant()))
-                .FirstOrDefault(f => MatchesRelinkCandidate(f, id8, urlId, wanted));
-        }
-        catch (Exception ex)
-        {
-            Log.Warning(ex, "[LibraryService] TryRelink scan failed for {Title}", track.Title);
-            return false;
-        }
+        var match = EnumerateDownloadedAudio().FirstOrDefault(f => MatchesRelinkCandidate(f, id8, urlId, wanted));
 
         if (match == null) return false;
 
@@ -114,6 +89,34 @@ public partial class LibraryService
 
         Log.Information("[LibraryService] TryRelink repaired {Title} -> {Path}", track.Title, match);
         return true;
+    }
+
+    /// <summary>
+    /// Audio files in every folder NullWave downloads into (the chosen folder and the built-in one),
+    /// subfolders included. A folder that is missing or unreadable is logged and skipped, so one
+    /// unplugged drive does not stop repairs in the other folder.
+    /// </summary>
+    private IEnumerable<string> EnumerateDownloadedAudio()
+    {
+        var audioExts = new[] { ".mp3", ".m4a", ".flac", ".wav", ".ogg", ".opus" };
+        var active = NullWavePaths.ResolveDownloadsDir(_prefs?.Current.DownloadDirectory);
+        foreach (var (dir, _) in NullWavePaths.ManagedDownloadFolders(active))
+        {
+            List<string> files;
+            try
+            {
+                if (!Directory.Exists(dir)) continue;
+                files = Directory.EnumerateFiles(dir, "*.*", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true })
+                    .Where(f => audioExts.Contains(Path.GetExtension(f).ToLowerInvariant()))
+                    .ToList();
+            }
+            catch (Exception ex)
+            {
+                Log.Warning(ex, "[LibraryService] Cannot scan download folder {Dir}", dir);
+                continue;
+            }
+            foreach (var f in files) yield return f;
+        }
     }
 
     /// <summary>
@@ -179,7 +182,7 @@ public partial class LibraryService
         ApplyArtBatch(results);
     }
 
-    private void BackfillYouTubeThumbnails()
+    private void BackfillYouTubeThumbnails(CancellationToken ct = default)
     {
         List<Track> yt;
         lock (_tracksLock) { yt = _tracks.Where(t => t.Source == TrackSource.YouTube && string.IsNullOrEmpty(t.AlbumArtPath) && !string.IsNullOrEmpty(t.Url)).ToList(); }
@@ -188,6 +191,7 @@ public partial class LibraryService
         var results = new List<(Track Track, string Path)>();
         foreach (var t in yt)
         {
+            if (ct.IsCancellationRequested) break; // keep what was fetched; the rest is fetched next start
             try
             {
                 var id = YouTubeMetadataFetcher.ExtractYouTubeId(t.Url!);
@@ -200,18 +204,19 @@ public partial class LibraryService
         ApplyArtBatch(results);
     }
 
-    private void BackfillSoundCloudThumbnails()
+    private void BackfillSoundCloudThumbnails(CancellationToken ct = default)
     {
         List<Track> sc;
         lock (_tracksLock) { sc = _tracks.Where(t => t.Source == TrackSource.SoundCloud && string.IsNullOrEmpty(t.AlbumArtPath) && !string.IsNullOrEmpty(t.Url)).ToList(); }
         if (sc.Count == 0) return;
 
-        var fetcher = new SoundCloudMetadataFetcher();
+        var fetcher = new YtDlpMetadataFetcher("SoundCloud");
         var results = new List<(Track Track, string Path)>();
         var metaUpdates = new List<(Track Track, string? Title, string? Artist)>();
 
         foreach (var t in sc)
         {
+            if (ct.IsCancellationRequested) break;
             try
             {
                 var (title, artist, thumb, _) = fetcher.FetchAsync(t.Url!).GetAwaiter().GetResult();
@@ -288,11 +293,11 @@ public partial class LibraryService
         return affected.Count;
     }
 
-    public void RebackfillThumbnails() { BackfillYouTubeThumbnails(); BackfillSoundCloudThumbnails(); }
+    public void RebackfillThumbnails(CancellationToken ct = default) { BackfillYouTubeThumbnails(ct); BackfillSoundCloudThumbnails(ct); }
 
     public async Task RefreshAlbumArtAsync(Track t)
     {
-        if (_metadata == null || string.IsNullOrEmpty(t.FilePath)) return;
+        if (_metadata == null || string.IsNullOrEmpty(t.FilePath) || NullWavePaths.IsCustomArt(t.AlbumArtPath)) return;
         t.AlbumArtPath = await _metadata.ExtractAlbumArtAsync(t.FilePath!);
         _db.Update(t);
         StateVersion++;
@@ -302,16 +307,25 @@ public partial class LibraryService
     public int ClearAllArt()
     {
         List<Track> targets;
-        lock (_tracksLock) { targets = _tracks.Where(t => !string.IsNullOrEmpty(t.AlbumArtPath)).ToList(); }
+        lock (_tracksLock) { targets = _tracks.Where(t => !string.IsNullOrEmpty(t.AlbumArtPath) && !NullWavePaths.IsUserArt(t.AlbumArtPath)).ToList(); }
         if (targets.Count == 0) return 0;
 
-        foreach (var t in targets) t.AlbumArtPath = null;   
+        foreach (var t in targets) t.AlbumArtPath = null;
         _db.RunInTransaction(() => { foreach (var t in targets) _db.Update(t); });
         StateVersion++;
 
         Dispatcher.UIThread.Post(() => LibraryChanged?.Invoke(this, EventArgs.Empty));
-        try { if (Directory.Exists(NullWavePaths.ArtCacheDir)) foreach (var f in Directory.EnumerateFiles(NullWavePaths.ArtCacheDir)) try { File.Delete(f); } catch { } } catch { }
+        // The art folder also holds playlist covers (pl_) and the imported wallpaper; only track art is cache.
+        try { if (Directory.Exists(NullWavePaths.ArtCacheDir)) foreach (var f in Directory.EnumerateFiles(NullWavePaths.ArtCacheDir).Where(IsTrackArtCache)) try { File.Delete(f); } catch { } } catch { }
         return targets.Count;
+    }
+
+    internal static bool IsTrackArtCache(string path)
+    {
+        var name = Path.GetFileName(path);
+        return !NullWavePaths.IsUserArt(path)
+            && !name.StartsWith("pl_", StringComparison.OrdinalIgnoreCase)
+            && !name.StartsWith("wallpaper", StringComparison.OrdinalIgnoreCase);
     }
 
     public int BackfillDurations()
@@ -426,6 +440,23 @@ public partial class LibraryService
             UpdateFileTags(t);
             cleaned++;
         }
+
+        // Album uploads ("C418 - Haggstrom - Minecraft Volume Alpha") leave a shared " - <album>" tail on
+        // every title of that artist; strip it and keep it as the album.
+        foreach (var group in GetAll().GroupBy(t => TrackNormalizer.NormalizeArtistKey(t.Artist)))
+        {
+            var albums = TrackNormalizer.SharedAlbumSuffixes(group.Select(t => t.Title));
+            if (albums.Count == 0) continue;
+            foreach (var t in group)
+            {
+                if (TrackNormalizer.StripAlbumSuffix(t.Title, albums) is not { } split) continue;
+                t.Title = split.Title;
+                if (string.IsNullOrWhiteSpace(t.Album)) t.Album = split.Album;
+                if (!toUpdate.Contains(t)) toUpdate.Add(t);
+                UpdateFileTags(t);
+                cleaned++;
+            }
+        }
         if (toUpdate.Count > 0) { _db.RunInTransaction(() => { foreach (var t in toUpdate) _db.Update(t); }); StateVersion++; }
         return cleaned;
     }
@@ -438,7 +469,7 @@ public partial class LibraryService
         return cleared;
     }
 
-    public (int Scanned, int Orphaned, int Moved, int Failed) SweepOrphanedFiles(string downloadsDir, bool dryRun = true)
+    public (int Scanned, int Orphaned, int Moved, int Failed) SweepOrphanedFiles(string downloadsDir, bool dryRun = true, bool onlyMarkedFiles = false)
     {
         if (!Directory.Exists(downloadsDir)) return (0, 0, 0, 0);
 
@@ -453,8 +484,11 @@ public partial class LibraryService
         }
 
         var audioExts = new[] { ".mp3", ".m4a", ".flac", ".wav", ".ogg", ".opus" };
+        // Same S6 rule as recycling and tag writes: in a user-picked folder only files NullWave
+        // wrote (the "[nw-" marker) are candidates, so the user's own songs there are never moved.
         var files = Directory.GetFiles(downloadsDir, "*.*", SearchOption.TopDirectoryOnly)
             .Where(f => audioExts.Contains(Path.GetExtension(f).ToLowerInvariant()))
+            .Where(f => !onlyMarkedFiles || Path.GetFileName(f).Contains(TagWritePolicy.RecoveryMarker, StringComparison.OrdinalIgnoreCase))
             .ToList();
 
         // SWEEP GUARD: Abort if DB paths are stale and it looks like everything is orphaned

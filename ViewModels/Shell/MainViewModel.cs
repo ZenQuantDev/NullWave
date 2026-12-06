@@ -60,7 +60,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     private bool _initialMoodPlaylistRun;
     private bool _deferredInitializationStarted;
     private DispatcherTimer? _libRefreshTimer;
-    private bool _isMaintenanceRunning;
+    private readonly System.Collections.Generic.HashSet<string> _runningMaintenance = new();
     private ProviderRegistry _providerRegistry = null!;
     private RadioStreamHealer _radioHealer = null!;
     private FileBrowserService _fileBrowserService = null!; 
@@ -116,6 +116,10 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     }
     public bool HasGlobalSearchQuery => !string.IsNullOrEmpty(GlobalSearchQuery);
 
+    /// <summary>The sidebar playlist row to highlight: only while the Playlists page is open.</summary>
+    public Guid SidebarActivePlaylistId =>
+        CurrentPage == "Playlists" ? Playlist?.ActivePlaylistId ?? Guid.Empty : Guid.Empty;
+
     private string _currentPage = "Library";
     public string CurrentPage
     {
@@ -128,6 +132,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             
             OnPropertyChanged();
             OnPropertyChanged(nameof(IsOnLibraryPage));
+            OnPropertyChanged(nameof(SidebarActivePlaylistId));
             OnPropertyChanged(nameof(IsOnRadioPage));
             OnPropertyChanged(nameof(IsFileBrowserPage));
             OnPropertyChanged(nameof(ActiveTrackCount));

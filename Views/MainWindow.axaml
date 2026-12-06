@@ -59,7 +59,7 @@
         </Style>
     </Window.Styles>
 
-    <Panel>
+    <Panel x:Name="RootPanel" DragDrop.AllowDrop="True">
         <controls:WallpaperLayer/>
         <!-- Readability floor: 75% in Dark/True Black, 90% in Light.
              Dialogs, onboarding, and toast surfaces intentionally remain opaque. -->
@@ -67,7 +67,17 @@
                 Background="{DynamicResource BrushWindowScrim}"
                 IsVisible="{Binding Source={x:Static services:WallpaperService.Instance}, Path=HasActiveWallpaper}"/>
         <DockPanel>
-            <controls:MenuBarView DockPanel.Dock="Top" IsVisible="{Binding IsMenuBarVisible}"/>
+            <Border x:Name="MenuBarContainer"
+                    DockPanel.Dock="Top"
+                    IsVisible="False"
+                    Opacity="0">
+                <Border.Transitions>
+                    <Transitions>
+                        <DoubleTransition Property="Opacity" Duration="0:0:0.15" Easing="CubicEaseOut"/>
+                    </Transitions>
+                </Border.Transitions>
+                <controls:MenuBarView/>
+            </Border>
             <controls:MiniPlayerView DockPanel.Dock="Bottom"/>
             
             <Grid>

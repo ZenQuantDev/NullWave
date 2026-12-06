@@ -93,7 +93,7 @@ public class AlbumArtService
     private static async Task<string?> TrySoundCloudAsync(Track track)
     {
         if (string.IsNullOrEmpty(track.Url)) return null;
-        var fetcher = new SoundCloudMetadataFetcher();
+        var fetcher = new YtDlpMetadataFetcher("SoundCloud");
         var (_, _, thumbPath, _) = await fetcher.FetchAsync(track.Url);
         return thumbPath;
     }

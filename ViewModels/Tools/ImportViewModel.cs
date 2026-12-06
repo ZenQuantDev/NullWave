@@ -58,7 +58,7 @@ public class ImportViewModel : ViewModelBase
         else
             copyToLibrary = await ResolveCopyDecisionAsync();
 
-        var destDir = copyToLibrary ? NullWavePaths.DownloadsDir : null;
+        var destDir = copyToLibrary ? NullWavePaths.ResolveDownloadsDir(_prefs.Current.DownloadDirectory) : null;
         if (copyToLibrary) Directory.CreateDirectory(destDir!);
 
         LiveNotification? activity = null;
@@ -104,27 +104,12 @@ public class ImportViewModel : ViewModelBase
                     // Skip BEFORE copying - otherwise re-imports pile up orphan copies.
                     skipped++;
                 }
-                else
+                else if (CopyAndAdd(_library, track, originalPath, destDir, i))
                 {
-                    if (copyToLibrary)
-                    {
-                        var ext = Path.GetExtension(originalPath);
-                        var safeName = FileNamer.Generate(artist, title, track.Id.ToString(), ext);
-                        var targetPath = Path.Combine(destDir!, safeName);
-
-                        if (File.Exists(targetPath))
-                            targetPath = Path.Combine(destDir!, $"{Path.GetFileNameWithoutExtension(safeName)}_{i}{ext}");
-
-                        File.Copy(originalPath, targetPath, overwrite: false);
-                        FileOperationJournal.Instance.Record(FileOpType.Copy, originalPath, targetPath, track.Id);
-                        track.FilePath = targetPath;
-                    }
-
-                    if (_library.Add(track)) added++;
-                    else failed++;
-
+                    added++;
                     NullActionLogger.TrackAdded(track.FilePath, sourceLabel, nameof(ImportViewModel));
                 }
+                else failed++;
             }
             catch (Exception ex)
             {
@@ -167,11 +152,7 @@ public class ImportViewModel : ViewModelBase
             var stopwatch = Stopwatch.StartNew();
 
             var includeSubfolders = await AskIncludeSubfoldersAsync();
-            var searchOption = includeSubfolders ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly;
-
-            var files = Directory.GetFiles(folderPath, "*.*", searchOption)
-                .Where(f => SupportedExtensions.Contains(Path.GetExtension(f).ToLower()))
-                .ToList();
+            var files = await Task.Run(() => FindAudioFiles(folderPath, includeSubfolders).ToList());
 
             if (files.Count == 0)
             {
@@ -199,10 +180,103 @@ public class ImportViewModel : ViewModelBase
         }
     }
 
+    public async Task<ImportResult> ImportDroppedPathsAsync(IEnumerable<string> paths)
+    {
+        try
+        {
+            var droppedPaths = paths.Where(path => !string.IsNullOrWhiteSpace(path)).ToList();
+            var folders = droppedPaths.Where(Directory.Exists).ToList();
+            var files = droppedPaths
+                .Where(File.Exists)
+                .Where(IsSupportedAudioFile)
+                .ToList();
+
+            if (folders.Count > 0)
+            {
+                var includeSubfolders = await AskIncludeSubfoldersAsync();
+                files.AddRange(await Task.Run(() => folders.SelectMany(f => FindAudioFiles(f, includeSubfolders)).ToList()));
+            }
+
+            files = files.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            if (files.Count == 0)
+            {
+                ToastService.Instance.Show(LocalizationService.Instance["Import_DropNoSupportedFiles"], ToastType.Warning);
+                return new ImportResult(0, 0, 0);
+            }
+
+            NullActionLogger.ImportStarted(string.Join("; ", droppedPaths), nameof(ImportViewModel));
+            var stopwatch = Stopwatch.StartNew();
+            var result = await ImportFilesAsync(files, "DragAndDrop");
+            stopwatch.Stop();
+            ImportCompleted?.Invoke();
+            NullActionLogger.ImportCompleted(
+                string.Join("; ", droppedPaths),
+                $"{result.Added} tracks added",
+                stopwatch.ElapsedMilliseconds,
+                nameof(ImportViewModel));
+            return result;
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "[Import] Failed to process dropped paths");
+            NullActionLogger.ImportFailed("DragAndDrop", ex.Message, nameof(ImportViewModel));
+            ToastService.Instance.Show(
+                string.Format(LocalizationService.Instance["Import_DropFailed"], ex.Message),
+                ToastType.Error);
+            return new ImportResult(0, 0, 1);
+        }
+    }
+
+    private static bool IsSupportedAudioFile(string path) =>
+        SupportedExtensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase);
+
+    // Skips locked folders (e.g. the "My Music" junction in Documents) instead of failing the whole import.
+    private static IEnumerable<string> FindAudioFiles(string folder, bool includeSubfolders) =>
+        Directory.EnumerateFiles(folder, "*", new EnumerationOptions
+        {
+            RecurseSubdirectories = includeSubfolders,
+            IgnoreInaccessible = true
+        }).Where(IsSupportedAudioFile);
+
     /// <summary>
     /// Decides whether to copy files based on the saved ImportMode pref. Only prompts
     /// when the mode is "Ask"; "Copy" and "Keep" short-circuit the dialog.
     /// </summary>
+    /// <summary>
+    /// Copies the file into <paramref name="destDir"/> (when set) and adds the track. If the add is
+    /// refused (for example a parallel import added the same song first), the fresh copy is deleted
+    /// so no orphan file is left behind.
+    /// </summary>
+    internal static bool CopyAndAdd(LibraryService library, Track track, string originalPath, string? destDir, int index)
+    {
+        string? copiedPath = null;
+        if (destDir != null)
+        {
+            var ext = Path.GetExtension(originalPath);
+            var safeName = FileNamer.Generate(track.Artist, track.Title, track.Id.ToString(), ext);
+            var targetPath = Path.Combine(destDir, safeName);
+            if (File.Exists(targetPath))
+                targetPath = Path.Combine(destDir, $"{Path.GetFileNameWithoutExtension(safeName)}_{index}{ext}");
+
+            File.Copy(originalPath, targetPath, overwrite: false);
+            FileOperationJournal.Instance.Record(FileOpType.Copy, originalPath, targetPath, track.Id);
+            copiedPath = track.FilePath = targetPath;
+        }
+
+        if (library.Add(track)) return true;
+
+        if (copiedPath != null)
+        {
+            try
+            {
+                File.Delete(copiedPath);
+                FileOperationJournal.Instance.Record(FileOpType.Delete, copiedPath, string.Empty, track.Id);
+            }
+            catch (Exception ex) { Log.Warning(ex, "[Import] Could not remove unused copy {Path}", copiedPath); }
+        }
+        return false;
+    }
+
     private async Task<bool> ResolveCopyDecisionAsync()
     {
         var mode = _prefs.Current.ImportMode;

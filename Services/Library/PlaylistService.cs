@@ -242,8 +242,17 @@ public class PlaylistService
                 removedFolders, removedPlaylists, mergedTracks);
     }
 
-    public void RemoveTrackFromAllPlaylists(Guid trackId)
+    public List<Guid> GetPlaylistIdsContaining(Guid trackId) =>
+        _playlists.Where(p => p.Tracks.Any(t => t.Id == trackId)).Select(p => p.Id).ToList();
+
+    public void AddTrackToPlaylists(Track track, IEnumerable<Guid> playlistIds)
     {
+        foreach (var id in playlistIds) AddTrack(id, track);
+    }
+
+    public bool RemoveTrackFromAllPlaylists(Guid trackId)
+    {
+        var removed = false;
         foreach (var playlist in _playlists)
         {
             var track = playlist.Tracks.FirstOrDefault(t => t.Id == trackId);
@@ -252,7 +261,9 @@ public class PlaylistService
                 playlist.Tracks.Remove(track);
                 playlist.TrackDateAdded.Remove(trackId);
                 _db.SavePlaylist(playlist);
+                removed = true;
             }
         }
+        return removed;
     }
 }

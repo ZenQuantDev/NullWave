@@ -21,7 +21,8 @@
         ClipToBounds="True"
         Classes.collapsed="{Binding !IsSidebarExpanded}"
         PointerMoved="OnRowDragPointerMoved"
-        PointerReleased="OnRowDragPointerReleased">
+        PointerReleased="OnRowDragPointerReleased"
+        ContextRequested="OnSidebarContextRequested">
     
     <Border.Transitions>
         <Transitions>
@@ -39,21 +40,11 @@
 
         <DataTemplate x:Key="PlaylistRowTemplate" x:DataType="models:Playlist">
             <Border Classes="playlist-row" Tag="{Binding}"
-                    DoubleTapped="OnPlaylistRowDoubleTapped"
                     Cursor="Hand" ClipToBounds="True">
-                <Border.ContextMenu>
-                    <ContextMenu>
-                        <MenuItem Header="{loc:Loc ContextMenu_Play}" Click="OnPlaylistMenuPlay"/>
-                        <MenuItem Header="{loc:Loc ContextMenu_AddToQueue}" Click="OnPlaylistMenuQueue"/>
-                        <MenuItem Header="{loc:Loc ContextMenu_MoveToFolder}" Click="OnPlaylistMenuMoveToFolder"/>
-                        <Separator/>
-                        <MenuItem Header="{loc:Loc ContextMenu_PinToSidebar}" Click="OnPlaylistMenuPin"/>
-                    </ContextMenu>
-                </Border.ContextMenu>
 
                 <attached:PseudoClass.Active>
                     <MultiBinding Converter="{StaticResource GuidEquals}">
-                        <Binding Path="$parent[controls:SidebarView].DataContext(vm:MainViewModel).Playlist.SelectedPlaylist.Id" FallbackValue="{x:Static sys:Guid.Empty}"/>
+                        <Binding Path="$parent[controls:SidebarView].DataContext(vm:MainViewModel).SidebarActivePlaylistId" FallbackValue="{x:Static sys:Guid.Empty}"/>
                         <Binding Path="Id"/>
                     </MultiBinding>
                 </attached:PseudoClass.Active>
@@ -482,21 +473,12 @@
                                             Classes.dragging="{Binding IsDragging}"
                                             Classes.drop-target="{Binding IsDropTarget}"
                                             Tag="{Binding}"
-                                            DoubleTapped="OnNavItemDoubleTapped"
                                             PointerPressed="OnRowDragPointerPressed"
                                             DragDrop.AllowDrop="True"
                                             DragDrop.DragEnter="OnNavItemDragEnter"
                                             DragDrop.DragLeave="OnNavItemDragLeave"
                                             DragDrop.Drop="OnNavItemDrop"
                                             Cursor="Hand" ClipToBounds="True">
-                                        <Border.ContextMenu>
-                                            <ContextMenu>
-                                                <MenuItem Header="{loc:Loc ContextMenu_Play}" Click="OnNavItemMenuPlay"/>
-                                                <MenuItem Header="{loc:Loc ContextMenu_AddToQueue}" Click="OnNavItemMenuQueue"/>
-                                                <Separator/>
-                                                <MenuItem Header="{loc:Loc ContextMenu_Unpin}" Click="OnNavItemMenuUnpin"/>
-                                            </ContextMenu>
-                                        </Border.ContextMenu>
 
                                         <Grid ColumnDefinitions="*,Auto">
                                             <Button Grid.Column="0" Classes="nav sidebar_nav" Classes.active="{Binding IsActive}" Command="{Binding Command}"
@@ -648,12 +630,6 @@
                                                 DragDrop.AllowDrop="True"
                                                 DragDrop.DragEnter="OnFolderDragEnter" DragDrop.DragLeave="OnFolderDragLeave"
                                                 DragDrop.Drop="OnFolderDrop" ClipToBounds="True">
-                                            <Border.ContextMenu>
-                                                <ContextMenu>
-                                                    <MenuItem Header="{loc:Loc ContextMenu_RenameFolder}" Click="OnFolderMenuRename"/>
-                                                    <MenuItem Header="{loc:Loc ContextMenu_DeleteFolder}" Click="OnFolderMenuDelete"/>
-                                                </ContextMenu>
-                                            </Border.ContextMenu>
                                             <Grid>
                                                 <Button Classes="nav sidebar_nav"
                                                         Command="{Binding $parent[controls:SidebarView].DataContext(vm:MainViewModel).Nav.ToggleFolderCommand}"

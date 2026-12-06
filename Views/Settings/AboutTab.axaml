@@ -169,6 +169,18 @@
       <TextBlock Classes="section-label" Text="{loc:Loc Settings_About_Section_Links}"/>
       <Border Classes="settings-card">
         <StackPanel Spacing="8">
+          <TextBlock Text="{loc:Loc Settings_About_ThirdPartyNotice}"
+                     Foreground="{StaticResource BrushTextMuted}"
+                     FontSize="{DynamicResource FontSizeXs}"
+                     TextWrapping="Wrap"/>
+          <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                  Command="{Binding OpenUrlCommand}" CommandParameter="https://github.com/ZenQuantDev/NullWave/blob/main/THIRD-PARTY-NOTICES.md">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+              <material:MaterialIcon Grid.Column="0" Kind="FileDocumentOutline" Width="16" Height="16" VerticalAlignment="Center"/>
+              <TextBlock Grid.Column="1" Text="{loc:Loc Settings_About_Link_ThirdPartyNotices}" Margin="10,0,0,0" VerticalAlignment="Center"/>
+              <material:MaterialIcon Grid.Column="2" Kind="OpenInNew" Width="12" Height="12" Foreground="{StaticResource BrushTextMuted}" VerticalAlignment="Center"/>
+            </Grid>
+          </Button>
           <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
                   Command="{Binding OpenUrlCommand}" CommandParameter="https://github.com/ZenQuantDev/NullWave">
             <Grid ColumnDefinitions="Auto,*,Auto">

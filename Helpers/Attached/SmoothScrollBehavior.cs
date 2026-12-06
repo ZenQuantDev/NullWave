@@ -1,10 +1,12 @@
 using System;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 
 namespace NullWave.Helpers.Attached;
 
@@ -114,15 +116,31 @@ public class SmoothScrollBehavior
         }
     }
 
+    /// <summary>True when a scroller at <paramref name="offset"/> (0..maxY) can still move for this wheel delta.</summary>
+    internal static bool CanMove(double offset, double maxY, double deltaY) =>
+        maxY > 0 && (deltaY > 0 ? offset > 0 : deltaY < 0 && offset < maxY);
+
+    // Visual ancestors of something inside a dropdown stop at the dropdown's own root,
+    // so a page scroller is never the owner of a wheel over an open dropdown.
+    private static ScrollViewer? WheelOwner(Visual source, double deltaY) =>
+        source.GetSelfAndVisualAncestors().OfType<ScrollViewer>().FirstOrDefault(v =>
+        {
+            var max = Math.Max(0, v.Extent.Height - v.Viewport.Height);
+            var at = States.TryGetValue(v, out var st) ? st.Target : v.Offset.Y;
+            return CanMove(at, max, deltaY);
+        });
+
     private static void OnWheel(object? sender, PointerWheelEventArgs e)
     {
         if (sender is not ScrollViewer sv || !GetIsEnabled(sv)) return;
         if (!States.TryGetValue(sv, out var s)) return;
 
         var maxY = Math.Max(0, sv.Extent.Height - sv.Viewport.Height);
-        if (maxY <= 0) return;
-        // Don't swallow wheel events when already at edge (allows nested scrollers to pass through)
-        if ((s.Target <= 0 && e.Delta.Y > 0) || (s.Target >= maxY && e.Delta.Y < 0)) return;
+        // Tunnel handlers run outermost first, and an open dropdown's events route through its
+        // owner's ancestors. So the wheel goes to the innermost scroller under the pointer that can
+        // still move that way; otherwise the page scrolls (and closes) an open dropdown list.
+        if (e.Source is Visual source && WheelOwner(source, e.Delta.Y) != sv) return;
+        if (!CanMove(s.Target, maxY, e.Delta.Y)) return;
         e.Handled = true;
 
         // Resync position if content extent changed under us (filter/refresh).

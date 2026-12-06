@@ -55,6 +55,14 @@ public class SignedBadge
 
     public bool IsOfficial() => VerifySignature();
 
+    /// <summary>
+    /// The one check for "this badge counts on this install": signed by a trusted key, not expired,
+    /// and issued to this fingerprint. Used both when importing and when showing badges, so a
+    /// badges.json copied from someone else shows nothing.
+    /// </summary>
+    public bool IsValidFor(string fingerprint) =>
+        Payload != null && !IsExpired && IsBoundTo(fingerprint) && IsOfficial();
+
     public bool IsBoundTo(string fingerprint)
     {
         return !string.IsNullOrWhiteSpace(fingerprint) &&

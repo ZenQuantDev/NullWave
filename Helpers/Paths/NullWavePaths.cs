@@ -52,7 +52,48 @@ public static class NullWavePaths
 
     public static string LogsDir      => Path.Combine(DataDir, "logs");
     public static string DownloadsDir => Path.Combine(DataDir, "downloads");
+
+    /// <summary>
+    /// The one rule for "where downloads live": the folder the user picked in onboarding/Settings,
+    /// else the default. Downloads, copy-imports and the maintenance tools must all use this.
+    /// </summary>
+    public static string ResolveDownloadsDir(string? configured) =>
+        string.IsNullOrWhiteSpace(configured) ? DownloadsDir : configured;
+
+    /// <summary>
+    /// True when <paramref name="dir"/> is the built-in downloads folder. Only that folder belongs to
+    /// NullWave alone; a user-picked folder may also hold the user's own music, so code that scans it
+    /// must only touch files NullWave wrote (the "[nw-" marker).
+    /// </summary>
+    public static bool IsDefaultDownloadsDir(string dir, string? defaultDir = null) =>
+        string.Equals(Path.TrimEndingDirectorySeparator(Path.GetFullPath(dir)),
+            Path.TrimEndingDirectorySeparator(Path.GetFullPath(defaultDir ?? DownloadsDir)),
+            StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Every folder that can hold NullWave downloads, active folder first. When the user picked a
+    /// folder, the built-in one is listed too: downloads made before the switch still live there.
+    /// OnlyMarked = only files NullWave named (the "[nw-" marker) belong to NullWave in that folder.
+    /// </summary>
+    public static IReadOnlyList<(string Dir, bool OnlyMarked)> ManagedDownloadFolders(string activeDir, string? defaultDir = null)
+    {
+        var def = defaultDir ?? DownloadsDir;
+        return IsDefaultDownloadsDir(activeDir, def)
+            ? new[] { (activeDir, false) }
+            : new[] { (activeDir, true), (def, false) };
+    }
     public static string ArtCacheDir  => Path.Combine(DataDir, "art");
+
+    /// <summary>Cover the user picked by hand ("custom_…"), or the automatic cover kept for Reset ("orig_…").
+    /// Automatic art refreshes never overwrite or delete these.</summary>
+    public static bool IsUserArt(string? path)
+    {
+        var name = string.IsNullOrEmpty(path) ? "" : Path.GetFileName(path);
+        return name.StartsWith("custom_", StringComparison.OrdinalIgnoreCase)
+            || name.StartsWith("orig_", StringComparison.OrdinalIgnoreCase);
+    }
+    public static bool IsCustomArt(string? path) =>
+        !string.IsNullOrEmpty(path) && Path.GetFileName(path).StartsWith("custom_", StringComparison.OrdinalIgnoreCase);
     public static string BackupsDir   => Path.Combine(DataDir, "backups");
     public static string DatabasePath => Path.Combine(DataDir, "library.db");
     public static string LegacyDatabasePath => Path.Combine(LegacyDataDir, "library.db");

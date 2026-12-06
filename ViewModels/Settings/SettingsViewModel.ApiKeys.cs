@@ -133,10 +133,10 @@ public partial class SettingsViewModel
             ToastService.Instance.Show(L("Settings_ApiKeys_SecretServiceClearFailed"), ToastType.Warning);
     }
 
-    [RelayCommand] private void ResetPreferences()
+    [RelayCommand] private async Task ResetPreferences()
     {
-        var prefsPath = System.IO.Path.Combine(NullWave.Helpers.NullWavePaths.DataDir, "prefs.json");
-        if (System.IO.File.Exists(prefsPath)) { try { System.IO.File.Delete(prefsPath); } catch { } }
+        if (!await DialogService.Instance.ShowDialogAsync<bool>(new Views.ConfirmDialog(L("Settings_Advanced_Reset_Title"), L("Settings_Advanced_Reset_Desc")))) return;
+        _prefsService.ResetToDefaults();
         ToastService.Instance.Show(L("Settings_Maintenance_Status_PreferencesReset"), ToastType.Success);
     }
 
@@ -158,14 +158,14 @@ public partial class SettingsViewModel
         LastFmUsername = username;
         LastFmState = LastFmConnectionState.Connected;
         LastFmStatusMessage = string.Empty;
-        ToastService.Instance.Show($"Connected to Last.fm as {username}", ToastType.Success);
+        ToastService.Instance.Show(string.Format(LocalizationService.Instance["Toast_LastFm_Connected"], username), ToastType.Success);
     }
     public void ReportLastFmDisconnected()
     {
         LastFmUsername = string.Empty;
         LastFmState = LastFmConnectionState.Disconnected;
         LastFmStatusMessage = string.Empty;
-        ToastService.Instance.Show("Disconnected from Last.fm", ToastType.Info);
+        ToastService.Instance.Show(LocalizationService.Instance["Toast_LastFm_Disconnected"], ToastType.Info);
     }
     public void ReportLastFmAuthFailed(string reason)
     {

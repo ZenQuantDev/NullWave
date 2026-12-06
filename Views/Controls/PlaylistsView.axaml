@@ -24,13 +24,7 @@
     <DockPanel IsVisible="{Binding Playlist.HasActivePlaylist}">
 
         <!-- Hero: art + meta + actions -->
-        <Border DockPanel.Dock="Top" Padding="24,20" ClipToBounds="True">
-            <Border.Background>
-                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                    <GradientStop Color="{DynamicResource ColorAccentDim}" Offset="0"/>
-                    <GradientStop Color="{DynamicResource ColorSurface2}" Offset="0.7"/>
-                </LinearGradientBrush>
-            </Border.Background>
+        <Border DockPanel.Dock="Top" Padding="24,20" ClipToBounds="True" Classes="playlist-hero">
             <Grid ColumnDefinitions="Auto,*">
                 <Border Grid.Column="0" Width="140" Height="140" CornerRadius="{StaticResource RadiusLg}"
                         Background="{StaticResource BrushElevated}" BoxShadow="0 8 24 0 #80000000"

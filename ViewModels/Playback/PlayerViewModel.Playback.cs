@@ -7,6 +7,7 @@ using Avalonia.Threading;
 using Serilog;
 using NullWave.Models;
 using NullWave.Services;
+using NullWave.Services.Integration;
 using NullWave.Helpers.Logging;
 using NullWave.Helpers.Diagnostics;
 
@@ -44,7 +45,7 @@ public partial class PlayerViewModel
             && (string.IsNullOrEmpty(track.FilePath) || !File.Exists(track.FilePath))
             && _download.IsDownloading(track.Url))
         {
-            ToastService.Instance.Show("Still downloading, try again in a moment.", ToastType.Info, scope: "download");
+            ToastService.Instance.Show(LocalizationService.Instance["Toast_Download_Still"], ToastType.Info, scope: "download");
             return;
         }
 
@@ -97,6 +98,7 @@ public partial class PlayerViewModel
             t.Step("navigator");
 
             _playRecorded = false;
+            _scrobbled = false;
             if (track.MediaType == MediaType.Radio && !string.IsNullOrEmpty(track.Url))
             {
                 _pendingResumeTicks = 0;
@@ -245,13 +247,7 @@ public partial class PlayerViewModel
             if (_currentTrack.MediaType == MediaType.Audiobook) { _currentTrack.PlaybackPositionTicks = 0; _library.Update(_currentTrack); }
             if (!_playRecorded) _library.RecordPlay(_currentTrack.Id);
             NullActionLogger.TrackStopped(_currentTrack.Id.ToString(), nameof(PlayerViewModel));
-            if (_position >= _settings.ScrobbleThreshold && _currentTrack.MediaType != MediaType.Audiobook)
-            {
-                var freshTrack = _library.GetAll().FirstOrDefault(t => t.Id == _currentTrack.Id);
-#if !DEBUG
-                TrackScrobbleRequested?.Invoke(freshTrack?.Title ?? _currentTrack.Title, freshTrack?.Artist ?? _currentTrack.Artist, DateTime.UtcNow);
-#endif
-            }
+            TryScrobble(playedToEnd: true); // position ticks may stop just short of 100%
         }
         if (_navigator.ShouldRepeatCurrent() && _currentTrack != null) PlayTrack(_currentTrack); else PlayNext();
     }
@@ -482,6 +478,7 @@ public partial class PlayerViewModel
                 if (nextFromQueue)
                     _library.DequeueNext();
 
+                TryScrobble(playedToEnd: true); // the outgoing track is finishing
                 _isCrossfading = true;
                 var left = _currentTrack;
                 CurrentTrack = next;
@@ -502,13 +499,8 @@ public partial class PlayerViewModel
                         // Mitigation for silent track B after crossfade
                         _playback.Volume = _volume;
                         if (left != null) _navigator.RecordPlay(left);
-                        if (left != null && _playRecorded && left.MediaType != MediaType.Audiobook)
-                        {
-                        #if !DEBUG
-                            TrackScrobbleRequested?.Invoke(left.Title, left.Artist, DateTime.UtcNow);
-                        #endif
-                        }
                         _playRecorded = false;
+                        _scrobbled = false;
                         _hasTriggeredCrossfade = false;
                         NullActionLogger.TrackPlayed(next.Id.ToString(), next.Title, next.Artist, nameof(PlayerViewModel));
                     });
@@ -522,10 +514,35 @@ public partial class PlayerViewModel
         }
     }
 
+    /// <summary>
+    /// Sends the current track to Last.fm once it passes <see cref="ScrobbleRule"/>. Runs on every
+    /// position tick, so skipping a song after the threshold still scrobbles. The timestamp is the
+    /// time the track started, as Last.fm expects.
+    /// </summary>
+    private void TryScrobble(bool playedToEnd = false)
+    {
+        var track = _currentTrack;
+        if (track == null || _scrobbled || track.MediaType == MediaType.Audiobook) return;
+        var duration = TrackDuration.TotalSeconds;
+        var played = playedToEnd ? duration : Position * duration;
+        if (!ScrobbleRule.ShouldScrobble(played, duration, _settings.ScrobbleThreshold)) return;
+
+        _scrobbled = true;
+        var fresh = _library.GetAll().FirstOrDefault(t => t.Id == track.Id) ?? track;
+        var startedAt = _trackStartTime == DateTime.MinValue ? DateTime.UtcNow : _trackStartTime;
+#if !DEBUG
+        TrackScrobbleRequested?.Invoke(fresh.Title, fresh.Artist, startedAt);
+#else
+        _ = (fresh, startedAt); // scrobbling is off in debug builds
+#endif
+    }
+
     private void CheckPlayRecorded()
     {
-        if (_currentTrack == null || _playRecorded) return;
-        
+        if (_currentTrack == null) return;
+        if (!_isCrossfading) TryScrobble();
+        if (_playRecorded) return;
+
         // Patch A: use cached duration.
         var duration = TrackDuration.TotalSeconds;
         if (duration <= 0) return;

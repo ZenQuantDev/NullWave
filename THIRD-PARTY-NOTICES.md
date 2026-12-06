@@ -18,7 +18,7 @@ available. See [LICENSES/README.md](LICENSES/README.md) for the bundled verbatim
 |---|---:|---|---|---|---|---|
 | libvlc (`VideoLAN.LibVLC.Windows`) | 3.0.24 | LGPL-2.1-or-later | [LGPL-2.1.txt](LICENSES/LGPL-2.1.txt) | Bundled by default; system VLC can be selected | Native dynamic library | [VLC 3.0.24 source](https://get.videolan.org/vlc/3.0.24/vlc-3.0.24.tar.xz) |
 | LibVLCSharp | 3.10.2 | LGPL-2.1-or-later | [LGPL-2.1.txt](LICENSES/LGPL-2.1.txt) | Bundled | Dynamic managed assembly | [Source commit 3082c09](https://code.videolan.org/videolan/LibVLCSharp/-/commit/3082c09ca955131c705fc4767fde03e9c4a14999) |
-| TagLibSharp | 2.3.0 | LGPL-2.1-only | [LGPL-2.1.txt](LICENSES/LGPL-2.1.txt) | Bundled | Dynamic managed assembly | [TaglibSharp-2.3.0.0 source](https://github.com/mono/taglib-sharp/archive/refs/tags/TaglibSharp-2.3.0.0.tar.gz) |
+| TagLibSharp | 2.3.0 | LGPL-2.1-only | [LGPL-2.1.txt](LICENSES/LGPL-2.1.txt) | Bundled | Dynamic managed assembly | [TaglibSharp-2.3.0.0 source](https://github.com/mono/taglib-sharp/releases/tag/v2.3.0.0) |
 | Avalonia | 12.1.4 | MIT | [MIT.txt](LICENSES/MIT.txt) | Bundled | Dynamic managed assemblies | [Source commit 2d79ba5](https://github.com/AvaloniaUI/Avalonia/tree/2d79ba55fae1b1e71c69f93a668080c9029e6a31) |
 | Avalonia.Desktop | 12.1.4 | MIT | [MIT.txt](LICENSES/MIT.txt) | Bundled | Dynamic managed assembly | [Source commit 2d79ba5](https://github.com/AvaloniaUI/Avalonia/tree/2d79ba55fae1b1e71c69f93a668080c9029e6a31) |
 | Avalonia.Themes.Fluent | 12.1.4 | MIT | [MIT.txt](LICENSES/MIT.txt) | Bundled | Dynamic managed assembly | [Source commit 2d79ba5](https://github.com/AvaloniaUI/Avalonia/tree/2d79ba55fae1b1e71c69f93a668080c9029e6a31) |
@@ -61,7 +61,7 @@ The exact upstream source URLs for the LGPL components shipped are listed here:
 
 - LibVLC 3.0.24: [source archive](https://get.videolan.org/vlc/3.0.24/vlc-3.0.24.tar.xz)
 - LibVLCSharp 3.10.2: [source commit](https://code.videolan.org/videolan/LibVLCSharp/-/commit/3082c09ca955131c705fc4767fde03e9c4a14999)
-- TagLibSharp 2.3.0: [source archive](https://github.com/mono/taglib-sharp/archive/refs/tags/TaglibSharp-2.3.0.0.tar.gz)
+- TagLibSharp 2.3.0: [upstream source](https://github.com/mono/taglib-sharp/releases/tag/v2.3.0.0)
 
 This notices file, including the exact upstream source URLs, is copied into build and publish
 output alongside the binaries. The corresponding source is offered from the same distribution
@@ -104,6 +104,21 @@ The Material.Icons and Material.Icons.Avalonia wrapper code is MIT; see
 - **The Starry Night** (1889), Vincent van Gogh, public domain worldwide. Source:
   [Wikimedia Commons / Google Art Project](https://commons.wikimedia.org/wiki/File:Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg).
   Bundled as a downscaled 1600px JPEG (`Assets/Art/starry-night.jpg`); no modifications beyond rescaling.
+- **The Great Wave off Kanagawa** (c. 1831), Katsushika Hokusai, public domain worldwide. Source:
+  [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Tsunami_by_hokusai_19th_century.jpg).
+  Bundled as a downscaled 1600px JPEG (`Assets/Art/great-wave.jpg`); no modifications beyond rescaling.
+- **Impression, Sunrise** (1872), Claude Monet, public domain worldwide. Source:
+  [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Monet_-_Impression,_Sunrise.jpg).
+  Bundled as a downscaled 1600px JPEG (`Assets/Art/impression-sunrise.jpg`); no modifications beyond rescaling.
+- **Starry Night Over the Rhône** (1888), Vincent van Gogh, public domain worldwide. Source:
+  [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Starry_Night_Over_the_Rhone.jpg).
+  Bundled as a downscaled 1600px JPEG (`Assets/Art/starry-rhone.jpg`); no modifications beyond rescaling.
+- **The Fighting Temeraire** (1839), J. M. W. Turner, public domain worldwide. Source:
+  [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:The_Fighting_Temeraire,_JMW_Turner,_National_Gallery.jpg).
+  Bundled as a downscaled 1600px JPEG (`Assets/Art/temeraire.jpg`); no modifications beyond rescaling.
+- **Earthrise** (1968), William Anders / NASA (Apollo 8), public domain as a NASA work. Source:
+  [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:NASA-Apollo8-Dec24-Earthrise.jpg).
+  Bundled as a downscaled 1600px JPEG (`Assets/Art/earthrise.jpg`); no modifications beyond rescaling.
 
 ## Verification pending
 

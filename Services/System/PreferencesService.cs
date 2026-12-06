@@ -105,6 +105,20 @@ public class PreferencesService : IDisposable
         }
     }
 
+    /// <summary>Back to defaults, in memory and on disk. Deleting the file alone was undone by the next save.</summary>
+    public void ResetToDefaults()
+    {
+        lock (_saveLock)
+        {
+            if (_disposed) return;
+            _debounceCts?.Cancel();
+            _debounceCts?.Dispose();
+            _debounceCts = null;
+            _prefs = new Preferences { DownloadDirectory = NullWavePaths.DownloadsDir };
+            SaveCore();
+        }
+    }
+
     public void Update(Action<Preferences> updater)
     {
         HashSet<string> changedNames;

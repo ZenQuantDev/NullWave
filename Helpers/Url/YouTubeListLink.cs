@@ -6,6 +6,17 @@ public enum YouTubeListKind { None, Mix, Playlist, Private }
 
 public static class YouTubeListLink
 {
+    /// <summary>A YouTube auto-generated Mix (endless radio), on a watch page or a playlist page.</summary>
+    public static bool IsMix(string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url) || !Uri.TryCreate(url.Trim(), UriKind.Absolute, out var u)) return false;
+        var q = System.Web.HttpUtility.ParseQueryString(u.Query);
+        return IsMixList(q["list"], q["start_radio"]);
+    }
+
+    private static bool IsMixList(string? list, string? startRadio)
+        => list?.StartsWith("RD", StringComparison.Ordinal) == true || startRadio == "1";
+
     public static YouTubeListKind Classify(string? url)
     {
         if (string.IsNullOrWhiteSpace(url) || !Uri.TryCreate(url.Trim(), UriKind.Absolute, out var u))
@@ -24,7 +35,7 @@ public static class YouTubeListLink
         if (!hasVideo) return YouTubeListKind.None;
 
         if (list is "LL" or "WL") return YouTubeListKind.Private;
-        if (list.StartsWith("RD", StringComparison.Ordinal) || q["start_radio"] == "1") return YouTubeListKind.Mix;
+        if (IsMixList(list, q["start_radio"])) return YouTubeListKind.Mix;
         return YouTubeListKind.Playlist;
     }
 }

@@ -45,12 +45,6 @@ public class ExportService
         File.WriteAllText(filePath, sb.ToString());
     }
 
-    public List<Track> ImportFromJson(string filePath)
-    {
-        var json = File.ReadAllText(filePath);
-        return JsonSerializer.Deserialize<List<Track>>(json) ?? new();
-    }
-
     /// <summary>
     /// N6: Safe Export Pipeline. Copies files to a destination folder, renames them using
     /// FileNamer (255-byte limit), retags the COPIES (forcing ID3v2.3 for compatibility),

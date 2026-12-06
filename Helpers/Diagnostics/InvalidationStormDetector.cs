@@ -1,5 +1,4 @@
 using System;
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -8,55 +7,50 @@ using Serilog;
 namespace NullWave.Helpers.Diagnostics;
 
 /// <summary>
-/// Attaches to a control and logs a warning if it undergoes excessive layout/render 
-/// passes while the pointer is hovering over it. Helps identify "animation storms" 
-/// or overlapping hit-test boundaries that waste GPU cycles.
+/// Dev tool (Settings > Dev > Invalidation Storm Detector). While attached to a window it follows the
+/// control under the pointer and logs a warning when that control goes through more than
+/// <see cref="Threshold"/> layout passes during one hover. Helps find "animation storms" and
+/// overlapping hit-test areas that waste GPU time.
 /// </summary>
-public class InvalidationStormDetector
+public sealed class InvalidationStormDetector : IDisposable
 {
-    public static readonly AttachedProperty<bool> IsEnabledProperty =
-        AvaloniaProperty.RegisterAttached<InvalidationStormDetector, Control, bool>("IsEnabled");
+    public const int Threshold = 5;
 
-    public static void SetIsEnabled(Control element, bool value) => element.SetValue(IsEnabledProperty, value);
-    public static bool GetIsEnabled(Control element) => element.GetValue(IsEnabledProperty);
+    private readonly TopLevel _root;
+    private Control? _hovered;
+    private int _passes;
 
-    static InvalidationStormDetector()
+    public InvalidationStormDetector(TopLevel root)
     {
-        IsEnabledProperty.Changed.AddClassHandler<Control>(OnIsEnabledChanged);
+        _root = root;
+        _root.AddHandler(InputElement.PointerMovedEvent, OnPointerMoved, RoutingStrategies.Tunnel, handledEventsToo: true);
     }
 
-    private static void OnIsEnabledChanged(Control control, AvaloniaPropertyChangedEventArgs e)
+    private void OnPointerMoved(object? sender, PointerEventArgs e)
     {
-        if (e.NewValue is true)
-        {
-            var state = new ControlState();
-            
-            // Track when mouse enters/leaves the control boundaries
-            control.AddHandler(InputElement.PointerEnteredEvent, (s, ev) => 
-            { 
-                state.IsPointerOver = true; 
-                state.PassCount = 0; 
-            }, RoutingStrategies.Tunnel);
-            
-            control.AddHandler(InputElement.PointerExitedEvent, (s, ev) => 
-            { 
-                state.IsPointerOver = false; 
-                if (state.PassCount > 5) 
-                    Log.Warning("[Perf] Invalidation storm on {Control}: {Count} layout/render passes during a single hover interaction.", control.GetType().Name, state.PassCount);
-                state.PassCount = 0; 
-            }, RoutingStrategies.Tunnel);
-            
-            // Count every layout/render pass that occurs while hovering
-            control.LayoutUpdated += (s, ev) => 
-            { 
-                if (state.IsPointerOver) state.PassCount++; 
-            };
-        }
+        var control = e.Source as Control;
+        if (ReferenceEquals(control, _hovered)) return;
+        EndHover();
+        _hovered = control;
+        if (_hovered != null) _hovered.LayoutUpdated += OnLayoutUpdated;
     }
 
-    private class ControlState
+    private void OnLayoutUpdated(object? sender, EventArgs e) => _passes++;
+
+    private void EndHover()
     {
-        public bool IsPointerOver;
-        public int PassCount;
+        if (_hovered == null) return;
+        _hovered.LayoutUpdated -= OnLayoutUpdated;
+        if (_passes > Threshold)
+            Log.Warning("[Perf] Invalidation storm on {Control}: {Count} layout passes during a single hover.",
+                _hovered.GetType().Name, _passes);
+        _hovered = null;
+        _passes = 0;
+    }
+
+    public void Dispose()
+    {
+        _root.RemoveHandler(InputElement.PointerMovedEvent, OnPointerMoved);
+        EndHover();
     }
 }

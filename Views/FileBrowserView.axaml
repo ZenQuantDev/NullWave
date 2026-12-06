@@ -191,7 +191,7 @@
       <ListBox x:Name="FileList" ItemsSource="{Binding CurrentNodes}"
                SelectedItem="{Binding SelectedNode}" SelectionMode="Multiple"
                Background="Transparent"
-               DoubleTapped="OnListDoubleTapped" KeyDown="OnListKeyDown"
+               DoubleTapped="OnListDoubleTapped" KeyDown="OnListKeyDown" ContextRequested="OnListContextRequested"
                SelectionChanged="OnListSelectionChanged">
         <ListBox.ItemTemplate>
           <DataTemplate x:DataType="fs:FileSystemNode">

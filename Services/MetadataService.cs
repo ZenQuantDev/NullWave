@@ -15,7 +15,7 @@ namespace NullWave.Services;
 public class MetadataService
 {
     private readonly YouTubeMetadataFetcher _youTube;
-    private readonly SoundCloudMetadataFetcher _soundCloud;
+    private readonly YtDlpMetadataFetcher _soundCloud = new("SoundCloud");
     private readonly LocalMetadataFetcher _local;
     private readonly LastFmService _lastFm;
     private readonly UrlParserService _urlParser = new();
@@ -30,7 +30,6 @@ public class MetadataService
     public MetadataService(ConfigService config, LastFmService lastFm)
     {
         _youTube    = new YouTubeMetadataFetcher(config.GetYouTubeApiKey());
-        _soundCloud = new SoundCloudMetadataFetcher();
         _local      = new LocalMetadataFetcher();
         _lastFm     = lastFm;
         
@@ -212,6 +211,27 @@ public class MetadataService
         {
             Log.Warning(ex, "Album art extraction failed for {Path}", filePath);
             return null;
+        }
+    }
+
+    /// <summary>Sets the file's front cover to the given JPEG bytes, or removes all pictures when null.</summary>
+    public static bool EmbedCover(string filePath, byte[]? jpeg)
+    {
+        if (string.IsNullOrEmpty(filePath) || !File.Exists(filePath)) return false;
+        try
+        {
+            using var file = TagLib.File.Create(filePath);
+            file.Tag.Pictures = jpeg == null
+                ? Array.Empty<TagLib.IPicture>()
+                : new TagLib.IPicture[] { new TagLib.Picture(new TagLib.ByteVector(jpeg)) { Type = TagLib.PictureType.FrontCover, MimeType = "image/jpeg" } };
+            file.Save();
+            Log.Information("[MetadataService] {Action} embedded cover: {Path}", jpeg == null ? "Removed" : "Wrote", filePath);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "[MetadataService] Failed to embed cover in {Path}", filePath);
+            return false;
         }
     }
 

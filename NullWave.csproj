@@ -17,6 +17,11 @@
     <AvaloniaResource Include="Assets/Art/oxeye_daisy_dark.png" />
     <AvaloniaResource Include="Assets/Art/oxeye_daisy_light.png" />
     <AvaloniaResource Include="Assets/Art/starry-night.jpg" />
+    <AvaloniaResource Include="Assets/Art/great-wave.jpg" />
+    <AvaloniaResource Include="Assets/Art/impression-sunrise.jpg" />
+    <AvaloniaResource Include="Assets/Art/starry-rhone.jpg" />
+    <AvaloniaResource Include="Assets/Art/temeraire.jpg" />
+    <AvaloniaResource Include="Assets/Art/earthrise.jpg" />
   </ItemGroup>
   <ItemGroup>
     <Compile Remove="plugins/**/*.cs" />
@@ -27,6 +32,16 @@
   <ItemGroup>
     <EmbeddedResource Include="CHANGELOG.md" />
     <EmbeddedResource Include="Assets\Badges\badges.catalog.json" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Update="LICENSES\**\*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </None>
+    <None Update="THIRD-PARTY-NOTICES.md">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </None>
   </ItemGroup>
     <!-- NuGet packages -->
   <ItemGroup>

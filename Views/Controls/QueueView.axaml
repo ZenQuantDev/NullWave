@@ -45,9 +45,12 @@
                        IsVisible="{Binding !Queue.HasTracks}"/>
 
             <!-- Track List -->
-            <ListBox ItemsSource="{Binding Queue.Tracks}"
+            <ListBox x:Name="QueueTrackList"
+                     ItemsSource="{Binding Queue.Tracks}"
                      Background="Transparent"
                      BorderThickness="0"
+                     KeyDown="OnQueueTrackListKeyDown"
+                     ContextRequested="OnQueueContextRequested"
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                      IsVisible="{Binding Queue.HasTracks}"
                      Margin="8,8,8,16">
@@ -121,7 +124,7 @@
                                 <!-- Remove Button -->
                                 <Button Grid.Column="5" Classes="icon-btn sm"
                                         Command="{Binding $parent[ItemsControl].((vm:MainViewModel)DataContext).Queue.RemoveFromQueueCommand}"
-                                        CommandParameter="{Binding Track}"
+                                        CommandParameter="{Binding}"
                                         ToolTip.Tip="{loc:Loc Queue_Tooltip_Remove}">
                                     <material:MaterialIcon Kind="Close" Width="14" Height="14"/>
                                 </Button>

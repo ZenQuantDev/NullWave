@@ -28,7 +28,8 @@ public class Playlist : NotifyBase
         set { if (SetField(ref _customArtPath, value)) OnPropertyChanged(nameof(ArtPath)); }
     }
 
-    public string? ArtPath => CustomArtPath ?? Tracks.FirstOrDefault()?.AlbumArtPath;
+    // First track WITH a cover: the newest track is often still downloading its art.
+    public string? ArtPath => CustomArtPath ?? Tracks.FirstOrDefault(t => !string.IsNullOrEmpty(t.AlbumArtPath))?.AlbumArtPath;
 
     public bool IsPinned
     {

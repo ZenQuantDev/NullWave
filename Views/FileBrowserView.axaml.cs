@@ -97,6 +97,38 @@ public partial class FileBrowserView : UserControl
         if (DataContext is FileBrowserViewModel vm) vm.OpenFileCommand.Execute(vm.SelectedNode);
     }
 
+    // Shared menu look; files get play/queue/import, folders get open, selections get the bulk actions.
+    private void OnListContextRequested(object? sender, ContextRequestedEventArgs e)
+    {
+        if (DataContext is not FileBrowserViewModel vm) return;
+        FileSystemNode? node = null;
+        for (var v = e.Source as Visual; v != null && node == null; v = v.GetVisualParent()) node = (v as Control)?.DataContext as FileSystemNode;
+        if (node == null) return;
+        e.Handled = true;
+        var L = LocalizationService.Instance;
+        var selected = FileList.SelectedItems?.OfType<FileSystemNode>().Where(n => n.IsAudio).ToList() ?? new();
+        var path = node.Path;
+        object?[] entries = selected.Count > 1 && selected.Contains(node)
+            ? new object?[]
+            {
+                Menus.AppMenu.Title(string.Format(L["Common_SelectedCount"], selected.Count)),
+                Menus.AppMenu.Sep(),
+                Menus.AppMenu.Item(L["Files_Bulk_Queue"], Material.Icons.MaterialIconKind.PlaylistPlus, vm.BulkQueueCommand),
+                Menus.AppMenu.Item(L["Files_Bulk_Import"], Material.Icons.MaterialIconKind.LibraryPlus, vm.BulkImportCommand),
+            }
+            : new object?[]
+            {
+                node.IsAudio ? Menus.AppMenu.Item(L["ContextMenu_Play"], Material.Icons.MaterialIconKind.Play, vm.PlayFileCommand, node) : null,
+                node.IsAudio ? Menus.AppMenu.Item(L["ContextMenu_AddToQueue"], Material.Icons.MaterialIconKind.PlaylistPlus, vm.AddToQueueCommand, node) : null,
+                node.IsAudio ? Menus.AppMenu.Item(L["ContextMenu_AddToLibrary"], Material.Icons.MaterialIconKind.LibraryPlus, vm.AddToLibraryCommand, node) : null,
+                node.IsFolderLike ? Menus.AppMenu.Item(L["ContextMenu_Open"], Material.Icons.MaterialIconKind.FolderOpenOutline, vm.OpenFileCommand, node) : null,
+                Menus.AppMenu.Sep(),
+                Menus.AppMenu.Action(L["ContextMenu_OpenFileLocation"], Material.Icons.MaterialIconKind.FolderSearchOutline, () => NullWave.Helpers.ShellHelper.RevealInExplorer(path)),
+                Menus.AppMenu.Action(L["ContextMenu_CopyFilePath"], Material.Icons.MaterialIconKind.ContentCopy, () => _ = NullWave.Helpers.ClipboardHelper.SetTextAsync(path)),
+            };
+        Menus.AppMenu.Build(entries).ShowAt(FileList, true);
+    }
+
     private void OnListKeyDown(object? sender, KeyEventArgs e)
     {
         if (DataContext is not FileBrowserViewModel vm) return;

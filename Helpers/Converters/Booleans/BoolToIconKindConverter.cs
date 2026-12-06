@@ -31,24 +31,3 @@ public class BoolToMaterialIconKindConverter : IValueConverter
         throw new NotSupportedException();
     }
 }
-
-/// <summary>
-/// Converts a string (from ViewModel) to a MaterialIconKind enum.
-/// </summary>
-public class StringToMaterialIconKindConverter : IValueConverter
-{
-    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
-    {
-        if (value is string str && !string.IsNullOrWhiteSpace(str))
-        {
-            if (Enum.TryParse<MaterialIconKind>(str, true, out var result))
-                return result;
-        }
-        return MaterialIconKind.Help; // Fallback
-    }
-
-    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
-    {
-        throw new NotSupportedException();
-    }
-}

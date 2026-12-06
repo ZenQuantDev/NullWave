@@ -104,7 +104,15 @@ public static class ProcessRunner
         {
             if (!process.HasExited)
             {
-                try { process.Kill(entireProcessTree: true); } catch { /* ignore teardown errors */ }
+                // Stop yt-dlp and any downloader or ffmpeg children instead of leaving them running.
+                try
+                {
+                    process.Kill(entireProcessTree: true);
+                    // Watchdog: confirm the kill landed, so a stuck child is at least visible in the log.
+                    if (!process.WaitForExit(3000))
+                        Log.Warning("[ProcessRunner] {Exe} still running 3 s after kill", executable);
+                }
+                catch { /* ignore teardown errors */ }
             }
             
             bool timedOut = timeout.HasValue && !ct.IsCancellationRequested;

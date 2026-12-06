@@ -26,26 +26,6 @@ public class RadioBrowserProvider
         return client;
     }
 
-    public Task<List<RadioChannel>> SearchAsync(string query, int limit = 20, CancellationToken ct = default) =>
-        FetchAsync($"/stations/search?name={Uri.EscapeDataString(query)}&limit={limit}&hidebroken=true", "Search", ct);
-
-    public Task<List<RadioChannel>> BrowseByGenreAsync(string genre, int limit = 20, CancellationToken ct = default) =>
-        FetchAsync($"/stations/bytag/{Uri.EscapeDataString(genre)}?limit={limit}&hidebroken=true&order=clickcount&reverse=true", "Genre browse", ct);
-
-    public Task<List<RadioChannel>> GetTopStationsAsync(int limit = 20, CancellationToken ct = default) =>
-        FetchAsync($"/stations/topclick/{limit}?hidebroken=true", "Top stations", ct);
-
-    private static async Task<List<RadioChannel>> FetchAsync(string pathAndQuery, string what, CancellationToken ct)
-    {
-        try { return ParseStations(await GetJsonAsync(pathAndQuery, ct)); }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested) { return new List<RadioChannel>(); }
-        catch (Exception ex)
-        {
-            Log.Warning(ex, "[RadioBrowserProvider] {What} failed", what);
-            return new List<RadioChannel>();
-        }
-    }
-
     public static async Task<string?> ResolveStreamAsync(string stationName, CancellationToken ct = default)
     {
         try

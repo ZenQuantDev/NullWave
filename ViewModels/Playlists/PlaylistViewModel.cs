@@ -47,8 +47,12 @@ public class PlaylistViewModel : ViewModelBase
     public string? CurrentSmartPlaylistId
     {
         get => _currentSmartPlaylistId;
-        set { _currentSmartPlaylistId = value; OnPropertyChanged(); OnPropertyChanged(nameof(SmartPlaylistTitle)); }
+        set { _currentSmartPlaylistId = value; OnPropertyChanged(); OnPropertyChanged(nameof(SmartPlaylistTitle)); OnPropertyChanged(nameof(ActivePlaylistId)); }
     }
+
+    /// <summary>Id of what the page shows; smart playlists use their reserved sidebar Guid.</summary>
+    public Guid? ActivePlaylistId =>
+        CurrentSmartPlaylistId != null ? SmartPlaylistIds.ToGuid(CurrentSmartPlaylistId) : SelectedPlaylist?.Id;
 
     public string SmartPlaylistTitle => CurrentSmartPlaylistId switch
     {
@@ -198,7 +202,18 @@ public class PlaylistViewModel : ViewModelBase
     public Playlist? SelectedPlaylist
     {
         get => _selectedPlaylist;
-        set { _selectedPlaylist = value; OnPropertyChanged(); OnPropertyChanged(nameof(HeaderTitle)); OnPropertyChanged(nameof(HeaderCount)); RefreshFilteredTracks(); }
+        set
+        {
+            if (!ReferenceEquals(_selectedPlaylist, value)) IsRenaming = false; // never rename the wrong playlist
+            _selectedPlaylist = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(HeaderTitle));
+            OnPropertyChanged(nameof(HeaderCount));
+            // The page is hidden while this is false; without it the first click showed an empty page.
+            OnPropertyChanged(nameof(HasActivePlaylist));
+            OnPropertyChanged(nameof(ActivePlaylistId));
+            RefreshFilteredTracks();
+        }
     }
 
     public string RenameText
@@ -227,6 +242,8 @@ public class PlaylistViewModel : ViewModelBase
         foreach (var p in Playlists)
             p.IsPinned = _nav.IsPlaylistPinned(p.Id);
     }
+
+    private static string L(string key) => LocalizationService.Instance[key];
 
     public PlaylistViewModel(PlaylistService playlists, SmartPlaylistService smartPlaylists)
     {
@@ -288,7 +305,7 @@ public class PlaylistViewModel : ViewModelBase
         catch (Exception ex)
         {
             Log.Error(ex, "[Playlist] Failed to remove playlist");
-            ToastService.Instance.Show("Couldn't delete playlist - see logs.", ToastType.Error);
+            ToastService.Instance.Show(L("Playlist_Toast_DeleteFailed"), ToastType.Error);
         }
     }
 
@@ -313,7 +330,7 @@ public class PlaylistViewModel : ViewModelBase
         Playlists.Add(playlist);
         SelectedPlaylist = playlist;
         Log.Information("[Playlist] Created: {Name}", name);
-        ToastService.Instance.Show($"Playlist '{playlist.Name}' created.", ToastType.Success, scope: "playlist-create");
+        ToastService.Instance.Show(string.Format(L("Playlist_Toast_Created"), playlist.Name), ToastType.Success, scope: "playlist-create");
         PlaylistsChanged?.Invoke();
     }
 
@@ -327,10 +344,10 @@ public class PlaylistViewModel : ViewModelBase
         PlaylistsChanged?.Invoke();
         Log.Information("[Playlist] Removed: {Name}", target.Name);
         ToastService.Instance.Show(
-            message: $"Playlist '{target.Name}' deleted.",
+            message: string.Format(L("Playlist_Toast_Deleted"), target.Name),
             type: ToastType.Warning,
             durationMs: 8000,
-            actionText: "Undo",
+            actionText: L("Common_Undo"),
             actionCallback: () => { _playlists.Restore(snapshot); Refresh(); PlaylistsChanged?.Invoke(); },
             scope: "playlist-delete");
         await Task.CompletedTask;
@@ -347,8 +364,8 @@ public class PlaylistViewModel : ViewModelBase
                 playlist.Id.ToString(),
                 track.Id.ToString(),
                 nameof(PlaylistViewModel));
-            ToastService.Instance.Show($"Added '{track.Title}' to '{playlist.Name}'.", ToastType.Success, durationMs: 5000,
-                actionText: "Undo",
+            ToastService.Instance.Show(string.Format(L("Playlist_Toast_Added"), track.Title, playlist.Name), ToastType.Success, durationMs: 5000,
+                actionText: L("Common_Undo"),
                 actionCallback: () =>
                 {
                     if (_playlists.RemoveTrack(playlist.Id, track.Id))
@@ -363,7 +380,7 @@ public class PlaylistViewModel : ViewModelBase
                 scope: "playlist-add");
         }
         else
-            ToastService.Instance.Show($"'{track.Title}' is already in '{playlist.Name}'.", ToastType.Info, scope: "playlist-add");
+            ToastService.Instance.Show(string.Format(L("Playlist_Toast_AlreadyIn"), track.Title, playlist.Name), ToastType.Info, scope: "playlist-add");
         RefreshFilteredTracks();
     }
 
@@ -388,9 +405,9 @@ public class PlaylistViewModel : ViewModelBase
     {
         if (SelectedPlaylist == null) return;
         var trimmed = RenameText.Trim();
-        if (string.IsNullOrWhiteSpace(trimmed)) { ToastService.Instance.Show("Playlist name can't be empty.", ToastType.Warning); return; }
+        if (string.IsNullOrWhiteSpace(trimmed)) { ToastService.Instance.Show(L("Playlist_Toast_NameEmpty"), ToastType.Warning); return; }
         var existing = Playlists.FirstOrDefault(p => p.Id != SelectedPlaylist.Id && p.Name.Equals(trimmed, StringComparison.OrdinalIgnoreCase));
-        if (existing != null) { ToastService.Instance.Show($"A playlist named '{trimmed}' already exists.", ToastType.Warning); return; }
+        if (existing != null) { ToastService.Instance.Show(string.Format(L("Playlist_Toast_NameTaken"), trimmed), ToastType.Warning); return; }
         var oldName = SelectedPlaylist.Name;
         var renamed = _playlists.Rename(SelectedPlaylist.Id, trimmed);
         if (renamed)
@@ -404,7 +421,7 @@ public class PlaylistViewModel : ViewModelBase
         }
         Refresh();
         SelectedPlaylist = Playlists.FirstOrDefault(p => p.Name == trimmed) ?? SelectedPlaylist;
-        ToastService.Instance.Show($"Renamed '{oldName}' to '{trimmed}'.", ToastType.Success);
+        ToastService.Instance.Show(string.Format(L("Playlist_Toast_Renamed"), oldName, trimmed), ToastType.Success);
         IsRenaming = false;
         PlaylistsChanged?.Invoke();
     }
@@ -420,7 +437,7 @@ public class PlaylistViewModel : ViewModelBase
                 "PlaylistTrackRemoved",
                 $"playlist={playlist.Id} track={track.Id}",
                 nameof(PlaylistViewModel));
-            ToastService.Instance.Show($"Removed '{track.Title}' from '{playlist.Name}'.", ToastType.Info);
+            ToastService.Instance.Show(string.Format(L("Playlist_Toast_Removed"), track.Title, playlist.Name), ToastType.Info);
         }
         RefreshFilteredTracks();
     }
@@ -434,7 +451,6 @@ public class PlaylistViewModel : ViewModelBase
         IsSmartPlaylistActive = false;
         CurrentSmartPlaylistId = null;
         SelectedPlaylist = Playlists.FirstOrDefault(p => p.Id == playlistId);
-        RefreshFilteredTracks();
     }
 
     public void SelectSmartPlaylist(string smartId)

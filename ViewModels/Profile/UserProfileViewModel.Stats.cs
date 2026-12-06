@@ -150,7 +150,7 @@ public partial class UserProfileViewModel
 
         foreach (var badge in _grantedBadges)
         {
-            if (badge.Payload == null || badge.IsExpired || !badge.IsOfficial()) continue;
+            if (!badge.IsValidFor(_identity.Fingerprint)) continue;
             var type = badge.Payload.BadgeType;
             if (string.IsNullOrWhiteSpace(type) || !owned.Add(type)) continue;
 
