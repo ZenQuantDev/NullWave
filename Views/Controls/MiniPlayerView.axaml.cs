@@ -124,6 +124,13 @@ public partial class MiniPlayerView : Border
             vm.Player.SeekTo((float)bar.Value);
     }
 
+    private void OnVolumeWheelChanged(object? sender, PointerWheelEventArgs e)
+    {
+        if (DataContext is not MainViewModel vm || e.Delta.Y == 0) return;
+        vm.Player.Volume = Math.Clamp(vm.Player.Volume + (float)(e.Delta.Y * 0.05), 0f, 1f);
+        e.Handled = true;
+    }
+
     private async void RestartMarquee()
     {
         _marqueeCts?.Cancel();

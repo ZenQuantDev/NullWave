@@ -174,22 +174,22 @@
                       <Border Background="{DynamicResource BrushSurface2}"/>
                       <Border IsVisible="{Binding Id, Converter={StaticResource StrEq}, ConverterParameter=aurora}">
                         <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                          <GradientStop Color="{DynamicResource ColorAccentDim}" Offset="0"/><GradientStop Color="{DynamicResource ColorAccentGlow}" Offset="1"/>
+                          <GradientStop Color="{DynamicResource ColorAccentDim}" Offset="0"/><GradientStop Color="{DynamicResource ColorAccent}" Offset="1"/>
                         </LinearGradientBrush></Border.Background>
                       </Border>
                       <Border IsVisible="{Binding Id, Converter={StaticResource StrEq}, ConverterParameter=horizon}">
                         <Border.Background><LinearGradientBrush StartPoint="0,1" EndPoint="0,0">
-                          <GradientStop Color="{DynamicResource ColorAccent2Glow}" Offset="0"/><GradientStop Color="{DynamicResource ColorAccentDim}" Offset="1"/>
+                          <GradientStop Color="{DynamicResource ColorAccent2}" Offset="0"/><GradientStop Color="{DynamicResource ColorAccentDim}" Offset="1"/>
                         </LinearGradientBrush></Border.Background>
                       </Border>
                       <Border IsVisible="{Binding Id, Converter={StaticResource StrEq}, ConverterParameter=spotlight}">
                         <Border.Background><RadialGradientBrush Center="0.5,0" GradientOrigin="0.5,0" RadiusX="0.9" RadiusY="1">
-                          <GradientStop Color="{DynamicResource ColorAccentGlow}" Offset="0"/><GradientStop Color="{DynamicResource ColorAccentDim}" Offset="0.5"/><GradientStop Color="{DynamicResource ColorBase}" Offset="1"/>
+                          <GradientStop Color="{DynamicResource ColorAccent}" Offset="0"/><GradientStop Color="{DynamicResource ColorAccentDim}" Offset="0.5"/><GradientStop Color="{DynamicResource ColorBase}" Offset="1"/>
                         </RadialGradientBrush></Border.Background>
                       </Border>
                       <Border IsVisible="{Binding Id, Converter={StaticResource StrEq}, ConverterParameter=duotone}">
                         <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                          <GradientStop Color="{DynamicResource ColorAccentGlow}" Offset="0"/><GradientStop Color="{DynamicResource ColorAccent2Glow}" Offset="1"/>
+                          <GradientStop Color="{DynamicResource ColorAccent}" Offset="0"/><GradientStop Color="{DynamicResource ColorAccent2}" Offset="1"/>
                         </LinearGradientBrush></Border.Background>
                       </Border>
                       <Border IsVisible="{Binding Id, Converter={StaticResource StrEq}, ConverterParameter=dusk}">
@@ -199,22 +199,22 @@
                       </Border>
                       <Border IsVisible="{Binding Id, Converter={StaticResource StrEq}, ConverterParameter=forest}">
                         <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                          <GradientStop Color="{DynamicResource ColorAccentDim}" Offset="0"/><GradientStop Color="{DynamicResource ColorAccentGlow}" Offset="1"/>
+                          <GradientStop Color="{DynamicResource ColorAccentDim}" Offset="0"/><GradientStop Color="{DynamicResource ColorAccent}" Offset="1"/>
                         </LinearGradientBrush></Border.Background>
                       </Border>
                       <Border IsVisible="{Binding Id, Converter={StaticResource StrEq}, ConverterParameter=seaside}">
                         <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                          <GradientStop Color="{DynamicResource ColorAccent2Glow}" Offset="0"/><GradientStop Color="{DynamicResource ColorAccentGlow}" Offset="1"/>
+                          <GradientStop Color="{DynamicResource ColorAccent2}" Offset="0"/><GradientStop Color="{DynamicResource ColorAccent}" Offset="1"/>
                         </LinearGradientBrush></Border.Background>
                       </Border>
                       <Border IsVisible="{Binding Id, Converter={StaticResource StrEq}, ConverterParameter=bloom}">
                         <Border.Background><RadialGradientBrush Center="0.5,0.45" GradientOrigin="0.5,0.45" RadiusX="0.7" RadiusY="0.7">
-                          <GradientStop Color="{DynamicResource ColorAccentGlow}" Offset="0"/><GradientStop Color="{DynamicResource ColorAccent2Dim}" Offset="1"/>
+                          <GradientStop Color="{DynamicResource ColorAccent}" Offset="0"/><GradientStop Color="{DynamicResource ColorAccent2Dim}" Offset="1"/>
                         </RadialGradientBrush></Border.Background>
                       </Border>
                       <Border IsVisible="{Binding Id, Converter={StaticResource StrEq}, ConverterParameter=abstract}">
                         <Border.Background><RadialGradientBrush Center="0.5,0.5" GradientOrigin="0.5,0.5" RadiusX="0.8" RadiusY="0.8">
-                          <GradientStop Color="{DynamicResource ColorAccentDim}" Offset="0"/><GradientStop Color="{DynamicResource ColorAccent2Glow}" Offset="1"/>
+                          <GradientStop Color="{DynamicResource ColorAccentDim}" Offset="0"/><GradientStop Color="{DynamicResource ColorAccent2}" Offset="1"/>
                         </RadialGradientBrush></Border.Background>
                       </Border>
                       <Image Source="{Binding AssetPath, Converter={x:Static converters:AssetThumbConverter.Instance}}"

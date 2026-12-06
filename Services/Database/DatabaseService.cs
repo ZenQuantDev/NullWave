@@ -83,7 +83,7 @@ public partial class DatabaseService : IDisposable
                 Track? track;
                 lock (_writeLock) _pendingWrites.Remove(id, out track);
                 if (track == null) continue;
-                try { SaveTrackRecord(TrackRecord.FromTrack(track)); }
+                try { UpdateTrackRecord(TrackRecord.FromTrack(track)); }
                 catch (Exception ex) { Log.Error(ex, "[DatabaseService] Queued write failed for {Id}", id); }
             }
         }
@@ -123,8 +123,14 @@ public partial class DatabaseService : IDisposable
 
     public void Update(Track track)
     {
-        try { SaveTrackRecord(TrackRecord.FromTrack(track)); }
+        try { UpdateTrackRecord(TrackRecord.FromTrack(track)); }
         catch (Exception ex) { Log.Error(ex, "[DatabaseService] Update failed for {Title}", track.Title); }
+    }
+
+    // Update never inserts: a background job saving a track the user already deleted must not bring it back.
+    private void UpdateTrackRecord(TrackRecord record)
+    {
+        lock (_dbLock) _db.Update(record);
     }
 
     private void SaveTrackRecord(TrackRecord record)

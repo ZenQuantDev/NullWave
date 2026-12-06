@@ -296,9 +296,9 @@ public partial class SettingsViewModel
                 && desktop.MainWindow?.Clipboard is { } clipboard)
             {
                 await clipboard.SetTextAsync(text);
-                ToastService.Instance.Show("Debug info copied to clipboard.", ToastType.Success);
+                ToastService.Instance.Show(LocalizationService.Instance["Toast_DebugInfo_Copied"], ToastType.Success);
             }
-            else { ToastService.Instance.Show("Could not access clipboard.", ToastType.Warning); }
+            else { ToastService.Instance.Show(LocalizationService.Instance["Toast_Clipboard_Failed"], ToastType.Warning); }
         }
         catch (Exception ex) { Log.Warning(ex, "[Settings] Failed to copy debug info"); }
     }
@@ -309,7 +309,7 @@ public partial class SettingsViewModel
         _versionTapCount++;
         var reward = WallpaperBuiltIns.RewardFor(_versionTapCount);
         if (reward.Lore)
-            ToastService.Instance.Show("🌼 Oxeye Daisy blooms for the curious.", ToastType.Info);
+            ToastService.Instance.Show(LocalizationService.Instance["Toast_Daisy"], ToastType.Info);
         if (reward.SignatureAccent)
         {
             AccentColor = ThemeService.CodenameAccent.Name;

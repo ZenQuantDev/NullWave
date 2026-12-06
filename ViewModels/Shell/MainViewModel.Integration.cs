@@ -142,6 +142,8 @@ public partial class MainViewModel
         AudiobookLibrary = new LibraryViewModel(_library, _localAI, _prefsService, _identity) { MediaTypeFilter = MediaType.Audiobook };
         
         Library.BulkAddToPlaylistRequested += tracks => _ = AddTracksToPlaylistAsync(tracks);
+        RadioLibrary.BulkAddToPlaylistRequested += tracks => _ = AddTracksToPlaylistAsync(tracks);
+        AudiobookLibrary.BulkAddToPlaylistRequested += tracks => _ = AddTracksToPlaylistAsync(tracks);
         Library.AddToPlaylistRequested += track => _ = AddTracksToPlaylistAsync(new[] { track }.ToList());
         RadioLibrary.AddToPlaylistRequested += track => _ = AddTracksToPlaylistAsync(new[] { track }.ToList());
         AudiobookLibrary.AddToPlaylistRequested += track => _ = AddTracksToPlaylistAsync(new[] { track }.ToList());
@@ -153,6 +155,21 @@ public partial class MainViewModel
         var smartPlaylistService = new SmartPlaylistService(_library, TimeProvider.System);
 
         Playlist = new PlaylistViewModel(_playlists, smartPlaylistService);
+        Playlist.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(PlaylistViewModel.ActivePlaylistId)) OnPropertyChanged(nameof(SidebarActivePlaylistId));
+        };
+
+        // A track removed from the library leaves every playlist too; Undo puts it back.
+        foreach (var libraryVm in new[] { Library, RadioLibrary, AudiobookLibrary })
+        {
+            libraryVm.GetPlaylistMemberships = _playlists.GetPlaylistIdsContaining;
+            libraryVm.RestorePlaylistMemberships = (track, ids) => { _playlists.AddTrackToPlaylists(track, ids); Playlist.Refresh(); };
+        }
+        _library.TrackRemovedFromLibrary += (_, id) => Dispatcher.UIThread.Post(() =>
+        {
+            if (_playlists.RemoveTrackFromAllPlaylists(id)) Playlist.Refresh();
+        });
         Playlist.RequestCreatePlaylistName = async () =>
         {
             var dialog = new Views.CreatePlaylistDialog();
@@ -332,7 +349,7 @@ public partial class MainViewModel
             }
 
             // NEW: Detect YouTube auto-generated mixes (RD...) and cap them
-            if (playlistUrl.Contains("list=RD", StringComparison.OrdinalIgnoreCase))
+            if (YouTubeListLink.IsMix(playlistUrl))
             {
                 var confirmDialog = new Views.ConfirmDialog(
                     LocalizationService.Instance["Main_LargeMixTitle"],
@@ -506,6 +523,7 @@ public partial class MainViewModel
 
         Settings.GenerateMoodPlaylistRequested += () => _ = RunMoodPlaylistAsync(forceRefresh: true);
         Settings.GenerateTagMoodPlaylistRequested += () => _ = RunMoodPlaylistAsync(forceRefresh: true, forceTags: true);
+        Settings.RefreshWeatherRequested += () => _ = RunMoodPlaylistAsync(forceRefresh: true);
         Settings.PreviewRadioHealRequested += PreviewRadioHealAsync;
         Settings.RepairRadioHealRequested += RepairRadioHealAsync;
 
@@ -621,7 +639,7 @@ public partial class MainViewModel
         
         Settings.AIFeaturesEnabledChanged += enabled =>
         {
-            if (!enabled) { Settings.StopHealthCheck(); ToastService.Instance.Show("Local AI offline.", ToastType.Info, scope: "ai"); }
+            if (!enabled) { Settings.StopHealthCheck(); ToastService.Instance.Show(LocalizationService.Instance["Toast_AI_Offline"], ToastType.Info, scope: "ai"); }
             else
             {
                 var activity = ToastService.Instance.StartLiveActivity("Local AI", "Pinging...", isIndeterminate: true, scope: "ai");
@@ -691,23 +709,23 @@ public partial class MainViewModel
             
             if (result.ExitCode == 0)
             {
-                ToastService.Instance.Show("yt-dlp cache cleared!", ToastType.Success, 5000, scope: "maintenance");
+                ToastService.Instance.Show(LocalizationService.Instance["Toast_YtDlpCache_Cleared"], ToastType.Success, 5000, scope: "maintenance");
             }
             else if (result.TimedOut)
             {
-                ToastService.Instance.Show("Cache clear timed out after 30 seconds.", ToastType.Error, 5000, scope: "maintenance");
+                ToastService.Instance.Show(LocalizationService.Instance["Toast_YtDlpCache_Timeout"], ToastType.Error, 5000, scope: "maintenance");
             }
             else
             {
                 var errorOutput = string.IsNullOrWhiteSpace(result.StandardError) 
                     ? "Unknown error" 
                     : result.StandardError.Split('\n')[0].Trim();
-                ToastService.Instance.Show($"Cache clear failed: {errorOutput}", ToastType.Error, 5000, scope: "maintenance");
+                ToastService.Instance.Show(string.Format(LocalizationService.Instance["Toast_YtDlpCache_Failed"], errorOutput), ToastType.Error, 5000, scope: "maintenance");
             }
         }
         catch (Exception ex)
         {
-            ToastService.Instance.Show($"Cache clear failed: {ex.Message}", ToastType.Error, 5000, scope: "maintenance");
+            ToastService.Instance.Show(string.Format(LocalizationService.Instance["Toast_YtDlpCache_Failed"], ex.Message), ToastType.Error, 5000, scope: "maintenance");
         }
     }
 

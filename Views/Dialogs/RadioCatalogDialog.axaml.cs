@@ -75,7 +75,7 @@ public partial class RadioCatalogDialog : Window
             catch (OperationCanceledException) { return; }
             catch (Exception ex)
             {
-                ToastService.Instance.Show($"Search failed: {ex.Message}", ToastType.Error);
+                ToastService.Instance.Show(string.Format(LocalizationService.Instance["Toast_Radio_SearchFailed"], ex.Message), ToastType.Error);
                 stations = featured;
             }
         }
@@ -115,7 +115,7 @@ public partial class RadioCatalogDialog : Window
 
             if (string.IsNullOrWhiteSpace(streamUrl))
             {
-                ToastService.Instance.Show($"Could not resolve stream for '{row.Name}'.", ToastType.Warning);
+                ToastService.Instance.Show(string.Format(LocalizationService.Instance["Toast_Radio_ResolveFailed"], row.Name), ToastType.Warning);
                 return;
             }
 

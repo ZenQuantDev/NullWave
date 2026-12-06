@@ -25,7 +25,6 @@ namespace NullWave.Services;
 
 public class DownloadService
 {
-    private readonly string _downloadDir;
     private readonly LibraryService _libraryService;
     private readonly PreferencesService _prefsService;
     private readonly AlbumArtService _albumArtService;
@@ -222,8 +221,6 @@ public class DownloadService
         _libraryService = libraryService;
         _prefsService = prefsService;
         _albumArtService = albumArtService;
-        _downloadDir = NullWavePaths.DownloadsDir;
-        Directory.CreateDirectory(_downloadDir);
     }
 
     public void CancelCurrentDownload()
@@ -416,7 +413,7 @@ public class DownloadService
             }
 
             Log.Information("[DownloadService] User declined downloader consent");
-            ToastService.Instance.Show("Downloads remain disabled. Enable them in Settings → Downloads.", ToastType.Info, scope: "download");
+            ToastService.Instance.Show(LocalizationService.Instance["Toast_Downloads_Disabled"], ToastType.Info, scope: "download");
             return false;
         }
         finally
@@ -487,7 +484,18 @@ public class DownloadService
             Log.Information("[DownloadService] Stripped list= parameter from URL: {Url}", url);
         }
 
-        var safeDownloadDir = Path.GetFullPath(_downloadDir);
+        string safeDownloadDir;
+        try
+        {
+            safeDownloadDir = Path.GetFullPath(DownloadDirectory);
+            Directory.CreateDirectory(safeDownloadDir);
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "[DownloadService] Download folder unavailable: {Dir}", DownloadDirectory);
+            DownloadFailed?.Invoke(trackId, $"Download folder unavailable: {DownloadDirectory}", isInteractive);
+            return;
+        }
         var trackHash = trackId.Length >= 8 ? trackId[..8] : trackId;
         // FIX: Inject a unique NullWave hash so we can ALWAYS find the file, even on Bandcamp/SoundCloud
         // Use FileNamer-compatible template for consistency
@@ -775,7 +783,7 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
             if (!_activePlaylists.Add(key))
             {
                 Log.Information("[DownloadService] Playlist {Key} is already importing; ignoring", key);
-                ToastService.Instance.Show("This playlist is already being imported.", ToastType.Info, scope: "download");
+                ToastService.Instance.Show(LocalizationService.Instance["Toast_Download_PlaylistBusy"], ToastType.Info, scope: "download");
                 return;
             }
         }
@@ -805,9 +813,7 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
         }
 
         // Detect YouTube auto-generated mixes (RD...) and cap at 50 tracks
-        var listId = ListIdRegex.Match(playlistUrl).Groups[1].Value;
-        var isMix = listId.StartsWith("RD", StringComparison.Ordinal) ||
-                    playlistUrl.Contains("start_radio=1", StringComparison.OrdinalIgnoreCase);
+        var isMix = YouTubeListLink.IsMix(playlistUrl);
         
         if (isMix)
         {
@@ -827,6 +833,7 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
             {
                 metaArgs.AddRange(new[] { "--playlist-end", "50" });
             }
+            metaArgs.Add("--"); // the URL is never read as an option
             metaArgs.Add(playlistUrl);
             
             var metadataResult = await ProcessRunner.RunAsync(
@@ -1132,8 +1139,16 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
 
     private string? FindMostRecentUnlinkedDownload(string? expectedTitle = null, string? videoId = null, string? trackHash = null)
     {
-        var dir = new DirectoryInfo(_downloadDir);
+        var dir = new DirectoryInfo(DownloadDirectory);
         if (!dir.Exists) return null;
+
+        // In a user-picked folder, only files NullWave wrote (the "[nw-" marker every download gets)
+        // may be guessed; otherwise a download could be linked to one of the user's own songs.
+        var onlyMarked = !NullWavePaths.IsDefaultDownloadsDir(dir.FullName);
+        var candidates = dir.GetFiles()
+            .Where(f => AudioExts.Contains(f.Extension.ToLowerInvariant()))
+            .Where(f => !onlyMarked || f.Name.Contains(TagWritePolicy.RecoveryMarker, StringComparison.OrdinalIgnoreCase))
+            .ToList();
 
         var linkedPaths = _libraryService.GetAll()
             .Where(t => !string.IsNullOrEmpty(t.FilePath))
@@ -1144,9 +1159,8 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
         if (!string.IsNullOrEmpty(trackHash))
         {
             var tag = $"[nw-{trackHash}";
-            var byHash = dir.GetFiles()
-                .Where(f => AudioExts.Contains(f.Extension.ToLowerInvariant())
-                            && f.Name.Contains(tag, StringComparison.OrdinalIgnoreCase)
+            var byHash = candidates
+                .Where(f => f.Name.Contains(tag, StringComparison.OrdinalIgnoreCase)
                             && !linkedPaths.Contains(f.FullName))
                 .OrderByDescending(f => f.LastWriteTimeUtc)
                 .FirstOrDefault();
@@ -1158,9 +1172,8 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
         }
 
         FileInfo? newest = null;
-        foreach (var file in dir.GetFiles())
+        foreach (var file in candidates)
         {
-            if (!AudioExts.Contains(file.Extension.ToLowerInvariant())) continue;
             if (linkedPaths.Contains(file.FullName)) continue;
             if (newest == null || file.LastWriteTimeUtc > newest.LastWriteTimeUtc) newest = file;
         }
@@ -1171,8 +1184,8 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
         {
             static string Norm(string s) => new string(s.Where(char.IsLetterOrDigit).ToArray());
             var want = Norm(expectedTitle);
-            var match = dir.GetFiles()
-                .Where(f => !linkedPaths.Contains(f.FullName) && AudioExts.Contains(f.Extension.ToLowerInvariant()))
+            var match = candidates
+                .Where(f => !linkedPaths.Contains(f.FullName))
                 .FirstOrDefault(f => Norm(Path.GetFileNameWithoutExtension(f.Name)) == want);
             if (match != null) return match.FullName;
         }
@@ -1202,6 +1215,7 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
         return nativeContainer && isWindows ? "bestaudio[ext=m4a]/bestaudio/best" : "bestaudio/best";
     }
 
-    public string DownloadDirectory => _downloadDir;
+    // Read per call so a change in Settings applies to the next download without a restart.
+    public string DownloadDirectory => NullWavePaths.ResolveDownloadsDir(_prefsService.Current.DownloadDirectory);
     internal int AvailablePermits => _gate.CurrentCount;
 }

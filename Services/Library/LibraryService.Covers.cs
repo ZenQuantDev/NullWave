@@ -1,0 +1,156 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using NullWave.Helpers;
+using NullWave.Models;
+using Serilog;
+using SkiaSharp;
+
+namespace NullWave.Services;
+
+/// <summary>
+/// Covers picked by hand. The image is stored as art/custom_{id}_{ticks}.jpg (automatic refreshes skip
+/// that prefix) and embedded in the audio file. The automatic cover is kept as art/orig_{id} so Reset
+/// can bring it back.
+/// </summary>
+public partial class LibraryService
+{
+    internal const int MaxCoverWidth = 1200;
+
+    /// <summary>Re-encodes any image SkiaSharp reads (jpg/png/webp/…) to a JPEG at most 1200px wide.</summary>
+    internal static byte[] EncodeCoverJpeg(string imagePath)
+    {
+        using var src = SKBitmap.Decode(imagePath)
+            ?? throw new InvalidDataException($"Not a readable image: {Path.GetFileName(imagePath)}");
+        using var scaled = src.Width > MaxCoverWidth
+            ? src.Resize(new SKImageInfo(MaxCoverWidth, Math.Max(1, src.Height * MaxCoverWidth / src.Width)), SKSamplingOptions.Default)
+            : null;
+        using var data = (scaled ?? src).Encode(SKEncodedImageFormat.Jpeg, 90);
+        return data.ToArray();
+    }
+
+    /// <summary>Gives every track the image at <paramref name="imagePath"/>. Throws if the image cannot be read.</summary>
+    public int SetCustomArt(IReadOnlyList<Track> tracks, string imagePath)
+    {
+        var jpeg = EncodeCoverJpeg(imagePath);
+        Directory.CreateDirectory(NullWavePaths.ArtCacheDir);
+        var ticks = DateTime.UtcNow.Ticks; // new name each time: the image cache is keyed by path
+
+        foreach (var t in tracks)
+        {
+            var old = t.AlbumArtPath;
+            if (!NullWavePaths.IsUserArt(old) && !string.IsNullOrEmpty(old) && File.Exists(old) && FindOriginalArt(t) == null)
+            {
+                try { File.Copy(old, Path.Combine(NullWavePaths.ArtCacheDir, $"orig_{t.Id:N}{Path.GetExtension(old)}")); }
+                catch (Exception ex) { Log.Warning(ex, "[Covers] Could not keep the automatic cover of {Title}", t.Title); }
+            }
+
+            var dest = Path.Combine(NullWavePaths.ArtCacheDir, $"custom_{t.Id:N}_{ticks}.jpg");
+            File.WriteAllBytes(dest, jpeg);
+            t.AlbumArtPath = dest;
+            if (NullWavePaths.IsCustomArt(old)) DeleteArtFile(old!);
+
+            EmbedIfAllowed(t, jpeg);
+            _db.Update(t);
+        }
+
+        StateVersion++;
+        OnLibraryChanged();
+        Log.Information("[Covers] Custom cover set on {Count} track(s)", tracks.Count);
+        return tracks.Count;
+    }
+
+    /// <summary>Puts the automatic cover back on tracks that have a custom one.</summary>
+    public int ResetArt(IReadOnlyList<Track> tracks)
+    {
+        int reset = 0;
+        bool needsRefetch = false;
+        foreach (var t in tracks.Where(t => NullWavePaths.IsCustomArt(t.AlbumArtPath)))
+        {
+            DeleteArtFile(t.AlbumArtPath!);
+            var orig = FindOriginalArt(t);
+            if (orig != null)
+            {
+                // Leave the orig_ name behind so automatic refreshes may replace it again.
+                var restored = Path.Combine(NullWavePaths.ArtCacheDir, $"auto_{t.Id:N}_{DateTime.UtcNow.Ticks}{Path.GetExtension(orig)}");
+                File.Move(orig, restored);
+                t.AlbumArtPath = restored;
+                byte[]? jpeg = null;
+                try { jpeg = EncodeCoverJpeg(restored); } catch (Exception ex) { Log.Warning(ex, "[Covers] Could not re-encode {Path}", restored); }
+                EmbedIfAllowed(t, jpeg);
+            }
+            else
+            {
+                t.AlbumArtPath = null;
+                EmbedIfAllowed(t, null);
+                needsRefetch = true;
+            }
+            _db.Update(t);
+            reset++;
+        }
+
+        if (reset == 0) return 0;
+        StateVersion++;
+        OnLibraryChanged();
+        if (needsRefetch) RebackfillThumbnails();
+        Log.Information("[Covers] Cover reset on {Count} track(s)", reset);
+        return reset;
+    }
+
+    /// <summary>
+    /// Deletes hand-picked cover files nothing uses any more: custom_/auto_ files no track points at,
+    /// and orig_ backups whose track is gone or no longer has a custom cover. Runs at startup, after the
+    /// in-session Undo window for deleted tracks has closed.
+    /// </summary>
+    internal int SweepUnusedUserArt()
+    {
+        var dir = NullWavePaths.ArtCacheDir;
+        if (!Directory.Exists(dir)) return 0;
+        // Files first, tracks second: a cover saved while this runs is either not listed or already in use.
+        var files = Directory.GetFiles(dir);
+        HashSet<string> inUse;
+        HashSet<string> keepOrig;
+        lock (_tracksLock)
+        {
+            inUse = _tracks.Where(t => !string.IsNullOrEmpty(t.AlbumArtPath))
+                .Select(t => Path.GetFileName(t.AlbumArtPath!)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            keepOrig = _tracks.Where(t => NullWavePaths.IsCustomArt(t.AlbumArtPath))
+                .Select(t => $"orig_{t.Id:N}").ToHashSet(StringComparer.OrdinalIgnoreCase);
+        }
+
+        int deleted = 0;
+        foreach (var path in files)
+        {
+            var name = Path.GetFileName(path);
+            bool unused =
+                (name.StartsWith("custom_", StringComparison.OrdinalIgnoreCase) || name.StartsWith("auto_", StringComparison.OrdinalIgnoreCase))
+                    ? !inUse.Contains(name)
+                : name.StartsWith("orig_", StringComparison.OrdinalIgnoreCase) && !keepOrig.Contains(Path.GetFileNameWithoutExtension(name));
+            if (!unused) continue;
+            DeleteArtFile(path);
+            deleted++;
+        }
+        if (deleted > 0) Log.Information("[Covers] Removed {Count} unused cover file(s)", deleted);
+        return deleted;
+    }
+
+    private static string? FindOriginalArt(Track t)
+    {
+        var dir = NullWavePaths.ArtCacheDir;
+        return Directory.Exists(dir) ? Directory.EnumerateFiles(dir, $"orig_{t.Id:N}.*").FirstOrDefault() : null;
+    }
+
+    private static void DeleteArtFile(string path)
+    {
+        try { if (File.Exists(path)) File.Delete(path); } catch (Exception ex) { Log.Debug(ex, "[Covers] delete failed {Path}", path); }
+        BitmapCacheService.InvalidatePath(path);
+    }
+
+    private void EmbedIfAllowed(Track t, byte[]? jpeg)
+    {
+        if (_metadata == null || string.IsNullOrEmpty(t.FilePath) || !File.Exists(t.FilePath)) return;
+        if (!CanWriteTags(t.FilePath)) { Log.Debug("[Covers] TagWriteMode denied cover write for {Path}", t.FilePath); return; }
+        MetadataService.EmbedCover(t.FilePath, jpeg);
+    }
+}

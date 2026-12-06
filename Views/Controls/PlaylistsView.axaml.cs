@@ -56,29 +56,9 @@ public partial class PlaylistsView : DockPanel
 
     private MenuFlyout BuildRowMenu(Track track)
     {
-        var menu = new MenuFlyout();
-        if (DataContext is not MainViewModel root) return menu;
-        var lib = root.Library;
-        var loc = LocalizationService.Instance;
-
-        AddItem(menu, loc["ContextMenu_Play"], new RelayCommand(() => root.Player.PlayTrack(track)), null);
-        AddItem(menu, loc["ContextMenu_ViewDetails"], new RelayCommand(() => root.Detail.OpenFor(track)), null);
-        AddItem(menu, loc["ContextMenu_ToggleFavorite"], lib.ToggleFavoriteCommand, track);
-        AddItem(menu, loc["ContextMenu_AddToQueue"], lib.AddToQueueCommand, track);
-        AddItem(menu, loc["ContextMenu_AddToPlaylist"], root.AddTrackToPlaylistCommand, track);
-        AddItem(menu, loc["ContextMenu_CopyUrl"], lib.CopyUrlCommand, null);
-
-        if (root.Playlist.SelectedPlaylist != null)
-        {
-            menu.Items.Add(new Separator());
-            AddItem(menu, loc["ContextMenu_Remove"], root.Playlist.RemoveFromPlaylistCommand, track);
-        }
-
-        return menu;
+        if (DataContext is not MainViewModel root) return new MenuFlyout();
+        return Menus.TrackMenu.Build(root, root.Library, track, root.Playlist.SelectedTracks.ToList(), Menus.TrackMenuSurface.Playlist);
     }
-
-    private static void AddItem(MenuFlyout menu, string header, ICommand command, object? parameter)
-        => menu.Items.Add(new MenuItem { Header = header, Command = command, CommandParameter = parameter });
 
     private async void OnImportM3uClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {

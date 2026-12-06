@@ -46,7 +46,7 @@ public partial class ProfileWindow : Window
             if (string.Equals(payload.Code, vm.ShareCode, StringComparison.OrdinalIgnoreCase)) return;
 
             vm.ImportShareString(encoded);
-            ToastService.Instance.Show($"Found {payload.Name}'s profile in your clipboard - taste overlap loaded.", ToastType.Info);
+            ToastService.Instance.Show(string.Format(LocalizationService.Instance["Toast_Profile_FoundInClipboard"], payload.Name), ToastType.Info);
         }
         catch (Exception ex)
         {
@@ -149,7 +149,7 @@ public partial class ProfileWindow : Window
         var raw = ImportShareBox.Text;
         if (string.IsNullOrWhiteSpace(raw))
         {
-            ToastService.Instance.Show("Paste a NullWave share string first (nullwave://p/... or NW1....).", ToastType.Warning);
+            ToastService.Instance.Show(LocalizationService.Instance["Toast_Profile_PasteFirst"], ToastType.Warning);
             return;
         }
 

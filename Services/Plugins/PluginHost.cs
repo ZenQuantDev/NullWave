@@ -87,13 +87,15 @@ public class PluginHost : IPluginHost
         ToastService.Instance.Show(message, toastType, durationMs, scope: _manifest.Id);
     }
 
-    public Task<bool> ConfirmAsync(string title, string message)
+    public async Task<bool> ConfirmAsync(string title, string message)
     {
-        // Return false by default - plugins should not auto-approve destructive actions
-        // TODO: Implement proper confirmation dialog
-        Serilog.Log.Warning("[PluginHost] Plugin {PluginId} requested confirmation but no dialog is implemented yet",
-            _manifest.Id);
-        return Task.FromResult(false);
+        // No window (headless, tests, shutdown): refuse rather than auto-approve.
+        if (DialogService.Instance.MainWindow == null) return false;
+        // The plugin name leads the title, so a plugin cannot pass its question off as NullWave's own.
+        var heading = $"{_manifest.Name}: {title}";
+        var approved = await DialogService.Instance.ShowDialogAsync<bool>(() => new Views.ConfirmDialog(heading, message));
+        Serilog.Log.Information("[PluginHost] Plugin {PluginId} confirmation {Result}", _manifest.Id, approved ? "approved" : "declined");
+        return approved;
     }
 
     public IReadOnlyList<TrackSnapshot> GetLibraryTracks()

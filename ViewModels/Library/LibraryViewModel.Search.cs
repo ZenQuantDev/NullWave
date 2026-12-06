@@ -198,9 +198,8 @@ public partial class LibraryViewModel
         var query = prompt.Substring(3).Trim();
         if (string.IsNullOrWhiteSpace(query))
         {
-            // TODO(localization): move to key AI_Prompt_Hint in the Locales pass
             ToastService.Instance.Show(
-                "Type a mood after ai: - for example  ai: chill hip-hop",
+                LocalizationService.Instance["AI_Prompt_Hint"],
                 ToastType.Info, durationMs: 4000, scope: "ai-prompt");
             return;
         }
@@ -255,7 +254,7 @@ public partial class LibraryViewModel
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
                 if (activity != null) ToastService.Instance.CompleteLiveActivity(activity, "AI generation failed.");
-                ToastService.Instance.Show("AI playlist generation failed.", ToastType.Error);
+                ToastService.Instance.Show(LocalizationService.Instance["Toast_Library_AiFailed"], ToastType.Error);
             });
         }
     }

@@ -117,6 +117,7 @@
                  Margin="8,0,8,8"
                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                  SelectionChanged="OnTrackSelected"
+                 KeyDown="OnTrackListKeyDown"
                  DoubleTapped="OnTrackDoubleTapped"
                  ContextRequested="OnListContextRequested"
                  Opacity="1">
@@ -334,6 +335,9 @@
                 </Button>
                 <Button Classes="icon-btn" Command="{Binding BulkAddToPlaylistCommand}" ToolTip.Tip="{loc:Loc Library_Bulk_Playlist}">
                     <material:MaterialIcon Kind="PlaylistMusic" Width="16" Height="16"/>
+                </Button>
+                <Button Classes="icon-btn" Command="{Binding ChangeCoverCommand}" ToolTip.Tip="{loc:Loc ContextMenu_ChangeCover}">
+                    <material:MaterialIcon Kind="ImageOutline" Width="16" Height="16"/>
                 </Button>
                 <Button Classes="icon-btn" Command="{Binding BulkRemoveCommand}" ToolTip.Tip="{loc:Loc Library_Bulk_Remove}">
                     <material:MaterialIcon Kind="TrashCan" Width="16" Height="16"/>

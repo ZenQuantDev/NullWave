@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Input;
@@ -147,7 +148,7 @@ public partial class TrackListView : DockPanel
         var track = FindRowTrack(e.Source as Visual);
         if (track == null) return; // right-click on empty area/header: no menu, as before
         e.Handled = true;
-        BuildRowMenu(track, includeMediaToggles: true).ShowAt(list, true); // at pointer, like a ContextMenu
+        BuildRowMenu(track).ShowAt(list, true); // at pointer, like a ContextMenu
     }
 
     private void OnRowMenuClick(object? sender, RoutedEventArgs e)
@@ -155,7 +156,7 @@ public partial class TrackListView : DockPanel
         if (sender is not Button btn) return;
         var track = FindRowTrack(btn);
         if (track == null) return;
-        BuildRowMenu(track, includeMediaToggles: false).ShowAt(btn); // default placement, like the old Flyout
+        BuildRowMenu(track).ShowAt(btn); // default placement, like the old Flyout
     }
 
     private static Track? FindRowTrack(Visual? source)
@@ -169,34 +170,12 @@ public partial class TrackListView : DockPanel
         return null;
     }
 
-    private MenuFlyout BuildRowMenu(Track track, bool includeMediaToggles)
+    private MenuFlyout BuildRowMenu(Track track)
     {
-        var menu = new MenuFlyout();
-        if (DataContext is not LibraryViewModel vm) return menu;
-        var root = TopLevel.GetTopLevel(this)?.DataContext as MainViewModel;
-
-        AddItem(menu, LocalizationService.Instance["ContextMenu_Play"], vm.PlayTrackCommand, track);
-        AddItem(menu, LocalizationService.Instance["ContextMenu_ViewDetails"], vm.OpenDetailCommand, null);
-        AddItem(menu, LocalizationService.Instance["ContextMenu_ToggleFavorite"], vm.ToggleFavoriteCommand, track);
-        AddItem(menu, LocalizationService.Instance["ContextMenu_AddToQueue"], vm.AddToQueueCommand, track);
-        if (root != null)
-            AddItem(menu, LocalizationService.Instance["ContextMenu_AddToPlaylist"], root.AddTrackToPlaylistCommand, track);
-        AddItem(menu, LocalizationService.Instance["ContextMenu_CopyUrl"], vm.CopyUrlCommand, null);
-        menu.Items.Add(new Separator());
-
-        if (includeMediaToggles)
-        {
-            AddItem(menu, LocalizationService.Instance["ContextMenu_MarkAudiobook"], vm.MarkAsAudiobookCommand, null);
-            AddItem(menu, LocalizationService.Instance["ContextMenu_MarkMusic"], vm.MarkAsMusicCommand, null);
-            menu.Items.Add(new Separator());
-        }
-
-        AddItem(menu, LocalizationService.Instance["ContextMenu_Remove"], vm.RemoveTrackCommand, track);
-        return menu;
+        if (DataContext is not LibraryViewModel vm || TopLevel.GetTopLevel(this)?.DataContext is not MainViewModel root) return new MenuFlyout();
+        var selection = TrackList.SelectedItems?.OfType<Track>().ToList() ?? new List<Track>();
+        return Menus.TrackMenu.Build(root, vm, track, selection, Menus.TrackMenuSurface.Library);
     }
-
-    private static void AddItem(MenuFlyout menu, string header, ICommand command, object? parameter)
-        => menu.Items.Add(new MenuItem { Header = header, Command = command, CommandParameter = parameter });
 
     // Existing handlers (unchanged)
 
@@ -212,6 +191,22 @@ public partial class TrackListView : DockPanel
         {
             root.Detail.OpenFor(selected[0]);
         }
+    }
+
+    private void OnTrackListKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Delete || TextInputFocus.IsWithin(e.Source)) return;
+        if (DataContext is not LibraryViewModel vm) return;
+
+        var selected = TrackList.SelectedItems?.OfType<Track>().ToList() ?? new List<Track>();
+        if (selected.Count == 0) return;
+
+        if (selected.Count == 1)
+            vm.RemoveTrackCommand.Execute(selected[0]);
+        else
+            vm.BulkRemoveCommand.Execute(null);
+
+        e.Handled = true;
     }
 
     private void OnTrackDoubleTapped(object? sender, TappedEventArgs e)

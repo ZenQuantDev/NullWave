@@ -235,6 +235,7 @@
                                 ThumbBrush="{DynamicResource BrushAccent}"
                                 Width="120" Height="32"
                                 VerticalAlignment="Center"
+                                PointerWheelChanged="OnVolumeWheelChanged"
                                 ToolTip.Tip="{loc:Loc MiniPlayer_Tooltip_Volume}"/>
         </StackPanel>
     </Grid>

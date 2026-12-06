@@ -64,11 +64,11 @@ public class ExportViewModel : ViewModelBase
             {
                 var result = M3uWriter.Build(tracks, path, new M3uWriteOptions(RelativePaths: true));
                 M3uWriter.WriteFile(path, result.Text);
-                ToastService.Instance.Show($"Exported {result.Written} tracks to M3U ({result.SkippedMissing} skipped missing files)", ToastType.Success, durationMs: 4000, scope: "export");
+                ToastService.Instance.Show(string.Format(LocalizationService.Instance["Toast_Export_M3u"], result.Written, result.SkippedMissing), ToastType.Success, durationMs: 4000, scope: "export");
                 return;
             }
 
-            ToastService.Instance.Show($"Exported {tracks.Count} tracks to {Path.GetFileName(path)}", ToastType.Success, durationMs: 4000, scope: "export");
+            ToastService.Instance.Show(string.Format(LocalizationService.Instance["Toast_Export_File"], tracks.Count, Path.GetFileName(path)), ToastType.Success, durationMs: 4000, scope: "export");
         }
         catch (Exception ex) { ErrorReporter.Report(ex, "Export failed. Please try again.", "export"); }
     }
@@ -91,7 +91,7 @@ public class ExportViewModel : ViewModelBase
 
         if (tracks.Count == 0)
         {
-            ToastService.Instance.Show("No tracks with local files found to export.", ToastType.Warning, scope: "export-folder");
+            ToastService.Instance.Show(LocalizationService.Instance["Toast_Export_NoLocal"], ToastType.Warning, scope: "export-folder");
             return;
         }
 

@@ -60,17 +60,17 @@ public class QueueViewModel : ViewModelBase
             if (snapshot.Count == 0) return;
             _library.ClearQueue();
             ToastService.Instance.Show(
-                message: $"Cleared {snapshot.Count} item(s) from queue.",
+                message: string.Format(LocalizationService.Instance["Toast_Queue_Cleared"], snapshot.Count),
                 type: ToastType.Warning,
                 durationMs: 6000,
-                actionText: "Undo",
+                actionText: LocalizationService.Instance["Common_Undo"],
                 actionCallback: () => _library.RestoreQueue(snapshot),
                 scope: "queue-clear");
         });
 
-        RemoveFromQueueCommand = new RelayCommand<Track>(t =>
+        RemoveFromQueueCommand = new RelayCommand<QueueEntry>(e =>
         {
-            if (t != null) _library.RemoveFromQueue(t.Id);
+            if (e != null) _library.RemoveFromQueue(e);
         });
 
         MoveUpCommand = new RelayCommand<Track>(t => Move(t, -1));

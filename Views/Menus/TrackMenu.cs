@@ -1,0 +1,92 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Avalonia.Controls;
+using Material.Icons;
+using NullWave.Helpers;
+using NullWave.Models;
+using NullWave.Services;
+using NullWave.ViewModels;
+
+namespace NullWave.Views.Menus;
+
+/// <summary>Where the track menu was opened; only the last (destructive) group differs.</summary>
+public enum TrackMenuSurface { Library, Playlist }
+
+/// <summary>
+/// The one track menu, used by the Library, Radio, Audiobooks and playlist pages. Every action gets the
+/// tracks it acts on explicitly, so it works the same on any page. A clicked row inside a
+/// multi-selection gets the selection menu.
+/// </summary>
+public static class TrackMenu
+{
+    public static MenuFlyout Build(MainViewModel root, LibraryViewModel lib, Track track,
+        IReadOnlyList<Track> selection, TrackMenuSurface surface)
+    {
+        var L = LocalizationService.Instance;
+        var many = selection.Count > 1 && selection.Contains(track);
+        IReadOnlyList<Track> targets = many ? selection.ToList() : new[] { track };
+        var onPlaylist = surface == TrackMenuSurface.Playlist && root.Playlist.SelectedPlaylist != null;
+
+        var entries = new List<object?>();
+        if (many)
+        {
+            entries.Add(AppMenu.Title(string.Format(L["Common_SelectedCount"], targets.Count)));
+            entries.Add(AppMenu.Sep());
+        }
+        else
+        {
+            entries.Add(AppMenu.Item(L["ContextMenu_Play"], MaterialIconKind.Play, lib.PlayTrackCommand, track));
+        }
+
+        entries.Add(AppMenu.Item(L["ContextMenu_AddToQueue"], MaterialIconKind.PlaylistPlus, lib.BulkAddToQueueCommand, targets));
+        entries.Add(AppMenu.Item(L["ContextMenu_AddToPlaylist"], MaterialIconKind.PlaylistMusicOutline, lib.BulkAddToPlaylistCommand, targets));
+        var addFav = targets.Any(t => !t.IsFavorite);
+        entries.Add(AppMenu.Item(L[addFav ? "ContextMenu_AddFavorite" : "ContextMenu_RemoveFavorite"],
+            addFav ? MaterialIconKind.StarOutline : MaterialIconKind.StarOffOutline, lib.BulkToggleFavoriteCommand, targets));
+        entries.Add(AppMenu.Sep());
+
+        if (!many) entries.Add(AppMenu.Action(L["ContextMenu_ViewDetails"], MaterialIconKind.InformationOutline, () => root.Detail.OpenFor(track)));
+        entries.Add(AppMenu.Item(L["ContextMenu_ChangeCover"], MaterialIconKind.ImageEditOutline, lib.ChangeCoverCommand, targets));
+        if (targets.Any(t => NullWavePaths.IsCustomArt(t.AlbumArtPath)))
+            entries.Add(AppMenu.Item(L["ContextMenu_ResetCover"], MaterialIconKind.ImageRefresh, lib.ResetCoverCommand, targets));
+        // Only the conversion that changes something.
+        if (targets.Any(t => t.MediaType != MediaType.Audiobook))
+            entries.Add(AppMenu.Item(L["ContextMenu_MarkAudiobook"], MaterialIconKind.BookOpenPageVariantOutline, lib.MarkAsAudiobookCommand, targets));
+        if (targets.Any(t => t.MediaType == MediaType.Audiobook))
+            entries.Add(AppMenu.Item(L["ContextMenu_MarkMusic"], MaterialIconKind.MusicNoteOutline, lib.MarkAsMusicCommand, targets));
+        entries.Add(AppMenu.Sep());
+
+        if (!many)
+        {
+            if (track.Url?.StartsWith("http", StringComparison.OrdinalIgnoreCase) == true)
+                entries.Add(AppMenu.Item(L["ContextMenu_CopyUrl"], MaterialIconKind.LinkVariant, lib.CopyUrlCommand, track));
+            var filePath = track.FilePath;
+            if (!string.IsNullOrEmpty(filePath) && File.Exists(filePath))
+            {
+                entries.Add(AppMenu.Action(L["ContextMenu_OpenFileLocation"], MaterialIconKind.FolderOpenOutline, () => ShellHelper.RevealInExplorer(filePath)));
+                entries.Add(AppMenu.Action(L["ContextMenu_CopyFilePath"], MaterialIconKind.ContentCopy, () => _ = ClipboardHelper.SetTextAsync(filePath)));
+            }
+            entries.Add(AppMenu.Sep());
+        }
+
+        if (onPlaylist)
+        {
+            // The playlist page's own selection is what the menu shows, so its bulk command fits.
+            entries.Add(many
+                ? AppMenu.DangerAction(string.Format(L["ContextMenu_RemoveCountFromPlaylist"], targets.Count), MaterialIconKind.PlaylistRemove,
+                    () => root.Playlist.BulkRemoveCommand.Execute(null))
+                : AppMenu.DangerAction(L["ContextMenu_RemoveFromPlaylist"], MaterialIconKind.PlaylistRemove,
+                    () => root.Playlist.RemoveFromPlaylistCommand.Execute(track)));
+        }
+        else
+        {
+            entries.Add(many
+                ? AppMenu.Danger(string.Format(L["ContextMenu_RemoveCount"], targets.Count), lib.BulkRemoveCommand, targets, "Del")
+                : AppMenu.Danger(L["ContextMenu_Remove"], lib.RemoveTrackCommand, track, "Del"));
+        }
+
+        return AppMenu.Build(entries);
+    }
+}

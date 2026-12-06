@@ -35,9 +35,9 @@ public static class SupportedSites
         new("audiomack",  "Audiomack",  TrackSource.Audiomack,  new[]{"audiomack.com"}, 
             MaterialIconKind.Music, "#FFA200", true, "audiomack"),
         new("archive",    "Archive.org",TrackSource.ArchiveOrg, new[]{"archive.org"}, 
-            MaterialIconKind.Archive, "#333333", true, "archive.org"),
+            MaterialIconKind.Archive, "#C9CED6", true, "archive.org"),
         new("mixcloud",   "Mixcloud",   TrackSource.Mixcloud,   new[]{"mixcloud.com"}, 
-            MaterialIconKind.MusicBox, "#5000FF", true, "mixcloud"),
+            MaterialIconKind.MusicBox, "#7B5CFF", true, "mixcloud"),
         new("local",      "Local",      TrackSource.Local,      System.Array.Empty<string>(), 
             MaterialIconKind.Folder, "#34D399", false, null),
     };

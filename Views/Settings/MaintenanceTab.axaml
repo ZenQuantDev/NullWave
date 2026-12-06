@@ -43,7 +43,7 @@
                             <TextBlock Text="{loc:Loc Settings_Maintenance_ForceClean_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
                             <TextBlock Text="{loc:Loc Settings_Maintenance_ForceClean_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
                         </StackPanel>
-                        <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc Settings_Maintenance_ForceClean_Button}" Command="{Binding ForceCleanTitlesCommand}" IsEnabled="{Binding !IsRepairing}"/>
+                        <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc Settings_Maintenance_ForceClean_Button}" Command="{Binding ForceCleanTitlesCommand}"/>
                     </Grid>
                 </StackPanel>
             </Border>
@@ -60,7 +60,7 @@
                             </StackPanel>
                             <TextBlock Text="{loc:Loc Settings_Maintenance_Repair_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
                         </StackPanel>
-                        <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc Settings_Maintenance_Repair_Button}" Command="{Binding RepairPathsCommand}" IsEnabled="{Binding !IsRepairing}"/>
+                        <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc Settings_Maintenance_Repair_Button}" Command="{Binding RepairPathsCommand}"/>
                     </Grid>
                     <Border Height="1" Background="{StaticResource BrushBorder}" Margin="{StaticResource MarginSm}"/>
                     <Grid ColumnDefinitions="*,Auto">
@@ -68,7 +68,7 @@
                             <TextBlock Text="{loc:Loc Settings_Maintenance_Verify_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
                             <TextBlock Text="{loc:Loc Settings_Maintenance_Verify_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
                         </StackPanel>
-                        <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc Settings_Maintenance_Verify_Button}" Command="{Binding VerifyLinksCommand}" IsEnabled="{Binding !IsRepairing}"/>
+                        <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc Settings_Maintenance_Verify_Button}" Command="{Binding VerifyLinksCommand}"/>
                     </Grid>
                     
                     <Border Height="1" Background="{StaticResource BrushBorder}" Margin="{StaticResource MarginSm}"/>
@@ -77,7 +77,7 @@
                             <TextBlock Text="{loc:Loc Settings_Maintenance_Reimport_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
                             <TextBlock Text="{loc:Loc Settings_Maintenance_Reimport_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
                         </StackPanel>
-                        <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc Settings_Maintenance_Reimport_Button}" Command="{Binding ReimportAssetsCommand}" IsEnabled="{Binding !IsRepairing}"/>
+                        <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc Settings_Maintenance_Reimport_Button}" Command="{Binding ReimportAssetsCommand}"/>
                     </Grid>
                 </StackPanel>
             </Border>
@@ -120,8 +120,8 @@
                             <TextBlock Text="{loc:Loc Settings_Maintenance_Sweep_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
-                            <Button Classes="secondary" Content="{loc:Loc Settings_Maintenance_Preview}" Command="{Binding PreviewOrphanedFilesCommand}" IsEnabled="{Binding !IsRepairing}"/>
-                            <Button Classes="danger" Content="{loc:Loc Settings_Maintenance_Sweep_Button}" Command="{Binding SweepOrphanedFilesCommand}" IsEnabled="{Binding !IsRepairing}"/>
+                            <Button Classes="secondary" Content="{loc:Loc Settings_Maintenance_Preview}" Command="{Binding PreviewOrphanedFilesCommand}"/>
+                            <Button Classes="danger" Content="{loc:Loc Settings_Maintenance_Sweep_Button}" Command="{Binding SweepOrphanedFilesCommand}"/>
                         </StackPanel>
                     </Grid>
                     <Border Height="1" Background="{StaticResource BrushBorder}" Margin="{StaticResource MarginSm}"/>
@@ -134,8 +134,8 @@
                             <TextBlock Text="{loc:Loc Settings_Maintenance_Dedupe_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
-                            <Button Classes="secondary" Content="{loc:Loc Settings_Maintenance_Preview}" Command="{Binding PreviewDuplicatesCommand}" IsEnabled="{Binding !IsRepairing}"/>
-                            <Button Classes="danger" Content="{loc:Loc Settings_Maintenance_Remove_Button}" Command="{Binding RemoveDuplicatesCommand}" IsEnabled="{Binding !IsRepairing}"/>
+                            <Button Classes="secondary" Content="{loc:Loc Settings_Maintenance_Preview}" Command="{Binding PreviewDuplicatesCommand}"/>
+                            <Button Classes="danger" Content="{loc:Loc Settings_Maintenance_Remove_Button}" Command="{Binding RemoveDuplicatesCommand}"/>
                         </StackPanel>
                     </Grid>
                     
@@ -145,7 +145,7 @@
                             <TextBlock Text="{loc:Loc Settings_Maintenance_Merge_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
                             <TextBlock Text="{loc:Loc Settings_Maintenance_Merge_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
                         </StackPanel>
-                        <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc Settings_Maintenance_Merge_Button}" Command="{Binding MergeSimilarArtistsCommand}" IsEnabled="{Binding !IsRepairing}"/>
+                        <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc Settings_Maintenance_Merge_Button}" Command="{Binding MergeSimilarArtistsCommand}"/>
                     </Grid>
                 </StackPanel>
             </Border>
@@ -162,7 +162,7 @@
                             </StackPanel>
                             <TextBlock Text="{loc:Loc Settings_Maintenance_Resync_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
                         </StackPanel>
-                        <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc Settings_Maintenance_Resync_Button}" Command="{Binding ForceMetaResyncCommand}" IsEnabled="{Binding !IsRepairing}"/>
+                        <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc Settings_Maintenance_Resync_Button}" Command="{Binding ForceMetaResyncCommand}"/>
                     </Grid>
                     <Border Height="1" Background="{StaticResource BrushBorder}" Margin="{StaticResource MarginSm}"/>
                     
@@ -172,8 +172,8 @@
                             <TextBlock Text="{loc:Loc Settings_Maintenance_SyncFiles_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
-                            <Button Classes="secondary" Content="{loc:Loc Settings_Maintenance_Preview}" Command="{Binding PreviewSyncFilesCommand}" IsEnabled="{Binding !IsRepairing}"/>
-                            <Button Classes="secondary" Content="{loc:Loc Settings_Maintenance_Sync_Button}" Command="{Binding SyncFilesCommand}" IsEnabled="{Binding !IsRepairing}"/>
+                            <Button Classes="secondary" Content="{loc:Loc Settings_Maintenance_Preview}" Command="{Binding PreviewSyncFilesCommand}"/>
+                            <Button Classes="secondary" Content="{loc:Loc Settings_Maintenance_Sync_Button}" Command="{Binding SyncFilesCommand}"/>
                         </StackPanel>
                     </Grid>
                     
@@ -186,7 +186,7 @@
                             </StackPanel>
                             <TextBlock Text="{loc:Loc Settings_Maintenance_Backfill_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
                         </StackPanel>
-                        <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc Settings_Maintenance_Backfill_Button}" Command="{Binding RequestBackfillDurationsCommand}" IsEnabled="{Binding !IsRepairing}"/>
+                        <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc Settings_Maintenance_Backfill_Button}" Command="{Binding RequestBackfillDurationsCommand}"/>
                     </Grid>
                 </StackPanel>
             </Border>
@@ -219,7 +219,7 @@
                             </StackPanel>
                             <TextBlock Text="{loc:Loc Settings_Maintenance_Restore_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
                         </StackPanel>
-                        <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc Settings_Maintenance_Restore_Button}" Command="{Binding RestoreDatabaseCommand}" IsEnabled="{Binding !IsRepairing}"/>
+                        <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc Settings_Maintenance_Restore_Button}" Command="{Binding RestoreDatabaseCommand}"/>
                     </Grid>
                 </StackPanel>
             </Border>
@@ -258,7 +258,7 @@
                             </StackPanel>
                             <TextBlock Text="{loc:Loc Settings_Maintenance_Optimize_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
                         </StackPanel>
-                        <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc Settings_Maintenance_Optimize_Button}" Command="{Binding VacuumDatabaseCommand}" IsEnabled="{Binding !IsRepairing}"/>
+                        <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc Settings_Maintenance_Optimize_Button}" Command="{Binding VacuumDatabaseCommand}"/>
                     </Grid>
                     <Border Height="1" Background="{StaticResource BrushBorder}" Margin="{StaticResource MarginSm}"/>
                     <Grid ColumnDefinitions="*,Auto">
@@ -271,7 +271,7 @@
                             </StackPanel>
                             <TextBlock Text="{loc:Loc Settings_Maintenance_SearchIndex_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
                         </StackPanel>
-                        <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc Settings_Maintenance_SearchIndex_Button}" Command="{Binding RebuildSearchIndexCommand}" IsEnabled="{Binding !IsRepairing}"/>
+                        <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc Settings_Maintenance_SearchIndex_Button}" Command="{Binding RebuildSearchIndexCommand}"/>
                     </Grid>
                 </StackPanel>
             </Border>
@@ -301,7 +301,7 @@
                             <TextBlock Text="{loc:Loc Settings_Advanced_Backup_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
                             <TextBlock Text="{loc:Loc Settings_Advanced_Backup_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
                         </StackPanel>
-                        <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc Settings_Advanced_Backup_Button}" Command="{Binding BackupDatabaseCommand}" IsEnabled="{Binding !IsRepairing}"/>
+                        <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc Settings_Advanced_Backup_Button}" Command="{Binding BackupDatabaseCommand}"/>
                     </Grid>
                 </StackPanel>
             </Border>

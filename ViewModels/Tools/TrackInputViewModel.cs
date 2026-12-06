@@ -206,7 +206,7 @@ public class TrackInputViewModel : ViewModelBase
         catch (Exception ex)
         {
             NullActionLogger.Error(nameof(TrackInputViewModel), ex, "AddTrack failed");
-            ToastService.Instance.Show("Couldn't add that track. See the log for details.", ToastType.Warning);
+            ToastService.Instance.Show(LocalizationService.Instance["Toast_AddTrack_Failed"], ToastType.Warning);
         }
     }
 
@@ -218,19 +218,15 @@ public class TrackInputViewModel : ViewModelBase
         // --- MIX / PLAYLIST FRONT DOOR ---
         // Inspect the URL *before* NormalizeUrl strips the list= parameter
         var withList = SourceDetector.NormalizeUrl(rawUrl, keepListParam: true);
-        if (SourceDetector.Detect(withList) == TrackSource.YouTube && 
-            withList.Contains("list=", StringComparison.OrdinalIgnoreCase) &&
-            !withList.Contains("/playlist?", StringComparison.OrdinalIgnoreCase))
+        // A song inside a Mix or playlist; private lists (Liked, Watch Later) cannot be imported, so just add the song.
+        var listKind = YouTubeListLink.Classify(withList);
+        if (listKind is YouTubeListKind.Mix or YouTubeListKind.Playlist)
         {
-            var isMix = withList.Contains("list=RD", StringComparison.OrdinalIgnoreCase) || 
-                        withList.Contains("start_radio=1", StringComparison.OrdinalIgnoreCase);
-            
-            var msg = isMix
-                ? "This is a YouTube Mix (endless radio).\n\nImport the first 50 tracks as a playlist, or just add this single song?"
-                : "This song is inside a YouTube Playlist.\n\nImport the whole playlist, or just add this single song?";
-
-            var importList = await DialogService.Instance.ShowDialogAsync<bool>(
-                new Views.ConfirmDialog(isMix ? "YouTube Mix" : "YouTube Playlist", msg));
+            var isMix = listKind == YouTubeListKind.Mix;
+            var loc = LocalizationService.Instance;
+            var importList = await DialogService.Instance.ShowDialogAsync<bool>(new Views.ConfirmDialog(
+                loc[isMix ? "Dialog_YtMix_Title" : "Dialog_YtPlaylist_Title"],
+                loc[isMix ? "Dialog_YtMix_Message" : "Dialog_YtPlaylist_Message"]));
 
             if (importList)
             {
@@ -384,7 +380,7 @@ public class TrackInputViewModel : ViewModelBase
 
         if (_library.IsDuplicate(newTrack))
         {
-            ToastService.Instance.Show("Track is already in your library.", ToastType.Info, durationMs: 3000);
+            ToastService.Instance.Show(LocalizationService.Instance["Toast_AddTrack_Exists"], ToastType.Info, durationMs: 3000);
             ClearInputs();
             IsUrlInputVisible = false;
             return;

@@ -14,20 +14,32 @@ namespace NullWave.Services.SmartSorting;
 
 public partial class LocalAIService
 {
+    /// <summary>How long a ranking may take, waiting for its turn included, before keyword ranking is used instead.</summary>
+    internal static TimeSpan RankTimeout { get; set; } = TimeSpan.FromSeconds(90);
+
     public async Task<string[]> RankTracksForMoodAsync(string mood, string weather, double temperature, Track[] candidateTracks, int maxResults = 20, CancellationToken ct = default)
     {
         if (candidateTracks == null || candidateTracks.Length == 0) return Array.Empty<string>();
         if (!_isReachable) return GetLocalFallbackRanking(mood, weather, candidateTracks, maxResults);
 
-        await _aiEngineLock.WaitAsync(ct);
+        // A hung Ollama must not freeze mood playlists or AI search, nor hold the one AI slot forever.
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        deadline.CancelAfter(RankTimeout);
+        try
+        {
+            if (!await _aiEngineLock.WaitAsync(RankTimeout, ct))
+            {
+                Log.Warning("[LocalAI] AI is busy; using keyword ranking");
+                return GetLocalFallbackRanking(mood, weather, candidateTracks, maxResults);
+            }
+        }
+        catch (OperationCanceledException) { return GetLocalFallbackRanking(mood, weather, candidateTracks, maxResults); }
+        ct = deadline.Token;
         try
         {
             var activeModel = await ResolveActiveModelAsync();
             var map = candidateTracks.Select((t, i) => new { i, Id = t.Id.ToString() }).ToDictionary(x => x.i, x => x.Id);
-            var prompt = BuildIndexedMoodPrompt(mood, weather, temperature, candidateTracks, maxResults);
-            
-            // FIX (C5): Explicit JSON schema added
-            var fullPrompt = prompt + $"\n\nRespond ONLY with a valid JSON object: {{ \"indices\": [3, 0, 7] }}\nRules: integers from the list above, most relevant first, at most {maxResults} entries. No markdown, no explanations.";
+            var fullPrompt = BuildIndexedMoodPrompt(mood, weather, temperature, candidateTracks, maxResults);
 
             var requestBody = new
             {
@@ -52,6 +64,11 @@ public partial class LocalAIService
             catch (HttpRequestException ex) when (ex.Message.Contains("refused", StringComparison.OrdinalIgnoreCase))
             {
                 _isReachable = false;
+                return GetLocalFallbackRanking(mood, weather, candidateTracks, maxResults);
+            }
+            catch (OperationCanceledException) when (deadline.IsCancellationRequested)
+            {
+                Log.Warning("[LocalAI] Ranking took longer than {Timeout}; using keyword ranking", RankTimeout);
                 return GetLocalFallbackRanking(mood, weather, candidateTracks, maxResults);
             }
             catch { return GetLocalFallbackRanking(mood, weather, candidateTracks, maxResults); }
@@ -146,7 +163,9 @@ public partial class LocalAIService
         return s.Trim();
     }
 
-    private static string[] ExtractTagArray(JsonElement root)
+    internal const int MaxTags = 8;
+
+    internal static string[] ExtractTagArray(JsonElement root)
     {
         var result = new List<string>();
         foreach (var key in new[] { "tags", "genre", "genres", "mood", "moods", "style", "styles" })
@@ -155,7 +174,8 @@ public partial class LocalAIService
             if (el.ValueKind == JsonValueKind.Array) result.AddRange(el.EnumerateArray().Select(e => e.GetString() ?? "").Where(s => !string.IsNullOrEmpty(s)));
             else if (el.ValueKind == JsonValueKind.String) result.AddRange((el.GetString() ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
         }
-        return result.Select(t => t.Trim()).Where(t => t.Length > 1).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        // The prompt asks for 3-8 tags; models often return more, which would flood track tags.
+        return result.Select(t => t.Trim()).Where(t => t.Length > 1).Distinct(StringComparer.OrdinalIgnoreCase).Take(MaxTags).ToArray();
     }
 
     private string[] GetLocalFallbackRanking(string mood, string weather, Track[] candidates, int max)
@@ -170,9 +190,11 @@ public partial class LocalAIService
         }).Where(x => x.score > 0).OrderByDescending(x => x.score).Select(x => x.Id.ToString()).Concat(candidates.Select(t => t.Id.ToString())).Distinct().Take(max).ToArray();
     }
 
-    private string CleanForPrompt(string? s) => string.IsNullOrEmpty(s) ? "" : s.Replace("\"", "'").Replace("{", "[").Replace("}", "]");
+    private static string CleanForPrompt(string? s) => string.IsNullOrEmpty(s) ? "" : s.Replace("\"", "'").Replace("{", "[").Replace("}", "]");
 
-    private string BuildIndexedMoodPrompt(string mood, string weather, double temp, Track[] tracks, int max)
+    // The answer format uses placeholders, never example numbers: small models (gemma3:4b) copy a
+    // literal example such as [3, 0, 7] instead of ranking, which made every AI playlist the same.
+    internal static string BuildIndexedMoodPrompt(string mood, string weather, double temp, Track[] tracks, int max)
     {
         var sb = new StringBuilder(tracks.Length * 120);
         for (int i = 0; i < tracks.Length; i++) sb.AppendLine($"[{i}] Title: \"{CleanForPrompt(tracks[i].Title)}\", Artist: \"{CleanForPrompt(tracks[i].Artist)}\", Tags: [{string.Join(", ", tracks[i].Tags.Take(3))}]");
@@ -186,6 +208,9 @@ public partial class LocalAIService
         Temperature: {{temp}}°C
         Target Moods: {{CleanForPrompt(mood)}}
         Max Results Requested: {{max}}
+
+        Respond ONLY with a valid JSON object of the form { "indices": [<index>, <index>, ...] }
+        Rules: use the bracketed numbers of the tracks above, best fit first, exactly {{max}} entries (fewer only if fewer tracks fit). No markdown, no explanations.
         """;
     }
 

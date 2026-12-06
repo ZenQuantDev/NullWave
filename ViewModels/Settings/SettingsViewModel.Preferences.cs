@@ -146,7 +146,7 @@ public partial class SettingsViewModel
         OnPropertyChanged(nameof(CurrentEffectsTier));
         OnPropertyChanged(nameof(EffectsTierLabel));
         OnPropertyChanged(nameof(CanForceStandardTier));
-        ToastService.Instance.Show("Effects tier set to Standard", ToastType.Success);
+        ToastService.Instance.Show(LocalizationService.Instance["Toast_Effects_Standard"], ToastType.Success);
     }
 
     private void OnEffectsTierResolverPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)

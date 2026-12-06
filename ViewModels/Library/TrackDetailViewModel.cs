@@ -122,6 +122,7 @@ public class TrackDetailViewModel : ViewModelBase
     public ObservableCollection<string> Tags { get; } = new();
 
     public string? CurrentTrackArtPath => _currentTrack?.AlbumArtPath;
+    public bool HasCustomArt => NullWavePaths.IsCustomArt(_currentTrack?.AlbumArtPath);
     public string DisplayUrl => _currentTrack?.Url ?? _currentTrack?.FilePath ?? "-";
     
     public string DisplaySource => _currentTrack?.MediaType switch
@@ -164,6 +165,8 @@ public class TrackDetailViewModel : ViewModelBase
     public ICommand CopyUrlCommand { get; }
     public ICommand CopyShareLinkCommand { get; }
     public ICommand RelinkFileCommand { get; }
+    public ICommand ChangeCoverCommand { get; }
+    public ICommand ResetCoverCommand { get; }
 
     public TrackDetailViewModel(LibraryService library, PluginManager plugins, IdentityService identity, PreferencesService prefs)
     {
@@ -180,6 +183,17 @@ public class TrackDetailViewModel : ViewModelBase
         CopyUrlCommand = new RelayCommand(async () => await CopyUrlAsync());
         CopyShareLinkCommand = new RelayCommand(async () => await CopyShareLinkAsync());
         RelinkFileCommand = new RelayCommand(async () => await RelinkFileAsync());
+        ChangeCoverCommand = new RelayCommand(async () =>
+        {
+            if (_currentTrack is not { } track) return;
+            var image = await DialogService.Instance.PickFileAsync(
+                LocalizationService.Instance["Cover_Picker_Title"], "*.jpg", "*.jpeg", "*.png", "*.webp", "*.bmp");
+            if (!string.IsNullOrEmpty(image)) await LibraryViewModel.ApplyCoverAsync(_library, new[] { track }, image);
+        });
+        ResetCoverCommand = new RelayCommand(async () =>
+        {
+            if (_currentTrack is { } track) await Task.Run(() => _library.ResetArt(new[] { track }));
+        });
     }
 
     public void OpenFor(Track track)
@@ -218,6 +232,7 @@ public class TrackDetailViewModel : ViewModelBase
     private void RefreshDisplayProperties()
     {
         OnPropertyChanged(nameof(CurrentTrackArtPath));
+        OnPropertyChanged(nameof(HasCustomArt));
         OnPropertyChanged(nameof(DisplayUrl));
         OnPropertyChanged(nameof(DisplaySource));
         OnPropertyChanged(nameof(DisplayDateAdded));
@@ -248,7 +263,7 @@ public class TrackDetailViewModel : ViewModelBase
         string alteredFieldsSummary = $"Title=\"{EditTitle}\", Artist=\"{EditArtist}\", TotalTagsCount={Tags.Count}";
         NullActionLogger.TrackEdited(_currentTrack.Id.ToString(), alteredFieldsSummary, "TrackDetailViewModel");
         Log.Information("Track details saved: {Title}", EditTitle);
-        ToastService.Instance.Show("Track details saved.", ToastType.Success);
+        ToastService.Instance.Show(LocalizationService.Instance["Toast_Detail_Saved"], ToastType.Success);
     }
 
     private void AddTag()
@@ -311,13 +326,13 @@ public class TrackDetailViewModel : ViewModelBase
             var installId = _identity.Fingerprint ?? "unknown-peer";
             var shareUrl = ShareLink.Track(installId, _currentTrack.Id);
             await clipboard.SetTextAsync(shareUrl);
-            ToastService.Instance.Show("Track share link copied! Send it to a friend.", ToastType.Success, durationMs: 4000);
+            ToastService.Instance.Show(LocalizationService.Instance["Toast_Detail_ShareCopied"], ToastType.Success, durationMs: 4000);
             Log.Information("Track share link copied: {Url}", shareUrl);
         }
         catch (Exception ex)
         {
             Log.Error(ex, "Failed to copy track share link to clipboard.");
-            ToastService.Instance.Show("Failed to copy share link.", ToastType.Error);
+            ToastService.Instance.Show(LocalizationService.Instance["Toast_Detail_ShareFailed"], ToastType.Error);
         }
     }
 
@@ -351,7 +366,7 @@ public class TrackDetailViewModel : ViewModelBase
 
         _library.Update(_currentTrack);
         NullActionLogger.TrackEdited(_currentTrack.Id.ToString(), changes, "TrackDetailViewModel");
-        ToastService.Instance.Show($"'{_currentTrack.Title}' re-linked.", ToastType.Success);
+        ToastService.Instance.Show(string.Format(LocalizationService.Instance["Toast_Detail_Relinked"], _currentTrack.Title), ToastType.Success);
         RefreshDisplayProperties();
     }
 

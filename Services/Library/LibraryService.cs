@@ -14,7 +14,6 @@ using Serilog;
 namespace NullWave.Services;
 
 public record LinkMismatch(Guid TrackId, string StoredTitle, string StoredArtist, string EmbeddedTitle, string EmbeddedArtist, string FilePath);
-public record DuplicateGroup(string Title, string Artist, List<Track> Tracks);
 public record ArtistMergeGroup(string CanonicalName, List<string> Variants, int TotalTracks);
 public record FileSyncReport(int Scanned, int Retagged, int Renamed, int Skipped, int Failed);
 
@@ -26,7 +25,6 @@ public partial class LibraryService : IDisposable
     private List<Track> _tracks;
     private readonly object _tracksLock = new();
     private readonly List<QueueEntry> _queue = new();
-    private readonly List<Track> _history = new();
 
     private readonly Dictionary<string, Guid> _identityIndex = new();
     private int _identityIndexVersion = -1;
@@ -54,8 +52,9 @@ public partial class LibraryService : IDisposable
 
         _ = Task.Run(CleanupBadUrls);
         _ = Task.Run(BackfillAlbumArt);
-        _ = Task.Run(BackfillYouTubeThumbnails);
-        _ = Task.Run(BackfillSoundCloudThumbnails);
+        _ = Task.Run(() => BackfillYouTubeThumbnails());
+        _ = Task.Run(() => BackfillSoundCloudThumbnails());
+        _ = Task.Run(SweepUnusedUserArt);
 
         _ = Task.Run(async () =>
         {
@@ -193,7 +192,8 @@ public partial class LibraryService : IDisposable
 
         if (_prefs?.Current.AutoCleanMetadata == true)
         {
-            var (cleanArtist, cleanTitle) = TrackNormalizer.ResolveArtistTitle(track.Title, track.Artist);
+            // Callers (downloader, importer) already resolved artist/title; only tidy here, never re-split.
+            var (cleanArtist, cleanTitle) = TrackNormalizer.TidyWithKnownArtist(track.Title, track.Artist);
             if (cleanTitle != track.Title || cleanArtist != track.Artist)
             {
                 track.Title = cleanTitle;
@@ -238,7 +238,8 @@ public partial class LibraryService : IDisposable
             _identityIndexVersion = StateVersion;
         }
 
-        int removedFromQueue = _queue.RemoveAll(e => e.Track.Id == id);
+        int removedFromQueue;
+        lock (_queue) removedFromQueue = _queue.RemoveAll(e => e.Track.Id == id);
         if (removedFromQueue > 0) QueueChanged?.Invoke(this, EventArgs.Empty);
 
         _db.Delete(id);
@@ -260,16 +261,6 @@ public partial class LibraryService : IDisposable
                 Log.Warning("[LibraryService] Refused to recycle unmanaged user file: {Path}", track.FilePath);
             }
         }
-    }
-
-    /// <summary>Convenience wrapper. Equivalent to Remove(id, recycleFile: deleteFile).</summary>
-    public bool RemoveWithFile(Guid id, bool deleteFile = false)
-    {
-        bool existed;
-        lock (_tracksLock) existed = _tracks.Any(t => t.Id == id);
-        if (!existed) return false;
-        Remove(id, recycleFile: deleteFile);
-        return true;
     }
 
     public void Update(Track track)
@@ -338,7 +329,6 @@ public partial class LibraryService : IDisposable
     public IReadOnlyList<Track> FilterBySource(TrackSource source) => GetAll().Where(t => t.Source == source).ToList();
     public IReadOnlyList<Track> GetFavorites() => GetAll().Where(t => t.IsFavorite).ToList();
     public IReadOnlyList<Track> GetRecentlyAdded(int count = 20) => GetAll().OrderByDescending(t => t.DateAdded).Take(count).ToList();
-    public IReadOnlyList<Track> GetRecentlyPlayed(int count = 20) => _history.TakeLast(count).Reverse().ToList();
 
     public IReadOnlyList<Track> GetSorted(SortField field, bool ascending = true)
     {
@@ -365,8 +355,6 @@ public partial class LibraryService : IDisposable
         track.LastPlayed = DateTime.UtcNow;
         _db.UpdateAsync(track);
         StateVersion++;
-        _history.Add(track);
-        if (_history.Count > 200) _history.RemoveAt(0);
         OnLibraryChanged();
     }
 
@@ -379,37 +367,77 @@ public partial class LibraryService : IDisposable
         }
     }
 
-    public IReadOnlyList<QueueEntry> GetQueue() => _queue.AsReadOnly();
+    // The queue is changed from background threads (Remove runs in Task.Run) and from the UI thread,
+    // so every access holds this lock. GetQueue hands out a copy. Events fire after the lock is released.
+    public IReadOnlyList<QueueEntry> GetQueue() { lock (_queue) return _queue.ToList(); }
     public void AddToQueue(Guid id)
     {
         Track? track;
         lock (_tracksLock) track = _tracks.FirstOrDefault(t => t.Id == id);
-        if (track != null && !_queue.Any(e => e.Track.Id == track.Id))
+        if (track == null) return;
+        lock (_queue)
         {
+            if (_queue.Any(e => e.Track.Id == track.Id)) return;
             int insertIndex = _prefs?.Current.QueueManualInsertAtBlockEnd == true ? _queue.FindIndex(e => !e.IsManual) : 0;
             if (insertIndex < 0) insertIndex = _queue.Count;
             _queue.Insert(insertIndex, new QueueEntry(track, IsManual: true));
-            QueueChanged?.Invoke(this, EventArgs.Empty);
         }
+        QueueChanged?.Invoke(this, EventArgs.Empty);
     }
-    public void RemoveFromQueue(Guid id) { var e = _queue.FirstOrDefault(x => x.Track.Id == id); if (e != null) { _queue.Remove(e); QueueChanged?.Invoke(this, EventArgs.Empty); } }
-    public void RestoreQueue(IEnumerable<QueueEntry> entries) { if (_queue.Count > 0) return; _queue.AddRange(entries); QueueChanged?.Invoke(this, EventArgs.Empty); }
-    public void ClearQueue() { if (_queue.Count == 0) return; _queue.Clear(); QueueChanged?.Invoke(this, EventArgs.Empty); }
-    public void ClearAutoQueue() { foreach (var e in _queue.Where(e => !e.IsManual).ToList()) _queue.Remove(e); QueueChanged?.Invoke(this, EventArgs.Empty); }
-    public Track? DequeueNext() { if (_queue.Count == 0) return null; var n = _queue[0]; _queue.RemoveAt(0); QueueChanged?.Invoke(this, EventArgs.Empty); return n.Track; }
+    // By reference: the same track can sit in the queue twice (manual + auto-fill), and QueueEntry is a record.
+    public void RemoveFromQueue(QueueEntry entry)
+    {
+        lock (_queue)
+        {
+            var i = _queue.FindIndex(x => ReferenceEquals(x, entry));
+            if (i < 0) return;
+            _queue.RemoveAt(i);
+        }
+        QueueChanged?.Invoke(this, EventArgs.Empty);
+    }
+    public void RestoreQueue(IEnumerable<QueueEntry> entries)
+    {
+        lock (_queue) { if (_queue.Count > 0) return; _queue.AddRange(entries); }
+        QueueChanged?.Invoke(this, EventArgs.Empty);
+    }
+    public void ClearQueue()
+    {
+        lock (_queue) { if (_queue.Count == 0) return; _queue.Clear(); }
+        QueueChanged?.Invoke(this, EventArgs.Empty);
+    }
+    public void ClearAutoQueue()
+    {
+        lock (_queue) _queue.RemoveAll(e => !e.IsManual);
+        QueueChanged?.Invoke(this, EventArgs.Empty);
+    }
+    public Track? DequeueNext()
+    {
+        QueueEntry next;
+        lock (_queue) { if (_queue.Count == 0) return null; next = _queue[0]; _queue.RemoveAt(0); }
+        QueueChanged?.Invoke(this, EventArgs.Empty);
+        return next.Track;
+    }
     public void FillQueue(IEnumerable<Track> autoTracks)
     {
         var target = _prefs?.Current.QueueAutoFillSize ?? 20;
-        var needed = target - _queue.Count(e => !e.IsManual);
-        if (needed <= 0) return;
-        foreach (var t in autoTracks.Take(needed)) _queue.Add(new QueueEntry(t, IsManual: false));
+        var candidates = autoTracks.Take(target).ToList(); // enumerate outside the lock
+        lock (_queue)
+        {
+            var needed = target - _queue.Count(e => !e.IsManual);
+            if (needed <= 0) return;
+            _queue.AddRange(candidates.Take(needed).Select(t => new QueueEntry(t, IsManual: false)));
+        }
         QueueChanged?.Invoke(this, EventArgs.Empty);
     }
     public bool MoveQueueItem(int from, int to)
     {
-        if (from < 0 || to < 0 || from >= _queue.Count || to >= _queue.Count) return false;
-        var e = _queue[from]; _queue.RemoveAt(from); _queue.Insert(to, e);
-        QueueChanged?.Invoke(this, EventArgs.Empty); return true;
+        lock (_queue)
+        {
+            if (from < 0 || to < 0 || from >= _queue.Count || to >= _queue.Count) return false;
+            var e = _queue[from]; _queue.RemoveAt(from); _queue.Insert(to, e);
+        }
+        QueueChanged?.Invoke(this, EventArgs.Empty);
+        return true;
     }
 
     private void OnLibraryChanged()

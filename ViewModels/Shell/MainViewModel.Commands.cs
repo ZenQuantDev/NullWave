@@ -115,7 +115,7 @@ public partial class MainViewModel
     private async Task ChangePlaylistCoverAsync(Playlist? playlist)
     {
         if (playlist == null) return;
-        var path = await DialogService.Instance.PickFileAsync("Choose playlist cover", "*.png", "*.jpg", "*.jpeg", "*.webp");
+        var path = await DialogService.Instance.PickFileAsync(LocalizationService.Instance["Cover_Picker_Title"], "*.png", "*.jpg", "*.jpeg", "*.webp");
         if (string.IsNullOrEmpty(path)) return;
         // 2.4 FIX: Unique name with timestamp to prevent cache collisions
         var ext = System.IO.Path.GetExtension(path);
@@ -130,7 +130,7 @@ public partial class MainViewModel
         catch (Exception ex)
         {
             Log.Error(ex, "[Playlist] cover copy failed for {Name}", playlist.Name);
-            ToastService.Instance.Show($"Couldn't copy cover image: {ex.Message}", ToastType.Error, scope: "playlist");
+            ToastService.Instance.Show(string.Format(LocalizationService.Instance["Toast_Cover_CopyFailed"], ex.Message), ToastType.Error, scope: "playlist");
             return;
         }
         // 2.4 FIX: Delete old cover file and invalidate cache
@@ -145,7 +145,7 @@ public partial class MainViewModel
         _playlists.UpdatePlaylist(playlist);
         Playlist.Refresh();
         Nav.RefreshPlaylistLists();
-        ToastService.Instance.Show($"Cover updated for '{playlist.Name}'.", ToastType.Success, scope: "playlist");
+        ToastService.Instance.Show(string.Format(LocalizationService.Instance["Toast_Playlist_CoverUpdated"], playlist.Name), ToastType.Success, scope: "playlist");
     }
 
     private void ClearPlaylistCover(Playlist? playlist)
@@ -195,13 +195,13 @@ public partial class MainViewModel
         if (playlist == null) return;
         if (_playlists.AddTrack(playlist.Id, track))
         {
-            ToastService.Instance.Show($"Added '{track.Title}' to '{playlist.Name}'.", ToastType.Success, scope: "playlist");
+            ToastService.Instance.Show(string.Format(LocalizationService.Instance["Playlist_Toast_Added"], track.Title, playlist.Name), ToastType.Success, scope: "playlist");
             Playlist.Refresh();
             Nav.RefreshPlaylistLists();
         }
         else
         {
-            ToastService.Instance.Show($"'{track.Title}' is already in '{playlist.Name}'.", ToastType.Info, scope: "playlist");
+            ToastService.Instance.Show(string.Format(LocalizationService.Instance["Playlist_Toast_AlreadyIn"], track.Title, playlist.Name), ToastType.Info, scope: "playlist");
         }
     }
 

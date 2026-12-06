@@ -48,14 +48,8 @@ public class M3uImporter
         if (!parsed.Ok)
             return new M3uImportPreview(Array.Empty<M3uImportMatch>(), 0, 0, 0, null);
 
-        var matches = new List<M3uImportMatch>();
-        var allTracks = _library.GetAll();
-
-        foreach (var entry in parsed.Entries)
-        {
-            var match = FindMatch(entry, allTracks);
-            matches.Add(match);
-        }
+        var index = new LibraryIndex(_library.GetAll());
+        var matches = parsed.Entries.Select(index.FindMatch).ToList();
 
         var matchedCount = matches.Count(m => m.MatchType != M3uMatchType.NotFound);
         var missingCount = matches.Count(m => m.MatchType == M3uMatchType.NotFound);
@@ -63,52 +57,58 @@ public class M3uImporter
         return new M3uImportPreview(matches, parsed.Entries.Count, matchedCount, missingCount, parsed.PlaylistName);
     }
 
-    private M3uImportMatch FindMatch(M3uEntry entry, IReadOnlyList<Track> allTracks)
+    /// <summary>
+    /// Library lookups built once per preview. Matching every entry against every track
+    /// (path normalization + text normalization per pair) froze the UI on big playlists.
+    /// First track wins on ties, as before.
+    /// </summary>
+    private sealed class LibraryIndex
     {
-        if (!entry.IsUrl && !string.IsNullOrEmpty(entry.Target))
+        private readonly Dictionary<string, Track> _byPath = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, Track> _byUrl = new(StringComparer.OrdinalIgnoreCase);
+        private readonly List<(string Title, string Artist, Track Track)> _byText = new();
+
+        public LibraryIndex(IReadOnlyList<Track> tracks)
         {
-            var normalizedTarget = Path.GetFullPath(entry.Target);
-            var pathMatch = allTracks.FirstOrDefault(t => 
-                !string.IsNullOrEmpty(t.FilePath) && 
-                Path.GetFullPath(t.FilePath).Equals(normalizedTarget, StringComparison.OrdinalIgnoreCase));
-            
-            if (pathMatch != null)
-                return new M3uImportMatch(entry, pathMatch, M3uMatchType.PathMatch);
+            foreach (var t in tracks)
+            {
+                if (!string.IsNullOrEmpty(t.FilePath) && TryGetFullPath(t.FilePath) is { } path)
+                    _byPath.TryAdd(path, t);
+                if (!string.IsNullOrEmpty(t.Url))
+                    _byUrl.TryAdd(NormalizeUrl(t.Url), t);
+                _byText.Add((TrackNormalizer.NormalizeForCompare(t.Title), TrackNormalizer.NormalizeForCompare(t.Artist), t));
+            }
         }
 
-        if (entry.IsUrl && !string.IsNullOrEmpty(entry.Target))
+        public M3uImportMatch FindMatch(M3uEntry entry)
         {
-            var normalizedUrl = NormalizeUrl(entry.Target);
-            var urlMatch = allTracks.FirstOrDefault(t => 
-                !string.IsNullOrEmpty(t.Url) && 
-                NormalizeUrl(t.Url).Equals(normalizedUrl, StringComparison.OrdinalIgnoreCase));
-            
-            if (urlMatch != null)
-                return new M3uImportMatch(entry, urlMatch, M3uMatchType.UrlMatch);
-        }
+            if (!string.IsNullOrEmpty(entry.Target))
+            {
+                if (!entry.IsUrl && TryGetFullPath(entry.Target) is { } path && _byPath.TryGetValue(path, out var byPath))
+                    return new M3uImportMatch(entry, byPath, M3uMatchType.PathMatch);
+                if (entry.IsUrl && _byUrl.TryGetValue(NormalizeUrl(entry.Target), out var byUrl))
+                    return new M3uImportMatch(entry, byUrl, M3uMatchType.UrlMatch);
+            }
 
-        if (!string.IsNullOrEmpty(entry.Title) || !string.IsNullOrEmpty(entry.Artist))
-        {
-            // TrackNormalizer is static - call methods directly
             var titleNorm = entry.Title != null ? TrackNormalizer.NormalizeForCompare(entry.Title) : "";
             var artistNorm = entry.Artist != null ? TrackNormalizer.NormalizeForCompare(entry.Artist) : "";
-
-            var fuzzyMatch = allTracks.FirstOrDefault(t =>
+            if (titleNorm.Length > 0 && artistNorm.Length > 0)
             {
-                var tTitle = TrackNormalizer.NormalizeForCompare(t.Title);
-                var tArtist = TrackNormalizer.NormalizeForCompare(t.Artist);
-                
-                var titleMatch = !string.IsNullOrEmpty(titleNorm) && tTitle.Contains(titleNorm, StringComparison.Ordinal);
-                var artistMatch = !string.IsNullOrEmpty(artistNorm) && tArtist.Contains(artistNorm, StringComparison.Ordinal);
-                
-                return titleMatch && artistMatch;
-            });
+                foreach (var (title, artist, track) in _byText)
+                {
+                    if (title.Contains(titleNorm, StringComparison.Ordinal) && artist.Contains(artistNorm, StringComparison.Ordinal))
+                        return new M3uImportMatch(entry, track, M3uMatchType.ArtistTitleMatch);
+                }
+            }
 
-            if (fuzzyMatch != null)
-                return new M3uImportMatch(entry, fuzzyMatch, M3uMatchType.ArtistTitleMatch);
+            return new M3uImportMatch(entry, null, M3uMatchType.NotFound);
         }
 
-        return new M3uImportMatch(entry, null, M3uMatchType.NotFound);
+        private static string? TryGetFullPath(string path)
+        {
+            try { return Path.GetFullPath(path); }
+            catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException) { return null; }
+        }
     }
 
     private static string NormalizeUrl(string url)

@@ -8,6 +8,7 @@ using NullWave.Models;
 using NullWave.Services;
 using NullWave.Helpers;
 using NullWave.Helpers.Logging;
+using NullWave.Helpers.Localization;
 using NullWave.Services.Security;
 
 namespace NullWave.ViewModels;
@@ -62,8 +63,8 @@ public partial class LibraryViewModel
         bool recycleFile = false;
         if (!string.IsNullOrEmpty(target.FilePath) && File.Exists(target.FilePath))
         {
-            var msg = $"Remove '{target.Title}' from your library?\n\nDo you also want to send the audio file to the Recycle Bin?";
-            recycleFile = await DialogService.Instance.ShowDialogAsync<bool>(new Views.ConfirmDialog("Remove Track", msg));
+            var msg = string.Format(LocalizationService.Instance["Dialog_RemoveTrack_Message"], target.Title);
+            recycleFile = await DialogService.Instance.ShowDialogAsync<bool>(new Views.ConfirmDialog(LocalizationService.Instance["Dialog_RemoveTrack_Title"], msg));
         }
 
         var memberships = GetPlaylistMemberships?.Invoke(targetId) ?? new List<Guid>();
@@ -73,21 +74,26 @@ public partial class LibraryViewModel
         NullActionLogger.TrackRemoved(targetId.ToString(), "LibraryViewModel");
         TriggerRefresh(debounce: false);
 
-        ToastService.Instance.Show(message: $"Removed '{undoTrack.Title}'", type: ToastType.Warning, durationMs: 6000, actionText: "Undo",
+        ToastService.Instance.Show(message: string.Format(LocalizationService.Instance["Toast_Library_Removed"], undoTrack.Title), type: ToastType.Warning, durationMs: 6000, actionText: LocalizationService.Instance["Common_Undo"],
             actionCallback: () => 
             { 
-                _library.Add(undoTrack); 
+                // Add fails when the file went to the Recycle Bin; then the playlists must not get it back either.
+                if (!_library.Add(undoTrack))
+                {
+                    ToastService.Instance.Show(LocalizationService.Instance["Library_Undo_RestoreFailed"], ToastType.Warning, durationMs: 4000, scope: "library-delete");
+                    return;
+                }
                 RestorePlaylistMemberships?.Invoke(undoTrack, memberships);
-                TriggerRefresh(debounce: false); 
-                ToastService.Instance.Show("Track restored to library.", ToastType.Success, durationMs: 2000, scope: "library-delete"); 
+                TriggerRefresh(debounce: false);
+                ToastService.Instance.Show(LocalizationService.Instance["Toast_Library_Restored"], ToastType.Success, durationMs: 2000, scope: "library-delete");
             },
             scope: "library-delete");
     }
 
     [RelayCommand]
-    private async Task BulkRemoveAsync()
+    private async Task BulkRemoveAsync(object? scope)
     {
-        var targets = _currentSelection.ToList();
+        var targets = Targets(scope);
         if (targets.Count == 0) return;
 
         // 2.5 FIX: Capture memberships for all targets BEFORE removing
@@ -97,61 +103,119 @@ public partial class LibraryViewModel
         NullActionLogger.User("BulkRemove", $"count={targets.Count}", "LibraryViewModel");
         TriggerRefresh(debounce: false);
 
-        ToastService.Instance.Show(message: $"Removed {targets.Count} track(s)", type: ToastType.Warning, durationMs: 6000, actionText: "Undo",
+        ToastService.Instance.Show(message: string.Format(LocalizationService.Instance["Toast_Library_RemovedMany"], targets.Count), type: ToastType.Warning, durationMs: 6000, actionText: LocalizationService.Instance["Common_Undo"],
             actionCallback: () => 
             { 
                 foreach (var t in targets) 
                 {
-                    _library.Add(t); 
-                    if (membershipsMap.TryGetValue(t.Id, out var m)) RestorePlaylistMemberships?.Invoke(t, m);
+                    if (_library.Add(t) && membershipsMap.TryGetValue(t.Id, out var m)) RestorePlaylistMemberships?.Invoke(t, m);
                 }
                 TriggerRefresh(debounce: false); 
-                ToastService.Instance.Show("Tracks restored.", ToastType.Success, durationMs: 2000, scope: "library-delete"); 
+                ToastService.Instance.Show(LocalizationService.Instance["Toast_Library_RestoredMany"], ToastType.Success, durationMs: 2000, scope: "library-delete"); 
             },
             scope: "library-delete");
     }
 
-    [RelayCommand]
-    private void BulkAddToQueue()
+    // Right-clicked row inside a multi-selection acts on the whole selection, like Explorer.
+    // Context menus pass an explicit list, so they work from any page; toolbar buttons pass nothing
+    // (this page's selection); a clicked track inside a multi-selection means the whole selection.
+    internal List<Track> Targets(object? scope) => ResolveTargets(scope, _currentSelection, SelectedTrack);
+
+    /// <summary>A list stays itself; a clicked track inside a multi-selection means the selection; no scope means the selection.</summary>
+    internal static List<Track> ResolveTargets(object? scope, IReadOnlyList<Track> selection, Track? selected) => scope switch
     {
-        var targets = _currentSelection.ToList();
+        IEnumerable<Track> list => list.ToList(),
+        Track t when selection.Count > 1 && selection.Contains(t) => selection.ToList(),
+        Track t => new List<Track> { t },
+        _ => selection.Count > 0 ? selection.ToList()
+            : selected != null ? new List<Track> { selected } : new List<Track>(),
+    };
+
+    [RelayCommand]
+    private async Task ChangeCoverAsync(object? scope)
+    {
+        var targets = Targets(scope);
         if (targets.Count == 0) return;
-        foreach (var t in targets) _library.AddToQueue(t.Id);
-        NullActionLogger.User("BulkAddToQueue", $"count={targets.Count}", "LibraryViewModel");
-        ToastService.Instance.Show(message: $"Added {targets.Count} track(s) to queue", type: ToastType.Info, durationMs: 2500, scope: "queue-add");
+        var image = await DialogService.Instance.PickFileAsync(
+            LocalizationService.Instance["Cover_Picker_Title"], "*.jpg", "*.jpeg", "*.png", "*.webp", "*.bmp");
+        if (string.IsNullOrEmpty(image)) return;
+        await ApplyCoverAsync(_library, targets, image);
+        TriggerRefresh(debounce: false);
+    }
+
+    /// <summary>Shared by the track menu and the detail panel.</summary>
+    internal static async Task ApplyCoverAsync(LibraryService library, IReadOnlyList<Track> targets, string image)
+    {
+        try
+        {
+            var count = await Task.Run(() => library.SetCustomArt(targets, image));
+            NullActionLogger.User("ChangeCover", $"count={count}", "LibraryViewModel");
+            ToastService.Instance.Show(string.Format(LocalizationService.Instance["Cover_Updated"], count), ToastType.Success, scope: "cover");
+        }
+        catch (Exception ex)
+        {
+            NullActionLogger.Error("LibraryViewModel", ex, "ChangeCover failed");
+            ToastService.Instance.Show(string.Format(LocalizationService.Instance["Cover_Failed"], ex.Message), ToastType.Error, scope: "cover");
+        }
     }
 
     [RelayCommand]
-    private async Task BulkToggleFavoriteAsync()
+    private async Task ResetCoverAsync(object? scope)
     {
-        var targets = _currentSelection.ToList();
+        var targets = Targets(scope);
+        var count = await Task.Run(() => _library.ResetArt(targets));
+        if (count == 0) return;
+        NullActionLogger.User("ResetCover", $"count={count}", "LibraryViewModel");
+        TriggerRefresh(debounce: false);
+        ToastService.Instance.Show(string.Format(LocalizationService.Instance["Cover_Reset"], count), ToastType.Info, scope: "cover");
+    }
+
+    [RelayCommand]
+    private void BulkAddToQueue(object? scope)
+    {
+        var targets = Targets(scope);
+        if (targets.Count == 0) return;
+        foreach (var t in targets) _library.AddToQueue(t.Id);
+        NullActionLogger.User("BulkAddToQueue", $"count={targets.Count}", "LibraryViewModel");
+        ToastService.Instance.Show(message: string.Format(LocalizationService.Instance["Toast_Queue_AddedMany"], targets.Count), type: ToastType.Info, durationMs: 2500, scope: "queue-add");
+    }
+
+    [RelayCommand]
+    private async Task BulkToggleFavoriteAsync(object? scope)
+    {
+        var targets = Targets(scope);
         if (targets.Count == 0) return;
         bool desired = targets.Any(t => !t.IsFavorite);
         await Task.Run(() => { foreach (var t in targets) { if (t.IsFavorite != desired) _library.ToggleFavorite(t.Id); } });
         NullActionLogger.User("BulkToggleFavorite", $"count={targets.Count} fav={desired}", "LibraryViewModel");
         TriggerRefresh(debounce: false);
+        ToastService.Instance.Show(
+            LocalizationService.Instance[desired ? "Library_Bulk_Favorite_Added" : "Library_Bulk_Favorite_Removed"],
+            desired ? ToastType.Success : ToastType.Info,
+            durationMs: 2500,
+            scope: "favorite");
     }
 
-    [RelayCommand] private void BulkAddToPlaylist() { var targets = _currentSelection.ToList(); if (targets.Count > 0) BulkAddToPlaylistRequested?.Invoke(targets); }
+    [RelayCommand] private void BulkAddToPlaylist(object? scope) { var targets = Targets(scope); if (targets.Count > 0) BulkAddToPlaylistRequested?.Invoke(targets); }
 
     [RelayCommand]
-    private void MarkAsAudiobook()
+    private void MarkAsAudiobook(object? scope)
     {
-        var targets = _currentSelection.Any() ? _currentSelection : (SelectedTrack != null ? new List<Track> { SelectedTrack } : new List<Track>());
+        var targets = Targets(scope);
         if (!targets.Any()) return;
         foreach (var t in targets) { t.MediaType = MediaType.Audiobook; _library.Update(t); }
         TriggerRefresh(debounce: false);
-        ToastService.Instance.Show($"Marked {targets.Count} item(s) as Audiobook.", ToastType.Success, 2000);
+        ToastService.Instance.Show(string.Format(LocalizationService.Instance["Toast_Library_MarkedAudiobook"], targets.Count), ToastType.Success, 2000);
     }
 
     [RelayCommand]
-    private void MarkAsMusic()
+    private void MarkAsMusic(object? scope)
     {
-        var targets = _currentSelection.Any() ? _currentSelection : (SelectedTrack != null ? new List<Track> { SelectedTrack } : new List<Track>());
+        var targets = Targets(scope);
         if (!targets.Any()) return;
         foreach (var t in targets) { t.MediaType = MediaType.Music; _library.Update(t); }
         TriggerRefresh(debounce: false);
-        ToastService.Instance.Show($"Marked {targets.Count} item(s) as Music.", ToastType.Success, 2000);
+        ToastService.Instance.Show(string.Format(LocalizationService.Instance["Toast_Library_MarkedMusic"], targets.Count), ToastType.Success, 2000);
     }
 
     [RelayCommand]
@@ -167,21 +231,13 @@ public partial class LibraryViewModel
     }
 
     [RelayCommand]
-    private async Task RecordPlayAsync()
-    {
-        if (SelectedTrack == null) return;
-        await Task.Run(() => _library.RecordPlay(SelectedTrack.Id));
-        TriggerRefresh(debounce: false);
-    }
-
-    [RelayCommand]
     private void AddToQueue(Track? t)
     {
         var target = t ?? SelectedTrack;
         if (target == null) return;
         _library.AddToQueue(target.Id);
         NullActionLogger.User("AddToQueue", target.Id.ToString(), "LibraryViewModel");
-        ToastService.Instance.Show(message: $"Added '{target.Title}' to queue", type: ToastType.Info, durationMs: 2500, scope: "queue-add");
+        ToastService.Instance.Show(message: string.Format(LocalizationService.Instance["Toast_Queue_Added"], target.Title), type: ToastType.Info, durationMs: 2500, scope: "queue-add");
     }
 
     [RelayCommand] private void RequestAddToPlaylist(Track? t) { var target = t ?? SelectedTrack; if (target != null) AddToPlaylistRequested?.Invoke(target); }
@@ -215,10 +271,11 @@ public partial class LibraryViewModel
     }
 
     [RelayCommand]
-    private async Task CopyUrlAsync()
+    private async Task CopyUrlAsync(Track? track)
     {
-        if (SelectedTrack == null) return;
-        if (await ClipboardHelper.CopyTrackLinkAsync(SelectedTrack, _prefs, _identity))
-            ToastService.Instance.Show("URL copied to clipboard.", ToastType.Success, durationMs: 2000);
+        var target = track ?? SelectedTrack;
+        if (target == null) return;
+        if (await ClipboardHelper.CopyTrackLinkAsync(target, _prefs, _identity))
+            ToastService.Instance.Show(LocalizationService.Instance["Toast_Library_UrlCopied"], ToastType.Success, durationMs: 2000);
     }
 }

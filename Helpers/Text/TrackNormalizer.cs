@@ -44,6 +44,9 @@ public static partial class TrackNormalizer
     [GeneratedRegex(@"[\(\[](.*?)[\)\]]", RegexOptions.Compiled)]
     private static partial Regex BracketContentRegex();
 
+    [GeneratedRegex(@"\b(?:remix|mix|edit|live|remaster(?:ed)?|version|acoustic|instrumental|demo|mono|stereo|bonus|cover|extended|reprise|session|\d{4})\b", RegexOptions.IgnoreCase)]
+    private static partial Regex VersionTagRegex();
+
     [GeneratedRegex(@"\s+", RegexOptions.Compiled)]
     private static partial Regex WhitespaceRegex();
 
@@ -192,32 +195,6 @@ public static partial class TrackNormalizer
         return $"ta:{normArtist}|{normTitle}";
     }
 
-    /// <summary>Returns true if two tracks represent the same song. Used by download duplicate guard, RemoveDuplicates.</summary>
-    public static bool AreSameTrack(Track a, Track b)
-    {
-        if (a == null || b == null) return false;
-        if (a.Id == b.Id) return true;
-        
-        // URL match
-        if (!string.IsNullOrWhiteSpace(a.Url) && string.Equals(a.Url, b.Url, StringComparison.OrdinalIgnoreCase))
-            return true;
-        
-        // FilePath match
-        if (!string.IsNullOrWhiteSpace(a.FilePath) && string.Equals(a.FilePath, b.FilePath, StringComparison.OrdinalIgnoreCase))
-            return true;
-        
-        // Title+Artist match (normalized)
-        if (!string.IsNullOrWhiteSpace(a.Title) && !string.IsNullOrWhiteSpace(a.Artist) &&
-            !string.IsNullOrWhiteSpace(b.Title) && !string.IsNullOrWhiteSpace(b.Artist))
-        {
-            var aKey = NormalizeForCompare(a.Title) + "|" + NormalizeForCompare(a.Artist);
-            var bKey = NormalizeForCompare(b.Title) + "|" + NormalizeForCompare(b.Artist);
-            return aKey == bKey;
-        }
-        
-        return false;
-    }
-
 
     // FUZZY MATCHING (for VerifyLinks)
 
@@ -355,18 +332,64 @@ public static partial class TrackNormalizer
         var known = NormalizeForCompare(CleanArtist(knownArtist!));
         if (known.Length == 0) return split;
 
-        bool Same(string s)
-        {
-            var n = NormalizeForCompare(s);
-            if (n.Length == 0) return false;
-            if (n == known) return true;
-            var (shorter, longer) = n.Length <= known.Length ? (n, known) : (known, n);
-            return shorter.Length >= 4 && longer.Contains(shorter, StringComparison.Ordinal);
-        }
-
         var (artist, title) = split.Value;
-        if (!Same(artist) && Same(title)) return (title, artist);   // "Song – Artist" -> swap!
+        if (!SameArtist(artist, known) && SameArtist(title, known)) return (title, artist);   // "Song – Artist" -> swap!
         return split;
+    }
+
+    private static bool SameArtist(string candidate, string knownNormalized)
+    {
+        var n = NormalizeForCompare(candidate);
+        if (n.Length == 0) return false;
+        if (n == knownNormalized) return true;
+        var (shorter, longer) = n.Length <= knownNormalized.Length ? (n, knownNormalized) : (knownNormalized, n);
+        return shorter.Length >= 4 && longer.Contains(shorter, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Tails " - X" that end at least <paramref name="minTracks"/> different titles of ONE artist: an
+    /// album name the uploader appended to every song ("Haggstrom - Minecraft Volume Alpha").
+    /// </summary>
+    public static HashSet<string> SharedAlbumSuffixes(IEnumerable<string> titles, int minTracks = 3) =>
+        titles.Select(SplitLastSegment).Where(s => s is not null).Select(s => s!.Value)
+            .Where(s => !VersionTagRegex().IsMatch(s.Tail))   // " - Radio Edit" on 3 songs is not an album
+            .GroupBy(s => s.Tail, StringComparer.OrdinalIgnoreCase)
+            .Where(g => g.Select(s => s.Head).Distinct(StringComparer.OrdinalIgnoreCase).Count() >= minTracks)
+            .Select(g => g.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+    public static (string Title, string Album)? StripAlbumSuffix(string title, HashSet<string> albums) =>
+        SplitLastSegment(title) is { } s && albums.Contains(s.Tail) ? (s.Head, s.Tail) : null;
+
+    private static (string Head, string Tail)? SplitLastSegment(string title)
+    {
+        var idx = title.LastIndexOf(" - ", StringComparison.Ordinal);
+        if (idx <= 0) return null;
+        var head = title[..idx].Trim();
+        var tail = title[(idx + 3)..].Trim();
+        return head.Length > 0 && tail.Length > 0 ? (head, tail) : null;
+    }
+
+    /// <summary>
+    /// Clean-up for a track whose artist is already decided (file tags, the downloader, the user).
+    /// It may drop a repeated artist ("C418 - Haggstrom" by C418 -> "Haggstrom") or undo a swap,
+    /// but never re-splits the title: "Haggstrom - Minecraft Volume Alpha" by C418 is already right,
+    /// and splitting it again turned the song name into the artist.
+    /// </summary>
+    public static (string Artist, string Title) TidyWithKnownArtist(string title, string? artist)
+    {
+        if (IsPlaceholderArtist(artist)) return ResolveArtistTitle(title, artist);
+
+        var cleanArtist = CleanArtist(artist!);
+        var cleanTitle = CleanTitle(title);
+        if (string.IsNullOrWhiteSpace(cleanTitle)) cleanTitle = title.Trim();
+
+        var known = NormalizeForCompare(cleanArtist);
+        if (known.Length > 0 && TrySplit(cleanTitle) is { } split)
+        {
+            if (SameArtist(split.Artist, known)) return (cleanArtist, split.Title);
+            if (SameArtist(split.Title, known)) return (cleanArtist, split.Artist);
+        }
+        return (cleanArtist, cleanTitle);
     }
 
     /// <summary>Central fallback: tries to split, otherwise uses the known artist and cleans the title.</summary>

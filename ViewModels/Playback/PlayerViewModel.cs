@@ -44,6 +44,7 @@ public partial class PlayerViewModel : ViewModelBase, IDisposable
     private bool _isBuffering;
     private bool _hasTriggeredCrossfade;
     private bool _playRecorded;
+    private bool _scrobbled;
     private Guid _playSessionId = Guid.NewGuid();
     private long _pendingResumeTicks;
     private System.Threading.Timer? _audiobookSaveTimer;
@@ -181,7 +182,7 @@ public partial class PlayerViewModel : ViewModelBase, IDisposable
         => Dispatcher.UIThread.Post(() => { 
             if (_currentTrack?.MediaType != MediaType.Radio) return; 
             StatusText = $"{_currentTrack.Title} - stream unavailable"; 
-            ToastService.Instance.Show($"'{_currentTrack.Title}' stream is unreachable. Try another station.", ToastType.Warning, scope: "radio"); 
+            ToastService.Instance.Show(string.Format(LocalizationService.Instance["Toast_Radio_Unreachable"], _currentTrack.Title), ToastType.Warning, scope: "radio"); 
         });
 
     private void OnDownloadProgressChanged(object? sender, float pct) 
@@ -225,7 +226,7 @@ public partial class PlayerViewModel : ViewModelBase, IDisposable
                 if (_currentTrack?.Id == id || _state != PlaybackState.Playing) 
                     PlayTrack(fresh);
                 else 
-                    ToastService.Instance.Show($"'{fresh.Title}' downloaded.", ToastType.Success, scope: "download");
+                    ToastService.Instance.Show(string.Format(LocalizationService.Instance["Toast_Download_Done"], fresh.Title), ToastType.Success, scope: "download");
             });
         }
         catch (Exception ex)
@@ -367,7 +368,8 @@ public partial class PlayerViewModel : ViewModelBase, IDisposable
         get { var total = TrackDuration; return $"{(int)total.TotalMinutes:D2}:{total.Seconds:D2}"; } 
     }
     
-    public float Volume { get => _volume; set { _volume = value; _playback.Volume = value; OnPropertyChanged(); OnPropertyChanged(nameof(VolumeIconKind)); } }
+    // Raising the volume (slider, mouse wheel) while muted is an unmute; otherwise sound plays under a "muted" icon.
+    public float Volume { get => _volume; set { _volume = value; if (value > 0) _isMuted = false; _playback.Volume = value; OnPropertyChanged(); OnPropertyChanged(nameof(VolumeIconKind)); } }
     public bool IsDownloading { get => _isDownloading; private set { _isDownloading = value; OnPropertyChanged(); } }
     public float DownloadProgress { get => _downloadProgress; private set { _downloadProgress = value; OnPropertyChanged(); } }
     public string StatusText { get => _statusText; private set { _statusText = value; OnPropertyChanged(); } }

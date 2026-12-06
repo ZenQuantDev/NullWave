@@ -30,11 +30,16 @@ public partial class MainWindow : Window
     private UiHangDetector? _hangDetector;
     private Transitions? _rightPanelTransitions;
     private readonly Dictionary<string, Control> _mainPages = new();
+    private int _menuBarHideSequence;
+    private InvalidationStormDetector? _stormDetector;
 
     public MainWindow()
     {
         InitializeComponent();
         _rightPanelTransitions = RightPanelBorder.Transitions;
+        RootPanel.AddHandler(DragDrop.DragEnterEvent, OnGlobalDragOver, RoutingStrategies.Tunnel);
+        RootPanel.AddHandler(DragDrop.DragOverEvent, OnGlobalDragOver, RoutingStrategies.Tunnel);
+        RootPanel.AddHandler(DragDrop.DropEvent, OnGlobalDrop, RoutingStrategies.Tunnel);
         EffectsTierResolver.Shared.PropertyChanged += OnEffectsTierChanged;
         ApplyEffectsTier();
         WallpaperChromeSync.Attach(this);
@@ -43,6 +48,7 @@ public partial class MainWindow : Window
         var vm = new MainViewModel();
         DataContext = vm;
         vm.Settings.HoverTaggingChanged += OnHoverTaggingChanged;
+        vm.Settings.StormDetectorChanged += OnStormDetectorChanged;
         vm.Settings.TogglePerfOverlayRequested += OnTogglePerfOverlayRequested;
         vm.PropertyChanged += OnVmPropertyChanged;
 
@@ -125,7 +131,7 @@ public partial class MainWindow : Window
                 "Library" => vm.Library,
                 "Radio" => vm.RadioLibrary,
                 "Audiobooks" => vm.AudiobookLibrary,
-                "Playlists" => vm.Playlist,
+                "Playlists" => vm, // PlaylistsView binds Playlist.* and root commands: x:DataType is MainViewModel
                 "FileBrowser" => vm.FileBrowser,
                 _ => page.DataContext
             };
@@ -181,7 +187,36 @@ public partial class MainWindow : Window
             this.RemoveHandler(InputElement.PointerMovedEvent, OnGlobalPointerMoved);
     }
 
+    private void OnStormDetectorChanged(bool enabled)
+    {
+        _stormDetector?.Dispose();
+        _stormDetector = enabled ? new InvalidationStormDetector(this) : null;
+    }
+
     private void OnTogglePerfOverlayRequested() => PerfOverlayController.Toggle();
+
+    private static bool HasFileNames(DragEventArgs e) =>
+        e.DataTransfer.TryGetFiles() is not null;
+
+    private void OnGlobalDragOver(object? sender, DragEventArgs e)
+    {
+        if (!HasFileNames(e)) return;
+        e.DragEffects = DragDropEffects.Copy;
+        e.Handled = true;
+    }
+
+    private void OnGlobalDrop(object? sender, DragEventArgs e)
+    {
+        if (!HasFileNames(e)) return;
+
+        e.Handled = true;
+        var paths = e.DataTransfer.TryGetFiles()?
+            .Select(file => file.Path.LocalPath)
+            .Where(path => !string.IsNullOrWhiteSpace(path))
+            .ToArray();
+        if (paths is { Length: > 0 } && DataContext is MainViewModel vm)
+            _ = vm.Import.ImportDroppedPathsAsync(paths);
+    }
 
     private void OnGlobalPointerMoved(object? sender, PointerEventArgs e)
     {
@@ -248,13 +283,26 @@ public partial class MainWindow : Window
     {
         if (DataContext is not MainViewModel vm) return;
 
+        if (e.Key == Key.Escape && GlobalSearchBox.IsFocused)
+        {
+            vm.GlobalSearchQuery = string.Empty;
+            Focus();
+            e.Handled = true;
+            return;
+        }
+
         if (e.Key == Key.L && (e.KeyModifiers & KeyModifiers.Control) != 0)
         { GlobalSearchBox.Focus(); GlobalSearchBox.SelectAll(); e.Handled = true; return; }
 
         if (e.Key == Key.LeftAlt || e.Key == Key.RightAlt || (e.KeyModifiers & KeyModifiers.Alt) != 0)
         {
             if (e.Key == Key.LeftAlt || e.Key == Key.RightAlt || e.Key == Key.F10)
-            { vm.ToggleMenuBar(); e.Handled = true; return; }
+            {
+                vm.ToggleMenuBar();
+                SetMenuBarVisible(vm.IsMenuBarVisible);
+                e.Handled = true;
+                return;
+            }
         }
         if (e.Key == Key.B && (e.KeyModifiers & KeyModifiers.Control) != 0)
         { vm.ToggleSidebarCollapsedCommand.Execute(null); e.Handled = true; return; }
@@ -274,6 +322,27 @@ public partial class MainWindow : Window
             case Key.N: vm.Player.NextTrackCommand.Execute(null); e.Handled = true; break;
             case Key.P: vm.Player.PreviousTrackCommand.Execute(null); e.Handled = true; break;
         }
+    }
+
+    private void SetMenuBarVisible(bool visible)
+    {
+        var sequence = ++_menuBarHideSequence;
+        if (visible)
+        {
+            MenuBarContainer.IsVisible = true;
+            MenuBarContainer.Opacity = 1;
+            return;
+        }
+
+        MenuBarContainer.Opacity = 0;
+        _ = CollapseMenuBarAfterFadeAsync(sequence);
+    }
+
+    private async Task CollapseMenuBarAfterFadeAsync(int sequence)
+    {
+        await Task.Delay(TimeSpan.FromMilliseconds(150));
+        if (sequence == _menuBarHideSequence)
+            MenuBarContainer.IsVisible = false;
     }
 
     private WindowState _lastNonFullscreenState = WindowState.Normal;

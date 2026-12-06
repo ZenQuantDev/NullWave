@@ -174,6 +174,13 @@ public class DialogService
     }
 
     /// <summary>Shows a modal dialog and returns the result.</summary>
+    /// <summary>
+    /// For callers on a background thread (maintenance tasks): the window must also be CREATED on the
+    /// UI thread, not only shown there, or Avalonia throws "a different thread owns it".
+    /// </summary>
+    public Task<T?> ShowDialogAsync<T>(Func<Window> createDialog) =>
+        Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => ShowDialogAsync<T>(createDialog()));
+
     public async Task<T?> ShowDialogAsync<T>(Window dialog)
     {
         var main = MainWindow;

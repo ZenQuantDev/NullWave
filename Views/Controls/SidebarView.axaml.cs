@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.ComponentModel;
+using System.IO;
 using System.Linq;
 using Avalonia;
 using Avalonia.Animation;
@@ -10,6 +11,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using NullWave.Helpers.Logging;
 using NullWave.Models;
 using NullWave.Services;
 using NullWave.ViewModels;
@@ -455,67 +457,135 @@ public partial class SidebarView : Border
         vm.Nav.MoveItem(actualDragged, newIndex);
     }
 
-    // Double-tap handlers
-    public void OnPlaylistRowDoubleTapped(object? sender, TappedEventArgs e)
+    // Context menus: one handler builds the menu for whatever row was right-clicked
+    // (playlist, smart playlist, pinned item or folder) with the shared AppMenu look.
+    public void OnSidebarContextRequested(object? sender, ContextRequestedEventArgs e)
     {
-        if (sender is Border b && b.Tag is Playlist pl && DataContext is MainViewModel vm)
-            vm.PlayPlaylistCommand.Execute(pl);
+        if (DataContext is not MainViewModel vm || e.Source is not Visual source) return;
+        Border? row = null;
+        for (Visual? v = source; v != null; v = v.GetVisualParent())
+            if (v is Border b && b.Classes.Contains("playlist-row") && b.Tag != null) { row = b; break; }
+        if (row == null) return;
+
+        var menu = row.Tag switch
+        {
+            Playlist pl => PlaylistMenu(vm, pl),
+            NavItem { Playlist: { } pl } => PlaylistMenu(vm, pl),
+            SidebarFolderNode node => FolderMenu(vm, node),
+            _ => null,
+        };
+        if (menu == null) return;
+        e.Handled = true;
+        menu.ShowAt(row, true);
     }
 
-    public void OnNavItemDoubleTapped(object? sender, TappedEventArgs e)
+    private MenuFlyout PlaylistMenu(MainViewModel vm, Playlist pl)
     {
-        if (sender is Border b && b.Tag is NavItem item && item.Playlist != null && DataContext is MainViewModel vm)
-            vm.PlayPlaylistCommand.Execute(item.Playlist);
+        var L = LocalizationService.Instance;
+        var isSmart = SmartPlaylistIds.ToDefId(pl.Id) != null;
+        var pinned = !isSmart && vm.Nav.IsPlaylistPinned(pl.Id);
+        return Menus.AppMenu.Build(new object?[]
+        {
+            Menus.AppMenu.Title(pl.Name),
+            Menus.AppMenu.Sep(),
+            Menus.AppMenu.Item(L["ContextMenu_Open"], Material.Icons.MaterialIconKind.OpenInApp, vm.NavigateToPlaylistCommand, pl),
+            Menus.AppMenu.Item(L["ContextMenu_Play"], Material.Icons.MaterialIconKind.Play, vm.PlayPlaylistCommand, pl),
+            pl.Tracks.Count > 0 ? Menus.AppMenu.Item(L["ContextMenu_AddToQueue"], Material.Icons.MaterialIconKind.PlaylistPlus, vm.Library.BulkAddToQueueCommand, pl.Tracks.ToList()) : null,
+            Menus.AppMenu.Sep(),
+            isSmart ? null : pinned
+                ? Menus.AppMenu.Action(L["ContextMenu_Unpin"], Material.Icons.MaterialIconKind.PinOffOutline, () => vm.Nav.UnpinPlaylist(pl.Id))
+                : Menus.AppMenu.Action(L["ContextMenu_PinToSidebar"], Material.Icons.MaterialIconKind.PinOutline, () => vm.Nav.PinPlaylist(pl.Id, pl.Name)),
+            isSmart ? null : Menus.AppMenu.Item(L["ContextMenu_MoveToFolder"], Material.Icons.MaterialIconKind.FolderMoveOutline, vm.MovePlaylistToFolderCommand, pl),
+            Menus.AppMenu.Action(L["ExportPlaylist_M3U"], Material.Icons.MaterialIconKind.FileExportOutline, () => ExportM3u(pl)),
+            Menus.AppMenu.Sep(),
+            isSmart ? null : Menus.AppMenu.Action(L["Playlist_Tooltip_Rename"], Material.Icons.MaterialIconKind.PencilOutline, () =>
+            {
+                vm.NavigateToPlaylistCommand.Execute(pl);
+                vm.Playlist.StartRenameCommand.Execute(null);
+            }),
+            isSmart ? null : Menus.AppMenu.DangerAction(L["Playlist_Tooltip_Delete"], Material.Icons.MaterialIconKind.TrashCanOutline, () =>
+            {
+                vm.NavigateToPlaylistCommand.Execute(pl);
+                vm.Playlist.RemovePlaylistCommand.Execute(null);
+            }),
+        });
     }
 
-    // Context menus
-    private Playlist? MenuPlaylist(object? sender) =>
-        sender is MenuItem mi && mi.Parent is ContextMenu cm && cm.PlacementTarget is Border b && b.Tag is Playlist pl ? pl : null;
-
-    private SidebarFolderNode? MenuFolder(object? sender) =>
-        sender is MenuItem mi && mi.Parent is ContextMenu cm && cm.PlacementTarget is Border b && b.Tag is SidebarFolderNode n ? n : null;
-
-    private NavItem? MenuNavItem(object? sender) =>
-        sender is MenuItem mi && mi.Parent is ContextMenu cm && cm.PlacementTarget is Border b && b.Tag is NavItem n ? n : null;
-
-    public void OnPlaylistMenuPlay(object? s, RoutedEventArgs e)
-    { if (MenuPlaylist(s) is { } pl && DataContext is MainViewModel vm) vm.PlayPlaylistCommand.Execute(pl); }
-
-    public void OnPlaylistMenuQueue(object? s, RoutedEventArgs e)
+    private static MenuFlyout FolderMenu(MainViewModel vm, SidebarFolderNode node)
     {
-        if (MenuPlaylist(s) is not { } pl || DataContext is not MainViewModel vm) return;
-        foreach (var t in pl.Tracks) vm.Library.AddToQueueCommand.Execute(t);
-        ToastService.Instance.Show($"Added {pl.Tracks.Count} track(s) to queue.", ToastType.Success, scope: "queue-add");
+        var L = LocalizationService.Instance;
+        return Menus.AppMenu.Build(new object?[]
+        {
+            Menus.AppMenu.Title(node.Folder.Name),
+            Menus.AppMenu.Sep(),
+            Menus.AppMenu.Item(L["ContextMenu_RenameFolder"], Material.Icons.MaterialIconKind.PencilOutline, vm.Nav.RenameFolderCommand, node),
+            Menus.AppMenu.Sep(),
+            Menus.AppMenu.Item(L["ContextMenu_DeleteFolder"], Material.Icons.MaterialIconKind.FolderRemoveOutline, vm.Nav.DeleteFolderCommand, node),
+        });
     }
 
-    public void OnPlaylistMenuMoveToFolder(object? s, RoutedEventArgs e)
-    { if (MenuPlaylist(s) is { } pl && DataContext is MainViewModel vm) vm.MovePlaylistToFolderCommand.Execute(pl); }
-
-    public void OnPlaylistMenuPin(object? s, RoutedEventArgs e)
-    { if (MenuPlaylist(s) is { } pl && DataContext is MainViewModel vm) vm.Nav.PinPlaylist(pl.Id, pl.Name); }
-
-    public void OnFolderMenuRename(object? s, RoutedEventArgs e)
-    { if (MenuFolder(s) is { } n && DataContext is MainViewModel vm) vm.Nav.RenameFolderCommand.Execute(n); }
-
-    public void OnFolderMenuDelete(object? s, RoutedEventArgs e)
-    { if (MenuFolder(s) is { } n && DataContext is MainViewModel vm) vm.Nav.DeleteFolderCommand.Execute(n); }
-
-    public void OnNavItemMenuPlay(object? s, RoutedEventArgs e)
+    private async void ExportM3u(Playlist playlist)
     {
-        if (MenuNavItem(s) is { Playlist: { } pl } && DataContext is MainViewModel vm)
-            vm.PlayPlaylistCommand.Execute(pl);
+        var loc = LocalizationService.Instance;
+        var window = DialogService.Instance.MainWindow;
+        if (window == null)
+        {
+            Log.Warning("[SidebarView] Cannot export playlist because the main window is unavailable");
+            ToastService.Instance.Show(loc["ExportPlaylist_Failed"], ToastType.Error, scope: "playlist-export");
+            return;
+        }
+
+        try
+        {
+            var file = await window.StorageProvider.SaveFilePickerAsync(new Avalonia.Platform.Storage.FilePickerSaveOptions
+            {
+                Title = loc["ExportPlaylist_Title"],
+                DefaultExtension = "m3u8",
+                SuggestedFileName = $"{SafeFileName(playlist.Name, loc["ExportPlaylist_DefaultName"])}.m3u8",
+                FileTypeChoices = new[]
+                {
+                    new Avalonia.Platform.Storage.FilePickerFileType(loc["ExportPlaylist_FileType"])
+                    {
+                        Patterns = new[] { "*.m3u", "*.m3u8" }
+                    }
+                }
+            });
+            if (file == null) return;
+
+            var path = file.Path.LocalPath;
+            if (string.IsNullOrWhiteSpace(path))
+            {
+                Log.Warning("[SidebarView] Playlist export picker returned an empty path");
+                ToastService.Instance.Show(loc["ExportPlaylist_Failed"], ToastType.Error, scope: "playlist-export");
+                return;
+            }
+
+            var result = M3uWriter.Build(
+                playlist.Tracks,
+                path,
+                new M3uWriteOptions(RelativePaths: true, PlaylistName: playlist.Name));
+            M3uWriter.WriteFile(path, result.Text);
+            NullActionLogger.User(
+                "PlaylistM3uExported",
+                $"playlist={playlist.Id} written={result.Written} skipped={result.SkippedMissing}",
+                nameof(SidebarView));
+            ToastService.Instance.Show(
+                string.Format(loc["ExportPlaylist_Success"], result.Written, result.SkippedMissing),
+                ToastType.Success,
+                durationMs: 4000,
+                scope: "playlist-export");
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "[SidebarView] Failed to export playlist {PlaylistId} as M3U", playlist.Id);
+            ToastService.Instance.Show(loc["ExportPlaylist_Failed"], ToastType.Error, scope: "playlist-export");
+        }
     }
 
-    public void OnNavItemMenuQueue(object? s, RoutedEventArgs e)
+    private static string SafeFileName(string name, string fallbackName)
     {
-        if (MenuNavItem(s) is not { Playlist: { } pl } || DataContext is not MainViewModel vm) return;
-        foreach (var t in pl.Tracks) vm.Library.AddToQueueCommand.Execute(t);
-        ToastService.Instance.Show($"Added {pl.Tracks.Count} track(s) to queue.", ToastType.Success, scope: "queue-add");
-    }
-
-    public void OnNavItemMenuUnpin(object? s, RoutedEventArgs e)
-    {
-        if (MenuNavItem(s) is { } n && DataContext is MainViewModel vm)
-            vm.Nav.UnpinCommand.Execute(n);
+        var invalidChars = Path.GetInvalidFileNameChars();
+        var safeName = new string(name.Select(c => invalidChars.Contains(c) ? '_' : c).ToArray()).Trim().TrimEnd('.');
+        return string.IsNullOrWhiteSpace(safeName) ? fallbackName : safeName;
     }
 }

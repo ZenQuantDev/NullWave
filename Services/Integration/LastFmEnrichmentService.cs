@@ -78,7 +78,7 @@ public partial class LastFmEnrichmentService
         Log.Information("[LastFmEnrichment] Starting batch backfill for {Count} untagged tracks", totalTracks);
 
         var cts = CancellationTokenSource.CreateLinkedTokenSource(externalToken);
-        ToastService.Instance.Show($"Starting catalog synchronization for {totalTracks} tracks...", ToastType.Info, 4000);
+        ToastService.Instance.Show(string.Format(LocalizationService.Instance["Toast_Enrich_Start"], totalTracks), ToastType.Info, 4000);
 
         _ = Task.Run(async () =>
         {
@@ -148,13 +148,13 @@ public partial class LastFmEnrichmentService
 
                 timer.Stop();
                 Log.Information("[LastFmEnrichment] Batch backfill complete in {ElapsedMs}ms.", timer.ElapsedMilliseconds);
-                ToastService.Instance.Show($"Sync complete! Enriched {enrichedCount} track profiles.", ToastType.Success, 5000);
+                ToastService.Instance.Show(string.Format(LocalizationService.Instance["Toast_Enrich_Done"], enrichedCount), ToastType.Success, 5000);
             }
             catch (OperationCanceledException)
             {
                 timer.Stop();
                 Log.Warning("[LastFmEnrichment] Batch processing cancelled by user intercept.");
-                ToastService.Instance.Show("Metadata synchronization aborted.", ToastType.Warning, 4000);
+                ToastService.Instance.Show(LocalizationService.Instance["Toast_Enrich_Aborted"], ToastType.Warning, 4000);
             }
             finally
             {

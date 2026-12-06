@@ -19,12 +19,22 @@
             <Setter Property="Foreground" Value="{StaticResource BrushTextSecondary}"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
         </Style>
+        <!-- Cover buttons appear only while the cover is hovered (or a button has keyboard focus). -->
+        <Style Selector="Panel.art-host > StackPanel.cover-actions">
+            <Setter Property="Opacity" Value="0"/>
+            <Setter Property="Transitions">
+                <Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.15"/></Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Panel.art-host:pointerover > StackPanel.cover-actions, Panel.art-host > StackPanel.cover-actions:focus-within">
+            <Setter Property="Opacity" Value="1"/>
+        </Style>
     </Border.Styles>
     <Grid RowDefinitions="Auto,Auto,*">
         <Border Grid.Row="0" Height="{DynamicResource DetailArtHeight}"
                 Background="{StaticResource BrushSurface2}"
                 ClipToBounds="True">
-            <Panel>
+            <Panel Classes="art-host" Background="Transparent">
                 <Image attached:AsyncImage.SourcePath="{Binding Detail.CurrentTrackArtPath}"
                        attached:AsyncImage.DecodeWidth="24"
                        Stretch="UniformToFill"
@@ -41,6 +51,17 @@
                            Stretch="UniformToFill"
                            HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
+                <StackPanel Classes="cover-actions" Orientation="Horizontal" Spacing="4" ZIndex="1"
+                            HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="8">
+                    <Button Classes="icon-btn" Background="#88000000" ToolTip.Tip="{loc:Loc ContextMenu_ChangeCover}"
+                            Command="{Binding Detail.ChangeCoverCommand}">
+                        <material:MaterialIcon Kind="ImageOutline" Width="16" Height="16" Foreground="White"/>
+                    </Button>
+                    <Button Classes="icon-btn" Background="#88000000" ToolTip.Tip="{loc:Loc ContextMenu_ResetCover}"
+                            Command="{Binding Detail.ResetCoverCommand}" IsVisible="{Binding Detail.HasCustomArt}">
+                        <material:MaterialIcon Kind="ImageRefresh" Width="16" Height="16" Foreground="White"/>
+                    </Button>
+                </StackPanel>
                 <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8"
                             IsVisible="{Binding Detail.CurrentTrackArtPath, Converter={x:Static ObjectConverters.IsNull}}">
                     <material:MaterialIcon Kind="MusicNote" Width="52" Height="52"

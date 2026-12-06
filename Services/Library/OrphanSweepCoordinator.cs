@@ -2,9 +2,13 @@ using System;
 using System.IO;
 using System.Threading.Tasks;
 using Serilog;
+using NullWave.Helpers;
 
 namespace NullWave.Services;
 
+/// <param name="GuardRefused">The safety check refused the chosen folder; nothing moved.</param>
+/// <param name="Relinked">Broken library links NullWave repaired on its own before sweeping.</param>
+/// <param name="SkippedFolders">Extra folders (the old built-in one) skipped by their safety check.</param>
 public sealed record OrphanSweepResult(
     int Scanned,
     int Orphaned,
@@ -12,8 +16,18 @@ public sealed record OrphanSweepResult(
     int Failed,
     bool GuardRefused,
     bool Cancelled,
-    bool UsedFallback);
+    bool UsedFallback,
+    int Relinked = 0,
+    int SkippedFolders = 0);
 
+/// <summary>
+/// Runs the orphan sweep over every folder NullWave downloads into, and recovers on its own where it
+/// safely can:
+/// - chosen folder missing or not writable: use the built-in folder (UsedFallback);
+/// - chosen folder looks stale (most files unlinked): repair library links once, then check again;
+/// - old built-in folder looks stale: skip just that folder and still sweep the chosen one.
+/// Only the chosen folder's safety check can stop the whole run.
+/// </summary>
 public static class OrphanSweepCoordinator
 {
     public static async Task<OrphanSweepResult> PreviewAsync(
@@ -22,10 +36,21 @@ public static class OrphanSweepCoordinator
         string defaultDirectory)
     {
         var (directory, usedFallback) = ResolveDirectory(configuredDirectory, defaultDirectory);
-        var (scanned, orphaned, _, failed) = await Task.Run(
-            () => library.SweepOrphanedFiles(directory, dryRun: true));
+        var scan = await SweepAllAsync(library, directory, defaultDirectory, dryRun: true);
 
-        return new OrphanSweepResult(scanned, orphaned, 0, failed, orphaned == -1, false, usedFallback);
+        var relinked = 0;
+        if (scan.Refused)
+        {
+            // Usually the files are fine and the library points at old paths (folder moved, drive
+            // letter changed). The same repair as Settings > Repair paths fixes that; then look again.
+            relinked = await Task.Run(library.RelinkMissingFiles);
+            Log.Information("[OrphanSweep] Safety check tripped; auto-repaired {Count} link(s)", relinked);
+            if (relinked > 0)
+                scan = await SweepAllAsync(library, directory, defaultDirectory, dryRun: true);
+        }
+
+        return new OrphanSweepResult(scan.Scanned, scan.Refused ? -1 : scan.Orphaned, 0, scan.Failed,
+            scan.Refused, false, usedFallback, relinked, scan.Skipped);
     }
 
     public static async Task<OrphanSweepResult> SweepAsync(
@@ -42,12 +67,35 @@ public static class OrphanSweepCoordinator
             return preview with { Cancelled = true };
 
         var (directory, usedFallback) = ResolveDirectory(configuredDirectory, defaultDirectory);
-        var (scanned, orphaned, moved, failed) = await Task.Run(
-            () => library.SweepOrphanedFiles(directory, dryRun: false));
+        var scan = await SweepAllAsync(library, directory, defaultDirectory, dryRun: false);
 
         return new OrphanSweepResult(
-            scanned, orphaned, moved, failed, orphaned == -1, false,
-            usedFallback || preview.UsedFallback);
+            scan.Scanned, scan.Refused ? -1 : scan.Orphaned, scan.Moved, scan.Failed, scan.Refused, false,
+            usedFallback || preview.UsedFallback, preview.Relinked, scan.Skipped);
+    }
+
+    private readonly record struct Scan(int Scanned, int Orphaned, int Moved, int Failed, bool Refused, int Skipped);
+
+    // The chosen folder comes first, so if its check refuses, nothing has moved yet.
+    private static async Task<Scan> SweepAllAsync(
+        LibraryService library, string directory, string defaultDirectory, bool dryRun)
+    {
+        var folders = NullWavePaths.ManagedDownloadFolders(directory, defaultDirectory);
+        int scanned = 0, orphaned = 0, moved = 0, failed = 0, skipped = 0;
+        for (var i = 0; i < folders.Count; i++)
+        {
+            var (dir, onlyMarked) = folders[i];
+            var r = await Task.Run(() => library.SweepOrphanedFiles(dir, dryRun, onlyMarked));
+            if (r.Orphaned == -1)
+            {
+                if (i == 0) return new Scan(r.Scanned, 0, 0, r.Failed, Refused: true, 0);
+                Log.Warning("[OrphanSweep] Skipping {Dir}: most of its files are not in the library", dir);
+                skipped++;
+                continue;
+            }
+            scanned += r.Scanned; orphaned += r.Orphaned; moved += r.Moved; failed += r.Failed;
+        }
+        return new Scan(scanned, orphaned, moved, failed, Refused: false, skipped);
     }
 
     private static (string Directory, bool UsedFallback) ResolveDirectory(

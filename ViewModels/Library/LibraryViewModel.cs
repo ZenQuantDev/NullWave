@@ -186,7 +186,8 @@ public partial class LibraryViewModel : ObservableObject
     {
         SourceFilters.Clear();
 
-        var alwaysShow = new[] { TrackSource.YouTube, TrackSource.SoundCloud, TrackSource.Local };
+        // Every source NullWave can download from, plus Local: an empty source still shows (count 0) so users see what is supported.
+        var alwaysShow = SupportedSites.All.Where(site => site.IsYtDlpNative).Select(site => site.Source).Append(TrackSource.Local).ToArray();
 
         foreach (var source in alwaysShow)
         {
