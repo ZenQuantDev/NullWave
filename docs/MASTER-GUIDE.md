@@ -99,9 +99,10 @@
 
 ## 2. Current state snapshot
 
-- Main HEAD: `67dd939` (pushed).
-- Local working tree has plural-count and path-identity edits pending.
-- Local build: green; local tests: 814/814 passing.
+- Main HEAD: `a63331b`.
+- Local working tree has v0.6.5 close-out edits pending: drag-and-drop import, M3U export, Delete key,
+  track-deletion/playlist/queue fixes, mute fix, Refresh weather and Storm Detector rewiring, dead-code removal.
+- Local build: green; local tests: 893/893 passing.
 - CI run #46 for pushed HEAD: green on `windows-latest` and `ubuntu-latest`; the Linux symlink
   regression test passed on Ubuntu (Windows skips it).
 - The v0.6.5 tag is pending deletion/recreation.

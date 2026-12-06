@@ -1,3 +1,4 @@
+using System.IO;
 using System;
 using System.Linq;
 using System.Text.Json;
@@ -154,4 +155,19 @@ public class WallpaperBuiltInServiceTests : IDisposable
     public void Presets_never_touch_a_builtin_wallpaper()
         => Assert.Equal(PresetWallpaperAction.Keep,
             WallpaperGuard.PresetWallpaperAction("BuiltIn", "spotlight", minimalTier: false));
+
+    [Fact]
+    public void Every_built_in_image_ships_with_the_app()
+    {
+        var dir = AppContext.BaseDirectory;
+        while (dir != null && !File.Exists(Path.Combine(dir, "NullWave.csproj"))) dir = Path.GetDirectoryName(dir);
+        Assert.NotNull(dir);
+        var csproj = File.ReadAllText(Path.Combine(dir!, "NullWave.csproj"));
+        foreach (var definition in WallpaperBuiltIns.All)
+        {
+            var relative = definition.AssetPath.Replace("avares://NullWave/", "");
+            Assert.True(File.Exists(Path.Combine(dir!, relative)), relative);
+            Assert.Contains($"<AvaloniaResource Include=\"{relative}\" />", csproj);
+        }
+    }
 }

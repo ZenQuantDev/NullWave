@@ -11,6 +11,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
+- **Art wallpapers**: five new built-in backgrounds in Appearance → Background Scenes: Hokusai's Great Wave, Monet's Impression, Sunrise, Van Gogh's Starry Night Over the Rhône, Turner's Fighting Temeraire and NASA's Earthrise. All public domain, credited in THIRD-PARTY-NOTICES.
+- **Right-click menus for the queue and the Files page**: queue rows get Play, Move up/down, Details, Add to playlist and Remove; files get Play, Add to queue, Add to library, Show in folder and Copy path (multi-selection: Queue/Import selected).
+- **Custom track covers**: right-click a track (or a multi-selection) → **Change cover…** / **Reset cover**, or use the buttons on the cover in the detail panel. Any jpg/png/webp/bmp is stored as a JPEG (max 1200 px), embedded in the audio file when tag writing is allowed, and kept through Clear Thumbnails / Refetch YouTube thumbnails. Reset brings back the automatic cover. The **N selected** bar has a Change cover button too; the detail-panel cover buttons appear only while the cover is hovered.
+- **Drag-and-drop import**: drop audio files or folders anywhere on the main window to import them.
+  Locked subfolders are skipped instead of failing the whole import, and folder scans run off the UI thread.
+- **M3U export**: right-click a playlist in the sidebar → Export as M3U (UTF-8 `.m3u8`, relative paths).
+- **Delete key**: removes the selected tracks from the library (with Undo) or the selected queue entry.
+- **Track context menu**: Open File Location and Copy File Path for local files.
+- **Volume wheel**: scroll over the mini-player volume bar to change volume.
+- **Search box**: Escape clears the global search and leaves the box.
+- **Menu bar**: Alt/F10 menu bar fades in and out.
+- **License compliance**: bundled license texts in `LICENSES/`; `LICENSES/` and `THIRD-PARTY-NOTICES.md`
+  ship next to the binaries; the About tab links to the third-party notices.
 - **Localization coverage**: tests verify locale key parity, referenced keys, and format
   placeholders; a missing-key runtime warning and Russian translation ratchet prevent regressions.
 - **GitHub issue templates**: added bug-report and feature-request forms.
@@ -31,6 +44,20 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Changed
 
+- **Removed dead code**: a stale copy of the yt-dlp fetcher in the test project, a duplicate plugin-manifest factory, four unused converters, two unused enums and an unused record.
+- **Removed 145 unused translation entries** (old onboarding, old What's New, retired Appearance options) from both languages.
+- **Plugin confirmations are real**: a plugin asking for confirmation now gets a dialog titled with the plugin's name (it used to be refused silently). Without a window it still refuses.
+- **Russian translation coverage**: the last everyday English-only messages (track removal dialog, download, radio, Last.fm, profile sharing, export, add-to-playlist, yt-dlp cache) are translated. Developer-tools toasts stay English.
+- **One menu everywhere**: every right-click menu (Library, Radio, Audiobooks, playlist page, sidebar, queue, Files) is built by one shared builder and shares one look: rounded card, outlined icons, accent edge on hover, red destructive rows, captions such as "3 selected". Menus adapt to what was clicked (Pin vs Unpin, smart playlists without rename/delete, Remove from playlist on the playlist page). Multi-track actions act on the clicked page's own selection.
+- **Sidebar sources**: Bandcamp, Audiomack, Archive.org and Mixcloud are always listed like YouTube and SoundCloud (count 0 until used); Archive.org and Mixcloud icons are readable on dark themes.
+- **yt-dlp cancel watchdog**: after killing a cancelled download, NullWave confirms the process exited and logs if it did not.
+- **Cancel thumbnail jobs**: Clear Thumbnails and Refetch YouTube thumbnails show a Cancel button on their progress toast. Covers fetched before cancelling are kept; the rest are fetched on the next start. Refetch also no longer runs twice when clicked twice.
+- **Unused cover files are cleaned up** at startup: hand-picked covers (and their backups) of deleted tracks no longer pile up in the art folder.
+- **Playlist covers** use the first track that has a cover, so a playlist whose newest track is still downloading (e.g. Recently Added) no longer shows an empty square.
+- **Localization**: the remaining Library, queue and track-detail messages (removed/restored, added to queue, marked as audiobook/music, URL copied, details saved, share link, re-linked, AI playlist failed, queue cleared, thumbnail heal) are localized (EN/RU).
+- **Track right-click menu redesigned**: icons, grouped by purpose (play / organise / cover / file), "Add to" or "Remove from Favorites" instead of Toggle, only the Audiobook/Music switch that applies, Copy URL only for web tracks, and a red Remove (Delete) at the bottom. With several tracks selected the menu shows the count and every item acts on the whole selection.
+- **Maintenance tasks run side by side**: different tasks no longer wait for each other; clicking a task that is already running says so instead of silently doing nothing.
+- **Sidebar playlists**: double-click no longer starts playback (two quick clicks to open a playlist used to play it). Use the row's Play button or right-click → Play.
 - **Repository hygiene**: `.gitignore` now excludes `TestResults/`.
 - **Diagnostics**: Crash reports, copied logs and support bundles (preferences and logs) have
   local paths and secrets redacted before anything leaves the machine.
@@ -46,6 +73,56 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
+- **Failed SoundCloud lookups renamed tracks to "SoundCloud track"**: the SoundCloud fetcher was a stale copy of the shared yt-dlp one and returned placeholder text on failure, which the thumbnail backfill saved as the real title. It also ignored the proxy setting and the yt-dlp on/off switch. SoundCloud now uses the shared fetcher.
+- **YouTube Mix detection disagreed between screens**: the add box, the import button and the downloader each had their own check. One shared rule now; Liked/Watch Later links no longer offer an import that cannot work.
+- **The Mix/Playlist question when adding a YouTube link was English-only**; it is now translated.
+- **Clear thumbnails deleted playlist covers and the imported wallpaper**: they share the art folder; only track art is cleared now.
+- **Reset preferences did nothing**: it deleted the settings file, but the next page change wrote the old settings back. It now resets in memory and on disk, and asks first.
+- **yt-dlp argument hardening**: playlist import and SoundCloud lookups now pass the URL after `--`, like the other yt-dlp calls, so it can never be read as an option.
+- **Background scenes were invisible**: they were drawn with accent tints pre-darkened almost to the window colour, so after opacity and the readability scrim nothing showed. Scenes and their previews now use the real accent colours.
+- **Playlist page hid the wallpaper**: its header painted an opaque gradient; over a wallpaper it is now see-through like the rest of the page.
+- **Sidebar playlist stayed highlighted** after leaving the Playlists page; the highlight now follows the open page (smart playlists highlight too).
+- **Menu shortcut text was clipped** ("Delet").
+- **Maintenance buttons stuck after a failure**: every button was disabled while any task ran, and a task that threw left them disabled until restart. A failed task now always releases, and its status line shows the failure.
+- **Playlist opened only on the second click**: after viewing a smart playlist, clicking a normal playlist highlighted it but showed an empty page.
+- **Rename box carried over** when switching to another playlist while renaming.
+- **Playlist toasts were English-only**: created, deleted, renamed, added, removed and name errors are now localized (EN/RU).
+- **Download folder setting was ignored**: downloads and "copy into library" imports always went to the
+  built-in folder, while the orphan sweep, path repair and asset reimport scanned the folder chosen in
+  Settings. Everything now uses the chosen folder. In a user-picked folder the orphan sweep and the
+  "find the downloaded file" fallback only consider files NullWave wrote (the `[nw-` marker), so the
+  user's own music there is never moved or mistaken for a download. The built-in folder is still swept
+  and searched by path repair too, so downloads made before the setting worked are not lost.
+- **AI mood playlists always picked the same tracks**: the ranking prompt showed the example answer
+  `[3, 0, 7]`, and gemma3:4b copied it instead of ranking. The prompt now uses placeholders and asks for
+  the full count. AI tags are capped at the 8 the prompt asks for.
+- **Dropdown lists could not be scrolled**: the mouse wheel over an open dropdown scrolled (and closed)
+  the page behind it. The wheel now goes to the innermost list under the pointer that can still scroll.
+- **A hung Ollama froze AI features**: mood playlists and AI search waited forever for a stuck Ollama and
+  blocked every later AI request. Ranking now gives up after 90 seconds and uses keyword ranking.
+- **Orphan sweep recovers on its own**: when most files look unlinked because the library points at old
+  paths (moved folder, new drive letter), the sweep repairs the links first and checks again instead of
+  just refusing. If only the old built-in folder looks wrong, that folder is skipped and the chosen folder
+  is still swept. The result message says what was repaired or skipped.
+- **Scrobbling ignored the threshold and lost skipped songs**: a scrobble was sent only when a song
+  played to the very end. It is now sent once the song passes the threshold (or 4 minutes), even if it is
+  skipped later, and carries the time the song started, as Last.fm expects.
+- **Badges from another install showed on the profile**: copying someone's `badges.json` showed their
+  badges. The profile now applies the same owner check as badge import.
+- **Failed imports left a copied file behind**: when two imports of the same song raced, the losing copy
+  stayed in the downloads folder. It is now removed, and only successful adds are logged.
+- **Deleted tracks came back**: a background job (Last.fm tag backfill, album-art extraction, SoundCloud
+  backfill, the detail panel) saving a track after it was deleted re-inserted it. Updates no longer insert.
+- **Deleted tracks stayed in playlists** until restart, and Undo did not restore playlist membership
+  (the hooks were never connected). Removing a track now leaves every playlist; Undo puts it back.
+  If the file was sent to the Recycle Bin, Undo now says it couldn't restore the track instead of claiming success.
+- **Queue race**: removing tracks in the background while playback advanced the queue could throw
+  "Collection was modified" and stop a bulk remove halfway. The queue is now locked.
+- **Queue remove**: removing one copy of a song queued twice removed the first copy, not the selected one.
+- **M3U import freeze**: the preview matched every entry against every track; large playlists hung the UI.
+- **Volume while muted**: raising the volume (slider or wheel) while muted played sound under a muted icon; it now unmutes.
+- **Refresh weather** button in Smart Sorting did nothing (its handler was lost in a refactor).
+- **Invalidation Storm Detector** dev toggle did nothing; it now logs controls with more than 5 layout passes per hover.
 - **Localization**: remaining user-facing strings are localized, and previously untranslated
   Russian values are translated; library and playlist track counts use Russian plural forms.
 - **Library identity**: file paths preserve case when checking track identity on non-Windows systems.
@@ -59,7 +136,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   profile defaults live in both directions, and persists immediately.
 - **Library**: Deleting a track removes every duplicate queue entry, not just the first.
 - **Updates tab**: A failed download no longer reports "No update available"; Check is disabled during a download, Download hides once staged, and download progress is shown.
+- **Orphan sweep** no longer fails with "a different thread owns it": its confirmation dialog is now built on the UI thread.
+- **Artist/title clean-up** no longer runs twice on new tracks. A re-upload like "C418 - Haggstrom - Minecraft Volume Alpha" (channel SMORT) now stays artist **C418**, title "Haggstrom - Minecraft Volume Alpha", instead of becoming "Minecraft Volume Alpha" by "Haggstrom".
+- **Clean titles** now handles album uploads: when 3+ songs of one artist end in the same " - X" ("Haggstrom - Minecraft Volume Alpha"), X moves to the album field and the cleaned names are written into the files. Version labels ("Radio Edit", "Remastered 2011") are never taken for an album.
+- **Playlist page** lost all its data (blank name, both Playlist and Smart badges, rename bar open, empty sort box): the page host gave it the playlist view model instead of the main one its bindings are compiled for.
+- **AI prompt hint** (`ai:` with no mood) is now translated.
 - **Stable-id test** made OS-aware (Linux keeps path case, Windows folds it), clearing the ubuntu-only failure without weakening production path identity.
+
+### Removed
+
+- Unused code: `LibriVoxProvider`, `RadioBrowserProvider` instance search methods (the Radio Browser plugin
+  does this), `LibraryService.RemoveWithFile`, `ExportService.ImportFromJson`, `TrackNormalizer.AreSameTrack`,
+  the unread play history (`LibraryService.GetRecentlyPlayed`) the unbound `RecordPlay` library command, and the never-constructed `SmartPlaylistViewModel`.
 
 ## [0.6.5-beta.2] - 12-Nov-2026
 

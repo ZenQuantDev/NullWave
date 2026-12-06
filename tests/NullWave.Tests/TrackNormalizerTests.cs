@@ -108,30 +108,6 @@ public class TrackNormalizerTests
         Assert.StartsWith("ta:", key3);
     }
 
-    [Fact]
-    public void AreSameTrack_matches_by_url()
-    {
-        var a = new Track { Id = Guid.NewGuid(), Url = "https://youtube.com/watch?v=abc" };
-        var b = new Track { Id = Guid.NewGuid(), Url = "https://youtube.com/watch?v=abc" };
-        Assert.True(TrackNormalizer.AreSameTrack(a, b));
-    }
-
-    [Fact]
-    public void AreSameTrack_matches_by_title_artist()
-    {
-        var a = new Track { Id = Guid.NewGuid(), Title = "Lose Yourself", Artist = "Eminem" };
-        var b = new Track { Id = Guid.NewGuid(), Title = "Lose Yourself", Artist = "Eminem" };
-        Assert.True(TrackNormalizer.AreSameTrack(a, b));
-    }
-
-    [Fact]
-    public void AreSameTrack_rejects_different_tracks()
-    {
-        var a = new Track { Id = Guid.NewGuid(), Title = "Lose Yourself", Artist = "Eminem" };
-        var b = new Track { Id = Guid.NewGuid(), Title = "Stan", Artist = "Eminem" };
-        Assert.False(TrackNormalizer.AreSameTrack(a, b));
-    }
-
 
     // FUZZY MATCHING
 
@@ -206,4 +182,47 @@ public class TrackNormalizerTests
         var b = TrackNormalizer.ResolveArtistTitle("The Less I Know The Better", "Tame Impala");
         Assert.Equal(TrackNormalizer.IdentityKey(b.Title, b.Artist), TrackNormalizer.IdentityKey(a.Title, a.Artist));
     }
+
+    // Regression: a playlist of re-uploads ("C418 - Haggstrom - Minecraft Volume Alpha" by channel SMORT)
+    // ended up as artist "Haggstrom", title "Minecraft Volume Alpha": the library cleaned the
+    // downloader's already-correct result a second time and split the title again.
+    [Fact]
+    public void Download_then_library_cleaning_keeps_the_real_artist_and_full_title()
+    {
+        var resolved = TrackNormalizer.ResolveArtistTitle("C418 - Haggstrom - Minecraft Volume Alpha", "SMORT");
+        Assert.Equal(("C418", "Haggstrom - Minecraft Volume Alpha"), resolved);
+
+        var tidied = TrackNormalizer.TidyWithKnownArtist(resolved.Title, resolved.Artist);
+        Assert.Equal(resolved, tidied);
+        Assert.Equal(tidied, TrackNormalizer.TidyWithKnownArtist(tidied.Title, tidied.Artist)); // stable on every pass
+    }
+
+    [Theory]
+    [InlineData("C418 - Haggstrom", "C418", "C418", "Haggstrom")]      // repeated artist is dropped
+    [InlineData("Haggstrom - C418", "C418", "C418", "Haggstrom")]      // swapped order is fixed
+    [InlineData("Wet Hands - Minecraft Volume Alpha", "C418", "C418", "Wet Hands - Minecraft Volume Alpha")]
+    [InlineData("C418  - Sweden", "C418", "C418", "Sweden")]          // double spaces from uploads
+    [InlineData("Daft Punk - One More Time", "Unknown Artist", "Daft Punk", "One More Time")] // no artist yet: split
+    public void Tidy_only_removes_the_known_artist_never_re_splits(string title, string artist, string expectedArtist, string expectedTitle)
+        => Assert.Equal((expectedArtist, expectedTitle), TrackNormalizer.TidyWithKnownArtist(title, artist));
+
+    [Fact]
+    public void A_tail_shared_by_three_songs_of_one_artist_is_their_album()
+    {
+        var titles = new[] { "Haggstrom - Minecraft Volume Alpha", "Wet Hands - Minecraft Volume Alpha", "Sweden - Minecraft Volume Alpha", "Sweden" };
+        var albums = TrackNormalizer.SharedAlbumSuffixes(titles);
+        Assert.Equal(("Haggstrom", "Minecraft Volume Alpha"), TrackNormalizer.StripAlbumSuffix(titles[0], albums));
+        Assert.Null(TrackNormalizer.StripAlbumSuffix("Sweden", albums));
+    }
+
+    [Theory]
+    [InlineData("Radio Edit")]
+    [InlineData("Remastered 2011")]
+    [InlineData("Live")]
+    public void Version_labels_are_never_taken_for_an_album(string tail)
+        => Assert.Empty(TrackNormalizer.SharedAlbumSuffixes(new[] { $"A - {tail}", $"B - {tail}", $"C - {tail}" }));
+
+    [Fact]
+    public void Two_songs_are_not_enough_to_call_a_tail_an_album()
+        => Assert.Empty(TrackNormalizer.SharedAlbumSuffixes(new[] { "Intro - Part One", "Outro - Part One" }));
 }

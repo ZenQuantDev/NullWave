@@ -239,6 +239,98 @@ public class DownloadServiceTests : IDisposable
         await Task.WhenAll(t1, t2);
     }
 
+    [Fact]
+    public async Task Downloads_go_to_the_folder_chosen_in_settings()
+    {
+        var chosen = Path.Combine(Path.GetTempPath(), $"nw-chosen-{Guid.NewGuid():N}");
+        var argsFile = Path.Combine(Path.GetTempPath(), $"fy-{Guid.NewGuid():N}.txt");
+        var previous = _prefs.Current.DownloadDirectory;
+        Environment.SetEnvironmentVariable("FAKE_YTDLP_ARGSFILE", argsFile);
+        Environment.SetEnvironmentVariable("FAKE_YTDLP_MODE", "success");
+        try
+        {
+            _prefs.Update(p => p.DownloadDirectory = chosen);
+            Assert.Equal(chosen, _service.DownloadDirectory);
+
+            await _service.DownloadAsync("t", "https://www.youtube.com/watch?v=FOLDER1", isInteractive: false);
+
+            var args = File.ReadAllLines(argsFile);
+            var output = args[Array.IndexOf(args, "--output") + 1];
+            Assert.StartsWith(Path.GetFullPath(chosen), output, StringComparison.OrdinalIgnoreCase);
+            Assert.True(Directory.Exists(chosen));
+        }
+        finally
+        {
+            _prefs.Update(p => p.DownloadDirectory = previous);
+            Environment.SetEnvironmentVariable("FAKE_YTDLP_ARGSFILE", null);
+            try { File.Delete(argsFile); } catch { }
+            try { Directory.Delete(chosen, recursive: true); } catch { }
+        }
+    }
+
+    // yt-dlp exits 0 without printing a path, so the service has to guess the file.
+    private async Task<(string? Completed, string? Failed)> GuessInFolderAsync(string folder, string trackId)
+    {
+        var previous = _prefs.Current.DownloadDirectory;
+        using var db = new DatabaseService();
+        using var library = new LibraryService(db, null, null, startBackgroundWork: false);
+        var service = new DownloadService(library, _prefs, null!);
+        string? completed = null, failed = null;
+        service.DownloadCompleted += (_, path, _) => completed = path;
+        service.DownloadFailed += (_, reason, _) => failed = reason;
+        Environment.SetEnvironmentVariable("FAKE_YTDLP_MODE", "no_output");
+        try
+        {
+            _prefs.Update(p => p.DownloadDirectory = folder);
+            await service.DownloadAsync(trackId, "https://www.youtube.com/watch?v=GUESS1", isInteractive: false);
+        }
+        finally { _prefs.Update(p => p.DownloadDirectory = previous); }
+        return (completed, failed);
+    }
+
+    [Fact]
+    public async Task Guess_in_a_user_folder_never_picks_the_users_own_song()
+    {
+        var chosen = Path.Combine(Path.GetTempPath(), $"nw-guess-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(chosen);
+        try
+        {
+            File.WriteAllText(Path.Combine(chosen, "My CD rip.mp3"), "audio"); // newest file, not ours
+
+            var (completed, failed) = await GuessInFolderAsync(chosen, "11111111-aaaa");
+
+            Assert.Null(completed);
+            Assert.NotNull(failed);
+        }
+        finally { try { Directory.Delete(chosen, recursive: true); } catch { } }
+    }
+
+    [Fact]
+    public async Task Guess_in_a_user_folder_still_finds_NullWaves_own_file()
+    {
+        var chosen = Path.Combine(Path.GetTempPath(), $"nw-guess-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(chosen);
+        try
+        {
+            var ours = Path.Combine(chosen, "Song [nw-22222222-GUESS1].mp3");
+            File.WriteAllText(ours, "audio");
+            File.WriteAllText(Path.Combine(chosen, "My CD rip.mp3"), "audio");
+
+            var (completed, _) = await GuessInFolderAsync(chosen, "22222222-bbbb");
+
+            Assert.Equal(ours, completed, ignoreCase: true);
+        }
+        finally { try { Directory.Delete(chosen, recursive: true); } catch { } }
+    }
+
+    [Fact]
+    public void Empty_download_setting_means_the_default_folder()
+    {
+        Assert.Equal(NullWavePaths.DownloadsDir, NullWavePaths.ResolveDownloadsDir(null));
+        Assert.Equal(NullWavePaths.DownloadsDir, NullWavePaths.ResolveDownloadsDir("  "));
+        Assert.Equal(@"D:\Music", NullWavePaths.ResolveDownloadsDir(@"D:\Music"));
+    }
+
     [Theory]
     [InlineData("https://artist.bandcamp.com/track/x", true, false)]
     [InlineData("https://www.youtube.com/watch?v=ARGS1", false, true)]
