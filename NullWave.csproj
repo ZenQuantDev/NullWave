@@ -74,44 +74,33 @@
     <ProjectReference Include="plugins/NullWave.Plugins.Contracts/NullWave.Plugins.Contracts.csproj" />
   </ItemGroup>
 
+  <!-- Bundled plugins: built with the app, copied to plugins/<Name>, loaded through discovery like any user plugin. -->
   <ItemGroup>
-    <ProjectReference Include="plugins/NullWave.Plugins.RadioBrowser/NullWave.Plugins.RadioBrowser.csproj">
-      <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
-      <Private>false</Private>
-    </ProjectReference>
-    <ProjectReference Include="plugins/NullWave.Plugins.OpenWeather/NullWave.Plugins.OpenWeather.csproj">
+    <BundledPlugin Include="NullWave.Plugins.RadioBrowser;NullWave.Plugins.OpenWeather;NullWave.Plugins.LastFm;NullWave.Plugins.Ollama;NullWave.Plugins.LmStudio;NullWave.Plugins.LlamaCpp;NullWave.Plugins.Jan;NullWave.Plugins.KoboldCpp;NullWave.Plugins.AccuWeather;NullWave.Plugins.WeatherApi;NullWave.Plugins.OpenMeteo;NullWave.Plugins.MetNorway;NullWave.Plugins.ListenBrainz;NullWave.Plugins.LibreFm;NullWave.Plugins.MusicBrainz;NullWave.Plugins.Deezer" />
+    <ProjectReference Include="@(BundledPlugin->'plugins/%(Identity)/%(Identity).csproj')">
       <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
       <Private>false</Private>
     </ProjectReference>
   </ItemGroup>
 
-  <Target Name="CopyBundledPluginsToOutput" AfterTargets="Build">
+  <Target Name="CollectBundledPluginPayload">
     <ItemGroup>
-      <_RadioPayload Include="plugins/NullWave.Plugins.RadioBrowser/bin/$(Configuration)/$(TargetFramework)/**/*"
-                     Exclude="plugins/NullWave.Plugins.RadioBrowser/bin/$(Configuration)/$(TargetFramework)/NullWave.Plugins.Contracts.*" />
-      <_WeatherPayload Include="plugins/NullWave.Plugins.OpenWeather/bin/$(Configuration)/$(TargetFramework)/**/*"
-                       Exclude="plugins/NullWave.Plugins.OpenWeather/bin/$(Configuration)/$(TargetFramework)/NullWave.Plugins.Contracts.*" />
+      <_BundledPayload Include="plugins/%(BundledPlugin.Identity)/bin/$(Configuration)/$(TargetFramework)/**/*"
+                       Exclude="plugins/%(BundledPlugin.Identity)/bin/$(Configuration)/$(TargetFramework)/NullWave.Plugins.Contracts.*">
+        <Plugin>%(BundledPlugin.Identity)</Plugin>
+      </_BundledPayload>
     </ItemGroup>
-    <Copy SourceFiles="@(_RadioPayload)"
-          DestinationFiles="@(_RadioPayload->'$(OutDir)plugins/NullWave.Plugins.RadioBrowser/%(RecursiveDir)%(Filename)%(Extension)')"
-          SkipUnchangedFiles="true" />
-    <Copy SourceFiles="@(_WeatherPayload)"
-          DestinationFiles="@(_WeatherPayload->'$(OutDir)plugins/NullWave.Plugins.OpenWeather/%(RecursiveDir)%(Filename)%(Extension)')"
+  </Target>
+
+  <Target Name="CopyBundledPluginsToOutput" AfterTargets="Build" DependsOnTargets="CollectBundledPluginPayload">
+    <Copy SourceFiles="@(_BundledPayload)"
+          DestinationFiles="@(_BundledPayload->'$(OutDir)plugins/%(Plugin)/%(RecursiveDir)%(Filename)%(Extension)')"
           SkipUnchangedFiles="true" />
   </Target>
 
-  <Target Name="CopyBundledPluginsToPublish" AfterTargets="Publish">
-    <ItemGroup>
-      <_RadioPublishPayload Include="plugins/NullWave.Plugins.RadioBrowser/bin/$(Configuration)/$(TargetFramework)/**/*"
-                            Exclude="plugins/NullWave.Plugins.RadioBrowser/bin/$(Configuration)/$(TargetFramework)/NullWave.Plugins.Contracts.*" />
-      <_WeatherPublishPayload Include="plugins/NullWave.Plugins.OpenWeather/bin/$(Configuration)/$(TargetFramework)/**/*"
-                              Exclude="plugins/NullWave.Plugins.OpenWeather/bin/$(Configuration)/$(TargetFramework)/NullWave.Plugins.Contracts.*" />
-    </ItemGroup>
-    <Copy SourceFiles="@(_RadioPublishPayload)"
-          DestinationFiles="@(_RadioPublishPayload->'$(PublishDir)plugins/NullWave.Plugins.RadioBrowser/%(RecursiveDir)%(Filename)%(Extension)')"
-          SkipUnchangedFiles="true" />
-    <Copy SourceFiles="@(_WeatherPublishPayload)"
-          DestinationFiles="@(_WeatherPublishPayload->'$(PublishDir)plugins/NullWave.Plugins.OpenWeather/%(RecursiveDir)%(Filename)%(Extension)')"
+  <Target Name="CopyBundledPluginsToPublish" AfterTargets="Publish" DependsOnTargets="CollectBundledPluginPayload">
+    <Copy SourceFiles="@(_BundledPayload)"
+          DestinationFiles="@(_BundledPayload->'$(PublishDir)plugins/%(Plugin)/%(RecursiveDir)%(Filename)%(Extension)')"
           SkipUnchangedFiles="true" />
   </Target>
 </Project>
