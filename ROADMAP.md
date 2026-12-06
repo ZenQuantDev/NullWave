@@ -298,6 +298,7 @@
 - 💡 13.3 Process isolation is not shipped; plugins use an isolated AssemblyLoadContext,
   not an OS process sandbox. Process sandboxing remains deferred.
 - ✅ 13.4 UI & Management (Plugins tab in Settings with live toggles and toast feedback)
+- ✅ 13.5 Install from folder, uninstall, install-time permission prompt and SHA-256 tamper check for user plugins; downloads and metadata routed through `ProviderRegistry` (v0.6.5)
 
 ---
 

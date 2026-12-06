@@ -66,6 +66,8 @@ public partial class MainViewModel
 
         _discoveredPlugins = new PluginDiscovery(NullWavePaths.PluginRoots);
         _providerRegistry = new ProviderRegistry(_prefsService);
+        _downloadService.DownloadsAllowed = () =>
+            _providerRegistry.GetActive(ProviderKind.Download) is not { IsEnabled: false };
         _radioHealer = new RadioStreamHealer(_library, _providerRegistry, _prefsService);
 
         _fileBrowserService = new FileBrowserService();
@@ -240,6 +242,10 @@ public partial class MainViewModel
             _providerRegistry.Register(plugin);
     }
 
+    // Metadata enrichment follows the provider chosen in Settings → Integrations (only Last.fm today).
+    private bool MetadataRoutedToLastFm =>
+        _providerRegistry.GetActive<IMetadataProvider>(ProviderKind.Metadata) is LastFmMetadataProvider;
+
     private void WireCoreEvents()
     {
         Profile.TagClickedRequested += tag =>
@@ -365,7 +371,7 @@ public partial class MainViewModel
 
             try
             {
-                if (_plugins.Get<YtDlpDownloadProvider>() is not { } ytDlpProvider || !ytDlpProvider.SupportsUrl(playlistUrl))
+                if (_providerRegistry.GetActive<IDownloadProvider>(ProviderKind.Download) is not { } downloader || !downloader.SupportsUrl(playlistUrl))
                 {
                     ToastService.Instance.Show(LocalizationService.Instance["Main_DownloadsDisabled"], ToastType.Warning);
                     return;
@@ -373,7 +379,7 @@ public partial class MainViewModel
 
                 await _downloadService.DownloadPlaylistAsync(playlistUrl, onTrackReady: (downloadedTrack) =>
                 {
-                    if (_plugins.Get<LastFmMetadataProvider>() is { }) _enrichment.EnrichAsync(downloadedTrack);
+                    if (MetadataRoutedToLastFm) _enrichment.EnrichAsync(downloadedTrack);
                     Dispatcher.UIThread.Post(() => Library.Refresh());
                 });
             }
@@ -474,7 +480,7 @@ public partial class MainViewModel
         {
             var track = _library.GetAll().LastOrDefault();
             if (track == null) return;
-            if (track.MediaType != MediaType.Radio && _plugins.Get<LastFmMetadataProvider>() is { }) _enrichment.EnrichAsync(track);
+            if (track.MediaType != MediaType.Radio && MetadataRoutedToLastFm) _enrichment.EnrichAsync(track);
             Dispatcher.UIThread.Post(() => Library.Refresh());
         };
 

@@ -30,8 +30,8 @@
     <ScrollViewer Padding="24,20" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Spacing="12" MaxWidth="900">
 
-            <!-- Header: Tabs + Search -->
-            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+            <!-- Header: Tabs + Search + Install -->
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
                 <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6">
                     <Button Classes="chip"
                             Content="{loc:Loc Settings_Plugins_Installed}"
@@ -61,6 +61,11 @@
                                                Foreground="{StaticResource BrushTextMuted}"/>
                     </TextBox.InnerLeftContent>
                 </TextBox>
+                <Button Grid.Column="2" Classes="ghost"
+                        Content="{loc:Loc Settings_Plugins_InstallFromFolder}"
+                        ToolTip.Tip="{loc:Loc Settings_Plugins_InstallFromFolder_Tip}"
+                        Command="{Binding InstallPluginFromFolderCommand}"
+                        VerticalAlignment="Center"/>
             </Grid>
 
             <!-- Category chips -->
@@ -172,6 +177,19 @@
                                                 IsVisible="{Binding SetupPage, Converter={x:Static ObjectConverters.IsNotNull}}"
                                                 Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).NavigateSettingsCommand}"
                                                 CommandParameter="{Binding SetupPage}"/>
+                                        <Button Classes="ghost"
+                                                Content="{loc:Loc Settings_Plugins_Uninstall}"
+                                                Padding="8,2"
+                                                FontSize="{DynamicResource FontSizeXs}"
+                                                IsVisible="{Binding CanUninstall}"
+                                                IsEnabled="{Binding !IsPendingRemoval}"
+                                                Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).UninstallPluginCommand}"
+                                                CommandParameter="{Binding}"/>
+                                        <TextBlock Text="{loc:Loc Settings_Plugins_RemovedOnRestart}"
+                                                   IsVisible="{Binding IsPendingRemoval}"
+                                                   VerticalAlignment="Center"
+                                                   FontSize="{DynamicResource FontSizeXs}"
+                                                   Foreground="{StaticResource BrushTextMuted}"/>
                                     </StackPanel>
                                 </StackPanel>
 

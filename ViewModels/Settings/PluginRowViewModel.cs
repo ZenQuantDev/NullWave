@@ -74,6 +74,13 @@ public partial class PluginRowViewModel : ObservableObject, IDisposable
 
     public bool NeedsAttention => IsEnabled && State == PluginState.Unavailable;
 
+    // Only plugins in the user plugins folder can be uninstalled; built-in and bundled ones ship with the app.
+    private bool? _canUninstall;
+    public bool CanUninstall => _canUninstall ??= !Manifest.BuiltIn
+        && PluginTrust.FindUserPluginDir(Manifest.Id, NullWavePaths.PluginsDir) != null;
+
+    [ObservableProperty] private bool _isPendingRemoval;
+
     [ObservableProperty]
     private PluginState _state;
 

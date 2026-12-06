@@ -61,9 +61,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         _localAI = localAI;
         _plugins = plugins;
         _updater = IsDevMode ? new FakeUpdateService() : new UpdateService();
-        if (!_updater.IsInstalled)
-            UpdateStatus = L("Settings_Updates_Status_Dev");
-        else if (_updater.HasStagedUpdate)
+        if (_updater.HasStagedUpdate)
         {
             UpdateStaged = true;
             UpdateAvailable = true;
@@ -203,6 +201,15 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     public ObservableCollection<PluginRowViewModel> PluginRows { get; private set; } = new();
     public SourcesTabViewModel Sources { get; }
     public IntegrationsHubViewModel Hub { get; }
+
+    [RelayCommand] private Task InstallPluginFromFolder() => PluginInstallFlow.InstallFromFolderAsync(_prefsService);
+
+    [RelayCommand]
+    private async Task UninstallPlugin(PluginRowViewModel? row)
+    {
+        if (row?.Manifest is { } manifest && await PluginInstallFlow.UninstallAsync(_prefsService, manifest))
+            row.IsPendingRemoval = true;
+    }
 
     private bool _isSettingsSidebarCollapsed;
     public bool IsSettingsSidebarCollapsed

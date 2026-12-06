@@ -70,6 +70,21 @@ public class DownloadServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Download_is_refused_when_the_active_provider_is_switched_off()
+    {
+        Environment.SetEnvironmentVariable("FAKE_YTDLP_MODE", "success");
+        string? failure = null, completed = null;
+        _service.DownloadFailed += (_, reason, _) => failure = reason;
+        _service.DownloadCompleted += (_, path, _) => completed = path;
+        _service.DownloadsAllowed = () => false;
+
+        await _service.DownloadAsync("off-1", "https://youtube.com/watch?v=OFF", isInteractive: false);
+
+        Assert.Contains("turned off", failure);
+        Assert.Null(completed);
+    }
+
+    [Fact]
     public async Task Duplicate_URL_returns_silently_and_does_not_hang()
     {
         Environment.SetEnvironmentVariable("FAKE_YTDLP_MODE", "hang"); 

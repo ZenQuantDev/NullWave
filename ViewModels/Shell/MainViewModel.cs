@@ -17,6 +17,7 @@ using NullWave.Models;
 using NullWave.Services;
 using NullWave.Services.Integration;
 using NullWave.Services.Plugins;
+using NullWave.ViewModels.Settings;
 using NullWave.Services.Security;
 using NullWave.Services.SmartSorting;
 using NullWave.Services.Radio;
@@ -339,10 +340,16 @@ public partial class MainViewModel : ViewModelBase, IDisposable
 
     private async Task InitializeDeferredServicesAsync()
     {
-        var pluginLoadTask = Task.Run(() => _discoveredPlugins!.DiscoverAndLoadAsync(
-            manifest => new PluginHost(_prefsService, _keyStore, manifest),
-            CancellationToken.None,
-            manifest => PluginEnabledState.Resolve(_prefsService.Current, manifest.Id)));
+        var pluginLoadTask = Task.Run(() =>
+        {
+            // Uninstalled plugins are deleted before discovery, while none of their DLLs are loaded.
+            PluginTrust.SweepUninstalled(NullWavePaths.PluginsDir);
+            return _discoveredPlugins!.DiscoverAndLoadAsync(
+                manifest => new PluginHost(_prefsService, _keyStore, manifest),
+                CancellationToken.None,
+                manifest => PluginEnabledState.Resolve(_prefsService.Current, manifest.Id),
+                (manifest, dir) => PluginTrust.IsTrusted(_prefsService.Current, manifest, dir));
+        });
 
         try
         {
@@ -375,6 +382,10 @@ public partial class MainViewModel : ViewModelBase, IDisposable
 
             await _plugins.InitializeAllAsync();
             StartupTimeline.Mark("Plugins initialized");
+
+            // New or modified plugins were not loaded: ask the user, one at a time, before they ever run.
+            foreach (var (manifest, dir) in _discoveredPlugins!.NeedsApproval.ToList())
+                await Dispatcher.UIThread.InvokeAsync(() => PluginInstallFlow.ReviewAsync(_prefsService, manifest, dir));
             StartupTimeline.LogSummary();
         }
         catch (Exception ex)

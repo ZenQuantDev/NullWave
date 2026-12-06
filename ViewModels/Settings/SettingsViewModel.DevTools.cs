@@ -237,7 +237,7 @@ public partial class SettingsViewModel
                         string? line;
                         while ((line = reader.ReadLine()) != null)
                         {
-                            writer.WriteLine(Helpers.Diagnostics.DiagnosticsRedactor.RedactPaths(line));
+                            writer.WriteLine(Helpers.Diagnostics.DiagnosticsRedactor.RedactPaths(NullWave.Helpers.Logging.ApiKeyRedactionEnricher.Redact(line)));
                         }
                     }
                     catch (Exception ex)

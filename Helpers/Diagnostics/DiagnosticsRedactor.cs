@@ -41,7 +41,7 @@ public static class DiagnosticsRedactor
         if (string.IsNullOrEmpty(text))
             return text;
 
-        var redacted = RedactPaths(text);
+        var redacted = NullWave.Helpers.Logging.ApiKeyRedactionEnricher.Redact(RedactPaths(text));
 
         if (!redacted.Contains(PrivacyMarker, StringComparison.Ordinal))
             redacted += HonestyLine;
@@ -183,6 +183,7 @@ public static class DiagnosticsRedactor
         return
             n.Contains("apikey", StringComparison.Ordinal) ||
             n.Contains("secret", StringComparison.Ordinal) ||
+            n.Contains("sessionkey", StringComparison.Ordinal) ||
             n.Contains("token", StringComparison.Ordinal) ||
             n.Contains("password", StringComparison.Ordinal) ||
             n.Contains("passwd", StringComparison.Ordinal) ||

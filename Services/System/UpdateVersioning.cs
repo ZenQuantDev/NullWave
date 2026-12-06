@@ -1,4 +1,5 @@
 using System;
+using System.Text.Json;
 
 namespace NullWave.Services;
 
@@ -9,10 +10,52 @@ public static class UpdateVersioning
 
     public static bool IsPreRelease(string? info) => Display(info).Contains('-');
 
+    /// <summary>SemVer precedence: true if <paramref name="candidate"/> is newer (0.6.5 &gt; 0.6.5-beta.2 &gt; 0.6.5-beta.1).</summary>
+    public static bool IsNewer(string candidate, string current)
+    {
+        var a = Display(candidate.TrimStart('v')).Split('-', 2);
+        var b = Display(current.TrimStart('v')).Split('-', 2);
+        var core = CompareIds(a[0], b[0]);
+        if (core != 0) return core > 0;
+        if (a.Length == 1 || b.Length == 1) return a.Length < b.Length; // a release beats its pre-releases
+        return CompareIds(a[1], b[1]) > 0;
+    }
+
+    private static int CompareIds(string a, string b)
+    {
+        var x = a.Split('.');
+        var y = b.Split('.');
+        for (var i = 0; i < Math.Max(x.Length, y.Length); i++)
+        {
+            if (i >= x.Length) return -1;
+            if (i >= y.Length) return 1;
+            var c = int.TryParse(x[i], out var xn) && int.TryParse(y[i], out var yn)
+                ? xn.CompareTo(yn) : string.CompareOrdinal(x[i], y[i]);
+            if (c != 0) return Math.Sign(c);
+        }
+        return 0;
+    }
+
+    /// <summary>The newest published release in a GitHub /releases response (drafts never; pre-releases only when asked).</summary>
+    public static (string Version, string Url)? PickLatestRelease(JsonElement releases, bool includePreRelease)
+    {
+        (string Version, string Url)? best = null;
+        foreach (var r in releases.EnumerateArray())
+        {
+            if (r.TryGetProperty("draft", out var d) && d.ValueKind == JsonValueKind.True) continue;
+            if (!includePreRelease && r.TryGetProperty("prerelease", out var p) && p.ValueKind == JsonValueKind.True) continue;
+            var version = r.TryGetProperty("tag_name", out var t) ? t.GetString()?.TrimStart('v') : null;
+            if (string.IsNullOrWhiteSpace(version)) continue;
+            if (best is null || IsNewer(version, best.Value.Version))
+                best = (version, r.TryGetProperty("html_url", out var u) ? u.GetString() ?? "" : "");
+        }
+        return best;
+    }
+
     public static string StatusText(UpdateCheckResult r) => r switch
     {
-        { NotInstalled: true }      => "Dev build: updates need an installed copy",
         { Failed: true }            => "Couldn't check for updates (offline or rate-limited)",
+        { IsUpdateAvailable: true, NotInstalled: true } => $"Update available: v{r.LatestVersion}. This copy can't update itself: download it from GitHub.",
         { IsUpdateAvailable: true } => $"Update available: v{r.LatestVersion}",
         _                           => $"You are up to date (v{r.CurrentVersion})"
     };
@@ -22,8 +65,8 @@ public static class UpdateVersioning
         static string F(string format, string value) => string.Format(System.Globalization.CultureInfo.InvariantCulture, format, value);
         return r switch
         {
-            { NotInstalled: true }      => loc("Settings_Updates_Status_Dev"),
             { Failed: true }            => loc("Settings_Updates_Status_CheckFailed"),
+            { IsUpdateAvailable: true, NotInstalled: true } => F(loc("Settings_Updates_Status_AvailableManual"), r.LatestVersion),
             { IsUpdateAvailable: true } => F(loc("Settings_Updates_Status_Available"), r.LatestVersion),
             _                           => F(loc("Settings_Updates_Status_UpToDate"), r.CurrentVersion)
         };

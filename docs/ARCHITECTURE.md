@@ -35,7 +35,11 @@ radio catalog never blocks the UI.
    (loads `<data>/plugins/<name>/plugin.json` in **isolated `AssemblyLoadContext`** instances, with
    manifest validation, a path-traversal guard, an 8 s per-plugin timeout, and a `minHostVersion`
    gate) → `PlaybackService` LibVLC init → `BitmapPrewarm`.
-3. Providers register (`yt-dlp`, `lastfm`, `openweather`, `ollama`, `radiobrowser`); a missing API
+3. Providers register in `ProviderRegistry` (`yt-dlp`, `lastfm`, `openweather`, `ollama`, `radiobrowser`).
+   Downloads (every path, through `DownloadService.DownloadsAllowed`) and metadata enrichment
+   follow the active provider per kind chosen in Settings → Integrations. A user plugin loads only
+   if `PluginTrust` finds a matching approval (SHA-256 of the plugin folder); otherwise it waits
+   for the permission prompt. A missing API
    key marks that provider *inactive* rather than crashing (logs: `OpenWeather API key not
    configured` → `state=Unavailable`).
 4. Shutdown: flush Serilog sinks, stop plugins once, unload the AI model.

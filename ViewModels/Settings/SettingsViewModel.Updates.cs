@@ -50,7 +50,7 @@ public partial class SettingsViewModel
     [ObservableProperty] private string _dotNetStatus = string.Empty;
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(CanCheckUpdate))] private bool _isCheckingUpdate;
     [ObservableProperty] private bool _isUpdatingYtDlp;
-    [ObservableProperty] private bool _updateAvailable;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(CanSelfUpdate))] private bool _updateAvailable;
     [ObservableProperty] private string _latestVersion = string.Empty;
     [ObservableProperty] private string _releaseUrl = string.Empty;
     [ObservableProperty] private string _updateStatus = "Not checked yet";
@@ -61,7 +61,9 @@ public partial class SettingsViewModel
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsDepsChecking))] private bool _isCheckingDeps;
 
     public bool IsAppInstalled => _updater.IsInstalled;
-    public bool CanCheckUpdate => IsAppInstalled && !IsCheckingUpdate && !IsStagingUpdate && !UpdateStaged;
+    // Builds without the updater can still check; only installed ones download and restart in-app.
+    public bool CanSelfUpdate => UpdateAvailable && IsAppInstalled;
+    public bool CanCheckUpdate => !IsCheckingUpdate && !IsStagingUpdate && !UpdateStaged;
     public bool HasLastCheck => LastCheckUtc.HasValue;
     public string LastCheckText => LastCheckUtc is { } time
         ? string.Format(CultureInfo.CurrentCulture, L("Settings_Updates_CheckedAt"), time.ToLocalTime().ToString("t"))

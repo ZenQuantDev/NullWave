@@ -102,6 +102,10 @@ public class DownloadService
         }
     }
 
+    /// <summary>Set by the shell: false when the download provider chosen in Settings → Integrations is
+    /// switched off, so every download path (add, play, playlist, plugin) obeys one switch.</summary>
+    public Func<bool>? DownloadsAllowed { get; set; }
+
     public event Action<string, float>? ProgressChanged;
     public event Action<string, string, bool>? DownloadCompleted;
     public event Action<string, string, bool>? DownloadFailed;
@@ -450,6 +454,13 @@ public class DownloadService
         string? artist = null,
         CancellationToken ct = default)
     {
+        if (DownloadsAllowed?.Invoke() == false)
+        {
+            Log.Information("[DownloadService] Download skipped: the active download provider is turned off.");
+            DownloadFailed?.Invoke(trackId, "Downloads are turned off in Settings → Integrations", isInteractive);
+            return;
+        }
+
         if (!await GateConsentAsync(isInteractive))
         {
             DownloadFailed?.Invoke(trackId, "Download terms not accepted", isInteractive);
