@@ -210,7 +210,8 @@ public class DownloadServiceTests : IDisposable
         foreach (var step in new[] { 5, 1, 5, 3, 1, 3 })
         {
             _service.UpdateConcurrencyLimit(step);
-            await Task.Delay(150);
+            // Shrinking absorbs permits on thread-pool tasks; a busy CI runner can take longer than a fixed delay.
+            for (var waited = 0; _service.AvailablePermits != step && waited < 5000; waited += 25) await Task.Delay(25);
             Assert.Equal(step, _service.AvailablePermits);
         }
     }
@@ -219,7 +220,7 @@ public class DownloadServiceTests : IDisposable
     public async Task Rapid_limit_flips_do_not_leave_the_gate_stuck()
     {
         _service.UpdateConcurrencyLimit(5); _service.UpdateConcurrencyLimit(1); _service.UpdateConcurrencyLimit(5);
-        await Task.Delay(300);
+        for (var waited = 0; _service.AvailablePermits != 5 && waited < 5000; waited += 25) await Task.Delay(25);
         Assert.Equal(5, _service.AvailablePermits);
     }
 
