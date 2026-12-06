@@ -8,45 +8,37 @@ permissions:
     contents: write # needed for the tag-gated release publish
 
 jobs:
-    build-windows:
-        runs-on: windows-latest
+    # One script for every Windows/Linux target: Setup.exe + Portable.zip (Windows, full + fx channels)
+    # or AppImage + portable tar.gz (Linux), plus the Velopack update feed and SHA256SUMS-<rid>.txt.
+    build:
+        strategy:
+            fail-fast: false # one broken target must not hide the others' results
+            matrix:
+                include:
+                    - { rid: win-x64, os: windows-latest }
+                    - { rid: win-arm64, os: windows-latest } # cross-published; packing never runs the app
+                    - { rid: linux-x64, os: ubuntu-latest }
+                    - { rid: linux-arm64, os: ubuntu-24.04-arm } # native ARM runner (free for public repos)
+        runs-on: ${{ matrix.os }}
         steps:
-            - uses: actions/checkout@v4
+            - uses: actions/checkout@v7
               with:
                   fetch-depth: 0
-            - uses: actions/setup-dotnet@v4
+            - uses: actions/setup-dotnet@v6
               with: { dotnet-version: "10.0.x" }
-            # reuse the validated script: produces full (self-contained) + fx (framework-dependent)
-            - run: ./build-release.ps1 -Rid win-x64
+            - run: ./build-release.ps1 -Rid ${{ matrix.rid }}
               shell: pwsh
-            - uses: actions/upload-artifact@v4
-              with: { name: win-x64, path: publish-artifacts/** }
-
-    build-linux:
-        runs-on: ubuntu-latest
-        steps:
-            - uses: actions/checkout@v4
-              with:
-                  fetch-depth: 0
-            - uses: actions/setup-dotnet@v4
-              with: { dotnet-version: "10.0.x" }
-            # self-contained publish -> tarball. AppImage is a separate opt-in step
-            # (needs appimagetool + a runtime); left as TODO so the matrix ships green first.
-            - run: |
-                  dotnet publish NullWave.csproj -c Release -r linux-x64 --self-contained true \
-                    -p:PublishReadyToRun=true -o publish-linux
-                  tar -czf nullwave-linux-x64.tar.gz -C publish-linux .
-              shell: bash
-            - uses: actions/upload-artifact@v4
-              with: { name: linux-x64, path: nullwave-linux-x64.tar.gz }
+              env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" } # vpk download: previous release -> delta package
+            - uses: actions/upload-artifact@v7
+              with: { name: "${{ matrix.rid }}", path: publish-artifacts/**, if-no-files-found: error }
 
     build-macos:
         runs-on: macos-latest
         steps:
-            - uses: actions/checkout@v4
+            - uses: actions/checkout@v7
               with:
                   fetch-depth: 0
-            - uses: actions/setup-dotnet@v4
+            - uses: actions/setup-dotnet@v6
               with: { dotnet-version: "10.0.x" }
             # unsigned tarballs for both arches; .dmg + notarization is a separate certified step.
             - run: |
@@ -55,18 +47,25 @@ jobs:
                     tar -czf nullwave-$rid.tar.gz -C publish-$rid .
                   done
               shell: bash
-            - uses: actions/upload-artifact@v4
+            - uses: actions/upload-artifact@v7
               with: { name: macos, path: nullwave-*.tar.gz }
 
     publish-release:
-        needs: [build-windows, build-linux, build-macos]
+        needs: [build, build-macos]
         if: startsWith(github.ref, 'refs/tags/v') # tag-only; dispatch runs stop at artifacts
         runs-on: ubuntu-latest
         steps:
-            - uses: actions/download-artifact@v4
+            - uses: actions/checkout@v7
+            - uses: actions/download-artifact@v8
               with: { merge-multiple: true, path: assets }
-            - uses: softprops/action-gh-release@v2
+            # release notes = the CHANGELOG section of the tagged version ("## [0.6.5] ..." up to the next "## [")
+            - run: |
+                  v="${GITHUB_REF_NAME#v}"
+                  awk -v h="## [$v]" 'index($0,h)==1{on=1;next} on&&/^## \[/{exit} on' CHANGELOG.md > notes.md
+                  test -s notes.md || { echo "CHANGELOG has no section for $v"; exit 1; }
+              shell: bash
+            - uses: softprops/action-gh-release@v3
               with:
                   files: assets/**
                   draft: true
-                  generate_release_notes: false # notes come from CHANGELOG [0.6.6] in the ceremony
+                  body_path: notes.md

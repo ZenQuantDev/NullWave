@@ -11,6 +11,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
+- **Linux AppImage**: `build-release.ps1 -Rid linux-x64` builds a self-updating AppImage (Velopack `linux` channel) and a portable tar.gz; the release workflow uses it and installs the matching `vpk` itself on both Windows and Linux runners.
+- **ARM64 builds**: Windows on ARM (`-Rid win-arm64`: Setup.exe + Portable.zip with native ARM64 LibVLC, channels `full-arm64`/`fx-arm64`) and Linux ARM64 (`-Rid linux-arm64`: AppImage + tar.gz, channel `linux-arm64`). x64 channel and file names are unchanged, so installed apps keep updating.
+- **Release workflow**: one build matrix for all four Windows/Linux targets (native ARM runner for Linux ARM64, `fail-fast: false`), `SHA256SUMS-<target>.txt` next to the downloads, and draft release notes filled in from the tagged version's CHANGELOG section.
+- **Smaller updates (delta packages)**: release builds download the previous release's package first, so installed apps fetch only what changed (0.6.4 → 0.6.5: `full` 75.7 → 33.5 MB, `fx` 40.6 → 4.4 MB). A first release on a new channel or a rebuilt version ships the full package only.
 - **Art wallpapers**: five new built-in backgrounds in Appearance → Background Scenes: Hokusai's Great Wave, Monet's Impression, Sunrise, Van Gogh's Starry Night Over the Rhône, Turner's Fighting Temeraire and NASA's Earthrise. All public domain, credited in THIRD-PARTY-NOTICES.
 - **Right-click menus for the queue and the Files page**: queue rows get Play, Move up/down, Details, Add to playlist and Remove; files get Play, Add to queue, Add to library, Show in folder and Copy path (multi-selection: Queue/Import selected).
 - **Custom track covers**: right-click a track (or a multi-selection) → **Change cover…** / **Reset cover**, or use the buttons on the cover in the detail panel. Any jpg/png/webp/bmp is stored as a JPEG (max 1200 px), embedded in the audio file when tag writing is allowed, and kept through Clear Thumbnails / Refetch YouTube thumbnails. Reset brings back the automatic cover. The **N selected** bar has a Change cover button too; the detail-panel cover buttons appear only while the cover is hovered.
@@ -44,6 +48,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Changed
 
+- **GitHub Actions**: `checkout` v7, `setup-dotnet` v6, `upload-artifact` v7, `download-artifact` v8, `action-gh-release` v3, all on Node.js 24 (the v4 steps ran on the deprecated Node.js 20).
 - **Removed dead code**: a stale copy of the yt-dlp fetcher in the test project, a duplicate plugin-manifest factory, four unused converters, two unused enums and an unused record.
 - **Removed 145 unused translation entries** (old onboarding, old What's New, retired Appearance options) from both languages.
 - **Plugin confirmations are real**: a plugin asking for confirmation now gets a dialog titled with the plugin's name (it used to be refused silently). Without a window it still refuses.

@@ -151,14 +151,16 @@ dotnet build
 dotnet run
 ```
 
-### Release packaging (Windows)
+### Release packaging
 
 ```powershell
 .\build-release.ps1                         # win-x64, v0.6.5, full + fx
+.\build-release.ps1 -Rid win-arm64          # Windows on ARM: full-arm64 + fx-arm64
+./build-release.ps1 -Rid linux-x64          # on Linux (pwsh): AppImage + portable tar.gz; also linux-arm64
 .\measure-startup.ps1 -Rid win-x64 -Iterations 7
 ```
 
-Upload everything in `publish-artifacts/` to the GitHub Release. The `fx` installer fetches the .NET 10 Desktop Runtime; `full` bundles it. Bundled LibVLC is pruned to an audio-only plugin set, so local `.webm`/`.mka` files are not supported in release builds.
+Pushing a `v*` tag runs the Release workflow, which builds every target and drafts the GitHub Release with its notes taken from CHANGELOG. For a manual build, upload everything in `publish-artifacts/`. The `fx` installer fetches the .NET 10 Desktop Runtime; `full` bundles it. Bundled LibVLC is pruned to an audio-only plugin set, so local `.webm`/`.mka` files are not supported in release builds.
 
 ---
 

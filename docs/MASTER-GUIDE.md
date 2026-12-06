@@ -274,7 +274,8 @@ numeric journal values are not changed.
 
 ### 4.6 Packaging and platform decisions 📋
 
-- Linux package format chosen and built (AppImage or Flatpak).
+- ✅ Linux package format: AppImage (Velopack `linux` channel) + portable tar.gz, built by
+  `build-release.ps1 -Rid linux-x64` in the release workflow. Flatpak not planned.
 - Portable build audio verification: local formats, https radio, first-try import on a clean
   data directory.
 - Decide and document the container/demuxer whitelist for the pruned playback engine
