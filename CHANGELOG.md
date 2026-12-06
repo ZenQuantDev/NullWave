@@ -3,7 +3,7 @@
 All notable changes to NullWave will be documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
-## [0.6.5] - 25-Nov-2026
+## [0.6.5] - 06-Dec-2026
 
 > Release-truth note: the current `[0.6.5]` section describes the intended stable close-out
 > payload on `main`. The existing `v0.6.5` tag will be deleted and recreated after final
