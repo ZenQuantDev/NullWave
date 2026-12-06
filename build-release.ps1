@@ -177,9 +177,9 @@ function Trim-Publish($dir) {
 
 function Publish-Build($outDir, $selfContained) {
     if (Test-Path $outDir) { Remove-Item $outDir -Recurse -Force }
-    $extra = if ($isWindowsRid) { @() } else { @("-p:PublishReadyToRun=true") }
+    $readyToRun = if ($isWindowsRid) { "false" } else { "true" }   # Linux: precompiled startup (as before)
     dotnet publish NullWave.csproj -c Release -r $Rid --self-contained $selfContained `
-        -p:PublishSingleFile=false -p:DebugType=None -p:DebugSymbols=false -o $outDir -v q @extra
+        -p:PublishSingleFile=false -p:DebugType=None -p:DebugSymbols=false -o $outDir -v q "-p:PublishReadyToRun=$readyToRun"
     if ($LASTEXITCODE -ne 0) { Write-Error "dotnet publish NullWave.csproj failed for $outDir." }
     Trim-Publish $outDir
 }
