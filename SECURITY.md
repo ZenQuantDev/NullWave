@@ -6,10 +6,18 @@ the same manifest ID takes precedence over the bundled copy.
 
 Plugins are loaded in separate collectible `AssemblyLoadContext` instances, but this is
 **not a security sandbox**. Plugin code runs in-process and can use the same OS identity and
-process privileges as NullWave. Manifests are not signed or hash-verified, and capabilities
-are not approved through an install-time permission prompt. The host checks declared
-permissions for host-mediated API-key access, but those checks cannot constrain arbitrary
-code running in-process. Initialization timeouts request cancellation but cannot forcibly
+process privileges as NullWave.
+
+Consent and tamper detection: a plugin in `<data directory>/plugins/` is not loaded until you
+approve it. NullWave shows its author, version and declared permissions (network, API keys,
+running programs, library access) before any of its code runs, both for **Settings →
+Integrations → Install from folder…** and for a folder copied in by hand. The approval stores a
+SHA-256 fingerprint of every file in the plugin folder; if any file changes or a DLL is added,
+the plugin is not loaded and you are asked again. Bundled plugins ship with the app and need no
+approval. Manifests are not signed by their authors (there is no plugin store or signing key
+yet), so the prompt tells you what a plugin *declares*, not who it really comes from. The host
+checks declared permissions for host-mediated API-key access, but those checks cannot
+constrain arbitrary code running in-process. Initialization timeouts request cancellation but cannot forcibly
 stop a plugin that ignores its cancellation token.
 
 Only install plugins from sources you trust. Do not treat `AssemblyLoadContext` isolation or

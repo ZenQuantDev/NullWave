@@ -10,7 +10,7 @@ When you use certain features, NullWave may contact these external services:
 
 ### App Updates
 
-- **api.github.com / github.com**: Opening Settings → Updates, or pressing Check, contacts GitHub for NullWave releases (installed builds only) and the latest yt-dlp version.
+- **api.github.com / github.com**: Opening Settings → Updates, or pressing Check, contacts GitHub for NullWave releases (every build; builds without the updater only read the public release list and link the download) and the latest yt-dlp version.
 
 ### Music Metadata & Streaming
 
@@ -31,7 +31,7 @@ When you use certain features, NullWave may contact these external services:
 
 ### External Plugins
 
-External plugins run in-process with NullWave's own privileges and may make their own network calls. The statement that NullWave does not transmit your data applies to NullWave itself, not to third-party plugins.
+External plugins run in-process with NullWave's own privileges and may make their own network calls. NullWave asks for your approval, showing the plugin's declared permissions, before a user-installed plugin runs for the first time and again whenever its files change. The statement that NullWave does not transmit your data applies to NullWave itself, not to third-party plugins.
 
 ### Downloads (via yt-dlp)
 

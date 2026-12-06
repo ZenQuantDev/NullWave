@@ -35,7 +35,9 @@ is a persisted preference.
 External plugins load from `<data>/plugins/<name>/plugin.json` in **isolated `AssemblyLoadContext`**
 instances, after the first frame, with manifest validation, a path-traversal guard, an 8 s
 per-plugin timeout, and a `minHostVersion` gate. They appear in Settings → Integrations with their
-real version/author/kind once loading finishes, and your on/off choice persists. (Isolation is an
+real version/author/kind once loading finishes, and your on/off choice persists. A plugin you add
+yourself waits for your approval (its declared permissions are shown first) and is asked about
+again if its files change. (Isolation is an
 `AssemblyLoadContext`, **not** an OS process sandbox — see `ARCHITECTURE.md`.)
 
 ---

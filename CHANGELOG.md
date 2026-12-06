@@ -11,6 +11,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
+- **Plugin install, uninstall and approval**: Settings → Integrations → **Install from folder…** shows a plugin's author, version and declared permissions (internet, API keys, running programs, library access) before anything is copied; each installed plugin gets an **Uninstall** button (the folder is removed at the next start, while none of its DLLs are loaded). A plugin dropped into the plugins folder by hand is not loaded until you approve it in the same prompt, and approval stores a SHA-256 fingerprint of the folder: if any file changes or a DLL is added, NullWave asks again before it runs.
+- **Update check for every build**: dev builds and the Linux tar.gz (no built-in updater) now check GitHub too and show "Update available: vX" with a link to the download, instead of never checking. Installed builds (Setup, Portable, AppImage) keep the in-app download and restart.
+- **Secret-leak guard test**: CI fails if a YouTube/Google key or a key-bearing URL is committed anywhere in the source tree.
 - **Linux AppImage**: `build-release.ps1 -Rid linux-x64` builds a self-updating AppImage (Velopack `linux` channel) and a portable tar.gz; the release workflow uses it and installs the matching `vpk` itself on both Windows and Linux runners.
 - **ARM64 builds**: Windows on ARM (`-Rid win-arm64`: Setup.exe + Portable.zip with native ARM64 LibVLC, channels `full-arm64`/`fx-arm64`) and Linux ARM64 (`-Rid linux-arm64`: AppImage + tar.gz, channel `linux-arm64`). x64 channel and file names are unchanged, so installed apps keep updating.
 - **Release workflow**: one build matrix for all four Windows/Linux targets (native ARM runner for Linux ARM64, `fail-fast: false`), `SHA256SUMS-<target>.txt` next to the downloads, and draft release notes filled in from the tagged version's CHANGELOG section.
@@ -78,6 +81,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
+- **API keys can't reach the logs**: the log redactor skipped every value containing `://`, so a key inside a URL (the Last.fm sign-in link carries your `api_key`, and opened links are logged) was written in clear text, and `Uri` values were never checked. Key-bearing query parameters (`key`, `api_key`, `appid`, `api_sig`, `token`, `sk`, `secret`, …) and bare keys are now masked in every log value, in copied diagnostics and in the support bundle's logs (exception text included); the bundle's prefs also treat `sessionKey` as secret.
+- **Turning off the download provider now stops every download**: switching off yt-dlp (or another active download provider) in Settings → Integrations only stopped playlist imports; single tracks, play-to-download and the Download button kept downloading. All download paths now go through the provider registry, and metadata enrichment follows the active metadata provider.
+- **No more "Swapping models" line at startup**: choosing the AI model before any model is loaded is logged at Debug as "Model set", and the INF swap line appears only when a loaded model is really evicted.
 - **Failed SoundCloud lookups renamed tracks to "SoundCloud track"**: the SoundCloud fetcher was a stale copy of the shared yt-dlp one and returned placeholder text on failure, which the thumbnail backfill saved as the real title. It also ignored the proxy setting and the yt-dlp on/off switch. SoundCloud now uses the shared fetcher.
 - **YouTube Mix detection disagreed between screens**: the add box, the import button and the downloader each had their own check. One shared rule now; Liked/Watch Later links no longer offer an import that cannot work.
 - **The Mix/Playlist question when adding a YouTube link was English-only**; it is now translated.
@@ -147,6 +153,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Playlist page** lost all its data (blank name, both Playlist and Smart badges, rename bar open, empty sort box): the page host gave it the playlist view model instead of the main one its bindings are compiled for.
 - **AI prompt hint** (`ai:` with no mood) is now translated.
 - **Stable-id test** made OS-aware (Linux keeps path case, Windows folds it), clearing the ubuntu-only failure without weakening production path identity.
+
+### Known limitations
+
+- Plugins are not sandboxed: an approved plugin runs inside NullWave with its full rights. The permission prompt is consent plus tamper detection, not isolation (an out-of-process plugin host is on the roadmap).
+- Plugins are not signed by their authors and there is no plugin store yet; install from a folder you trust.
 
 ### Removed
 

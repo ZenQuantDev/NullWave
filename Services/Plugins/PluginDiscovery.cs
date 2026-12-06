@@ -82,11 +82,16 @@ public class PluginDiscovery
         }
     }
 
+    /// <summary>Plugins skipped by the trust check in the last discovery: new, or changed since approval.</summary>
+    public List<(PluginManifest Manifest, string Dir)> NeedsApproval { get; } = new();
+
     public async Task<List<(PluginManifest Manifest, IPlugin Plugin)>> DiscoverAndLoadAsync(
         Func<PluginManifest, IPluginHost> hostFactory,
         CancellationToken ct = default,
-        Func<PluginManifest, bool>? enabledState = null)
+        Func<PluginManifest, bool>? enabledState = null,
+        Func<PluginManifest, string, bool>? isTrusted = null)
     {
+        NeedsApproval.Clear();
         var loaded = new List<(PluginManifest, IPlugin)>();
         var seenIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var pluginDir in EnumeratePluginDirectories(_pluginRoots))
@@ -97,7 +102,7 @@ public class PluginDiscovery
             try
             {
                 var result = await LoadPluginFromDirectoryAsync(
-                    pluginDir, hostFactory, ct, enabledState, seenIds);
+                    pluginDir, hostFactory, ct, enabledState, seenIds, isTrusted);
                 if (result != null)
                     loaded.Add(result.Value);
             }
@@ -119,7 +124,8 @@ public class PluginDiscovery
         Func<PluginManifest, IPluginHost> hostFactory,
         CancellationToken ct,
         Func<PluginManifest, bool>? enabledState,
-        HashSet<string> seenIds)
+        HashSet<string> seenIds,
+        Func<PluginManifest, string, bool>? isTrusted = null)
     {
         var manifestPath = Path.Combine(pluginDir, "plugin.json");
         if (!File.Exists(manifestPath))
@@ -168,6 +174,15 @@ public class PluginDiscovery
         {
             Log.Warning("[PluginDiscovery] {PluginId} requires host {Min}, running {Current}; skipping",
                 manifest.Id, manifest.MinHostVersion, AppVersionInfo.Current);
+            return null;
+        }
+
+        // Before any plugin code is loaded: unapproved or modified plugins wait for the user's consent.
+        if (isTrusted != null && !isTrusted(manifest, pluginDir))
+        {
+            Log.Warning("[PluginDiscovery] {PluginId} is new or changed since it was approved; not loaded until approved",
+                manifest.Id);
+            NeedsApproval.Add((manifest, pluginDir));
             return null;
         }
 
@@ -331,7 +346,7 @@ public class PluginDiscovery
         }
     }
 
-    private static string? ValidateManifest(PluginManifest manifest)
+    internal static string? ValidateManifest(PluginManifest manifest)
     {
         if (string.IsNullOrWhiteSpace(manifest.Id))
             return "Id is required";

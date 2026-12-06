@@ -75,8 +75,7 @@ public partial class LocalAIService
                     await _aiEngineLock.WaitAsync();
                     try
                     {
-                        Log.Information("[LocalAIService] [Manual Override] Swapping models from '{Old}' to '{New}'", oldModel, newValue);
-                        if (!string.IsNullOrWhiteSpace(oldModel)) await UnloadModelAsync(oldModel);
+                        await SwapModelAsync("Manual Override", oldModel, newValue);
                     }
                     finally { _aiEngineLock.Release(); }
                 });
@@ -114,10 +113,23 @@ public partial class LocalAIService
 
                 var oldModel = _currentModel;
                 _currentModel = targetModel;
-                Log.Information("[LocalAIService] [{Source}] Swapping models from '{Old}' to '{New}'", contextSource, oldModel, targetModel);
-                if (!string.IsNullOrWhiteSpace(oldModel)) await UnloadModelAsync(oldModel);
+                await SwapModelAsync(contextSource, oldModel, targetModel);
             }
         }
         finally { _aiEngineLock.Release(); }
+    }
+
+    // Only a loaded model is really swapped (evicted). Before the first generation nothing is loaded,
+    // so a startup model choice is a quiet selection, not an INF "Swapping models" line.
+    internal async Task<bool> SwapModelAsync(string source, string? oldModel, string newModel)
+    {
+        if (!_isModelLoaded || string.IsNullOrWhiteSpace(oldModel))
+        {
+            Log.Debug("[LocalAIService] [{Source}] Model set to '{New}' (no model loaded yet).", source, newModel);
+            return false;
+        }
+        Log.Information("[LocalAIService] [{Source}] Swapping models from '{Old}' to '{New}'", source, oldModel, newModel);
+        await UnloadModelAsync(oldModel);
+        return true;
     }
 }

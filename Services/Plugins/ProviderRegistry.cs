@@ -99,6 +99,11 @@ public sealed class ProviderRegistry
             ? p
             : null;
 
+    /// <summary>The provider callers should route a <paramref name="kind"/> request to: the user's active
+    /// choice, only while it is enabled and available. Null means "this feature is off".</summary>
+    public T? GetActive<T>(ProviderKind kind) where T : class, IProvider =>
+        GetActive(kind) is T p && p.IsEnabled && p.State == PluginState.Available ? p : null;
+
     public IEnumerable<IProvider> GetAllActive(ProviderKind kind) =>
         kind.IsSingleActive()
             ? (GetActive(kind) is { } single ? new[] { single } : Array.Empty<IProvider>())

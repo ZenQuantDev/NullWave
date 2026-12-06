@@ -1,5 +1,7 @@
 using System;
+using System.Net.Http;
 using System.Reflection;
+using System.Text.Json;
 using System.Threading.Tasks;
 using Serilog;
 using Velopack;
@@ -39,6 +41,7 @@ public class UpdateService : IUpdateService
     private readonly UpdateManager _updateManager;
     private UpdateInfo? _pendingUpdate;
     private readonly string _displayVersion;
+    private readonly bool _isPreRelease;
     public bool HasStagedUpdate => _updateManager.IsInstalled && _updateManager.UpdatePendingRestart != null;
     public string? StagedVersion => _updateManager.UpdatePendingRestart?.Version?.ToString();
 
@@ -48,7 +51,7 @@ public class UpdateService : IUpdateService
             .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "0.0.0";
             
         _displayVersion = UpdateVersioning.Display(infoVer);
-        var isPreRelease = UpdateVersioning.IsPreRelease(infoVer);
+        var isPreRelease = _isPreRelease = UpdateVersioning.IsPreRelease(infoVer);
         
         var source = new GithubSource(RepoUrl, accessToken: null, prerelease: isPreRelease);
         _updateManager = new UpdateManager(source);
@@ -62,19 +65,7 @@ public class UpdateService : IUpdateService
 
     public async Task<UpdateCheckResult> CheckForUpdateAsync()
     {
-        if (!_updateManager.IsInstalled)
-        {
-            Log.Information("[UpdateService] Skipping check: App is not installed via Velopack (dev/portable build).");
-            return new UpdateCheckResult
-            {
-                NotInstalled = true,
-                IsUpdateAvailable = false,
-                CurrentVersion = _displayVersion,
-                LatestVersion = _displayVersion,
-                ReleaseUrl = $"{RepoUrl}/releases",
-                ReleaseNotes = "Updates are only available for installed builds."
-            };
-        }
+        if (!_updateManager.IsInstalled) return await CheckWithoutUpdaterAsync();
 
         try
         {
@@ -115,6 +106,36 @@ public class UpdateService : IUpdateService
                 CurrentVersion = CurrentVersion,
                 LatestVersion = "unknown"
             };
+        }
+    }
+
+    // Dev builds and the Linux tar.gz have no Velopack updater: still tell the user a newer release
+    // exists and link it, instead of never checking. Public API, no token: nothing secret is sent.
+    private async Task<UpdateCheckResult> CheckWithoutUpdaterAsync()
+    {
+        try
+        {
+            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(8) };
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("NullWave-UpdateCheck");
+            var json = await http.GetStringAsync("https://api.github.com/repos/ZenQuantDev/NullWave/releases?per_page=30");
+            using var doc = JsonDocument.Parse(json);
+            var latest = UpdateVersioning.PickLatestRelease(doc.RootElement, _isPreRelease);
+            var newer = latest is { } l && UpdateVersioning.IsNewer(l.Version, _displayVersion);
+            Log.Information("[UpdateService] No updater in this build; GitHub latest is v{Latest} (current v{Current}).",
+                latest?.Version ?? "none", _displayVersion);
+            return new UpdateCheckResult
+            {
+                NotInstalled = true,
+                IsUpdateAvailable = newer,
+                CurrentVersion = _displayVersion,
+                LatestVersion = newer ? latest!.Value.Version : _displayVersion,
+                ReleaseUrl = newer && latest!.Value.Url.Length > 0 ? latest.Value.Url : $"{RepoUrl}/releases"
+            };
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or InvalidOperationException)
+        {
+            Log.Warning("[UpdateService] Release check without updater failed: {Message}", ex.Message);
+            return new UpdateCheckResult { NotInstalled = true, Failed = true, CurrentVersion = _displayVersion, LatestVersion = "unknown" };
         }
     }
 

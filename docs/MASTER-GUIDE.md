@@ -210,8 +210,11 @@ failures) is not covered by that test. Experimental banner wording audited per C
 - Pending manual: toggle off/on survives restart; external row shows real version and
   Radio tag; Store entry disappears once installed; fresh-data-dir load and same-Id user
   override; Preview/Repair on the real library; auto-reconnect on a genuinely dead stream.
-- Deferred by decision: plugin uninstall, discovery-failure rows in the Installed tab,
-  signed manifests + hash verification, sandboxed permission enforcement.
+- ✅ v0.6.5 close-out: install from folder and uninstall in Settings → Integrations; an
+  install-time permission prompt; SHA-256 fingerprint of each approved plugin folder, so a
+  changed plugin is not loaded until approved again.
+- Deferred by decision: discovery-failure rows in the Installed tab, author-signed manifests
+  (needs a store and a signing key), sandboxed permission enforcement (needs an out-of-process host).
 
 ### 3.11 Tag-write policy correctness ✅
 
@@ -243,11 +246,12 @@ numeric journal values are not changed.
 
 ## 4. Next: v0.6.6 "Launch Readiness"
 
-### 4.1 Provider registry routing 📋
+### 4.1 Provider registry routing ✅ (pulled into v0.6.5)
 
-- Active-selection semantics wired for real: downloads and metadata route through the
-  selected provider; single-source kinds use one provider, multi-source kinds may run several.
-- Prove: switching the active provider changes which fake provider receives the call.
+- Downloads (every path) and metadata enrichment follow the active provider of their kind;
+  turning the active download provider off stops all downloads, not only playlist imports.
+- Proved by `ProviderRegistryTests`: switching the active provider changes which fake provider
+  receives the call, and the choice persists.
 
 ### 4.2 M3U importer hardening 📋
 
