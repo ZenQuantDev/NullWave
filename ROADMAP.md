@@ -548,7 +548,7 @@ The `v0.6.5` tag will be recreated after final verification.
 - 📋 **Clean-machine verification**: install verification pending.
 - 📋 Portable-build audio verification: local mp3/flac/m4a, https radio, first-try YouTube import on a clean data dir.
 - ✅ _(motion + launch-hardening landed in v0.6.5; 0.6.6 is now docs / installers / freeze only)_
-- 📋 **Installer matrix**: Velopack is Windows-only by nature; Linux/macOS native artifacts (AppImage/Flatpak/.dmg) need a GitHub Actions matrix where each OS builds its own — do not attempt from a Windows host (the reverted `hdiutil`/`tar`/`packId` failures were exactly this).
+- 🔄 **Installer matrix**: Windows (Setup.exe + portable zip) and Linux (AppImage + portable tar.gz), x64 and ARM64 each, all come from `build-release.ps1` in one workflow matrix with SHA256SUMS and CHANGELOG-filled draft notes and delta updates; still open: signing, a post-build smoke launch; macOS (.dmg) still pending and must build on its own runner — do not attempt from a Windows host (the reverted `hdiutil`/`tar`/`packId` failures were exactly this).
 
 ---
 
