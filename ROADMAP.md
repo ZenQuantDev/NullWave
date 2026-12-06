@@ -534,6 +534,8 @@ The `v0.6.5` tag will be recreated after final verification.
 
 **Goal:** Survive the first impression on Reddit.
 
+- 📋 **Plugin system (main focus)**: Nuclear comparison and the ordered plan (debt, Contracts 1.0 with every provider kind public, settings/HTTP/events host API, lyrics/playlist-import/discovery kinds, store with signed builds, SDK and template) in [docs/PLUGIN-ROADMAP.md](docs/PLUGIN-ROADMAP.md).
+
 - 🔄 **Documentation**:
   - ✅ `docs/ARCHITECTURE.md` draft landed
   - ✅ `docs/INSTALL.md` draft landed, updated

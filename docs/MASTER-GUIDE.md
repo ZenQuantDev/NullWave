@@ -246,6 +246,9 @@ numeric journal values are not changed.
 
 ## 4. Next: v0.6.6 "Launch Readiness"
 
+Main focus: the plugin system. Comparison with Nuclear and the ordered plan live in
+[PLUGIN-ROADMAP.md](PLUGIN-ROADMAP.md) §3.
+
 ### 4.1 Provider registry routing ✅ (pulled into v0.6.5)
 
 - Downloads (every path) and metadata enrichment follow the active provider of their kind;
