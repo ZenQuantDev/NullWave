@@ -27,7 +27,7 @@
 | **v0.6.2**  | Correctness             | Shipped 02-Oct-2026: DownloadService concurrency fixes, Mood AI prompt schema, unified TagTaxonomy, Spotify bridge fixes.                                                                                                                                                                                                                                                                             |
 | **v0.6.3**  | Responsiveness          | Shipped 11-Oct-2026: Async hardware detection, LibraryService hot-path optimization, clean-machine first-run onboarding.                                                                                                                                                                                                                                                                              |
 | **v0.6.4**  | "Foundations"           | Shipped 24-Oct-2026: Architecture overhaul, O(1) duplicate detection, strict UTC enforcement, badge catalog, radio hardening, download reliability.                                                                                                                                                                                                                                                   |
-| **v0.6.5**  | Hardening & File Safety | Stable tag is pending deletion/recreation; current main contains post-tag close-out. Landed work includes the motion pass (timing tokens, structural convergence, sidebar promotion, filter dip-dissolve, ControlStyles tokenization), smart-playlist fixes, Ubuntu overlay fix, README badges, Phase 28 docs, and the release matrix scaffold. |
+| **v0.6.5**  | Hardening & File Safety | Stable tag is pending deletion/recreation; current main contains post-tag close-out. Landed work includes the motion pass (timing tokens, structural convergence, sidebar promotion, filter dip-dissolve, ControlStyles tokenization), smart-playlist fixes, Ubuntu overlay fix, README badges, Phase 28 docs, the release matrix scaffold, license compliance, library quality-of-life (drag-and-drop import, M3U export, Delete key), and the track-deletion/queue audit fixes. |
 | **v0.6.6**  | Launch Readiness        | Launch Readiness now focuses on docs completion, release matrix smoke, repo hygiene, clean-machine verification, and feature freeze. |
 | **v0.7.0+** | Ecosystem               | Media keys (MPRIS/SMTC), macOS build, Subsonic server, multi-source search plugin.                                                                                                                                                                                                                                                                                                                    |
 
@@ -502,7 +502,7 @@
 
 ---
 
-## Phase 27 - v0.6.5 "Hardening & File Safety" ✅
+## Phase 27 - v0.6.5 "Hardening & File Safety" 🟡 (release gates open)
 
 **Goal:** Ship N1-N6 file safety, playback hardening, settings reorganization, and the Windows/Ubuntu CI matrix in v0.6.5; these items belong to v0.6.5, not v0.6.6.
 The `v0.6.5` tag will be recreated after final verification.
@@ -522,6 +522,10 @@ The `v0.6.5` tag will be recreated after final verification.
 - 🟡 **Runtime verification pending**: dip feel and support-bundle redaction spot-check.
 - 🟡 **OS-aware path identity**: local implementation preserves path casing on non-Windows systems; Linux CI validation is pending.
 - ✅ **Unix symlink-loop guard**: `FileBrowserService.GetIsReparsePoint` uses `Directory.ResolveLinkTarget` on non-Windows; `Linux_symlink_back_to_parent_is_reparse_point` passed on Ubuntu CI.
+- ✅ **Library quality-of-life**: drag-and-drop import, M3U export from the sidebar, Delete key in library and queue, Open File Location / Copy File Path, volume wheel, Escape clears search, fading Alt menu bar.
+- ✅ **License compliance**: bundled `LICENSES/` texts and `THIRD-PARTY-NOTICES.md` copied to build output; About tab link.
+- ✅ **Audit fixes (regression-tested)**: deleted tracks no longer re-inserted by background saves; removal leaves playlists and Undo restores them; locked queue; exact queue-entry removal; fast M3U preview; mute/volume sync; Refresh weather and Storm Detector rewired; dead code removed.
+- 🟡 **Runtime verification pending** for the items above (drag-and-drop, Storm Detector, Refresh weather).
 
 ---
 
@@ -539,7 +543,7 @@ The `v0.6.5` tag will be recreated after final verification.
   - ✅ `docs/PROJECT-STATE.md` added by this task
 - ✅ **Repo Hygiene**: issue templates added and `.gitignore` ignores `TestResults/`.
 - ✅ **Repo Hygiene**: issue templates, `THIRD-PARTY-NOTICES.md`, and bundled license texts landed; license verification items remain listed in the notices.
-- 🟡 **Release Packaging**: `release.yml` scaffold landed, but workflow_dispatch smoke is needed; add `fetch-depth: 0` to release checkout steps.
+- 🟡 **Release Packaging**: `release.yml` scaffold landed, but workflow_dispatch smoke is needed (`fetch-depth: 0` is already set).
 - 📋 **Feature Freeze**: feature freeze pending.
 - 📋 **Clean-machine verification**: install verification pending.
 - 📋 Portable-build audio verification: local mp3/flac/m4a, https radio, first-try YouTube import on a clean data dir.
@@ -560,7 +564,7 @@ The `v0.6.5` tag will be recreated after final verification.
 - 💡 **Export & Sharing**: Batch export/archiving, P2P/Torrent-like sharing, embedded tag sync.
 - ✅ YouTube Data API BadRequest fallback to yt-dlp embedded metadata shipped in beta.1.
 - 💡 Locked badges with progress bars and unlock toasts (persisted seen-set).
-- 💡 yt-dlp child-process kill watchdog on cancel (no leaked processes).
+- ✅ yt-dlp child-process kill watchdog on cancel (no leaked processes): process tree killed, exit confirmed and logged (v0.6.5).
 - 💡 **Sidebar section customization**: promote Filters/Sources/Folders/Unpinned to a data-bound section collection (like `Nav.Items`) reusing the existing reorder/drag commands, so users can reorder/hide sections (the in-code `TODO(customize-sidebar)`).
 - 💡 **True two-layer filter crossfade**: the shipped dip is a floored pulse; a literal old+new overlap needs re-instantiating the list per filter (throws away scroll/selection/realization) — only if the pulse still reads off after living with it.
 - 💡 **MotionScale preference** (0 reduced / 1 normal / 1.5 relaxed) wired through `EffectsTierResolver`, respecting OS reduce-motion.

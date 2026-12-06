@@ -35,6 +35,24 @@ public class PreferencesServiceTests
     }
 
     [Fact]
+    public void Reset_survives_later_saves_and_shutdown()
+    {
+        using (var prefs = new PreferencesService(_testPrefsPath))
+        {
+            prefs.Update(p => p.LastPage = "Playlists");
+            prefs.Update(p => p.SkipPenaltyCap = 99);
+            prefs.Save();
+
+            prefs.ResetToDefaults();
+            prefs.Update(p => p.LastPage = "Library"); // navigating after the reset used to write the old settings back
+        }
+
+        using var reloaded = new PreferencesService(_testPrefsPath);
+        Assert.Equal(new NullWave.Models.Preferences().SkipPenaltyCap, reloaded.Current.SkipPenaltyCap);
+        Assert.Equal("Library", reloaded.Current.LastPage);
+    }
+
+    [Fact]
     public void A_corrupt_file_is_kept_aside_and_defaults_are_used()
     {
         File.WriteAllText(_testPrefsPath, "{ this is not json");

@@ -47,7 +47,9 @@ NullWave lets you save, organize, download, and play music from YouTube, Last.fm
 - Read ID3 tags from local audio files (MP3, FLAC, WAV, OGG, M4A, AAC)
 - Library with search, sort, favorites, play tracking, and queue
 - **Multi-select bulk actions (Ctrl/Shift) with floating action bar**
-- Bulk folder import with subfolder support and duplicate detection
+- Bulk folder import with subfolder support and duplicate detection; drag audio files or folders onto the window to import them
+- M3U playlist import and export (right-click a playlist → Export as M3U)
+- Delete key removes selected tracks (with Undo) from the library or the queue; right-click a local track to open its file location or copy its path
 - **Local File Browser**: a Files page to browse, play and queue local audio without importing it - breadcrumbs, path editor, pinned folders, depth-limited recursive search, multi-select bulk actions, and lock badges for encrypted (EFS) or unreadable files.
 - **Duplicate Import Guard**: YouTube tracking params (`&pp=`, `&si=`) are stripped on import; re-pasting an existing link shows an "already in your library" toast instead of downloading twice
 - Track detail panel with editable title, artist, notes, and tags
@@ -226,4 +228,4 @@ ZenQuant
 
 ## License
 
-MIT with attribution - see [LICENSE](LICENSE). Third-party notices are in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). See [DISCLAIMER.md](DISCLAIMER.md) for terms of use.
+MIT with attribution - see [LICENSE](LICENSE). Third-party notices and bundled license texts are in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) and [LICENSES/](LICENSES/). See [DISCLAIMER.md](DISCLAIMER.md) for terms of use.

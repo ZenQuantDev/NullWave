@@ -109,7 +109,7 @@ public class PluginHostTests
     }
 
     [Fact]
-    public async Task ConfirmAsync_ReturnsFalse()
+    public async Task ConfirmAsync_without_a_window_refuses()
     {
         var prefs = new PreferencesService();
         var keyStore = new KeyStoreService(Path.Combine(Path.GetTempPath(), "test-keys.enc"));

@@ -2,9 +2,9 @@
 
 - Updated: 05-Dec-2026
 - Branch: main
-- HEAD: 67dd939
-- Working tree: local plural-count and path-identity edits pending
-- Local build/test: 814/814 green
+- HEAD: a63331b
+- Working tree: v0.6.5 close-out edits pending (drag-and-drop import, M3U export, Delete key, track-deletion and queue fixes; see CHANGELOG [0.6.5])
+- Local build/test: 893/893 green
 
 ## Release position
 
@@ -37,13 +37,15 @@ not as final published stable.
 | 🟡 | Support-bundle log redaction should be verified in Settings → DevTools if not already inspected |
 | 🟡 | release.yml needs workflow_dispatch smoke |
 | 📋 | Clean-machine install verification pending |
+| 🟡 | v0.6.5 close-out edits (drag-and-drop import, M3U export, Delete key, Storm Detector, Refresh weather) need a runtime check |
 | 📋 | Feature freeze pending |
 
 ## Immediate next actions
 
 1. P0 validate local plural-count and path-identity edits in CI after push.
 2. P0 inspect the exported support bundle for redaction.
-3. P0 run `dotnet run --dev` and verify dip feel.
+3. P0 run `dotnet run --dev` and verify dip feel, drag-and-drop import, M3U export, the Delete key, the
+   Storm Detector toggle and Refresh weather.
 4. P0 smoke `release.yml` from GitHub UI.
 5. P1 repo hygiene: THIRD-PARTY-NOTICES and remaining audit.
 6. P2 clean-machine verification and feature freeze.
@@ -51,7 +53,6 @@ not as final published stable.
 
 ## Known deferred items
 
-- Unix symlink-loop guard
 - Sidebar section customization
 - True two-layer filter crossfade
 - MotionScale preference

@@ -173,6 +173,7 @@ public class PlaylistTests
         var playlist = new Playlist();
         Assert.Null(playlist.ArtPath);
 
+        playlist.Tracks.Add(new Track()); // still downloading: no cover yet, skipped
         playlist.Tracks.Add(new Track { AlbumArtPath = "first.jpg" });
         Assert.Equal("first.jpg", playlist.ArtPath);
 

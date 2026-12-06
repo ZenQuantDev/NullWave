@@ -21,6 +21,28 @@ public class BadgePinningTests
         return badge;
     }
 
+#if DEBUG // RegisterForTest/UnregisterForTest exist only in Debug builds
+    [Fact]
+    public void Badge_counts_only_on_the_install_it_was_issued_to()
+    {
+        using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var keyId = "test-key-" + Guid.NewGuid().ToString("N")[..8];
+        TrustedKeys.RegisterForTest(keyId, key.ExportSubjectPublicKeyInfo());
+        try
+        {
+            var badge = SignWith(key, keyId); // issued to NW-AAAA-BBBB-CCCC
+            Assert.True(badge.IsValidFor("NW-AAAA-BBBB-CCCC"));
+            // Same signed file copied to another install: valid signature, wrong owner.
+            Assert.True(badge.IsOfficial());
+            Assert.False(badge.IsValidFor("NW-9999-8888-7777"));
+            Assert.False(badge.IsValidFor(""));
+        }
+        finally
+        {
+            TrustedKeys.UnregisterForTest(keyId);
+        }
+    }
+
     [Fact]
     public void Valid_badge_signed_by_trusted_key_is_accepted()
     {
@@ -59,6 +81,7 @@ public class BadgePinningTests
         }
     }
 
+#endif
     [Fact]
     public void A_badge_signed_by_an_unknown_key_is_rejected()
     {
