@@ -142,7 +142,7 @@
 - ✅ Cache key: `SHA256(Artist + Album)` truncated to 16 chars (currently uses URL/ID hashing)
 - ✅ Fallback: `Assets/placeholder-art.png`
 - 🔄 `BlurredArtBackground.axaml` - reusable UserControl: `IBitmap?` in, blurred+darkened surface out
-- 📋 Letterbox-crop YouTube thumbnails before caching (prototype `LetterboxCropper` drafted, not shipped)
+- ✅ Letterbox-crop YouTube thumbnails before caching (`ThumbnailCropper.TrimLetterboxInPlace`, see [docs/V0.6.6-TRACKER.md](docs/V0.6.6-TRACKER.md))
 - ✅ `NowPlayingPanelView.axaml` - album art (240×240), title, artist, like/more buttons, Last.fm bio, tag chips
 - ✅ `NowPlayingPanelViewModel` - binds to `PlayerViewModel.CurrentTrack`, loads art + bio async
 - 📋 Replaces or sits alongside `TrackDetailView` (decision pending)
@@ -535,7 +535,10 @@ The `v0.6.5` tag will be recreated after final verification.
 **Goal:** Survive the first impression on Reddit.
 
 - 📋 **Plugin system (main focus)**: Nuclear comparison and the ordered plan (debt, Contracts 1.0 with every provider kind public, settings/HTTP/events host API, lyrics/playlist-import/discovery kinds, store with signed builds, SDK and template) in [docs/PLUGIN-ROADMAP.md](docs/PLUGIN-ROADMAP.md).
+- 📋 **Wallpaper system**: decode width from the window, wallpaper history, high-contrast suppression, album-art background, accent from the music, readability guard, auto mode, shareable looks; see [docs/WALLPAPER-ROADMAP.md](docs/WALLPAPER-ROADMAP.md).
+- 📋 **Expanded audio**: equal-power crossfade, 10-band equalizer, ReplayGain and loudness scan, output-device picker, smart crossfade and near-gapless, mono/balance; see [docs/AUDIO-ROADMAP.md](docs/AUDIO-ROADMAP.md).
 
+- 🔄 **First-wave status**: per-item stage, code evidence and what remains is in [docs/V0.6.6-TRACKER.md](docs/V0.6.6-TRACKER.md).
 - 🔄 **Documentation**:
   - ✅ `docs/ARCHITECTURE.md` draft landed
   - ✅ `docs/INSTALL.md` draft landed, updated
@@ -560,7 +563,7 @@ The `v0.6.5` tag will be recreated after final verification.
 **Goal:** Highly requested features deferred to ensure a stable v0.6 launch.
 
 - 💡 **Synced Lyrics**: LRCLIB integration with playback-position line highlighting.
-- 💡 **Advanced Audio**: 10-band EQ (LibVLC) and ReplayGain/volume normalization.
+- 📋 **Advanced Audio**: moved into v0.6.6, see [docs/AUDIO-ROADMAP.md](docs/AUDIO-ROADMAP.md).
 - ✅ **M3U Import/Export**: M3U/M3U8 import and export (shipped in beta.1).
 - ✅ **Smart Playlists**: SQL-driven dynamic playlists (forgotten, most played, recently added).
 - ✅ **More Sources**: Bandcamp, Audiomack, Archive.org, and Mixcloud shipped in beta.1.

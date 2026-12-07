@@ -94,6 +94,28 @@ NullWave lets you save, organize, download, and play music from YouTube, Last.fm
 
 ---
 
+## Keyboard Shortcuts
+
+Defaults (Settings → Help lists your current keys; F1 opens that list). Bare keys do not fire while you type in a text box.
+
+| Keys | Action |
+|---|---|
+| Space | Play / pause (a focused button keeps Space for itself) |
+| N / Ctrl+Right, P / Ctrl+Left | Next / previous track |
+| Left / Right, Shift+Left / Shift+Right | Seek 10 s / 30 s |
+| Ctrl+Up / Ctrl+Down, M | Volume up / down, mute |
+| Ctrl+L or Ctrl+F, Esc | Search, clear search |
+| Ctrl+1 … Ctrl+6 | Library, queue, playlists, radio, audiobooks, files |
+| Ctrl+B, Alt or F10, F11 or Alt+Enter | Sidebar, menu bar, full screen |
+| Ctrl+, , F1, F3 | Settings, shortcut list, performance overlay |
+| Alt+Up / Alt+Down, Delete | Queue: move or remove the selected track |
+| Ctrl+Tab / Ctrl+Shift+Tab | Settings: next / previous tab |
+
+- **Single-key shortcuts** (N, P, M) can be turned off in Settings → General → Keyboard (WCAG 2.1.4); Ctrl/Alt keys keep working.
+- **Remap**: Settings → General → Keyboard → *Open keymap file* creates `<data directory>/keymap.json` with the defaults
+  (`"bindings": {"NextTrack": ["N", "Ctrl+Right"], ...}`, an empty list turns an action off). Restart NullWave to apply.
+  Bad entries keep the default; if two actions share a key, the one listed first keeps it (both logged as warnings).
+
 ## Tech Stack
 
 | Layer                | Technology                                                                                                           |

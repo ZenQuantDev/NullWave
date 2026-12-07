@@ -10,6 +10,8 @@ Use this index to find the operator, contributor, and troubleshooting informatio
 - [TROUBLESHOOTING.md](TROUBLESHOOTING.md) - playback, diagnostics, support bundles, and common fixes.
 - [MOOD-MIX.md](MOOD-MIX.md) - Smart Sorting and Mood Mix pipeline.
 - [PROJECT-STATE.md](PROJECT-STATE.md) - operational snapshot and release gates.
+- [V0.6.6-TRACKER.md](V0.6.6-TRACKER.md) - verified stage of the first-wave v0.6.6 items.
+- [PLUGIN-IMPLEMENTATION-GUIDE.md](PLUGIN-IMPLEMENTATION-GUIDE.md) - how the plugin plan is built, step by step.
 
 ## Reading order
 

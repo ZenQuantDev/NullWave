@@ -148,28 +148,132 @@ What NullWave can realistically add, in order:
 
 ---
 
-## 3. v0.6.6 plan (plugin focus)
+## 3. What is done (shipped, by version)
 
-Ordered so each step ships on its own and is tested before the next.
+| Version | Plugin work |
+|---|---|
+| v0.6.2–0.6.3 | `IPlugin`/`PluginManager`/`PluginState`; built-ins extracted (yt-dlp, Last.fm, OpenWeather, Ollama); Plugins tab with live toggles and toasts; parallel 8 s init |
+| v0.6.5-beta.1 | `ProviderDescriptor`, `ProviderRegistry` (one active per kind, persisted, pairing, fallback), Sources UI preview |
+| v0.6.5-beta.2 | `NullWave.Plugins.Contracts` SDK, `PluginDiscovery` (collectible `AssemblyLoadContext`, manifest validation, path guard, `minHostVersion`), `PluginHost` (API keys gated by manifest, log, toast), Radio Browser as the first external plugin, adapter into the registry, dual-root discovery (user before bundled), bundled plugins in release builds, Integrations tab (Plugins + Sources merged) |
+| v0.6.5 | Real plugin confirm dialogs; install from folder, uninstall, permission prompt before first run, SHA-256 tamper check; downloads (every path) and metadata enrichment routed through the registry |
 
-1. **Debt** (section 1 list): fix OpenWeather plugin, use `ProviderCaller` everywhere, real host in
-   `InitializeAllAsync`, remove or use dead manifest fields, version-based User-Agent.
-2. **Contracts 1.0**: move `IMetadataProvider`, `IDownloadProvider`, `IWeatherProvider`,
-   `IAIProvider` (renamed `IMoodProvider`) and their DTOs into Contracts; add `apiVersion` to the
-   manifest; add capability flags for metadata. External plugins can then provide any kind.
-3. **Host API, part 1**: settings (+ auto-rendered UI in the plugin row), `Http` with enforced
-   `allowedDomains`, `Events` (track started/finished/paused/resumed/skipped), `OpenUrl`,
-   read-only library snapshot.
-4. **New kinds**: `ILyricsProvider` + LRCLIB plugin + lyrics panel; `IPlaylistImportProvider`
-   (move YouTube/SoundCloud/M3U import behind it); `IDiscoveryProvider` + Last.fm similar tracks.
-5. **Installed tab**: discovery-failure and "waiting for approval" rows, zip install, Reload for
-   folder-installed plugins.
-6. **Store, part 1**: `NullWave-plugins` registry repo, `plugins.json`, Store tab reads it,
-   SHA-256 + signature check, install and update. (Network host and privacy text updated.)
-7. **DX**: NuGet Contracts package, `dotnet new` template, `docs/plugins/`, testing package.
+Tests covering it today: `PluginDiscoveryTests`, `PluginHostTests`, `PluginManager*Tests`,
+`PluginManifestTests`, `PluginEnabledStateTests`, `PluginRootOrderTests`,
+`ExternalRadioProviderAdapterTests`, `RadioStreamHealerTests`, `ProviderRegistryTests`,
+`PluginTrustTests`.
 
-Later (v0.7+): out-of-process plugin host, plugin sidebar pages and context-menu items, plugin
-i18n, theme packs, dashboard/discover page, MCP server.
+---
+
+## 4. v0.6.6 plan (plugin focus), step by step
+
+> How each step is built, and the decisions of 2026-12-06 (OpenWeather, Last.fm and Ollama become external
+> plugins like Radio Browser; yt-dlp stays built-in; dead manifest members deleted),
+> are in [PLUGIN-IMPLEMENTATION-GUIDE.md](PLUGIN-IMPLEMENTATION-GUIDE.md). Status per item:
+> [V0.6.6-TRACKER.md](V0.6.6-TRACKER.md).
+
+Each step ships on its own, keeps the app working, and lands with its tests and docs. "Done when"
+is the acceptance check. Sizes: S ≈ an evening, M ≈ a weekend, L ≈ a week+.
+
+### Step 1 — Debt (S)
+
+| Task | Files | Done when |
+|---|---|---|
+| Make the bundled OpenWeather plugin the real weather provider (implement `IWeatherProvider` once it is public, step 2) or stop shipping it; until then rename it so it no longer collides with the built-in by name | `plugins/NullWave.Plugins.OpenWeather/*`, `PluginManager.Register` | Integrations shows one OpenWeather row with a truthful state |
+| Dedupe `PluginManager.Register` by manifest **Id**, not display name | `PluginManager.cs` | Test: two plugins with the same name but different ids both register |
+| Route every provider call through `ProviderCaller` (timeout + error isolation) | `MainViewModel.Integration.cs`, `RadioStreamHealer`, radio catalog | Test: a throwing/hanging fake provider returns null within the timeout and is logged once |
+| Pass a real `PluginHost` in `InitializeAllAsync` | `PluginManager.cs` | No `null!` host anywhere |
+| User-Agent from `AppVersionInfo` for the Radio Browser plugin (via `host.Http`, step 3) | `RadioBrowserPlugin.cs` | No hard-coded version strings (grep test) |
+| Delete or use: manifest `capabilities`, `PluginConfig.Priority`, `PluginLoadException` | Contracts, `PluginConfig.cs` | Nothing parsed-but-unread |
+| `YtDlpDownloadProvider.DownloadAsync` awaits the download and returns the real result | `YtDlpDownloadProvider.cs`, `DownloadService` | Test with FakeYtDlp: failure is reported as failure |
+
+### Step 2 — Contracts 1.0 (M)
+
+- Move into `NullWave.Plugins.Contracts`: `IProvider`, `ProviderDescriptor`, `IDownloadProvider`,
+  `IMetadataProvider`, `IWeatherProvider`, `IAIProvider` → `IMoodProvider`, and DTOs
+  (`DownloadOptions/Result`, `TrackMetadata`, `WeatherData`). Replace app types (`Track`,
+  `TrackSource`) in signatures with Contracts records (`TrackInfo`).
+- `IMetadataProvider` gets capability flags (`Search`, `ArtistInfo`, `AlbumInfo`, `Tags`,
+  `Artwork`) and optional methods; callers check flags, the UI hides what nobody provides.
+- Manifest: `apiVersion` (Contracts major.minor the plugin was built against), `icon`, `homepage`.
+  Discovery refuses a plugin whose major `apiVersion` differs or whose minor is newer than the host, with a clear log line (and a row
+  in step 5).
+- External adapters like `ExternalRadioProviderAdapter` become unnecessary: discovery registers
+  any `IProvider` directly.
+- **Done when**: a test plugin assembly implementing `IMetadataProvider` loads from a folder and
+  enrichment uses it when chosen in Sources; Contracts has a version and a `CHANGELOG`.
+
+### Step 3 — Host API, part 1 (M)
+
+| API | Behaviour | Permission |
+|---|---|---|
+| Settings declared in plugin.json; `host.GetSetting<T>`, `SetSetting<T>`, `SettingChanged` (✅ v0.6.6) | Per-plugin bag in prefs (`PluginConfigs[id].Settings`); `secret` fields go to the KeyStore; schema kinds: bool, number (min/max/step), text, url, secret, select | – |
+| Auto-rendered settings | An expander under the plugin row renders the schema (ToggleSwitch, NumericUpDown, TextBox, PasswordBox, ComboBox) | – |
+| `host.Http.GetAsync/PostAsync` | Shared `HttpClient`, `NullWave/<version>` User-Agent, 15 s timeout, logs through the redactor; **refuses hosts not in `allowedDomains`** | `network` |
+| `host.Events` (✅ v0.6.6) | `TrackStarted`, `TrackFinished`, `PlaybackPaused`, `PlaybackResumed` with a `TrackInfo` snapshot; raised off the UI thread, exceptions caught per handler | – |
+| `host.OpenUrl(url)` | http/https only (reuse `ShellHelper.OpenUrl`) | – |
+| `host.GetLibraryTracks()` (✅ v0.6.6) | Read-only `TrackSnapshot` list | `readLibrary` |
+
+**Done when**: `PluginHostTests` cover each API including the refusals (undeclared domain,
+missing permission), and the Radio Browser plugin uses `host.Http`.
+
+### Step 4 — New provider kinds (L)
+
+1. **Lyrics**: `ILyricsProvider.GetLyricsAsync(TrackInfo, ct)` → `Lyrics { Kind: Synced|Plain|Instrumental, Lines[(TimeSpan, string)] }`.
+   Multi-source: all enabled providers queried in parallel through `ProviderCaller`, best kind
+   wins (synced > plain). First provider: **LRCLIB** (free, no key; add `lrclib.net` to
+   `NetworkHosts` + PRIVACY.md). UI: lyrics panel in Now Playing with the current line
+   highlighted from `PositionChanged`; cache per track in the data dir.
+2. **Playlist import**: `IPlaylistImportProvider.CanImport(url)` / `ImportAsync(url, ct)` →
+   `PlaylistInfo` + tracks. Move YouTube/SoundCloud playlist import and M3U behind it; the paste
+   box asks the registry which provider takes the URL.
+3. **Discovery**: `IDiscoveryProvider.GetRecommendationsAsync(recent, limit, ct)`. First provider:
+   Last.fm `track.getSimilar`. UI: "Keep playing similar" toggle in the queue that appends
+   recommendations (searched/downloaded through the active download provider) when the queue
+   runs out.
+- **Done when**: each kind has a fake-provider test proving routing, and a working built-in.
+
+### Step 5 — Installed tab completeness (S–M)
+
+- Rows for plugins that did not load: "Waiting for your approval" (button → the v0.6.5 prompt,
+  then load without restart), "Needs NullWave x.y", "plugin.json invalid: …", "Failed to start".
+  Source: `PluginDiscovery.NeedsApproval` plus a new `Failures` list.
+- Install from `.zip` (extract to a temp folder, then the same checks as a folder).
+- Load/unload without restart: load one folder (`PluginDiscovery.LoadOneAsync(dir)`), unload by
+  disposing its collectible context after `ShutdownAsync` (uninstall and approval stop needing
+  a restart).
+- "Reload" button for plugins installed from a folder (developer loop).
+- "Open plugins folder" button.
+
+### Step 6 — Store, part 1 (L)
+
+- New repo `ZenQuantDev/NullWave-plugins`: `plugins.json` entries `{ id, name, author,
+  description, kinds, version, apiVersion, sourceRepo, sourceCommit, downloadUrl, sha256,
+  signature }`.
+- Registry CI builds each plugin **from the pinned source commit**, zips it, computes SHA-256 and
+  signs the zip (Ed25519; private key in CI secrets, public key compiled into the app).
+- Store tab fetches `plugins.json` (cached, opt-in "check for plugins" on first visit; host added
+  to `NetworkHosts` + PRIVACY.md), shows search/categories, installs by download → verify
+  signature + hash → the v0.6.5 permission prompt → install → approve.
+- Updates: on startup (setting, default on) for store plugins; if the new version declares
+  more permissions, ask again before enabling it.
+- **Done when**: a signed test entry installs end to end; a tampered zip or signature is refused
+  with a clear message (test).
+
+### Step 7 — Developer experience (M)
+
+- Publish `NullWave.Plugins.Contracts` to NuGet (SemVer, same major as `apiVersion`).
+- `dotnet new nullwave-plugin` template: csproj with the right `EnableDynamicLoading`,
+  `plugin.json`, a sample radio or lyrics provider, an xUnit test using the testing package.
+- `NullWave.Plugins.Testing`: fake `IPluginHost` (in-memory settings, recorded toasts/logs,
+  scripted HTTP), manifest validator.
+- `docs/plugins/`: getting started, manifest reference, permissions and trust, each provider
+  kind, host API, testing, publishing to the store.
+
+### Later (v0.7+)
+
+Out-of-process plugin host (real sandbox, JSON-RPC over stdio, start with Radio), plugin sidebar
+pages and context-menu items, plugin i18n (`strings.<lang>.json`), theme packs in the store,
+dashboard/discover page, opt-in local MCP server.
 
 ---
 

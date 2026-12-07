@@ -22,7 +22,11 @@
   contains no OFL file; verify that this upstream font license applies to the embedded
   font assets in the distributed package.
 
-Files in `components/` are verbatim byte copies of matching license, copying, or notice
+- `components/ppy.SDL3-CS-2026.1002.1.txt` (MIT, copyright line from the nuspec) and
+  `components/SDL-3.5.0.txt` (the standard SDL zlib notice) were written by hand: the
+  `ppy.SDL3-CS` package contains no license file. Compare them with upstream before a release.
+
+Other files in `components/` are verbatim byte copies of matching license, copying, or notice
 entries from the corresponding NuGet package archives. The notices table maps each bundled
 component to its package-specific file when present, or to the generic reference otherwise.
 

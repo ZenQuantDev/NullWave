@@ -247,7 +247,10 @@ numeric journal values are not changed.
 ## 4. Next: v0.6.6 "Launch Readiness"
 
 Main focus: the plugin system. Comparison with Nuclear and the ordered plan live in
-[PLUGIN-ROADMAP.md](PLUGIN-ROADMAP.md) §3.
+[PLUGIN-ROADMAP.md](PLUGIN-ROADMAP.md) §4.
+Also planned: wallpaper work in [WALLPAPER-ROADMAP.md](WALLPAPER-ROADMAP.md) §3 and expanded
+audio in [AUDIO-ROADMAP.md](AUDIO-ROADMAP.md) §3. Each doc lists what is done, the full idea list and
+the ordered steps.
 
 ### 4.1 Provider registry routing ✅ (pulled into v0.6.5)
 
@@ -274,7 +277,7 @@ Main focus: the plugin system. Comparison with Nuclear and the ordered plan live
 - Ignore build output and sync-conflict files; issue templates that ask for diagnostics;
   third-party notices file.
 
-### 4.5 Docs-truth tests 📋
+### 4.5 Docs-truth tests ✅ (`DocsTruthTests.cs`)
 
 - No test counts are published in docs. Docs-truth tests cover only version agreement
   (csproj = CHANGELOG top = README) and the network-host list.
@@ -380,11 +383,11 @@ Gate: `TagWritePolicy` is the shared decision point for both versions.
 | Stem separation                  | Offline, batch, experimental, off by default; not real-time                                                                                        | Low       |
 | Now-playing facts card           | Text-only year/origin from public metadata                                                                                                         | Low-Med   |
 | Synced lyrics                    | Line-highlight from a public lyrics source                                                                                                         | Med       |
-| Equalizer and normalization      | 10-band EQ plus replay-gain toggle                                                                                                                 | Med       |
+| Equalizer and normalization      | Moved to AUDIO-ROADMAP.md (v0.6.6)                                                                                                                 | Med       |
 | Locked badges with progress      | Persisted seen-set, unlock toasts                                                                                                                  | Low       |
 | Download process kill watchdog   | Kill child processes on cancel; no leaks                                                                                                           | Med       |
 | Badge issuer key from env/file   | Stop passing secrets via CLI arguments                                                                                                             | Med       |
-| Wallpaper parked items           | Album-art background, auto mode by time/weather, audio-reactive effects, live panel blur, saved/shared looks                                       | Med       |
+| Wallpaper parked items           | Moved to WALLPAPER-ROADMAP.md (v0.6.6)                                                                                                          | Med       |
 
 ---
 

@@ -4,6 +4,8 @@
 
 NullWave is a local-first application. Your music library, playlists, listening history, and preferences are stored on your device. Release builds use `~/.nullwave/` on Linux/macOS and `%APPDATA%\NullWave\` on Windows; debug builds use `~/NullWaveDev`. Set `NULLWAVE_HOME` to override the data directory. We do not operate servers, collect analytics, or transmit your personal data.
 
+The listening streak (Settings > General, on by default, can be switched off) keeps a local table of when music actually played and for how long. It is stored in the library database on your device and is never sent anywhere or included in profile sharing. Switching it off stops the recording; days already stored are kept.
+
 ## Third-Party Network Contacts
 
 When you use certain features, NullWave may contact these external services:
@@ -17,12 +19,22 @@ When you use certain features, NullWave may contact these external services:
 - **ws.audioscrobbler.com**: Last.fm scrobbling and metadata (requires your API key)
 - **www.googleapis.com**: YouTube Data API for video metadata (requires your API key)
 - **img.youtube.com**: YouTube video thumbnails
-- **api.deezer.com**: Fallback metadata service
+- **api.deezer.com**: Deezer track matches and artwork, only when the Deezer plugin is on (no key)
 - **open.spotify.com**: Spotify page metadata (public scraping, no API key)
+- **musicbrainz.org**: MusicBrainz track and artist lookups (no key). On by default, used when Last.fm is not set up; turn it off in Settings → Integrations
+- **coverartarchive.org**: Album covers for MusicBrainz matches
+- **api.listenbrainz.org**: ListenBrainz scrobbling, only when the plugin is on (your user token)
+- **libre.fm**: Libre.fm scrobbling, only when the plugin is on and connected
 
 ### Weather & Mood (Optional)
 
 - **api.openweathermap.org**: Weather data for mood-based playlists (requires your API key)
+- **dataservice.accuweather.com**: AccuWeather, when its plugin is on (requires your API key)
+- **api.weatherapi.com**: WeatherAPI.com, when its plugin is on (requires your API key)
+- **api.open-meteo.com**: Open-Meteo (no key). On by default, used when no other weather service is set up; turn it off in Settings → Integrations
+- **api.met.no**: MET Norway (Yr), when its plugin is on (no key)
+
+Weather requests send your approximate coordinates. Local AI plugins (Ollama, LM Studio, llama.cpp, Jan, KoboldCpp) only talk to the address you give them, by default this computer.
 
 ### Radio & Streaming
 
@@ -46,7 +58,21 @@ External plugins run in-process with NullWave's own privileges and may make thei
 
 - **ollama.ai**: Downloads AI models for local mood playlist generation (runs entirely on your device)
 
-All API keys are stored locally in an encrypted keystore on your device. Third-party services have their own privacy policies and see your IP address when contacted.
+### Proxy
+
+Settings > Downloads > Network & Proxy has one proxy setting (Off, System, Custom) used by NullWave's own HTTP requests (metadata, thumbnails, plugins, radio directory, Spotify bridge, update checks) and by yt-dlp. Requests to your own computer (localhost, such as local AI servers) never go through it. A proxy does not make you anonymous: the proxy operator sees which sites NullWave contacts, and the sites see the proxy's address instead of yours. Radio and track playback (LibVLC) does not use this setting. "Test connection" makes one request to the GitHub releases API, which the update check already contacts.
+
+All API keys, proxy passwords and the install identity key are stored locally in an encrypted keystore on your device, protected by the operating system's secret store (Windows DPAPI, or Secret Service on Linux). Proxy passwords are never written to the preferences file. If no OS secret store is available, new secrets are kept in memory only until NullWave closes; secrets saved earlier with the older machine-derived key stay readable and move into the OS store once one is available. Third-party services have their own privacy policies and see your IP address when contacted.
+
+## Device Pairing (LAN)
+
+Settings > General > Devices has "Allow pairing on this network". It is off at every start, and nothing listens until you turn it on. While on, NullWave accepts TCP connections (port 53318, or another free port) from private and link-local IPv4 addresses only; Windows may ask for firewall permission. There is no discovery, no server and no internet traversal.
+
+Pairing uses a one-time invite (QR code or text, valid 5 minutes) that contains this computer's local address, the port, the hash of your public key and a random token. Show it only to the device you are pairing. Connections use TLS 1.3 with certificates on both sides, and each side accepts only the other's exact public key.
+
+A paired device receives your computer name and your signed profile card (name, bio, top artists, tags and tracks, badges, counts). No files, audio, library or API keys are sent. Each side saves the other's computer name, key hash and pairing date in the preferences file; "Remove" deletes the entry. Diagnostics exports leave this list out.
+
+Profile share strings you copy yourself (`NW2.`) contain the same profile card plus your public key and a signature.
 
 ## AI Features
 
@@ -54,7 +80,7 @@ AI-powered features (mood playlists, smart sorting) run locally on your device v
 
 ## Diagnostics Exports
 
-Crash reports, copied logs and support bundles redact local directory paths and secret-like preference values before they leave the machine. Log files stored locally in the data directory are not redacted.
+Crash reports, copied logs and support bundles redact local directory paths, secret-like preference values (including proxy settings) and `user:password@` credentials in URLs before they leave the machine. Log files stored locally in the data directory are not redacted.
 
 ## Data Deletion
 
