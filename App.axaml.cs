@@ -68,6 +68,12 @@ public partial class App : Application
             StartupTimeline.Mark("MainWindow constructed");
             desktop.MainWindow = mainWindow;
             GamepadRouter.Attach(desktop, mainWindow);
+            mainWindow.Opened += (_, _) =>
+            {
+                if (mainWindow.DataContext is not NullWave.ViewModels.MainViewModel vm) return;
+                var media = MediaControlsService.Start(vm.Player, mainWindow.TryGetPlatformHandle()?.Handle ?? 0);
+                desktop.Exit += (_, _) => media.Dispose();
+            };
             NullWave.Services.DevControl.DevControlHost.Attach(desktop, mainWindow,
                 NullWave.Services.DevControl.DevStartupFlags.Parse(desktop.Args ?? []));
 
