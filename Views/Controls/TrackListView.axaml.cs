@@ -28,6 +28,13 @@ public partial class TrackListView : DockPanel
     public TrackListView()
     {
         InitializeComponent();
+        // Enter plays the focused row, like double-click. Tunnel: the list consumes Enter for selection.
+        AddHandler(KeyDownEvent, (_, e) =>
+        {
+            if (e is not { Key: Key.Enter, KeyModifiers: KeyModifiers.None, Source: ListBoxItem { DataContext: Track track } }) return;
+            (DataContext as LibraryViewModel)?.PlayTrackCommand.Execute(track);
+            e.Handled = true;
+        }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         DataContextChanged += OnDataContextChanged;
     }
 

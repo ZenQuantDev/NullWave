@@ -49,7 +49,6 @@
                      ItemsSource="{Binding Queue.Tracks}"
                      Background="Transparent"
                      BorderThickness="0"
-                     KeyDown="OnQueueTrackListKeyDown"
                      ContextRequested="OnQueueContextRequested"
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                      IsVisible="{Binding Queue.HasTracks}"

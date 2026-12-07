@@ -22,6 +22,13 @@ public partial class PlaylistsView : DockPanel
     public PlaylistsView()
     {
         InitializeComponent();
+        // Enter plays the focused row, like double-click. Tunnel: the list consumes Enter for selection.
+        AddHandler(KeyDownEvent, (_, e) =>
+        {
+            if (e is not { Key: Key.Enter, KeyModifiers: KeyModifiers.None, Source: ListBoxItem { DataContext: Track track } }) return;
+            (DataContext as MainViewModel)?.Player.PlayTrack(track);
+            e.Handled = true;
+        }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
     }
 
     // --- Lazy row menus (parity with TrackListView) ---

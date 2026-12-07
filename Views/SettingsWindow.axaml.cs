@@ -46,6 +46,8 @@ public partial class SettingsWindow : Window
         {
             if (e.Key == Key.F3) { PerfOverlayController.Toggle(); e.Handled = true; }
         };
+        // Tunnel: the window's Tab navigation would take Ctrl+Tab first.
+        AddHandler(KeyDownEvent, OnTabSwitchKeyDown, Avalonia.Interactivity.RoutingStrategies.Tunnel);
 
         DataContextChanged += (_, _) =>
         {
@@ -58,7 +60,29 @@ public partial class SettingsWindow : Window
         };
     }
 
-    private void Detach() 
+    private void OnTabSwitchKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (_vm == null) return;
+        var action = Keymap.Current.Match(KeyScope.Settings, e.Key, e.KeyModifiers,
+            _vm.SingleLetterShortcuts, TextInputFocus.IsWithin(e.Source));
+        if (action is not (KeyAction.SettingsNextTab or KeyAction.SettingsPrevTab)) return;
+        if (SwitchTab(action == KeyAction.SettingsNextTab ? 1 : -1)) e.Handled = true;
+    }
+
+    internal bool SwitchTab(int step)
+    {
+        if (_vm == null) return false;
+        // The visible nav rail buttons, in order (the Developer tab is hidden outside dev mode).
+        var tabs = SettingsNavRail.GetVisualDescendants().OfType<Button>()
+            .Where(b => b.Classes.Contains("nav") && b.IsEffectivelyVisible && b.CommandParameter is string)
+            .Select(b => (string)b.CommandParameter!).Distinct().ToList();
+        if (tabs.Count == 0) return false;
+        var index = System.Math.Max(0, tabs.IndexOf(_vm.CurrentSettingsPage));
+        _vm.NavigateSettingsCommand.Execute(tabs[(index + step + tabs.Count) % tabs.Count]);
+        return true;
+    }
+
+    private void Detach()
     { 
         if (_vm != null) _vm.PropertyChanged -= OnVmChanged; 
         _vm = null; 

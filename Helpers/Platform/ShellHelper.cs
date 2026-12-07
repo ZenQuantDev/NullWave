@@ -39,7 +39,7 @@ public static class ShellHelper
 
     private static readonly HashSet<string> AllowedDocumentExts = new(StringComparer.OrdinalIgnoreCase)
     {
-        ".md", ".txt", ".log"
+        ".md", ".txt", ".log", ".json"
     };
 
     /// <summary>

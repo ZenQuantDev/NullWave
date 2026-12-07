@@ -3,6 +3,7 @@
              xmlns:vm="using:NullWave.ViewModels"
              xmlns:material="using:Material.Icons.Avalonia"
              xmlns:loc="using:NullWave.Helpers.Localization"
+             xmlns:helpers="using:NullWave.Helpers"
              x:Class="NullWave.Views.Settings.HelpTab"
              x:DataType="vm:SettingsViewModel">
   <UserControl.Styles>
@@ -100,34 +101,28 @@
         </StackPanel>
       </Border>
 
-      <!-- KEYBOARD SHORTCUTS -->
-      <TextBlock Classes="section-label" Text="{loc:Loc Settings_Help_Section_Shortcuts}" Margin="0,16,0,12"/>
+      <!-- KEYBOARD SHORTCUTS (generated from the keymap, so it matches the user's bindings) -->
+      <TextBlock x:Name="ShortcutsLabel" Classes="section-label" Text="{loc:Loc Settings_Help_Section_Shortcuts}" Margin="0,16,0,12"/>
       <Border Classes="settings-card">
         <StackPanel Spacing="10">
-          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-            <Border Grid.Column="0" Classes="kbd"><TextBlock Text="Space"/></Border>
-            <TextBlock Grid.Column="1" Text="{loc:Loc Settings_Help_Shortcut_PlayPause}" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeSm}" VerticalAlignment="Center" TextWrapping="Wrap"/>
-          </Grid>
-          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-            <Border Grid.Column="0" Classes="kbd"><TextBlock Text="N / P"/></Border>
-            <TextBlock Grid.Column="1" Text="{loc:Loc Settings_Help_Shortcut_NextPrev}" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeSm}" VerticalAlignment="Center" TextWrapping="Wrap"/>
-          </Grid>
-          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-            <Border Grid.Column="0" Classes="kbd"><TextBlock Text="← / →"/></Border>
-            <TextBlock Grid.Column="1" Text="{loc:Loc Settings_Help_Shortcut_Seek}" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeSm}" VerticalAlignment="Center" TextWrapping="Wrap"/>
-          </Grid>
-          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-            <Border Grid.Column="0" Classes="kbd"><TextBlock Text="M"/></Border>
-            <TextBlock Grid.Column="1" Text="{loc:Loc Settings_Help_Shortcut_Mute}" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeSm}" VerticalAlignment="Center" TextWrapping="Wrap"/>
-          </Grid>
-          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-            <Border Grid.Column="0" Classes="kbd"><TextBlock Text="Ctrl+B"/></Border>
-            <TextBlock Grid.Column="1" Text="{loc:Loc Settings_Help_Shortcut_Collapse}" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeSm}" VerticalAlignment="Center" TextWrapping="Wrap"/>
-          </Grid>
-          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-            <Border Grid.Column="0" Classes="kbd"><TextBlock Text="Alt"/></Border>
-            <TextBlock Grid.Column="1" Text="{loc:Loc Settings_Help_Shortcut_MenuBar}" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeSm}" VerticalAlignment="Center" TextWrapping="Wrap"/>
-          </Grid>
+          <TextBlock Text="{loc:Loc Settings_Help_Shortcuts_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" TextWrapping="Wrap"/>
+          <ItemsControl x:Name="ShortcutsList" Grid.IsSharedSizeScope="True">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate><StackPanel Spacing="10"/></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="helpers:ShortcutRow">
+                <Grid ColumnSpacing="12">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="Keys"/>
+                    <ColumnDefinition Width="*"/>
+                  </Grid.ColumnDefinitions>
+                  <Border Grid.Column="0" Classes="kbd" HorizontalAlignment="Left"><TextBlock Text="{Binding Keys}"/></Border>
+                  <TextBlock Grid.Column="1" Text="{Binding Label}" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeSm}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
         </StackPanel>
       </Border>
 
@@ -176,10 +171,8 @@
       <Border Classes="settings-card">
         <StackPanel Spacing="12">
           <TextBlock TextWrapping="Wrap" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeXs}" Text="{loc:Loc Settings_Help_Trouble_Desc}"/>
+          <TextBlock TextWrapping="Wrap" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" Text="{loc:Loc Settings_Help_Trouble_SeeMaintenance}"/>
           <StackPanel Spacing="8" HorizontalAlignment="Left">
-            <Button Classes="secondary" Content="{loc:Loc Settings_Help_Trouble_OpenData}" Command="{Binding OpenDataFolderCommand}"/>
-            <Button Classes="secondary" Content="{loc:Loc Settings_Help_Trouble_OpenLogs}" Command="{Binding OpenLogsFolderCommand}"/>
-            <Button Classes="secondary" Content="{loc:Loc Settings_Help_Trouble_RestoreDb}" Command="{Binding RestoreDatabaseCommand}"/>
             <Button Classes="ghost" Content="{loc:Loc Settings_Help_Trouble_Report}" Command="{Binding OpenUrlCommand}" CommandParameter="https://github.com/ZenQuantDev/NullWave/issues"/>
           </StackPanel>
         </StackPanel>

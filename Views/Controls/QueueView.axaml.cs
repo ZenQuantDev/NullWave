@@ -1,6 +1,9 @@
 using System;
+using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Threading;
 using NullWave.Helpers;
 using NullWave.Models;
 using NullWave.Services;
@@ -16,6 +19,14 @@ public partial class QueueView : UserControl
     public QueueView()
     {
         InitializeComponent();
+        // Enter plays the focused row, like double-click. Tunnel: the list consumes Enter for selection.
+        AddHandler(KeyDownEvent, (_, e) =>
+        {
+            if (e is not { Key: Key.Enter, KeyModifiers: KeyModifiers.None, Source: ListBoxItem { DataContext: QueueEntry entry } }) return;
+            (DataContext as MainViewModel)?.Queue.PlayNowCommand.Execute(entry.Track);
+            e.Handled = true;
+        }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+        QueueTrackList.AddHandler(KeyDownEvent, OnQueueTrackListKeyDown, RoutingStrategies.Tunnel);
     }
 
     private void OnTrackDoubleTapped(object? sender, TappedEventArgs e)
@@ -51,14 +62,30 @@ public partial class QueueView : UserControl
         }).ShowAt(QueueTrackList, true);
     }
 
+    // Tunnel, so Alt+Up/Down reach us before the ListBox moves its selection.
     private void OnQueueTrackListKeyDown(object? sender, KeyEventArgs e)
     {
-        if (e.Key != Key.Delete || TextInputFocus.IsWithin(e.Source)) return;
         if (DataContext is not MainViewModel vm || QueueTrackList.SelectedItem is not QueueEntry entry) return;
-
-        vm.Queue.RemoveFromQueueCommand.Execute(entry);
+        var action = Keymap.Current.Match(KeyScope.Queue, e.Key, e.KeyModifiers,
+            vm.Settings.SingleLetterShortcuts, TextInputFocus.IsWithin(e.Source));
+        switch (action)
+        {
+            case KeyAction.QueueRemove: vm.Queue.RemoveFromQueueCommand.Execute(entry); break;
+            case KeyAction.QueueMoveUp: vm.Queue.MoveUpCommand.Execute(entry.Track); Reselect(vm, entry.Track); break;
+            case KeyAction.QueueMoveDown: vm.Queue.MoveDownCommand.Execute(entry.Track); Reselect(vm, entry.Track); break;
+            default: return;
+        }
         e.Handled = true;
     }
+
+    // The queue list is rebuilt after a move; keep the moved entry selected and focused.
+    private void Reselect(MainViewModel vm, Track track) => Dispatcher.UIThread.Post(() =>
+    {
+        var moved = vm.Queue.Tracks.FirstOrDefault(x => x.Track.Id == track.Id);
+        if (moved == null) return;
+        QueueTrackList.SelectedItem = moved;
+        QueueTrackList.ContainerFromItem(moved)?.Focus();
+    }, DispatcherPriority.Background);
 
     private async void OnQueueItemPointerPressed(object? sender, PointerPressedEventArgs e)
     {

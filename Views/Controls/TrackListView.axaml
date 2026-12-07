@@ -173,7 +173,7 @@
                             <Border.IsVisible>
                                 <MultiBinding Converter="{StaticResource TrackIdEquals}">
                                     <Binding Path="Id"/>
-                                    <Binding Path="$parent[Window].((vm:MainViewModel)DataContext).Player.CurrentTrack.Id" />
+                                    <Binding Path="$parent[Window].((vm:MainViewModel)DataContext).Player.CurrentTrackId" />
                                 </MultiBinding>
                             </Border.IsVisible>
                         </Border>
@@ -220,7 +220,7 @@
                                 <TextBlock.IsVisible>
                                     <MultiBinding Converter="{StaticResource RadioNowPlaying}">
                                         <Binding Path="Id"/>
-                                        <Binding Path="$parent[Window].((vm:MainViewModel)DataContext).Player.CurrentTrack.Id" />
+                                        <Binding Path="$parent[Window].((vm:MainViewModel)DataContext).Player.CurrentTrackId" />
                                         <Binding Path="IsRadio"/>
                                     </MultiBinding>
                                 </TextBlock.IsVisible>
