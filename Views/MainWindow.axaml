@@ -205,5 +205,6 @@
         <!-- SHARED TOAST OVERLAY -->
         <controls:ToastOverlayView VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,24,24"
                                    IsVisible="{Binding Source={x:Static services:ToastService.Instance}, Path=SettingsHostActive, Converter={StaticResource BoolNegation}}"/>
+        <controls:GamepadHintBar VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,104"/>
     </Panel>
 </Window>

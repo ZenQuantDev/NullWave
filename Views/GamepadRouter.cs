@@ -19,11 +19,19 @@ public static class GamepadRouter
 {
     private static readonly string[] Sections = ["Library", "Playlists", "Radio", "Audiobooks", "FileBrowser"];
 
+    /// <summary>Raised on the UI thread for every controller command and when a controller connects (shows the button hints).</summary>
+    public static event Action? Used;
+
     public static void Attach(IClassicDesktopStyleApplicationLifetime desktop, MainWindow main)
     {
         GamepadService.Shared.Command += command => Dispatcher.UIThread.Post(() =>
         {
             if (desktop.Windows.FirstOrDefault(w => w.IsActive) is { } active) Apply(command, active, main);
+            Used?.Invoke();
+        });
+        GamepadService.Shared.ControllersChanged += () => Dispatcher.UIThread.Post(() =>
+        {
+            if (GamepadService.Shared.ControllerName != null) Used?.Invoke();
         });
         desktop.Exit += (_, _) => GamepadService.Shared.SetEnabled(false);
         GamepadService.Shared.SetEnabled(PreferencesService.Shared.Current.ControllerEnabled);
@@ -34,7 +42,8 @@ public static class GamepadRouter
         switch (command.Nav)
         {
             case PadNav.Activate: PressKey(window, Key.Enter); break;
-            case PadNav.Back: PressKey(window, Key.Escape); break;
+            // Back closes Settings, Profile and dialogs unless something inside used it (an open dropdown, an editor).
+            case PadNav.Back: if (!PressKey(window, Key.Escape) && window is not MainWindow) window.Close(); break;
             case PadNav.Up: Move(window, Key.Up, NavigationDirection.Up); break;
             case PadNav.Down: Move(window, Key.Down, NavigationDirection.Down); break;
             case PadNav.Left: Move(window, Key.Left, NavigationDirection.Left); break;
@@ -76,6 +85,12 @@ public static class GamepadRouter
     private static void SwitchSection(Window window, int step)
     {
         if (window is SettingsWindow settings) { settings.SwitchTab(step); return; }
+        // Other windows with tabs (Profile): the shoulders switch tabs.
+        if (window is not MainWindow && window.GetVisualDescendants().OfType<TabControl>().FirstOrDefault() is { ItemCount: > 0 } tabs)
+        {
+            tabs.SelectedIndex = (tabs.SelectedIndex + step + tabs.ItemCount) % tabs.ItemCount;
+            return;
+        }
         if (window.DataContext is not MainViewModel vm || window is not MainWindow main) return;
         var index = Math.Max(0, Array.IndexOf(Sections, vm.CurrentPage));
         main.RunShortcut(Sections[(index + step + Sections.Length) % Sections.Length] switch

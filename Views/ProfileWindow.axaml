@@ -411,7 +411,7 @@
 
                 <Border Grid.Column="1" Classes="chrome-heavy" Padding="0,20,20,20">
                     <TabControl Background="Transparent" BorderThickness="0">
-                        <TabItem Header="{loc:Loc Profile_Tab_Board}">
+                        <TabItem Header="{loc:Loc Profile_Tab_Board}" AutomationProperties.AutomationId="ProfileBoardTab">
                             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,8,0">
                                 <StackPanel Spacing="16">
                                     <Button Classes="flat" Command="{Binding PlayTopTrackCommand}"
@@ -676,7 +676,7 @@
                             </ScrollViewer>
                         </TabItem>
 
-                        <TabItem Header="{loc:Loc Profile_Tab_Account}">
+                        <TabItem Header="{loc:Loc Profile_Tab_Account}" AutomationProperties.AutomationId="ProfileAccountTab">
                             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,8,0">
                                 <StackPanel Spacing="16">
                                     <Border Classes="settings-card">
@@ -782,5 +782,6 @@
         </Border>
 
         <controls:ToastOverlayView VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,24,24" ZIndex="99"/>
+        <controls:GamepadHintBar VerticalAlignment="Bottom" HorizontalAlignment="Left" Margin="24,0,0,24"/>
     </Panel>
 </Window>
