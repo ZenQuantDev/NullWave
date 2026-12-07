@@ -197,6 +197,7 @@ public partial class MainViewModel
 
         Profile = new UserProfileViewModel(_library, _prefsService, _identity);
         Settings.Devices.ProfileProvider = Profile.BuildSharePayload;
+        Profile.Devices = Settings.Devices;
         Queue = new QueueViewModel(_library);
 
         Nav = new NavigationViewModel(

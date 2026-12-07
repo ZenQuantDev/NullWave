@@ -165,6 +165,8 @@ public partial class UserProfileViewModel : ViewModelBase, IDisposable
     public bool IsCustomBanner => !HasBannerImage && !string.IsNullOrEmpty(BannerColor) && BannerColor != "accent";
     public bool IsDefaultBanner => !HasBannerImage && !IsCustomBanner;
     public string ProfileFrameStyle { get => _prefs.Current.ProfileFrameStyle; set { _prefs.Update(p => p.ProfileFrameStyle = value); OnPropertyChanged(); ThemeService.Instance.ApplyProfileFrame(value); DebouncedSave(); } }
+    /// <summary>Device pairing, owned by Settings; shown in the Sharing area.</summary>
+    public NullWave.ViewModels.Settings.DevicesViewModel? Devices { get; set; }
     public bool TrackSharingEnabled { get => _prefs.Current.EnableTrackSharing; set { _prefs.Update(p => p.EnableTrackSharing = value); OnPropertyChanged(); DebouncedSave(); } }
     public string InstallId => _installId;
     public string DataDirDisplay => NullWavePaths.DataDir;

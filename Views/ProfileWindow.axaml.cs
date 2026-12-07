@@ -153,9 +153,13 @@ public partial class ProfileWindow : Window
             return;
         }
 
+        // An invite from another device pairs it; the result shows in the Devices card above.
         if (NullWave.Services.P2P.PairingInvite.LooksLikeInvite(raw))
         {
-            ToastService.Instance.Show(LocalizationService.Instance["Toast_PairInvite_WrongBox"], ToastType.Info, durationMs: 6000);
+            if (vm.Devices is not { } devices) return;
+            devices.JoinText = raw;
+            devices.JoinCommand.Execute(null);
+            ImportShareBox.Text = string.Empty;
             return;
         }
 

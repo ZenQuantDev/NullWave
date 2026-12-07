@@ -296,7 +296,15 @@
             </Border>
 
             <!-- PAIRED DEVICES (LAN) -->
-            <controls:DevicesView DataContext="{Binding Devices}"/>
+            <TextBlock Classes="section-label" Text="{loc:Loc Settings_Sharing_Section}" Margin="{StaticResource Margin2xl}"/>
+            <Border Classes="settings-card">
+                <StackPanel Spacing="8">
+                    <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Sharing_Where}" TextWrapping="Wrap"/>
+                    <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Sharing_Privacy}"/>
+                    <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Devices_Firewall_Note}"/>
+                    <TextBlock Classes="setting-note" Text="{loc:Loc Profile_P2P_ExperimentalNote}"/>
+                </StackPanel>
+            </Border>
 
             <!-- EXPERIMENTAL FEATURES (Moved from Advanced) -->
             <TextBlock Classes="section-label" Text="{loc:Loc Settings_General_Experimental_Section}" Foreground="{StaticResource BrushAmber}" Margin="{StaticResource Margin2xl}"/>

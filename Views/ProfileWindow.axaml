@@ -699,45 +699,17 @@
                                         </StackPanel>
                                     </Border>
 
-                                    <!-- GATED: Profile Sharing (Experimental) -->
-                                    <Border Classes="settings-card" IsVisible="{Binding ShowAdvancedFeatures}">
-                                        <StackPanel Spacing="10">
-                                            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,4">
-                                                <TextBlock Text="{loc:Loc Profile_Section_Sharing}" Classes="section-label" Margin="0" VerticalAlignment="Center"/>
-                                                <Border Background="{StaticResource BrushAmberDim}" CornerRadius="4" Padding="6,2" VerticalAlignment="Center">
-                                                    <StackPanel Orientation="Horizontal" Spacing="4">
-                                                        <material:MaterialIcon Kind="Flask" Width="12" Height="12" Foreground="{StaticResource BrushAmber}" VerticalAlignment="Center"/>
-                                                        <TextBlock Text="{loc:Loc Common_Experimental}" FontSize="{DynamicResource FontSizeXs}" FontWeight="Bold" Foreground="{StaticResource BrushAmber}" VerticalAlignment="Center"/>
-                                                    </StackPanel>
-                                                </Border>
-                                            </StackPanel>
-                                            <Border Classes="settings-banner" Margin="0">
-                                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                                    <material:MaterialIcon Kind="AlertCircleOutline" Width="16" Height="16" Foreground="{StaticResource BrushAmberDark}" VerticalAlignment="Center"/>
-                                                    <TextBlock Text="{loc:Loc Profile_P2P_ExperimentalNote}" 
-                                                               Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeXs}" TextWrapping="Wrap"/>
-                                                </StackPanel>
-                                            </Border>
-                                            <Grid ColumnDefinitions="*,Auto">
-                                                <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">
-                                                    <TextBlock Text="{loc:Loc Profile_Sharing_Toggle}" Foreground="{StaticResource BrushTextPrimary}"
-                                                               FontSize="{DynamicResource FontSizeBody}" TextWrapping="Wrap"/>
-                                                    <TextBlock Text="{loc:Loc Profile_Sharing_ToggleDesc}" Foreground="{StaticResource BrushTextMuted}"
-                                                               FontSize="{DynamicResource FontSizeXs}" TextWrapping="Wrap"/>
-                                                </StackPanel>
-                                                <ToggleSwitch Grid.Column="1" IsChecked="{Binding TrackSharingEnabled}" VerticalAlignment="Center"/>
-                                            </Grid>
-                                        </StackPanel>
-                                    </Border>
+                                    <!-- SHARING: your devices, then one box for any code, then track links -->
+                                    <controls:DevicesView DataContext="{Binding Devices}" IsVisible="{Binding Devices, Converter={x:Static ObjectConverters.IsNotNull}}"/>
 
-                                    <!-- GATED: Connect with a friend (Experimental) -->
-                                    <Border Classes="settings-card" IsVisible="{Binding ShowAdvancedFeatures}">
+                                    <!-- One box: a friend's profile code or an invite from your other device -->
+                                    <Border Classes="settings-card">
                                         <StackPanel Spacing="10">
                                             <TextBlock Text="{loc:Loc Profile_Connect_With_Code}" Classes="section-label" Margin="0"/>
                                             <TextBlock Text="{loc:Loc Profile_Connect_Description}"
                                                        Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" TextWrapping="Wrap"/>
                                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                                                <TextBox x:Name="ImportShareBox" PlaceholderText="nullwave://p/NW2...."
+                                                <TextBox x:Name="ImportShareBox" PlaceholderText="nullwave://p/NW2...  |  nullwave://pair?..."
                                                          FontFamily="Consolas, monospace" FontSize="{DynamicResource FontSizeXs}"/>
                                                 <Button Grid.Column="1" Classes="primary" Content="{loc:Loc Profile_Import_Button}" Click="OnImportShareClicked"
                                                         VerticalAlignment="Stretch"/>
@@ -758,6 +730,16 @@
                                         </StackPanel>
                                     </Border>
 
+                                    <Border Classes="settings-card">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                            <StackPanel Spacing="3">
+                                                <TextBlock Classes="setting-title" Text="{loc:Loc Profile_Sharing_Toggle}"/>
+                                                <TextBlock Classes="setting-desc" Text="{loc:Loc Profile_Sharing_ToggleDesc}"/>
+                                            </StackPanel>
+                                            <ToggleSwitch Grid.Column="1" IsChecked="{Binding TrackSharingEnabled}" VerticalAlignment="Center"
+                                                          AutomationProperties.Name="{loc:Loc Profile_Sharing_Toggle}"/>
+                                        </Grid>
+                                    </Border>
                                     <Button Classes="primary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="OnExportProfileClicked">
                                         <StackPanel Orientation="Horizontal" Spacing="8">
                                             <material:MaterialIcon Kind="Export" Width="16" Height="16"/>
