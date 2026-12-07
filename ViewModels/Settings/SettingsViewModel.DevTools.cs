@@ -184,6 +184,9 @@ public partial class SettingsViewModel
     [RelayCommand]
     private void DevSeedLibrary() => SeedLibraryRequested?.Invoke(100);
 
+    /// <summary>Dev control channel / --seed: same event as the button, with a chosen count.</summary>
+    public void RequestSeedLibrary(int count) => SeedLibraryRequested?.Invoke(count);
+
     /// <summary>Removes exactly the tracks injected by DevSeedLibrary.</summary>
     [RelayCommand]
     private void DevRemoveSeeded() => RemoveSeededRequested?.Invoke();

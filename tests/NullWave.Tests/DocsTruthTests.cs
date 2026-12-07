@@ -102,6 +102,19 @@ public class DocsTruthTests
         }
     }
 
+    [Fact]
+    public void Plugins_do_not_hard_code_the_app_version()
+    {
+        var offenders = Directory.EnumerateFiles(Path.Combine(RepoRoot, "plugins"), "*.cs", SearchOption.AllDirectories)
+            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") &&
+                        !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
+            .Where(f => Regex.IsMatch(File.ReadAllText(f), @"NullWave/\d"))
+            .Select(f => Path.GetRelativePath(RepoRoot, f))
+            .ToList();
+
+        Assert.True(offenders.Count == 0, "Use host.HostVersion instead of a version literal in: " + string.Join(", ", offenders));
+    }
+
     private static string FindRepoRoot()
     {
         var dir = AppContext.BaseDirectory;

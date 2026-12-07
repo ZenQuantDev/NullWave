@@ -25,11 +25,12 @@ public partial class DonutChartControl : UserControl
     public DonutChartControl() 
     { 
         InitializeComponent();
-        this.DataContext = this; // Bind DominantMood to self
     }
 
     private void Draw()
     {
+        // Set directly: a self DataContext would hide the parent DataContext that feeds Data.
+        DominantMoodText.Text = DominantMood;
         ChartCanvas.Children.Clear();
         if (Data == null || Data.Count == 0) return;
 

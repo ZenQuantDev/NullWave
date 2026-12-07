@@ -7,7 +7,7 @@
     <Grid Width="260" Height="260">
         <Canvas x:Name="ChartCanvas" Width="260" Height="260"/>
         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="2">
-            <TextBlock Text="{Binding DominantMood}" FontSize="{DynamicResource FontSizeLg}" FontWeight="Bold" HorizontalAlignment="Center" Foreground="{DynamicResource BrushTextPrimary}"/>
+            <TextBlock x:Name="DominantMoodText" Text="-" FontSize="{DynamicResource FontSizeLg}" FontWeight="Bold" HorizontalAlignment="Center" Foreground="{DynamicResource BrushTextPrimary}"/>
             <TextBlock Text="{loc:Loc Common_Dominant}" FontSize="{DynamicResource FontSizeXs}" Foreground="{DynamicResource BrushTextMuted}" HorizontalAlignment="Center"/>
         </StackPanel>
     </Grid>

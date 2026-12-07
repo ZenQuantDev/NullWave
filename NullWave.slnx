@@ -1,15 +1,32 @@
 <Solution>
   <Folder Name="/tests/">
     <Project Path="tests/FakeYtDlp/FakeYtDlp.csproj" />
+    <Project Path="tests/TestRadioPlugin/TestRadioPlugin.csproj" />
     <Project Path="tests/NullWave.Tests/NullWave.Tests.csproj" />
   </Folder>
   <Folder Name="/tools/">
     <Project Path="tools/BadgeIssuer/BadgeIssuer.csproj" />
+    <Project Path="tools/NullWave.StoreSign/NullWave.StoreSign.csproj" />
+    <Project Path="tools/NullWave.DevMcp/NullWave.DevMcp.csproj" />
   </Folder>
   <Folder Name="/plugins/">
     <Project Path="plugins/NullWave.Plugins.Contracts/NullWave.Plugins.Contracts.csproj" />
+    <Project Path="plugins/NullWave.Plugins.LastFm/NullWave.Plugins.LastFm.csproj" />
+    <Project Path="plugins/NullWave.Plugins.Ollama/NullWave.Plugins.Ollama.csproj" />
     <Project Path="plugins/NullWave.Plugins.OpenWeather/NullWave.Plugins.OpenWeather.csproj" />
     <Project Path="plugins/NullWave.Plugins.RadioBrowser/NullWave.Plugins.RadioBrowser.csproj" />
+    <Project Path="plugins/NullWave.Plugins.LmStudio/NullWave.Plugins.LmStudio.csproj" />
+    <Project Path="plugins/NullWave.Plugins.LlamaCpp/NullWave.Plugins.LlamaCpp.csproj" />
+    <Project Path="plugins/NullWave.Plugins.Jan/NullWave.Plugins.Jan.csproj" />
+    <Project Path="plugins/NullWave.Plugins.KoboldCpp/NullWave.Plugins.KoboldCpp.csproj" />
+    <Project Path="plugins/NullWave.Plugins.AccuWeather/NullWave.Plugins.AccuWeather.csproj" />
+    <Project Path="plugins/NullWave.Plugins.WeatherApi/NullWave.Plugins.WeatherApi.csproj" />
+    <Project Path="plugins/NullWave.Plugins.OpenMeteo/NullWave.Plugins.OpenMeteo.csproj" />
+    <Project Path="plugins/NullWave.Plugins.MetNorway/NullWave.Plugins.MetNorway.csproj" />
+    <Project Path="plugins/NullWave.Plugins.ListenBrainz/NullWave.Plugins.ListenBrainz.csproj" />
+    <Project Path="plugins/NullWave.Plugins.LibreFm/NullWave.Plugins.LibreFm.csproj" />
+    <Project Path="plugins/NullWave.Plugins.MusicBrainz/NullWave.Plugins.MusicBrainz.csproj" />
+    <Project Path="plugins/NullWave.Plugins.Deezer/NullWave.Plugins.Deezer.csproj" />
   </Folder>
   <Project Path="NullWave.csproj" />
 </Solution>

@@ -26,8 +26,11 @@ public partial class SettingsViewModel
     [NotifyPropertyChangedFor(nameof(AIStatusLabel))]
     [NotifyPropertyChangedFor(nameof(AIStatusDescription))]
     [NotifyPropertyChangedFor(nameof(AIStatusDotBrush))]
-    [NotifyPropertyChangedFor(nameof(AIToggleButtonLabel))]
+    [NotifyPropertyChangedFor(nameof(CanDownloadModel))]
     private AIServiceState _aiServiceState = AIServiceState.Stopped;
+
+    /// <summary>Only a backend that can pull models (Ollama) shows Download Model. Re-read on every status change.</summary>
+    public bool CanDownloadModel => _localAI.CanDownloadModels;
 
     public string AIStatusLabel => AiServiceState switch
     {
@@ -52,10 +55,6 @@ public partial class SettingsViewModel
         AIServiceState.Error => (IBrush)Application.Current!.Resources["BrushRed"]!,
         _ => (IBrush)Application.Current!.Resources["BrushTextMuted"]!
     };
-
-    public string AIToggleButtonLabel => AiServiceState == AIServiceState.Running
-        ? L("Settings_Dynamic_AI_Stop")
-        : L("Settings_Dynamic_AI_Start");
 
     [RelayCommand]
     private async Task DetectHardwareAsync()
@@ -125,7 +124,7 @@ public partial class SettingsViewModel
             });
             await _localAI.DownloadModelAsync(SelectedModel, progress);
             ModelDownloadStatus = string.Format(L("Settings_Dynamic_Model_Success"), SelectedModel);
-            await ToggleAIServiceAsync();
+            await CheckAIConnectionAsync();
         }
         catch (Exception ex)
         {
@@ -138,16 +137,11 @@ public partial class SettingsViewModel
         }
     }
 
+    /// <summary>Pings the active AI backend and shows the result. NullWave does not start or stop the backend app.</summary>
     [RelayCommand]
-    private async Task ToggleAIServiceAsync()
+    private async Task CheckAIConnectionAsync()
     {
         if (!AIFeaturesEnabled)
-        {
-            AiServiceState = AIServiceState.Stopped;
-            return;
-        }
-
-        if (AiServiceState == AIServiceState.Running)
         {
             AiServiceState = AIServiceState.Stopped;
             return;
@@ -162,12 +156,12 @@ public partial class SettingsViewModel
         }
         catch (Exception ex)
         {
-            Log.Warning(ex, "[Settings] Failed to start local AI");
+            Log.Warning(ex, "[Settings] AI connection check failed");
             AiServiceState = AIServiceState.Error;
         }
     }
 
-    private async Task ProbeOllamaOnStartupAsync()
+    public async Task ProbeOllamaOnStartupAsync()
     {
         try
         {
@@ -180,9 +174,6 @@ public partial class SettingsViewModel
             var reachable = await _localAI.PingAsync();
             if (AiServiceState == AIServiceState.Stopped)
                 AiServiceState = reachable ? AIServiceState.Running : AIServiceState.Stopped;
-
-            if (_plugins.Get<OllamaAIProvider>() is { } ollama)
-                ollama.State = reachable ? PluginState.Available : PluginState.Unavailable;
         }
         catch (Exception ex)
         {
@@ -209,16 +200,11 @@ public partial class SettingsViewModel
             var reachable = await _localAI.PingAsync();
             var newState = reachable ? AIServiceState.Running : AIServiceState.Error;
             Dispatcher.UIThread.Post(() => AiServiceState = newState);
-
-            if (_plugins.Get<OllamaAIProvider>() is { } ollama)
-                ollama.State = reachable ? PluginState.Available : PluginState.Error;
         }
         catch (Exception ex)
         {
             Log.Warning(ex, "[Settings] AI health check failed");
             Dispatcher.UIThread.Post(() => AiServiceState = AIServiceState.Error);
-            if (_plugins.Get<OllamaAIProvider>() is { } ollama)
-                ollama.State = PluginState.Error;
         }
     }
 

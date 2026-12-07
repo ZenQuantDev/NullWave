@@ -210,8 +210,9 @@
                                 ToolTip.Tip="{loc:Loc Detail_Tooltip_Relink}"
                                 Padding="12,5"/>
                                 
-                        <Button Classes="ghost" 
-                                Command="{Binding Detail.CopyShareLinkCommand}" 
+                        <Button Classes="ghost"
+                                IsVisible="{Binding Detail.IsTrackSharingEnabled}"
+                                Command="{Binding Detail.CopyShareLinkCommand}"
                                 ToolTip.Tip="{loc:Loc TrackDetail_ShareLink_Tooltip}"
                                 Padding="12,5">
                             <StackPanel Orientation="Horizontal" Spacing="6">

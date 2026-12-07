@@ -13,6 +13,7 @@ using NullWave.Helpers;
 using NullWave.Helpers.Logging;
 using NullWave.Models;
 using NullWave.Services;
+using NullWave.Services.P2P;
 using NullWave.Services.Integration; 
 using NullWave.Services.Plugins;
 using NullWave.ViewModels.Base;
@@ -121,11 +122,12 @@ public class TrackInputViewModel : ViewModelBase
     {
         get
         {
+            if (PairingInvite.LooksLikeInvite(InputUrl)) return true;
             var url = SourceDetector.NormalizeUrl(InputUrl);
             if (string.IsNullOrWhiteSpace(url)) return false;
             
             if (ShareLink.IsProfileLink(url) || 
-                url.StartsWith("NW1.", StringComparison.OrdinalIgnoreCase) || 
+                ShareLink.IsBarePayload(url) || 
                 url.StartsWith("NW-", StringComparison.OrdinalIgnoreCase)) return true;
 
             if (ShareLink.TryParseTrack(url, out _, out _)) return true;
@@ -215,6 +217,16 @@ public class TrackInputViewModel : ViewModelBase
         var providedTitle = InputTitle.Trim();
         var rawUrl = InputUrl.Trim();
 
+        // Checked before any normalising or logging: an invite carries a secret. It is only filled in, never joined.
+        if (PairingInvite.LooksLikeInvite(rawUrl))
+        {
+            _settings.Devices.JoinText = rawUrl;
+            ToastService.Instance.Show(LocalizationService.Instance["Toast_PairInvite_Pasted"], type: ToastType.Info, durationMs: 6000);
+            ClearInputs();
+            IsUrlInputVisible = false;
+            return;
+        }
+
         // --- MIX / PLAYLIST FRONT DOOR ---
         // Inspect the URL *before* NormalizeUrl strips the list= parameter
         var withList = SourceDetector.NormalizeUrl(rawUrl, keepListParam: true);
@@ -246,11 +258,11 @@ public class TrackInputViewModel : ViewModelBase
         }
 
         if (ShareLink.IsProfileLink(url) || 
-            url.StartsWith("NW1.", StringComparison.OrdinalIgnoreCase) || 
+            ShareLink.IsBarePayload(url) || 
             url.StartsWith("NW-", StringComparison.OrdinalIgnoreCase))
         {
             ToastService.Instance.Show(
-                "That's a profile link! Open your Profile window and paste it in the 'Connect With A Code' box to see your taste overlap.",
+                LocalizationService.Instance["Toast_ProfileLink_Pasted"],
                 type: ToastType.Info,
                 durationMs: 6000,
                 title: "Profile Sharing");
@@ -262,7 +274,7 @@ public class TrackInputViewModel : ViewModelBase
         if (ShareLink.TryParseTrack(url, out _, out _))
         {
             ToastService.Instance.Show(
-                "P2P track sharing is coming soon! For now, please ask your friend to share the direct YouTube or SoundCloud URL.",
+                LocalizationService.Instance["Toast_TrackLink_Unsupported"],
                 type: ToastType.Info,
                 durationMs: 6000,
                 title: "Track Sharing");

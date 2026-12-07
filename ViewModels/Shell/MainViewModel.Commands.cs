@@ -102,6 +102,7 @@ public partial class MainViewModel
 
     private void OpenProfileWindow()
     {
+        Profile.UpdateStatistics(); // listening time grows without library changes
         var win = new Views.ProfileWindow { DataContext = Profile };
         DialogService.Instance.ShowModal(win);
     }

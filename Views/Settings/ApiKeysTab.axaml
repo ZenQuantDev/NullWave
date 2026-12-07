@@ -130,35 +130,8 @@
                 </StackPanel>
             </Border>
 
-            <!-- Last.fm Account Connection -->
-            <Border Classes="settings-card" Margin="0,16,0,0">
-                <StackPanel Spacing="16">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <Border Width="28" Height="28" CornerRadius="{StaticResource RadiusSm}" Background="#26D51007">
-                            <material:MaterialIcon Kind="Radio" Width="16" Height="16" Foreground="#E8433A" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                        <TextBlock Text="{loc:Loc Settings_ApiKeys_Section_Account}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                    </StackPanel>
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                            <Border Width="10" Height="10" CornerRadius="5" Background="{StaticResource BrushGreen}" IsVisible="{Binding IsLastFmConnected}" VerticalAlignment="Center"/>
-                            <Border Width="10" Height="10" CornerRadius="5" Background="{StaticResource BrushTextMuted}" IsVisible="{Binding !IsLastFmConnected}" VerticalAlignment="Center"/>
-                            <TextBlock Text="{Binding LastFmStateLabel}" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeBody}" VerticalAlignment="Center"/>
-                        </StackPanel>
-                        <Button Grid.Column="1" Classes="primary" Content="{loc:Loc Settings_ApiKeys_Connect}" Command="{Binding LastFmConnectCommand}" IsVisible="{Binding !IsLastFmConnected}"/>
-                        <Button Grid.Column="1" Classes="danger" Content="{loc:Loc Settings_ApiKeys_Disconnect}" Command="{Binding LastFmDisconnectCommand}" IsVisible="{Binding IsLastFmConnected}"/>
-                    </Grid>
-                    <Border Background="{StaticResource BrushElevated}" CornerRadius="{StaticResource RadiusMd}" Padding="14,12" IsVisible="{Binding IsLastFmAwaitingAuth}">
-                        <StackPanel Spacing="10">
-                            <TextBlock Text="{loc:Loc Settings_ApiKeys_AuthBanner}" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeSm}" TextWrapping="Wrap"/>
-                            <Button Classes="secondary" Content="{loc:Loc Settings_ApiKeys_ConfirmAuth}" Command="{Binding LastFmConfirmAuthCommand}" HorizontalAlignment="Left"/>
-                        </StackPanel>
-                    </Border>
-                    <TextBlock Text="{Binding LastFmStatusMessage}" Foreground="{StaticResource BrushRed}" FontSize="{DynamicResource FontSizeXs}" TextWrapping="Wrap" IsVisible="{Binding LastFmStatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-                    <Border Height="1" Background="{StaticResource BrushBorder}" Margin="{StaticResource MarginSm}"/>
-                    <TextBlock Text="{loc:Loc Settings_ApiKeys_AccountInfo}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" TextWrapping="Wrap"/>
-                </StackPanel>
-            </Border>
+            <!-- The Last.fm account connection lives in General -> Metadata and scrobbling -->
+            <TextBlock Text="{loc:Loc Settings_ApiKeys_AccountMoved}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" TextWrapping="Wrap" Margin="0,12,0,0"/>
 
             <Border Background="{StaticResource BrushAmberDim}" CornerRadius="{StaticResource RadiusMd}" Padding="14,12" Margin="0,16,0,0"
                     IsVisible="{Binding IsWeakerKeyStorageActive}">

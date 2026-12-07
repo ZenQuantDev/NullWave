@@ -13,6 +13,7 @@ public class LocalizationCoverageTests
     private static readonly ComposedKeyFamily[] ComposedKeyFamilies =
     {
         new("SortField", "Sort_", () => Enum.GetNames<SortField>()),
+        new("KeyAction", "Shortcut_", () => Enum.GetNames<NullWave.Helpers.KeyAction>()),
         new("SettingsWindow.axaml page ids", "Settings_PageTitle_", GetSettingsPageIds),
         new("SettingsWindow.axaml page ids", "Settings_PageDesc_", GetSettingsPageIds)
     };

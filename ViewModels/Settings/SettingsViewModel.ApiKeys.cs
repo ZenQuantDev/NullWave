@@ -99,14 +99,24 @@ public partial class SettingsViewModel
     #region Commands
     [RelayCommand] private void SaveKeys()
     {
-        if (!string.IsNullOrWhiteSpace(YouTubeApiKey)) _keyStore.SaveKey("YouTube", YouTubeApiKey);
-        if (!string.IsNullOrWhiteSpace(SpotifyClientId)) _keyStore.SaveKey("Spotify:ClientId", SpotifyClientId);
-        if (!string.IsNullOrWhiteSpace(SpotifyClientSecret)) _keyStore.SaveKey("Spotify:ClientSecret", SpotifyClientSecret);
-        if (!string.IsNullOrWhiteSpace(SoundCloudClientId)) _keyStore.SaveKey("SoundCloud", SoundCloudClientId);
-        if (!string.IsNullOrWhiteSpace(LastFmApiKey)) _keyStore.SaveKey("LastFm", LastFmApiKey);
-        if (!string.IsNullOrWhiteSpace(LastFmApiSecret)) _keyStore.SaveKey("LastFm:Secret", LastFmApiSecret);
-        if (!string.IsNullOrWhiteSpace(OpenWeatherApiKey)) _keyStore.SaveKey("OpenWeather", OpenWeatherApiKey);
+        var saved = new List<string>();
+        void Save(string name, string value)
+        {
+            if (string.IsNullOrWhiteSpace(value)) return;
+            _keyStore.SaveKey(name, value);
+            saved.Add(name);
+        }
+
+        Save("YouTube", YouTubeApiKey);
+        Save("Spotify:ClientId", SpotifyClientId);
+        Save("Spotify:ClientSecret", SpotifyClientSecret);
+        Save("SoundCloud", SoundCloudClientId);
+        Save("LastFm", LastFmApiKey);
+        Save("LastFm:Secret", LastFmApiSecret);
+        Save("OpenWeather", OpenWeatherApiKey);
+        if (_keyStore.IsSessionOnly) ToastService.Instance.Show(KeyStorageFallbackNotice, ToastType.Warning);
         RefreshKeyStorageNotice();
+        ReinitializeKeyedPlugins(saved);
     }
 
     [RelayCommand] private void DeleteApiKeys()
@@ -114,6 +124,7 @@ public partial class SettingsViewModel
         _secureDelete.DeleteApiKeys();
         YouTubeApiKey = SpotifyClientId = SpotifyClientSecret = SoundCloudClientId = LastFmApiKey = LastFmApiSecret = OpenWeatherApiKey = string.Empty;
         RefreshKeyStorageNotice();
+        ReinitializeKeyedPlugins();
     }
 
     [RelayCommand] private void DeleteLogs() => _secureDelete.DeleteLogs();
@@ -123,6 +134,16 @@ public partial class SettingsViewModel
         _secureDelete.DeleteEverything();
         YouTubeApiKey = SpotifyClientId = SpotifyClientSecret = SoundCloudClientId = LastFmApiKey = LastFmApiSecret = OpenWeatherApiKey = string.Empty;
         RefreshKeyStorageNotice();
+        ReinitializeKeyedPlugins();
+    }
+
+    // Plugins read their keys when they initialize, so a key change takes effect by initializing them again.
+    // Only plugins whose keys changed (all keyed plugins when null), so others do not toast "unavailable".
+    private void ReinitializeKeyedPlugins(IReadOnlyCollection<string>? changedKeys = null)
+    {
+        foreach (var row in PluginRows.Where(r => r.IsEnabled && r.Manifest.Permissions.ApiKeys
+                     .Any(k => changedKeys == null || changedKeys.Contains(k, StringComparer.OrdinalIgnoreCase))))
+            row.Reinitialize();
     }
 
     private void RefreshKeyStorageNotice()

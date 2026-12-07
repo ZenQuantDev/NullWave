@@ -10,15 +10,17 @@ namespace NullWave.Services.Integration;
 
 public class AlbumArtService
 {
-    private readonly LastFmService _lastFm;
+    private readonly MetadataLookup _metadata;
+    private readonly Func<bool> _lookupsEnabled;
     private readonly ILogger _logger = Log.ForContext<AlbumArtService>();
     private static readonly ConcurrentDictionary<string, byte> ActiveFetches = new();
 
     public const string PlaceholderPath = "avares://NullWave/Assets/placeholder-art.png";
 
-    public AlbumArtService(LastFmService lastFm)
+    public AlbumArtService(MetadataLookup metadata, Func<bool>? lookupsEnabled = null)
     {
-        _lastFm = lastFm;
+        _metadata = metadata;
+        _lookupsEnabled = lookupsEnabled ?? (() => true);
     }
 
     public async Task<string> GetArtPathAsync(Track track)
@@ -100,7 +102,7 @@ public class AlbumArtService
 
     private async Task<string?> TryLastFmAsync(Track track)
     {
-        if (!_lastFm.IsConfigured) return null;
+        if (!_lookupsEnabled() || !_metadata.IsAvailable) return null;
         var split = NullWave.Helpers.TrackNormalizer.TrySplit(track.Title);
 var searchArtist = split?.Artist ?? string.Empty;
 var searchTitle = split?.Title ?? track.Title;
@@ -113,10 +115,10 @@ var searchTitle = split?.Title ?? track.Title;
                 searchTitle = parsed.Value.Title;
             }
         }
-        var info = await _lastFm.GetTrackInfoAsync(searchTitle, searchArtist);
+        var info = await _metadata.GetTrackInfoAsync(searchTitle, searchArtist);
         if (info == null && !string.IsNullOrWhiteSpace(searchArtist) && searchArtist != "Unknown Artist" && searchArtist != "Unknown")
         {
-            info = await _lastFm.GetTrackInfoAsync(searchArtist, searchTitle);
+            info = await _metadata.GetTrackInfoAsync(searchArtist, searchTitle);
         }
         if (info == null || string.IsNullOrEmpty(info.AlbumArtUrl)) return null;
         return await ThumbnailDownloader.FetchAsync(info.AlbumArtUrl, $"lfm_{track.Id:N}");

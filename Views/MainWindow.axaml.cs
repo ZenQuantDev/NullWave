@@ -40,6 +40,9 @@ public partial class MainWindow : Window
         RootPanel.AddHandler(DragDrop.DragEnterEvent, OnGlobalDragOver, RoutingStrategies.Tunnel);
         RootPanel.AddHandler(DragDrop.DragOverEvent, OnGlobalDragOver, RoutingStrategies.Tunnel);
         RootPanel.AddHandler(DragDrop.DropEvent, OnGlobalDrop, RoutingStrategies.Tunnel);
+        AddHandler(KeyDownEvent, OnAnyKeyDown, RoutingStrategies.Tunnel, handledEventsToo: true);
+        AddHandler(KeyDownEvent, OnKeyDownTunnel, RoutingStrategies.Tunnel);
+        AddHandler(KeyUpEvent, OnAnyKeyUp, RoutingStrategies.Tunnel, handledEventsToo: true);
         EffectsTierResolver.Shared.PropertyChanged += OnEffectsTierChanged;
         ApplyEffectsTier();
         WallpaperChromeSync.Attach(this);
@@ -257,6 +260,7 @@ public partial class MainWindow : Window
             {
                 vm.Settings.StopHealthCheck();
                 vm.DisposePowerState();
+                vm.Settings.Devices.Dispose(); // stops the listener, removes the temporary TLS key container
                 try
                 {
                     var unloadTask = vm.UnloadAIModelAsync();
@@ -279,49 +283,106 @@ public partial class MainWindow : Window
         catch (Exception ex) { Log.Warning(ex, "[MainWindow] Could not unload Ollama model on exit"); }
     }
 
+    // Alt alone toggles the menu bar on release, so Alt+Up (queue) and Alt+Enter do not flash it.
+    private Key? _pendingMenuKey;
+
+    // Space and arrows are taken by focused lists (selection) and by arrow-key focus navigation before a
+    // bubbling handler sees them, so those keys are matched on the way down (tunnel). Everything else stays
+    // bubbling, so page handlers (e.g. Ctrl+L path edit in Files) still win as before.
+    private static bool IsContestedKey(Key key) => key is Key.Space or Key.Left or Key.Right or Key.Up or Key.Down;
+
+    // A focused button keeps Space (keyboard click); sliders, combo boxes and menus keep their arrows.
+    private static bool ControlOwnsKey(object? source, Key key)
+    {
+        if (source is not Visual v) return false;
+        return v.GetSelfAndVisualAncestors().Any(a => key == Key.Space
+            ? a is Button or MenuItem or ComboBox
+            : a is Slider or ComboBox or MenuItem or Avalonia.Controls.Primitives.ScrollBar);
+    }
+
+    private void OnKeyDownTunnel(object? sender, KeyEventArgs e)
+    {
+        if (IsContestedKey(e.Key) && !ControlOwnsKey(e.Source, e.Key)) HandleShortcut(e);
+    }
+
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
+        if (!IsContestedKey(e.Key)) HandleShortcut(e);
+    }
+
+    private void HandleShortcut(KeyEventArgs e)
+    {
         if (DataContext is not MainViewModel vm) return;
+        var action = Keymap.Current.Match(KeyScope.Main, e.Key, e.KeyModifiers,
+            vm.Settings.SingleLetterShortcuts, TextInputFocus.IsWithin(e.Source));
+        if (action is { } a && RunShortcut(vm, a, e.Key)) e.Handled = true;
+    }
 
-        if (e.Key == Key.Escape && GlobalSearchBox.IsFocused)
+    private void OnAnyKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key != _pendingMenuKey) _pendingMenuKey = null;
+    }
+
+    private void OnAnyKeyUp(object? sender, KeyEventArgs e)
+    {
+        if (e.Key != _pendingMenuKey || DataContext is not MainViewModel vm) return;
+        _pendingMenuKey = null;
+        vm.ToggleMenuBar();
+        SetMenuBarVisible(vm.IsMenuBarVisible);
+    }
+
+    /// <summary>Runs a keymap action without a key press (controller input).</summary>
+    internal bool RunShortcut(KeyAction action) => DataContext is MainViewModel vm && RunShortcut(vm, action, Key.None);
+
+    private bool RunShortcut(MainViewModel vm, KeyAction action, Key key)
+    {
+        var player = vm.Player;
+        switch (action)
         {
-            vm.GlobalSearchQuery = string.Empty;
-            Focus();
-            e.Handled = true;
-            return;
+            case KeyAction.PlayPause: player.PlayPauseCommand.Execute(null); break;
+            case KeyAction.NextTrack: player.NextTrackCommand.Execute(null); break;
+            case KeyAction.PreviousTrack: player.PreviousTrackCommand.Execute(null); break;
+            case KeyAction.SeekBack: player.SeekBackwardCommand.Execute(null); break;
+            case KeyAction.SeekForward: player.SeekForwardCommand.Execute(null); break;
+            case KeyAction.SeekBack30: player.SkipBack30Command.Execute(null); break;
+            case KeyAction.SeekForward30: player.SkipForward30Command.Execute(null); break;
+            // Same 5% step as the mouse wheel on the volume bar.
+            case KeyAction.VolumeUp: player.Volume = Math.Clamp(player.Volume + 0.05f, 0f, 1f); break;
+            case KeyAction.VolumeDown: player.Volume = Math.Clamp(player.Volume - 0.05f, 0f, 1f); break;
+            case KeyAction.Mute: player.ToggleMuteCommand.Execute(null); break;
+            case KeyAction.FocusSearch: GlobalSearchBox.Focus(); GlobalSearchBox.SelectAll(); break;
+            case KeyAction.ClearSearch:
+                if (!GlobalSearchBox.IsFocused) return false;
+                vm.GlobalSearchQuery = string.Empty;
+                Focus();
+                break;
+            case KeyAction.ToggleSidebar: vm.ToggleSidebarCollapsedCommand.Execute(null); break;
+            case KeyAction.ToggleMenuBar:
+                if (key is Key.LeftAlt or Key.RightAlt or Key.LeftCtrl or Key.RightCtrl or Key.LeftShift or Key.RightShift)
+                    _pendingMenuKey = key; // toggled on release if no other key came in between
+                else
+                {
+                    vm.ToggleMenuBar();
+                    SetMenuBarVisible(vm.IsMenuBarVisible);
+                }
+                break;
+            case KeyAction.Fullscreen: ToggleFullscreen(); break;
+            case KeyAction.PerfOverlay: OnTogglePerfOverlayRequested(); break;
+            case KeyAction.OpenSettings: vm.OpenSettingsCommand.Execute(null); break;
+            case KeyAction.ShowShortcuts:
+                Settings.HelpTab.ScrollToShortcutsOnLoad = true;
+                vm.Settings.NavigateSettingsCommand.Execute("Help");
+                vm.OpenSettingsCommand.Execute(null);
+                break;
+            case KeyAction.ToggleQueue: vm.ToggleQueueCommand.Execute(null); break;
+            case KeyAction.ShowLibrary: vm.NavigateLibraryCommand.Execute(null); break;
+            case KeyAction.ShowPlaylists: vm.NavigatePlaylistsCommand.Execute(null); break;
+            case KeyAction.ShowRadio: vm.NavigateRadioCommand.Execute(null); break;
+            case KeyAction.ShowAudiobooks: vm.NavigateAudiobooksCommand.Execute(null); break;
+            case KeyAction.ShowFileBrowser: vm.NavigateToFileBrowserCommand.Execute(null); break;
+            default: return false;
         }
-
-        if (e.Key == Key.L && (e.KeyModifiers & KeyModifiers.Control) != 0)
-        { GlobalSearchBox.Focus(); GlobalSearchBox.SelectAll(); e.Handled = true; return; }
-
-        if (e.Key == Key.LeftAlt || e.Key == Key.RightAlt || (e.KeyModifiers & KeyModifiers.Alt) != 0)
-        {
-            if (e.Key == Key.LeftAlt || e.Key == Key.RightAlt || e.Key == Key.F10)
-            {
-                vm.ToggleMenuBar();
-                SetMenuBarVisible(vm.IsMenuBarVisible);
-                e.Handled = true;
-                return;
-            }
-        }
-        if (e.Key == Key.B && (e.KeyModifiers & KeyModifiers.Control) != 0)
-        { vm.ToggleSidebarCollapsedCommand.Execute(null); e.Handled = true; return; }
-
-        if (e.Key == Key.F11 || (e.Key == Key.Return && (e.KeyModifiers & KeyModifiers.Alt) != 0))
-        { ToggleFullscreen(); e.Handled = true; return; }
-        if (e.Key == Key.F3) { OnTogglePerfOverlayRequested(); e.Handled = true; return; }
-
-        if (IsWithinTextInput(e.Source)) return;
-
-        switch (e.Key)
-        {
-            case Key.Space: vm.Player.PlayPauseCommand.Execute(null); e.Handled = true; break;
-            case Key.Left: vm.Player.SeekBackwardCommand.Execute(null); e.Handled = true; break;
-            case Key.Right: vm.Player.SeekForwardCommand.Execute(null); e.Handled = true; break;
-            case Key.M: vm.Player.ToggleMuteCommand.Execute(null); e.Handled = true; break;
-            case Key.N: vm.Player.NextTrackCommand.Execute(null); e.Handled = true; break;
-            case Key.P: vm.Player.PreviousTrackCommand.Execute(null); e.Handled = true; break;
-        }
+        return true;
     }
 
     private void SetMenuBarVisible(bool visible)
@@ -359,16 +420,6 @@ public partial class MainWindow : Window
         _lastNonFullscreenState = WindowState;
         WindowState = WindowState.FullScreen;
         Log.Information("[MainWindow] Fullscreen entered");
-    }
-
-    private static bool IsWithinTextInput(object? source)
-    {
-        if (source is not Visual visual) return false;
-        foreach (var ancestor in visual.GetVisualAncestors())
-        {
-            if (ancestor is TextBox or AutoCompleteBox) return true;
-        }
-        return source is TextBox or AutoCompleteBox;
     }
 
     private async void OnAddFlyoutOpening(object? sender, EventArgs e)

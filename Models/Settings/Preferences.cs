@@ -9,8 +9,13 @@ public class Preferences
     public string AudioQuality { get; set; } = "best";
     public string AudioFormat { get; set; } = "mp3";
     public string DownloadDirectory { get; set; } = string.Empty;
+    /// <summary>Legacy yt-dlp-only proxy; moved into ProxyUrl (Custom) on load. Kept so old prefs.json files read.</summary>
     public string YtDlpProxy { get; set; } = string.Empty;
     public string YtDlpGeoProxy { get; set; } = string.Empty;
+    // One proxy for all app HTTP and yt-dlp (D7). Off | System | Custom; the password is in the keystore ("Proxy:ProxyUrl").
+    public string ProxyMode { get; set; } = "System";
+    public string ProxyUrl { get; set; } = string.Empty;
+    public string ProxyBypass { get; set; } = "localhost;127.0.0.1;::1";
     public string YtDlpBrowserCookies { get; set; } = string.Empty;
     public bool AutoFetchMetadata { get; set; } = true;
     public bool AutoPlayNext { get; set; } = true;
@@ -64,6 +69,7 @@ public class Preferences
     public string Language { get; set; } = "en-US";
     public string ProfileBannerColor { get; set; } = "accent";
     public bool EnableTrackSharing { get; set; } = false;
+    public List<PairedDevice> PairedDevices { get; set; } = new();
     public bool EnableAutoBackups { get; set; } = true;
     public int BackupRetentionCount { get; set; } = 3;
     public bool AutoResumeAudiobooks { get; set; } = true;
@@ -81,9 +87,13 @@ public class Preferences
     public string WallpaperFit { get; set; } = "Fill"; // Fill | Fit | Stretch
     public string WallpaperSceneId { get; set; } = "aurora";
     public string WallpaperBuiltInId { get; set; } = string.Empty;
+    public string WallpaperRotation { get; set; } = "Off"; // Off | 1 | 5 | 15 | 60 (minutes) | Track
     public List<string> UnlockedExclusiveWallpapers { get; set; } = new();
     public bool EnableExperimentalFeatures { get; set; } = false;
     public bool ForceAllFeatures { get; set; } = false;
+    public bool SingleLetterShortcuts { get; set; } = true;
+    public bool ListeningStreakEnabled { get; set; } = true;
+    public bool ControllerEnabled { get; set; } = false;
     public DownloaderConsent? DownloaderConsent { get; set; }
     public bool? PackageManagerInstallConsent { get; set; }
     public TagWriteMode TagWriteMode { get; set; } = TagWriteMode.DownloadsOnly;

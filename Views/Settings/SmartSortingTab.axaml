@@ -68,8 +68,8 @@
                             </StackPanel>
                         </StackPanel>
                         <StackPanel Grid.Column="1" Spacing="8" VerticalAlignment="Center">
-                            <Button Classes="primary" Content="{Binding AIToggleButtonLabel}" Command="{Binding ToggleAIServiceCommand}" IsEnabled="{Binding !IsDownloadingModel}" MinWidth="130" HorizontalContentAlignment="Center"/>
-                            <Button Classes="secondary" Content="{loc:Loc Settings_Smart_DownloadModel}" Command="{Binding DownloadModelCommand}" IsEnabled="{Binding !IsDownloadingModel}" MinWidth="130" HorizontalContentAlignment="Center"/>
+                            <Button Classes="primary" Content="{loc:Loc Settings_Smart_CheckConnection}" Command="{Binding CheckAIConnectionCommand}" IsEnabled="{Binding !IsDownloadingModel}" MinWidth="130" HorizontalContentAlignment="Center"/>
+                            <Button Classes="secondary" Content="{loc:Loc Settings_Smart_DownloadModel}" Command="{Binding DownloadModelCommand}" IsEnabled="{Binding !IsDownloadingModel}" IsVisible="{Binding CanDownloadModel}" MinWidth="130" HorizontalContentAlignment="Center"/>
                         </StackPanel>
                     </Grid>
                 </Border>
@@ -102,8 +102,8 @@
                         <Border Classes="separator"/>
                         <Grid ColumnDefinitions="*,Auto">
                             <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
-                                <TextBlock Text="{loc:Loc Settings_Smart_LocalInference_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
-                                <TextBlock Text="{loc:Loc Settings_Smart_LocalInference_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}" TextWrapping="Wrap"/>
+                                <TextBlock Text="{loc:Loc Settings_Smart_UseAIMoodMix_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
+                                <TextBlock Text="{loc:Loc Settings_Smart_UseAIMoodMix_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}" TextWrapping="Wrap"/>
                             </StackPanel>
                             <ToggleSwitch Grid.Column="1" IsChecked="{Binding UseLocalAI, Mode=TwoWay}" VerticalAlignment="Center"/>
                         </Grid>

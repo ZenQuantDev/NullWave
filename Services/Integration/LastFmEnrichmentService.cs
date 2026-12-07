@@ -8,6 +8,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Threading;
 using NullWave.Models;
+using NullWave.Plugins.Contracts;
 using NullWave.Services;
 using NullWave.Services.Metadata;
 using NullWave.Services.SmartSorting;
@@ -17,7 +18,7 @@ namespace NullWave.Services.Integration;
 
 public partial class LastFmEnrichmentService
 {
-    private readonly LastFmService _lastFm;
+    private readonly MetadataLookup _metadata;
     private readonly LibraryService _library;
     private readonly LocalAIService _localAi;
     private readonly PreferencesService _prefsService;
@@ -32,9 +33,9 @@ public partial class LastFmEnrichmentService
 
     public event Action? BackfillCompleted;
 
-    public LastFmEnrichmentService(LastFmService lastFm, LibraryService library, LocalAIService localAi, PreferencesService prefsService)
+    public LastFmEnrichmentService(MetadataLookup metadata, LibraryService library, LocalAIService localAi, PreferencesService prefsService)
     {
-        _lastFm  = lastFm;
+        _metadata = metadata;
         _library = library;
         _localAi = localAi;
         _prefsService = prefsService;
@@ -42,6 +43,7 @@ public partial class LastFmEnrichmentService
 
     public void EnrichAsync(Track track, CancellationToken ct = default)
     {
+        if (!_prefsService.Current.AutoFetchMetadata) return;
         _ = Task.Run(async () =>
         {
             await _enrichSemaphore.WaitAsync(ct);
@@ -56,8 +58,17 @@ public partial class LastFmEnrichmentService
         }, ct);
     }
 
-    public void BackfillAsync(CancellationToken externalToken = default)
+    public void BackfillAsync(CancellationToken externalToken = default, bool manual = false)
     {
+        if (!manual && !_prefsService.Current.AutoFetchMetadata)
+        {
+            Log.Information("[LastFmEnrichment] Automatic online lookups are off; skipping backfill.");
+            // Raise completion without touching _isBackfilling (a manual run may own it);
+            // MainViewModel.OnBackfillCompleted starts the first Mood Mix run from this.
+            _ = Dispatcher.UIThread.InvokeAsync(() => BackfillCompleted?.Invoke());
+            return;
+        }
+
         if (Interlocked.Exchange(ref _isBackfilling, 1) == 1)
         {
             Log.Warning("[LastFmEnrichment] Batch backfill execution blocked; process is already running.");
@@ -109,7 +120,7 @@ public partial class LastFmEnrichmentService
                 bool ollamaReachable = false;
                 if (failedList.Count > 0)
                 {
-                    try { ollamaReachable = await _localAi.IsOllamaRunningAsync(); }
+                    try { ollamaReachable = await _localAi.IsBackendRunningAsync(); }
                     catch { /* treat as unreachable */ }
                 }
 
@@ -174,7 +185,7 @@ public partial class LastFmEnrichmentService
                 ? NormalizeMetadata(track.Title ?? string.Empty, track.Artist ?? string.Empty)
                 : (track.Title ?? string.Empty, track.Artist ?? string.Empty);
 
-            if (!_lastFm.IsConfiguredForRead)
+            if (!_metadata.IsAvailable)
             {
                 failedTracks.Add(track);
                 return false;
@@ -218,8 +229,8 @@ public partial class LastFmEnrichmentService
                 ? NormalizeMetadata(track.Title ?? string.Empty, track.Artist ?? string.Empty)
                 : (track.Title ?? string.Empty, track.Artist ?? string.Empty);
 
-            LastFmTrackInfo? info = null;
-            if (_lastFm.IsConfiguredForRead)
+            TrackDetails? info = null;
+            if (_metadata.IsAvailable)
             {
                 info = await FetchLastFmInfoWithFallbackAsync(cleanTitle, cleanArtist, ct);
             }
@@ -230,7 +241,7 @@ public partial class LastFmEnrichmentService
                 stagedTags = FilterJunkTags(info.Tags);
             }
 
-            if ((stagedTags == null || stagedTags.Count == 0) && track.Tags.Count == 0 && await _localAi.IsOllamaRunningAsync())
+            if ((stagedTags == null || stagedTags.Count == 0) && track.Tags.Count == 0 && await _localAi.IsBackendRunningAsync())
             {
                 if (PowerStateService.ReadPowerState() == PowerState.Battery)
                 {
@@ -279,13 +290,13 @@ public partial class LastFmEnrichmentService
         await _library.UpdateTrackMetadataAsync(track);
     }
 
-    private async Task<LastFmTrackInfo?> FetchLastFmInfoWithFallbackAsync(string title, string artist, CancellationToken ct)
+    private async Task<TrackDetails?> FetchLastFmInfoWithFallbackAsync(string title, string artist, CancellationToken ct)
     {
-        var info = await _lastFm.GetTrackInfoAsync(title, artist);
+        var info = await _metadata.GetTrackInfoAsync(title, artist);
         if (info == null && artist != "Unknown")
         {
             ct.ThrowIfCancellationRequested();
-            info = await _lastFm.GetTrackInfoAsync(artist, title);
+            info = await _metadata.GetTrackInfoAsync(artist, title);
         }
         return info;
     }

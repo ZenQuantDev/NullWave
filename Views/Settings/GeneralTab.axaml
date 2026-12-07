@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:NullWave.ViewModels"
+             xmlns:pvm="using:NullWave.ViewModels.Settings"
              xmlns:material="using:Material.Icons.Avalonia"
              xmlns:loc="using:NullWave.Helpers.Localization"
              xmlns:controls="using:NullWave.Views.Controls"
@@ -35,8 +36,8 @@
                 </Grid>
             </Border>
 
-            <!-- BEHAVIOUR SECTION -->
-            <TextBlock Classes="section-label" Text="{loc:Loc Settings_General_Section_Behaviour}" Margin="{StaticResource Margin2xl}"/>
+            <!-- METADATA AND SCROBBLING -->
+            <TextBlock Classes="section-label" Text="{loc:Loc Settings_General_Section_MetadataScrobbling}" Margin="{StaticResource Margin2xl}"/>
             <Border Classes="settings-card">
                 <StackPanel Spacing="16">
                     <Grid ColumnDefinitions="*,Auto">
@@ -56,26 +57,6 @@
 
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
-                            <TextBlock Text="{loc:Loc Settings_General_AutoPlayNext_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
-                            <TextBlock Text="{loc:Loc Settings_General_AutoPlayNext_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
-                        </StackPanel>
-                        <ToggleSwitch Grid.Column="1" IsChecked="{Binding AutoPlayNext, Mode=TwoWay}" VerticalAlignment="Center"/>
-                    </Grid>
-
-                    <Border Height="1" Background="{StaticResource BrushBorder}" Margin="{StaticResource MarginSm}"/>
-
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
-                            <TextBlock Text="{loc:Loc Settings_General_DownloadOnAdd_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
-                            <TextBlock Text="{loc:Loc Settings_General_DownloadOnAdd_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
-                        </StackPanel>
-                        <ToggleSwitch Grid.Column="1" IsChecked="{Binding DownloadOnAdd, Mode=TwoWay}" VerticalAlignment="Center"/>
-                    </Grid>
-
-                    <Border Height="1" Background="{StaticResource BrushBorder}" Margin="{StaticResource MarginSm}"/>
-
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <TextBlock Text="{loc:Loc Settings_General_Scrobble_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
                                 <Button Classes="help-btn" ToolTip.Tip="{loc:Loc Settings_General_Scrobble_Tooltip}">
@@ -86,65 +67,254 @@
                         </StackPanel>
                         <ToggleSwitch Grid.Column="1" IsChecked="{Binding ScrobbleToLastFm, Mode=TwoWay}" VerticalAlignment="Center"/>
                     </Grid>
+
+                    <!-- Scrobble threshold -->
+                    <StackPanel Spacing="12">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
+                                <TextBlock Text="{Binding ScrobbleThresholdDisplay}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
+                                <TextBlock Text="{loc:Loc Settings_General_ScrobbleThreshold_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
+                            </StackPanel>
+                        </Grid>
+                        <controls:WaveSeekBar Minimum="0.1" Maximum="0.9"
+                                              Value="{Binding ScrobbleThreshold, Mode=TwoWay}"
+                                              IsPlaying="False"
+                                              WaveBrush="{DynamicResource BrushAccent}"
+                                              GrooveBrush="{DynamicResource BrushBorder}"
+                                              ThumbBrush="{DynamicResource BrushAccent}"
+                                              Height="32"
+                                              IsEnabled="{Binding ScrobbleToLastFm}"/>
+                        <Grid ColumnDefinitions="*,*,*,*,*">
+                            <TextBlock Grid.Column="0" Text="10%" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" HorizontalAlignment="Left"/>
+                            <TextBlock Grid.Column="1" Text="30%" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" HorizontalAlignment="Center"/>
+                            <TextBlock Grid.Column="2" Text="50%" Foreground="{StaticResource BrushAccent}" FontSize="{DynamicResource FontSizeXs}" HorizontalAlignment="Center" FontWeight="SemiBold"/>
+                            <TextBlock Grid.Column="3" Text="70%" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" HorizontalAlignment="Center"/>
+                            <TextBlock Grid.Column="4" Text="90%" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" HorizontalAlignment="Right"/>
+                        </Grid>
+                    </StackPanel>
+
+                    <Border Height="1" Background="{StaticResource BrushBorder}" Margin="{StaticResource MarginSm}"/>
+
+                    <!-- Scrobble services: the Last.fm account, then the other enabled scrobble plugins -->
+                    <StackPanel Spacing="3" Margin="{StaticResource MarginCardInternal}">
+                        <TextBlock Text="{loc:Loc Settings_General_ScrobbleServices_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:Loc Settings_General_ScrobbleServices_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}" TextWrapping="Wrap"/>
+                    </StackPanel>
+
+                    <StackPanel Spacing="10">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                            <Border Grid.Column="0" Width="28" Height="28" CornerRadius="{StaticResource RadiusSm}" Background="#26D51007" VerticalAlignment="Center">
+                                <material:MaterialIcon Kind="Radio" Width="16" Height="16" Foreground="#E8433A" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                <TextBlock Text="{loc:Loc Settings_ApiKeys_Section_Account}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBody}" FontWeight="SemiBold"/>
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <Border Width="8" Height="8" CornerRadius="4" Background="{StaticResource BrushGreen}" IsVisible="{Binding IsLastFmConnected}" VerticalAlignment="Center"/>
+                                    <Border Width="8" Height="8" CornerRadius="4" Background="{StaticResource BrushTextMuted}" IsVisible="{Binding !IsLastFmConnected}" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{Binding LastFmStateLabel}" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeXs}" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </StackPanel>
+                            <Button Grid.Column="2" Classes="primary" Content="{loc:Loc Settings_ApiKeys_Connect}" Command="{Binding LastFmConnectCommand}" IsVisible="{Binding !IsLastFmConnected}" VerticalAlignment="Center"/>
+                            <Button Grid.Column="2" Classes="danger" Content="{loc:Loc Settings_ApiKeys_Disconnect}" Command="{Binding LastFmDisconnectCommand}" IsVisible="{Binding IsLastFmConnected}" VerticalAlignment="Center"/>
+                        </Grid>
+                        <Border Background="{StaticResource BrushElevated}" CornerRadius="{StaticResource RadiusMd}" Padding="14,12" IsVisible="{Binding IsLastFmAwaitingAuth}">
+                            <StackPanel Spacing="10">
+                                <TextBlock Text="{loc:Loc Settings_ApiKeys_AuthBanner}" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeSm}" TextWrapping="Wrap"/>
+                                <Button Classes="secondary" Content="{loc:Loc Settings_ApiKeys_ConfirmAuth}" Command="{Binding LastFmConfirmAuthCommand}" HorizontalAlignment="Left"/>
+                            </StackPanel>
+                        </Border>
+                        <TextBlock Text="{Binding LastFmStatusMessage}" Foreground="{StaticResource BrushRed}" FontSize="{DynamicResource FontSizeXs}" TextWrapping="Wrap" IsVisible="{Binding LastFmStatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                    </StackPanel>
+
+                    <!-- Other scrobble plugins (Libre.fm, ListenBrainz...), shown while enabled -->
+                    <ItemsControl ItemsSource="{Binding PluginRows}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="pvm:PluginRowViewModel">
+                                <StackPanel Spacing="6" Margin="0,4" IsVisible="{Binding ShowInScrobbleList}">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                        <Border Grid.Column="0" Width="28" Height="28" CornerRadius="{StaticResource RadiusSm}" Background="{StaticResource BrushElevated}" VerticalAlignment="Center">
+                                            <material:MaterialIcon Kind="{Binding PrimaryIcon}" Width="16" Height="16" Foreground="{StaticResource BrushAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Name}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBody}" FontWeight="SemiBold"/>
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <Ellipse Width="8" Height="8" Fill="{Binding StatusDotBrush}" VerticalAlignment="Center"/>
+                                                <TextBlock Text="{Binding StatusText}" IsVisible="{Binding !IsConnected}" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeXs}" VerticalAlignment="Center"/>
+                                                <TextBlock Text="{Binding ConnectedText}" IsVisible="{Binding IsConnected}" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeXs}" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                            <Button Classes="primary" Content="{loc:Loc Settings_Plugins_Connect}" IsVisible="{Binding CanConnect}" Command="{Binding ConnectCommand}"/>
+                                            <Button Classes="secondary" Content="{loc:Loc Settings_Plugins_FinishConnect}" IsVisible="{Binding IsConnectPending}" Command="{Binding FinishConnectCommand}"/>
+                                            <Button Classes="ghost" Content="{loc:Loc Settings_Plugins_SetUp}" IsVisible="{Binding NeedsToken}"
+                                                    Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).NavigateSettingsCommand}"
+                                                    CommandParameter="Integrations"/>
+                                            <Button Classes="danger" Content="{loc:Loc Settings_Plugins_Disconnect}" IsVisible="{Binding IsConnected}" Command="{Binding DisconnectCommand}"/>
+                                        </StackPanel>
+                                    </Grid>
+                                    <TextBlock Text="{loc:Loc Settings_General_ScrobbleToken_Hint}" IsVisible="{Binding NeedsToken}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                 </StackPanel>
             </Border>
 
-            <!-- SCROBBLE THRESHOLD -->
-            <TextBlock Classes="section-label" Text="{loc:Loc Settings_General_Section_ScrobbleThreshold}" Margin="{StaticResource Margin2xl}"/>
+            <!-- PROVIDER ROUTING (only for kinds with >1 provider, incl. which services get scrobbles) -->
+            <StackPanel Spacing="8" IsVisible="{Binding Sources.HasRoutableGroups}">
+                <TextBlock Classes="section-label" Text="{loc:Loc Settings_Integrations_ProviderRouting}" Margin="{StaticResource Margin2xl}"/>
+                <TextBlock Text="{loc:Loc Settings_Integrations_ProviderRouting_Desc}"
+                           Foreground="{StaticResource BrushTextMuted}"
+                           FontSize="{DynamicResource FontSizeSm}"
+                           TextWrapping="Wrap"
+                           Margin="0,0,0,16"/>
+
+                <ItemsControl ItemsSource="{Binding Sources.RoutableGroups}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="pvm:SourceKindGroupViewModel">
+                            <Border Classes="settings-card" Margin="0,0,0,12">
+                                <StackPanel Spacing="8">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <TextBlock Text="{Binding DisplayName}"
+                                                   FontSize="{DynamicResource FontSizeBodyLarge}"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{StaticResource BrushTextPrimary}"
+                                                   VerticalAlignment="Center"/>
+                                        <Border Background="{StaticResource BrushAccentDim}"
+                                                CornerRadius="{StaticResource RadiusFull}"
+                                                Padding="6,2"
+                                                VerticalAlignment="Center"
+                                                IsVisible="{Binding !IsSingleActive}">
+                                            <TextBlock Text="{loc:Loc Settings_Integrations_Multi}"
+                                                       FontSize="{DynamicResource FontSizeXs}"
+                                                       Foreground="{StaticResource BrushAccent}"/>
+                                        </Border>
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding Description}"
+                                               Foreground="{StaticResource BrushTextMuted}"
+                                               FontSize="{DynamicResource FontSizeXs}"
+                                               TextWrapping="Wrap"/>
+
+                                    <ComboBox ItemsSource="{Binding Providers}"
+                                              SelectedItem="{Binding SelectedProvider}"
+                                              IsVisible="{Binding IsSingleActive}"
+                                              HorizontalAlignment="Stretch"
+                                              MinHeight="36">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate x:DataType="pvm:SourceRowViewModel">
+                                                <Grid ColumnDefinitions="*,Auto" Margin="4,2">
+                                                    <StackPanel Grid.Column="0" Spacing="1">
+                                                        <TextBlock Text="{Binding DisplayName}"
+                                                                   FontWeight="Medium"
+                                                                   FontSize="{DynamicResource FontSizeSm}"/>
+                                                        <TextBlock Text="{Binding StatusLabel}"
+                                                                   Foreground="{StaticResource BrushTextMuted}"
+                                                                   FontSize="{DynamicResource FontSizeXs}"/>
+                                                    </StackPanel>
+                                                    <material:MaterialIcon Grid.Column="1"
+                                                                           Kind="CheckCircle"
+                                                                           Width="16" Height="16"
+                                                                           Foreground="{StaticResource BrushGreen}"
+                                                                           IsVisible="{Binding IsActive}"
+                                                                           VerticalAlignment="Center"/>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+
+                                    <ItemsControl ItemsSource="{Binding Providers}"
+                                                  IsVisible="{Binding !IsSingleActive}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="pvm:SourceRowViewModel">
+                                                <Border Padding="8,6"
+                                                        Margin="0,2"
+                                                        CornerRadius="{StaticResource RadiusSm}"
+                                                        Background="{StaticResource BrushElevated}">
+                                                    <Grid ColumnDefinitions="Auto,*,Auto">
+                                                        <CheckBox Grid.Column="0"
+                                                                  IsChecked="{Binding IsActive}"
+                                                                  VerticalAlignment="Center"
+                                                                  Margin="0,0,8,0"/>
+                                                        <StackPanel Grid.Column="1"
+                                                                    Spacing="1"
+                                                                    VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding DisplayName}"
+                                                                       FontSize="{DynamicResource FontSizeSm}"
+                                                                       FontWeight="Medium"/>
+                                                            <TextBlock Text="{Binding StatusLabel}"
+                                                                       Foreground="{StaticResource BrushTextMuted}"
+                                                                       FontSize="{DynamicResource FontSizeXs}"/>
+                                                        </StackPanel>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+
+            <!-- LISTENING -->
+            <TextBlock Classes="section-label" Text="{loc:Loc Settings_General_Section_Listening}" Margin="{StaticResource Margin2xl}"/>
             <Border Classes="settings-card">
-                <StackPanel Spacing="12">
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
-                            <TextBlock Text="{Binding ScrobbleThresholdDisplay}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
-                            <TextBlock Text="{loc:Loc Settings_General_ScrobbleThreshold_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
-                        </StackPanel>
-                    </Grid>
-                    <controls:WaveSeekBar Minimum="0.1" Maximum="0.9"
-                                          Value="{Binding ScrobbleThreshold, Mode=TwoWay}"
-                                          IsPlaying="False"
-                                          WaveBrush="{DynamicResource BrushAccent}"
-                                          GrooveBrush="{DynamicResource BrushBorder}"
-                                          ThumbBrush="{DynamicResource BrushAccent}"
-                                          Height="32"
-                                          IsEnabled="{Binding ScrobbleToLastFm}"/>
-                    <Grid ColumnDefinitions="*,*,*,*,*">
-                        <TextBlock Grid.Column="0" Text="10%" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" HorizontalAlignment="Left"/>
-                        <TextBlock Grid.Column="1" Text="30%" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" HorizontalAlignment="Center"/>
-                        <TextBlock Grid.Column="2" Text="50%" Foreground="{StaticResource BrushAccent}" FontSize="{DynamicResource FontSizeXs}" HorizontalAlignment="Center" FontWeight="SemiBold"/>
-                        <TextBlock Grid.Column="3" Text="70%" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" HorizontalAlignment="Center"/>
-                        <TextBlock Grid.Column="4" Text="90%" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" HorizontalAlignment="Right"/>
-                    </Grid>
-                </StackPanel>
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
+                        <TextBlock Text="{loc:Loc Settings_General_Streak_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:Loc Settings_General_Streak_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <ToggleSwitch x:Name="ListeningStreakSwitch" Grid.Column="1" IsChecked="{Binding ListeningStreakEnabled, Mode=TwoWay}" VerticalAlignment="Center"
+                                  AutomationProperties.Name="{loc:Loc Settings_General_Streak_Title}"/>
+                </Grid>
             </Border>
 
-            <!-- SKIP PENALTY -->
-            <TextBlock Classes="section-label" Text="{loc:Loc Settings_General_Section_SkipPenalty}" Margin="{StaticResource Margin2xl}"/>
+            <!-- KEYBOARD -->
+            <TextBlock Classes="section-label" Text="{loc:Loc Settings_General_Section_Keyboard}" Margin="{StaticResource Margin2xl}"/>
             <Border Classes="settings-card">
                 <StackPanel Spacing="16">
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
                             <StackPanel Orientation="Horizontal" Spacing="8">
-                                <TextBlock Text="{loc:Loc Settings_General_SkipWindow_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
-                                <Button Classes="help-btn" ToolTip.Tip="{loc:Loc Settings_General_SkipWindow_Tooltip}">
+                                <TextBlock Text="{loc:Loc Settings_General_SingleLetter_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
+                                <Button Classes="help-btn" ToolTip.Tip="{loc:Loc Settings_General_SingleLetter_Tooltip}">
                                     <material:MaterialIcon Kind="HelpCircleOutline" Width="14" Height="14"/>
                                 </Button>
                             </StackPanel>
-                            <TextBlock Text="{loc:Loc Settings_General_SkipWindow_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
+                            <TextBlock Text="{loc:Loc Settings_General_SingleLetter_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}" TextWrapping="Wrap"/>
                         </StackPanel>
-                        <ComboBox Grid.Column="1" ItemsSource="{Binding SkipWindowOptions}" SelectedItem="{Binding SkipPenaltyWindowSeconds, Mode=TwoWay}" MinWidth="110" VerticalAlignment="Center"/>
+                        <ToggleSwitch Grid.Column="1" IsChecked="{Binding SingleLetterShortcuts, Mode=TwoWay}" VerticalAlignment="Center"/>
                     </Grid>
 
                     <Border Height="1" Background="{StaticResource BrushBorder}" Margin="{StaticResource MarginSm}"/>
 
-                    <Grid ColumnDefinitions="*,Auto">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                         <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
-                            <TextBlock Text="{loc:Loc Settings_General_PenaltyCap_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
-                            <TextBlock Text="{loc:Loc Settings_General_PenaltyCap_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
+                            <TextBlock Text="{loc:Loc Settings_General_Keymap_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
+                            <TextBlock Text="{loc:Loc Settings_General_Keymap_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}" TextWrapping="Wrap"/>
                         </StackPanel>
-                        <ComboBox Grid.Column="1" ItemsSource="{Binding SkipPenaltyCapOptions}" SelectedItem="{Binding SkipPenaltyCap, Mode=TwoWay}" MinWidth="110" VerticalAlignment="Center"/>
+                        <Button x:Name="OpenKeymapButton" Grid.Column="1" Classes="secondary" Content="{loc:Loc Settings_General_Keymap_Open}" Command="{Binding OpenKeymapFileCommand}" VerticalAlignment="Center"/>
                     </Grid>
                 </StackPanel>
             </Border>
+
+            <!-- CONTROLLER -->
+            <TextBlock Classes="section-label" Text="{loc:Loc Settings_General_Section_Controller}" Margin="{StaticResource Margin2xl}"/>
+            <Border Classes="settings-card">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
+                        <TextBlock Text="{loc:Loc Settings_General_Controller_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
+                        <TextBlock x:Name="ControllerStatusText" Text="{Binding ControllerStatus}" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeSm}" TextWrapping="Wrap"/>
+                        <TextBlock Text="{loc:Loc Settings_General_Controller_Buttons}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <ToggleSwitch x:Name="ControllerSwitch" Grid.Column="1" IsChecked="{Binding ControllerEnabled, Mode=TwoWay}" VerticalAlignment="Center"
+                                  AutomationProperties.Name="{loc:Loc Settings_General_Controller_Title}"/>
+                </Grid>
+            </Border>
+
+            <!-- PAIRED DEVICES (LAN) -->
+            <controls:DevicesView DataContext="{Binding Devices}"/>
 
             <!-- EXPERIMENTAL FEATURES (Moved from Advanced) -->
             <TextBlock Classes="section-label" Text="{loc:Loc Settings_General_Experimental_Section}" Foreground="{StaticResource BrushAmber}" Margin="{StaticResource Margin2xl}"/>
@@ -159,14 +329,6 @@
                             <TextBlock Text="{loc:Loc Settings_General_Experimental_ToggleDesc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}" TextWrapping="Wrap"/>
                         </StackPanel>
                         <ToggleSwitch Grid.Column="1" IsChecked="{Binding EnableExperimentalFeatures, Mode=TwoWay}" VerticalAlignment="Center"/>
-                    </Grid>
-                    <Border Height="1" Background="{StaticResource BrushBorder}" Margin="{StaticResource MarginSm}"/>
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
-                            <TextBlock Text="{loc:Loc Settings_General_ForceAll_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
-                            <TextBlock Text="{loc:Loc Settings_General_ForceAll_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}" TextWrapping="Wrap"/>
-                        </StackPanel>
-                        <ToggleSwitch Grid.Column="1" IsChecked="{Binding ForceAllFeatures, Mode=TwoWay}" VerticalAlignment="Center"/>
                     </Grid>
                 </StackPanel>
             </Border>

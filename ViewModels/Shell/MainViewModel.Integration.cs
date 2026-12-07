@@ -30,6 +30,7 @@ public partial class MainViewModel
     {
         _identity = new IdentityService(_keyStore);
         _prefsService = PreferencesService.Shared;
+        ProxyCredentials.Initialize(_keyStore, _prefsService);
         _effectsTier = EffectsTierResolver.Shared;
         _effectsTier.PropertyChanged += OnEffectsTierPropertyChanged;
 
@@ -39,8 +40,9 @@ public partial class MainViewModel
 
         _secureDelete = new SecureDeleteService(_keyStore);
         _config = new ConfigService(_keyStore);
-        _lastFm = new LastFmService(_config);
-        _metadata = new MetadataService(_config, _lastFm);
+        _providerRegistry = new ProviderRegistry(_prefsService);
+        _metadataLookup = new MetadataLookup(_providerRegistry);
+        _metadata = new MetadataService(_config, _metadataLookup);
         _spotifyBridge = new SpotifyBridgeService(_config);
 
         var dbService = new DatabaseService(_prefsService);
@@ -48,31 +50,31 @@ public partial class MainViewModel
         _library.LibraryChanged += OnLibraryChanged;
         _playlists = new PlaylistService(dbService, _library);
 
-        var albumArtService = new AlbumArtService(_lastFm);
+        var albumArtService = new AlbumArtService(_metadataLookup, () => _prefsService.Current.AutoFetchMetadata);
         _downloadService = new DownloadService(_library, _prefsService, albumArtService);
         _downloadService.UpdateConcurrencyLimit(_prefsService.Current.MaxConcurrentDownloads);
 
-        _localAI = new LocalAIService();
-        _enrichment = new LastFmEnrichmentService(_lastFm, _library, _localAI, _prefsService);
-        _weatherService = new WeatherService(_keyStore);
+        // Enabled Mood provider whatever its state: LocalAIService's healing ping is what brings it back.
+        _localAI = new LocalAIService(() =>
+            _providerRegistry.GetActive<IMoodProvider>(ProviderKind.Mood)
+            ?? _providerRegistry.List(ProviderKind.Mood).OfType<IMoodProvider>().FirstOrDefault(p => p.IsEnabled));
+        _enrichment = new LastFmEnrichmentService(_metadataLookup, _library, _localAI, _prefsService);
+        _weatherService = new WeatherService(() => _providerRegistry.GetActive<IWeatherProvider>(ProviderKind.Weather));
         _moodPlaylist = new MoodPlaylistService(_weatherService, _localAI, _library);
         _powerState = new PowerStateService();
 
         _plugins = new PluginManager();
         _plugins.Register(new YtDlpDownloadProvider(_downloadService, _prefsService));
-        _plugins.Register(new LastFmMetadataProvider(_lastFm, _prefsService));
-        _plugins.Register(new OpenWeatherProvider(_weatherService, _prefsService));
-        _plugins.Register(new OllamaAIProvider(_localAI, _prefsService));
 
         _discoveredPlugins = new PluginDiscovery(NullWavePaths.PluginRoots);
-        _providerRegistry = new ProviderRegistry(_prefsService);
         _downloadService.DownloadsAllowed = () =>
             _providerRegistry.GetActive(ProviderKind.Download) is not { IsEnabled: false };
         _radioHealer = new RadioStreamHealer(_library, _providerRegistry, _prefsService);
 
         _fileBrowserService = new FileBrowserService();
 
-        Settings = new SettingsViewModel(_keyStore, _secureDelete, _prefsService, _localAI, _plugins, _providerRegistry);
+        _pluginHosts = new PluginHostFactory(_prefsService, _keyStore, _library);
+        Settings = new SettingsViewModel(_keyStore, _secureDelete, _prefsService, _localAI, _plugins, _providerRegistry, _pluginHosts);
         Settings.ClearYtDlpCacheRequested += OnClearYtDlpCacheRequested;
         Settings.DevEffectsTierOverrideChanged += tier => _effectsTier.SetDevOverride(tier);
         Settings.EffectsTierPreferencesChanged += () =>
@@ -129,7 +131,7 @@ public partial class MainViewModel
 
     private void InitializeChildViewModels()
     {
-        Input = new TrackInputViewModel(_library, _metadata, _urlParser, _downloadService, _spotifyBridge, Settings, new AlbumArtService(_lastFm));
+        Input = new TrackInputViewModel(_library, _metadata, _urlParser, _downloadService, _spotifyBridge, Settings, new AlbumArtService(_metadataLookup, () => _prefsService.Current.AutoFetchMetadata));
 
         DownloadManager = new DownloadManagerViewModel();
         DownloadManager.AttachService(_downloadService);
@@ -184,7 +186,7 @@ public partial class MainViewModel
             return await DialogService.Instance.ShowDialogAsync<string?>(dialog);
         };
         Export = new ExportViewModel(_library, _export);
-        Detail = new TrackDetailViewModel(_library, _plugins, _identity, _prefsService);
+        Detail = new TrackDetailViewModel(_library, _metadataLookup, _identity, _prefsService);
         Import = new ImportViewModel(_library, _metadata, _prefsService);
         Settings.ImportExistingLibraryRequested += () => Import.ImportFolderCommand.Execute(null);
         
@@ -194,6 +196,7 @@ public partial class MainViewModel
         FileBrowser.PlayTrackRequested += track => Player.PlayTrack(track);
 
         Profile = new UserProfileViewModel(_library, _prefsService, _identity);
+        Settings.Devices.ProfileProvider = Profile.BuildSharePayload;
         Queue = new QueueViewModel(_library);
 
         Nav = new NavigationViewModel(
@@ -242,9 +245,9 @@ public partial class MainViewModel
             _providerRegistry.Register(plugin);
     }
 
-    // Metadata enrichment follows the provider chosen in Settings → Integrations (only Last.fm today).
-    private bool MetadataRoutedToLastFm =>
-        _providerRegistry.GetActive<IMetadataProvider>(ProviderKind.Metadata) is LastFmMetadataProvider;
+    // The Last.fm account flow in Settings → API Keys talks to the bundled Last.fm plugin by id.
+    private IScrobbleProvider? LastFmScrobbler =>
+        _providerRegistry.Get("lastfm") is IScrobbleProvider { IsEnabled: true, State: PluginState.Available } s ? s : null;
 
     private void WireCoreEvents()
     {
@@ -379,7 +382,7 @@ public partial class MainViewModel
 
                 await _downloadService.DownloadPlaylistAsync(playlistUrl, onTrackReady: (downloadedTrack) =>
                 {
-                    if (MetadataRoutedToLastFm) _enrichment.EnrichAsync(downloadedTrack);
+                    if (_metadataLookup.IsAvailable) _enrichment.EnrichAsync(downloadedTrack);
                     Dispatcher.UIThread.Post(() => Library.Refresh());
                 });
             }
@@ -480,7 +483,7 @@ public partial class MainViewModel
         {
             var track = _library.GetAll().LastOrDefault();
             if (track == null) return;
-            if (track.MediaType != MediaType.Radio && MetadataRoutedToLastFm) _enrichment.EnrichAsync(track);
+            if (track.MediaType != MediaType.Radio && _metadataLookup.IsAvailable) _enrichment.EnrichAsync(track);
             Dispatcher.UIThread.Post(() => Library.Refresh());
         };
 
@@ -493,37 +496,31 @@ public partial class MainViewModel
 
         Settings.LastFmConnectRequested += async () =>
         {
-            try
-            {
-                var auth = new LastFmAuthService(_config.GetLastFmApiKey(), _config.GetLastFmApiSecret());
-                if (!auth.IsConfigured) { Settings.ReportLastFmAuthFailed("Set API key first."); return; }
-                var token = await auth.GetRequestTokenAsync();
-                if (string.IsNullOrEmpty(token)) { Settings.ReportLastFmAuthFailed("Token request failed."); return; }
-                
-                ShellHelper.OpenUrl(auth.GetAuthUrl(token));
-                Settings.ReportLastFmAwaitingAuth();
-                _pendingLastFmToken = token; _pendingLastFmAuth = auth;
-            }
-            catch (Exception ex) { Settings.ReportLastFmAuthFailed(ex.Message); }
+            if (LastFmScrobbler is not { } scrobbler) { Settings.ReportLastFmAuthFailed("Set API key first."); return; }
+            var start = await ProviderCaller.CallAsync(scrobbler, scrobbler.BeginConnectAsync);
+            if (start == null) { Settings.ReportLastFmAuthFailed("Token request failed."); return; }
+
+            ShellHelper.OpenUrl(start.AuthorizeUrl);
+            Settings.ReportLastFmAwaitingAuth();
+            _pendingScrobbleState = start.State;
         };
 
         Settings.LastFmConfirmAuthRequested += async () =>
         {
-            if (_pendingLastFmAuth == null || string.IsNullOrEmpty(_pendingLastFmToken)) { Settings.ReportLastFmAuthFailed("Click Connect first."); return; }
-            var result = await _pendingLastFmAuth.GetSessionKeyAsync(_pendingLastFmToken);
+            if (LastFmScrobbler is not { } scrobbler || string.IsNullOrEmpty(_pendingScrobbleState)) { Settings.ReportLastFmAuthFailed("Click Connect first."); return; }
+            var state = _pendingScrobbleState;
+            var result = await ProviderCaller.CallAsync(scrobbler, t => scrobbler.CompleteConnectAsync(state, t),
+                fallback: new ScrobbleConnectResult(false, Error: "Last.fm is temporarily unavailable"));
             if (!result.Success) { Settings.ReportLastFmAuthFailed(result.Error ?? "Approve in browser first."); return; }
-            
-            _keyStore.SaveKey("LastFm:SessionKey", result.SessionKey);
-            _keyStore.SaveKey("LastFm:Username", result.Username);
-            _pendingLastFmToken = null; _pendingLastFmAuth = null;
-            _lastFm.ReloadCredentials(_config); 
-            Settings.ReportLastFmConnected(result.Username);
+
+            _pendingScrobbleState = null;
+            Settings.ReportLastFmConnected(result.AccountName ?? "");
         };
 
-        Settings.LastFmDisconnectRequested += () =>
+        Settings.LastFmDisconnectRequested += async () =>
         {
-            _keyStore.DeleteKey("LastFm:SessionKey"); _keyStore.DeleteKey("LastFm:Username");
-            _lastFm.ReloadCredentials(_config); 
+            if (LastFmScrobbler is { } scrobbler)
+                await ProviderCaller.CallAsync(scrobbler, async t => { await scrobbler.DisconnectAsync(t); return true; }, fallback: false);
             Settings.ReportLastFmDisconnected();
         };
 
@@ -652,9 +649,14 @@ public partial class MainViewModel
                 _ = Task.Run(async () =>
                 {
                     bool running = await _localAI.PingAsync();
+                    // No enabled Mood plugin means the plugin switch is off, not that Ollama is down.
+                    bool pluginOff = !_providerRegistry.List(ProviderKind.Mood).Any(p => p.IsEnabled);
                     Dispatcher.UIThread.Post(() =>
                     {
-                        ToastService.Instance.Show(running ? "AI connected!" : "AI unreachable.", running ? ToastType.Success : ToastType.Warning, scope: "ai");
+                        var message = running ? "AI connected!"
+                            : pluginOff ? LocalizationService.Instance["Toast_AI_PluginOff"]
+                            : "AI unreachable.";
+                        ToastService.Instance.Show(message, running ? ToastType.Success : ToastType.Warning, scope: "ai");
                         Settings.SetAIServiceState(running ? AIServiceState.Running : AIServiceState.Stopped);
                         Settings.StartAIHealthCheck();
                     });
@@ -671,13 +673,24 @@ public partial class MainViewModel
         Settings.MaxConcurrentDownloadsChanged += limit => _downloadService.UpdateConcurrencyLimit(limit);
 
         _enrichment.BackfillCompleted += OnBackfillCompleted;
+        Settings.AutoFetchMetadataEnabled += () => _enrichment.BackfillAsync();
+    }
 
-        _ = Task.Run(async () =>
+    // Runs once the plugins are loaded: the AI probe, enrichment and weather all go through them.
+    private void StartPluginDependentWork()
+    {
+        _ = Settings.ProbeOllamaOnStartupAsync();
+
+        // A changed AI backend setting (e.g. its address) is checked at once, not on the next 5-minute retry.
+        foreach (var backend in _providerRegistry.List(ProviderKind.Mood))
+            if (_plugins.GetManifest(backend) is { } manifest)
+                _pluginHosts.For(manifest).SettingChanged += key => _ = Settings.ProbeOllamaOnStartupAsync();
+
+        _ = Task.Run(() =>
         {
-            await Task.Delay(3000);
-            if (!_prefsService.Current.AutoGenerateMoodPlaylist) return;
+            // With lookups off BackfillAsync completes at once, so OnBackfillCompleted still starts Mood Mix.
             if (PowerStateService.ReadPowerState() != PowerState.Battery) _enrichment.BackfillAsync();
-            else { _initialMoodPlaylistRun = true; _ = RunMoodPlaylistAsync(forceRefresh: false); }
+            else if (_prefsService.Current.AutoGenerateMoodPlaylist) { _initialMoodPlaylistRun = true; _ = RunMoodPlaylistAsync(forceRefresh: false); }
         });
     }
 

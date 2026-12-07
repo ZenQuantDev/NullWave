@@ -82,7 +82,7 @@ public partial class MainViewModel
             _library.RebackfillThumbnails(ct);
             ct.ThrowIfCancellationRequested();
             await Task.Delay(500);
-            _enrichment.BackfillAsync();
+            _enrichment.BackfillAsync(manual: true);
             await Task.Delay(1500);
             return () => { Settings.ReportThumbnailsCleared(cleared); Library.Refresh(); };
         });
@@ -116,7 +116,7 @@ public partial class MainViewModel
         {
             int cleared = await Task.Run(() => _library.ClearTagsForReSync());
             await Task.Delay(800);
-            _enrichment.BackfillAsync();
+            _enrichment.BackfillAsync(manual: true);
             await Task.Delay(1200);
             return () => { Settings.ReportMetaResyncComplete(cleared); Library.Refresh(); };
         });

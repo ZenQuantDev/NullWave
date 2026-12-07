@@ -9,6 +9,7 @@
 
   <ItemGroup>
     <!-- Versions are now managed centrally in Directory.Packages.props -->
+    <PackageReference Include="Avalonia.Headless" />
     <PackageReference Include="coverlet.collector" />
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
@@ -22,10 +23,27 @@
 
   <ItemGroup>
     <Compile Remove="FakeYtDlp\**" />
+    <Compile Include="..\..\tools\NullWave.StoreSign\StoreSignTool.cs" Link="StoreSign\StoreSignTool.cs" />
+    <!-- Dev MCP pipe client (tools/NullWave.DevMcp) as linked source: tested without pulling in the MCP SDK. -->
+    <Compile Include="..\..\tools\NullWave.DevMcp\PipeClient.cs" Link="DevMcp\PipeClient.cs" />
+    <!-- Badge issuer core (tools/BadgeIssuer) as linked source, tested with a throwaway in-memory key. -->
+    <Compile Include="..\..\tools\BadgeIssuer\BadgeIssue.cs" Link="BadgeIssuer\BadgeIssue.cs" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\NullWave.csproj" />
     <ProjectReference Include="..\FakeYtDlp\FakeYtDlp.csproj" />
+    <ProjectReference Include="..\TestRadioPlugin\TestRadioPlugin.csproj" />
+    <ProjectReference Include="..\..\plugins\NullWave.Plugins.LastFm\NullWave.Plugins.LastFm.csproj" />
+    <ProjectReference Include="..\..\plugins\NullWave.Plugins.Ollama\NullWave.Plugins.Ollama.csproj" />
+    <!-- One AI plugin only: the four share OpenAICompatPlugin as linked source; LibreFm repeats LastFmPlugin. -->
+    <ProjectReference Include="..\..\plugins\NullWave.Plugins.LmStudio\NullWave.Plugins.LmStudio.csproj" />
+    <ProjectReference Include="..\..\plugins\NullWave.Plugins.AccuWeather\NullWave.Plugins.AccuWeather.csproj" />
+    <ProjectReference Include="..\..\plugins\NullWave.Plugins.WeatherApi\NullWave.Plugins.WeatherApi.csproj" />
+    <ProjectReference Include="..\..\plugins\NullWave.Plugins.OpenMeteo\NullWave.Plugins.OpenMeteo.csproj" />
+    <ProjectReference Include="..\..\plugins\NullWave.Plugins.MetNorway\NullWave.Plugins.MetNorway.csproj" />
+    <ProjectReference Include="..\..\plugins\NullWave.Plugins.ListenBrainz\NullWave.Plugins.ListenBrainz.csproj" />
+    <ProjectReference Include="..\..\plugins\NullWave.Plugins.MusicBrainz\NullWave.Plugins.MusicBrainz.csproj" />
+    <ProjectReference Include="..\..\plugins\NullWave.Plugins.Deezer\NullWave.Plugins.Deezer.csproj" />
   </ItemGroup>
 </Project>

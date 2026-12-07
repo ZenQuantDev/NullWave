@@ -22,8 +22,31 @@ class Program
     public static void Main(string[] args)
     {
         StartupTimeline.Mark("Main entered");
+        args = UriSchemeRegistrar.SanitizeArgs(args);
 
-        VelopackApp.Build().Run();
+        // Hidden child mode for store plugins: before Velopack, logging, the instance lock and any window.
+        // After SanitizeArgs, so a nullwave: link cannot reach it.
+        if (args is [NullWave.Services.Plugins.Store.PluginHostProcess.Switch, var pluginDir])
+        {
+            Environment.ExitCode = NullWave.Services.Plugins.Store.PluginHostProcess.RunAsync(pluginDir).GetAwaiter().GetResult();
+            return;
+        }
+
+        // --home <dir> must win before anything resolves a path (NullWavePaths reads NULLWAVE_HOME on each access).
+        if (NullWave.Services.DevControl.DevStartupFlags.Parse(args).Home is { Length: > 0 } home)
+            Environment.SetEnvironmentVariable("NULLWAVE_HOME", Path.GetFullPath(home));
+
+        // Install/update/uninstall hooks only: a dev or portable run never touches the registry.
+        // The registrar does nothing off Windows.
+        var velopack = VelopackApp.Build();
+        if (OperatingSystem.IsWindows())
+        {
+            velopack.OnAfterInstallFastCallback(_ => UriSchemeRegistrar.RegisterWindows())
+                    .OnAfterUpdateFastCallback(_ => UriSchemeRegistrar.RegisterWindows())
+                    .OnBeforeUninstallFastCallback(_ => UriSchemeRegistrar.UnregisterWindows());
+        }
+        velopack.Run();
+        UriSchemeRegistrar.RegisterLinuxIfAppImage();
 
         NullWavePaths.EnsureDirectories();
 
@@ -49,10 +72,15 @@ class Program
         }
 
         NullWaveLogConfig.Initialize(PreferencesService.Shared.Current.VerboseLogging);
+        // Before any HTTP request: handlers take HttpClient.DefaultProxy on their first send (D7 unified proxy).
+        AppProxy.Install(PreferencesService.Shared);
 
         try
         {
             var appBuilder = BuildAvaloniaApp();
+            // Dev mode (same check as SettingsViewModel.CheckDevAccess): binding errors go to the Serilog log.
+            if (Environment.GetEnvironmentVariable("NULLWAVE_DEV") == "1" || Array.IndexOf(args, "--dev") >= 0)
+                Avalonia.Logging.Logger.Sink = new AvaloniaBindingLogSink(Log.Logger);
             appBuilder.StartWithClassicDesktopLifetime(args);
         }
         catch (Exception ex)

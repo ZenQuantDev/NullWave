@@ -496,8 +496,8 @@
                             <Border Height="1" Background="{StaticResource BrushBorder}" Margin="0,0,0,4"/>
                             <Grid ColumnDefinitions="*,Auto">
                                 <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center" Margin="0,0,16,0">
-                                    <TextBlock Text="{loc:Loc OnboardingV2_AutoFetch_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
-                                    <TextBlock Text="{loc:Loc OnboardingV2_AutoFetch_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
+                                    <TextBlock Text="{loc:Loc Settings_General_AutoFetchMetadata_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
+                                    <TextBlock Text="{loc:Loc Settings_General_AutoFetchMetadata_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
                                 </StackPanel>
                                 <ToggleSwitch Grid.Column="1" IsChecked="{Binding AutoFetchMetadata, Mode=TwoWay}" VerticalAlignment="Center"/>
                             </Grid>

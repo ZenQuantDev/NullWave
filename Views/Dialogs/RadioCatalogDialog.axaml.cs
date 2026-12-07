@@ -9,6 +9,7 @@ using NullWave.Helpers;
 using NullWave.Models;
 using NullWave.Plugins.Contracts;
 using NullWave.Services;
+using NullWave.Services.Plugins;
 using NullWave.ViewModels.Dialogs;
 
 namespace NullWave.Views.Dialogs;
@@ -65,19 +66,19 @@ public partial class RadioCatalogDialog : Window
         }
         else
         {
+            var provider = _radioProvider;
+            List<RadioStationInfo>? live;
             try
             {
-                var live = string.IsNullOrWhiteSpace(query)
-                    ? await _radioProvider.GetTopStationsAsync(50, ct)
-                    : await _radioProvider.SearchStationsAsync(query, 50, ct);
-                stations = featured.Concat(live).ToList();
+                live = await ProviderCaller.CallAsync<List<RadioStationInfo>>(provider, async t => string.IsNullOrWhiteSpace(query)
+                    ? await provider.GetTopStationsAsync(50, t)
+                    : await provider.SearchStationsAsync(query, 50, t), ct: ct);
             }
             catch (OperationCanceledException) { return; }
-            catch (Exception ex)
-            {
-                ToastService.Instance.Show(string.Format(LocalizationService.Instance["Toast_Radio_SearchFailed"], ex.Message), ToastType.Error);
-                stations = featured;
-            }
+
+            if (live == null)
+                ToastService.Instance.Show(string.Format(LocalizationService.Instance["Toast_Radio_SearchFailed"], provider.Name), ToastType.Error);
+            stations = live == null ? featured : featured.Concat(live).ToList();
         }
 
         if (ct.IsCancellationRequested) return;
@@ -110,8 +111,8 @@ public partial class RadioCatalogDialog : Window
         try
         {
             var streamUrl = row.StreamUrl;
-            if (string.IsNullOrWhiteSpace(streamUrl) && _radioProvider != null)
-                streamUrl = await _radioProvider.ResolveStreamUrlAsync(row.Id);
+            if (string.IsNullOrWhiteSpace(streamUrl) && _radioProvider is { } provider)
+                streamUrl = await ProviderCaller.CallAsync(provider, t => provider.ResolveStreamUrlAsync(row.Id, t));
 
             if (string.IsNullOrWhiteSpace(streamUrl))
             {

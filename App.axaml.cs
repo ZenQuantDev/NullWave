@@ -67,6 +67,21 @@ public partial class App : Application
             var mainWindow = new MainWindow();
             StartupTimeline.Mark("MainWindow constructed");
             desktop.MainWindow = mainWindow;
+            GamepadRouter.Attach(desktop, mainWindow);
+            NullWave.Services.DevControl.DevControlHost.Attach(desktop, mainWindow,
+                NullWave.Services.DevControl.DevStartupFlags.Parse(desktop.Args ?? []));
+
+            // Opened through a nullwave:// link: same route as pasting it. Never joins or imports by itself.
+            // shortcut: a link opened while NullWave already runs is dropped, add single-instance forwarding when needed.
+            if (desktop.Args is [var link] && link.StartsWith("nullwave:", StringComparison.OrdinalIgnoreCase))
+            {
+                mainWindow.Opened += (_, _) =>
+                {
+                    if (mainWindow.DataContext is not NullWave.ViewModels.MainViewModel vm) return;
+                    vm.Input.InputUrl = link;
+                    vm.Input.AddTrack();
+                };
+            }
 
             // "What's New" screen: shown as an owned modal dialog AFTER the main window
             // is visible. An ownerless window shown at startup breaks activation/z-order,

@@ -45,6 +45,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     private readonly ExternalAITagService _externalAI = new();
     private readonly LocalAIService _localAI;
     private readonly PluginManager _plugins;
+    private readonly PluginHostFactory _hosts;
     private System.Threading.Timer? _aiHealthTimer;
     private System.ComponentModel.PropertyChangedEventHandler? _localeHandler;
     public bool IntegrationsNeedsAttention => PluginRows.Any(r => r.NeedsAttention);
@@ -52,14 +53,17 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     #endregion
 
     #region Constructor
-    public SettingsViewModel(KeyStoreService keyStore, SecureDeleteService secureDelete, PreferencesService prefsService, LocalAIService localAI, PluginManager plugins, ProviderRegistry providerRegistry)
+    public SettingsViewModel(KeyStoreService keyStore, SecureDeleteService secureDelete, PreferencesService prefsService, LocalAIService localAI, PluginManager plugins, ProviderRegistry providerRegistry, PluginHostFactory hosts)
     {
         IsDevMode = CheckDevAccess();
         _keyStore = keyStore;
+        _hosts = hosts;
         _secureDelete = secureDelete;
         _prefsService = prefsService;
         _localAI = localAI;
         _plugins = plugins;
+        GamepadService.Shared.ControllersChanged += () => Dispatcher.UIThread.Post(() => OnPropertyChanged(nameof(ControllerStatus)));
+        Devices = new DevicesViewModel(prefsService, () => new IdentityService(keyStore));
         _updater = IsDevMode ? new FakeUpdateService() : new UpdateService();
         if (_updater.HasStagedUpdate)
         {
@@ -72,6 +76,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         _deps = new DependencyUpdateService();
         BuildDependencyRows();
         EffectsTierResolver.Shared.PropertyChanged += OnEffectsTierResolverPropertyChanged;
+        WallpaperService.Instance.PropertyChanged += OnWallpaperServicePropertyChanged;
         
         // Initialize Sources tab
         Sources = new SourcesTabViewModel(providerRegistry, _prefsService);
@@ -97,7 +102,6 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         }
 
         _ = DetectHardwareAsync();
-        _ = ProbeOllamaOnStartupAsync();
         StartAIHealthCheck();
         
         PluginRows = new ObservableCollection<PluginRowViewModel>();
@@ -108,7 +112,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
                 plugin,
                 enabled => PersistPluginEnabled(plugin, manifest, enabled),
                 manifest,
-                new PluginHost(_prefsService, _keyStore, manifest ?? BuiltInPluginManifest.FromBuiltIn(plugin))));
+                _hosts.For(manifest ?? BuiltInPluginManifest.FromBuiltIn(plugin))));
         }
         foreach (var row in PluginRows)
         {
@@ -155,13 +159,14 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         // Plugins load on a background thread; marshal to UI.
         Avalonia.Threading.Dispatcher.UIThread.Post(() =>
         {
-            if (PluginRows.Any(r => r.Name == plugin.Name)) return;
+            var id = manifest?.Id ?? plugin.Id;
+            if (PluginRows.Any(r => string.Equals(r.Manifest.Id, id, StringComparison.OrdinalIgnoreCase))) return;
 
             var row = new PluginRowViewModel(
                 plugin,
                 enabled => PersistPluginEnabled(plugin, manifest, enabled),
                 manifest,
-                new PluginHost(_prefsService, _keyStore, manifest ?? BuiltInPluginManifest.FromBuiltIn(plugin)));
+                _hosts.For(manifest ?? BuiltInPluginManifest.FromBuiltIn(plugin)));
 
             row.PropertyChanged += (_, e) =>
             {
@@ -179,9 +184,6 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         switch (plugin.Name)
         {
             case "yt-dlp Downloader": _prefsService.Update(p => p.EnableYtDlp = enabled); return;
-            case "Last.fm": _prefsService.Update(p => p.EnableLastFm = enabled); return;
-            case "OpenWeather": _prefsService.Update(p => p.EnableOpenWeather = enabled); return;
-            case "Ollama Local AI": _prefsService.Update(p => p.EnableOllama = enabled); return;
         }
 
         var id = manifest?.Id ?? plugin.Id;
@@ -197,6 +199,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     #endregion
 
     #region UI State & Navigation
+    public DevicesViewModel Devices { get; }
     public ObservableCollection<LiveNotification> ActiveToasts => ToastService.Instance.ActiveToasts;
     public ObservableCollection<PluginRowViewModel> PluginRows { get; private set; } = new();
     public SourcesTabViewModel Sources { get; }
@@ -322,6 +325,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     public event Action? RepairPathsRequested;
     public event Action? ReimportAssetsRequested;
     public event Action? ForceMetaResyncRequested;
+    public event Action? AutoFetchMetadataEnabled;
     public event Action? LastFmConnectRequested;
     public event Action? LastFmConfirmAuthRequested;
     public event Action? LastFmDisconnectRequested;
@@ -404,7 +408,9 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         if (_localeHandler != null) LocalizationService.Instance.PropertyChanged -= _localeHandler;
         _plugins.PluginRegistered -= OnPluginRegistered;
         EffectsTierResolver.Shared.PropertyChanged -= OnEffectsTierResolverPropertyChanged;
+        WallpaperService.Instance.PropertyChanged -= OnWallpaperServicePropertyChanged;
         StopHealthCheck();
+        Devices.Dispose();
         LogViewer?.Dispose();
         Sources?.Dispose();
         foreach (var pluginRow in PluginRows)

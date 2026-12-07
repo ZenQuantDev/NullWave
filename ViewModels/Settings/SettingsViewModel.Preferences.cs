@@ -29,12 +29,23 @@ using Serilog.Events;
 namespace NullWave.ViewModels;
 
 public sealed record TagWriteModeOption(TagWriteMode Value, string DisplayName);
+public sealed record ProxyModeOption(ProxyMode Value, string DisplayName);
 
 public partial class SettingsViewModel
 {
     // General & Downloads
     public string DownloadDirectory { get => _prefsService.Current.DownloadDirectory; set { _prefsService.Update(p => p.DownloadDirectory = value); OnPropertyChanged(); } }
-    public bool AutoFetchMetadata { get => _prefsService.Current.AutoFetchMetadata; set { _prefsService.Update(p => p.AutoFetchMetadata = value); OnPropertyChanged(); } }
+    public bool AutoFetchMetadata
+    {
+        get => _prefsService.Current.AutoFetchMetadata;
+        set
+        {
+            bool wasOn = _prefsService.Current.AutoFetchMetadata;
+            _prefsService.Update(p => p.AutoFetchMetadata = value);
+            OnPropertyChanged();
+            if (value && !wasOn) AutoFetchMetadataEnabled?.Invoke();
+        }
+    }
     public bool AutoPlayNext { get => _prefsService.Current.AutoPlayNext; set { _prefsService.Update(p => p.AutoPlayNext = value); OnPropertyChanged(); } }
     public bool DownloadOnAdd { get => _prefsService.Current.DownloadOnAdd; set { _prefsService.Update(p => p.DownloadOnAdd = value); OnPropertyChanged(); } }
     public bool ScrobbleToLastFm { get => _prefsService.Current.ScrobbleToLastFm; set { _prefsService.Update(p => p.ScrobbleToLastFm = value); OnPropertyChanged(); } }
@@ -42,8 +53,93 @@ public partial class SettingsViewModel
     public bool PreventDuplicateDownloads { get => _prefsService.Current.PreventDuplicateDownloads; set { _prefsService.Update(p => p.PreventDuplicateDownloads = value); OnPropertyChanged(); } }
     public bool UseAria2c { get => _prefsService.Current.UseAria2c; set { _prefsService.Update(p => p.UseAria2c = value); OnPropertyChanged(); } }
     public string YtDlpBrowserCookies { get => _prefsService.Current.YtDlpBrowserCookies; set { _prefsService.Update(p => p.YtDlpBrowserCookies = value); OnPropertyChanged(); } }
-    public string YtDlpProxy { get => _prefsService.Current.YtDlpProxy; set { _prefsService.Update(p => p.YtDlpProxy = value); OnPropertyChanged(); } }
-    public string YtDlpGeoProxy { get => _prefsService.Current.YtDlpGeoProxy; set { _prefsService.Update(p => p.YtDlpGeoProxy = value); OnPropertyChanged(); } }
+    // Unified proxy (D7): one setting for app HTTP and yt-dlp. The password is in the keystore, never in the URL box.
+    public IReadOnlyList<ProxyModeOption> ProxyModeOptions => new[]
+    {
+        new ProxyModeOption(Services.ProxyMode.Off, L("Settings_Proxy_Mode_Off")),
+        new ProxyModeOption(Services.ProxyMode.System, L("Settings_Proxy_Mode_System")),
+        new ProxyModeOption(Services.ProxyMode.Custom, L("Settings_Proxy_Mode_Custom")),
+    };
+    public ProxyMode ProxyMode
+    {
+        get => AppProxy.ModeOf(_prefsService.Current);
+        set
+        {
+            _prefsService.Update(p => p.ProxyMode = value.ToString());
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(IsCustomProxy));
+            ProxyTestResult = string.Empty;
+            Log.Information("[Settings] Proxy mode changed to {Mode}", value);
+        }
+    }
+    public bool IsCustomProxy => ProxyMode == Services.ProxyMode.Custom;
+    public string ProxyUrl
+    {
+        get => ProxyCredentials.Split(_prefsService.Current.ProxyUrl).Url;
+        set
+        {
+            var error = AppProxy.Validate(value);
+            ProxyUrlError = error == null ? string.Empty : string.Format(L("Settings_Proxy_Invalid"), error);
+            if (error != null) return; // keep the saved URL; the box keeps the text so it can be fixed
+            var (bare, password) = ProxyCredentials.Split((value ?? string.Empty).Trim());
+            if (!string.IsNullOrEmpty(password) && password != ProxyCredentials.Mask) ProxyPassword = password;
+            // A legacy password still in prefs (no OS store) stays unless a new one was typed.
+            var url = ProxyCredentials.Join(bare, ProxyCredentials.Split(_prefsService.Current.ProxyUrl).Password);
+            _prefsService.Update(p => p.ProxyUrl = url);
+            OnPropertyChanged();
+            ProxyTestResult = string.Empty;
+        }
+    }
+    public string ProxyPassword
+    {
+        get => !string.IsNullOrEmpty(_keyStore.GetKey(ProxyCredentials.KeyName(AppProxy.PasswordPref)))
+               || ProxyCredentials.HasPassword(_prefsService.Current.ProxyUrl) ? ProxyCredentials.Mask : string.Empty;
+        set
+        {
+            if (value == ProxyCredentials.Mask) return;
+            try
+            {
+                if (string.IsNullOrEmpty(value)) _keyStore.DeleteKey(ProxyCredentials.KeyName(AppProxy.PasswordPref));
+                else _keyStore.SaveKey(ProxyCredentials.KeyName(AppProxy.PasswordPref), value);
+            }
+            catch (Exception ex)
+            {
+                Log.Warning(ex, "[Settings] Could not update the proxy password");
+            }
+            OnPropertyChanged();
+            ProxyTestResult = string.Empty;
+        }
+    }
+    public string ProxyBypass { get => _prefsService.Current.ProxyBypass; set { _prefsService.Update(p => p.ProxyBypass = value?.Trim() ?? string.Empty); OnPropertyChanged(); } }
+    [ObservableProperty] private string _proxyUrlError = string.Empty;
+    [ObservableProperty] private string _proxyTestResult = string.Empty;
+    [ObservableProperty] [NotifyCanExecuteChangedFor(nameof(TestProxyCommand))] private bool _isTestingProxy;
+
+    [RelayCommand(CanExecute = nameof(CanTestProxy))]
+    private async Task TestProxy()
+    {
+        IsTestingProxy = true;
+        ProxyTestResult = L("Settings_Proxy_Testing");
+        try
+        {
+            var r = await AppProxy.TestAsync(_prefsService.Current);
+            ProxyTestResult = r.Ok
+                ? string.Format(L("Settings_Proxy_TestOk"), r.Milliseconds, r.Source)
+                : string.Format(L("Settings_Proxy_TestFailed"), r.Source, r.Error);
+            Log.Information("[Settings] Proxy test via {Source}: {Result} in {Ms} ms {Error}", r.Source, r.Ok ? "OK" : "failed", r.Milliseconds, r.Error ?? string.Empty);
+        }
+        finally
+        {
+            IsTestingProxy = false;
+        }
+    }
+    private bool CanTestProxy() => !IsTestingProxy;
+
+    public string YtDlpGeoProxy
+    {
+        get => ProxyCredentials.Display(_keyStore, nameof(Preferences.YtDlpGeoProxy), _prefsService.Current.YtDlpGeoProxy);
+        set { var url = ProxyCredentials.Store(_keyStore, nameof(Preferences.YtDlpGeoProxy), value, _prefsService.Current.YtDlpGeoProxy); _prefsService.Update(p => p.YtDlpGeoProxy = url); OnPropertyChanged(); }
+    }
     
     public int MaxConcurrentDownloads
     {
@@ -404,6 +500,54 @@ public partial class SettingsViewModel
             OnPropertyChanged();
             OnPropertyChanged(nameof(ShowAdvancedFeatures));
         }
+    }
+
+    /// <summary>Off stops measuring listening time and hides the streak. Stored days are kept.</summary>
+    public bool ListeningStreakEnabled
+    {
+        get => _prefsService.Current.ListeningStreakEnabled;
+        set
+        {
+            _prefsService.Update(p => p.ListeningStreakEnabled = value);
+            OnPropertyChanged();
+        }
+    }
+
+    /// <summary>Bare letter/digit shortcuts (N, P, M). Off meets WCAG 2.1.4; Ctrl/Alt chords keep working.</summary>
+    public bool SingleLetterShortcuts
+    {
+        get => _prefsService.Current.SingleLetterShortcuts;
+        set
+        {
+            _prefsService.Update(p => p.SingleLetterShortcuts = value);
+            OnPropertyChanged();
+        }
+    }
+
+    /// <summary>Game controller input (SDL). Off by default; SDL is not loaded while off.</summary>
+    public bool ControllerEnabled
+    {
+        get => _prefsService.Current.ControllerEnabled;
+        set
+        {
+            _prefsService.Update(p => p.ControllerEnabled = value);
+            GamepadService.Shared.SetEnabled(value);
+            OnPropertyChanged();
+        }
+    }
+
+    public string ControllerStatus => string.Format(L("Settings_General_Controller_Status"),
+        GamepadService.Shared.ControllerName ?? L("Settings_General_Controller_None"));
+
+    [RelayCommand]
+    private void OpenKeymapFile()
+    {
+        try
+        {
+            Keymap.WriteDefaultsIfMissing(NullWavePaths.KeymapPath);
+            ShellHelper.OpenDocument(NullWavePaths.KeymapPath);
+        }
+        catch (Exception ex) { Log.Warning(ex, "[Settings] Could not create or open keymap.json"); }
     }
 
     /// <summary>Returns true if Experimental Features OR Dev Mode is active.</summary>

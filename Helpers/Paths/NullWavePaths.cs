@@ -37,6 +37,14 @@ public static class NullWavePaths
         }
     }
 
+    /// <summary>Every folder DataDir falls back to without NULLWAVE_HOME (release and debug), i.e. real user data.</summary>
+    public static string[] DefaultDataDirs =>
+    [
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "NullWave"),
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".nullwave"),
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "NullWaveDev"),
+    ];
+
     public static string LegacyDataDir
     {
         get
@@ -101,6 +109,7 @@ public static class NullWavePaths
     public static string ProfilePath  => Path.Combine(DataDir, "profile.json");
     public static string AvatarPath   => Path.Combine(DataDir, "avatar.png");
     public static string PrefsPath        => Path.Combine(DataDir, "prefs.json");
+    public static string KeymapPath       => Path.Combine(DataDir, "keymap.json");
     public static string BadgesPath       => Path.Combine(DataDir, "badges.json");
     public static string ProfileAssetsDir => Path.Combine(DataDir, "profile-assets");
     public static string PluginsDir => Path.Combine(DataDir, "plugins");

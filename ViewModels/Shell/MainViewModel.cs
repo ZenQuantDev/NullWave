@@ -35,7 +35,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     private ConfigService _config = null!;
     private LibraryService _library = null!;
     private PlaylistService _playlists = null!;
-    private LastFmService _lastFm = null!;
+    private MetadataLookup _metadataLookup = null!;
+    private PluginHostFactory _pluginHosts = null!;
     private MetadataService _metadata = null!;
     private readonly UrlParserService _urlParser = new();
     private readonly ExportService _export = new();
@@ -55,8 +56,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     private IdentityService _identity = null!;
 
     private PlaylistFolder? _aiPlaylistsFolder;
-    private string? _pendingLastFmToken;
-    private LastFmAuthService? _pendingLastFmAuth;
+    private string? _pendingScrobbleState;
     private readonly List<(LiveNotification Activity, int Total)> _playlistBatches = new();
     private bool _initialMoodPlaylistRun;
     private bool _deferredInitializationStarted;
@@ -316,15 +316,51 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         Player.TrackScrobbleRequested += async (title, artist, playedAt) =>
         {
             if (!Settings.ScrobbleToLastFm) return;
-            if (_plugins.Get<LastFmMetadataProvider>() is not { } lastFmProvider || !lastFmProvider.IsConfiguredForScrobbling) return;
-            if (!await lastFmProvider.ScrobbleAsync(title, artist, playedAt))
-                ToastService.Instance.Show(
-                    string.Format(LocalizationService.Instance["Main_ScrobbleFailed"], title),
-                    ToastType.Warning, scope: "scrobble");
+            var track = new TrackInfo(title, artist);
+            foreach (var scrobbler in _providerRegistry.GetAllActive(ProviderKind.Scrobble).OfType<IScrobbleProvider>().Where(s => s.IsConnected))
+            {
+                if (!await ProviderCaller.CallAsync(scrobbler, t => scrobbler.ScrobbleAsync(track, playedAt.ToUniversalTime(), t), fallback: false))
+                    ToastService.Instance.Show(
+                        string.Format(LocalizationService.Instance["Main_ScrobbleFailed"], title),
+                        ToastType.Warning, scope: "scrobble");
+            }
         };
+
+        WirePlaybackEventsForPlugins();
 
         Player.UpdateSkipPenaltyCap(Settings.SkipPenaltyCap);
         _playbackService.PlaybackFailed += OnRadioPlaybackFailed;
+    }
+
+    // Feeds PlaybackEventHub (IPluginHost.Events) from the player's CurrentTrack and State changes.
+    private void WirePlaybackEventsForPlugins()
+    {
+        var hub = PlaybackEventHub.Shared;
+        Track? current = null;
+        var state = Player.State;
+        static TrackInfo Info(Track t) => new(t.Title, t.Artist, t.Album, t.Duration > TimeSpan.Zero ? t.Duration : null);
+
+        Player.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(PlayerViewModel.CurrentTrack) && !ReferenceEquals(Player.CurrentTrack, current))
+            {
+                if (current != null) hub.RaiseTrackFinished(Info(current));
+                current = Player.CurrentTrack;
+                if (current != null)
+                {
+                    hub.RaiseTrackStarted(Info(current));
+                    WallpaperService.Instance.OnTrackChanged();
+                }
+            }
+            else if (e.PropertyName == nameof(PlayerViewModel.State) && Player.State != state)
+            {
+                var previous = state;
+                state = Player.State;
+                if (current == null) return;
+                if (previous == PlaybackState.Playing && state == PlaybackState.Paused) hub.RaisePaused(Info(current));
+                else if (previous == PlaybackState.Paused && state == PlaybackState.Playing) hub.RaiseResumed(Info(current));
+            }
+        };
     }
 
     public void DisposePowerState() => _powerState.Dispose();
@@ -345,9 +381,9 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             // Uninstalled plugins are deleted before discovery, while none of their DLLs are loaded.
             PluginTrust.SweepUninstalled(NullWavePaths.PluginsDir);
             return _discoveredPlugins!.DiscoverAndLoadAsync(
-                manifest => new PluginHost(_prefsService, _keyStore, manifest),
+                _pluginHosts.For,
                 CancellationToken.None,
-                manifest => PluginEnabledState.Resolve(_prefsService.Current, manifest.Id),
+                manifest => PluginEnabledState.Resolve(_prefsService.Current, manifest.Id, manifest.EnabledByDefault),
                 (manifest, dir) => PluginTrust.IsTrusted(_prefsService.Current, manifest, dir));
         });
 
@@ -369,19 +405,17 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             {
                 _plugins.Register(plugin, manifest);
 
-                if (plugin is IRadioProvider radioPlugin)
-                {
-                    var adapter = new ExternalRadioProviderAdapter(radioPlugin, manifest);
-                    _providerRegistry.Register(adapter);
-                    Log.Information("[MainViewModel] Registered external radio provider: {Id}", manifest.Id);
-                }
+                if (plugin is IProvider provider)
+                    _providerRegistry.Register(provider);
 
                 Log.Information("[MainViewModel] Registered external plugin: {Name} v{Version}",
                     manifest.Name, manifest.Version);
             }
 
-            await _plugins.InitializeAllAsync();
+            await _plugins.InitializeAllAsync(plugin =>
+                _pluginHosts.For(_plugins.GetManifest(plugin) ?? BuiltInPluginManifest.FromBuiltIn(plugin)));
             StartupTimeline.Mark("Plugins initialized");
+            StartPluginDependentWork();
 
             // New or modified plugins were not loaded: ask the user, one at a time, before they ever run.
             foreach (var (manifest, dir) in _discoveredPlugins!.NeedsApproval.ToList())
