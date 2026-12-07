@@ -374,6 +374,28 @@ public class DownloadServiceTests : IDisposable
         Assert.Equal(@"D:\Music", NullWavePaths.ResolveDownloadsDir(@"D:\Music"));
     }
 
+    [Theory]
+    [InlineData(100, "100")]
+    [InlineData(0, null)] // All: no cap
+    public async Task Mix_import_takes_the_picked_number_of_tracks(int limit, string? expectedEnd)
+    {
+        var argsFile = Path.Combine(Path.GetTempPath(), $"fy-{Guid.NewGuid():N}.txt");
+        Environment.SetEnvironmentVariable("FAKE_YTDLP_ARGSFILE", argsFile);
+        Environment.SetEnvironmentVariable("FAKE_YTDLP_MODE", "no_output");
+        try
+        {
+            await _service.DownloadPlaylistAsync("https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=RDdQw4w9WgXcQ", mixLimit: limit);
+            var args = File.ReadAllLines(argsFile);
+            var i = Array.IndexOf(args, "--playlist-end");
+            Assert.Equal(expectedEnd, i < 0 ? null : args[i + 1]);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("FAKE_YTDLP_ARGSFILE", null);
+            try { File.Delete(argsFile); } catch { }
+        }
+    }
+
     [Fact]
     public async Task Playlist_enumeration_uses_the_proxy()
     {

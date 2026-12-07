@@ -341,7 +341,7 @@ public partial class MainViewModel
 
     private void WireIntegrationEvents()
     {
-        Input.PlaylistImportRequested += async (playlistUrl) =>
+        Input.PlaylistImportRequested += async (playlistUrl, mixCount) =>
         {
             // Normalize URL for comparison (strip tracking params)
             var normalizedUrl = NormalizePlaylistUrl(playlistUrl);
@@ -358,15 +358,11 @@ public partial class MainViewModel
                 _activePlaylistImports.Add(normalizedUrl);
             }
 
-            // NEW: Detect YouTube auto-generated mixes (RD...) and cap them
-            if (YouTubeListLink.IsMix(playlistUrl))
+            // A Mix link with no song in it: ask how many tracks here.
+            if (mixCount is null && YouTubeListLink.IsMix(playlistUrl))
             {
-                var confirmDialog = new Views.ConfirmDialog(
-                    LocalizationService.Instance["Main_LargeMixTitle"],
-                    LocalizationService.Instance["Main_LargeMixMessage"]);
-                
-                var confirmed = await DialogService.Instance.ShowDialogAsync<bool>(confirmDialog);
-                if (!confirmed)
+                mixCount = await DialogService.Instance.ShowDialogAsync<int?>(new Views.Dialogs.MixImportDialog(offerSingleSong: false));
+                if (mixCount is null)
                 {
                     lock (_activePlaylistImports) { _activePlaylistImports.Remove(normalizedUrl); }
                     return;
@@ -381,7 +377,7 @@ public partial class MainViewModel
                     return;
                 }
 
-                await _downloadService.DownloadPlaylistAsync(playlistUrl, onTrackReady: (downloadedTrack) =>
+                await _downloadService.DownloadPlaylistAsync(playlistUrl, mixLimit: mixCount ?? Views.Dialogs.MixImport.Default, onTrackReady: (downloadedTrack) =>
                 {
                     if (_metadataLookup.IsAvailable) _enrichment.EnrichAsync(downloadedTrack);
                     Dispatcher.UIThread.Post(() => Library.Refresh());

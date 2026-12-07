@@ -57,7 +57,8 @@ public class TrackInputViewModel : ViewModelBase
     
     public event Action? TrackAdded;
     public event Action? TrackMetadataUpdated;
-    public event Action<string>? PlaylistImportRequested;
+    /// <summary>A list to import; the count is set when a Mix picker was already answered (0 = all).</summary>
+    public event Action<string, int?>? PlaylistImportRequested;
     public event Action<string, IReadOnlyList<RadioChannel>>? RadioSiteRequested;
 
     public bool IsFetching
@@ -234,15 +235,16 @@ public class TrackInputViewModel : ViewModelBase
         var listKind = YouTubeListLink.Classify(withList);
         if (listKind is YouTubeListKind.Mix or YouTubeListKind.Playlist)
         {
-            var isMix = listKind == YouTubeListKind.Mix;
             var loc = LocalizationService.Instance;
-            var importList = await DialogService.Instance.ShowDialogAsync<bool>(new Views.ConfirmDialog(
-                loc[isMix ? "Dialog_YtMix_Title" : "Dialog_YtPlaylist_Title"],
-                loc[isMix ? "Dialog_YtMix_Message" : "Dialog_YtPlaylist_Message"]));
+            int? mixCount = null;
+            var importList = listKind == YouTubeListKind.Mix
+                ? (mixCount = await DialogService.Instance.ShowDialogAsync<int?>(new Views.Dialogs.MixImportDialog(offerSingleSong: true))) is not null
+                : await DialogService.Instance.ShowDialogAsync<bool>(new Views.ConfirmDialog(
+                    loc["Dialog_YtPlaylist_Title"], loc["Dialog_YtPlaylist_Message"]));
 
             if (importList)
             {
-                PlaylistImportRequested?.Invoke(withList);
+                PlaylistImportRequested?.Invoke(withList, mixCount);
                 ClearInputs();
                 IsUrlInputVisible = false;
                 return;
@@ -285,7 +287,7 @@ public class TrackInputViewModel : ViewModelBase
 
         if (IsYouTubePlaylist(url) || (SelectedSource == TrackSource.Bandcamp && url.Contains("/album/", StringComparison.OrdinalIgnoreCase)))
         {
-            PlaylistImportRequested?.Invoke(url);
+            PlaylistImportRequested?.Invoke(url, null);
             ClearInputs();
             IsUrlInputVisible = false;
             return;

@@ -779,8 +779,10 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
         }
     }
 
+    /// <param name="mixLimit">Tracks to take from a YouTube Mix; 0 takes all of them. Ignored for other lists.</param>
     public async Task DownloadPlaylistAsync(
         string playlistUrl,
+        int mixLimit = 50,
         Action<Track>? onTrackReady = null,
         Action<string, int, int>? onTrackStarted = null,
         Action<string, string, string>? onTrackCompleted = null,
@@ -803,7 +805,7 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
         
         try
         {
-            await DownloadPlaylistCoreAsync(playlistUrl, onTrackReady, onTrackStarted, 
+            await DownloadPlaylistCoreAsync(playlistUrl, mixLimit, onTrackReady, onTrackStarted,
                 onTrackCompleted, onTrackFailed, ct);
         }
         finally
@@ -814,6 +816,7 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
 
     private async Task DownloadPlaylistCoreAsync(
         string playlistUrl,
+        int mixLimit,
         Action<Track>? onTrackReady = null,
         Action<string, int, int>? onTrackStarted = null,
         Action<string, string, string>? onTrackCompleted = null,
@@ -825,14 +828,16 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
             return;
         }
 
-        // Detect YouTube auto-generated mixes (RD...) and cap at 50 tracks
+        // YouTube Mixes (RD...) are auto-generated radios: take the number of tracks the user picked (0 = all).
         var isMix = YouTubeListLink.IsMix(playlistUrl);
-        
+
         if (isMix)
         {
-            Log.Warning("[DownloadService] Detected YouTube Mix (endless playlist), capping at 50 tracks: {Url}", playlistUrl);
+            Log.Information("[DownloadService] YouTube Mix, importing {Count} tracks (0 = all)", mixLimit);
             ToastService.Instance.Show(
-                "YouTube Mix detected (endless playlist). Importing first 50 tracks only.",
+                mixLimit > 0
+                    ? string.Format(LocalizationService.Instance["Toast_Mix_Importing"], mixLimit)
+                    : LocalizationService.Instance["Toast_Mix_ImportingAll"],
                 ToastType.Info,
                 durationMs: 4000,
                 scope: "download");
@@ -842,9 +847,9 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
         try
         {
             var metaArgs = new List<string> { "--flat-playlist", "--dump-json", "--ignore-errors", "--no-download" };
-            if (isMix)
+            if (isMix && mixLimit > 0)
             {
-                metaArgs.AddRange(new[] { "--playlist-end", "50" });
+                metaArgs.AddRange(new[] { "--playlist-end", mixLimit.ToString(System.Globalization.CultureInfo.InvariantCulture) });
             }
             var proxyEnv = YtDlpArgs.AppendNetworkArgs(metaArgs, _prefsService.Current);
             metaArgs.Add("--"); // the URL is never read as an option
