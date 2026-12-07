@@ -49,3 +49,10 @@ NullWave loads bundled plugins (Radio Browser, OpenWeather) and user-installed p
 The Integrations tab lists bundled and installed plugins; the Store catalog is a preview. Only install plugins you trust.
 
 ZenQuant reserves the right to disable or remove any plugin that violates our terms of service, contains malware, or infringes on intellectual property rights.
+
+## Name, logo and acceptable use
+
+NullWave's source code is licensed under the MIT License (see [LICENSE](LICENSE)). The licence covers the code only.
+
+- **Name and logo:** "NullWave" and the NullWave logo identify the original project by ZenQuant. A modified or redistributed version must use a different name and logo, so users can tell it apart from the original. Saying "based on NullWave" is welcome.
+- **Acceptable use (a request, not a licence condition):** please do not use NullWave or its code for scams, phishing, fraud, collecting other people's data without consent, or anything illegal where you live.

@@ -4,7 +4,7 @@ Thanks for your interest! Here's how to contribute:
 
 ## Rules
 - Credit the original author: ZenQuant 
-- No malicious features (see LICENSE)
+- No malicious features (see the acceptable-use request in DISCLAIMER.md)
 - Follow existing code style (.editorconfig)
 - Write clean, readable C#
 

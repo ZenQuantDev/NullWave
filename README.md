@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="https://github.com/ZenQuantDev/NullWave/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/ZenQuantDev/NullWave/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT%20%C2%B7%20attribution-green?style=flat-square"></a>
+  <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-green?style=flat-square"></a>
   <a href="https://github.com/ZenQuantDev/NullWave/releases"><img alt="release" src="https://img.shields.io/github/v/release/ZenQuantDev/NullWave?include_prereleases&label=release&color=blue&style=flat-square"></a>
   <a href="https://deepwiki.com/ZenQuantDev/NullWave"><img alt="Ask DeepWiki" src="https://deepwiki.com/badge.svg"></a>
 </p>
@@ -21,7 +21,7 @@ A personal music organizer with download, playback, AI-powered smart sorting, an
 
 ## Version
 
-v0.6.5 "Oxeye Daisy"
+v0.6.6 (in development; release name to be decided)
 
 ## About
 
@@ -100,7 +100,7 @@ Defaults (Settings → Help lists your current keys; F1 opens that list). Bare k
 
 | Keys | Action |
 |---|---|
-| Space | Play / pause (a focused button keeps Space for itself) |
+| Space | Play / pause (anywhere in the main window, except while typing or in an open dropdown or menu) |
 | N / Ctrl+Right, P / Ctrl+Left | Next / previous track |
 | Left / Right, Shift+Left / Shift+Right | Seek 10 s / 30 s |
 | Ctrl+Up / Ctrl+Down, M | Volume up / down, mute |
@@ -176,7 +176,7 @@ dotnet run
 ### Release packaging
 
 ```powershell
-.\build-release.ps1                         # win-x64, v0.6.5, full + fx
+.\build-release.ps1                         # win-x64, v0.6.6, full + fx
 .\build-release.ps1 -Rid win-arm64          # Windows on ARM: full-arm64 + fx-arm64
 ./build-release.ps1 -Rid linux-x64          # on Linux (pwsh): AppImage + portable tar.gz; also linux-arm64
 .\measure-startup.ps1 -Rid win-x64 -Iterations 7
@@ -252,4 +252,4 @@ ZenQuant
 
 ## License
 
-MIT with attribution - see [LICENSE](LICENSE). Third-party notices and bundled license texts are in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) and [LICENSES/](LICENSES/). See [DISCLAIMER.md](DISCLAIMER.md) for terms of use.
+MIT - see [LICENSE](LICENSE). The NullWave name and logo are not covered by the licence: modified versions must use a different name (see [DISCLAIMER.md](DISCLAIMER.md)). Third-party notices and bundled license texts are in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) and [LICENSES/](LICENSES/). See [DISCLAIMER.md](DISCLAIMER.md) for terms of use.
