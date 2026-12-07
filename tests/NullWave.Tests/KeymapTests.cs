@@ -192,6 +192,20 @@ public class KeymapTests
         finally { Directory.Delete(dir, recursive: true); }
     }
 
+    [Theory]
+    [InlineData("Left", "← Left")]
+    [InlineData("Ctrl+Right", "Ctrl+→ Right")]
+    [InlineData("Alt+Up", "Alt+↑ Up")]
+    [InlineData("Ctrl+Down", "Ctrl+↓ Down")]
+    [InlineData("Ctrl+Shift+Tab", "Ctrl+Shift+Tab")]
+    [InlineData("Space", "Space")]
+    [InlineData("PageUp", "Page Up")]
+    [InlineData("Ctrl+PageDown", "Ctrl+Page Down")]
+    [InlineData("Alt+Enter", "Alt+Enter")]
+    [InlineData("LeftAlt", "Left Alt")]
+    public void Key_labels_show_arrows_with_text(string gesture, string expected) =>
+        Assert.Equal(expected, Keymap.Format(Keymap.ParseGesture(gesture)!));
+
     [Fact]
     public void Help_rows_list_every_bound_action()
     {

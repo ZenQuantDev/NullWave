@@ -175,7 +175,18 @@ public sealed class Keymap
         new { version = 1, bindings = Defaults.ToDictionary(d => d.Action.ToString(), d => d.Gestures) },
         new JsonSerializerOptions { WriteIndented = true });
 
-    public static string Format(KeyGesture g) => g.ToString("p", null);
+    /// <summary>Display text for a gesture: Avalonia's platform names, with arrows shown as "← Left" and "Page Up".</summary>
+    public static string Format(KeyGesture g)
+    {
+        var text = g.ToString("p", null);
+        var name = g.Key switch
+        {
+            Key.Left => "← Left", Key.Right => "→ Right", Key.Up => "↑ Up", Key.Down => "↓ Down",
+            Key.PageUp => "Page Up", Key.PageDown => "Page Down", Key.Return => "Enter",
+            Key.LeftAlt => "Left Alt", Key.RightAlt => "Right Alt", _ => null,
+        };
+        return name == null ? text : text[..(text.LastIndexOf('+') + 1)] + name; // modifiers come first, joined by '+'
+    }
 
     // A modifier key reports its own modifier while held (Alt down = LeftAlt + Alt); bindings name the key alone.
     private static KeyModifiers Normalize(Key key, KeyModifiers m) => key switch

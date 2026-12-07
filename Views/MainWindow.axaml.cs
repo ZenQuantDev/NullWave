@@ -43,6 +43,7 @@ public partial class MainWindow : Window
         AddHandler(KeyDownEvent, OnAnyKeyDown, RoutingStrategies.Tunnel, handledEventsToo: true);
         AddHandler(KeyDownEvent, OnKeyDownTunnel, RoutingStrategies.Tunnel);
         AddHandler(KeyUpEvent, OnAnyKeyUp, RoutingStrategies.Tunnel, handledEventsToo: true);
+        Deactivated += (_, _) => _swallowSpaceUp = false; // the release may go to another window
         EffectsTierResolver.Shared.PropertyChanged += OnEffectsTierChanged;
         ApplyEffectsTier();
         WallpaperChromeSync.Attach(this);
@@ -291,18 +292,25 @@ public partial class MainWindow : Window
     // bubbling, so page handlers (e.g. Ctrl+L path edit in Files) still win as before.
     private static bool IsContestedKey(Key key) => key is Key.Space or Key.Left or Key.Right or Key.Up or Key.Down;
 
-    // A focused button keeps Space (keyboard click); sliders, combo boxes and menus keep their arrows.
-    private static bool ControlOwnsKey(object? source, Key key)
+    // Space plays/pauses even on a focused button (D12); only an open dropdown or menu keeps it, where it selects.
+    // Text inputs are excluded by the keymap itself. Sliders, combo boxes and menus keep their arrows.
+    internal static bool ControlOwnsKey(object? source, Key key)
     {
         if (source is not Visual v) return false;
         return v.GetSelfAndVisualAncestors().Any(a => key == Key.Space
-            ? a is Button or MenuItem or ComboBox
+            ? a is ComboBoxItem or MenuItem or ComboBox { IsDropDownOpen: true }
             : a is Slider or ComboBox or MenuItem or Avalonia.Controls.Primitives.ScrollBar);
     }
 
+    // A focused button clicks on Space release, so the release of a Space that ran a shortcut is swallowed too.
+    private bool _swallowSpaceUp;
+
     private void OnKeyDownTunnel(object? sender, KeyEventArgs e)
     {
+        // A held key repeats KeyDown; one press of Space must toggle once (arrows keep repeating: seek, volume).
+        if (e.Key == Key.Space && _swallowSpaceUp) { e.Handled = true; return; }
         if (IsContestedKey(e.Key) && !ControlOwnsKey(e.Source, e.Key)) HandleShortcut(e);
+        if (e.Key == Key.Space) _swallowSpaceUp = e.Handled;
     }
 
     private void OnKeyDown(object? sender, KeyEventArgs e)
@@ -325,6 +333,7 @@ public partial class MainWindow : Window
 
     private void OnAnyKeyUp(object? sender, KeyEventArgs e)
     {
+        if (e.Key == Key.Space && _swallowSpaceUp) { _swallowSpaceUp = false; e.Handled = true; return; }
         if (e.Key != _pendingMenuKey || DataContext is not MainViewModel vm) return;
         _pendingMenuKey = null;
         vm.ToggleMenuBar();

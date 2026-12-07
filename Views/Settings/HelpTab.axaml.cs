@@ -20,16 +20,27 @@ public partial class HelpTab : UserControl
     public HelpTab()
     {
         InitializeComponent();
-        ShortcutsList.ItemsSource = Keymap.Current.Rows()
-            .Select(r => new ShortcutRow(r.Keys, LocalizationService.Instance["Shortcut_" + r.Action]))
-            .ToList();
+        // The rows are built in code, so they follow a language switch by hand while the tab is shown.
+        Unloaded += (_, _) => LocalizationService.Instance.PropertyChanged -= OnLanguageChanged;
         Loaded += (_, _) =>
         {
+            LocalizationService.Instance.PropertyChanged -= OnLanguageChanged;
+            LocalizationService.Instance.PropertyChanged += OnLanguageChanged;
+            FillShortcuts();
             if (!ScrollToShortcutsOnLoad) return;
             ScrollToShortcutsOnLoad = false;
             Dispatcher.UIThread.Post(() => ShortcutsLabel.BringIntoView(new Avalonia.Rect(0, 0, ShortcutsLabel.Bounds.Width, 560)), DispatcherPriority.Background); // a tall target rect puts the heading near the top
         };
     }
+
+    private void OnLanguageChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(LocalizationService.Version)) FillShortcuts();
+    }
+
+    private void FillShortcuts() => ShortcutsList.ItemsSource = Keymap.Current.Rows()
+        .Select(r => new ShortcutRow(r.Keys, LocalizationService.Instance["Shortcut_" + r.Action]))
+        .ToList();
 
     private async void OnCopyLogClick(object? sender, RoutedEventArgs e)
     {
