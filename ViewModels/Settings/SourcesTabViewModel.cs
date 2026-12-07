@@ -175,6 +175,9 @@ public partial class SourcesTabViewModel : ObservableObject, IDisposable
         LocalizationService.Instance.PropertyChanged -= OnLocalizationChanged;
     }
 
+    /// <summary>Rebuilds the lists, e.g. after a plugin was switched on or off.</summary>
+    public void Refresh() => BuildGroups();
+
     private void OnProvidersChanged()
     {
         Dispatcher.UIThread.Post(BuildGroups);
@@ -201,7 +204,7 @@ public partial class SourcesTabViewModel : ObservableObject, IDisposable
 
             foreach (var (kind, nameKey, descKey, single) in kinds)
             {
-                var providers = _registry.List(kind);
+                var providers = _registry.List(kind).Where(p => p.IsEnabled).ToList();
                 if (providers.Count == 0) continue;
 
                 var group = new SourceKindGroupViewModel(kind, nameKey, descKey, single);

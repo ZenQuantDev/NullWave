@@ -59,7 +59,7 @@
 
         <StackPanel Grid.Column="2" Spacing="12" VerticalAlignment="Center">
           <StackPanel Spacing="6">
-            <TextBlock Text="{loc:Loc Settings_Appearance_Wallpaper_Source_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBody}" FontWeight="SemiBold"/>
+            <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Appearance_Wallpaper_Source_Title}"/>
             <WrapPanel>
               <Button Classes="chip" Command="{Binding SetWallpaperStyleCommand}" CommandParameter="None" Content="{loc:Loc Settings_Appearance_Wallpaper_Mode_None}" Margin="0,0,6,6">
                 <attached:PseudoClass.Active><Binding Path="WallpaperStyle" Converter="{StaticResource StrEq}" ConverterParameter="None"/></attached:PseudoClass.Active>
@@ -80,7 +80,7 @@
           <Grid ColumnDefinitions="*,16,*">
             <StackPanel Grid.Column="0" Spacing="4">
               <Grid ColumnDefinitions="*,Auto">
-                <TextBlock Text="{loc:Loc Settings_Appearance_Wallpaper_Opacity}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
+                <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Appearance_Wallpaper_Opacity}"/>
                 <TextBlock Grid.Column="1" Text="{Binding WallpaperOpacity, StringFormat='{}{0}%'}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeXs}" FontWeight="SemiBold"/>
               </Grid>
               <controls:WaveSeekBar Minimum="0" Maximum="100"
@@ -94,7 +94,7 @@
             </StackPanel>
             <StackPanel Grid.Column="2" Spacing="4">
               <Grid ColumnDefinitions="*,Auto">
-                <TextBlock Text="{loc:Loc Settings_Appearance_Wallpaper_Blur}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
+                <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Appearance_Wallpaper_Blur}"/>
                 <TextBlock Grid.Column="1" Text="{Binding WallpaperSoftness}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeXs}" FontWeight="SemiBold"/>
               </Grid>
               <controls:WaveSeekBar Minimum="0" Maximum="5"
@@ -109,7 +109,7 @@
           </Grid>
 
           <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
-            <TextBlock Text="{loc:Loc Settings_Appearance_Wallpaper_Fit}" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeSm}"/>
+            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Appearance_Wallpaper_Fit}"/>
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
               <Button Classes="chip" Command="{Binding SetWallpaperFitCommand}" CommandParameter="Fill" Content="{loc:Loc Settings_Appearance_Wallpaper_Cover}">
                 <attached:PseudoClass.Active><Binding Path="WallpaperFit" Converter="{StaticResource StrEq}" ConverterParameter="Fill"/></attached:PseudoClass.Active>
@@ -124,7 +124,7 @@
           </Grid>
 
           <StackPanel Spacing="6">
-            <TextBlock Text="{loc:Loc Settings_Appearance_Wallpaper_Rotate}" ToolTip.Tip="{loc:Loc Settings_Appearance_Wallpaper_Rotate_Desc}" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeSm}"/>
+            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Appearance_Wallpaper_Rotate}" ToolTip.Tip="{loc:Loc Settings_Appearance_Wallpaper_Rotate_Desc}"/>
             <WrapPanel>
               <Button Classes="chip" Command="{Binding SetWallpaperRotationCommand}" CommandParameter="Off" Content="{loc:Loc Settings_Appearance_Wallpaper_Rotate_Off}" Margin="0,0,6,6">
                 <attached:PseudoClass.Active><Binding Path="WallpaperRotationMode" Converter="{StaticResource StrEq}" ConverterParameter="Off"/></attached:PseudoClass.Active>
@@ -145,16 +145,14 @@
                 <attached:PseudoClass.Active><Binding Path="WallpaperRotationMode" Converter="{StaticResource StrEq}" ConverterParameter="Track"/></attached:PseudoClass.Active>
               </Button>
             </WrapPanel>
-            <TextBlock Text="{Binding WallpaperAttribution}" ToolTip.Tip="{Binding WallpaperAttributionSource}" IsVisible="{Binding HasWallpaperAttribution}"
-                       Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" TextWrapping="Wrap"/>
-            <TextBlock Text="{loc:Loc Settings_Appearance_Wallpaper_CatalogUnavailable}" IsVisible="{Binding IsWallpaperCatalogUnavailable}"
-                       Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" TextWrapping="Wrap"/>
+            <TextBlock Classes="setting-note" Text="{Binding WallpaperAttribution}" ToolTip.Tip="{Binding WallpaperAttributionSource}" IsVisible="{Binding HasWallpaperAttribution}" TextWrapping="Wrap"/>
+            <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Appearance_Wallpaper_CatalogUnavailable}" IsVisible="{Binding IsWallpaperCatalogUnavailable}" TextWrapping="Wrap"/>
           </StackPanel>
 
           <Border Classes="settings-banner" Margin="0" IsVisible="{Binding ShowWallpaperTrueBlackWarning}">
             <StackPanel Orientation="Horizontal" Spacing="8">
               <material:MaterialIcon Kind="AlertCircleOutline" Width="16" Height="16" Foreground="{StaticResource BrushAmberDark}" VerticalAlignment="Center"/>
-              <TextBlock Text="{loc:Loc Settings_Appearance_Wallpaper_TrueBlackWarn}" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeXs}" TextWrapping="Wrap"/>
+              <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Appearance_Wallpaper_TrueBlackWarn}" TextWrapping="Wrap"/>
             </StackPanel>
           </Border>
           <Border Classes="settings-banner" Margin="0,8,0,0">
@@ -166,9 +164,7 @@
             </Border.IsVisible>
             <StackPanel Orientation="Horizontal" Spacing="8">
               <material:MaterialIcon Kind="InformationOutline" Width="16" Height="16" Foreground="{StaticResource BrushBlue}" VerticalAlignment="Center"/>
-              <TextBlock Text="{loc:Loc Settings_Appearance_Wallpaper_MinimalEffects}"
-                         Foreground="{StaticResource BrushTextSecondary}"
-                         FontSize="{DynamicResource FontSizeXs}" TextWrapping="Wrap"/>
+              <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Appearance_Wallpaper_MinimalEffects}" TextWrapping="Wrap"/>
             </StackPanel>
           </Border>
         </StackPanel>
@@ -252,7 +248,7 @@
                   </Border>
                   <StackPanel Grid.Row="1" Spacing="2" Margin="8,6">
                     <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="{DynamicResource FontSizeSm}" Foreground="{DynamicResource BrushTextPrimary}"/>
-                    <TextBlock Text="{Binding Description}" FontSize="{DynamicResource FontSizeXs}" Foreground="{DynamicResource BrushTextMuted}" TextWrapping="Wrap" MaxLines="2"/>
+                    <TextBlock Classes="setting-note" Text="{Binding Description}" TextWrapping="Wrap" MaxLines="2"/>
                   </StackPanel>
                 </Grid>
               </Button>
@@ -263,8 +259,7 @@
                     IsVisible="{Binding Source={x:Static services:WallpaperService.Instance}, Path=MinimalTier}">
           <material:MaterialIcon Kind="AlertCircleOutline" Width="14" Height="14"
                                  Foreground="{StaticResource BrushAmberDark}" VerticalAlignment="Center"/>
-          <TextBlock Text="{loc:Loc Settings_Appearance_Scenes_LowPowerHint}"
-                     Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" TextWrapping="Wrap"/>
+          <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Appearance_Scenes_LowPowerHint}" TextWrapping="Wrap"/>
         </StackPanel>
       </StackPanel>
     </Border>

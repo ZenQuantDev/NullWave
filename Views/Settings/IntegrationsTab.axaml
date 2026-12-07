@@ -43,6 +43,7 @@
                     </Button>
                     <Button Classes="chip"
                             Content="{loc:Loc Settings_Plugins_Store}"
+                            IsVisible="{Binding Hub.HasStore}"
                             Command="{Binding Hub.SetTabCommand}"
                             CommandParameter="Store">
                         <attached:PseudoClass.Active>
@@ -94,9 +95,7 @@
                                            Width="16" Height="16"
                                            Foreground="{StaticResource BrushAccent}"
                                            VerticalAlignment="Center"/>
-                    <TextBlock Text="{loc:Loc Settings_Plugins_StorePreview}"
-                               Foreground="{StaticResource BrushTextSecondary}"
-                               FontSize="{DynamicResource FontSizeXs}"
+                    <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Plugins_StorePreview}"
                                TextWrapping="Wrap"/>
                 </StackPanel>
             </Border>
@@ -130,24 +129,17 @@
                                 <!-- Content -->
                                 <StackPanel Grid.Column="1" Spacing="4">
                                     <StackPanel Orientation="Horizontal" Spacing="8">
-                                        <TextBlock Text="{Binding Name}"
-                                                   FontWeight="SemiBold"
-                                                   FontSize="{DynamicResource FontSizeBodyLarge}"
-                                                   Foreground="{StaticResource BrushTextPrimary}"
+                                        <TextBlock Classes="setting-title" Text="{Binding Name}"
                                                    VerticalAlignment="Center"/>
-                                        <TextBlock Text="{Binding Author, StringFormat='by {0}'}"
-                                                   Foreground="{StaticResource BrushTextMuted}"
-                                                   FontSize="{DynamicResource FontSizeSm}"
+                                        <TextBlock Classes="setting-desc" Text="{Binding Author, StringFormat='by {0}'}"
                                                    VerticalAlignment="Center"/>
                                         <Border Classes="plugin-tag" VerticalAlignment="Center">
                                             <TextBlock Text="{Binding VersionLabel}"/>
                                         </Border>
                                     </StackPanel>
 
-                                    <TextBlock Text="{Binding Description}"
-                                               TextWrapping="Wrap"
-                                               FontSize="{DynamicResource FontSizeSm}"
-                                               Foreground="{StaticResource BrushTextMuted}"/>
+                                    <TextBlock Classes="setting-desc" Text="{Binding Description}"
+                                               TextWrapping="Wrap"/>
 
                                     <ItemsControl ItemsSource="{Binding KindTags}">
                                         <ItemsControl.ItemsPanel>
@@ -166,10 +158,8 @@
                                         <Ellipse Width="8" Height="8"
                                                  Fill="{Binding StatusDotBrush}"
                                                  VerticalAlignment="Center"/>
-                                        <TextBlock Text="{Binding StatusText}"
-                                                   VerticalAlignment="Center"
-                                                   FontSize="{DynamicResource FontSizeXs}"
-                                                   Foreground="{StaticResource BrushTextSecondary}"/>
+                                        <TextBlock Classes="setting-note" Text="{Binding StatusText}"
+                                                   VerticalAlignment="Center"/>
                                         <Button Classes="ghost"
                                                 Content="{loc:Loc Settings_Plugins_SetUp}"
                                                 Padding="8,2"
@@ -195,11 +185,9 @@
                                                 FontSize="{DynamicResource FontSizeXs}"
                                                 IsVisible="{Binding IsConnectPending}"
                                                 Command="{Binding FinishConnectCommand}"/>
-                                        <TextBlock Text="{Binding ConnectedText}"
+                                        <TextBlock Classes="setting-note" Text="{Binding ConnectedText}"
                                                    IsVisible="{Binding IsConnected}"
-                                                   VerticalAlignment="Center"
-                                                   FontSize="{DynamicResource FontSizeXs}"
-                                                   Foreground="{StaticResource BrushTextMuted}"/>
+                                                   VerticalAlignment="Center"/>
                                         <Button Classes="ghost"
                                                 Content="{loc:Loc Settings_Plugins_Disconnect}"
                                                 Padding="8,2"
@@ -214,11 +202,9 @@
                                                 IsEnabled="{Binding !IsPendingRemoval}"
                                                 Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).UninstallPluginCommand}"
                                                 CommandParameter="{Binding}"/>
-                                        <TextBlock Text="{loc:Loc Settings_Plugins_RemovedOnRestart}"
+                                        <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Plugins_RemovedOnRestart}"
                                                    IsVisible="{Binding IsPendingRemoval}"
-                                                   VerticalAlignment="Center"
-                                                   FontSize="{DynamicResource FontSizeXs}"
-                                                   Foreground="{StaticResource BrushTextMuted}"/>
+                                                   VerticalAlignment="Center"/>
                                     </StackPanel>
 
                                     <!-- Settings declared in plugin.json, one control per kind -->
@@ -232,11 +218,9 @@
                                                         <TextBlock Text="{Binding Label}"
                                                                    FontSize="{DynamicResource FontSizeSm}"
                                                                    Foreground="{StaticResource BrushTextPrimary}"/>
-                                                        <TextBlock Text="{Binding Description}"
+                                                        <TextBlock Classes="setting-note" Text="{Binding Description}"
                                                                    IsVisible="{Binding HasDescription}"
-                                                                   TextWrapping="Wrap"
-                                                                   FontSize="{DynamicResource FontSizeXs}"
-                                                                   Foreground="{StaticResource BrushTextMuted}"/>
+                                                                   TextWrapping="Wrap"/>
                                                     </StackPanel>
                                                     <ToggleSwitch Grid.Column="1" HorizontalAlignment="Right"
                                                                   IsVisible="{Binding IsBool}"
@@ -313,24 +297,17 @@
                                 <!-- Content -->
                                 <StackPanel Grid.Column="1" Spacing="4">
                                     <StackPanel Orientation="Horizontal" Spacing="8">
-                                        <TextBlock Text="{Binding Name}"
-                                                   FontWeight="SemiBold"
-                                                   FontSize="{DynamicResource FontSizeBodyLarge}"
-                                                   Foreground="{StaticResource BrushTextPrimary}"
+                                        <TextBlock Classes="setting-title" Text="{Binding Name}"
                                                    VerticalAlignment="Center"/>
-                                        <TextBlock Text="{Binding Author, StringFormat='by {0}'}"
-                                                   Foreground="{StaticResource BrushTextMuted}"
-                                                   FontSize="{DynamicResource FontSizeSm}"
+                                        <TextBlock Classes="setting-desc" Text="{Binding Author, StringFormat='by {0}'}"
                                                    VerticalAlignment="Center"/>
                                         <Border Classes="plugin-tag" VerticalAlignment="Center">
                                             <TextBlock Text="{Binding VersionLabel}"/>
                                         </Border>
                                     </StackPanel>
 
-                                    <TextBlock Text="{Binding Description}"
-                                               TextWrapping="Wrap"
-                                               FontSize="{DynamicResource FontSizeSm}"
-                                               Foreground="{StaticResource BrushTextMuted}"/>
+                                    <TextBlock Classes="setting-desc" Text="{Binding Description}"
+                                               TextWrapping="Wrap"/>
 
                                     <ItemsControl ItemsSource="{Binding KindTags}">
                                         <ItemsControl.ItemsPanel>
@@ -360,11 +337,9 @@
             </Border>
 
             <!-- Empty state -->
-            <TextBlock Text="{loc:Loc Settings_Plugins_NoResults}"
+            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Plugins_NoResults}"
                        HorizontalAlignment="Center"
                        Margin="0,24"
-                       Foreground="{StaticResource BrushTextMuted}"
-                       FontSize="{DynamicResource FontSizeSm}"
                        IsVisible="{Binding Hub.HasNoResults}"/>
 
             <Border Classes="BottomSpacer"/>

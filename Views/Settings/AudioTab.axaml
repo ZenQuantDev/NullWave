@@ -12,8 +12,8 @@
       <Border Classes="settings-card">
         <Grid ColumnDefinitions="*,Auto">
           <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
-            <TextBlock Text="{loc:Loc Settings_General_AutoPlayNext_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
-            <TextBlock Text="{loc:Loc Settings_General_AutoPlayNext_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
+            <TextBlock Classes="setting-title" Text="{loc:Loc Settings_General_AutoPlayNext_Title}"/>
+            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_General_AutoPlayNext_Desc}"/>
           </StackPanel>
           <ToggleSwitch Grid.Column="1" IsChecked="{Binding AutoPlayNext, Mode=TwoWay}" VerticalAlignment="Center"/>
         </Grid>
@@ -24,8 +24,8 @@
         <StackPanel Spacing="16">
           <Grid ColumnDefinitions="*,Auto">
             <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
-              <TextBlock Text="{loc:Loc Settings_Audio_Fade_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
-              <TextBlock Text="{loc:Loc Settings_Audio_Fade_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
+              <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Audio_Fade_Title}"/>
+              <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Audio_Fade_Desc}"/>
             </StackPanel>
             <ToggleSwitch Grid.Column="1" IsChecked="{Binding FadeOnPauseEnabled}" VerticalAlignment="Center"/>
           </Grid>
@@ -44,8 +44,8 @@
           <Border Height="1" Background="{StaticResource BrushBorder}" Margin="{StaticResource MarginSm}"/>
           <Grid ColumnDefinitions="*,Auto">
             <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
-              <TextBlock Text="{loc:Loc Settings_Audio_Crossfade_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
-              <TextBlock Text="{loc:Loc Settings_Audio_Crossfade_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
+              <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Audio_Crossfade_Title}"/>
+              <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Audio_Crossfade_Desc}"/>
             </StackPanel>
             <ToggleSwitch Grid.Column="1" IsChecked="{Binding CrossfadeEnabled}" VerticalAlignment="Center"/>
           </Grid>
@@ -71,12 +71,12 @@
           <Grid ColumnDefinitions="*,Auto">
             <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
               <StackPanel Orientation="Horizontal" Spacing="8">
-                <TextBlock Text="{loc:Loc Settings_General_SkipWindow_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
+                <TextBlock Classes="setting-title" Text="{loc:Loc Settings_General_SkipWindow_Title}"/>
                 <Button Classes="help-btn" ToolTip.Tip="{loc:Loc Settings_General_SkipWindow_Tooltip}">
                   <material:MaterialIcon Kind="HelpCircleOutline" Width="14" Height="14"/>
                 </Button>
               </StackPanel>
-              <TextBlock Text="{loc:Loc Settings_General_SkipWindow_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
+              <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_General_SkipWindow_Desc}"/>
             </StackPanel>
             <ComboBox Grid.Column="1" ItemsSource="{Binding SkipWindowOptions}" SelectedItem="{Binding SkipPenaltyWindowSeconds, Mode=TwoWay}" MinWidth="110" VerticalAlignment="Center"/>
           </Grid>
@@ -85,8 +85,8 @@
 
           <Grid ColumnDefinitions="*,Auto">
             <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
-              <TextBlock Text="{loc:Loc Settings_General_PenaltyCap_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
-              <TextBlock Text="{loc:Loc Settings_General_PenaltyCap_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
+              <TextBlock Classes="setting-title" Text="{loc:Loc Settings_General_PenaltyCap_Title}"/>
+              <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_General_PenaltyCap_Desc}"/>
             </StackPanel>
             <ComboBox Grid.Column="1" ItemsSource="{Binding SkipPenaltyCapOptions}" SelectedItem="{Binding SkipPenaltyCap, Mode=TwoWay}" MinWidth="110" VerticalAlignment="Center"/>
           </Grid>

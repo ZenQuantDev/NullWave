@@ -114,14 +114,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
                 manifest,
                 _hosts.For(manifest ?? BuiltInPluginManifest.FromBuiltIn(plugin))));
         }
-        foreach (var row in PluginRows)
-        {
-            row.PropertyChanged += (_, e) =>
-            {
-                OnPropertyChanged(nameof(IntegrationsNeedsAttention));
-                OnPropertyChanged(nameof(ApiKeysNeedsAttention));
-            };
-        }
+        foreach (var row in PluginRows) row.PropertyChanged += OnPluginRowChanged;
         Hub = new IntegrationsHubViewModel(PluginRows, new StaticPluginCatalog());
         _plugins.PluginRegistered += OnPluginRegistered;
         LogViewer = new LogViewerViewModel(_prefsService.Current.VerboseLogging, BuildSettingsSummary);
@@ -168,14 +161,10 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
                 manifest,
                 _hosts.For(manifest ?? BuiltInPluginManifest.FromBuiltIn(plugin)));
 
-            row.PropertyChanged += (_, e) =>
-            {
-                OnPropertyChanged(nameof(IntegrationsNeedsAttention));
-                OnPropertyChanged(nameof(ApiKeysNeedsAttention));
-            };
-
+            row.PropertyChanged += OnPluginRowChanged;
             PluginRows.Add(row);
             Hub.Refresh(PluginRows, new StaticPluginCatalog());
+            RaisePluginGates();
         });
     }
 

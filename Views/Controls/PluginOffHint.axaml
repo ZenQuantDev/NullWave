@@ -1,0 +1,14 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:material="using:Material.Icons.Avalonia"
+             xmlns:loc="using:NullWave.Helpers.Localization"
+             x:Class="NullWave.Views.Controls.PluginOffHint">
+    <Border Background="{StaticResource BrushElevated}" CornerRadius="{StaticResource RadiusMd}" Padding="12,8" Margin="0,0,0,8">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+            <material:MaterialIcon Grid.Column="0" Kind="PowerPlugOff" Width="16" Height="16" VerticalAlignment="Center"
+                                   Foreground="{StaticResource BrushTextMuted}"/>
+            <TextBlock Grid.Column="1" Classes="setting-note" Text="{loc:Loc Settings_Plugins_OffHint}" VerticalAlignment="Center"/>
+            <Button Grid.Column="2" Classes="ghost" Content="{loc:Loc Settings_Plugins_OpenPlugins}" Click="OnOpenPlugins"/>
+        </Grid>
+    </Border>
+</UserControl>

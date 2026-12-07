@@ -1,6 +1,7 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:attached="using:NullWave.Helpers.Attached">
+        xmlns:attached="using:NullWave.Helpers.Attached"
+        xmlns:material="using:Material.Icons.Avalonia">
 
   <!--  DANGER BUTTON  -->
   <Style Selector="Button.danger">
@@ -101,6 +102,71 @@
   <Style Selector="Border.wallpaper-scrim">
     <Setter Property="Background" Value="{DynamicResource BrushBaseTranslucent}"/>
     <Setter Property="IsHitTestVisible" Value="False"/>
+  </Style>
+
+  <!--  SETTINGS TEXT: one look for every settings row  -->
+  <Style Selector="TextBlock.setting-title">
+    <Setter Property="Foreground"   Value="{StaticResource BrushTextPrimary}"/>
+    <Setter Property="FontSize"     Value="{DynamicResource FontSizeBodyLarge}"/>
+    <Setter Property="FontWeight"   Value="SemiBold"/>
+  </Style>
+  <Style Selector="TextBlock.setting-desc">
+    <Setter Property="Foreground"   Value="{StaticResource BrushTextMuted}"/>
+    <Setter Property="FontSize"     Value="{DynamicResource FontSizeSm}"/>
+    <Setter Property="TextWrapping" Value="Wrap"/>
+  </Style>
+  <Style Selector="TextBlock.setting-note">
+    <Setter Property="Foreground"   Value="{StaticResource BrushTextMuted}"/>
+    <Setter Property="FontSize"     Value="{DynamicResource FontSizeXs}"/>
+    <Setter Property="TextWrapping" Value="Wrap"/>
+  </Style>
+
+  <!--  PROVIDER TILES: pick one of several plugins  -->
+  <Style Selector="ListBox.provider-tiles">
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="Padding" Value="0"/>
+    <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+  </Style>
+  <Style Selector="ListBox.provider-tiles > ListBoxItem">
+    <Setter Property="Width" Value="196"/>
+    <Setter Property="Margin" Value="0,0,8,8"/>
+    <Setter Property="Padding" Value="14,12"/>
+    <Setter Property="CornerRadius" Value="{StaticResource RadiusLg}"/>
+    <Setter Property="Background" Value="{StaticResource BrushElevated}"/>
+    <Setter Property="BorderBrush" Value="{StaticResource BrushBorder}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="Cursor" Value="Hand"/>
+    <Setter Property="Transitions">
+      <Transitions>
+        <BrushTransition Property="BorderBrush" Duration="0:0:0.15"/>
+      </Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="ListBox.provider-tiles > ListBoxItem:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource BrushElevated}"/>
+    <Setter Property="BorderBrush" Value="{StaticResource BrushTextMuted}"/>
+  </Style>
+  <Style Selector="ListBox.provider-tiles > ListBoxItem:selected /template/ ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource BrushAccentDim}"/>
+    <Setter Property="BorderBrush" Value="{StaticResource BrushAccent}"/>
+  </Style>
+  <Style Selector="ListBox.provider-tiles TextBlock.tile-name">
+    <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="Foreground" Value="{StaticResource BrushTextPrimary}"/>
+    <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+  </Style>
+  <Style Selector="ListBox.provider-tiles material|MaterialIcon.tile-check">
+    <Setter Property="Foreground" Value="{StaticResource BrushAccent}"/>
+    <Setter Property="IsVisible" Value="False"/>
+  </Style>
+  <Style Selector="ListBox.provider-tiles > ListBoxItem:selected material|MaterialIcon.tile-check">
+    <Setter Property="IsVisible" Value="True"/>
+  </Style>
+
+  <!--  A part that belongs to a switched-off plugin  -->
+  <Style Selector=":is(Control).plugin-bound:disabled">
+    <Setter Property="Opacity" Value="0.45"/>
   </Style>
 
   <!--  SECTION LABEL  -->

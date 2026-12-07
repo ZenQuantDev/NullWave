@@ -71,7 +71,7 @@ public partial class PluginRowViewModel : ObservableObject, IDisposable
             "lastfm" or "openweather" => "ApiKeys",
             "yt-dlp" => "Updates",
             "ollama" => "SmartFeatures",
-            _ => null
+            _ => HasSecretSettings ? "ApiKeys" : null
         };
 
     public bool NeedsAttention => IsEnabled && State == PluginState.Unavailable;
@@ -84,6 +84,9 @@ public partial class PluginRowViewModel : ObservableObject, IDisposable
     /// <summary>The settings declared in plugin.json, shown when the row is expanded.</summary>
     public IReadOnlyList<PluginSettingViewModel> Settings { get; }
     public bool HasSettings => Settings.Count > 0;
+    /// <summary>Keys and tokens, also listed on the API keys page.</summary>
+    public IEnumerable<PluginSettingViewModel> SecretSettings => Settings.Where(s => s.IsSecret);
+    public bool HasSecretSettings => SecretSettings.Any();
     [ObservableProperty] private bool _isSettingsOpen;
     [RelayCommand] private void ToggleSettings() => IsSettingsOpen = !IsSettingsOpen;
 

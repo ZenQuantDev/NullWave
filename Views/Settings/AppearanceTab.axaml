@@ -31,8 +31,8 @@
                 <material:MaterialIcon Kind="Flower" Width="22" Height="22" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
               </Border>
               <StackPanel Grid.Column="1" Spacing="2" Margin="14,0" VerticalAlignment="Center">
-                <TextBlock Text="{loc:Loc Settings_Appearance_Signature_Title}" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}"/>
-                <TextBlock Text="{loc:Loc Settings_Appearance_Signature_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
+                <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Appearance_Signature_Title}"/>
+                <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Appearance_Signature_Desc}"/>
               </StackPanel>
               <Border Grid.Column="2" Width="22" Height="22" CornerRadius="{StaticResource RadiusFull}" Background="{StaticResource BrushAccent}"
                       IsVisible="{Binding AccentColor, Converter={StaticResource StrEq}, ConverterParameter='Oxeye Daisy'}">
@@ -112,13 +112,8 @@
         <Border Classes="settings-card">
           <Grid ColumnDefinitions="*,Auto">
             <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
-              <TextBlock Text="{Binding EffectsTierLabel}"
-                         Foreground="{StaticResource BrushTextPrimary}"
-                         FontSize="{DynamicResource FontSizeBodyLarge}"
-                         FontWeight="SemiBold"/>
-              <TextBlock Text="{loc:Loc Settings_Appearance_EffectsTier_Desc}"
-                         Foreground="{StaticResource BrushTextMuted}"
-                         FontSize="{DynamicResource FontSizeSm}"/>
+              <TextBlock Classes="setting-title" Text="{Binding EffectsTierLabel}"/>
+              <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Appearance_EffectsTier_Desc}"/>
             </StackPanel>
             <Button Grid.Column="1"
                     Classes="chip"
@@ -145,7 +140,7 @@
                     <material:MaterialIcon Kind="Check" Width="12" Height="12" Foreground="{DynamicResource BrushTextOnAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                   </Border>
                 </Grid>
-                <TextBlock Text="{loc:Loc Settings_Appearance_Preset_OxeyeClassic_Desc}" FontSize="{DynamicResource FontSizeXs}" Foreground="{DynamicResource BrushTextMuted}" TextWrapping="Wrap"/>
+                <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Appearance_Preset_OxeyeClassic_Desc}" TextWrapping="Wrap"/>
               </StackPanel>
             </Button>
             <Button Classes="card-select" Margin="6,0,0,6" Padding="12" Command="{Binding ApplyAppearancePresetCommand}" CommandParameter="MidnightOled" ToolTip.Tip="{loc:Loc Settings_Appearance_Preset_MidnightOled_Desc}" AutomationProperties.Name="{loc:Loc Settings_Appearance_Preset_MidnightOled}">
@@ -157,7 +152,7 @@
                     <material:MaterialIcon Kind="Check" Width="12" Height="12" Foreground="{DynamicResource BrushTextOnAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                   </Border>
                 </Grid>
-                <TextBlock Text="{loc:Loc Settings_Appearance_Preset_MidnightOled_Desc}" FontSize="{DynamicResource FontSizeXs}" Foreground="{DynamicResource BrushTextMuted}" TextWrapping="Wrap"/>
+                <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Appearance_Preset_MidnightOled_Desc}" TextWrapping="Wrap"/>
               </StackPanel>
             </Button>
             <Button Classes="card-select" Margin="0,6,6,0" Padding="12" Command="{Binding ApplyAppearancePresetCommand}" CommandParameter="StudioLight" ToolTip.Tip="{loc:Loc Settings_Appearance_Preset_StudioLight_Desc}" AutomationProperties.Name="{loc:Loc Settings_Appearance_Preset_StudioLight}">
@@ -169,7 +164,7 @@
                     <material:MaterialIcon Kind="Check" Width="12" Height="12" Foreground="{DynamicResource BrushTextOnAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                   </Border>
                 </Grid>
-                <TextBlock Text="{loc:Loc Settings_Appearance_Preset_StudioLight_Desc}" FontSize="{DynamicResource FontSizeXs}" Foreground="{DynamicResource BrushTextMuted}" TextWrapping="Wrap"/>
+                <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Appearance_Preset_StudioLight_Desc}" TextWrapping="Wrap"/>
               </StackPanel>
             </Button>
             <Button Classes="card-select" Margin="6,6,0,0" Padding="12" Command="{Binding ApplyAppearancePresetCommand}" CommandParameter="FocusMinimal" ToolTip.Tip="{loc:Loc Settings_Appearance_Preset_FocusMinimal_Desc}" AutomationProperties.Name="{loc:Loc Settings_Appearance_Preset_FocusMinimal}">
@@ -181,7 +176,7 @@
                     <material:MaterialIcon Kind="Check" Width="12" Height="12" Foreground="{DynamicResource BrushTextOnAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                   </Border>
                 </Grid>
-                <TextBlock Text="{loc:Loc Settings_Appearance_Preset_FocusMinimal_Desc}" FontSize="{DynamicResource FontSizeXs}" Foreground="{DynamicResource BrushTextMuted}" TextWrapping="Wrap"/>
+                <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Appearance_Preset_FocusMinimal_Desc}" TextWrapping="Wrap"/>
               </StackPanel>
             </Button>
           </UniformGrid>
@@ -197,11 +192,10 @@
             <Border Classes="settings-banner" Margin="0">
               <StackPanel Orientation="Horizontal" Spacing="8">
                 <material:MaterialIcon Kind="AlertCircleOutline" Width="16" Height="16" Foreground="{StaticResource BrushAmberDark}" VerticalAlignment="Center"/>
-                <TextBlock Text="{loc:Loc Settings_Appearance_FramesPerfNote}" 
-                           Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeXs}" TextWrapping="Wrap"/>
+                <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Appearance_FramesPerfNote}" TextWrapping="Wrap"/>
               </StackPanel>
             </Border>
-            <TextBlock Text="{loc:Loc Settings_Appearance_ProfileFrame_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
+            <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Appearance_ProfileFrame_Title}"/>
             <StackPanel Orientation="Horizontal" Spacing="8">
               <Button Classes="chip" Command="{Binding SetProfileFrameCommand}" CommandParameter="None" Content="{loc:Loc Settings_Appearance_Frame_None}">
                 <attached:PseudoClass.Active><Binding Path="ProfileFrameStyle" Converter="{StaticResource StrEq}" ConverterParameter="None"/></attached:PseudoClass.Active>
@@ -225,28 +219,28 @@
             <Button Grid.Column="0" Classes="card-select" Command="{Binding SetRowStyleCommand}" CommandParameter="Comfortable" ToolTip.Tip="{loc:Loc Settings_Appearance_RowStyle_Disabled_Tooltip}">
               <attached:PseudoClass.Active><Binding Path="TrackRowStyle" Converter="{StaticResource StrEq}" ConverterParameter="Comfortable"/></attached:PseudoClass.Active>
               <StackPanel Spacing="6">
-                <TextBlock Text="{loc:Loc Settings_Appearance_RowStyle_Comfortable}" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBody}"/>
+                <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Appearance_RowStyle_Comfortable}"/>
                 <Border Height="6" Background="{StaticResource BrushBorder}" CornerRadius="{StaticResource RadiusXs}"/>
                 <Border Height="6" Background="{StaticResource BrushBorder}" CornerRadius="{StaticResource RadiusXs}" Width="50" HorizontalAlignment="Left"/>
-                <TextBlock Text="{loc:Loc Settings_Appearance_RowStyle_Comfortable_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
+                <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Appearance_RowStyle_Comfortable_Desc}"/>
               </StackPanel>
             </Button>
             <Button Grid.Column="2" Classes="card-select" Command="{Binding SetRowStyleCommand}" CommandParameter="Compact" ToolTip.Tip="{loc:Loc Settings_Appearance_RowStyle_Disabled_Tooltip}">
               <attached:PseudoClass.Active><Binding Path="TrackRowStyle" Converter="{StaticResource StrEq}" ConverterParameter="Compact"/></attached:PseudoClass.Active>
               <StackPanel Spacing="4">
-                <TextBlock Text="{loc:Loc Settings_Appearance_RowStyle_Compact}" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBody}"/>
+                <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Appearance_RowStyle_Compact}"/>
                 <Border Height="5" Background="{StaticResource BrushBorder}" CornerRadius="{StaticResource RadiusXs}"/>
                 <Border Height="5" Background="{StaticResource BrushBorder}" CornerRadius="{StaticResource RadiusXs}" Width="40" HorizontalAlignment="Left"/>
-                <TextBlock Text="{loc:Loc Settings_Appearance_RowStyle_Compact_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
+                <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Appearance_RowStyle_Compact_Desc}"/>
               </StackPanel>
             </Button>
             <Button Grid.Column="4" Classes="card-select" Command="{Binding SetRowStyleCommand}" CommandParameter="Cozy" ToolTip.Tip="{loc:Loc Settings_Appearance_RowStyle_Disabled_Tooltip}">
               <attached:PseudoClass.Active><Binding Path="TrackRowStyle" Converter="{StaticResource StrEq}" ConverterParameter="Cozy"/></attached:PseudoClass.Active>
               <StackPanel Spacing="8">
-                <TextBlock Text="{loc:Loc Settings_Appearance_RowStyle_Cozy}" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBody}"/>
+                <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Appearance_RowStyle_Cozy}"/>
                 <Border Height="8" Background="{StaticResource BrushBorder}" CornerRadius="{StaticResource RadiusXs}"/>
                 <Border Height="8" Background="{StaticResource BrushBorder}" CornerRadius="{StaticResource RadiusXs}" Width="60" HorizontalAlignment="Left"/>
-                <TextBlock Text="{loc:Loc Settings_Appearance_RowStyle_Cozy_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
+                <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Appearance_RowStyle_Cozy_Desc}"/>
               </StackPanel>
             </Button>
           </Grid>
@@ -260,8 +254,8 @@
           <StackPanel Spacing="16">
             <Grid ColumnDefinitions="*,Auto">
               <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
-                <TextBlock Text="{loc:Loc Settings_Appearance_FontScale_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
-                <TextBlock Text="{loc:Loc Settings_Appearance_FontScale_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
+                <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Appearance_FontScale_Title}"/>
+                <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Appearance_FontScale_Desc}"/>
               </StackPanel>
               <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
                 <Button Classes="chip" Command="{Binding SetFontScaleCommand}" CommandParameter="Small" Content="S">
@@ -278,8 +272,8 @@
             <Border Height="1" Background="{StaticResource BrushBorder}" Margin="{StaticResource MarginSm}"/>
             <Grid ColumnDefinitions="*,Auto">
               <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
-                <TextBlock Text="{loc:Loc Settings_Appearance_SidebarWidth_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
-                <TextBlock Text="{loc:Loc Settings_Appearance_SidebarWidth_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
+                <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Appearance_SidebarWidth_Title}"/>
+                <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Appearance_SidebarWidth_Desc}"/>
               </StackPanel>
               <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
                 <Button Classes="chip" Command="{Binding SetSidebarWidthCommand}" CommandParameter="Narrow" Content="{loc:Loc Settings_Appearance_Width_Narrow}">
@@ -296,8 +290,8 @@
             <Border Height="1" Background="{StaticResource BrushBorder}" Margin="{StaticResource MarginSm}"/>
             <Grid ColumnDefinitions="*,Auto">
               <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
-                <TextBlock Text="{loc:Loc Settings_Appearance_CompactMode_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
-                <TextBlock Text="{loc:Loc Settings_Appearance_CompactMode_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
+                <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Appearance_CompactMode_Title}"/>
+                <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Appearance_CompactMode_Desc}"/>
               </StackPanel>
               <ToggleSwitch Grid.Column="1" IsChecked="{Binding CompactMode, Mode=TwoWay}" VerticalAlignment="Center"/>
             </Grid>

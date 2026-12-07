@@ -14,12 +14,12 @@
                 <Grid ColumnDefinitions="*,Auto">
                     <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
                         <StackPanel Orientation="Horizontal" Spacing="8">
-                            <TextBlock Text="{loc:Loc Settings_Maintenance_VerboseLogging}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
+                            <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Maintenance_VerboseLogging}"/>
                             <Button Classes="help-btn" ToolTip.Tip="{loc:Loc Settings_Maintenance_VerboseLogging_Tooltip}">
                                 <material:MaterialIcon Kind="HelpCircleOutline" Width="14" Height="14"/>
                             </Button>
                         </StackPanel>
-                        <TextBlock Text="{Binding LoggingModeLabel}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
+                        <TextBlock Classes="setting-desc" Text="{Binding LoggingModeLabel}"/>
                     </StackPanel>
                     <ToggleSwitch Grid.Column="1" IsChecked="{Binding VerboseLogging}" VerticalAlignment="Center"/>
                 </Grid>
@@ -31,8 +31,8 @@
                 <StackPanel Spacing="16">
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
-                            <TextBlock Text="{loc:Loc Settings_Maintenance_AutoClean_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
-                            <TextBlock Text="{loc:Loc Settings_Maintenance_AutoClean_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
+                            <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Maintenance_AutoClean_Title}"/>
+                            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Maintenance_AutoClean_Desc}"/>
                         </StackPanel>
                         <ToggleSwitch Grid.Column="1" IsChecked="{Binding AutoCleanMetadata}" VerticalAlignment="Center"/>
                     </Grid>
@@ -40,8 +40,8 @@
                     <Border Height="1" Background="{StaticResource BrushBorder}" Margin="{StaticResource MarginSm}"/>
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
-                            <TextBlock Text="{loc:Loc Settings_Maintenance_ForceClean_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
-                            <TextBlock Text="{loc:Loc Settings_Maintenance_ForceClean_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
+                            <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Maintenance_ForceClean_Title}"/>
+                            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Maintenance_ForceClean_Desc}"/>
                         </StackPanel>
                         <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc Settings_Maintenance_ForceClean_Button}" Command="{Binding ForceCleanTitlesCommand}"/>
                     </Grid>
@@ -55,18 +55,18 @@
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
                             <StackPanel Orientation="Horizontal" Spacing="8">
-                                <TextBlock Text="{loc:Loc Settings_Maintenance_Repair_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
+                                <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Maintenance_Repair_Title}"/>
                                 <Button Classes="help-btn" ToolTip.Tip="{loc:Loc Settings_Maintenance_Repair_Tooltip}"><material:MaterialIcon Kind="HelpCircleOutline" Width="14" Height="14"/></Button>
                             </StackPanel>
-                            <TextBlock Text="{loc:Loc Settings_Maintenance_Repair_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
+                            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Maintenance_Repair_Desc}"/>
                         </StackPanel>
                         <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc Settings_Maintenance_Repair_Button}" Command="{Binding RepairPathsCommand}"/>
                     </Grid>
                     <Border Height="1" Background="{StaticResource BrushBorder}" Margin="{StaticResource MarginSm}"/>
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
-                            <TextBlock Text="{loc:Loc Settings_Maintenance_Verify_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
-                            <TextBlock Text="{loc:Loc Settings_Maintenance_Verify_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
+                            <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Maintenance_Verify_Title}"/>
+                            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Maintenance_Verify_Desc}"/>
                         </StackPanel>
                         <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc Settings_Maintenance_Verify_Button}" Command="{Binding VerifyLinksCommand}"/>
                     </Grid>
@@ -74,8 +74,8 @@
                     <Border Height="1" Background="{StaticResource BrushBorder}" Margin="{StaticResource MarginSm}"/>
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
-                            <TextBlock Text="{loc:Loc Settings_Maintenance_Reimport_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
-                            <TextBlock Text="{loc:Loc Settings_Maintenance_Reimport_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
+                            <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Maintenance_Reimport_Title}"/>
+                            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Maintenance_Reimport_Desc}"/>
                         </StackPanel>
                         <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc Settings_Maintenance_Reimport_Button}" Command="{Binding ReimportAssetsCommand}"/>
                     </Grid>
@@ -88,16 +88,16 @@
                 <StackPanel Spacing="16">
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
-                            <TextBlock Text="{loc:Loc Settings_Maintenance_Radio_Auto_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
-                            <TextBlock Text="{loc:Loc Settings_Maintenance_Radio_Auto_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}" TextWrapping="Wrap"/>
+                            <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Maintenance_Radio_Auto_Title}"/>
+                            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Maintenance_Radio_Auto_Desc}" TextWrapping="Wrap"/>
                         </StackPanel>
                         <ToggleSwitch Grid.Column="1" IsChecked="{Binding AutoHealRadioStreams}" VerticalAlignment="Center"/>
                     </Grid>
                     <Border Height="1" Background="{StaticResource BrushBorder}" Margin="{StaticResource MarginSm}"/>
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
-                            <TextBlock Text="{loc:Loc Settings_Maintenance_Radio_Repair_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
-                            <TextBlock Text="{loc:Loc Settings_Maintenance_Radio_Repair_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}" TextWrapping="Wrap"/>
+                            <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Maintenance_Radio_Repair_Title}"/>
+                            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Maintenance_Radio_Repair_Desc}" TextWrapping="Wrap"/>
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
                             <Button Classes="secondary" Content="{loc:Loc Settings_Maintenance_Radio_Preview_Button}" Command="{Binding PreviewRadioHealCommand}" IsEnabled="{Binding !IsRepairing}"/>
@@ -114,10 +114,10 @@
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
                             <StackPanel Orientation="Horizontal" Spacing="8">
-                                <TextBlock Text="{loc:Loc Settings_Maintenance_Sweep_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
+                                <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Maintenance_Sweep_Title}"/>
                                 <Button Classes="help-btn" ToolTip.Tip="{loc:Loc Settings_Maintenance_Sweep_Tooltip}"><material:MaterialIcon Kind="HelpCircleOutline" Width="14" Height="14"/></Button>
                             </StackPanel>
-                            <TextBlock Text="{loc:Loc Settings_Maintenance_Sweep_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
+                            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Maintenance_Sweep_Desc}"/>
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
                             <Button Classes="secondary" Content="{loc:Loc Settings_Maintenance_Preview}" Command="{Binding PreviewOrphanedFilesCommand}"/>
@@ -128,10 +128,10 @@
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
                             <StackPanel Orientation="Horizontal" Spacing="8">
-                                <TextBlock Text="{loc:Loc Settings_Maintenance_Dedupe_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
+                                <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Maintenance_Dedupe_Title}"/>
                                 <Button Classes="help-btn" ToolTip.Tip="{loc:Loc Settings_Maintenance_Dedupe_Tooltip}"><material:MaterialIcon Kind="HelpCircleOutline" Width="14" Height="14"/></Button>
                             </StackPanel>
-                            <TextBlock Text="{loc:Loc Settings_Maintenance_Dedupe_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
+                            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Maintenance_Dedupe_Desc}"/>
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
                             <Button Classes="secondary" Content="{loc:Loc Settings_Maintenance_Preview}" Command="{Binding PreviewDuplicatesCommand}"/>
@@ -142,8 +142,8 @@
                     <Border Height="1" Background="{StaticResource BrushBorder}" Margin="{StaticResource MarginSm}"/>
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
-                            <TextBlock Text="{loc:Loc Settings_Maintenance_Merge_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
-                            <TextBlock Text="{loc:Loc Settings_Maintenance_Merge_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
+                            <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Maintenance_Merge_Title}"/>
+                            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Maintenance_Merge_Desc}"/>
                         </StackPanel>
                         <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc Settings_Maintenance_Merge_Button}" Command="{Binding MergeSimilarArtistsCommand}"/>
                     </Grid>
@@ -157,10 +157,10 @@
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
                             <StackPanel Orientation="Horizontal" Spacing="8">
-                                <TextBlock Text="{loc:Loc Settings_Maintenance_Resync_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
+                                <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Maintenance_Resync_Title}"/>
                                 <Button Classes="help-btn" ToolTip.Tip="{loc:Loc Settings_Maintenance_Resync_Tooltip}"><material:MaterialIcon Kind="HelpCircleOutline" Width="14" Height="14"/></Button>
                             </StackPanel>
-                            <TextBlock Text="{loc:Loc Settings_Maintenance_Resync_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
+                            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Maintenance_Resync_Desc}"/>
                         </StackPanel>
                         <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc Settings_Maintenance_Resync_Button}" Command="{Binding ForceMetaResyncCommand}"/>
                     </Grid>
@@ -168,8 +168,8 @@
                     
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
-                            <TextBlock Text="{loc:Loc Settings_Maintenance_SyncFiles_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
-                            <TextBlock Text="{loc:Loc Settings_Maintenance_SyncFiles_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
+                            <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Maintenance_SyncFiles_Title}"/>
+                            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Maintenance_SyncFiles_Desc}"/>
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
                             <Button Classes="secondary" Content="{loc:Loc Settings_Maintenance_Preview}" Command="{Binding PreviewSyncFilesCommand}"/>
@@ -181,10 +181,10 @@
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
                             <StackPanel Orientation="Horizontal" Spacing="8">
-                                <TextBlock Text="{loc:Loc Settings_Maintenance_Backfill_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
+                                <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Maintenance_Backfill_Title}"/>
                                 <Button Classes="help-btn" ToolTip.Tip="{loc:Loc Settings_Maintenance_Backfill_Tooltip}"><material:MaterialIcon Kind="HelpCircleOutline" Width="14" Height="14"/></Button>
                             </StackPanel>
-                            <TextBlock Text="{loc:Loc Settings_Maintenance_Backfill_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
+                            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Maintenance_Backfill_Desc}"/>
                         </StackPanel>
                         <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc Settings_Maintenance_Backfill_Button}" Command="{Binding RequestBackfillDurationsCommand}"/>
                     </Grid>
@@ -197,24 +197,24 @@
                 <StackPanel Spacing="16">
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
-                            <TextBlock Text="{loc:Loc Settings_Maintenance_AutoBackup_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
-                            <TextBlock Text="{loc:Loc Settings_Maintenance_AutoBackup_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
+                            <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Maintenance_AutoBackup_Title}"/>
+                            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Maintenance_AutoBackup_Desc}"/>
                         </StackPanel>
                         <ToggleSwitch Grid.Column="1" IsChecked="{Binding EnableAutoBackups}" VerticalAlignment="Center"/>
                     </Grid>
                     <Border Height="1" Background="{StaticResource BrushBorder}" Margin="{StaticResource MarginSm}" IsVisible="{Binding EnableAutoBackups}"/>
                     <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding EnableAutoBackups}">
                         <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
-                            <TextBlock Text="{loc:Loc Settings_Maintenance_BackupRetention_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
-                            <TextBlock Text="{loc:Loc Settings_Maintenance_BackupRetention_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
+                            <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Maintenance_BackupRetention_Title}"/>
+                            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Maintenance_BackupRetention_Desc}"/>
                         </StackPanel>
                         <ComboBox Grid.Column="1" ItemsSource="{Binding BackupRetentionOptions}" SelectedItem="{Binding BackupRetentionCount}" VerticalAlignment="Center" MinWidth="80"/>
                     </Grid>
                     <Border Height="1" Background="{StaticResource BrushBorder}" Margin="{StaticResource MarginSm}"/>
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
-                            <TextBlock Text="{loc:Loc Settings_Advanced_Backup_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
-                            <TextBlock Text="{loc:Loc Settings_Advanced_Backup_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
+                            <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Advanced_Backup_Title}"/>
+                            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Advanced_Backup_Desc}"/>
                         </StackPanel>
                         <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc Settings_Advanced_Backup_Button}" Command="{Binding BackupDatabaseCommand}"/>
                     </Grid>
@@ -222,10 +222,10 @@
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
                             <StackPanel Orientation="Horizontal" Spacing="8">
-                                <TextBlock Text="{loc:Loc Settings_Maintenance_Restore_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
+                                <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Maintenance_Restore_Title}"/>
                                 <Button Classes="help-btn" ToolTip.Tip="{loc:Loc Settings_Maintenance_Restore_Tooltip}"><material:MaterialIcon Kind="HelpCircleOutline" Width="14" Height="14"/></Button>
                             </StackPanel>
-                            <TextBlock Text="{loc:Loc Settings_Maintenance_Restore_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
+                            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Maintenance_Restore_Desc}"/>
                         </StackPanel>
                         <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc Settings_Maintenance_Restore_Button}" Command="{Binding RestoreDatabaseCommand}"/>
                     </Grid>
@@ -239,10 +239,10 @@
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
                             <StackPanel Orientation="Horizontal" Spacing="8">
-                                <TextBlock Text="{loc:Loc Settings_Maintenance_Thumbs_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
+                                <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Maintenance_Thumbs_Title}"/>
                                 <Button Classes="help-btn" ToolTip.Tip="{loc:Loc Settings_Maintenance_Thumbs_Tooltip}"><material:MaterialIcon Kind="HelpCircleOutline" Width="14" Height="14"/></Button>
                             </StackPanel>
-                            <TextBlock Text="{loc:Loc Settings_Maintenance_Thumbs_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
+                            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Maintenance_Thumbs_Desc}"/>
                         </StackPanel>
                         <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc Settings_Maintenance_Thumbs_Button}" Command="{Binding ClearThumbnailsCommand}"/>
                     </Grid>
@@ -250,10 +250,10 @@
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
                             <StackPanel Orientation="Horizontal" Spacing="8">
-                                <TextBlock Text="{loc:Loc Settings_Maintenance_Cache_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
+                                <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Maintenance_Cache_Title}"/>
                                 <Button Classes="help-btn" ToolTip.Tip="{loc:Loc Settings_Maintenance_Cache_Tooltip}"><material:MaterialIcon Kind="HelpCircleOutline" Width="14" Height="14"/></Button>
                             </StackPanel>
-                            <TextBlock Text="{loc:Loc Settings_Maintenance_Cache_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
+                            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Maintenance_Cache_Desc}"/>
                         </StackPanel>
                         <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc Settings_Maintenance_Cache_Button}" Command="{Binding ClearYtDlpCacheCommand}"/>
                     </Grid>
@@ -261,10 +261,10 @@
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
                             <StackPanel Orientation="Horizontal" Spacing="8">
-                                <TextBlock Text="{loc:Loc Settings_Maintenance_Optimize_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
+                                <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Maintenance_Optimize_Title}"/>
                                 <Button Classes="help-btn" ToolTip.Tip="{loc:Loc Settings_Maintenance_Optimize_Tooltip}"><material:MaterialIcon Kind="HelpCircleOutline" Width="14" Height="14"/></Button>
                             </StackPanel>
-                            <TextBlock Text="{loc:Loc Settings_Maintenance_Optimize_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
+                            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Maintenance_Optimize_Desc}"/>
                         </StackPanel>
                         <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc Settings_Maintenance_Optimize_Button}" Command="{Binding VacuumDatabaseCommand}"/>
                     </Grid>
@@ -272,12 +272,12 @@
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
                             <StackPanel Orientation="Horizontal" Spacing="8">
-                                <TextBlock Text="{loc:Loc Settings_Maintenance_SearchIndex_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
+                                <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Maintenance_SearchIndex_Title}"/>
                                 <Button Classes="help-btn" ToolTip.Tip="{loc:Loc Settings_Maintenance_SearchIndex_Tooltip}">
                                     <material:MaterialIcon Kind="HelpCircleOutline" Width="14" Height="14"/>
                                 </Button>
                             </StackPanel>
-                            <TextBlock Text="{loc:Loc Settings_Maintenance_SearchIndex_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
+                            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Maintenance_SearchIndex_Desc}"/>
                         </StackPanel>
                         <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc Settings_Maintenance_SearchIndex_Button}" Command="{Binding RebuildSearchIndexCommand}"/>
                     </Grid>
@@ -290,16 +290,16 @@
                 <StackPanel Spacing="16">
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
-                            <TextBlock Text="{loc:Loc Settings_Advanced_OpenData}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
-                            <TextBlock Text="{loc:Loc Settings_Advanced_OpenData_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
+                            <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Advanced_OpenData}"/>
+                            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Advanced_OpenData_Desc}"/>
                         </StackPanel>
                         <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc Settings_Advanced_OpenData}" Command="{Binding OpenDataFolderCommand}"/>
                     </Grid>
                     <Border Height="1" Background="{StaticResource BrushBorder}" Margin="{StaticResource MarginSm}"/>
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
-                            <TextBlock Text="{loc:Loc Settings_Advanced_OpenLogs}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
-                            <TextBlock Text="{loc:Loc Settings_Advanced_OpenLogs_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
+                            <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Advanced_OpenLogs}"/>
+                            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Advanced_OpenLogs_Desc}"/>
                         </StackPanel>
                         <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc Settings_Advanced_OpenLogs}" Command="{Binding OpenLogsFolderCommand}"/>
                     </Grid>
@@ -312,24 +312,24 @@
                 <StackPanel Spacing="16">
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
-                            <TextBlock Text="{loc:Loc Settings_Advanced_DeleteKeys_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
-                            <TextBlock Text="{loc:Loc Settings_Advanced_DeleteKeys_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
+                            <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Advanced_DeleteKeys_Title}"/>
+                            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Advanced_DeleteKeys_Desc}"/>
                         </StackPanel>
                         <Button Grid.Column="1" Classes="danger" Content="{loc:Loc Settings_Advanced_DeleteKeys_Button}" Command="{Binding DeleteApiKeysCommand}"/>
                     </Grid>
                     <Border Height="1" Background="{StaticResource BrushRedDim}" Margin="0,4"/>
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
-                            <TextBlock Text="{loc:Loc Settings_Advanced_DeleteLogs_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
-                            <TextBlock Text="{loc:Loc Settings_Advanced_DeleteLogs_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
+                            <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Advanced_DeleteLogs_Title}"/>
+                            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Advanced_DeleteLogs_Desc}"/>
                         </StackPanel>
                         <Button Grid.Column="1" Classes="danger" Content="{loc:Loc Settings_Advanced_DeleteLogs_Button}" Command="{Binding DeleteLogsCommand}"/>
                     </Grid>
                     <Border Height="1" Background="{StaticResource BrushRedDim}" Margin="0,4"/>
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
-                            <TextBlock Text="{loc:Loc Settings_Advanced_Reset_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
-                            <TextBlock Text="{loc:Loc Settings_Advanced_Reset_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
+                            <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Advanced_Reset_Title}"/>
+                            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Advanced_Reset_Desc}"/>
                         </StackPanel>
                         <Button Grid.Column="1" Classes="danger" Content="{loc:Loc Settings_Advanced_Reset_Button}" Command="{Binding ResetPreferencesCommand}"/>
                     </Grid>
@@ -337,7 +337,7 @@
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
                             <TextBlock Text="{loc:Loc Settings_Advanced_Wipe_Title}" Foreground="{StaticResource BrushRed}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="Bold"/>
-                            <TextBlock Text="{loc:Loc Settings_Advanced_Wipe_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" TextWrapping="Wrap"/>
+                            <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Advanced_Wipe_Desc}" TextWrapping="Wrap"/>
                         </StackPanel>
                         <Button Grid.Column="1" Classes="danger" Content="{loc:Loc Settings_Advanced_Wipe_Button}" Command="{Binding DeleteEverythingCommand}" Margin="16,0,0,0"/>
                     </Grid>

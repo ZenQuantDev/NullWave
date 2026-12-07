@@ -54,9 +54,7 @@
                                            Foreground="{StaticResource BrushAccentHover}"
                                            FontSize="{DynamicResource FontSizeXs}" FontWeight="SemiBold"/>
                             </Button>
-                            <TextBlock Text="{loc:Loc Settings_About_License}"
-                                       Foreground="{StaticResource BrushTextMuted}"
-                                       FontSize="{DynamicResource FontSizeXs}" VerticalAlignment="Center"/>
+                            <TextBlock Classes="setting-note" Text="{loc:Loc Settings_About_License}" VerticalAlignment="Center"/>
                         </StackPanel>
                     </StackPanel>
                 </Grid>
@@ -147,19 +145,19 @@
         <StackPanel Spacing="12">
           <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
             <material:MaterialIcon Grid.Column="0" Kind="DesktopWindows" Width="18" Height="18" Foreground="{StaticResource BrushAccentHover}" VerticalAlignment="Center"/>
-            <TextBlock Grid.Column="1" Text="{loc:Loc Settings_About_OS}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" VerticalAlignment="Center"/>
+            <TextBlock Classes="setting-note" Grid.Column="1" Text="{loc:Loc Settings_About_OS}" VerticalAlignment="Center"/>
             <TextBlock Grid.Column="2" Text="{Binding OsLabel}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeSm}" FontWeight="SemiBold" HorizontalAlignment="Right"/>
           </Grid>
           <Border Height="1" Background="{StaticResource BrushBorder}"/>
           <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
             <material:MaterialIcon Grid.Column="0" Kind="LanguageCsharp" Width="18" Height="18" Foreground="{StaticResource BrushAccentHover}" VerticalAlignment="Center"/>
-            <TextBlock Grid.Column="1" Text="{loc:Loc Settings_About_Runtime}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" VerticalAlignment="Center"/>
+            <TextBlock Classes="setting-note" Grid.Column="1" Text="{loc:Loc Settings_About_Runtime}" VerticalAlignment="Center"/>
             <TextBlock Grid.Column="2" Text=".NET 10.0" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeSm}" FontWeight="SemiBold" HorizontalAlignment="Right"/>
           </Grid>
           <Border Height="1" Background="{StaticResource BrushBorder}"/>
           <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
             <material:MaterialIcon Grid.Column="0" Kind="Database" Width="18" Height="18" Foreground="{StaticResource BrushAccentHover}" VerticalAlignment="Center"/>
-            <TextBlock Grid.Column="1" Text="{loc:Loc Settings_About_Database}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" VerticalAlignment="Center"/>
+            <TextBlock Classes="setting-note" Grid.Column="1" Text="{loc:Loc Settings_About_Database}" VerticalAlignment="Center"/>
             <TextBlock Grid.Column="2" Text="SQLite (WAL mode)" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeSm}" FontWeight="SemiBold" HorizontalAlignment="Right"/>
           </Grid>
         </StackPanel>
@@ -169,9 +167,7 @@
       <TextBlock Classes="section-label" Text="{loc:Loc Settings_About_Section_Links}"/>
       <Border Classes="settings-card">
         <StackPanel Spacing="8">
-          <TextBlock Text="{loc:Loc Settings_About_ThirdPartyNotice}"
-                     Foreground="{StaticResource BrushTextMuted}"
-                     FontSize="{DynamicResource FontSizeXs}"
+          <TextBlock Classes="setting-note" Text="{loc:Loc Settings_About_ThirdPartyNotice}"
                      TextWrapping="Wrap"/>
           <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
                   Command="{Binding OpenUrlCommand}" CommandParameter="https://github.com/ZenQuantDev/NullWave/blob/main/THIRD-PARTY-NOTICES.md">
@@ -223,9 +219,7 @@
         </StackPanel>
       </Border>
 
-      <TextBlock Text="{loc:Loc Settings_About_Footer}"
-                 Foreground="{StaticResource BrushTextMuted}"
-                 FontSize="{DynamicResource FontSizeXs}"
+      <TextBlock Classes="setting-note" Text="{loc:Loc Settings_About_Footer}"
                  HorizontalAlignment="Center" Margin="0,12,0,0"/>
       <Border Classes="BottomSpacer"/>
     </StackPanel>

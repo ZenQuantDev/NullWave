@@ -3,6 +3,7 @@
              xmlns:vm="using:NullWave.ViewModels"
              xmlns:material="using:Material.Icons.Avalonia"
              xmlns:loc="using:NullWave.Helpers.Localization"
+             xmlns:controls="using:NullWave.Views.Controls"
              x:Class="NullWave.Views.Settings.SmartSortingTab"
              x:DataType="vm:SettingsViewModel">
     <ScrollViewer Padding="24,20" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
@@ -16,7 +17,7 @@
                             <material:MaterialIcon Kind="Brain" Width="20" Height="20" Foreground="{StaticResource BrushAccent}" VerticalAlignment="Center"/>
                             <TextBlock Text="{loc:Loc Settings_Smart_Master_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="Bold" VerticalAlignment="Center"/>
                         </StackPanel>
-                        <TextBlock Text="{loc:Loc Settings_Smart_Master_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}" TextWrapping="Wrap"/>
+                        <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Smart_Master_Desc}" TextWrapping="Wrap"/>
                     </StackPanel>
                     <ToggleSwitch Grid.Column="1" IsChecked="{Binding AIFeaturesEnabled, Mode=TwoWay}" VerticalAlignment="Center"/>
                 </Grid>
@@ -28,10 +29,9 @@
                 <StackPanel Spacing="6">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <material:MaterialIcon Kind="Flask" Width="16" Height="16" Foreground="{StaticResource BrushAmber}" VerticalAlignment="Center"/>
-                        <TextBlock Text="{loc:Loc Settings_SmartFeatures_ExperimentalHidden_Title}" Foreground="{StaticResource BrushTextPrimary}" FontWeight="SemiBold" FontSize="{DynamicResource FontSizeBody}" VerticalAlignment="Center"/>
+                        <TextBlock Classes="setting-title" Text="{loc:Loc Settings_SmartFeatures_ExperimentalHidden_Title}" VerticalAlignment="Center"/>
                     </StackPanel>
-                    <TextBlock Text="{loc:Loc Settings_SmartFeatures_ExperimentalHidden_Desc}"
-                               Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeSm}" TextWrapping="Wrap"/>
+                    <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_SmartFeatures_ExperimentalHidden_Desc}" TextWrapping="Wrap"/>
                 </StackPanel>
             </Border>
 
@@ -52,19 +52,22 @@
                     </Border>
                 </StackPanel>
 
-                <!-- Local AI -->
+                <!-- Local AI (the Ollama plugin) -->
+                <StackPanel IsVisible="{Binding HasOllama}">
                 <TextBlock Classes="section-label" Text="{loc:Loc Settings_Smart_Section_LocalAI}" Margin="{StaticResource MarginSectionLabel}"/>
+                <controls:PluginOffHint IsVisible="{Binding IsOllamaOff}"/>
+                <StackPanel Classes="plugin-bound" IsEnabled="{Binding IsOllamaOn}">
                 <Border Classes="settings-card">
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Grid.Column="0" Spacing="8" Margin="{StaticResource MarginCardInternal}">
                             <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                                 <Border Width="10" Height="10" CornerRadius="5" VerticalAlignment="Center" Background="{Binding AIStatusDotBrush}"/>
-                                <TextBlock Text="{Binding AIStatusLabel}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                <TextBlock Classes="setting-title" Text="{Binding AIStatusLabel}" VerticalAlignment="Center"/>
                             </StackPanel>
-                            <TextBlock Text="{Binding AIStatusDescription}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}" TextWrapping="Wrap"/>
+                            <TextBlock Classes="setting-desc" Text="{Binding AIStatusDescription}" TextWrapping="Wrap"/>
                             <StackPanel Spacing="6" IsVisible="{Binding IsDownloadingModel}" Margin="0,4,0,0">
                                 <ProgressBar Value="{Binding ModelDownloadProgress}" Maximum="100" Height="4"/>
-                                <TextBlock Text="{Binding ModelDownloadStatus}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
+                                <TextBlock Classes="setting-note" Text="{Binding ModelDownloadStatus}"/>
                             </StackPanel>
                         </StackPanel>
                         <StackPanel Grid.Column="1" Spacing="8" VerticalAlignment="Center">
@@ -75,13 +78,13 @@
                 </Border>
                 <Border Classes="settings-card">
                     <StackPanel Spacing="12">
-                        <TextBlock Text="{Binding HardwareInfo}" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeSm}" TextWrapping="Wrap" FontFamily="Consolas, monospace"/>
+                        <TextBlock Classes="setting-desc" Text="{Binding HardwareInfo}" TextWrapping="Wrap" FontFamily="Consolas, monospace"/>
                         <StackPanel Orientation="Horizontal" Spacing="12">
                             <Button Classes="secondary" Content="{loc:Loc Settings_Smart_Redetect}" Command="{Binding DetectHardwareCommand}" IsEnabled="{Binding !IsDetectingHardware}"/>
                             <Border Background="{StaticResource BrushElevated}" CornerRadius="{StaticResource RadiusMd}" Padding="10,7" VerticalAlignment="Center">
                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                     <material:MaterialIcon Kind="Flash" Width="14" Height="14" Foreground="{StaticResource BrushAmber}"/>
-                                    <TextBlock Text="{Binding PowerStateLabel}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" VerticalAlignment="Center"/>
+                                    <TextBlock Classes="setting-note" Text="{Binding PowerStateLabel}" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Border>
                         </StackPanel>
@@ -94,16 +97,16 @@
                     <StackPanel Spacing="0">
                         <Grid ColumnDefinitions="*,Auto">
                             <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
-                                <TextBlock Text="{loc:Loc Settings_Smart_ActiveModel_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
-                                <TextBlock Text="{loc:Loc Settings_Smart_ActiveModel_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}" TextWrapping="Wrap"/>
+                                <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Smart_ActiveModel_Title}"/>
+                                <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Smart_ActiveModel_Desc}" TextWrapping="Wrap"/>
                             </StackPanel>
                             <ComboBox Grid.Column="1" ItemsSource="{Binding AIModelOptions}" SelectedItem="{Binding SelectedModel, Mode=TwoWay}" MinWidth="180" MaxWidth="240" VerticalAlignment="Center"/>
                         </Grid>
                         <Border Classes="separator"/>
                         <Grid ColumnDefinitions="*,Auto">
                             <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
-                                <TextBlock Text="{loc:Loc Settings_Smart_UseAIMoodMix_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
-                                <TextBlock Text="{loc:Loc Settings_Smart_UseAIMoodMix_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}" TextWrapping="Wrap"/>
+                                <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Smart_UseAIMoodMix_Title}"/>
+                                <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Smart_UseAIMoodMix_Desc}" TextWrapping="Wrap"/>
                             </StackPanel>
                             <ToggleSwitch Grid.Column="1" IsChecked="{Binding UseLocalAI, Mode=TwoWay}" VerticalAlignment="Center"/>
                         </Grid>
@@ -112,22 +115,22 @@
 
                 <Border Classes="settings-banner">
                     <StackPanel Spacing="6">
-                        <TextBlock Text="{loc:Loc Settings_Smart_Guide_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBody}" FontWeight="SemiBold"/>
+                        <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Smart_Guide_Title}"/>
                         <Grid ColumnDefinitions="100,*">
                             <TextBlock Grid.Column="0" Text="{loc:Loc Settings_Smart_Guide_Tiny}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" FontWeight="SemiBold"/>
-                            <TextBlock Grid.Column="1" Text="{loc:Loc Settings_Smart_Guide_Tiny_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" TextWrapping="Wrap"/>
+                            <TextBlock Classes="setting-note" Grid.Column="1" Text="{loc:Loc Settings_Smart_Guide_Tiny_Desc}" TextWrapping="Wrap"/>
                         </Grid>
                         <Grid ColumnDefinitions="100,*">
                             <TextBlock Grid.Column="0" Text="{loc:Loc Settings_Smart_Guide_Small}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" FontWeight="SemiBold"/>
-                            <TextBlock Grid.Column="1" Text="{loc:Loc Settings_Smart_Guide_Small_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" TextWrapping="Wrap"/>
+                            <TextBlock Classes="setting-note" Grid.Column="1" Text="{loc:Loc Settings_Smart_Guide_Small_Desc}" TextWrapping="Wrap"/>
                         </Grid>
                         <Grid ColumnDefinitions="100,*">
                             <TextBlock Grid.Column="0" Text="{loc:Loc Settings_Smart_Guide_Medium}" Foreground="{StaticResource BrushAccentHover}" FontSize="{DynamicResource FontSizeXs}" FontWeight="SemiBold"/>
-                            <TextBlock Grid.Column="1" Text="{loc:Loc Settings_Smart_Guide_Medium_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" TextWrapping="Wrap"/>
+                            <TextBlock Classes="setting-note" Grid.Column="1" Text="{loc:Loc Settings_Smart_Guide_Medium_Desc}" TextWrapping="Wrap"/>
                         </Grid>
                         <Grid ColumnDefinitions="100,*">
                             <TextBlock Grid.Column="0" Text="{loc:Loc Settings_Smart_Guide_Large}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" FontWeight="SemiBold"/>
-                            <TextBlock Grid.Column="1" Text="{loc:Loc Settings_Smart_Guide_Large_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" TextWrapping="Wrap"/>
+                            <TextBlock Classes="setting-note" Grid.Column="1" Text="{loc:Loc Settings_Smart_Guide_Large_Desc}" TextWrapping="Wrap"/>
                         </Grid>
                     </StackPanel>
                 </Border>
@@ -139,10 +142,10 @@
                         <Grid ColumnDefinitions="*,Auto">
                             <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
                                 <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <TextBlock Text="{loc:Loc Settings_Smart_PowerSwitch_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
+                                    <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Smart_PowerSwitch_Title}"/>
                                     <Button Classes="help-btn" ToolTip.Tip="{loc:Loc Settings_Smart_PowerSwitch_Tooltip}"><material:MaterialIcon Kind="HelpCircleOutline" Width="14" Height="14"/></Button>
                                 </StackPanel>
-                                <TextBlock Text="{loc:Loc Settings_Smart_PowerSwitch_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}" TextWrapping="Wrap"/>
+                                <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Smart_PowerSwitch_Desc}" TextWrapping="Wrap"/>
                             </StackPanel>
                             <ToggleSwitch Grid.Column="1" IsChecked="{Binding AutoPowerModelSwitch, Mode=TwoWay}" VerticalAlignment="Center"/>
                         </Grid>
@@ -151,9 +154,9 @@
                             <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                     <material:MaterialIcon Kind="BatteryMedium" Width="16" Height="16" Foreground="{StaticResource BrushAmber}"/>
-                                    <TextBlock Text="{loc:Loc Settings_Smart_Battery_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
+                                    <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Smart_Battery_Title}"/>
                                 </StackPanel>
-                                <TextBlock Text="{loc:Loc Settings_Smart_Battery_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}" TextWrapping="Wrap"/>
+                                <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Smart_Battery_Desc}" TextWrapping="Wrap"/>
                             </StackPanel>
                             <ComboBox Grid.Column="1" ItemsSource="{Binding AIModelOptions}" SelectedItem="{Binding BatteryModel, Mode=TwoWay}" MinWidth="180" MaxWidth="240" VerticalAlignment="Center" IsEnabled="{Binding AutoPowerModelSwitch}"/>
                         </Grid>
@@ -162,27 +165,30 @@
                             <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                     <material:MaterialIcon Kind="Flash" Width="16" Height="16" Foreground="{StaticResource BrushGreen}"/>
-                                    <TextBlock Text="{loc:Loc Settings_Smart_Plugged_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
+                                    <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Smart_Plugged_Title}"/>
                                 </StackPanel>
-                                <TextBlock Text="{loc:Loc Settings_Smart_Plugged_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}" TextWrapping="Wrap"/>
+                                <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Smart_Plugged_Desc}" TextWrapping="Wrap"/>
                             </StackPanel>
                             <ComboBox Grid.Column="1" ItemsSource="{Binding AIModelOptions}" SelectedItem="{Binding PerformanceModel, Mode=TwoWay}" MinWidth="180" MaxWidth="240" VerticalAlignment="Center" IsEnabled="{Binding AutoPowerModelSwitch}"/>
                         </Grid>
                     </StackPanel>
                 </Border>
 
+                </StackPanel>
+                </StackPanel>
+
                 <!-- External AI tagging -->
                 <TextBlock Classes="section-label" Text="{loc:Loc Settings_Smart_Section_External}"/>
                 <Border Classes="settings-card">
                     <StackPanel Spacing="14">
                         <StackPanel Spacing="4">
-                            <TextBlock Text="{loc:Loc Settings_Smart_External_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
-                            <TextBlock Text="{loc:Loc Settings_Smart_External_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}" TextWrapping="Wrap"/>
+                            <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Smart_External_Title}"/>
+                            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Smart_External_Desc}" TextWrapping="Wrap"/>
                         </StackPanel>
                         <Grid ColumnDefinitions="*,Auto">
                             <StackPanel Grid.Column="0" Spacing="3" Margin="{StaticResource MarginCardInternal}">
-                                <TextBlock Text="{loc:Loc Settings_Smart_ExportFormat}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBody}"/>
-                                <TextBlock Text="{loc:Loc Settings_Smart_ExportFormat_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
+                                <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Smart_ExportFormat}"/>
+                                <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Smart_ExportFormat_Desc}"/>
                             </StackPanel>
                             <ComboBox Grid.Column="1" ItemsSource="{Binding ExportFormatOptions}" SelectedItem="{Binding ExportFormat, Mode=TwoWay}" MinWidth="140" VerticalAlignment="Center"/>
                         </Grid>
@@ -200,7 +206,7 @@
                                 </StackPanel>
                             </Button>
                         </Grid>
-                        <TextBlock Text="{Binding ExternalAIStatus}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" TextWrapping="Wrap" IsVisible="{Binding ExternalAIStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                        <TextBlock Classes="setting-note" Text="{Binding ExternalAIStatus}" TextWrapping="Wrap" IsVisible="{Binding ExternalAIStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                     </StackPanel>
                 </Border>
 
@@ -209,8 +215,8 @@
                 <Border Classes="settings-card">
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
-                            <TextBlock Text="{loc:Loc Settings_Smart_Confidence_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
-                            <TextBlock Text="{loc:Loc Settings_Smart_Confidence_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}" TextWrapping="Wrap"/>
+                            <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Smart_Confidence_Title}"/>
+                            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Smart_Confidence_Desc}" TextWrapping="Wrap"/>
                         </StackPanel>
                         <ComboBox Grid.Column="1" ItemsSource="{Binding AIConfidenceOptions}" SelectedItem="{Binding AIConfidenceThreshold, Mode=TwoWay}" MinWidth="140" VerticalAlignment="Center"/>
                     </Grid>
@@ -218,31 +224,33 @@
 
                 <!-- Weather and Mood Mix -->
                 <TextBlock Classes="section-label" Text="{loc:Loc Settings_Smart_Section_Weather}"/>
+                <controls:PluginOffHint IsVisible="{Binding IsWeatherOff}"/>
+                <StackPanel Classes="plugin-bound" IsEnabled="{Binding IsWeatherOn}">
                 <Border Classes="settings-card">
                     <StackPanel Spacing="0">
                         <Grid ColumnDefinitions="*,16,*">
                             <StackPanel Grid.Column="0" Spacing="6">
-                                <TextBlock Text="{loc:Loc Settings_Smart_Lat}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBody}"/>
+                                <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Smart_Lat}"/>
                                 <TextBox Text="{Binding Latitude, Mode=TwoWay}" PlaceholderText="{loc:Loc Settings_Smart_Lat_Placeholder}"/>
                             </StackPanel>
                             <StackPanel Grid.Column="2" Spacing="6">
-                                <TextBlock Text="{loc:Loc Settings_Smart_Lon}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBody}"/>
+                                <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Smart_Lon}"/>
                                 <TextBox Text="{Binding Longitude, Mode=TwoWay}" PlaceholderText="{loc:Loc Settings_Smart_Lon_Placeholder}"/>
                             </StackPanel>
                         </Grid>
                         <Border Classes="separator"/>
                         <Grid ColumnDefinitions="*,Auto">
                             <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
-                                <TextBlock Text="{loc:Loc Settings_Smart_AutoMood_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
-                                <TextBlock Text="{loc:Loc Settings_Smart_AutoMood_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}" TextWrapping="Wrap"/>
+                                <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Smart_AutoMood_Title}"/>
+                                <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Smart_AutoMood_Desc}" TextWrapping="Wrap"/>
                             </StackPanel>
                             <ToggleSwitch Grid.Column="1" IsChecked="{Binding AutoGenerateMoodPlaylist, Mode=TwoWay}" VerticalAlignment="Center"/>
                         </Grid>
                         <Border Classes="separator"/>
                         <Grid ColumnDefinitions="*,Auto">
                             <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
-                                <TextBlock Text="{loc:Loc Settings_Smart_RefreshInterval_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
-                                <TextBlock Text="{loc:Loc Settings_Smart_RefreshInterval_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}" TextWrapping="Wrap"/>
+                                <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Smart_RefreshInterval_Title}"/>
+                                <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Smart_RefreshInterval_Desc}" TextWrapping="Wrap"/>
                             </StackPanel>
                             <ComboBox Grid.Column="1" ItemsSource="{Binding MoodRefreshOptions}" SelectedItem="{Binding MoodRefreshInterval, Mode=TwoWay}" MinWidth="140" VerticalAlignment="Center"/>
                         </Grid>
@@ -259,7 +267,9 @@
                     <Button Classes="secondary" Content="{loc:Loc Settings_Smart_RefreshWeather}" Command="{Binding RefreshWeatherCommand}"/>
                 </StackPanel>
 
-                <TextBlock Text="{Binding MoodPlaylistStatus}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" Margin="0,12,0,0" TextWrapping="Wrap" IsVisible="{Binding MoodPlaylistStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                </StackPanel>
+
+                <TextBlock Classes="setting-note" Text="{Binding MoodPlaylistStatus}" Margin="0,12,0,0" TextWrapping="Wrap" IsVisible="{Binding MoodPlaylistStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
             </StackPanel>
 
             <Border Classes="BottomSpacer"/>

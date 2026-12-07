@@ -105,6 +105,17 @@ public partial class IntegrationsHubViewModel : ObservableObject
 
     public bool IsInstalledTab => Tab == "Installed";
     public bool IsStoreTab => Tab == "Store";
+    public bool HasStore => _store.Count > 0;
+
+    // Only what can actually be installed: planned ("coming soon") entries are not listed.
+    private static IReadOnlyList<StoreEntryViewModel> StoreFor(IEnumerable<PluginRowViewModel> installed, IPluginCatalog catalog)
+    {
+        var ids = installed.Select(r => r.Manifest.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return catalog.StoreEntries
+            .Where(m => m.Availability != PluginAvailability.Planned && !ids.Contains(m.Id))
+            .Select(m => new StoreEntryViewModel(m))
+            .ToList();
+    }
     public bool HasNoResults => IsInstalledTab
         ? VisibleInstalled.Count == 0
         : VisibleStore.Count == 0;
@@ -114,12 +125,7 @@ public partial class IntegrationsHubViewModel : ObservableObject
         IPluginCatalog catalog)
     {
         _installed = installed.ToList();
-
-        var installedIds = _installed.Select(r => r.Manifest.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        _store = catalog.StoreEntries
-            .Where(m => !installedIds.Contains(m.Id))
-            .Select(m => new StoreEntryViewModel(m))
-            .ToList();
+        _store = StoreFor(_installed, catalog);
 
         var kinds = _installed.SelectMany(r => r.Manifest.Kinds)
             .Concat(_store.SelectMany(s => s.Manifest.Kinds))
@@ -174,12 +180,8 @@ public partial class IntegrationsHubViewModel : ObservableObject
     public void Refresh(IEnumerable<PluginRowViewModel> installed, IPluginCatalog catalog)
     {
         _installed = installed.ToList();
-
-        var installedIds = _installed.Select(r => r.Manifest.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        _store = catalog.StoreEntries
-            .Where(m => !installedIds.Contains(m.Id))
-            .Select(m => new StoreEntryViewModel(m))
-            .ToList();
+        _store = StoreFor(_installed, catalog);
+        OnPropertyChanged(nameof(HasStore));
 
         var kinds = _installed.SelectMany(r => r.Manifest.Kinds)
             .Concat(_store.SelectMany(s => s.Manifest.Kinds))
