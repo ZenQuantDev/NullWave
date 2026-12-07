@@ -6,12 +6,18 @@ using NullWave.Services.Security;
 
 namespace NullWave.Models;
 
+/// <summary>
+/// RecipientKeyHash (full SHA-256 of the recipient's public key, hex) binds new badges ("v3" canonical form).
+/// Badges without it are legacy: bound only to the 48-bit RecipientFingerprint ("v2"), still honoured so
+/// nobody loses an issued badge, but no new badge should be issued that way.
+/// </summary>
 public record BadgePayload(
-    string RecipientFingerprint, 
-    string BadgeType, 
-    long IssuedUnix, 
+    string RecipientFingerprint,
+    string BadgeType,
+    long IssuedUnix,
     string? IssuerName,
-    long? ExpiresUnix = null
+    long? ExpiresUnix = null,
+    string? RecipientKeyHash = null
 );
 
 public class SignedBadge
@@ -26,10 +32,13 @@ public class SignedBadge
     {
         var p = Payload ?? throw new InvalidOperationException("Badge has no payload");
         if (ContainsPipe(KeyId) || ContainsPipe(p.BadgeType) ||
-            ContainsPipe(p.RecipientFingerprint) || ContainsPipe(p.IssuerName))
+            ContainsPipe(p.RecipientFingerprint) || ContainsPipe(p.IssuerName) || ContainsPipe(p.RecipientKeyHash))
             throw new InvalidOperationException("Badge fields must not contain '|'");
 
-        return $"v2|{KeyId}|{p.BadgeType}|{p.RecipientFingerprint}|{p.IssuedUnix}|{p.ExpiresUnix ?? 0}|{p.IssuerName ?? ""}";
+        // A distinct prefix, so a v2 signature can never be read as a v3 one or the other way round.
+        return p.RecipientKeyHash != null
+            ? $"v3|{KeyId}|{p.BadgeType}|{p.RecipientKeyHash}|{p.RecipientFingerprint}|{p.IssuedUnix}|{p.ExpiresUnix ?? 0}|{p.IssuerName ?? ""}"
+            : $"v2|{KeyId}|{p.BadgeType}|{p.RecipientFingerprint}|{p.IssuedUnix}|{p.ExpiresUnix ?? 0}|{p.IssuerName ?? ""}";
     }
 
     public bool IsExpired => Payload?.ExpiresUnix is long exp && 
@@ -60,13 +69,19 @@ public class SignedBadge
     /// and issued to this fingerprint. Used both when importing and when showing badges, so a
     /// badges.json copied from someone else shows nothing.
     /// </summary>
-    public bool IsValidFor(string fingerprint) =>
-        Payload != null && !IsExpired && IsBoundTo(fingerprint) && IsOfficial();
+    public bool IsValidFor(string fingerprint, string? publicKeyHash = null) =>
+        Payload != null && !IsExpired && IsBoundTo(fingerprint, publicKeyHash) && IsOfficial();
 
-    public bool IsBoundTo(string fingerprint)
+    /// <summary>v3 badges bind to the full public-key hash; legacy v2 badges to the short fingerprint.</summary>
+    public bool IsBoundTo(string fingerprint, string? publicKeyHash = null)
     {
+        if (Payload == null) return false;
+        if (Payload.RecipientKeyHash != null)
+            return !string.IsNullOrWhiteSpace(publicKeyHash) &&
+                   string.Equals(Payload.RecipientKeyHash, publicKeyHash, StringComparison.OrdinalIgnoreCase);
+
+        // Legacy: 48-bit binding, kept so already-issued badges stay valid.
         return !string.IsNullOrWhiteSpace(fingerprint) &&
-               Payload != null &&
                string.Equals(Payload.RecipientFingerprint, fingerprint, StringComparison.OrdinalIgnoreCase);
     }
 }

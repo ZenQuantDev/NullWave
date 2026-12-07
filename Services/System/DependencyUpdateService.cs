@@ -88,7 +88,8 @@ public class DependencyUpdateService
     private static async Task<string> UpdateYtDlpCoreAsync()
     {
         // 1. ALWAYS try yt-dlp's native self-updater first.
-        var selfUpdate = await RunCommandAsync("yt-dlp", "-U");
+        var selfUpdateArgs = SelfUpdateArgs(PreferencesService.Shared.Current, out var proxyEnv);
+        var selfUpdate = await RunWithTimeoutAsync(ActionTimeout, "yt-dlp", selfUpdateArgs, proxyEnv);
         if (selfUpdate != null)
         {
             if (selfUpdate.Contains("up to date", StringComparison.OrdinalIgnoreCase))
@@ -284,11 +285,20 @@ public class DependencyUpdateService
         return string.Join(" ", new[] { executable }.Concat(arguments).Select(FormatArgument));
     }
 
-    private static async Task<string?> RunWithTimeoutAsync(TimeSpan timeout, string cmd, string[] args)
+    /// <summary>yt-dlp -U with the same proxy as every other yt-dlp call (D7).</summary>
+    internal static string[] SelfUpdateArgs(NullWave.Models.Preferences prefs, out Dictionary<string, string>? env)
+    {
+        var args = new List<string> { "-U" };
+        env = YtDlpArgs.AppendNetworkArgs(args, prefs);
+        return args.ToArray();
+    }
+
+    private static async Task<string?> RunWithTimeoutAsync(TimeSpan timeout, string cmd, string[] args,
+        IReadOnlyDictionary<string, string>? environment = null)
     {
         try
         {
-            var result = await ProcessRunner.RunAsync(cmd, args, timeout: timeout);
+            var result = await ProcessRunner.RunAsync(cmd, args, timeout: timeout, environment: environment);
 
             if (result.TimedOut)
             {
@@ -300,7 +310,7 @@ public class DependencyUpdateService
                 return result.StandardOutput;
 
             // Special case: yt-dlp -U might exit non-zero in some environments but still report "up to date"
-            if (cmd == "yt-dlp" && args.Length == 1 && args[0] == "-U")
+            if (cmd == "yt-dlp" && args.Length > 0 && args[0] == "-U")
             {
                 var combined = result.StandardOutput + result.StandardError;
                 if (combined.Contains("up to date", StringComparison.OrdinalIgnoreCase))
@@ -320,7 +330,7 @@ public class DependencyUpdateService
         }
         catch (Exception ex)
         {
-            Log.Warning(ex, "[DependencyUpdate] Command failed: {Cmd} {Args}", cmd, string.Join(" ", args));
+            Log.Warning(ex, "[DependencyUpdate] Command failed: {Cmd} {Arg}", cmd, args.FirstOrDefault()); // later args may hold a proxy URL
             return null;
         }
     }

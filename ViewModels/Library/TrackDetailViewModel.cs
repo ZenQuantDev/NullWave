@@ -15,7 +15,8 @@ using NullWave.Helpers;
 using NullWave.Helpers.Logging;
 using NullWave.Models;
 using NullWave.Services;
-using NullWave.Services.Plugins;
+using NullWave.Plugins.Contracts;
+using NullWave.Services.Integration;
 using NullWave.Services.Security;
 using NullWave.ViewModels.Base;
 using Serilog;
@@ -29,11 +30,11 @@ public class TrackDetailViewModel : ViewModelBase
     // Per-artist memoization. Kills the 7-12s repeat log storms when you click
     // multiple tracks by the same artist in sequence, and prevents re-downloading
     // the Last.fm default placeholder avatar (the "no artist image" image).
-    private static readonly ConcurrentDictionary<string, LastFmArtistInfo?> ArtistInfoCache = new();
+    private static readonly ConcurrentDictionary<string, ArtistDetails?> ArtistInfoCache = new();
     private static readonly ConcurrentDictionary<string, string?> ArtistImagePathCache = new();
 
     private readonly LibraryService _library;
-    private readonly PluginManager _plugins;
+    private readonly MetadataLookup _metadata;
     private readonly IdentityService _identity;
     private readonly PreferencesService _prefs;
 
@@ -168,10 +169,10 @@ public class TrackDetailViewModel : ViewModelBase
     public ICommand ChangeCoverCommand { get; }
     public ICommand ResetCoverCommand { get; }
 
-    public TrackDetailViewModel(LibraryService library, PluginManager plugins, IdentityService identity, PreferencesService prefs)
+    public TrackDetailViewModel(LibraryService library, MetadataLookup metadata, IdentityService identity, PreferencesService prefs)
     {
         _library = library;
-        _plugins = plugins;
+        _metadata = metadata;
         _identity = identity;
         _prefs = prefs;
 
@@ -181,7 +182,7 @@ public class TrackDetailViewModel : ViewModelBase
         RemoveTagCommand = new RelayCommand<string>(RemoveTag);
         ToggleFavoriteCommand = new RelayCommand(ToggleFavorite);
         CopyUrlCommand = new RelayCommand(async () => await CopyUrlAsync());
-        CopyShareLinkCommand = new RelayCommand(async () => await CopyShareLinkAsync());
+        CopyShareLinkCommand = new RelayCommand(async () => await CopyShareLinkAsync(), () => IsTrackSharingEnabled);
         RelinkFileCommand = new RelayCommand(async () => await RelinkFileAsync());
         ChangeCoverCommand = new RelayCommand(async () =>
         {
@@ -243,6 +244,7 @@ public class TrackDetailViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsFavorite));
         OnPropertyChanged(nameof(DisplayDuration));
         OnPropertyChanged(nameof(IsTrackSharingEnabled));
+        ((RelayCommand)CopyShareLinkCommand).RaiseCanExecuteChanged();
         OnPropertyChanged(nameof(HasUrl));
     }
 
@@ -315,7 +317,8 @@ public class TrackDetailViewModel : ViewModelBase
 
     private async Task CopyShareLinkAsync()
     {
-        if (_currentTrack == null) return;
+        // P4: the sharing switch is enforced here too, not only by the hidden button.
+        if (_currentTrack == null || !IsTrackSharingEnabled || string.IsNullOrEmpty(_identity.Fingerprint)) return;
         var window = Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop ? desktop.MainWindow : null;
         if (window == null) return;
         var clipboard = TopLevel.GetTopLevel(window)?.Clipboard;
@@ -323,11 +326,10 @@ public class TrackDetailViewModel : ViewModelBase
 
         try
         {
-            var installId = _identity.Fingerprint ?? "unknown-peer";
-            var shareUrl = ShareLink.Track(installId, _currentTrack.Id);
+            var shareUrl = ShareLink.Track(_identity.Fingerprint, _currentTrack.Id);
             await clipboard.SetTextAsync(shareUrl);
             ToastService.Instance.Show(LocalizationService.Instance["Toast_Detail_ShareCopied"], ToastType.Success, durationMs: 4000);
-            Log.Information("Track share link copied: {Url}", shareUrl);
+            Log.Information("Track share link copied"); // never log the link (P3)
         }
         catch (Exception ex)
         {
@@ -386,14 +388,10 @@ public class TrackDetailViewModel : ViewModelBase
         var primaryArtist = NullWave.Helpers.TrackNormalizer.SplitArtistCredits(track.Artist).FirstOrDefault() ?? track.Artist ?? "Unknown";
 
         // Memoize: skip the Last.fm round-trip entirely for artists we've already resolved.
-        LastFmArtistInfo? info = null;
+        ArtistDetails? info = null;
         if (!ArtistInfoCache.TryGetValue(primaryArtist, out info))
         {
-            if (_plugins.Get<LastFmMetadataProvider>() is { } provider)
-            {
-                try { info = await provider.GetArtistInfoAsync(primaryArtist); }
-                catch (Exception ex) { Log.Warning(ex, "[TrackDetailViewModel] Artist info fetch failed for {Artist}", primaryArtist); }
-            }
+            info = await _metadata.GetArtistInfoAsync(primaryArtist);
             ArtistInfoCache[primaryArtist] = info;
         }
 
@@ -402,7 +400,7 @@ public class TrackDetailViewModel : ViewModelBase
         if (info != null && !string.IsNullOrWhiteSpace(info.Bio))
         {
             ArtistBio = info.Bio;
-            ArtistListeners = info.Listeners;
+            ArtistListeners = info.Listeners?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "0";
             SimilarArtists.Clear();
             if (info.SimilarArtists.Count > 0)
             {
@@ -428,7 +426,7 @@ public class TrackDetailViewModel : ViewModelBase
         IsLoadingArtistInfo = false;
     }
 
-    private void ResolveArtistImageAsync(LastFmArtistInfo? info, string primaryArtist, Track track, Guid trackId)
+    private void ResolveArtistImageAsync(ArtistDetails? info, string primaryArtist, Track track, Guid trackId)
     {
         if (track.MediaType == MediaType.Radio)
         {

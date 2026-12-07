@@ -32,20 +32,4 @@ public class ConfigService
         => _keyStore.GetKey("SoundCloud")
         ?? Environment.GetEnvironmentVariable("NULLWAVE_SOUNDCLOUD_CLIENT_ID")
         ?? string.Empty;
-
-    public string GetLastFmApiKey()
-        => _keyStore.GetKey("LastFm")
-        ?? Environment.GetEnvironmentVariable("NULLWAVE_LASTFM_KEY")
-        ?? string.Empty;
-
-    public string GetLastFmApiSecret()
-        => _keyStore.GetKey("LastFm:Secret")
-        ?? Environment.GetEnvironmentVariable("NULLWAVE_LASTFM_SECRET")
-        ?? string.Empty;
-
-    public string GetLastFmSessionKey()
-        => _keyStore.GetKey("LastFm:SessionKey") ?? string.Empty;
-
-    public string GetLastFmUsername()
-        => _keyStore.GetKey("LastFm:Username") ?? string.Empty;
 }

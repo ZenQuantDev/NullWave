@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.IO;
 using System.Runtime.Versioning;
 using System.Security.Cryptography;
@@ -24,6 +25,13 @@ public class KeyStoreService
     public bool UsedFallback { get; private set; } // K2: Track if we fell back to legacy
     public bool UsesWeakerFallback => UsedFallback || _storedWithFallbackProtection || _activeProtector?.Id == 1;
     public bool SecretServiceClearFailed { get; private set; }
+    /// <summary>True when new secrets reach disk under an OS secret store (DPAPI, Secret Service).</summary>
+    public bool PersistsSecurely => _activeProtector is { Id: not LegacyProtectorId } && !UsedFallback;
+    /// <summary>True when some secrets of this session live only in memory (no OS secret store, P6).</summary>
+    public bool IsSessionOnly { get; private set; }
+    private const byte LegacyProtectorId = 1;
+    private Dictionary<string, string> _diskKeys = new();
+    private bool _warnedSessionOnly;
     private bool _quarantineFailed;
     private string? _readOnlyReason;
     private bool _storedWithFallbackProtection;
@@ -59,7 +67,7 @@ public class KeyStoreService
     {
         _storePath = storePath;
         _encryptionKey = encryptionKey;
-        _activeProtector = new AesGcmProtector(1, "test", encryptionKey);
+        _activeProtector = new AesGcmProtector(2, "test", encryptionKey); // stands in for an OS store
         _legacyProtector = _activeProtector;
         Directory.CreateDirectory(Path.GetDirectoryName(_storePath)!);
         Initialize();
@@ -83,7 +91,11 @@ public class KeyStoreService
     private void Initialize()
     {
         var migratedNow = MigrateV1ToV2IfNeeded();
-        lock (_lock) { LoadLocked(); }
+        lock (_lock)
+        {
+            LoadLocked();
+            ReencryptLegacyIfPossible();
+        }
 
         if (!migratedNow && !WasRecovered && _readOnlyReason == null)
         {
@@ -96,6 +108,25 @@ public class KeyStoreService
             {
                 Log.Warning(ex, "[KeyStoreService] Could not remove v1 backup");
             }
+        }
+    }
+
+    // Keys written with the machine-derived fallback move into the OS store as soon as one is available.
+    private void ReencryptLegacyIfPossible()
+    {
+        if (!_storedWithFallbackProtection || !PersistsSecurely || _readOnlyReason != null ||
+            _quarantineFailed || _cache is not { Count: > 0 }) return;
+        try
+        {
+            WriteBlob(_cache, _activeProtector!, verify: true);
+            _storedWithFallbackProtection = false;
+            Log.Information("[KeyStoreService] Re-encrypted {Count} keys from the fallback key into {P}",
+                _cache.Count, _activeProtector!.Name);
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "[KeyStoreService] Could not re-encrypt fallback keys into {P}; they stay readable as before",
+                _activeProtector!.Name);
         }
     }
 
@@ -214,6 +245,14 @@ public class KeyStoreService
     }
 
     private Dictionary<string, string> LoadLocked()
+    {
+        if (_cache != null) return _cache;
+        var loaded = LoadFromDiskLocked();
+        _diskKeys = new Dictionary<string, string>(loaded);
+        return loaded;
+    }
+
+    private Dictionary<string, string> LoadFromDiskLocked()
     {
         if (_cache != null) return _cache;
         if (!File.Exists(_storePath)) return _cache = new Dictionary<string, string>();
@@ -337,6 +376,8 @@ public class KeyStoreService
                 }
             }
             _cache = new Dictionary<string, string>();
+            _diskKeys = new Dictionary<string, string>();
+            IsSessionOnly = false;
             _readOnlyReason = null;
             UsedFallback = false;
             _storedWithFallbackProtection = false;
@@ -364,47 +405,71 @@ public class KeyStoreService
         if (_readOnlyReason != null)
             throw new IOException(_readOnlyReason);
 
-        var json = JsonSerializer.Serialize(keys);
-        byte[] blob;
-
-        if (_activeProtector != null)
+        if (_activeProtector is { Id: not LegacyProtectorId })
         {
-            byte[] payload; 
-            byte id;
-            
-            // K2 FIX: Fall back to legacy protector if the active one throws (e.g., keyring locked)
-            try 
-            { 
-                payload = _activeProtector.Protect(Encoding.UTF8.GetBytes(json)); 
-                id = _activeProtector.Id; 
+            try
+            {
+                WriteBlob(keys, _activeProtector);
                 UsedFallback = false;
+                IsSessionOnly = false;
                 _storedWithFallbackProtection = false;
+                return;
             }
             catch (Exception ex)
             {
-                Log.Warning(ex, "[KeyStoreService] {P} failed; using legacy protection", _activeProtector.Name);
-                payload = _legacyProtector!.Protect(Encoding.UTF8.GetBytes(json)); 
-                id = _legacyProtector.Id; 
+                // K2: the OS store failed (e.g. keyring locked). Fail closed, see below.
+                Log.Warning(ex, "[KeyStoreService] {P} failed", _activeProtector.Name);
                 UsedFallback = true;
-                _storedWithFallbackProtection = true;
             }
+        }
+        KeepInMemory(keys);
+    }
 
-            blob = new byte[6 + payload.Length];
-            blob[0] = (byte)'N'; blob[1] = (byte)'W'; blob[2] = (byte)'K'; blob[3] = (byte)'S';
-            blob[4] = 2;
-            blob[5] = id;
-            Array.Copy(payload, 0, blob, 6, payload.Length);
-        }
-        else
+    // P6: without an OS secret store, new secrets are never written with the guessable machine-derived key.
+    // They live in memory for this session. Keys already on disk stay readable, and deleting one still
+    // reaches the file (re-encrypted under the same legacy key), so a removed key does not come back.
+    private void KeepInMemory(Dictionary<string, string> keys)
+    {
+        var disk = new Dictionary<string, string>();
+        foreach (var (name, value) in _diskKeys)
+            if (keys.ContainsKey(name)) disk[name] = value;
+
+        if (disk.Count < _diskKeys.Count)
         {
-            blob = EncryptLegacy(json);
+            if (disk.Count == 0) File.Delete(_storePath);
+            else WriteBlob(disk, _legacyProtector!);
+            _diskKeys = disk;
         }
+
+        _cache = new Dictionary<string, string>(keys);
+        IsSessionOnly = keys.Count != _diskKeys.Count ||
+            keys.Any(kv => !_diskKeys.TryGetValue(kv.Key, out var v) || v != kv.Value);
+        if (IsSessionOnly && !_warnedSessionOnly)
+        {
+            _warnedSessionOnly = true;
+            Log.Warning("[KeyStoreService] No OS secret store available: new keys are kept in memory only until NullWave closes");
+        }
+    }
+
+    private void WriteBlob(Dictionary<string, string> keys, ISecretProtector protector, bool verify = false)
+    {
+        var json = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(keys));
+        var payload = protector.Protect(json);
+        if (verify && !protector.Unprotect(payload).AsSpan().SequenceEqual(json))
+            throw new CryptographicException("Round-trip mismatch");
+
+        var blob = new byte[6 + payload.Length];
+        blob[0] = (byte)'N'; blob[1] = (byte)'W'; blob[2] = (byte)'K'; blob[3] = (byte)'S';
+        blob[4] = 2;
+        blob[5] = protector.Id;
+        Array.Copy(payload, 0, blob, 6, payload.Length);
 
         var tmp = _storePath + ".tmp";
         WriteSecure(tmp, blob); // K4 FIX
 
         ReplaceStoreFile(tmp);
         _cache = new Dictionary<string, string>(keys);
+        _diskKeys = new Dictionary<string, string>(keys);
     }
 
     // K4 FIX: Secure temp file creation to prevent world-readable window
@@ -449,30 +514,6 @@ public class KeyStoreService
         unchecked((int)0x80070005) or
         unchecked((int)0x80070020) or
         unchecked((int)0x80070021);
-
-    private byte[] EncryptLegacy(string plaintext)
-    {
-        if (_encryptionKey == null)
-            throw new InvalidOperationException("Encryption key not set");
-
-        var nonce = new byte[12];
-        var tag = new byte[16];
-        RandomNumberGenerator.Fill(nonce);
-
-        var input = Encoding.UTF8.GetBytes(plaintext);
-        var ciphertext = new byte[input.Length];
-
-        using var aes = new AesGcm(_encryptionKey, 16);
-        aes.Encrypt(nonce, input, ciphertext, tag);
-
-        var result = new byte[12 + 16 + ciphertext.Length];
-        Buffer.BlockCopy(nonce, 0, result, 0, 12);
-        Buffer.BlockCopy(tag, 0, result, 12, 16);
-        Buffer.BlockCopy(ciphertext, 0, result, 28, ciphertext.Length);
-
-        Array.Clear(input, 0, input.Length);
-        return result;
-    }
 
     private byte[] DecryptLegacy(byte[] blob)
     {

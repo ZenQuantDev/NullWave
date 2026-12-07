@@ -24,8 +24,9 @@ public static class ProcessRunner
     /// </summary>
     public static Task<ProcessResult> RunAsync(
         string executable, IList<string> arguments,
-        TimeSpan? timeout = null, CancellationToken ct = default, bool resolveViaPath = true)
-        => RunCoreAsync(executable, arguments, null, null, true, timeout, ct, resolveViaPath);
+        TimeSpan? timeout = null, CancellationToken ct = default, bool resolveViaPath = true,
+        IReadOnlyDictionary<string, string>? environment = null)
+        => RunCoreAsync(executable, arguments, null, null, true, timeout, ct, resolveViaPath, environment);
 
     /// <summary>
     /// The Streamer. Fires events line-by-line without buffering to strings.
@@ -33,13 +34,15 @@ public static class ProcessRunner
     public static Task<ProcessResult> RunWithStreamingAsync(
         string executable, IList<string> arguments,
         Action<string>? onStdOutLine = null, Action<string>? onStdErrLine = null,
-        TimeSpan? timeout = null, CancellationToken ct = default, bool resolveViaPath = true)
-        => RunCoreAsync(executable, arguments, onStdOutLine, onStdErrLine, false, timeout, ct, resolveViaPath);
+        TimeSpan? timeout = null, CancellationToken ct = default, bool resolveViaPath = true,
+        IReadOnlyDictionary<string, string>? environment = null)
+        => RunCoreAsync(executable, arguments, onStdOutLine, onStdErrLine, false, timeout, ct, resolveViaPath, environment);
 
     private static async Task<ProcessResult> RunCoreAsync(
         string executable, IList<string> arguments,
         Action<string>? onOut, Action<string>? onErr, bool capture,
-        TimeSpan? timeout, CancellationToken ct, bool resolveViaPath)
+        TimeSpan? timeout, CancellationToken ct, bool resolveViaPath,
+        IReadOnlyDictionary<string, string>? environment)
     {
         var exePath = resolveViaPath ? PlatformHelper.ResolveExecutable(executable) : executable;
         
@@ -53,6 +56,8 @@ public static class ProcessRunner
             CreateNoWindow = true
         };
         foreach (var argument in arguments) psi.ArgumentList.Add(argument);
+        if (environment != null)
+            foreach (var (name, value) in environment) psi.Environment[name] = value;
 
         var stdout = new StringBuilder();
         var stderr = new StringBuilder();

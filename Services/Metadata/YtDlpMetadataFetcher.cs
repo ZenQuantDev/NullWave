@@ -51,11 +51,11 @@ public class YtDlpMetadataFetcher
                 "--print", "%(duration)s"
             };
             
-            YtDlpArgs.AppendNetworkArgs(args, prefs);
+            var proxyEnv = YtDlpArgs.AppendNetworkArgs(args, prefs);
             args.Add("--");
             args.Add(url);
 
-            var result = await ProcessRunner.RunAsync("yt-dlp", args.ToArray(), TimeSpan.FromSeconds(15), resolveViaPath: true);
+            var result = await ProcessRunner.RunAsync("yt-dlp", args.ToArray(), TimeSpan.FromSeconds(15), resolveViaPath: true, environment: proxyEnv);
 
             if (result.ExitCode != 0 || result.TimedOut || result.Canceled)
             {

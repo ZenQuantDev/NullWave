@@ -69,6 +69,33 @@ public class DownloadServiceTests : IDisposable
         Assert.True(File.Exists(completedPath));
     }
 
+    private NullWave.Services.Plugins.YtDlpDownloadProvider AvailableProvider() =>
+        new(_service, _prefs, () => Task.FromResult<string?>("fake")) { State = NullWave.Plugins.Contracts.PluginState.Available };
+
+    [Fact]
+    public async Task Provider_reports_a_failed_download_as_failure()
+    {
+        Environment.SetEnvironmentVariable("FAKE_YTDLP_MODE", "error");
+
+        var result = await AvailableProvider().DownloadAsync("https://youtube.com/watch?v=FAILS",
+            new NullWave.Plugins.Contracts.DownloadOptions());
+
+        Assert.False(result.Success);
+        Assert.False(string.IsNullOrEmpty(result.ErrorMessage));
+    }
+
+    [Fact]
+    public async Task Provider_reports_a_finished_download_with_its_file()
+    {
+        Environment.SetEnvironmentVariable("FAKE_YTDLP_MODE", "success");
+
+        var result = await AvailableProvider().DownloadAsync("https://youtube.com/watch?v=WORKS",
+            new NullWave.Plugins.Contracts.DownloadOptions());
+
+        Assert.True(result.Success);
+        Assert.True(File.Exists(result.FilePath));
+    }
+
     [Fact]
     public async Task Download_is_refused_when_the_active_provider_is_switched_off()
     {
@@ -345,6 +372,29 @@ public class DownloadServiceTests : IDisposable
         Assert.Equal(NullWavePaths.DownloadsDir, NullWavePaths.ResolveDownloadsDir(null));
         Assert.Equal(NullWavePaths.DownloadsDir, NullWavePaths.ResolveDownloadsDir("  "));
         Assert.Equal(@"D:\Music", NullWavePaths.ResolveDownloadsDir(@"D:\Music"));
+    }
+
+    [Fact]
+    public async Task Playlist_enumeration_uses_the_proxy()
+    {
+        var argsFile = Path.Combine(Path.GetTempPath(), $"fy-{Guid.NewGuid():N}.txt");
+        var (previousMode, previousUrl) = (_prefs.Current.ProxyMode, _prefs.Current.ProxyUrl);
+        Environment.SetEnvironmentVariable("FAKE_YTDLP_ARGSFILE", argsFile);
+        Environment.SetEnvironmentVariable("FAKE_YTDLP_MODE", "no_output");
+        try
+        {
+            _prefs.Update(p => { p.ProxyMode = "Custom"; p.ProxyUrl = "http://127.0.0.1:9"; });
+            await _service.DownloadPlaylistAsync("https://www.youtube.com/playlist?list=PLproxytest");
+            var args = File.ReadAllLines(argsFile);
+            Assert.Contains("--flat-playlist", args);
+            Assert.Equal("http://127.0.0.1:9", args[Array.IndexOf(args, "--proxy") + 1]);
+        }
+        finally
+        {
+            _prefs.Update(p => { p.ProxyMode = previousMode; p.ProxyUrl = previousUrl; });
+            Environment.SetEnvironmentVariable("FAKE_YTDLP_ARGSFILE", null);
+            try { File.Delete(argsFile); } catch { }
+        }
     }
 
     [Theory]

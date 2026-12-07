@@ -130,12 +130,15 @@ public class KeyStoreMigrationTests : IDisposable
     }
 
     [Fact] 
-    public void Throwing_protector_falls_back_and_keys_survive()
+    public void Throwing_protector_fails_closed_and_keeps_the_key_in_memory()
     {
+        // P6: a failing OS store no longer falls back to the guessable machine-derived key on disk.
         var store = new KeyStoreService(StorePath, _legacy, new ThrowingProtector());
         store.SaveKey("A", "1");
         Assert.True(store.UsesWeakerFallback);
-        Assert.Equal("1", new KeyStoreService(StorePath, _legacy, new ThrowingProtector()).GetKey("A"));
+        Assert.True(store.IsSessionOnly);
+        Assert.Equal("1", store.GetKey("A"));
+        Assert.False(File.Exists(StorePath));
     }
 
     [Fact] 

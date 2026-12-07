@@ -17,6 +17,16 @@ public class ApiKeyRedactionEnricher : ILogEventEnricher
         @"([?&](?:key|api_?key|appid|api_sig|sk|token|access_token|secret|password)=)[^&#\s""']+",
         RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
+    // user:password@ in any URL (proxy URLs above all): the whole userinfo is hidden.
+    private static readonly Regex UrlUserInfo = new(
+        @"(\b[a-z][a-z0-9+.\-]*://)[^\s/@:""']*:[^\s/""']*@",
+        RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+    // Share links and pairing invites identify the user or carry a one-time token.
+    private static readonly Regex ShareUri = new(
+        @"\bnullwave://[^\s""']+",
+        RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
     public void Enrich(LogEvent logEvent, ILogEventPropertyFactory propertyFactory)
     {
         foreach (var property in logEvent.Properties)
@@ -36,8 +46,12 @@ public class ApiKeyRedactionEnricher : ILogEventEnricher
     public static string Redact(string text)
     {
         // FAST PATH: nothing key-sized can hide in a short string.
-        if (text.Length < 16) return text;
+        if (text.Length < 16 && !text.Contains('@')) return text;
         var result = text.Contains('=') ? QueryCredential.Replace(text, "$1[REDACTED]") : text;
+        if (result.Contains('@') && result.Contains("://", StringComparison.Ordinal))
+            result = UrlUserInfo.Replace(result, "$1[REDACTED]@");
+        if (result.Contains("nullwave://", StringComparison.OrdinalIgnoreCase))
+            result = ShareUri.Replace(result, "nullwave://[REDACTED]");
         if (result.Length >= 32 && KeyPattern.IsMatch(result))
             result = KeyPattern.Replace(result, "[REDACTED_API_KEY]");
         return result == text ? text : result;

@@ -335,9 +335,9 @@ public class DownloadService
 
     private static bool HasAnyJsRuntime() => _jsRuntimeFound;
 
-    private async Task AppendSpeedAndAuthArgsAsync(List<string> args, bool useAria2c)
+    private async Task<Dictionary<string, string>?> AppendSpeedAndAuthArgsAsync(List<string> args, bool useAria2c)
     {
-        YtDlpArgs.AppendNetworkArgs(args, _prefsService.Current);
+        var proxyEnv = YtDlpArgs.AppendNetworkArgs(args, _prefsService.Current);
         var jsRuntime = await GetJsRuntimeArgAsync();
         if (jsRuntime is { } runtime)
         {
@@ -358,6 +358,7 @@ public class DownloadService
             args.Add("--cookies-from-browser");
             args.Add(_prefsService.Current.YtDlpBrowserCookies);
         }
+        return proxyEnv;
     }
 
     private int GetThrottleDelayMs()
@@ -558,7 +559,7 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
         }
 
         var useAria2c = _prefsService.Current.UseAria2c && await IsAria2cAvailableAsync();
-        await AppendSpeedAndAuthArgsAsync(args, useAria2c);
+        var proxyEnv = await AppendSpeedAndAuthArgsAsync(args, useAria2c);
 
         if (!allowPlaylist) args.Add("--no-playlist");
         else args.Add("--yes-playlist");
@@ -661,7 +662,8 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
                 },
                 timeout: TimeSpan.FromMinutes(20),
                 ct: ct,
-                resolveViaPath: true);
+                resolveViaPath: true,
+                environment: proxyEnv);
 
             var result = await run();
 
@@ -844,15 +846,17 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
             {
                 metaArgs.AddRange(new[] { "--playlist-end", "50" });
             }
+            var proxyEnv = YtDlpArgs.AppendNetworkArgs(metaArgs, _prefsService.Current);
             metaArgs.Add("--"); // the URL is never read as an option
             metaArgs.Add(playlistUrl);
-            
+
             var metadataResult = await ProcessRunner.RunAsync(
                 "yt-dlp",
                 metaArgs,
                 timeout: TimeSpan.FromMinutes(5),
                 ct: ct,
-                resolveViaPath: true);
+                resolveViaPath: true,
+                environment: proxyEnv);
 
             if (metadataResult.ExitCode != 0 || metadataResult.TimedOut || metadataResult.Canceled)
             {

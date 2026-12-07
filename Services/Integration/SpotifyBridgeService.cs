@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Net.Http;
 using System.Text.Json;
 using System.Threading.Tasks;
@@ -119,11 +120,16 @@ public class SpotifyBridgeService
         try
         {
             var query = $"ytsearch1:{title} {artist} official audio";
+            var args = new List<string> { "--no-download", "--print", "id", "--print", "title" };
+            var proxyEnv = YtDlpArgs.AppendNetworkArgs(args, PreferencesService.Shared.Current);
+            args.Add("--"); // the query is never read as an option
+            args.Add(query);
             var result = await ProcessRunner.RunAsync(
-                "yt-dlp", 
-                new[] { "--no-download", "--print", "id", "--print", "title", query },
+                "yt-dlp",
+                args,
                 timeout: TimeSpan.FromSeconds(15),
-                resolveViaPath: true);
+                resolveViaPath: true,
+                environment: proxyEnv);
 
             if (result.ExitCode != 0) return (string.Empty, string.Empty);
 

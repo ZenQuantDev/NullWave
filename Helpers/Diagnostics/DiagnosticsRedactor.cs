@@ -41,7 +41,8 @@ public static class DiagnosticsRedactor
         if (string.IsNullOrEmpty(text))
             return text;
 
-        var redacted = NullWave.Helpers.Logging.ApiKeyRedactionEnricher.Redact(RedactPaths(text));
+        // Keys and URL credentials first: the path rules would otherwise split "http://user:pass@" apart.
+        var redacted = RedactPaths(NullWave.Helpers.Logging.ApiKeyRedactionEnricher.Redact(text));
 
         if (!redacted.Contains(PrivacyMarker, StringComparison.Ordinal))
             redacted += HonestyLine;
@@ -128,7 +129,8 @@ public static class DiagnosticsRedactor
                 foreach (var prop in element.EnumerateObject())
                 {
                     writer.WritePropertyName(prop.Name); 
-                    WriteRedactedElement(prop.Value, writer, prop.Name);
+                    if (prop.Name == "PairedDevices") writer.WriteStringValue("[REDACTED]"); // other people's names and keys
+                    else WriteRedactedElement(prop.Value, writer, prop.Name);
                 }
 
                 writer.WriteEndObject();
@@ -169,7 +171,7 @@ public static class DiagnosticsRedactor
         }
     }
 
-    private static bool IsSecretName(string? name)
+    internal static bool IsSecretName(string? name)
     {
         if (string.IsNullOrWhiteSpace(name))
             return false;
@@ -179,6 +181,8 @@ public static class DiagnosticsRedactor
             .Replace("-", "", StringComparison.Ordinal)
             .Replace(" ", "", StringComparison.Ordinal)
             .ToLowerInvariant();
+
+        if (n == "proxymode") return false; // Off/System/Custom: useful in diagnostics, never a secret
 
         return
             n.Contains("apikey", StringComparison.Ordinal) ||
@@ -191,7 +195,8 @@ public static class DiagnosticsRedactor
             n.Contains("privatekey", StringComparison.Ordinal) ||
             n.Contains("accesskey", StringComparison.Ordinal) ||
             n.Contains("authorization", StringComparison.Ordinal) ||
-            n.Contains("bearer", StringComparison.Ordinal);
+            n.Contains("bearer", StringComparison.Ordinal) ||
+            n.Contains("proxy", StringComparison.Ordinal); // proxy URLs can carry user:password@
     }
 
     private static bool IsPathName(string? name)

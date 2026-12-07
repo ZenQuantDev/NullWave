@@ -57,6 +57,8 @@ public class PreferencesService : IDisposable
                 prefs.Version = 2;
             }
 
+            MigrateLegacyProxy(prefs);
+
             Log.Debug("[PreferencesService] Loaded preferences from {Path}", _prefsPath);
             return prefs;
         }
@@ -72,6 +74,20 @@ public class PreferencesService : IDisposable
             Log.Error(ex, "Failed to load preferences");
             return new Preferences { DownloadDirectory = NullWavePaths.DownloadsDir };
         }
+    }
+
+    /// <summary>D7: the old yt-dlp-only proxy becomes the unified Custom proxy (its keystore password moves in ProxyCredentials.Initialize).</summary>
+    internal static void MigrateLegacyProxy(Preferences prefs)
+    {
+        if (string.IsNullOrWhiteSpace(prefs.YtDlpProxy)) return;
+        if (string.IsNullOrWhiteSpace(prefs.ProxyUrl))
+        {
+            var url = prefs.YtDlpProxy.Trim();
+            prefs.ProxyUrl = url.Contains("://", StringComparison.Ordinal) ? url : "http://" + url; // yt-dlp read "host:port" as http
+            prefs.ProxyMode = nameof(ProxyMode.Custom);
+            Log.Information("[PreferencesService] Moved the yt-dlp proxy into the unified proxy setting (Custom)");
+        }
+        prefs.YtDlpProxy = string.Empty;
     }
 
     public bool Save()

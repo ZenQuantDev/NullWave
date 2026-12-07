@@ -33,7 +33,7 @@ public static class ClipboardHelper
             if (clipboard != null)
             {
                 await clipboard.SetTextAsync(text);
-                Log.Debug("Copied to clipboard: {Text}", text);
+                Log.Debug("Copied {Length} characters to the clipboard", text.Length); // never the text: share links, ids
                 return true;
             }
         }
