@@ -150,8 +150,8 @@ public static class ProfileShareService
         try
         {
             using var generator = new QRCodeGenerator();
-            using var data = generator.CreateQrCode(shareString, QRCodeGenerator.ECCLevel.M);
-            var png = new PngByteQRCode(data).GetGraphic(pixelsPerModule);
+            using var data = generator.CreateQrCode(shareString, NullWave.Helpers.Imaging.QrArt.Level);
+            var png = NullWave.Helpers.Imaging.QrArt.RenderPng(data, pixelsPerModule, ThemeAccent());
             return new Bitmap(new MemoryStream(png));
         }
         catch (Exception ex)
@@ -160,6 +160,12 @@ public static class ProfileShareService
             return null;
         }
     }
+
+    // The theme's accent tints the QR; NullWave blue when no theme is loaded (tests, early start-up).
+    private static SkiaSharp.SKColor ThemeAccent() =>
+        Avalonia.Application.Current is { } app && Avalonia.Controls.ResourceNodeExtensions.TryFindResource(app, "ColorAccent", out var value) && value is Avalonia.Media.Color c
+            ? new SkiaSharp.SKColor(c.R, c.G, c.B)
+            : new SkiaSharp.SKColor(0x4E, 0x9B, 0xFF);
 
     public static double ComputeTasteOverlap(ProfileSharePayload other, IReadOnlyList<Track> library)
     {
