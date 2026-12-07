@@ -1,7 +1,10 @@
 using System;
 using System.Buffers.Binary;
+using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -16,11 +19,25 @@ public sealed record PeerMessage(string Type, string? Name = null, string? Token
 
 public static class PeerProtocol
 {
-    public const int Version = 1;
+    // 2: the host confirms each pairing (Declined, PairingCode). Version 1 peers are refused, never paired unconfirmed.
+    public const int Version = 2;
     public const int MaxMessageBytes = 64 * 1024;
 
-    public const string Pair = "pair", Paired = "paired", Hello = "hello",
+    public const string Pair = "pair", Paired = "paired", Declined = "declined", Hello = "hello",
         GetProfile = "get_profile", Profile = "profile", Error = "error";
+
+    /// <summary>
+    /// Short authentication string both screens show: SHA-256 of UTF-8 "NullWave-pair-v{Version}\n{host key hash}\n{guest key hash}\n{token}",
+    /// first 4 bytes big-endian mod 1,000,000, as "123 456". Both key hashes are pinned by the TLS handshake and the token is the host's
+    /// random secret, so neither a third party nor one side alone picks the code.
+    /// </summary>
+    public static string PairingCode(string hostKeyHash, string guestKeyHash, string token)
+    {
+        var hash = SHA256.HashData(Encoding.UTF8.GetBytes($"NullWave-pair-v{Version}\n{hostKeyHash}\n{guestKeyHash}\n{token}"));
+        return (BinaryPrimitives.ReadUInt32BigEndian(hash) % 1_000_000).ToString("000 000", CultureInfo.InvariantCulture);
+    }
+
+    public static string OtherVersionMessage => LocalizationService.Instance["Settings_Devices_OtherVersion"];
 
     public static async Task WriteAsync(Stream stream, PeerMessage message, CancellationToken ct)
     {
@@ -50,8 +67,8 @@ public static class PeerProtocol
         PeerMessage? message;
         try { message = JsonSerializer.Deserialize<PeerMessage>(body); }
         catch (JsonException) { throw new InvalidDataException("Malformed message."); }
-        if (message is null || message.V != Version || string.IsNullOrEmpty(message.Type))
-            throw new InvalidDataException("Unsupported message.");
+        if (message is null || string.IsNullOrEmpty(message.Type)) throw new InvalidDataException("Unsupported message.");
+        if (message.V != Version) throw new PeerException(OtherVersionMessage);
         return message;
     }
 

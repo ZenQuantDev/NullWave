@@ -22,6 +22,9 @@ namespace NullWave.Services.P2P;
 /// <summary>The peer answered "error" or something the protocol does not allow.</summary>
 public sealed class PeerException(string message) : Exception(message);
 
+/// <summary>A guest with a valid token asks to pair. <see cref="Expired"/> fires on timeout, disconnect or once answered.</summary>
+public sealed record PairRequest(string Name, string Code, CancellationToken Expired);
+
 /// <summary>
 /// LAN pairing over TLS 1.3 with mutual authentication. No CA is involved: each side is identified only by the
 /// SHA-256 of its public key. Nothing listens until <see cref="Start"/> is called. Never log invites or tokens.
@@ -48,6 +51,12 @@ public sealed class PeerNode : IDisposable
     private PairingInvite? _invite;
 
     public TimeSpan Timeout { get; init; } = TimeSpan.FromSeconds(15);
+
+    /// <summary>How long the host user has to answer; no answer is a deny.</summary>
+    public TimeSpan ConfirmTimeout { get; init; } = TimeSpan.FromSeconds(60);
+
+    /// <summary>Asks the host user to allow a pairing (true = allow). Unset means every pairing is declined.</summary>
+    public Func<PairRequest, Task<bool>>? ConfirmPair { get; init; }
 
     /// <summary>Raised after an incoming pairing succeeded, on the thread context that called Start.</summary>
     public event Action<PairedDevice>? DevicePaired;
@@ -239,14 +248,25 @@ public sealed class PeerNode : IDisposable
             }, cts.Token);
             if (peer == null || ssl.SslProtocol != SslProtocols.Tls13) throw new AuthenticationException("Peer not accepted.");
 
+            Task<PeerMessage?>? pending = null; // a read already started while the pairing prompt was open
             for (var i = 0; i < MaxMessagesPerConnection; i++)
             {
-                var request = await PeerProtocol.ReadAsync(ssl, cts.Token);
+                var request = await (pending ?? PeerProtocol.ReadAsync(ssl, cts.Token));
+                pending = null;
                 if (request == null) return;
 
                 PeerMessage reply;
                 if (request.Type == PeerProtocol.Pair && TryConsumeToken(request.Token))
                 {
+                    // The token is used up either way: a declined guest needs a new invite.
+                    var code = PeerProtocol.PairingCode(_identity.PublicKeyHash, peer, request.Token!);
+                    // The guest sends nothing until it gets an answer, so this read ending early means it has gone.
+                    pending = PeerProtocol.ReadAsync(ssl, cts.Token);
+                    if (!await ConfirmAsync(PeerProtocol.CleanName(request.Name), code, cts, pending))
+                    {
+                        await PeerProtocol.WriteAsync(ssl, new(PeerProtocol.Declined), cts.Token);
+                        return;
+                    }
                     var device = Remember(request.Name, peer);
                     DevicePaired?.Invoke(device);
                     reply = new(PeerProtocol.Paired, Name: _name);
@@ -270,6 +290,26 @@ public sealed class PeerNode : IDisposable
             Log.Debug("[P2P] Connection dropped: {Error}", ex.GetType().Name);
         }
         finally { _slots.Release(); }
+    }
+
+    private async Task<bool> ConfirmAsync(string name, string code, CancellationTokenSource connection, Task gone)
+    {
+        if (ConfirmPair == null) return false;
+        connection.CancelAfter(ConfirmTimeout + Timeout); // a person answers slower than a message
+        using var expiry = CancellationTokenSource.CreateLinkedTokenSource(connection.Token);
+        expiry.CancelAfter(ConfirmTimeout);
+        try
+        {
+            var answer = ConfirmPair(new PairRequest(name, code, expiry.Token));
+            await Task.WhenAny(answer, gone).WaitAsync(expiry.Token);
+            return !gone.IsCompleted && await answer;
+        }
+        catch (OperationCanceledException) when (!connection.IsCancellationRequested) { return false; } // timed out
+        finally
+        {
+            expiry.Cancel(); // closes the prompt
+            connection.CancelAfter(Timeout);
+        }
     }
 
     // ---- Client ----
@@ -308,14 +348,21 @@ public sealed class PeerNode : IDisposable
         }
     }
 
-    /// <summary>Joins from an invite: pinned connect, token, remember the host, then fetch its signed profile.</summary>
-    public async Task<(PairedDevice Device, ProfileSharePayload? Profile)> JoinAsync(PairingInvite invite, CancellationToken ct = default)
+    /// <summary>
+    /// Joins from an invite: pinned connect, <paramref name="showCode"/> gets the pairing code, token, wait for the host user
+    /// to allow it, remember the host, then fetch its signed profile.
+    /// </summary>
+    public async Task<(PairedDevice Device, ProfileSharePayload? Profile)> JoinAsync(PairingInvite invite,
+        Action<string>? showCode = null, CancellationToken ct = default)
     {
         if (_clock.GetUtcNow() >= invite.Expires) throw new PeerException("The invite has expired.");
         if (invite.KeyHash == _identity.PublicKeyHash) throw new PeerException("This is your own invite.");
 
         await using var session = await ConnectAsync(invite.Host, invite.Port, invite.KeyHash, ct);
+        showCode?.Invoke(PeerProtocol.PairingCode(invite.KeyHash, _identity.PublicKeyHash, invite.Token));
+        session.ExtendTimeout(ConfirmTimeout + Timeout + Timeout); // outlasts the host's wait, so its answer arrives
         var paired = await session.RequestAsync(new(PeerProtocol.Pair, Name: _name, Token: invite.Token), PeerProtocol.Paired);
+        session.ExtendTimeout(Timeout);
         var device = Remember(paired.Name, invite.KeyHash);
         try { return (device, await session.GetProfileAsync()); }
         catch (Exception ex) when (ex is IOException or PeerException or OperationCanceledException or FormatException or InvalidDataException)
@@ -339,9 +386,12 @@ public sealed class PeerSession(TcpClient client, SslStream ssl, CancellationTok
     {
         await PeerProtocol.WriteAsync(ssl, request, cts.Token);
         var reply = await PeerProtocol.ReadAsync(ssl, cts.Token);
+        if (reply?.Type == PeerProtocol.Declined) throw new PeerException(LocalizationService.Instance["Settings_Devices_Declined"]);
         if (reply?.Type != expectedType) throw new PeerException("The other device refused the request.");
         return reply;
     }
+
+    public void ExtendTimeout(TimeSpan fromNow) => cts.CancelAfter(fromNow);
 
     /// <summary>Null unless the profile is signed by the same key this session is pinned to.</summary>
     public async Task<ProfileSharePayload?> GetProfileAsync()

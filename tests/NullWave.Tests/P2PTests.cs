@@ -50,13 +50,16 @@ public sealed class P2PTests : IDisposable
     private IdentityService Identity() =>
         new(new KeyStoreService(Path.Combine(_dir, Guid.NewGuid().ToString("N") + ".enc"), RandomNumberGenerator.GetBytes(32)));
 
-    private Peer NewPeer(string name, bool listen = false)
+    // The host user's answer to a pairing request; allow unless a test says otherwise.
+    private Func<PairRequest, Task<bool>> _confirm = _ => Task.FromResult(true);
+
+    private Peer NewPeer(string name, bool listen = false, TimeSpan? confirmTimeout = null)
     {
         var id = Identity();
         var prefs = new PreferencesService(Path.Combine(_dir, name + Guid.NewGuid().ToString("N") + ".json"));
         var node = new PeerNode(id, prefs,
             () => Task.FromResult(ProfileShareService.Encode(new ProfileSharePayload { Name = name }, id)), _clock, name)
-        { Timeout = TimeSpan.FromSeconds(5) };
+        { Timeout = TimeSpan.FromSeconds(5), ConfirmTimeout = confirmTimeout ?? TimeSpan.FromSeconds(5), ConfirmPair = r => _confirm(r) };
         _owned.Add(prefs);
         _owned.Add(node);
         if (listen) node.Start(IPAddress.Loopback, 0);
@@ -70,9 +73,15 @@ public sealed class P2PTests : IDisposable
     {
         var host = NewPeer("host", listen: true);
         var guest = NewPeer("guest");
+        PairRequest? asked = null;
+        _confirm = r => { asked = r; return Task.FromResult(true); };
+        string? guestCode = null;
 
-        var (device, profile) = await guest.Node.JoinAsync(host.Node.CreateInvite());
+        var (device, profile) = await guest.Node.JoinAsync(host.Node.CreateInvite(), c => guestCode = c);
 
+        Assert.Equal("guest", asked!.Name);
+        Assert.Matches("^[0-9]{3} [0-9]{3}$", guestCode!);
+        Assert.Equal(guestCode, asked.Code); // both screens show the same code
         Assert.Equal(("host", host.Id.PublicKeyHash), (device.Name, device.KeyHash));
         Assert.Equal("host", profile!.Name);
         Assert.True(profile.IsVerified);
@@ -89,6 +98,80 @@ public sealed class P2PTests : IDisposable
             await using var session = await guest.Node.ConnectAsync(IPAddress.Loopback, host.Node.LocalEndpoint!.Port, host.Id.PublicKeyHash);
             await session.RequestAsync(new(PeerProtocol.Hello), PeerProtocol.Hello);
         });
+    }
+
+    [Fact]
+    public void Pairing_code_changes_with_either_key_or_the_token()
+    {
+        string host = new('a', 64), guest = new('b', 64), token = new('t', 22);
+        var code = PeerProtocol.PairingCode(host, guest, token);
+
+        Assert.Equal(code, PeerProtocol.PairingCode(host, guest, token));
+        Assert.NotEqual(code, PeerProtocol.PairingCode(new string('c', 64), guest, token));
+        Assert.NotEqual(code, PeerProtocol.PairingCode(host, new string('c', 64), token));
+        Assert.NotEqual(code, PeerProtocol.PairingCode(host, guest, new string('u', 22)));
+        Assert.NotEqual(code, PeerProtocol.PairingCode(guest, host, token)); // roles are part of it
+    }
+
+    [Theory]
+    [InlineData(false)] // Deny
+    [InlineData(true)]  // no answer within the timeout
+    public async Task Declined_or_unanswered_pairing_stores_nothing_and_uses_up_the_token(bool timeout)
+    {
+        var host = NewPeer("host", listen: true, confirmTimeout: TimeSpan.FromMilliseconds(300));
+        var guest = NewPeer("guest");
+        var invite = host.Node.CreateInvite();
+        var expired = false;
+        _confirm = r =>
+        {
+            r.Expired.Register(() => expired = true);
+            return timeout ? new TaskCompletionSource<bool>().Task : Task.FromResult(false);
+        };
+
+        var ex = await Assert.ThrowsAsync<PeerException>(() => guest.Node.JoinAsync(invite));
+
+        Assert.Equal(LocalizationService.Instance["Settings_Devices_Declined"], ex.Message);
+        Assert.True(expired); // the prompt is told to close
+        Assert.Empty(host.Prefs.Current.PairedDevices);
+        Assert.Empty(guest.Prefs.Current.PairedDevices);
+
+        _confirm = _ => Task.FromResult(true);
+        await Assert.ThrowsAnyAsync<Exception>(() => guest.Node.JoinAsync(invite));
+        Assert.Empty(host.Prefs.Current.PairedDevices);
+        Assert.Empty(guest.Prefs.Current.PairedDevices);
+    }
+
+    [Fact]
+    public async Task Guest_leaving_during_the_prompt_closes_it_and_a_late_allow_stores_nothing()
+    {
+        var host = NewPeer("host", listen: true);
+        var guest = NewPeer("guest");
+        var asked = new TaskCompletionSource<PairRequest>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var answer = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _confirm = r => { r.Expired.Register(() => closed.TrySetResult()); asked.TrySetResult(r); return answer.Task; };
+
+        using var leave = new CancellationTokenSource();
+        var join = guest.Node.JoinAsync(host.Node.CreateInvite(), ct: leave.Token);
+        await asked.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        leave.Cancel();
+        await Assert.ThrowsAnyAsync<Exception>(() => join);
+
+        await closed.Task.WaitAsync(TimeSpan.FromSeconds(3)); // well before the 5 s prompt timeout
+        answer.TrySetResult(true);
+        Assert.Empty(host.Prefs.Current.PairedDevices);
+    }
+
+    [Fact]
+    public async Task Host_without_a_confirmation_handler_declines()
+    {
+        var id = Identity();
+        using var prefs = new PreferencesService(Path.Combine(_dir, "bare.json"));
+        using var host = new PeerNode(id, prefs, () => Task.FromResult(""), _clock, "bare") { Timeout = TimeSpan.FromSeconds(5) };
+        host.Start(IPAddress.Loopback, 0);
+
+        await Assert.ThrowsAsync<PeerException>(() => NewPeer("guest").Node.JoinAsync(host.CreateInvite()));
+        Assert.Empty(prefs.Current.PairedDevices);
     }
 
     [Fact]
@@ -197,12 +280,26 @@ public sealed class P2PTests : IDisposable
     [InlineData("not json")]
     [InlineData("null")]
     [InlineData("{}")]
-    [InlineData("{\"V\":2,\"Type\":\"hello\"}")]
-    [InlineData("{\"V\":1,\"Type\":\"\"}")]
+    [InlineData("{\"V\":2,\"Type\":\"\"}")]
     public async Task Malformed_message_is_rejected(string json)
     {
         var body = Encoding.UTF8.GetBytes(json);
         await Assert.ThrowsAsync<InvalidDataException>(() => PeerProtocol.ReadAsync(Frame(body.Length, body), default));
+    }
+
+    [Theory]
+    [InlineData("{\"V\":1,\"Type\":\"pair\",\"Token\":\"x\"}")] // v1 paired without confirmation
+    [InlineData("{\"V\":3,\"Type\":\"hello\"}")]
+    public async Task Other_protocol_version_is_refused_with_a_clear_message(string json)
+    {
+        var body = Encoding.UTF8.GetBytes(json);
+        var ex = await Assert.ThrowsAsync<PeerException>(() => PeerProtocol.ReadAsync(Frame(body.Length, body), default));
+        Assert.Equal(PeerProtocol.OtherVersionMessage, ex.Message);
+
+        var v1 = "nullwave://pair?v=1&h=192.168.1.20&p=53318&k=" + new string('a', 64) + "&t=" + new string('t', 22) + "&e=1800000000";
+        Assert.False(PairingInvite.TryParse(v1, out _));
+        Assert.True(PairingInvite.IsOtherVersion(v1));
+        Assert.False(PairingInvite.IsOtherVersion(v1.Replace("v=1", "v=2")));
     }
 
     [Fact]
@@ -241,7 +338,7 @@ public sealed class P2PTests : IDisposable
         Assert.Equal(invite, parsed);
         foreach (var bad in new[]
         {
-            text.Replace("v=1", "v=2"), text.Replace("192.168.1.20", "8.8.8.8"), text.Replace("192.168.1.20", "example.com"),
+            text.Replace("v=2", "v=1"), text.Replace("192.168.1.20", "8.8.8.8"), text.Replace("192.168.1.20", "example.com"),
             text.Replace("p=53318", "p=0"), text.Replace(new string('a', 64), "abc"), text.Replace("&t=", "&x="),
             text + "&p=1", "nullwave://p/NW1.abc", "",
         })

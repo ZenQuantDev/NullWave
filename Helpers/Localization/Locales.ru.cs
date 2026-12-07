@@ -1609,5 +1609,12 @@ public static partial class Locales
         ["Settings_Devices_PairedWithProfile"] = "Выполнено сопряжение: {0}; получен подписанный профиль.",
         ["Settings_Devices_StartFailed"] = "Не удалось включить сопряжение: {0}",
         ["Settings_Devices_JoinFailed"] = "Сопряжение не удалось: {0}",
+        ["Settings_Devices_Confirm"] = "{0} хочет выполнить сопряжение. Код: {1}. Убедитесь, что на другом экране тот же код.",
+        ["Settings_Devices_AllowPair"] = "Разрешить",
+        ["Settings_Devices_DenyPair"] = "Отклонить",
+        ["Settings_Devices_GuestCode"] = "Код: {0}. Ожидание подтверждения на другом устройстве...",
+        ["Settings_Devices_Declined"] = "Другое устройство отклонило запрос.",
+        ["Settings_Devices_HostDeclined"] = "Сопряжение отклонено. Приглашение использовано; создайте новое, чтобы попробовать снова.",
+        ["Settings_Devices_OtherVersion"] = "На другом устройстве другая версия NullWave. Обновите оба устройства.",
     };
 }

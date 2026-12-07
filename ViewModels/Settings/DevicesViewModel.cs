@@ -30,6 +30,9 @@ public partial class DevicesViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string _inviteText = string.Empty;
     [ObservableProperty] private Bitmap? _inviteQr;
     [ObservableProperty] private string _joinText = string.Empty;
+    [ObservableProperty] private string _pairPrompt = string.Empty; // the pairing code on either side
+    [ObservableProperty] private bool _isAskingToPair; // host: Allow / Deny shown
+    private TaskCompletionSource<bool>? _pairAnswer;
 
     public ObservableCollection<PairedDevice> Devices { get; } = new();
     public bool HasNoDevices => Devices.Count == 0;
@@ -42,7 +45,7 @@ public partial class DevicesViewModel : ObservableObject, IDisposable
     }
 
     private static string L(string key) => LocalizationService.Instance[key];
-    private static string L(string key, object arg) => string.Format(CultureInfo.CurrentCulture, L(key), arg);
+    private static string L(string key, params object[] args) => string.Format(CultureInfo.CurrentCulture, L(key), args);
 
     private IdentityService Identity => _identity ??= _identityFactory();
 
@@ -51,7 +54,7 @@ public partial class DevicesViewModel : ObservableObject, IDisposable
         get
         {
             if (_node != null) return _node;
-            _node = new PeerNode(Identity, _prefs, BuildProfileAsync);
+            _node = new PeerNode(Identity, _prefs, BuildProfileAsync) { ConfirmPair = AskToPairAsync };
             _node.DevicePaired += device => Dispatcher.UIThread.Post(() =>
             {
                 Refresh();
@@ -61,6 +64,38 @@ public partial class DevicesViewModel : ObservableObject, IDisposable
             return _node;
         }
     }
+
+    private async Task<bool> AskToPairAsync(PairRequest request)
+    {
+        var answer = await Dispatcher.UIThread.InvokeAsync(() =>
+        {
+            var tcs = _pairAnswer = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            PairPrompt = L("Settings_Devices_Confirm", request.Name, request.Code);
+            Status = string.Empty;
+            IsAskingToPair = true;
+            request.Expired.Register(() => Dispatcher.UIThread.Post(() =>
+            {
+                if (_pairAnswer != tcs) return;
+                _pairAnswer = null;
+                PairPrompt = string.Empty;
+                IsAskingToPair = false;
+                tcs.TrySetResult(false); // no answer is a deny; an answer already given is kept
+                if (!tcs.Task.Result) // the invite is used up
+                {
+                    ClearInvite();
+                    Status = L("Settings_Devices_HostDeclined");
+                }
+            }));
+            return tcs;
+        });
+        return await answer.Task;
+    }
+
+    [RelayCommand]
+    private void AllowPair() => _pairAnswer?.TrySetResult(true);
+
+    [RelayCommand]
+    private void DenyPair() => _pairAnswer?.TrySetResult(false);
 
     private async Task<string> BuildProfileAsync() => await Dispatcher.UIThread.InvokeAsync(() =>
         ProfileShareService.Encode(ProfileProvider?.Invoke() ?? new ProfileSharePayload(), Identity));
@@ -117,13 +152,17 @@ public partial class DevicesViewModel : ObservableObject, IDisposable
     {
         if (!PairingInvite.TryParse(JoinText, out var invite))
         {
-            Status = L("Settings_Devices_BadInvite");
+            Status = L(PairingInvite.IsOtherVersion(JoinText) ? "Settings_Devices_OtherVersion" : "Settings_Devices_BadInvite");
             return;
         }
         try
         {
             Status = L("Settings_Devices_Connecting");
-            var (device, profile) = await Node.JoinAsync(invite!);
+            var (device, profile) = await Node.JoinAsync(invite!, code => Dispatcher.UIThread.Post(() =>
+            {
+                PairPrompt = L("Settings_Devices_GuestCode", code);
+                Status = string.Empty;
+            }));
             JoinText = string.Empty;
             Refresh();
             Status = profile == null
@@ -135,6 +174,7 @@ public partial class DevicesViewModel : ObservableObject, IDisposable
             Log.Warning("[Devices] Pairing failed: {Error}", ex.GetType().Name);
             Status = L("Settings_Devices_JoinFailed", ex.Message);
         }
+        finally { PairPrompt = string.Empty; }
     }
 
     [RelayCommand]

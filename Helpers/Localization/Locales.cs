@@ -1631,5 +1631,12 @@ public static partial class Locales
         ["Settings_Devices_PairedWithProfile"] = "Paired with {0}; signed profile received.",
         ["Settings_Devices_StartFailed"] = "Could not start pairing: {0}",
         ["Settings_Devices_JoinFailed"] = "Pairing failed: {0}",
+        ["Settings_Devices_Confirm"] = "{0} wants to pair. Code: {1}. Make sure the other screen shows the same code.",
+        ["Settings_Devices_AllowPair"] = "Allow",
+        ["Settings_Devices_DenyPair"] = "Deny",
+        ["Settings_Devices_GuestCode"] = "Code: {0}. Waiting for the other device to confirm...",
+        ["Settings_Devices_Declined"] = "The other device declined.",
+        ["Settings_Devices_HostDeclined"] = "Pairing declined. The invite is used up; create a new one to try again.",
+        ["Settings_Devices_OtherVersion"] = "The other device runs a different NullWave version. Update both devices to pair.",
     };
 }

@@ -21,6 +21,11 @@ public sealed record PairingInvite(IPAddress Host, int Port, string KeyHash, str
     public static bool LooksLikeInvite(string? input) =>
         input?.Trim().StartsWith(Prefix, StringComparison.OrdinalIgnoreCase) == true;
 
+    /// <summary>An invite from a NullWave that speaks another protocol version.</summary>
+    public static bool IsOtherVersion(string? input) =>
+        LooksLikeInvite(input) && input!.Trim()[Prefix.Length..].Split('&')
+            .Any(p => p.StartsWith("v=", StringComparison.Ordinal) && p != $"v={PeerProtocol.Version}");
+
     /// <summary>IPv4 loopback, private or link-local. An invite must not send the app to an internet host.</summary>
     public static bool IsLocalAddress(IPAddress address)
     {
