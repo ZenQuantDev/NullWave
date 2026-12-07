@@ -1,0 +1,213 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.IO.Compression;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
+using NullWave.Helpers;
+using NullWave.Plugins.Contracts;
+using Serilog;
+
+namespace NullWave.Services.Plugins.Store;
+
+/// <summary>plugins.json. The Ed25519 signature in plugins.json.sig covers the file's exact bytes.</summary>
+public sealed record StoreIndex(int FormatVersion, IReadOnlyList<StoreEntry> Plugins);
+
+/// <summary>One plugin version. <paramref name="Signature"/> covers the 32 bytes of the package's SHA-256.</summary>
+public sealed record StoreEntry(
+    string Id, string Name, string Author, string Version, string Description, ProviderKind[] Kinds,
+    string DownloadUrl, string Sha256, string Signature)
+{
+    public string? ApiVersion { get; init; }
+    public string? MinHostVersion { get; init; }
+    public string? License { get; init; }
+    public string? RepoUrl { get; init; }
+    public string? SourceCommit { get; init; }
+}
+
+/// <summary>A refusal with a message that can be shown to the user.</summary>
+public sealed class StoreException(string message) : Exception(message);
+
+/// <summary>
+/// Verification and installation of store packages. Nothing here touches the network: the caller supplies the bytes.
+/// Store installs carry <see cref="Marker"/>, which makes discovery run them out of process.
+/// </summary>
+public sealed class PluginStore(string userRoot, string bundledRoot, string publicKey = StoreSignature.PublicKey)
+{
+    public const string Marker = ".nullwave-store";
+    public const string NotConfigured = "The plugin store is not configured yet.";
+    public const int MaxIndexBytes = 1024 * 1024;
+    public const int MaxPackageBytes = 20 * 1024 * 1024;
+    public const long MaxExtractedBytes = 50L * 1024 * 1024;
+    public const int MaxFiles = 500;
+
+    private static readonly Regex ValidId = new(@"^[a-z0-9][a-z0-9._-]{0,63}\z", RegexOptions.CultureInvariant);
+
+    public StoreIndex ReadIndex(byte[] json, string signature)
+    {
+        RequireKey();
+        if (json.Length > MaxIndexBytes) throw new StoreException("The store index is too large.");
+        if (!StoreSignature.Verify(json, signature, publicKey))
+            throw new StoreException("The store index signature does not match; nothing from it is used.");
+        try
+        {
+            var index = JsonSerializer.Deserialize<StoreIndex>(json, PluginDiscovery.ManifestJsonOptions);
+            if (index is not { FormatVersion: 1, Plugins: not null })
+                throw new StoreException("This store index format is not supported by this NullWave.");
+            return index;
+        }
+        catch (JsonException ex)
+        {
+            throw new StoreException($"The store index is not valid JSON: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Verifies, unpacks and installs (or updates) a package. <paramref name="entry"/> must come from
+    /// <see cref="ReadIndex"/>. Returns null when <paramref name="consent"/> declines; nothing is changed then.
+    /// The caller records the approval with <see cref="PluginTrust.Approve"/>.
+    /// </summary>
+    public async Task<string?> InstallAsync(StoreEntry entry, byte[] package, Func<PluginManifest, Task<bool>> consent)
+    {
+        RequireKey();
+        if (entry.Id == null || !ValidId.IsMatch(entry.Id) || entry.Id.EndsWith('.'))
+            throw new StoreException("The plugin id is not valid.");
+        RequireRadioOnly(entry.Kinds);
+        RequireCompatible(entry.ApiVersion, entry.MinHostVersion);
+
+        if (package.Length > MaxPackageBytes) throw new StoreException("The package is too large.");
+        var hash = SHA256.HashData(package);
+        if (!string.Equals(Convert.ToHexString(hash), entry.Sha256, StringComparison.OrdinalIgnoreCase))
+            throw new StoreException("The package does not match the SHA-256 in the store index.");
+        if (!StoreSignature.Verify(hash, entry.Signature, publicKey))
+            throw new StoreException("The package signature does not match.");
+
+        if (ManifestsUnder(bundledRoot).Any(p => SameId(p.Manifest.Id, entry.Id)))
+            throw new StoreException($"'{entry.Id}' ships with NullWave; the store cannot replace it.");
+        var installed = ManifestsUnder(userRoot)
+            .Where(p => SameId(p.Manifest.Id, entry.Id) && !File.Exists(Path.Combine(p.Dir, PluginTrust.UninstallMarker)))
+            .ToList();
+        if (installed.Any(p => !File.Exists(Path.Combine(p.Dir, Marker))))
+            throw new StoreException($"A plugin '{entry.Id}' was installed by hand; uninstall it first.");
+        if (installed.Any(p => !AppVersionInfo.Satisfies(entry.Version, p.Manifest.Version)))
+            throw new StoreException("A newer version is already installed.");
+        // PluginTrust.Install replaces a folder named after the id: only a store install or a pending removal may go.
+        var folder = Path.Combine(userRoot, entry.Id);
+        if (Directory.Exists(folder) && !File.Exists(Path.Combine(folder, Marker)) && !File.Exists(Path.Combine(folder, PluginTrust.UninstallMarker)))
+            throw new StoreException($"The folder '{entry.Id}' in the plugins folder is already in use.");
+
+        // Outside the plugins folder, so discovery never sees a half-unpacked plugin.
+        var staging = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(userRoot))!, $"plugin-staging-{Guid.NewGuid():N}");
+        try
+        {
+            Extract(package, staging);
+            var manifest = PluginTrust.ReadManifest(staging, out var error)
+                           ?? throw new StoreException($"The package is not a plugin: {error}");
+            if (manifest.Id != entry.Id || manifest.Version != entry.Version)
+                throw new StoreException("The package's plugin.json does not match the store entry.");
+            RequireRadioOnly(manifest.Kinds);
+            RequireCompatible(manifest.ApiVersion, manifest.MinHostVersion);
+            var p = manifest.Permissions;
+            if (p.ReadLibrary || p.WriteLibrary || p.ExecuteProcesses || p.AccessApiKeys)
+                throw new StoreException("Store plugins may only ask for network access for now.");
+
+            if (!await consent(manifest)) return null;
+
+            File.WriteAllText(Path.Combine(staging, Marker), entry.Sha256);
+            foreach (var old in installed) PluginTrust.MarkForUninstall(old.Dir);
+            var dest = PluginTrust.Install(staging, manifest, userRoot);
+            Log.Information("[PluginStore] Installed {Id} {Version}", manifest.Id, manifest.Version);
+            return dest;
+        }
+        finally
+        {
+            try { if (Directory.Exists(staging)) Directory.Delete(staging, recursive: true); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                Log.Debug(ex, "[PluginStore] Could not remove the staging folder");
+            }
+        }
+    }
+
+    /// <summary>Removes a store-installed plugin at the next start. False when there is none (bundled plugins never match).</summary>
+    public bool Uninstall(string id)
+    {
+        var dirs = ManifestsUnder(userRoot)
+            .Where(p => SameId(p.Manifest.Id, id) && File.Exists(Path.Combine(p.Dir, Marker)))
+            .ToList();
+        foreach (var p in dirs) PluginTrust.MarkForUninstall(p.Dir);
+        return dirs.Count > 0;
+    }
+
+    private void RequireKey()
+    {
+        if (!StoreSignature.IsPublicKey(publicKey)) throw new StoreException(NotConfigured);
+    }
+
+    private static void RequireRadioOnly(ProviderKind[]? kinds)
+    {
+        if (kinds is not { Length: > 0 } || kinds.Any(k => k != ProviderKind.Radio))
+            throw new StoreException("Only radio plugins can be installed from the store for now.");
+    }
+
+    private static void RequireCompatible(string? apiVersion, string? minHostVersion)
+    {
+        if (!ContractsInfo.IsCompatible(apiVersion))
+            throw new StoreException($"The plugin needs plugin API {apiVersion}; this NullWave offers {ContractsInfo.ApiVersion}.");
+        if (!string.IsNullOrWhiteSpace(minHostVersion) && !AppVersionInfo.Satisfies(AppVersionInfo.Current, minHostVersion))
+            throw new StoreException($"The plugin needs NullWave {minHostVersion} or newer.");
+    }
+
+    private static bool SameId(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+
+    private static IEnumerable<(PluginManifest Manifest, string Dir)> ManifestsUnder(string root)
+    {
+        foreach (var dir in PluginDiscovery.EnumeratePluginDirectories([root]))
+            if (PluginTrust.ReadManifest(dir, out _) is { } manifest)
+                yield return (manifest, dir);
+    }
+
+    /// <summary>Unpacks with limits on file count and real (not declared) size; no entry may leave the target folder.</summary>
+    private static void Extract(byte[] package, string target)
+    {
+        try
+        {
+            using var zip = new ZipArchive(new MemoryStream(package), ZipArchiveMode.Read);
+            if (zip.Entries.Count > MaxFiles) throw new StoreException("The package has too many files.");
+            Directory.CreateDirectory(target);
+            long total = 0;
+            var buffer = new byte[81920];
+            foreach (var item in zip.Entries)
+            {
+                var name = item.FullName.Replace('\\', '/');
+                var parts = name.TrimEnd('/').Split('/');
+                // ':' covers drive letters and NTFS streams; trailing dots or spaces are silently dropped by Windows.
+                if (name.Contains(':') || parts.Any(s => s.Length == 0 || s.EndsWith('.') || s.EndsWith(' ')))
+                    throw new StoreException($"The package has an unsafe path: {item.FullName}");
+                if (name.EndsWith('/')) continue;
+                if (parts[^1].StartsWith(".nullwave", StringComparison.OrdinalIgnoreCase))
+                    throw new StoreException("The package contains a reserved file name.");
+
+                var path = Path.Combine([target, .. parts]);
+                if (!PluginTrust.IsInside(path, target))
+                    throw new StoreException($"The package has an unsafe path: {item.FullName}");
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                using var source = item.Open();
+                using var file = new FileStream(path, FileMode.CreateNew);
+                int read;
+                while ((read = source.Read(buffer)) > 0)
+                {
+                    if ((total += read) > MaxExtractedBytes) throw new StoreException("The package unpacks to too much data.");
+                    file.Write(buffer, 0, read);
+                }
+            }
+        }
+        catch (Exception ex) when (ex is InvalidDataException or IOException or ArgumentException)
+        {
+            throw new StoreException($"The package could not be unpacked: {ex.Message}");
+        }
+    }
+}

@@ -1,0 +1,319 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.IO.Compression;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using System.Threading.Tasks;
+using NullWave.Models;
+using NullWave.Plugins.Contracts;
+using NullWave.Services.Plugins;
+using NullWave.Services.Plugins.Store;
+using NullWave.StoreSign;
+
+namespace NullWave.Tests;
+
+public class PluginStoreTests : IDisposable
+{
+    private readonly string _root = Path.Combine(Path.GetTempPath(), $"nw-store-test-{Guid.NewGuid():N}");
+    private readonly (string Private, string Public) _key = StoreSignature.GenerateKeyPair(); // throwaway
+    private string User => Path.Combine(_root, "plugins");
+    private string Bundled => Path.Combine(_root, "bundled");
+    private PluginStore Store => new(User, Bundled, _key.Public);
+    private static Task<bool> Yes(PluginManifest _) => Task.FromResult(true);
+
+    public PluginStoreTests()
+    {
+        Directory.CreateDirectory(User);
+        Directory.CreateDirectory(Bundled);
+    }
+
+    public void Dispose()
+    {
+        // A killed child may hold its DLL for a moment.
+        for (var attempt = 0; ; attempt++)
+        {
+            try { Directory.Delete(_root, recursive: true); return; }
+            catch (Exception ex) when (attempt < 20 && ex is IOException or UnauthorizedAccessException) { System.Threading.Thread.Sleep(100); }
+        }
+    }
+
+    private static string Manifest(string id = "testradio", string version = "1.0.0", string kind = "Radio",
+        string extra = "", string permissions = "\"network\": true, \"allowedDomains\": [\"example.com\"]") =>
+        $$"""
+        { "id": "{{id}}", "name": "Test Radio", "version": "{{version}}", "author": "t", "description": "d",
+          "kinds": ["{{kind}}"], "entryPoint": "TestRadioPlugin.TestRadio, TestRadioPlugin",
+          "permissions": { {{permissions}} } {{extra}} }
+        """;
+
+    private static byte[] Zip(params (string Name, byte[] Bytes)[] files)
+    {
+        var stream = new MemoryStream();
+        using (var zip = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true))
+            foreach (var (name, bytes) in files)
+            {
+                using var entry = zip.CreateEntry(name).Open();
+                entry.Write(bytes);
+            }
+        return stream.ToArray();
+    }
+
+    private static byte[] Package(string manifest) => Zip(("plugin.json", Encoding.UTF8.GetBytes(manifest)));
+
+    private StoreEntry Entry(byte[] package, string id = "testradio", string version = "1.0.0")
+    {
+        var hash = SHA256.HashData(package);
+        return new StoreEntry(id, "Test Radio", "t", version, "d", [ProviderKind.Radio], "https://example.com/p.zip",
+            Convert.ToHexString(hash), StoreSignature.Sign(hash, _key.Private));
+    }
+
+    private async Task<string> Refused(StoreEntry entry, byte[] package) =>
+        (await Assert.ThrowsAsync<StoreException>(() => Store.InstallAsync(entry, package, Yes))).Message;
+
+    [Fact]
+    public async Task Placeholder_key_refuses_everything()
+    {
+        Assert.False(StoreSignature.IsPublicKey(StoreSignature.PublicKey));
+        var store = new PluginStore(User, Bundled);
+        var json = "{\"formatVersion\":1,\"plugins\":[]}"u8.ToArray();
+        var index = Assert.Throws<StoreException>(() => store.ReadIndex(json, StoreSignature.Sign(json, _key.Private)));
+        Assert.Equal(PluginStore.NotConfigured, index.Message);
+        var package = Package(Manifest());
+        var install = await Assert.ThrowsAsync<StoreException>(() => store.InstallAsync(Entry(package), package, Yes));
+        Assert.Equal(PluginStore.NotConfigured, install.Message);
+    }
+
+    [Fact]
+    public void Index_signature_verifies_and_rejects_tampering_and_wrong_keys()
+    {
+        var json = JsonSerializer.SerializeToUtf8Bytes(new StoreIndex(1, [Entry(Package(Manifest()))]), PluginDiscovery.ManifestJsonOptions);
+        var signature = StoreSignature.Sign(json, _key.Private);
+        Assert.Equal("testradio", Assert.Single(Store.ReadIndex(json, signature).Plugins).Id);
+
+        var tampered = (byte[])json.Clone();
+        tampered[^2] ^= 1;
+        Assert.Throws<StoreException>(() => Store.ReadIndex(tampered, signature));
+        Assert.Throws<StoreException>(() => Store.ReadIndex(json, StoreSignature.Sign(json, StoreSignature.GenerateKeyPair().PrivateKey)));
+        Assert.Throws<StoreException>(() => Store.ReadIndex(json, "not base64"));
+    }
+
+    [Fact]
+    public async Task Package_must_match_the_hash_and_the_signature()
+    {
+        var package = Package(Manifest());
+        var entry = Entry(package);
+        Assert.Contains("SHA-256", await Refused(entry, Package(Manifest() + " ")));
+        var other = StoreSignature.Sign(SHA256.HashData(package), StoreSignature.GenerateKeyPair().PrivateKey);
+        Assert.Contains("signature", await Refused(entry with { Signature = other }, package));
+        Assert.Empty(Directory.GetDirectories(User));
+    }
+
+    [Theory]
+    [InlineData("../evil.txt")]
+    [InlineData("a/../../evil.txt")]
+    [InlineData("..\\evil.txt")]
+    [InlineData("/etc/evil")]
+    [InlineData("C:/evil.txt")]
+    [InlineData("a./evil.txt")]
+    [InlineData(".nullwave-uninstall")]
+    public async Task Unsafe_zip_paths_are_refused(string name)
+    {
+        var package = Zip(("plugin.json", Encoding.UTF8.GetBytes(Manifest())), (name, [1]));
+        await Refused(Entry(package), package);
+        Assert.DoesNotContain(Directory.GetDirectories(_root), d => d.Contains("staging"));
+        Assert.False(File.Exists(Path.Combine(_root, "evil.txt")));
+        Assert.Empty(Directory.GetDirectories(User));
+    }
+
+    [Fact]
+    public async Task Size_and_file_count_limits_hold()
+    {
+        var bomb = Zip(("big.bin", new byte[PluginStore.MaxExtractedBytes + 1]));
+        Assert.Contains("too much", await Refused(Entry(bomb), bomb));
+        var many = Zip(Enumerable.Range(0, PluginStore.MaxFiles + 1).Select(i => ($"f{i}", Array.Empty<byte>())).ToArray());
+        Assert.Contains("too many", await Refused(Entry(many), many));
+        var huge = new byte[PluginStore.MaxPackageBytes + 1];
+        Assert.Contains("too large", await Refused(Entry(huge), huge));
+    }
+
+    [Fact]
+    public async Task Version_kind_and_permission_rules()
+    {
+        var package = Package(Manifest());
+        Assert.Contains("newer", await Refused(Entry(package) with { MinHostVersion = "99.0.0" }, package));
+        Assert.Contains("plugin API", await Refused(Entry(package) with { ApiVersion = "2.0" }, package));
+        Assert.Contains("radio", await Refused(Entry(package) with { Kinds = [ProviderKind.Weather] }, package));
+
+        foreach (var (manifest, expected) in new[]
+                 {
+                     (Manifest(extra: ", \"minHostVersion\": \"99.0.0\""), "newer"),
+                     (Manifest(kind: "Weather"), "radio"),
+                     (Manifest(permissions: "\"readLibrary\": true"), "network access"),
+                     (Manifest(version: "2.0.0"), "does not match"),
+                 })
+        {
+            var bad = Package(manifest);
+            Assert.Contains(expected, await Refused(Entry(bad), bad));
+        }
+        var escape = Package(Manifest(id: "../x"));
+        await Refused(Entry(escape, id: "../x"), escape);
+    }
+
+    [Fact]
+    public async Task Install_update_uninstall_leaves_bundled_and_manual_plugins_alone()
+    {
+        var v1 = Package(Manifest());
+        Assert.Null(await Store.InstallAsync(Entry(v1), v1, _ => Task.FromResult(false)));
+        Assert.Empty(Directory.GetDirectories(User));
+
+        var first = await Store.InstallAsync(Entry(v1), v1, Yes);
+        Assert.True(File.Exists(Path.Combine(first!, PluginStore.Marker)));
+
+        var v2 = Package(Manifest(version: "1.1.0"));
+        var second = await Store.InstallAsync(Entry(v2, version: "1.1.0"), v2, Yes);
+        Assert.NotEqual(first, second);
+        Assert.True(File.Exists(Path.Combine(first!, PluginTrust.UninstallMarker)));
+        Assert.Contains("newer version", await Refused(Entry(v1), v1));
+
+        Assert.True(Store.Uninstall("testradio"));
+        PluginTrust.SweepUninstalled(User);
+        Assert.Empty(Directory.GetDirectories(User));
+        Assert.False(Store.Uninstall("testradio"));
+
+        var taken = Path.Combine(User, "testradio");
+        Directory.CreateDirectory(taken);
+        File.WriteAllText(Path.Combine(taken, "keep.txt"), "x");
+        Assert.Contains("already in use", await Refused(Entry(v1), v1));
+        Assert.Equal(["keep.txt"], Directory.GetFiles(taken).Select(Path.GetFileName));
+        Directory.Delete(taken, recursive: true);
+
+        Directory.CreateDirectory(Path.Combine(User, "mine"));
+        File.WriteAllText(Path.Combine(User, "mine", "plugin.json"), Manifest());
+        Assert.Contains("by hand", await Refused(Entry(v1), v1));
+        Assert.False(Store.Uninstall("testradio"));
+
+        Directory.CreateDirectory(Path.Combine(Bundled, "b"));
+        File.WriteAllText(Path.Combine(Bundled, "b", "plugin.json"), Manifest(id: "TestRadio"));
+        Assert.Contains("ships with NullWave", await Refused(Entry(v1), v1));
+    }
+
+    [Fact]
+    public void Sign_tool_round_trip()
+    {
+        var output = new StringWriter();
+        var error = new StringWriter();
+        var keyFile = Path.Combine(_root, "store.key");
+        Assert.Equal(0, StoreSignTool.Run(["keygen", "--out", keyFile], null, output, error));
+        var publicKey = output.ToString().Trim().Split(' ')[^1];
+
+        var index = Path.Combine(_root, "plugins.json");
+        File.WriteAllText(index, "{\"formatVersion\":1,\"plugins\":[]}");
+        Assert.Equal(0, StoreSignTool.Run(["sign-index", index, "--key-file", keyFile], null, output, error));
+        var store = new PluginStore(User, Bundled, publicKey);
+        Assert.Empty(store.ReadIndex(File.ReadAllBytes(index), File.ReadAllText(index + ".sig")).Plugins);
+
+        var zip = Path.Combine(_root, "p.zip");
+        File.WriteAllBytes(zip, Package(Manifest()));
+        output.GetStringBuilder().Clear();
+        Assert.Equal(0, StoreSignTool.Run(["sign-package", zip], File.ReadAllText(keyFile), output, error));
+        var fields = JsonDocument.Parse("{" + output + "}").RootElement;
+        var hash = SHA256.HashData(File.ReadAllBytes(zip));
+        Assert.Equal(Convert.ToHexString(hash), fields.GetProperty("sha256").GetString(), ignoreCase: true);
+        Assert.True(StoreSignature.Verify(hash, fields.GetProperty("signature").GetString(), publicKey));
+
+        // No key on the command line, no overwrite, no key inside a git repository.
+        var secret = File.ReadAllText(keyFile);
+        Assert.NotEqual(0, StoreSignTool.Run(["sign-index", index, "--key", secret], null, output, error));
+        Assert.DoesNotContain(secret, error.ToString());
+        Assert.Equal(1, StoreSignTool.Run(["keygen", "--out", keyFile], null, output, error));
+        Directory.CreateDirectory(Path.Combine(_root, ".git"));
+        Assert.Equal(1, StoreSignTool.Run(["keygen", "--out", Path.Combine(_root, "other.key")], null, output, error));
+    }
+
+    // --- Out of process ---
+
+    private string PluginDir(string kind = "Radio")
+    {
+        var dir = Path.Combine(User, "testradio");
+        Directory.CreateDirectory(dir);
+        var dll = Path.Combine(dir, "TestRadioPlugin.dll");
+        if (!File.Exists(dll)) File.Copy(Path.Combine(AppContext.BaseDirectory, "TestRadioPlugin.dll"), dll);
+        File.WriteAllText(Path.Combine(dir, "plugin.json"), Manifest(kind: kind));
+        File.WriteAllText(Path.Combine(dir, PluginStore.Marker), "x");
+        return dir;
+    }
+
+    private static PluginHost Host(PluginManifest manifest) => new(null!, null!, manifest);
+
+    private async Task<OutOfProcessRadioProvider> StartAsync(int timeoutSeconds = 30, int maxMessage = 1 << 20)
+    {
+        var dir = PluginDir();
+        var manifest = PluginTrust.ReadManifest(dir, out _)!;
+        var provider = new OutOfProcessRadioProvider(manifest, dir, TimeSpan.FromSeconds(timeoutSeconds), maxMessage,
+            () => new Preferences { ProxyMode = "Off" });
+        Assert.True(await provider.InitializeAsync(Host(manifest)));
+        return provider;
+    }
+
+    [Fact]
+    public async Task Child_process_round_trip()
+    {
+        Environment.SetEnvironmentVariable("NULLWAVE_LASTFM_KEY", "secret-not-for-plugins");
+        OutOfProcessRadioProvider? provider = null;
+        try
+        {
+            provider = await StartAsync();
+            var found = Assert.Single(await provider.SearchStationsAsync("jazz\nline \"two\" é"));
+            Assert.Equal("jazz\nline \"two\" é", found.Name);
+            Assert.Equal(7, found.ClickCount);
+            Assert.Equal(3, (await provider.GetTopStationsAsync(3)).Count);
+            Assert.Equal("one", (await provider.GetStationAsync("1"))!.Name);
+            Assert.Null(await provider.GetStationAsync("2"));
+            Assert.Equal("https://example.com/stream", await provider.ResolveStreamUrlAsync("1"));
+            Assert.Null(Assert.Single(await provider.SearchStationsAsync("file")).StreamUrl);
+            Assert.Equal("none", Assert.Single(await provider.SearchStationsAsync("env")).Name);
+
+            var blocked = await Assert.ThrowsAsync<InvalidOperationException>(() => provider.SearchStationsAsync("blocked"));
+            Assert.Contains("allowedDomains", blocked.Message);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("NULLWAVE_LASTFM_KEY", null);
+            if (provider != null) await provider.ShutdownAsync();
+        }
+    }
+
+    [Theory]
+    [InlineData("crash", 30)]
+    [InlineData("hang", 5)]
+    [InlineData("huge", 30)]
+    public async Task A_bad_child_fails_the_call_and_the_next_one_gets_a_new_process(string behaviour, int timeoutSeconds)
+    {
+        var provider = await StartAsync(timeoutSeconds, maxMessage: 20_000);
+        try
+        {
+            var failure = await Record.ExceptionAsync(() => provider.SearchStationsAsync(behaviour));
+            Assert.True(failure is IOException or TimeoutException, failure?.ToString());
+            Assert.Equal("again", Assert.Single(await provider.SearchStationsAsync("again")).Name);
+        }
+        finally
+        {
+            await provider.ShutdownAsync();
+        }
+    }
+
+    [Fact]
+    public async Task Discovery_runs_store_plugins_out_of_process_and_refuses_other_kinds()
+    {
+        PluginDir();
+        var discovery = new PluginDiscovery(User, TimeSpan.FromSeconds(30));
+        var (_, plugin) = Assert.Single(await discovery.DiscoverAndLoadAsync(Host));
+        Assert.IsType<OutOfProcessRadioProvider>(plugin);
+        await plugin.ShutdownAsync();
+
+        PluginDir(kind: "Weather");
+        Assert.Empty(await discovery.DiscoverAndLoadAsync(Host));
+    }
+}
