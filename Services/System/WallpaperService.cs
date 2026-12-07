@@ -3,6 +3,9 @@ using System.Diagnostics;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
@@ -43,6 +46,18 @@ public partial class WallpaperService : ObservableObject
     private string? _lastDecodedPath;
     private int _lastDecodedWidth;
     private bool _missingCustomWarningShown;
+
+    // Rotation: the timer exists only while an interval is chosen.
+    private static readonly TimeSpan CrossfadeDuration = TimeSpan.FromMilliseconds(800);
+    private string _rotation = WallpaperRotation.Off;
+    private DispatcherTimer? _rotationTimer;
+    private DispatcherTimer? _fadeTimer;
+    private bool _crossfadeNext;
+    private double _fade = 1;
+    [ObservableProperty] private Bitmap? _fadingImage;
+
+    public double ImageOpacity => OpacityFraction * _fade;
+    public double FadingOpacity => OpacityFraction * (1 - _fade);
 
     public bool ShowGlow => Style == "AccentGlow";
     public bool ShowImage => (Style == "Custom" || Style == "BuiltIn") && Image != null;
@@ -114,12 +129,80 @@ public partial class WallpaperService : ObservableObject
         {
             ScheduleReload();
         }
-        OnPropertyChanged(nameof(OpacityFraction));
-        OnPropertyChanged(nameof(Stretch));
-        OnPropertyChanged(nameof(ShowGlow));
-        OnPropertyChanged(nameof(ShowImage));
-        OnPropertyChanged(nameof(ShowScene));
-        OnPropertyChanged(nameof(HasActiveWallpaper));
+        ConfigureRotation(p.WallpaperRotation, restart: sourceChanged);
+        NotifyComputed();
+    }
+
+    private void ConfigureRotation(string? option, bool restart)
+    {
+        _rotation = option ?? WallpaperRotation.Off;
+        var interval = Style == "BuiltIn" ? WallpaperRotation.Interval(_rotation) : null;
+        if (interval == null)
+        {
+            _rotationTimer?.Stop();
+            return;
+        }
+
+        if (_rotationTimer == null)
+        {
+            _rotationTimer = new DispatcherTimer(DispatcherPriority.Background);
+            _rotationTimer.Tick += (_, _) => Rotate();
+        }
+        // A new painting gets a full interval; unrelated changes (opacity, fit) leave the countdown alone.
+        if (restart) _rotationTimer.Stop();
+        if (_rotationTimer.Interval != interval.Value) _rotationTimer.Interval = interval.Value;
+        _rotationTimer.Start();
+    }
+
+    /// <summary>Call on every new track; advances only with the "on track change" option.</summary>
+    public void OnTrackChanged()
+    {
+        if (_rotation == WallpaperRotation.Track) Rotate();
+    }
+
+    private void Rotate()
+    {
+        var prefs = PreferencesService.Shared;
+        if (prefs.Current.WallpaperStyle != "BuiltIn") return;
+        // Nothing to see while minimized or in the tray: skip the decode and the fade.
+        if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { MainWindow: { } window } &&
+            (!window.IsVisible || window.WindowState == WindowState.Minimized))
+            return;
+
+        var next = WallpaperRotation.NextId(prefs.Current.WallpaperBuiltInId, prefs.Current.UnlockedExclusiveWallpapers ?? new());
+        prefs.Update(p => p.WallpaperBuiltInId = next);
+        _crossfadeNext = true;
+        ApplyFrom(prefs.Current);
+    }
+
+    private void StartCrossfade(Bitmap old)
+    {
+        FadingImage = old;
+        SetFade(0);
+        var clock = Stopwatch.StartNew();
+        _fadeTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(33), DispatcherPriority.Render, (_, _) =>
+        {
+            SetFade(Math.Min(1, clock.Elapsed / CrossfadeDuration));
+            if (_fade >= 1) EndCrossfade();
+        });
+        _fadeTimer.Start();
+    }
+
+    private void EndCrossfade()
+    {
+        _fadeTimer?.Stop();
+        _fadeTimer = null;
+        SetFade(1);
+        var old = FadingImage;
+        FadingImage = null;
+        DisposeLater(old);
+    }
+
+    private void SetFade(double value)
+    {
+        _fade = value;
+        OnPropertyChanged(nameof(ImageOpacity));
+        OnPropertyChanged(nameof(FadingOpacity));
     }
 
     private void ScheduleReload()
@@ -165,6 +248,7 @@ public partial class WallpaperService : ObservableObject
         if (sourceKey == null)
         {
             _decodeGeneration++;
+            EndCrossfade();
             _customSourceReady = false;
             _builtInSourceReady = false;
             var dropped = Image;
@@ -215,7 +299,11 @@ public partial class WallpaperService : ObservableObject
                     return;
                 }
 
+                EndCrossfade();
                 var old = Image;
+                var fade = _crossfadeNext && !MinimalTier && old != null;
+                _crossfadeNext = false;
+                if (fade) SetFade(0);
                 Image = decoded;
                 _lastDecodedPath = key;
                 _lastDecodedWidth = width;
@@ -223,7 +311,8 @@ public partial class WallpaperService : ObservableObject
                 _builtInSourceReady = false;
                 NotifyComputed();
                 Log.Debug("[Wallpaper] decoded {Path} at {Width}px in {Ms}ms", key, width, stopwatch.ElapsedMilliseconds);
-                DisposeLater(old);
+                if (fade) StartCrossfade(old!);
+                else DisposeLater(old);
             });
         });
     }
@@ -231,6 +320,8 @@ public partial class WallpaperService : ObservableObject
     private void NotifyComputed()
     {
         OnPropertyChanged(nameof(OpacityFraction));
+        OnPropertyChanged(nameof(ImageOpacity));
+        OnPropertyChanged(nameof(FadingOpacity));
         OnPropertyChanged(nameof(Stretch));
         OnPropertyChanged(nameof(ShowGlow));
         OnPropertyChanged(nameof(ShowImage));

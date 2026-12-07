@@ -123,6 +123,34 @@
             </StackPanel>
           </Grid>
 
+          <StackPanel Spacing="6">
+            <TextBlock Text="{loc:Loc Settings_Appearance_Wallpaper_Rotate}" ToolTip.Tip="{loc:Loc Settings_Appearance_Wallpaper_Rotate_Desc}" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeSm}"/>
+            <WrapPanel>
+              <Button Classes="chip" Command="{Binding SetWallpaperRotationCommand}" CommandParameter="Off" Content="{loc:Loc Settings_Appearance_Wallpaper_Rotate_Off}" Margin="0,0,6,6">
+                <attached:PseudoClass.Active><Binding Path="WallpaperRotationMode" Converter="{StaticResource StrEq}" ConverterParameter="Off"/></attached:PseudoClass.Active>
+              </Button>
+              <Button Classes="chip" Command="{Binding SetWallpaperRotationCommand}" CommandParameter="1" Content="{loc:Loc Settings_Appearance_Wallpaper_Rotate_1m}" Margin="0,0,6,6">
+                <attached:PseudoClass.Active><Binding Path="WallpaperRotationMode" Converter="{StaticResource StrEq}" ConverterParameter="1"/></attached:PseudoClass.Active>
+              </Button>
+              <Button Classes="chip" Command="{Binding SetWallpaperRotationCommand}" CommandParameter="5" Content="{loc:Loc Settings_Appearance_Wallpaper_Rotate_5m}" Margin="0,0,6,6">
+                <attached:PseudoClass.Active><Binding Path="WallpaperRotationMode" Converter="{StaticResource StrEq}" ConverterParameter="5"/></attached:PseudoClass.Active>
+              </Button>
+              <Button Classes="chip" Command="{Binding SetWallpaperRotationCommand}" CommandParameter="15" Content="{loc:Loc Settings_Appearance_Wallpaper_Rotate_15m}" Margin="0,0,6,6">
+                <attached:PseudoClass.Active><Binding Path="WallpaperRotationMode" Converter="{StaticResource StrEq}" ConverterParameter="15"/></attached:PseudoClass.Active>
+              </Button>
+              <Button Classes="chip" Command="{Binding SetWallpaperRotationCommand}" CommandParameter="60" Content="{loc:Loc Settings_Appearance_Wallpaper_Rotate_60m}" Margin="0,0,6,6">
+                <attached:PseudoClass.Active><Binding Path="WallpaperRotationMode" Converter="{StaticResource StrEq}" ConverterParameter="60"/></attached:PseudoClass.Active>
+              </Button>
+              <Button Classes="chip" Command="{Binding SetWallpaperRotationCommand}" CommandParameter="Track" Content="{loc:Loc Settings_Appearance_Wallpaper_Rotate_Track}" Margin="0,0,6,6">
+                <attached:PseudoClass.Active><Binding Path="WallpaperRotationMode" Converter="{StaticResource StrEq}" ConverterParameter="Track"/></attached:PseudoClass.Active>
+              </Button>
+            </WrapPanel>
+            <TextBlock Text="{Binding WallpaperAttribution}" ToolTip.Tip="{Binding WallpaperAttributionSource}" IsVisible="{Binding HasWallpaperAttribution}"
+                       Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" TextWrapping="Wrap"/>
+            <TextBlock Text="{loc:Loc Settings_Appearance_Wallpaper_CatalogUnavailable}" IsVisible="{Binding IsWallpaperCatalogUnavailable}"
+                       Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" TextWrapping="Wrap"/>
+          </StackPanel>
+
           <Border Classes="settings-banner" Margin="0" IsVisible="{Binding ShowWallpaperTrueBlackWarning}">
             <StackPanel Orientation="Horizontal" Spacing="8">
               <material:MaterialIcon Kind="AlertCircleOutline" Width="16" Height="16" Foreground="{StaticResource BrushAmberDark}" VerticalAlignment="Center"/>

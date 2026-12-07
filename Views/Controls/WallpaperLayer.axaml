@@ -32,10 +32,15 @@
     </Border>
 
     <!-- 2. Custom Image (Existing) -->
+    <!-- Outgoing painting during a rotation crossfade; null otherwise. -->
+    <Image IsVisible="{Binding Source={x:Static services:WallpaperService.Instance}, Path=ShowImage}"
+           Source="{Binding Source={x:Static services:WallpaperService.Instance}, Path=FadingImage}"
+           Stretch="{Binding Source={x:Static services:WallpaperService.Instance}, Path=Stretch}"
+           Opacity="{Binding Source={x:Static services:WallpaperService.Instance}, Path=FadingOpacity}"/>
     <Image IsVisible="{Binding Source={x:Static services:WallpaperService.Instance}, Path=ShowImage}"
            Source="{Binding Source={x:Static services:WallpaperService.Instance}, Path=Image}"
            Stretch="{Binding Source={x:Static services:WallpaperService.Instance}, Path=Stretch}"
-           Opacity="{Binding Source={x:Static services:WallpaperService.Instance}, Path=OpacityFraction}"/>
+           Opacity="{Binding Source={x:Static services:WallpaperService.Instance}, Path=ImageOpacity}"/>
 
     <!-- Scenes are transparent accent-driven layers; the window palette shows through. -->
     <Panel IsVisible="{Binding Source={x:Static services:WallpaperService.Instance}, Path=ShowScene}"

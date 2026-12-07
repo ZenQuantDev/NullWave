@@ -60,6 +60,37 @@ public partial class SettingsViewModel
         }
     }
     public string WallpaperBuiltInId => _prefsService.Current.WallpaperBuiltInId;
+    public string WallpaperRotationMode
+    {
+        get => _prefsService.Current.WallpaperRotation;
+        set { _prefsService.Update(p => p.WallpaperRotation = value); OnPropertyChanged(); WallpaperService.Instance.ApplyFrom(_prefsService.Current); }
+    }
+    [RelayCommand] private void SetWallpaperRotation(string mode) => WallpaperRotationMode = mode;
+
+    private WallpaperImage? CurrentPainting =>
+        WallpaperStyle == "BuiltIn" ? WallpaperManifest.Bundled.Find(WallpaperBuiltInId) : null;
+    public string WallpaperAttribution => CurrentPainting is { } art
+        ? $"{WallpaperBuiltIns.Find(art.Id)?.Name} · {art.Author}, {art.Year} · {art.Licence}"
+        : string.Empty;
+    public string WallpaperAttributionSource => CurrentPainting is { } art
+        ? string.Format(L("Settings_Appearance_Wallpaper_SourceFmt"), art.Title, art.SourceUrl)
+        : string.Empty;
+    public bool HasWallpaperAttribution => CurrentPainting != null;
+    public bool IsWallpaperCatalogUnavailable => !WallpaperCatalog.IsAvailable;
+
+    // Rotation changes the painting behind the page's back; selection changes land here too.
+    private void OnWallpaperServicePropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is not (nameof(WallpaperService.BuiltInId) or nameof(WallpaperService.Style))) return;
+        OnPropertyChanged(nameof(WallpaperBuiltInId));
+        OnPropertyChanged(nameof(WallpaperSelectionKey));
+        OnPropertyChanged(nameof(WallpaperStatusLabel));
+        OnPropertyChanged(nameof(ShowWallpaperTrueBlackWarning));
+        OnPropertyChanged(nameof(WallpaperAttribution));
+        OnPropertyChanged(nameof(WallpaperAttributionSource));
+        OnPropertyChanged(nameof(HasWallpaperAttribution));
+    }
+
     public string WallpaperSelectionKey =>
         WallpaperGuard.SelectionKey(WallpaperStyle, WallpaperSceneId, WallpaperBuiltInId);
     public IReadOnlyList<WallpaperGalleryItem> GalleryItems => BuildGalleryItems();
