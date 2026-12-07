@@ -131,7 +131,7 @@ Reuse the existing `badges.catalog.json` rule shape (`metric`/`op`/`value`) rath
 
 **Where the count appears**
 
-- A small text cue in the Home header: a dot plus the number, for example "● 12". Hidden when the streak is 0.
+- A fire icon with the day count next to the sidebar avatar, shown only on hover (D11; replaces the earlier "● 12" header cue). Hidden when the streak is 0.
 - Optional flame icon, off by default to avoid a mascot-like feel. Use an existing icon from the app's icon set (existing `Fire` icon in `badges.catalog.json`).
 - Stats view: current, longest, shields held, and the next milestone.
 - Dot colour: an existing brush resource (`BrushAmber` is already used by the Veteran badge). Dot turns neutral when the day is not yet valid.

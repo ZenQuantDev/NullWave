@@ -94,21 +94,7 @@
                 <Grid Grid.Column="1" RowDefinitions="Auto,*">
                     <!-- Top Toolbar -->
                     <Border Grid.Row="0" Classes="chrome" BorderBrush="{StaticResource BrushBorder}" BorderThickness="0,0,0,1" Padding="12,8">
-                        <Grid ColumnDefinitions="*,12,Auto,Auto" VerticalAlignment="Center">
-                            <TextBlock x:Name="StreakCue" Grid.Column="3" Margin="12,0,0,0" VerticalAlignment="Center"
-                                       Text="{Binding Player.StreakCue}" IsVisible="{Binding Player.HasStreakCue}"
-                                       Classes.valid="{Binding Player.IsStreakTodayValid}"
-                                       ToolTip.Tip="{Binding Player.StreakCueTooltip}"
-                                       AutomationProperties.Name="{Binding Player.StreakCueTooltip}">
-                                <TextBlock.Styles>
-                                    <Style Selector="TextBlock">
-                                        <Setter Property="Foreground" Value="{StaticResource BrushTextMuted}"/>
-                                    </Style>
-                                    <Style Selector="TextBlock.valid">
-                                        <Setter Property="Foreground" Value="{StaticResource BrushAmber}"/>
-                                    </Style>
-                                </TextBlock.Styles>
-                            </TextBlock>
+                        <Grid ColumnDefinitions="*,12,Auto" VerticalAlignment="Center">
                             <TextBox x:Name="GlobalSearchBox" Grid.Column="0" Text="{Binding GlobalSearchQuery, Mode=TwoWay}"
                                      PlaceholderText="{loc:Loc MainWindow_Search_Placeholder}"
                                      VerticalAlignment="Center">

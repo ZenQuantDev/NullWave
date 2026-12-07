@@ -15,7 +15,7 @@ public partial class PlayerViewModel
     private ListeningStreaks.Result? _streak;
 
     public bool HasStreakCue => _settings.ListeningStreakEnabled && _streak is { Current: > 0 };
-    public string StreakCue => $"● {_streak?.Current ?? 0}";
+    public int StreakDays => _streak?.Current ?? 0;
     public bool IsStreakTodayValid => _streak?.TodayValid == true;
     public string StreakCueTooltip => string.Format(L("MainWindow_Streak_Tooltip"), _streak?.Current ?? 0, (int)((_streak?.TodaySeconds ?? 0) / 60));
 
@@ -50,7 +50,7 @@ public partial class PlayerViewModel
     {
         _streak = _library.GetListeningStreak();
         OnPropertyChanged(nameof(HasStreakCue));
-        OnPropertyChanged(nameof(StreakCue));
+        OnPropertyChanged(nameof(StreakDays));
         OnPropertyChanged(nameof(IsStreakTodayValid));
         OnPropertyChanged(nameof(StreakCueTooltip));
     }

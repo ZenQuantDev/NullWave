@@ -369,8 +369,24 @@
                                     <Setter Property="Background" Value="{StaticResource BrushSurface2}"/>
                                     <Setter Property="CornerRadius" Value="{StaticResource RadiusMd}"/>
                                 </Style>
+                                <!-- Listening streak (D11): shown only while the pointer is over the profile area. -->
+                                <Style Selector="StackPanel.streak">
+                                    <Setter Property="Opacity" Value="0"/>
+                                    <Setter Property="TextElement.Foreground" Value="{StaticResource BrushTextMuted}"/>
+                                    <Setter Property="Transitions">
+                                        <Transitions>
+                                            <DoubleTransition Property="Opacity" Duration="{DynamicResource DurationFast}" Easing="CubicEaseOut"/>
+                                        </Transitions>
+                                    </Setter>
+                                </Style>
+                                <Style Selector="Button:pointerover StackPanel.streak">
+                                    <Setter Property="Opacity" Value="1"/>
+                                </Style>
+                                <Style Selector="StackPanel.streak.valid">
+                                    <Setter Property="TextElement.Foreground" Value="{StaticResource BrushAmber}"/>
+                                </Style>
                             </Button.Styles>
-                            <Grid ColumnDefinitions="40,8,*" Margin="8,4">
+                            <Grid ColumnDefinitions="40,8,*,Auto" Margin="8,4">
                                 <Border Grid.Column="0" Width="40" Height="40" CornerRadius="{StaticResource RadiusFull}"
                                         Background="{StaticResource BrushAccentDim}" ClipToBounds="True"
                                         BorderBrush="{StaticResource BrushAccent}"
@@ -390,6 +406,14 @@
                                                FontSize="{DynamicResource FontSizeMd}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
                                     <TextBlock Text="{Binding Profile.Bio}" Foreground="{StaticResource BrushTextMuted}"
                                                FontSize="{DynamicResource FontSizeXs}" TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
+                                <StackPanel x:Name="StreakCue" Grid.Column="3" Classes="streak" Classes.valid="{Binding Player.IsStreakTodayValid}"
+                                            Orientation="Horizontal" Spacing="2" VerticalAlignment="Center" Margin="4,0,0,0"
+                                            IsVisible="{Binding Player.HasStreakCue}"
+                                            ToolTip.Tip="{Binding Player.StreakCueTooltip}"
+                                            AutomationProperties.Name="{Binding Player.StreakCueTooltip}">
+                                    <material:MaterialIcon Kind="Fire" Width="16" Height="16"/>
+                                    <TextBlock Text="{Binding Player.StreakDays}" FontSize="{DynamicResource FontSizeSm}" FontWeight="SemiBold" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Grid>
                         </Button>
