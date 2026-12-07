@@ -68,7 +68,7 @@ All API keys, proxy passwords and the install identity key are stored locally in
 
 Settings > General > Devices has "Allow pairing on this network". It is off at every start, and nothing listens until you turn it on. While on, NullWave accepts TCP connections (port 53318, or another free port) from private and link-local IPv4 addresses only; Windows may ask for firewall permission. There is no discovery, no server and no internet traversal.
 
-Pairing uses a one-time invite (QR code or text, valid 5 minutes) that contains this computer's local address, the port, the hash of your public key and a random token. Show it only to the device you are pairing. Connections use TLS 1.3 with certificates on both sides, and each side accepts only the other's exact public key.
+Pairing uses a one-time invite (QR code or text, valid 5 minutes) that contains this computer's local address, the port, the hash of your public key and a random token. Show it only to the device you are pairing. Connections use TLS 1.3 with certificates on both sides, and each side accepts only the other's exact public key. When a device uses the invite, this computer asks "wants to pair" and shows a 6-digit code that the other screen also shows; nothing is saved on either side unless you press Allow within 60 seconds. Deny or no answer uses up the invite.
 
 A paired device receives your computer name and your signed profile card (name, bio, top artists, tags and tracks, badges, counts). No files, audio, library or API keys are sent. Each side saves the other's computer name, key hash and pairing date in the preferences file; "Remove" deletes the entry. Diagnostics exports leave this list out.
 

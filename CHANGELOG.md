@@ -3,6 +3,41 @@
 All notable changes to NullWave will be documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.6.6] - unreleased draft
+
+> Draft: collected while v0.6.6 is in development; dates and wording are finalised at release.
+
+### Added
+- Provider plugins: 12 bundled providers (weather, metadata, scrobbling, local AI) and a plugin host API (settings, HTTP rules, playback events).
+- Plugin store core: Ed25519-signed index and packages, store radio plugins in a separate process (not yet usable: no index published).
+- Keyboard: editable `keymap.json`, more shortcuts (seek, volume, sections, queue reorder, F1), switch for single-letter shortcuts, Help tab generated from the keymap with "← Left" style labels.
+- One proxy setting (Off / System / Custom) for all app traffic and yt-dlp, with a Test connection button.
+- Device pairing on the local network (TLS 1.3, pinned keys, QR invite) and signed profile cards.
+- Listening streaks (04:00 day, 10 minutes of real listening), shown in the Profile and as a hover fire icon by the avatar.
+- Wallpaper rotation (1/5/15/60 minutes or on track change) with attribution for the bundled paintings.
+- Gamepad support (off by default), with a button legend that shows while a controller is used; B closes Settings, Profile and dialogs; LB/RB switch tabs.
+- OS media controls: keyboard and headset media keys, the Windows media flyout (SMTC) and Linux MPRIS.
+- YouTube Mix import asks how many tracks to take (25, 50, 100, 200 or All; was always 50).
+- Pairing asks the host to Allow and shows the same 6-digit code on both screens.
+- Developer tools: control channel, start-up flags and an MCP server (dev builds only).
+
+### Changed
+- Licence is now plain MIT; name/logo note and acceptable-use request moved to DISCLAIMER.md.
+- Space always plays/pauses in the main window, except while typing.
+- Settings regrouped (metadata and scrobbling card, downloads, maintenance).
+- One sharing place: device pairing moved into Profile next to the profile code; one box takes a friend's code or a device invite. Settings keeps the privacy notes.
+- QR codes in NullWave style (round dots, theme accent, wave badge).
+- Provider routing uses selectable tiles instead of dropdowns.
+- Settings of a switched-off plugin are greyed with a way to Plugins; not-installed plugins and "coming soon" store entries are no longer listed.
+- API keys page lists the keys of installed plugins; the unused Spotify and SoundCloud fields are gone.
+- One text style for setting titles, descriptions and notes across all Settings pages; every section heading in capitals.
+
+### Fixed
+- Developer tab no longer opens VLC's help window and finds VLC, FFmpeg and Ollama (and tells "installed" from "running").
+
+### Security
+- Proxy passwords in the OS keystore; share links no longer logged; badge trust uses the full key hash; keystore fails closed without an OS secret store; plugin redirects stay inside allowed domains.
+
 ## [0.6.5] - 06-Dec-2026
 
 > Release-truth note: the current `[0.6.5]` section describes the intended stable close-out

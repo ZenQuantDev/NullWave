@@ -29,7 +29,7 @@
 | **v0.6.4**  | "Foundations"           | Shipped 24-Oct-2026: Architecture overhaul, O(1) duplicate detection, strict UTC enforcement, badge catalog, radio hardening, download reliability.                                                                                                                                                                                                                                                   |
 | **v0.6.5**  | Hardening & File Safety | Stable tag is pending deletion/recreation; current main contains post-tag close-out. Landed work includes the motion pass (timing tokens, structural convergence, sidebar promotion, filter dip-dissolve, ControlStyles tokenization), smart-playlist fixes, Ubuntu overlay fix, README badges, Phase 28 docs, the release matrix scaffold, license compliance, library quality-of-life (drag-and-drop import, M3U export, Delete key), and the track-deletion/queue audit fixes. |
 | **v0.6.6**  | Launch Readiness        | Launch Readiness now focuses on docs completion, release matrix smoke, repo hygiene, clean-machine verification, and feature freeze. |
-| **v0.7.0+** | Ecosystem               | Media keys (MPRIS/SMTC), macOS build, Subsonic server, multi-source search plugin.                                                                                                                                                                                                                                                                                                                    |
+| **v0.7.0+** | Ecosystem               | macOS build, Subsonic server, multi-source search plugin.                                                                                                                                                                                                                                                                                                                    |
 
 ---
 
@@ -555,6 +555,19 @@ The `v0.6.5` tag will be recreated after final verification.
 - 📋 Portable-build audio verification: local mp3/flac/m4a, https radio, first-try YouTube import on a clean data dir.
 - ✅ _(motion + launch-hardening landed in v0.6.5; 0.6.6 is now docs / installers / freeze only)_
 - 🔄 **Installer matrix**: Windows (Setup.exe + portable zip) and Linux (AppImage + portable tar.gz), x64 and ARM64 each, all come from `build-release.ps1` in one workflow matrix with SHA256SUMS and CHANGELOG-filled draft notes and delta updates; still open: signing, a post-build smoke launch; macOS (.dmg) still pending and must build on its own runner — do not attempt from a Windows host (the reverted `hdiutil`/`tar`/`packId` failures were exactly this).
+- 📋 **Follow-ups from maintainer answers (2026-12-07, [docs/OPEN-QUESTIONS.md](docs/OPEN-QUESTIONS.md))**:
+  - 📋 Licence decision and README/CONTRIBUTING wording ([docs/research/09-license-review.md](docs/research/09-license-review.md)); replace the hand-written SDL licence texts with upstream ones
+  - 📋 Version bump to 0.6.6
+  - 📋 Space always plays/pauses (text boxes excepted); key labels as "← Left"
+  - 📋 Streak: Profile only, hover-only fire icon by the home-page avatar (replaces the toolbar dot)
+  - 📋 Thumbnail format and resolution settings (default unchanged)
+  - 📋 aria2c: detection status and install help
+  - 📋 YouTube mix: choose how many tracks to import (after research R2)
+  - 📋 Unverified plugin install for all users, with warning and no-liability agreement
+  - 📋 Accessible names on icon-only buttons
+  - 📋 CI smoke test through the dev channel; library performance check at 5k/10k tracks
+  - 📋 Test the gamepad with a GameSir Tegenaria Lite; first Fedora run
+  - ✅ Media keys and OS media controls (moved from Phase 30): SMTC on Windows (verified live), MPRIS on Linux (not run yet), on by default ([D16](docs/research/DECISIONS.md))
 
 ---
 
@@ -583,10 +596,11 @@ The `v0.6.5` tag will be recreated after final verification.
 
 **Goal:** Deep OS integration, cross-device sync, and community features.
 
-- 💡 **OS Integration**: Media keys (MPRIS on Linux, SMTC on Windows), Discord Rich Presence, portable mode.
+- 💡 **OS Integration**: Discord Rich Presence, portable mode. (Media keys moved to v0.6.6, Phase 28.)
 - 💡 **macOS Build**: Test-only via friend's Mac + CI, replace Linux-specific code, map Ctrl to Cmd.
 - 💡 **Subsonic Server**: Opt-in, LAN-only, authenticated server for downloaded tracks.
 - 💡 **Multi-Source Search**: `IMusicSearchProvider` plugin interface to query YouTube/SoundCloud/Bandcamp in parallel.
+- 💡 **From maintainer answers (2026-12-07)**, research first (R3-R14 in [docs/research/DECISIONS.md](docs/research/DECISIONS.md)): unified search / Ctrl+K palette, track editor (split, crop, merge; chapters for mixes and audiobooks), duplicate resolver, visual keymap editor with conflict checker, internet library sync between NullWave apps, phone library sync, plugin store with verified and unverified plugins, wallpaper catalog on the website, download queue improvements. Later: TV mode, community translations.
 
 ---
 
