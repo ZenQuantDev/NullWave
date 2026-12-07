@@ -1,0 +1,62 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Net;
+using System.Net.Sockets;
+
+namespace NullWave.Services.P2P;
+
+/// <summary>
+/// nullwave://pair?v=1&amp;h={ip}&amp;p={port}&amp;k={sha256 of host public key}&amp;t={one-time token}&amp;e={unix expiry}
+/// Carries a secret (the token): never log it.
+/// </summary>
+public sealed record PairingInvite(IPAddress Host, int Port, string KeyHash, string Token, DateTimeOffset Expires)
+{
+    private const string Prefix = "nullwave://pair?";
+
+    public override string ToString() => string.Create(CultureInfo.InvariantCulture,
+        $"{Prefix}v={PeerProtocol.Version}&h={Host}&p={Port}&k={KeyHash}&t={Token}&e={Expires.ToUnixTimeSeconds()}");
+
+    public static bool LooksLikeInvite(string? input) =>
+        input?.Trim().StartsWith(Prefix, StringComparison.OrdinalIgnoreCase) == true;
+
+    /// <summary>IPv4 loopback, private or link-local. An invite must not send the app to an internet host.</summary>
+    public static bool IsLocalAddress(IPAddress address)
+    {
+        if (address.IsIPv4MappedToIPv6) address = address.MapToIPv4();
+        if (address.AddressFamily != AddressFamily.InterNetwork) return false;
+        var b = address.GetAddressBytes();
+        return b[0] is 127 or 10
+            || (b[0] == 172 && b[1] is >= 16 and <= 31)
+            || (b[0] == 192 && b[1] == 168)
+            || (b[0] == 169 && b[1] == 254);
+    }
+
+    public static bool TryParse(string? input, out PairingInvite? invite)
+    {
+        invite = null;
+        if (!LooksLikeInvite(input) || input!.Length > 512) return false;
+
+        var query = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var pair in input.Trim()[Prefix.Length..].Split('&'))
+        {
+            var kv = pair.Split('=', 2);
+            if (kv.Length != 2 || !query.TryAdd(kv[0], kv[1])) return false;
+        }
+
+        if (query.GetValueOrDefault("v") != PeerProtocol.Version.ToString(CultureInfo.InvariantCulture)) return false;
+        if (!IPAddress.TryParse(query.GetValueOrDefault("h"), out var host) || !IsLocalAddress(host)) return false;
+        if (!int.TryParse(query.GetValueOrDefault("p"), NumberStyles.None, CultureInfo.InvariantCulture, out var port)
+            || port is < 1 or > 65535) return false;
+        var key = query.GetValueOrDefault("k") ?? "";
+        if (key.Length != 64 || !key.All(char.IsAsciiHexDigit)) return false;
+        var token = query.GetValueOrDefault("t") ?? "";
+        if (token.Length is < 16 or > 64) return false;
+        if (!long.TryParse(query.GetValueOrDefault("e"), NumberStyles.None, CultureInfo.InvariantCulture, out var unix)
+            || unix > 253402300799) return false;
+
+        invite = new PairingInvite(host, port, key.ToLowerInvariant(), token, DateTimeOffset.FromUnixTimeSeconds(unix));
+        return true;
+    }
+}

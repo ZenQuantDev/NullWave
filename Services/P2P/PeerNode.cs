@@ -1,0 +1,361 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Net.NetworkInformation;
+using System.Net.Security;
+using System.Net.Sockets;
+using System.Security.Authentication;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+using NullWave.Helpers;
+using NullWave.Models;
+using NullWave.Services.Security;
+using Serilog;
+
+namespace NullWave.Services.P2P;
+
+/// <summary>The peer answered "error" or something the protocol does not allow.</summary>
+public sealed class PeerException(string message) : Exception(message);
+
+/// <summary>
+/// LAN pairing over TLS 1.3 with mutual authentication. No CA is involved: each side is identified only by the
+/// SHA-256 of its public key. Nothing listens until <see cref="Start"/> is called. Never log invites or tokens.
+/// </summary>
+public sealed class PeerNode : IDisposable
+{
+    public const int DefaultPort = 53318;
+    public static readonly TimeSpan InviteLifetime = TimeSpan.FromMinutes(5);
+    private static readonly TimeSpan FailureWindow = TimeSpan.FromMinutes(1);
+    private const int MaxFailures = 5;
+    private const int MaxMessagesPerConnection = 8;
+
+    private readonly IdentityService _identity;
+    private readonly PreferencesService _prefs;
+    private readonly Func<Task<string>> _profile;
+    private readonly TimeProvider _clock;
+    private readonly string _name;
+    private readonly object _gate = new();
+    private readonly Dictionary<IPAddress, List<DateTimeOffset>> _failures = new();
+    private readonly SemaphoreSlim _slots = new(4);
+    private X509Certificate2? _certificate;
+    private TcpListener? _listener;
+    private CancellationTokenSource? _stop;
+    private PairingInvite? _invite;
+
+    public TimeSpan Timeout { get; init; } = TimeSpan.FromSeconds(15);
+
+    /// <summary>Raised after an incoming pairing succeeded, on the thread context that called Start.</summary>
+    public event Action<PairedDevice>? DevicePaired;
+
+    public PeerNode(IdentityService identity, PreferencesService prefs, Func<Task<string>> profile,
+        TimeProvider? clock = null, string? name = null)
+    {
+        _identity = identity;
+        _prefs = prefs;
+        _profile = profile;
+        _clock = clock ?? TimeProvider.System;
+        _name = PeerProtocol.CleanName(name ?? Environment.MachineName);
+    }
+
+    public bool IsListening => _listener != null;
+    public IPEndPoint? LocalEndpoint => _listener?.LocalEndpoint as IPEndPoint;
+
+    /// <summary>Dev mode only: NULLWAVE_P2P_LOOPBACK=1 keeps the listener on 127.0.0.1 (no firewall prompt).</summary>
+    public static IPAddress BindAddress(bool devMode, string? loopbackOverride) =>
+        devMode && loopbackOverride == "1" ? IPAddress.Loopback : IPAddress.Any;
+
+    public static IPAddress BindAddress() =>
+        BindAddress(DevMode.IsEnabled, Environment.GetEnvironmentVariable("NULLWAVE_P2P_LOOPBACK"));
+
+    public static void EnsureTls13Supported()
+    {
+        if (OperatingSystem.IsMacOS() || (OperatingSystem.IsWindows() && !OperatingSystem.IsWindowsVersionAtLeast(10, 0, 20348)))
+            throw new PlatformNotSupportedException(
+                "This system has no TLS 1.3 (Windows 11 or Server 2022, or Linux with OpenSSL 1.1.1 or newer, is needed).");
+    }
+
+    private X509Certificate2 Certificate => _certificate ??= _identity.CreateTlsCertificate();
+
+    // ---- Paired devices ----
+
+    public bool IsPaired(string keyHash) => _prefs.Current.PairedDevices.Any(d => d.KeyHash == keyHash);
+
+    // The list is replaced, never edited in place: the listener reads it from other threads.
+    private PairedDevice Remember(string? name, string keyHash)
+    {
+        var device = new PairedDevice(PeerProtocol.CleanName(name), keyHash, _clock.GetUtcNow().UtcDateTime);
+        _prefs.Update(p => p.PairedDevices = [.. p.PairedDevices.Where(d => d.KeyHash != keyHash), device]);
+        _prefs.Save();
+        return device;
+    }
+
+    public void Unpair(string keyHash)
+    {
+        _prefs.Update(p => p.PairedDevices = [.. p.PairedDevices.Where(d => d.KeyHash != keyHash)]);
+        _prefs.Save();
+    }
+
+    // ---- Listener ----
+
+    public void Start(IPAddress address, int port = DefaultPort)
+    {
+        EnsureTls13Supported();
+        if (IsListening) return;
+        _ = Certificate; // fail here, not on the first connection, if there is no identity key
+
+        var listener = new TcpListener(address, port);
+        try { listener.Start(); }
+        catch (SocketException) when (port != 0)
+        {
+            listener = new TcpListener(address, 0); // port taken: any free one, the invite carries it
+            listener.Start();
+        }
+        _listener = listener;
+        _stop = new CancellationTokenSource();
+        // Awaits keep the caller's context: in the app the UI thread, so preference writes raise Changed there.
+        _ = AcceptAsync(listener, _stop.Token);
+        Log.Information("[P2P] Listening on {Address}:{Port}", address, LocalEndpoint!.Port);
+    }
+
+    public void Stop()
+    {
+        if (_listener == null) return;
+        _stop?.Cancel();
+        _listener.Stop();
+        _listener = null;
+        lock (_gate) _invite = null;
+        Log.Information("[P2P] Listener stopped");
+    }
+
+    /// <summary>A new single-use invite; it replaces any earlier one.</summary>
+    public PairingInvite CreateInvite()
+    {
+        var endpoint = LocalEndpoint ?? throw new InvalidOperationException("The listener is off.");
+        var host = endpoint.Address.Equals(IPAddress.Any) ? LanAddress() : endpoint.Address;
+        var token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(16)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+        var invite = new PairingInvite(host, endpoint.Port, _identity.PublicKeyHash, token, _clock.GetUtcNow() + InviteLifetime);
+        lock (_gate) _invite = invite;
+        return invite;
+    }
+
+    // shortcut: first private IPv4 of an up interface (gateway first), add a picker if multi-homed users get the wrong one.
+    private static IPAddress LanAddress() =>
+        NetworkInterface.GetAllNetworkInterfaces()
+            .Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback)
+            .Select(n => n.GetIPProperties())
+            .OrderByDescending(p => p.GatewayAddresses.Count)
+            .SelectMany(p => p.UnicastAddresses.Select(a => a.Address))
+            .FirstOrDefault(PairingInvite.IsLocalAddress)
+        ?? throw new InvalidOperationException("No local network address found.");
+
+    private bool InviteActive
+    {
+        get { lock (_gate) return _invite != null && _clock.GetUtcNow() < _invite.Expires; }
+    }
+
+    private bool TryConsumeToken(string? token)
+    {
+        lock (_gate)
+        {
+            if (_invite == null || token == null || _clock.GetUtcNow() >= _invite.Expires) return false;
+            if (!CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(token), Encoding.UTF8.GetBytes(_invite.Token)))
+                return false;
+            _invite = null;
+            return true;
+        }
+    }
+
+    private bool IsThrottled(IPAddress ip)
+    {
+        lock (_gate)
+        {
+            if (!_failures.TryGetValue(ip, out var times)) return false;
+            times.RemoveAll(t => _clock.GetUtcNow() - t > FailureWindow);
+            if (times.Count == 0) _failures.Remove(ip);
+            return times.Count >= MaxFailures;
+        }
+    }
+
+    private void RecordFailure(IPAddress ip)
+    {
+        lock (_gate)
+        {
+            if (!_failures.TryGetValue(ip, out var times)) _failures[ip] = times = new();
+            times.Add(_clock.GetUtcNow());
+        }
+    }
+
+    private async Task AcceptAsync(TcpListener listener, CancellationToken stop)
+    {
+        while (!stop.IsCancellationRequested)
+        {
+            TcpClient client;
+            try { client = await listener.AcceptTcpClientAsync(stop); }
+            catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException) { return; }
+            catch (SocketException ex)
+            {
+                if (stop.IsCancellationRequested) return;
+                Log.Debug("[P2P] Accept failed: {Error}", ex.SocketErrorCode);
+                continue;
+            }
+
+            var ip = (client.Client.RemoteEndPoint as IPEndPoint)?.Address;
+            if (ip == null || !PairingInvite.IsLocalAddress(ip) || IsThrottled(ip) || !_slots.Wait(0))
+            {
+                client.Dispose();
+                continue;
+            }
+            _ = ServeAsync(client, ip, stop);
+        }
+    }
+
+    private static string? KeyHashOf(X509Certificate? certificate) =>
+        certificate is X509Certificate2 c ? IdentityService.ComputePublicKeyHash(c.PublicKey.ExportSubjectPublicKeyInfo()) : null;
+
+    private async Task ServeAsync(TcpClient client, IPAddress ip, CancellationToken stop)
+    {
+        using var owned = client;
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(stop);
+        cts.CancelAfter(Timeout);
+        try
+        {
+            string? peer = null;
+            await using var ssl = new SslStream(client.GetStream());
+            await ssl.AuthenticateAsServerAsync(new SslServerAuthenticationOptions
+            {
+                ServerCertificate = Certificate,
+                ClientCertificateRequired = true,
+                EnabledSslProtocols = SslProtocols.Tls13,
+                CertificateRevocationCheckMode = X509RevocationMode.NoCheck,
+                AllowTlsResume = false,
+                // Chain errors are ignored on purpose: only the key hash counts. Unknown keys get in only while an invite is open.
+                RemoteCertificateValidationCallback = (_, cert, _, _) =>
+                    (peer = KeyHashOf(cert)) != null && (IsPaired(peer) || InviteActive),
+            }, cts.Token);
+            if (peer == null || ssl.SslProtocol != SslProtocols.Tls13) throw new AuthenticationException("Peer not accepted.");
+
+            for (var i = 0; i < MaxMessagesPerConnection; i++)
+            {
+                var request = await PeerProtocol.ReadAsync(ssl, cts.Token);
+                if (request == null) return;
+
+                PeerMessage reply;
+                if (request.Type == PeerProtocol.Pair && TryConsumeToken(request.Token))
+                {
+                    var device = Remember(request.Name, peer);
+                    DevicePaired?.Invoke(device);
+                    reply = new(PeerProtocol.Paired, Name: _name);
+                }
+                else if (request.Type == PeerProtocol.Hello && IsPaired(peer))
+                    reply = new(PeerProtocol.Hello, Name: _name);
+                else if (request.Type == PeerProtocol.GetProfile && IsPaired(peer))
+                    reply = new(PeerProtocol.Profile, Profile: await _profile());
+                else
+                {
+                    RecordFailure(ip);
+                    await PeerProtocol.WriteAsync(ssl, new(PeerProtocol.Error), cts.Token);
+                    return;
+                }
+                await PeerProtocol.WriteAsync(ssl, reply, cts.Token);
+            }
+        }
+        catch (Exception ex)
+        {
+            if (!stop.IsCancellationRequested) RecordFailure(ip);
+            Log.Debug("[P2P] Connection dropped: {Error}", ex.GetType().Name);
+        }
+        finally { _slots.Release(); }
+    }
+
+    // ---- Client ----
+
+    /// <summary>Connects, accepting only a server whose public key hashes to <paramref name="expectedKeyHash"/>.</summary>
+    public async Task<PeerSession> ConnectAsync(IPAddress host, int port, string expectedKeyHash, CancellationToken ct = default)
+    {
+        EnsureTls13Supported();
+        var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        cts.CancelAfter(Timeout);
+        var client = new TcpClient(host.AddressFamily);
+        SslStream? ssl = null;
+        try
+        {
+            await client.ConnectAsync(host, port, cts.Token);
+            ssl = new SslStream(client.GetStream());
+            await ssl.AuthenticateAsClientAsync(new SslClientAuthenticationOptions
+            {
+                TargetHost = "NullWave",
+                ClientCertificates = [Certificate],
+                LocalCertificateSelectionCallback = (_, _, _, _, _) => Certificate,
+                EnabledSslProtocols = SslProtocols.Tls13,
+                CertificateRevocationCheckMode = X509RevocationMode.NoCheck,
+                AllowTlsResume = false,
+                RemoteCertificateValidationCallback = (_, cert, _, _) => KeyHashOf(cert) == expectedKeyHash,
+            }, cts.Token);
+            if (ssl.SslProtocol != SslProtocols.Tls13) throw new AuthenticationException("TLS 1.3 was not negotiated.");
+            return new PeerSession(client, ssl, cts, expectedKeyHash);
+        }
+        catch
+        {
+            ssl?.Dispose();
+            client.Dispose();
+            cts.Dispose();
+            throw;
+        }
+    }
+
+    /// <summary>Joins from an invite: pinned connect, token, remember the host, then fetch its signed profile.</summary>
+    public async Task<(PairedDevice Device, ProfileSharePayload? Profile)> JoinAsync(PairingInvite invite, CancellationToken ct = default)
+    {
+        if (_clock.GetUtcNow() >= invite.Expires) throw new PeerException("The invite has expired.");
+        if (invite.KeyHash == _identity.PublicKeyHash) throw new PeerException("This is your own invite.");
+
+        await using var session = await ConnectAsync(invite.Host, invite.Port, invite.KeyHash, ct);
+        var paired = await session.RequestAsync(new(PeerProtocol.Pair, Name: _name, Token: invite.Token), PeerProtocol.Paired);
+        var device = Remember(paired.Name, invite.KeyHash);
+        try { return (device, await session.GetProfileAsync()); }
+        catch (Exception ex) when (ex is IOException or PeerException or OperationCanceledException or FormatException or InvalidDataException)
+        {
+            return (device, null); // paired either way
+        }
+    }
+
+    public void Dispose()
+    {
+        Stop();
+        _certificate?.Dispose(); // also removes the temporary Windows key container
+        _certificate = null;
+    }
+}
+
+/// <summary>An authenticated outgoing connection. The whole session shares one timeout.</summary>
+public sealed class PeerSession(TcpClient client, SslStream ssl, CancellationTokenSource cts, string keyHash) : IAsyncDisposable
+{
+    public async Task<PeerMessage> RequestAsync(PeerMessage request, string expectedType)
+    {
+        await PeerProtocol.WriteAsync(ssl, request, cts.Token);
+        var reply = await PeerProtocol.ReadAsync(ssl, cts.Token);
+        if (reply?.Type != expectedType) throw new PeerException("The other device refused the request.");
+        return reply;
+    }
+
+    /// <summary>Null unless the profile is signed by the same key this session is pinned to.</summary>
+    public async Task<ProfileSharePayload?> GetProfileAsync()
+    {
+        var reply = await RequestAsync(new(PeerProtocol.GetProfile), PeerProtocol.Profile);
+        var payload = ProfileShareService.Decode(reply.Profile ?? "");
+        return payload is { IsVerified: true }
+            && IdentityService.ComputePublicKeyHash(Convert.FromBase64String(payload.PubKey)) == keyHash ? payload : null;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await ssl.DisposeAsync();
+        client.Dispose();
+        cts.Dispose();
+    }
+}

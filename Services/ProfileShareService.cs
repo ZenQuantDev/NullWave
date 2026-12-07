@@ -16,17 +16,20 @@ namespace NullWave.Services;
 
 public static class ProfileShareService
 {
-    private const string Prefix = "NW1.";
+    private const string Prefix = "NW1.";       // legacy, unsigned
+    private const string SignedPrefix = "NW2."; // NW2.{deflated json}.{ECDSA signature}
     private const int MaxInputLength = 16 * 1024; // 16 KB base64 limit
     private const int MaxDecompressedSize = 128 * 1024; // 128 KB decompressed limit
     internal const int MaxDecompressedSizeForTests = MaxDecompressedSize;
     
     private static readonly JsonSerializerOptions JsonOpts = new();
 
-    public static string GetPublicCode(IdentityService identity)
+    public static string GetPublicCode(IdentityService identity) => PublicCodeFor(identity.Fingerprint);
+
+    private static string PublicCodeFor(string? fingerprint)
     {
         const string alphabet = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
-        var hash = SHA256.HashData(Encoding.UTF8.GetBytes(identity.Fingerprint ?? "unknown"));
+        var hash = SHA256.HashData(Encoding.UTF8.GetBytes(fingerprint ?? "unknown"));
         
         var sb = new StringBuilder(8);
         for (int i = 0; i < 8; i++)
@@ -35,9 +38,29 @@ public static class ProfileShareService
         return $"NW-{sb.ToString(0, 4)}-{sb.ToString(4, 4)}";
     }
 
-    public static string Encode(ProfileSharePayload payload)
+    public static string Encode(ProfileSharePayload payload) => Prefix + Deflate(JsonSerializer.Serialize(payload, JsonOpts));
+
+    /// <summary>Signed form. Falls back to the unsigned one if there is no identity key.</summary>
+    public static string Encode(ProfileSharePayload payload, IdentityService identity)
     {
-        var json = JsonSerializer.Serialize(payload, JsonOpts);
+        if (string.IsNullOrEmpty(identity.PublicKeyBase64)) return Encode(payload);
+        var json = JsonSerializer.Serialize(payload with { V = 2, PubKey = identity.PublicKeyBase64 }, JsonOpts);
+        return SignedPrefix + Deflate(json) + "." + ToBase64Url(identity.Sign(SignedBytes(Encoding.UTF8.GetBytes(json))));
+    }
+
+    // The signature covers the exact JSON bytes sent (no re-serialisation), under a domain tag.
+    private static byte[] SignedBytes(byte[] json) => [.. "nullwave-profile-v2:"u8, .. json];
+
+    private static string ToBase64Url(byte[] bytes) => Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+
+    private static byte[] FromBase64Url(string text)
+    {
+        var b64 = text.Replace('-', '+').Replace('_', '/');
+        return Convert.FromBase64String(b64 + new string('=', (4 - b64.Length % 4) % 4));
+    }
+
+    private static string Deflate(string json)
+    {
         using var outMs = new MemoryStream();
         
         // FIX: Use UTF8Encoding(false) to prevent the Byte Order Mark (BOM) from being written.
@@ -48,7 +71,7 @@ public static class ProfileShareService
             writer.Write(json);
         }
         
-        return Prefix + Convert.ToBase64String(outMs.ToArray()).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+        return ToBase64Url(outMs.ToArray());
     }
 
     public static ProfileSharePayload? Decode(string input)
@@ -58,7 +81,8 @@ public static class ProfileShareService
             var body = input.Trim();
             if (body.StartsWith("nullwave://p/", StringComparison.OrdinalIgnoreCase))
                 body = body["nullwave://p/".Length..];
-            if (!body.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase)) return null;
+            var signed = body.StartsWith(SignedPrefix, StringComparison.OrdinalIgnoreCase);
+            if (!signed && !body.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase)) return null;
 
             if (body.Length > MaxInputLength)
             {
@@ -66,11 +90,9 @@ public static class ProfileShareService
                 return null;
             }
 
-            var b64 = body[Prefix.Length..].Replace('-', '+').Replace('_', '/');
-            var padding = (4 - b64.Length % 4) % 4;
-            if (padding > 0) b64 += new string('=', padding);
-            
-            var raw = Convert.FromBase64String(b64);
+            var parts = body[Prefix.Length..].Split('.');
+            if (parts.Length != (signed ? 2 : 1)) return null;
+            var raw = FromBase64Url(parts[0]);
             
             using var inMs = new MemoryStream(raw);
             using var deflate = new DeflateStream(inMs, CompressionMode.Decompress);
@@ -99,9 +121,22 @@ public static class ProfileShareService
             var payload = JsonSerializer.Deserialize<ProfileSharePayload>(json);
             
             if (payload == null) return null;
-            if (payload.V != 1 && payload.V != 0) return null;
-            
-            return payload;
+            if (!signed)
+            {
+                if (payload.V != 1 && payload.V != 0) return null;
+                // Anyone can write an unsigned string: no badges, no key.
+                return payload with { PubKey = "", Badges = new() };
+            }
+
+            if (payload.V != 2 || string.IsNullOrEmpty(payload.PubKey)) return null;
+            var publicKey = Convert.FromBase64String(payload.PubKey);
+            if (!IdentityService.Verify(SignedBytes(bytes[start..]), FromBase64Url(parts[1]), publicKey))
+            {
+                Log.Warning("[ProfileShare] Signature does not match; profile rejected.");
+                return null;
+            }
+            // The short code follows from the key, so a signer cannot claim someone else's.
+            return payload with { IsVerified = true, Code = PublicCodeFor(IdentityService.ComputeFingerprint(publicKey)) };
         }
         catch (Exception ex)
         {

@@ -7,14 +7,16 @@ namespace NullWave.Helpers;
 /// Track URIs embed the owner's Install ID (peer address) + track GUID:
 ///   nullwave://{installId}/track/{trackId}
 /// Profile URIs embed a compressed, self-contained share payload:
-///   nullwave://p/NW1.{base64url}
+///   nullwave://p/NW2.{base64url}.{signature}   (NW1. = legacy, unsigned)
 /// When P2P lands, NullWave registers as the OS handler for this scheme.
 /// </summary>
 public static class ShareLink
 {
     public const string Scheme = "nullwave";
     private const string ProfileHost = "p";
-    private const string ProfilePayloadPrefix = "NW1.";
+
+    public static bool IsBarePayload(string s) =>
+        s.StartsWith("NW1.", StringComparison.OrdinalIgnoreCase) || s.StartsWith("NW2.", StringComparison.OrdinalIgnoreCase);
 
     public static string Track(string installId, Guid trackId) =>
         $"{Scheme}://{installId}/track/{trackId:N}";
@@ -73,7 +75,7 @@ public static class ShareLink
         }
 
         // Bare payload typed manually from a printed/shared card
-        if (raw.StartsWith(ProfilePayloadPrefix, StringComparison.OrdinalIgnoreCase))
+        if (IsBarePayload(raw))
         {
             encodedPayload = raw;
             return true;

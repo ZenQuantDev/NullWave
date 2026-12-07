@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Text.Json;
 using NullWave.Helpers;
@@ -12,7 +13,10 @@ public class IdentityService
     private readonly KeyStoreService _keyStore;
     private ECDsa? _key;
 
+    /// <summary>Short NW-XXXX-XXXX-XXXX (48 bits). Display only: never use it for a trust decision.</summary>
     public string Fingerprint { get; private set; } = string.Empty;
+    /// <summary>Full SHA-256 of the public key (SubjectPublicKeyInfo DER), lowercase hex. The trust value (P7).</summary>
+    public string PublicKeyHash { get; private set; } = string.Empty;
     public string PublicKeyBase64 => _key == null ? string.Empty : Convert.ToBase64String(_key.ExportSubjectPublicKeyInfo());
     
     /// <summary>True if the keystore was unreadable and a new identity had to be generated.</summary>
@@ -47,9 +51,13 @@ public class IdentityService
                 var pkcs8 = _key.ExportPkcs8PrivateKey();
                 _keyStore.SaveKey("Identity:PrivateKey", Convert.ToBase64String(pkcs8));
                 Log.Information("[IdentityService] Generated new local cryptographic identity.");
+                if (!_keyStore.PersistsSecurely)
+                    Log.Warning("[IdentityService] No OS secret store: this identity lasts only until NullWave closes.");
             }
-            
-            Fingerprint = ComputeFingerprint(_key.ExportSubjectPublicKeyInfo());
+
+            var spki = _key.ExportSubjectPublicKeyInfo();
+            Fingerprint = ComputeFingerprint(spki);
+            PublicKeyHash = ComputePublicKeyHash(spki);
         }
         catch (Exception ex) 
         { 
@@ -57,6 +65,10 @@ public class IdentityService
         }
     }
 
+    public static string ComputePublicKeyHash(byte[] publicKeyBytes) =>
+        Convert.ToHexString(SHA256.HashData(publicKeyBytes)).ToLowerInvariant();
+
+    // Display only: 48 bits can be brute-forced, so trust uses ComputePublicKeyHash.
     public static string ComputeFingerprint(byte[] publicKeyBytes)
     {
         var hash = SHA256.HashData(publicKeyBytes);
@@ -66,6 +78,19 @@ public class IdentityService
 
     public byte[] Sign(byte[] data) => _key!.SignData(data, HashAlgorithmName.SHA256);
     public byte[] ExportPublicKey() => _key!.ExportSubjectPublicKeyInfo();
+
+    /// <summary>
+    /// Self-signed TLS certificate over the identity key, for pinned P2P connections. Nothing is written by us.
+    /// SChannel cannot use an ephemeral key, hence the PFX round trip: Windows holds the key in a DPAPI-protected
+    /// container until the certificate is disposed.
+    /// </summary>
+    public X509Certificate2 CreateTlsCertificate()
+    {
+        if (_key == null) throw new InvalidOperationException("No identity key is available.");
+        var request = new CertificateRequest("CN=NullWave", _key, HashAlgorithmName.SHA256);
+        using var ephemeral = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddYears(10));
+        return X509CertificateLoader.LoadPkcs12(ephemeral.Export(X509ContentType.Pfx), null);
+    }
 
     public static bool Verify(byte[] data, byte[] signature, byte[] publicKeyBytes)
     {

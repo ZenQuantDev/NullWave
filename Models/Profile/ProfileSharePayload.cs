@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Text.Json.Serialization;
 
 namespace NullWave.Models;
 
@@ -16,6 +17,10 @@ public sealed record ProfileSharePayload
     public int Favorites { get; init; }
     public int Hours { get; init; }
     public string Accent { get; init; } = "#F2A33C";
+    /// <summary>Signer's public key (SubjectPublicKeyInfo, base64). Only in signed (NW2) payloads.</summary>
+    public string PubKey { get; init; } = "";
+    /// <summary>Set by Decode after the signature checked out; never read from the payload itself.</summary>
+    [JsonIgnore] public bool IsVerified { get; init; }
 
     public sealed record SharedTrack(string Title, string Artist);
 }

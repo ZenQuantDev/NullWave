@@ -1,0 +1,68 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pvm="using:NullWave.ViewModels.Settings"
+             xmlns:models="using:NullWave.Models"
+             xmlns:loc="using:NullWave.Helpers.Localization"
+             x:Class="NullWave.Views.Controls.DevicesView"
+             x:DataType="pvm:DevicesViewModel">
+
+    <StackPanel Spacing="0">
+        <TextBlock Classes="section-label" Text="{loc:Loc Settings_Devices_Section}" Margin="{StaticResource Margin2xl}"/>
+        <Border Classes="settings-card">
+            <StackPanel Spacing="12">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
+                        <TextBlock Text="{loc:Loc Settings_Devices_Allow_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:Loc Settings_Devices_Allow_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}" TextWrapping="Wrap"/>
+                        <TextBlock Text="{loc:Loc Settings_Devices_Firewall_Note}" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeSm}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <ToggleSwitch x:Name="AllowPairingSwitch" Grid.Column="1" VerticalAlignment="Center"
+                                  AutomationProperties.Name="{loc:Loc Settings_Devices_Allow_Title}"
+                                  IsChecked="{Binding IsPairingAllowed, Mode=TwoWay}"/>
+                </Grid>
+
+                <StackPanel Spacing="8" IsVisible="{Binding InviteText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                    <Border Background="White" Padding="8" HorizontalAlignment="Left">
+                        <Image Source="{Binding InviteQr}" Width="220" Height="220" AutomationProperties.Name="{loc:Loc Settings_Devices_Qr_Name}"/>
+                    </Border>
+                    <TextBox Text="{Binding InviteText, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" FontSize="{DynamicResource FontSizeXs}"
+                             AutomationProperties.Name="{loc:Loc Settings_Devices_Qr_Name}"/>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Classes="secondary" Content="{loc:Loc Settings_Devices_Copy}" Command="{Binding CopyInviteCommand}"/>
+                        <Button Classes="ghost" Content="{loc:Loc Settings_Devices_NewInvite}" Command="{Binding NewInviteCommand}"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <Border Height="1" Background="{StaticResource BrushBorder}"/>
+
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <TextBox Text="{Binding JoinText, Mode=TwoWay}" PlaceholderText="{loc:Loc Settings_Devices_Join_Placeholder}"
+                             AutomationProperties.Name="{loc:Loc Settings_Devices_Join_Placeholder}"/>
+                    <Button x:Name="JoinDeviceButton" Grid.Column="1" Classes="secondary" Content="{loc:Loc Settings_Devices_Join}" Command="{Binding JoinCommand}" VerticalAlignment="Stretch"/>
+                </Grid>
+
+                <TextBlock Text="{Binding Status}" IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                           Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeSm}" TextWrapping="Wrap"/>
+
+                <TextBlock Text="{loc:Loc Settings_Devices_None}" IsVisible="{Binding HasNoDevices}"
+                           Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
+                <ItemsControl ItemsSource="{Binding Devices}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="models:PairedDevice">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,4">
+                                <StackPanel Spacing="2">
+                                    <TextBlock Text="{Binding Name}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBody}"/>
+                                    <TextBlock Text="{Binding PairedUtc, StringFormat='{}{0:yyyy-MM-dd}'}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
+                                    <TextBlock Text="{Binding KeyHash}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding KeyHash}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
+                                </StackPanel>
+                                <Button Grid.Column="1" Classes="ghost" Content="{loc:Loc Settings_Devices_Remove}" VerticalAlignment="Center"
+                                        Command="{Binding $parent[ItemsControl].((pvm:DevicesViewModel)DataContext).RemoveCommand}"
+                                        CommandParameter="{Binding}"/>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>
