@@ -634,19 +634,30 @@
                                                 <TextBlock Text="{loc:Loc Profile_Stat_Skips}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" HorizontalAlignment="Center"/>
                                             </StackPanel>
                                         </Border>
-                                        <Border Background="{StaticResource BrushSurface2}" CornerRadius="{StaticResource RadiusMd}" Padding="12,14" Margin="0,0,8,0">
+                                        <Border Background="{StaticResource BrushSurface2}" CornerRadius="{StaticResource RadiusMd}" Padding="12,14" Margin="0,0,8,0" IsVisible="{Binding ShowListeningStreak}">
                                             <StackPanel HorizontalAlignment="Center" Spacing="4">
                                                 <TextBlock Text="{Binding CurrentStreak}" Foreground="{StaticResource BrushRed}" FontSize="{DynamicResource FontSize2xl}" FontWeight="Bold" HorizontalAlignment="Center"/>
                                                 <TextBlock Text="{loc:Loc Profile_Stat_CurrentStreak}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" HorizontalAlignment="Center"/>
                                             </StackPanel>
                                         </Border>
-                                        <Border Background="{StaticResource BrushSurface2}" CornerRadius="{StaticResource RadiusMd}" Padding="12,14">
+                                        <Border Background="{StaticResource BrushSurface2}" CornerRadius="{StaticResource RadiusMd}" Padding="12,14" IsVisible="{Binding ShowListeningStreak}">
                                             <StackPanel HorizontalAlignment="Center" Spacing="4">
                                                 <TextBlock Text="{Binding LongestStreak}" Foreground="{StaticResource BrushAmber}" FontSize="{DynamicResource FontSize2xl}" FontWeight="Bold" HorizontalAlignment="Center"/>
                                                 <TextBlock Text="{loc:Loc Profile_Stat_LongestStreak}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" HorizontalAlignment="Center"/>
                                             </StackPanel>
                                         </Border>
                                     </UniformGrid>
+
+                                    <Border Classes="settings-card" IsVisible="{Binding ShowListeningStreak}">
+                                        <StackPanel Spacing="6">
+                                            <TextBlock Text="{loc:Loc Profile_Section_Streak}" Classes="section-label" Margin="0"/>
+                                            <TextBlock Text="{Binding StreakToday}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBody}" TextWrapping="Wrap"/>
+                                            <TextBlock Text="{Binding StreakRepair}" IsVisible="{Binding HasStreakRepair}" Foreground="{StaticResource BrushAmber}" FontSize="{DynamicResource FontSizeBody}" TextWrapping="Wrap"/>
+                                            <TextBlock Text="{Binding StreakProtection}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}" TextWrapping="Wrap"/>
+                                            <TextBlock Text="{Binding StreakMilestones}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}" TextWrapping="Wrap"/>
+                                            <TextBlock Text="{loc:Loc Profile_Streak_Note}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                    </Border>
 
                                     <Border Classes="settings-card">
                                         <StackPanel Spacing="8">
@@ -726,7 +737,7 @@
                                             <TextBlock Text="{loc:Loc Profile_Connect_Description}"
                                                        Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" TextWrapping="Wrap"/>
                                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                                                <TextBox x:Name="ImportShareBox" PlaceholderText="nullwave://p/NW1...."
+                                                <TextBox x:Name="ImportShareBox" PlaceholderText="nullwave://p/NW2...."
                                                          FontFamily="Consolas, monospace" FontSize="{DynamicResource FontSizeXs}"/>
                                                 <Button Grid.Column="1" Classes="primary" Content="{loc:Loc Profile_Import_Button}" Click="OnImportShareClicked"
                                                         VerticalAlignment="Stretch"/>

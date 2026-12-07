@@ -119,10 +119,12 @@ public partial class PlayerViewModel : ViewModelBase, IDisposable
         _download.DownloadFailed += OnDownloadFailed;
         
         InitializeCommands();
+        StartListeningTracking();
     }
 
     public void Dispose()
     {
+        StopListeningTracking();
         _playback.PositionChanged -= OnPlaybackPositionChanged;
         _playback.StateChanged -= OnPlaybackStateChanged;
         _playback.TrackFinished -= OnPlaybackTrackFinished;
@@ -324,13 +326,15 @@ public partial class PlayerViewModel : ViewModelBase, IDisposable
             _currentTrack = value; 
             _durationCache = TimeSpan.Zero; // Patch A: force duration re-read
             
-            OnPropertyChanged(); OnPropertyChanged(nameof(CurrentTrackDisplay)); OnPropertyChanged(nameof(CurrentArtistDisplay));
+            OnPropertyChanged(); OnPropertyChanged(nameof(CurrentTrackId)); OnPropertyChanged(nameof(CurrentTrackDisplay)); OnPropertyChanged(nameof(CurrentArtistDisplay));
             OnPropertyChanged(nameof(CurrentArtistOrNowPlayingDisplay)); OnPropertyChanged(nameof(HasAlbumArt)); OnPropertyChanged(nameof(AlbumArtPath));
             OnPropertyChanged(nameof(IsCurrentFavorite)); OnPropertyChanged(nameof(IsAudiobook)); OnPropertyChanged(nameof(IsRadio));
             OnPropertyChanged(nameof(Show10sSeek)); OnPropertyChanged(nameof(ArtPlaceholderKind));
         }
     }
 
+    // Null-safe for row highlights: binding CurrentTrack.Id logs a binding warning while nothing plays.
+    public Guid? CurrentTrackId => _currentTrack?.Id;
     public bool IsAudiobook => _currentTrack?.MediaType == MediaType.Audiobook;
     public bool IsRadio => _currentTrack?.MediaType == MediaType.Radio;
     public bool Show10sSeek => !IsAudiobook && !IsRadio;

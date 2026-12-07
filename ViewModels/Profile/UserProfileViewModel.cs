@@ -100,6 +100,12 @@ public partial class UserProfileViewModel : ViewModelBase, IDisposable
     public string AverageTrackLength => _averageTrackLength;
     public int CurrentStreak => _currentStreak;
     public int LongestStreak => _longestStreak;
+    public bool ShowListeningStreak => _prefs.Current.ListeningStreakEnabled;
+    public string StreakToday { get; private set; } = string.Empty;
+    public string StreakProtection { get; private set; } = string.Empty;
+    public string StreakRepair { get; private set; } = string.Empty;
+    public bool HasStreakRepair => StreakRepair.Length > 0;
+    public string StreakMilestones { get; private set; } = string.Empty;
     public Dictionary<string, double> TasteDistribution => _tasteDistribution;
     public Dictionary<string, double> MoodDistribution => _moodDistribution;
 
@@ -110,6 +116,9 @@ public partial class UserProfileViewModel : ViewModelBase, IDisposable
         _identity = identity;
         _prefsHandler = changed =>
         {
+            if (changed.Contains(nameof(Preferences.ListeningStreakEnabled)))
+                OnPropertyChanged(nameof(ShowListeningStreak));
+
             if (!changed.Contains(nameof(Preferences.ForceAllFeatures)) &&
                 !changed.Contains(nameof(Preferences.EnableExperimentalFeatures)))
                 return;
@@ -222,10 +231,11 @@ public partial class UserProfileViewModel : ViewModelBase, IDisposable
     public string LocalPercentageText => $"{LocalCount} ({LocalPercentage}%)";
     public string ShareCode => _shareCode;
     public Bitmap? ShareQrBitmap => _shareQr;
-    public string ShareString => ProfileShareService.Encode(BuildSharePayload());
+    public string ShareString => ProfileShareService.Encode(BuildSharePayload(), _identity);
     public ProfileSharePayload? LastGuest { get; private set; }
     public double GuestOverlap { get; private set; }
-    public string GuestOverlapText => LastGuest == null ? "" : $"You share {(int)(GuestOverlap * 100)}% taste with {LastGuest.Name}";
+    public string GuestOverlapText => LastGuest == null ? "" : $"You share {(int)(GuestOverlap * 100)}% taste with {LastGuest.Name}"
+        + " - " + LocalizationService.Instance[LastGuest.IsVerified ? "Profile_Guest_Verified" : "Profile_Guest_Unverified"];
 
     public ICommand PickAvatarCommand { get; private set; } = null!;
     public ICommand ResetAvatarCommand { get; private set; } = null!;

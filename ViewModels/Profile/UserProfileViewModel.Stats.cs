@@ -35,6 +35,7 @@ public partial class UserProfileViewModel
     {
         if (_library == null) return;
         var everything = _library.GetAll().ToList();
+        UpdateStreak();
         _radioStations = everything.Count(t => t.MediaType == MediaType.Radio);
         _audiobookHours = everything.Where(t => t.MediaType == MediaType.Audiobook).Sum(t => t.Duration.TotalHours);
         var allTracks = everything.Where(t => t.MediaType == MediaType.Music).ToList();
@@ -45,7 +46,6 @@ public partial class UserProfileViewModel
             _youtubeCount = 0; _soundCloudCount = 0; _localCount = 0;
             _totalListeningTime = TimeSpan.Zero;
             _longestTrack = "-"; _shortestTrack = "-"; _averageTrackLength = "0:00";
-            _currentStreak = 0; _longestStreak = 0;
             _tasteDistribution = TagTaxonomy.GenreAxes.Keys.ToDictionary(k => k, _ => 0.0);
             _moodDistribution = TagTaxonomy.MoodAxes.Keys.ToDictionary(k => k, _ => 0.0);
             RecentlyPlayed.Clear(); TopTags.Clear(); TopArtists.Clear();
@@ -85,13 +85,6 @@ public partial class UserProfileViewModel
             TopArtists.Add(new ArtistStat(g.Key, g.Sum(t => t.PlayCount)));
 
 
-        var streaks = ListeningStreaks.Compute(
-            allTracks.Where(t => t.LastPlayed.HasValue).Select(t => t.LastPlayed!.Value),
-            DateTime.UtcNow);
-
-        _currentStreak = streaks.Current;
-        _longestStreak = streaks.Longest;
-
         _tasteDistribution = TagTaxonomy.ComputeDistribution(allTracks, TagTaxonomy.GenreAxes);
         _moodDistribution = TagTaxonomy.ComputeDistribution(allTracks, TagTaxonomy.MoodAxes);
 
@@ -105,6 +98,33 @@ public partial class UserProfileViewModel
         RefreshStatProperties();
         RefreshBadges();
         _shareQr = null;
+    }
+
+    // Measured listening only (all media types), so it runs even when the music library is empty.
+    private void UpdateStreak()
+    {
+        var days = _library!.GetListeningDays();
+        var streak = ListeningStreaks.Compute(days, DateTime.UtcNow);
+        _currentStreak = streak.Current;
+        _longestStreak = streak.Longest;
+        var hours = days.Values.Sum() / 3600;
+
+        StreakToday = string.Format(Loc("Profile_Streak_Today", "{0}"), (int)(streak.TodaySeconds / 60), (int)(ListeningStreaks.ValidDaySeconds / 60));
+        StreakProtection = string.Format(Loc("Profile_Streak_Protection", "{0} {1}"), streak.Shields, streak.FreezesUsed);
+        StreakRepair = streak.RepairAvailable ? string.Format(Loc("Profile_Streak_Repair", "{0}"), streak.RepairableStreak) : string.Empty;
+
+        var reached = ListeningStreaks.StreakMilestones.Where(m => streak.Longest >= m).Select(m => string.Format(Loc("Profile_Streak_Days", "{0}"), m))
+            .Concat(ListeningStreaks.HourMilestones.Where(m => hours >= m).Select(m => string.Format(Loc("Profile_Streak_Hours", "{0}"), m))).ToList();
+        var next = new List<string>();
+        var nextDays = ListeningStreaks.StreakMilestones.FirstOrDefault(m => streak.Longest < m);
+        if (nextDays > 0) next.Add(string.Format(Loc("Profile_Streak_Days", "{0}"), nextDays));
+        var nextHours = ListeningStreaks.HourMilestones.FirstOrDefault(m => hours < m);
+        if (nextHours > 0) next.Add(string.Format(Loc("Profile_Streak_Hours", "{0}"), nextHours));
+        StreakMilestones = string.Format(Loc("Profile_Streak_Milestones", "{0} {1} {2}"), hours.ToString("0.#"),
+            reached.Count > 0 ? string.Join(", ", reached) : "-", next.Count > 0 ? string.Join(", ", next) : "-");
+
+        OnPropertyChanged(nameof(StreakToday)); OnPropertyChanged(nameof(StreakProtection)); OnPropertyChanged(nameof(StreakRepair));
+        OnPropertyChanged(nameof(HasStreakRepair)); OnPropertyChanged(nameof(StreakMilestones));
     }
 
     private void RefreshStatProperties()
@@ -150,7 +170,7 @@ public partial class UserProfileViewModel
 
         foreach (var badge in _grantedBadges)
         {
-            if (!badge.IsValidFor(_identity.Fingerprint)) continue;
+            if (!badge.IsValidFor(_identity.Fingerprint, _identity.PublicKeyHash)) continue;
             var type = badge.Payload.BadgeType;
             if (string.IsNullOrWhiteSpace(type) || !owned.Add(type)) continue;
 
@@ -187,7 +207,7 @@ public partial class UserProfileViewModel
                 return;
             }
             
-            if (!badge.IsBoundTo(_identity.Fingerprint))
+            if (!badge.IsBoundTo(_identity.Fingerprint, _identity.PublicKeyHash))
             {
                 ToastService.Instance.Show(LocalizationService.Instance["Profile_Badge_NotYours"], ToastType.Warning);
                 return;

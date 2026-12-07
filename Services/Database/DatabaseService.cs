@@ -54,6 +54,7 @@ public partial class DatabaseService : IDisposable
         _db.CreateTable<PlaylistRecord>();
         _db.CreateTable<PlaylistTrackRecord>();
         _db.CreateTable<PlaylistFolderRecord>();
+        _db.CreateTable<ListeningSegmentRecord>();
 
         MigrateSchema();
         EnsureFts5Index();

@@ -1,52 +1,77 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 
 namespace NullWave.Helpers;
 
 /// <summary>
-/// Pure logic for computing listening streaks. 
-/// Handles UTC-to-Local conversion correctly so streaks don't break at midnight boundaries.
+/// Pure listening-streak rules (docs/research/04-listening-streaks.md). Input is measured seconds per
+/// immutable day key; the clock and zone are arguments, so nothing here reads the machine state.
 /// </summary>
 public static class ListeningStreaks
 {
-    public static (int Current, int Longest) Compute(
-        IEnumerable<DateTime> playedUtcDates, 
-        DateTime nowUtc, 
-        TimeZoneInfo? userZone = null)
+    public const int RolloverHour = 4;
+    public const double ValidDaySeconds = 600;
+    public const int ShieldEveryDays = 14;
+    public static readonly int[] StreakMilestones = [7, 30, 100, 365];
+    public static readonly int[] HourMilestones = [10, 50, 100, 500];
+
+    /// <param name="Shields">Protections held now: an earned shield plus this ISO week's freeze (0 to 2).</param>
+    /// <param name="FreezesUsed">Missed days covered by a shield or freeze inside the current streak.</param>
+    /// <param name="RepairableStreak">Streak lost yesterday that 10 minutes today brings back; 0 if none.</param>
+    public sealed record Result(int Current, int Longest, int Shields, int FreezesUsed, int RepairableStreak, double TodaySeconds)
     {
-        userZone ??= TimeZoneInfo.Local;
-        
-        // Convert UTC play times to local dates for streak grouping
-        DateTime ToLocalDate(DateTime utc) => 
-            TimeZoneInfo.ConvertTimeFromUtc(UtcTime.AsUtc(utc), userZone).Date;
+        public bool TodayValid => TodaySeconds >= ValidDaySeconds;
+        public bool RepairAvailable => RepairableStreak > 0;
+    }
 
-        var days = playedUtcDates.Select(ToLocalDate).Distinct().OrderBy(d => d).ToList();
-        if (days.Count == 0) return (0, 0);
+    /// <summary>The local date of <paramref name="utc"/>, where a day starts at 04:00 local.</summary>
+    public static DateOnly DayKey(DateTime utc, TimeZoneInfo zone) =>
+        DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(UtcTime.AsUtc(utc), zone).AddHours(-RolloverHour));
 
-        // Calculate longest historical streak
-        int longest = 1, run = 1;
-        for (int i = 1; i < days.Count; i++)
+    public static Result Compute(IReadOnlyDictionary<DateOnly, double> secondsByDay, DateTime nowUtc, TimeZoneInfo? zone = null)
+    {
+        var today = DayKey(nowUtc, zone ?? TimeZoneInfo.Local);
+        var todaySeconds = secondsByDay.GetValueOrDefault(today);
+        var valid = secondsByDay.Where(d => d.Value >= ValidDaySeconds && d.Key <= today).Select(d => d.Key).ToHashSet();
+        if (valid.Count == 0) return new Result(0, 0, 0, 0, 0, todaySeconds);
+
+        // Replay history from the first valid day, so shields and freezes need no stored state.
+        int run = 0, longest = 0, consecutive = 0, used = 0, repairable = 0;
+        bool shield = false, repaired = false;
+        var frozenWeeks = new HashSet<(int, int)>();
+
+        for (var day = valid.Min(); day <= today; day = day.AddDays(1))
         {
-            run = days[i] == days[i - 1].AddDays(1) ? run + 1 : 1;
-            longest = Math.Max(longest, run);
+            if (valid.Contains(day))
+            {
+                longest = Math.Max(longest, ++run);
+                if (++consecutive % ShieldEveryDays == 0) shield = true;
+                continue;
+            }
+            if (day == today) break; // today is not missed until it is over
+
+            consecutive = 0;
+            if (run == 0) continue;
+            if (shield) { shield = false; used++; }
+            else if (frozenWeeks.Add(Week(day))) used++;
+            else if (!repaired && valid.Contains(day.AddDays(1))) repaired = true;
+            else
+            {
+                // Missed yesterday and not yet listened today: the repair window is still open.
+                if (!repaired && day.AddDays(1) == today) repairable = run;
+                run = 0; used = 0; repaired = false;
+            }
         }
 
-        // Calculate current streak (survives until end of today)
-        var daySet = days.ToHashSet();
-        var cursor = ToLocalDate(nowUtc);
-        
-        // If no play today, check yesterday (streak survives until midnight)
-        if (!daySet.Contains(cursor)) 
-            cursor = cursor.AddDays(-1);
-            
-        int current = 0;
-        while (daySet.Contains(cursor)) 
-        { 
-            current++; 
-            cursor = cursor.AddDays(-1); 
-        }
+        var held = run == 0 ? 0 : (shield ? 1 : 0) + (frozenWeeks.Contains(Week(today)) ? 0 : 1);
+        return new Result(run, longest, held, used, repairable, todaySeconds);
+    }
 
-        return (current, longest);
+    private static (int, int) Week(DateOnly day)
+    {
+        var d = day.ToDateTime(TimeOnly.MinValue);
+        return (ISOWeek.GetYear(d), ISOWeek.GetWeekOfYear(d));
     }
 }

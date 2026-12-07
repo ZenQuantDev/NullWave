@@ -54,7 +54,8 @@ public partial class UserProfileViewModel
         {
             if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop && desktop.MainWindow?.Clipboard is { } clipboard)
             {
-                await clipboard.SetTextAsync(InstallId);
+                // The key hash is what new badges bind to (P7); the short Install ID is for display.
+                await clipboard.SetTextAsync($"{InstallId}\nKey hash: {_identity.PublicKeyHash}");
                 ToastService.Instance.Show(LocalizationService.Instance["Profile_Account_CopyId_Done"], ToastType.Success);
             }
         }

@@ -153,10 +153,16 @@ public partial class ProfileWindow : Window
             return;
         }
 
+        if (NullWave.Services.P2P.PairingInvite.LooksLikeInvite(raw))
+        {
+            ToastService.Instance.Show(LocalizationService.Instance["Toast_PairInvite_WrongBox"], ToastType.Info, durationMs: 6000);
+            return;
+        }
+
         if (ShareLink.TryParseTrack(raw, out _, out _))
         {
             ToastService.Instance.Show(
-                "That's a track link! Paste it into the main window's 'Add Track' box to import it.",
+                LocalizationService.Instance["Toast_TrackLink_Unsupported"],
                 type: ToastType.Info,
                 durationMs: 6000,
                 title: "Track Sharing");
