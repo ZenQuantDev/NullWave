@@ -1,0 +1,27 @@
+{
+  "id": "accuweather",
+  "name": "AccuWeather",
+  "version": "1.0.0",
+  "apiVersion": "1.0",
+  "author": "NullWave Team",
+  "description": "Local weather from AccuWeather for mood playlists",
+  "kinds": ["Weather"],
+  "entryPoint": "NullWave.Plugins.AccuWeather.AccuWeatherPlugin, NullWave.Plugins.AccuWeather",
+  "homepage": "https://developer.accuweather.com",
+  "enabledByDefault": false,
+  "permissions": {
+    "network": true,
+    "accessApiKeys": false,
+    "allowedDomains": ["dataservice.accuweather.com"]
+  },
+  "minHostVersion": "0.6.5",
+  "license": "MIT",
+  "settings": [
+    {
+      "key": "apiKey",
+      "kind": "Secret",
+      "label": "API key",
+      "description": "Your key from developer.accuweather.com (Core Weather)."
+    }
+  ]
+}

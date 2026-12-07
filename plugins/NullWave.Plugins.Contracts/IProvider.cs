@@ -1,10 +1,10 @@
-using NullWave.Plugins.Contracts;
-
-namespace NullWave.Services.Plugins;
+namespace NullWave.Plugins.Contracts;
 
 /// <summary>
-/// Marker interface for anything that participates in the ProviderRegistry.
-/// Kind-specific interfaces (IDownloadProvider, IMetadataProvider, etc.) extend this.
+/// A plugin that serves one or more provider kinds through the host's provider registry.
+/// Implement the kind interfaces (<see cref="IWeatherProvider"/>, <see cref="IMetadataProvider"/>, ...):
+/// the registry lists the provider under every kind it implements. <see cref="ProviderDescriptor.Kind"/>
+/// is the primary kind, used for display.
 /// </summary>
 public interface IProvider : IPlugin
 {

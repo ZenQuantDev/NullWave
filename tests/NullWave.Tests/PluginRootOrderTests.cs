@@ -91,11 +91,34 @@ public class PluginRootOrderTests : IDisposable
         discovery.UnloadAll();
     }
 
-    private static string CreateManifest(string name, string assemblyFile)
+    [Fact]
+    public async Task A_plugin_that_is_not_configured_yet_stays_loaded_as_Unavailable()
+    {
+        var dir = Path.Combine(_root, "user", "needs-key");
+        Directory.CreateDirectory(dir);
+        var assemblyPath = typeof(NotConfiguredPluginFixture).Assembly.Location;
+        var assemblyName = Path.GetFileName(assemblyPath);
+        File.Copy(assemblyPath, Path.Combine(dir, assemblyName));
+        await File.WriteAllTextAsync(Path.Combine(dir, "plugin.json"),
+            CreateManifest("Needs key", assemblyName, "needs.key", nameof(NotConfiguredPluginFixture)));
+
+        var discovery = new PluginDiscovery(new[] { Path.Combine(_root, "user") });
+        var plugins = await discovery.DiscoverAndLoadAsync(
+            manifest => new PluginHost(new NullWave.Services.PreferencesService(),
+                new NullWave.Services.Security.KeyStoreService(Path.Combine(_root, "keys.enc")), manifest),
+            enabledState: _ => true);
+
+        Assert.Single(plugins);
+        Assert.Equal(PluginState.Unavailable, plugins[0].Plugin.State);
+        discovery.UnloadAll();
+    }
+
+    private static string CreateManifest(string name, string assemblyFile,
+        string id = "shared.plugin", string type = nameof(PluginRootPrecedenceFixture))
     {
         var assemblyName = Path.GetFileNameWithoutExtension(assemblyFile);
         var manifest = new PluginManifest(
-            "shared.plugin",
+            id,
             name,
             "NullWave.Tests",
             "1.0.0",
@@ -104,7 +127,7 @@ public class PluginRootOrderTests : IDisposable
             false,
             PluginAvailability.Installed)
         {
-            EntryPoint = $"NullWave.Tests.PluginRootPrecedenceFixture, {assemblyName}"
+            EntryPoint = $"NullWave.Tests.{type}, {assemblyName}"
         };
         return JsonSerializer.Serialize(manifest, PluginDiscovery.ManifestJsonOptions);
     }
@@ -120,6 +143,24 @@ public sealed class PluginRootPrecedenceFixture : IPlugin
 
     public Task<bool> InitializeAsync(IPluginHost host, CancellationToken ct = default)
         => Task.FromResult(true);
+
+    public Task ShutdownAsync(CancellationToken ct = default) => Task.CompletedTask;
+}
+
+/// <summary>Loads fine but has no key yet: reports false and stays Unavailable.</summary>
+public sealed class NotConfiguredPluginFixture : IPlugin
+{
+    public string Id => "needs.key";
+    public string Name => "Needs key";
+    public string Description => "Plugin discovery test fixture";
+    public PluginState State { get; set; }
+    public bool IsEnabled { get; set; }
+
+    public Task<bool> InitializeAsync(IPluginHost host, CancellationToken ct = default)
+    {
+        State = PluginState.Unavailable;
+        return Task.FromResult(false);
+    }
 
     public Task ShutdownAsync(CancellationToken ct = default) => Task.CompletedTask;
 }

@@ -87,28 +87,6 @@ public class PluginHostTests
     }
 
     [Fact]
-    public void GetSetting_ThrowsNotImplemented()
-    {
-        var prefs = new PreferencesService();
-        var keyStore = new KeyStoreService(Path.Combine(Path.GetTempPath(), "test-keys.enc"));
-        var manifest = CreateTestManifest();
-        var host = new PluginHost(prefs, keyStore, manifest);
-
-        Assert.Throws<NotImplementedException>(() => host.GetSetting<string>("test-key"));
-    }
-
-    [Fact]
-    public void SetSetting_ThrowsNotImplemented()
-    {
-        var prefs = new PreferencesService();
-        var keyStore = new KeyStoreService(Path.Combine(Path.GetTempPath(), "test-keys.enc"));
-        var manifest = CreateTestManifest();
-        var host = new PluginHost(prefs, keyStore, manifest);
-
-        Assert.Throws<NotImplementedException>(() => host.SetSetting("test-key", "test-value"));
-    }
-
-    [Fact]
     public async Task ConfirmAsync_without_a_window_refuses()
     {
         var prefs = new PreferencesService();
@@ -119,28 +97,6 @@ public class PluginHostTests
         var result = await host.ConfirmAsync("Test Title", "Test Message");
 
         Assert.False(result);
-    }
-
-    [Fact]
-    public void GetLibraryTracks_ThrowsNotImplemented()
-    {
-        var prefs = new PreferencesService();
-        var keyStore = new KeyStoreService(Path.Combine(Path.GetTempPath(), "test-keys.enc"));
-        var manifest = CreateTestManifest();
-        var host = new PluginHost(prefs, keyStore, manifest);
-
-        Assert.Throws<NotImplementedException>(() => host.GetLibraryTracks());
-    }
-
-    [Fact]
-    public async Task DownloadToTempAsync_ThrowsNotImplemented()
-    {
-        var prefs = new PreferencesService();
-        var keyStore = new KeyStoreService(Path.Combine(Path.GetTempPath(), "test-keys.enc"));
-        var manifest = CreateTestManifest();
-        var host = new PluginHost(prefs, keyStore, manifest);
-
-        await Assert.ThrowsAsync<NotImplementedException>(() => host.DownloadToTempAsync("https://example.com/file"));
     }
 
     [Fact]
@@ -155,18 +111,6 @@ public class PluginHostTests
 
         Assert.Equal(-1, result.ExitCode);
         Assert.Equal("Permission denied", result.StandardError);
-    }
-
-    [Fact]
-    public async Task RunProcessAsync_WithPermission_ThrowsNotImplemented()
-    {
-        var prefs = new PreferencesService();
-        var keyStore = new KeyStoreService(Path.Combine(Path.GetTempPath(), "test-keys.enc"));
-        var manifest = CreateTestManifest(executeProcesses: true);
-        var host = new PluginHost(prefs, keyStore, manifest);
-
-        await Assert.ThrowsAsync<NotImplementedException>(() => 
-            host.RunProcessAsync("test.exe", Array.Empty<string>(), TimeSpan.FromSeconds(5)));
     }
 
     [Fact]

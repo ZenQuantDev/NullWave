@@ -1,57 +1,87 @@
 using System;
+using System.Globalization;
+using System.Net.Http;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using NullWave.Plugins.Contracts;
 
 namespace NullWave.Plugins.OpenWeather;
 
-public class OpenWeatherPlugin : IPlugin
+/// <summary>Current weather from api.openweathermap.org. NullWave caches the answers and maps them to moods.</summary>
+public sealed class OpenWeatherPlugin : IWeatherProvider
 {
+    private const string KeyName = "OpenWeather";
     private IPluginHost? _host;
+    private string? _apiKey;
 
-    public string Id => "com.nullwave.openweather";
+    public string Id => "openweather";
     public string Name => "OpenWeather";
-    public string Description => "Provides weather data for mood-based playlist generation";
+    public string Description => "Fetches local weather for AI mood playlists";
     public PluginState State { get; set; } = PluginState.Unavailable;
     public bool IsEnabled { get; set; } = true;
 
-    public async Task<bool> InitializeAsync(IPluginHost host, CancellationToken ct = default)
+    public ProviderDescriptor Descriptor { get; } = new("openweather", ProviderKind.Weather, "OpenWeather", PluginId: "openweather");
+
+    public Task<bool> InitializeAsync(IPluginHost host, CancellationToken ct = default)
     {
         _host = host;
-
         if (!IsEnabled)
         {
             State = PluginState.Disabled;
-            host.Log(LogLevel.Info, "OpenWeather plugin disabled by user preference");
-            return false;
+            return Task.FromResult(false);
         }
 
-        try
+        // Read once per (re)initialization: the host re-initializes the plugin after the key is saved.
+        _apiKey = host.GetApiKey(KeyName);
+        if (string.IsNullOrWhiteSpace(_apiKey))
         {
-            var apiKey = host.GetApiKey("OpenWeather");
-            if (string.IsNullOrEmpty(apiKey))
-            {
-                host.Log(LogLevel.Warning, "OpenWeather API key not configured");
-                State = PluginState.Unavailable;
-                return false;
-            }
+            State = PluginState.Unavailable;
+            host.Log(LogLevel.Info, "No API key configured; weather features use their fallback");
+            return Task.FromResult(false);
+        }
 
-            State = PluginState.Available;
-            host.Log(LogLevel.Info, "OpenWeather plugin initialized successfully");
-            return true;
-        }
-        catch (Exception ex)
-        {
-            host.Log(LogLevel.Error, $"OpenWeather initialization failed: {ex.Message}");
-            State = PluginState.Error;
-            return false;
-        }
+        State = PluginState.Available;
+        return Task.FromResult(true);
     }
 
     public Task ShutdownAsync(CancellationToken ct = default)
     {
         State = PluginState.Unavailable;
-        _host?.Log(LogLevel.Info, "OpenWeather plugin shut down");
         return Task.CompletedTask;
+    }
+
+    public async Task<WeatherReport?> GetCurrentWeatherAsync(double latitude, double longitude, CancellationToken ct = default)
+    {
+        if (_host == null || State != PluginState.Available || string.IsNullOrWhiteSpace(_apiKey)) return null;
+
+        var url = string.Create(CultureInfo.InvariantCulture,
+            $"https://api.openweathermap.org/data/2.5/weather?lat={latitude}&lon={longitude}&appid={_apiKey}&units=metric");
+        using var response = await _host.Http.GetAsync(url, ct);
+        if (!response.IsSuccessStatusCode)
+        {
+            _host.Log(LogLevel.Warning, $"Weather request failed with HTTP {(int)response.StatusCode}");
+            return null;
+        }
+
+        await using var stream = await response.Content.ReadAsStreamAsync(ct);
+        return Parse(await JsonDocument.ParseAsync(stream, cancellationToken: ct));
+    }
+
+    internal static WeatherReport? Parse(JsonDocument doc)
+    {
+        using (doc)
+        {
+            var root = doc.RootElement;
+            if (!root.TryGetProperty("weather", out var weatherArray) || weatherArray.GetArrayLength() == 0 ||
+                !root.TryGetProperty("main", out var main))
+                return null;
+
+            var weather = weatherArray[0];
+            return new WeatherReport(
+                weather.GetProperty("main").GetString() ?? "Unknown",
+                main.GetProperty("temp").GetDouble(),
+                weather.TryGetProperty("description", out var d) ? d.GetString() ?? "" : "");
+        }
     }
 }

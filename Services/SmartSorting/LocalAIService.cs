@@ -1,21 +1,24 @@
 using System;
 using System.Collections.Generic;
-using System.Net.Http;
 using System.Threading;
 using System.Threading.Channels;
 using System.Threading.Tasks;
 using NullWave.Models;
+using NullWave.Plugins.Contracts;
 using Serilog;
 
 namespace NullWave.Services.SmartSorting;
 
+/// <summary>
+/// NullWave's local AI: prompts, answer parsing, keyword fallback, model choice by power state. The model
+/// itself runs in the active Mood provider (the bundled Ollama plugin); every call to it goes through
+/// ProviderCaller. No provider means the keyword fallbacks are used.
+/// </summary>
 public partial class LocalAIService : IDisposable
 {
-    private static readonly HttpClient _pingClient = new() { Timeout = TimeSpan.FromSeconds(5) };
-    private static readonly HttpClient _genClient = new() { Timeout = Timeout.InfiniteTimeSpan };
     private static readonly SemaphoreSlim _aiEngineLock = new(1, 1);
 
-    private readonly string _ollamaUrl;
+    private readonly Func<IMoodProvider?> _provider;
 
     private readonly Channel<Func<Task>> _stateQueue = Channel.CreateUnbounded<Func<Task>>(new UnboundedChannelOptions
     {
@@ -43,15 +46,17 @@ public partial class LocalAIService : IDisposable
 
     private readonly CancellationTokenSource _cts = new();
 
-    public LocalAIService()
+    /// <summary>No backend: every AI feature uses its keyword fallback.</summary>
+    public LocalAIService() : this(() => null) { }
+
+    /// <param name="provider">The enabled Mood provider, whatever its current state (the healing ping brings it back).</param>
+    public LocalAIService(Func<IMoodProvider?> provider)
     {
-        _ollamaUrl = OllamaEndpoint.Normalize(Environment.GetEnvironmentVariable("OLLAMA_HOST"));
+        _provider = provider;
 
         _ = StartQueueProcessorAsync();
         _ = StartHealingPingAsync(_cts.Token);
     }
-
-    public string OllamaUrl => _ollamaUrl;
 
     public void Shutdown() => _cts.Cancel();
 

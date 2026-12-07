@@ -9,6 +9,7 @@ public static class ProviderKindExtensions
         ProviderKind.Metadata => true,
         ProviderKind.Mood => true,
         ProviderKind.Weather => true,
+        ProviderKind.Discovery => true,
         _ => false,
     };
 }

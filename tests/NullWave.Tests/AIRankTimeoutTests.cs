@@ -1,72 +1,52 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
-using System.Net;
-using System.Net.Sockets;
-using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using NullWave.Models;
+using NullWave.Plugins.Contracts;
 using NullWave.Services.SmartSorting;
 using Xunit;
 
 namespace NullWave.Tests;
 
-// Changes OLLAMA_HOST and a static timeout, so it must not run alongside other AI tests.
+// Changes a static timeout, so it must not run alongside other AI tests.
 [Collection("Database")]
 public sealed class AIRankTimeoutTests : IDisposable
 {
-    private readonly TcpListener _fakeOllama = new(IPAddress.Loopback, 0);
-    private readonly CancellationTokenSource _stop = new();
     private readonly TimeSpan _previousTimeout = LocalAIService.RankTimeout;
 
-    public AIRankTimeoutTests()
-    {
-        _fakeOllama.Start();
-        _ = ServeAsync();
-    }
+    public void Dispose() => LocalAIService.RankTimeout = _previousTimeout;
 
-    public void Dispose()
+    // Answers ping and the model list, but never answers a generate request: a hung backend.
+    private sealed class HungBackend : IMoodProvider
     {
-        _stop.Cancel();
-        _fakeOllama.Stop();
-        LocalAIService.RankTimeout = _previousTimeout;
-        Environment.SetEnvironmentVariable("OLLAMA_HOST", null);
-    }
-
-    // Answers the model list, but never answers a generate request: a hung Ollama.
-    private async Task ServeAsync()
-    {
-        while (!_stop.IsCancellationRequested)
+        public ProviderDescriptor Descriptor { get; } = new("hung", ProviderKind.Mood, "Hung");
+        public string Id => "hung";
+        public string Name => "Hung";
+        public string Description => "hung";
+        public PluginState State { get; set; } = PluginState.Available;
+        public bool IsEnabled { get; set; } = true;
+        public Task<bool> InitializeAsync(IPluginHost host, CancellationToken ct = default) => Task.FromResult(true);
+        public Task ShutdownAsync(CancellationToken ct = default) => Task.CompletedTask;
+        public Task<bool> PingAsync(CancellationToken ct = default) => Task.FromResult(true);
+        public Task<IReadOnlyList<string>> ListModelsAsync(CancellationToken ct = default) =>
+            Task.FromResult<IReadOnlyList<string>>(new[] { "qwen2.5:3b" });
+        public Task<bool> PullModelAsync(string model, IProgress<double>? progress = null, CancellationToken ct = default) => Task.FromResult(true);
+        public Task UnloadModelAsync(string model, CancellationToken ct = default) => Task.CompletedTask;
+        public async Task<string?> GenerateAsync(ModelRequest request, CancellationToken ct = default)
         {
-            TcpClient client;
-            try { client = await _fakeOllama.AcceptTcpClientAsync(_stop.Token); }
-            catch { return; }
-            _ = Task.Run(async () =>
-            {
-                using var c = client;
-                var stream = c.GetStream();
-                var buffer = new byte[8192];
-                var read = await stream.ReadAsync(buffer, _stop.Token);
-                var request = Encoding.ASCII.GetString(buffer, 0, read);
-                if (request.StartsWith("GET /api/tags", StringComparison.Ordinal))
-                {
-                    const string body = "{\"models\":[{\"name\":\"qwen2.5:3b\"}]}";
-                    var response = $"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {body.Length}\r\nConnection: close\r\n\r\n{body}";
-                    await stream.WriteAsync(Encoding.ASCII.GetBytes(response), _stop.Token);
-                    return;
-                }
-                try { await Task.Delay(Timeout.Infinite, _stop.Token); } catch { }
-            });
+            await Task.Delay(Timeout.Infinite, ct);
+            return null;
         }
     }
 
     [Fact]
-    public async Task Hung_Ollama_falls_back_to_keyword_ranking_instead_of_waiting_forever()
+    public async Task Hung_backend_falls_back_to_keyword_ranking_instead_of_waiting_forever()
     {
-        var port = ((IPEndPoint)_fakeOllama.LocalEndpoint).Port;
-        Environment.SetEnvironmentVariable("OLLAMA_HOST", $"http://127.0.0.1:{port}");
         LocalAIService.RankTimeout = TimeSpan.FromSeconds(1);
-        using var ai = new LocalAIService();
+        var backend = new HungBackend();
+        using var ai = new LocalAIService(() => backend);
         var tracks = new[]
         {
             new Track { Title = "Rainy Day", Artist = "A" },
@@ -82,6 +62,6 @@ public sealed class AIRankTimeoutTests : IDisposable
         var second = ai.RankTracksForMoodAsync("calm", "rain", 12, tracks, 2);
         Assert.Same(second, await Task.WhenAny(second, Task.Delay(TimeSpan.FromSeconds(15))));
         Assert.True(clock.Elapsed < TimeSpan.FromSeconds(20));
-        Assert.True(ai.IsReachable); // a slow answer is not "Ollama is gone"
+        Assert.True(ai.IsReachable); // a slow answer is not "the backend is gone"
     }
 }

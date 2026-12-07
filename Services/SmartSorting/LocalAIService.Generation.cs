@@ -1,13 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net.Http;
-using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using NullWave.Models;
+using NullWave.Plugins.Contracts;
 using Serilog;
 
 namespace NullWave.Services.SmartSorting;
@@ -41,30 +40,18 @@ public partial class LocalAIService
             var map = candidateTracks.Select((t, i) => new { i, Id = t.Id.ToString() }).ToDictionary(x => x.i, x => x.Id);
             var fullPrompt = BuildIndexedMoodPrompt(mood, weather, temperature, candidateTracks, maxResults);
 
-            var requestBody = new
+            var request = new ModelRequest(activeModel, fullPrompt)
             {
-                model = activeModel, prompt = fullPrompt, stream = false, format = "json", keep_alive = "5m",
-                options = new { 
-                    temperature = 0.2, top_p = 0.9, num_predict = 256, 
-                    // FIX (C5): Cap num_ctx at 8192
-                    num_ctx = Math.Min(8192, Math.Max(4096, 2048 + (120 * candidateTracks.Length))) 
-                }
+                Temperature = 0.2, TopP = 0.9, MaxTokens = 256,
+                // FIX (C5): Cap num_ctx at 8192
+                ContextSize = Math.Min(8192, Math.Max(4096, 2048 + (120 * candidateTracks.Length)))
             };
 
             try
             {
-                var response = await _genClient.PostAsJsonAsync($"{_ollamaUrl}/api/generate", requestBody, ct);
-                if (!response.IsSuccessStatusCode) return GetLocalFallbackRanking(mood, weather, candidateTracks, maxResults);
-                _isModelLoaded = true;
-                using var stream = await response.Content.ReadAsStreamAsync(ct);
-                using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: ct);
-                var text = doc.RootElement.GetProperty("response").GetString() ?? "";
+                var text = await GenerateAsync(request, ct);
+                if (text == null) return GetLocalFallbackRanking(mood, weather, candidateTracks, maxResults);
                 return ParseTrackIndicesFromResponse(text).Where(map.ContainsKey).Select(i => map[i]).ToArray();
-            }
-            catch (HttpRequestException ex) when (ex.Message.Contains("refused", StringComparison.OrdinalIgnoreCase))
-            {
-                _isReachable = false;
-                return GetLocalFallbackRanking(mood, weather, candidateTracks, maxResults);
             }
             catch (OperationCanceledException) when (deadline.IsCancellationRequested)
             {
@@ -95,20 +82,13 @@ public partial class LocalAIService
             Rules: 3-8 tags, lowercase genre/mood words, no markdown, no extra keys.
             """;
 
-            var requestBody = new { model = activeModel, prompt = prompt, stream = false, format = "json", keep_alive = "5m", options = new { temperature = 0.4, top_p = 0.9, num_predict = 2048, num_ctx = 4096 } };
-            var response = await _genClient.PostAsJsonAsync($"{_ollamaUrl}/api/generate", requestBody, ct);
-            if (!response.IsSuccessStatusCode) return Array.Empty<string>();
-            _isModelLoaded = true;
-            
-            using var stream = await response.Content.ReadAsStreamAsync(ct);
-            using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: ct);
-            var text = CleanMarkdown(doc.RootElement.GetProperty("response").GetString() ?? "");
+            var answer = await GenerateAsync(new ModelRequest(activeModel, prompt) { MaxTokens = 2048, ContextSize = 4096 }, ct);
+            var text = CleanMarkdown(answer ?? "");
             if (string.IsNullOrEmpty(text)) return Array.Empty<string>();
-            
+
             using var jsonDoc = JsonDocument.Parse(text);
             return ExtractTagArray(jsonDoc.RootElement);
         }
-        catch (HttpRequestException ex) when (ex.Message.Contains("refused", StringComparison.OrdinalIgnoreCase)) { _isReachable = false; return Array.Empty<string>(); }
         catch { return Array.Empty<string>(); }
         finally { _aiEngineLock.Release(); }
     }
@@ -132,14 +112,13 @@ public partial class LocalAIService
             Rules: 3-8 tags per track, lowercase genre/mood words, no markdown, no extra keys.
             """;
 
-            var requestBody = new { model = activeModel, prompt = prompt, stream = false, format = "json", keep_alive = "5m", options = new { temperature = 0.4, top_p = 0.9, num_predict = 4096, num_ctx = Math.Max(4096, 2048 + (160 * tracks.Count)) } };
-            var response = await _genClient.PostAsJsonAsync($"{_ollamaUrl}/api/generate", requestBody, ct);
-            if (!response.IsSuccessStatusCode) return Enumerable.Repeat(Array.Empty<string>(), tracks.Count).ToList();
-            _isModelLoaded = true;
+            var answer = await GenerateAsync(new ModelRequest(activeModel, prompt)
+            {
+                MaxTokens = 4096, ContextSize = Math.Max(4096, 2048 + (160 * tracks.Count))
+            }, ct);
+            if (answer == null) return Enumerable.Repeat(Array.Empty<string>(), tracks.Count).ToList();
 
-            using var stream = await response.Content.ReadAsStreamAsync(ct);
-            using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: ct);
-            var text = CleanMarkdown(doc.RootElement.GetProperty("response").GetString() ?? "");
+            var text = CleanMarkdown(answer);
             using var jsonDoc = JsonDocument.Parse(text);
             
             var map = new Dictionary<int, string[]>();
@@ -150,7 +129,6 @@ public partial class LocalAIService
             }
             return tracks.Select(t => map.TryGetValue(t.Index, out var tags) ? tags : Array.Empty<string>()).ToList();
         }
-        catch (HttpRequestException ex) when (ex.Message.Contains("refused", StringComparison.OrdinalIgnoreCase)) { _isReachable = false; return Enumerable.Repeat(Array.Empty<string>(), tracks.Count).ToList(); }
         catch { return Enumerable.Repeat(Array.Empty<string>(), tracks.Count).ToList(); }
         finally { _aiEngineLock.Release(); }
     }

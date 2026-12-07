@@ -1,5 +1,6 @@
 namespace NullWave.Plugins.Contracts;
 
+/// <summary>What a provider does. Persisted by name: append new values, never rename.</summary>
 public enum ProviderKind
 {
     Download,
@@ -8,5 +9,8 @@ public enum ProviderKind
     PlaylistImport,
     Radio,
     Mood,
-    Weather
+    Weather,
+    Scrobble,
+    Lyrics,
+    Discovery
 }

@@ -1,0 +1,33 @@
+{
+  "id": "jan",
+  "name": "Jan",
+  "version": "1.0.0",
+  "apiVersion": "1.0",
+  "author": "NullWave Team",
+  "description": "AI mood playlists and smart shuffle with a model running in Jan",
+  "kinds": ["Mood"],
+  "entryPoint": "NullWave.Plugins.Jan.JanPlugin, NullWave.Plugins.Jan",
+  "homepage": "https://jan.ai",
+  "enabledByDefault": false,
+  "permissions": {
+    "network": true,
+    "accessApiKeys": false,
+    "allowedDomains": ["127.0.0.1", "localhost"]
+  },
+  "settings": [
+    {
+      "key": "address",
+      "kind": "Text",
+      "label": "Server address",
+      "description": "Where the Jan server runs, as host:port or a URL. Leave empty for 127.0.0.1:1337."
+    },
+    {
+      "key": "apiKey",
+      "kind": "Secret",
+      "label": "API key",
+      "description": "Required: the key you set in Jan, Settings, Local API Server."
+    }
+  ],
+  "minHostVersion": "0.6.5",
+  "license": "MIT"
+}

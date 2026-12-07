@@ -1,0 +1,398 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Net.Http;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
+using NullWave.Helpers;
+using NullWave.Plugins.AccuWeather;
+using NullWave.Plugins.Contracts;
+using NullWave.Plugins.Deezer;
+using NullWave.Plugins.LastFm;
+using NullWave.Plugins.ListenBrainz;
+using NullWave.Plugins.MetNorway;
+using NullWave.Plugins.MusicBrainz;
+using NullWave.Plugins.OpenMeteo;
+using NullWave.Plugins.Shared;
+using NullWave.Plugins.WeatherApi;
+using NullWave.Services;
+using NullWave.Services.Plugins;
+using NullWave.Services.Security;
+using Xunit;
+
+namespace NullWave.Tests;
+
+// Step 3b providers: response parsing against documented (or live-checked) shapes, and the shared code paths.
+public class ProviderPluginsTests
+{
+    private static JsonElement Json(string text) => JsonDocument.Parse(text).RootElement;
+
+    // --- Local AI (OpenAICompatPlugin, shared by LM Studio, llama.cpp, Jan, KoboldCpp) ---
+
+    [Theory]
+    [InlineData(null, "http://127.0.0.1:1234")]
+    [InlineData("localhost:1234", "http://127.0.0.1:1234")]
+    [InlineData("http://localhost:1234/v1", "http://127.0.0.1:1234")]
+    [InlineData("192.168.1.5", "http://192.168.1.5:1234")]
+    [InlineData("192.168.1.5:9000/", "http://192.168.1.5:9000")]
+    [InlineData("https://ai.example.com/v1/", "https://ai.example.com:443")]
+    [InlineData("file:///etc/passwd", "http://127.0.0.1:1234")]
+    public void Ai_server_address_is_normalized(string? input, string expected) =>
+        Assert.Equal(expected, OpenAICompatPlugin.NormalizeAddress(input, 1234));
+
+    [Fact]
+    public void Ai_request_asks_for_json_the_way_each_server_understands()
+    {
+        var request = new ModelRequest("m", "p") { MaxTokens = 99 };
+
+        var schema = JsonSerializer.Serialize(OpenAICompatPlugin.BuildBody(request, JsonMode.JsonSchema));
+        Assert.Contains("\"type\":\"json_schema\"", schema);
+        Assert.Contains("\"max_tokens\":99", schema);
+        Assert.Contains("\"messages\":[{\"role\":\"user\",\"content\":\"p\"}]", schema);
+
+        Assert.Contains("\"type\":\"json_object\"", JsonSerializer.Serialize(OpenAICompatPlugin.BuildBody(request, JsonMode.JsonObject)));
+        Assert.False(OpenAICompatPlugin.BuildBody(request, JsonMode.None).ContainsKey("response_format"));
+    }
+
+    [Fact]
+    public void Ai_models_and_answer_are_read_from_the_openai_shapes()
+    {
+        Assert.Equal(new[] { "qwen2.5-7b", "llama-3.2-3b" },
+            OpenAICompatPlugin.ParseModels(Json("""{"object":"list","data":[{"id":"qwen2.5-7b"},{"id":"llama-3.2-3b"}]}""")));
+        Assert.Empty(OpenAICompatPlugin.ParseModels(Json("""{"error":"x"}""")));
+
+        Assert.Equal("{\"indices\":[1]}",
+            OpenAICompatPlugin.ParseAnswer(Json("""{"choices":[{"message":{"role":"assistant","content":"{\"indices\":[1]}"}}]}""")));
+        Assert.Null(OpenAICompatPlugin.ParseAnswer(Json("""{"choices":[]}""")));
+    }
+
+    // --- Weather ---
+
+    [Fact]
+    public void Open_meteo_live_shape_parses()
+    {
+        var report = OpenMeteoPlugin.Parse(Json("""
+            {"current_units":{"temperature_2m":"°C","weather_code":"wmo code"},
+             "current":{"time":"2026-12-06T08:45","interval":900,"temperature_2m":0.3,"weather_code":61}}
+            """))!;
+        Assert.Equal("Rain", report.Condition);
+        Assert.Equal(0.3, report.TemperatureC);
+        Assert.Null(OpenMeteoPlugin.Parse(Json("""{"error":true,"reason":"bad"}""")));
+    }
+
+    [Fact]
+    public void Met_norway_live_shape_parses_and_drops_the_day_suffix()
+    {
+        var report = MetNorwayPlugin.Parse(Json("""
+            {"properties":{"timeseries":[{"time":"2026-12-06T08:00:00Z","data":{
+              "instant":{"details":{"air_temperature":0.2}},
+              "next_1_hours":{"summary":{"symbol_code":"clearsky_day"}},
+              "next_6_hours":{"summary":{"symbol_code":"cloudy"}}}}]}}
+            """))!;
+        Assert.Equal("Clear", report.Condition);
+        Assert.Equal(0.2, report.TemperatureC);
+        Assert.Equal("clearsky", report.Description);
+    }
+
+    [Theory]
+    [InlineData("heavyrainandthunder", "Thunderstorm")]
+    [InlineData("lightsleetshowers", "Snow")]
+    [InlineData("lightrainshowers", "Drizzle")]
+    [InlineData("heavyrain", "Rain")]
+    [InlineData("fog", "Fog")]
+    [InlineData("partlycloudy", "Clouds")]
+    [InlineData("fair", "Clear")]
+    public void Met_norway_symbols_map_to_mood_conditions(string symbol, string condition) =>
+        Assert.Equal(condition, MetNorwayPlugin.Condition(symbol));
+
+    [Fact]
+    public void Accuweather_current_conditions_parse()
+    {
+        var report = AccuWeatherPlugin.Parse(Json("""
+            [{"WeatherText":"Thunderstorms","WeatherIcon":15,"Temperature":{"Metric":{"Value":21.5,"Unit":"C"},"Imperial":{"Value":71.0}}}]
+            """))!;
+        Assert.Equal("Thunderstorm", report.Condition);
+        Assert.Equal(21.5, report.TemperatureC);
+        Assert.Equal("Thunderstorms", report.Description);
+        Assert.Null(AccuWeatherPlugin.Parse(Json("""{"Code":"Unauthorized"}""")));
+    }
+
+    [Theory]
+    [InlineData(1, "Clear")]
+    [InlineData(7, "Clouds")]
+    [InlineData(11, "Fog")]
+    [InlineData(18, "Rain")]
+    [InlineData(22, "Snow")]
+    [InlineData(37, "Haze")]
+    [InlineData(42, "Thunderstorm")]
+    public void Accuweather_icons_map_to_mood_conditions(int icon, string condition) =>
+        Assert.Equal(condition, AccuWeatherPlugin.Condition(icon));
+
+    [Fact]
+    public void Weatherapi_current_parses()
+    {
+        var report = WeatherApiPlugin.Parse(Json("""
+            {"location":{"name":"Oslo"},"current":{"temp_c":-3.0,"condition":{"text":"Light snow ","code":1213}}}
+            """))!;
+        Assert.Equal("Snow", report.Condition);
+        Assert.Equal(-3.0, report.TemperatureC);
+        Assert.Equal("Light snow", report.Description);
+    }
+
+    [Theory]
+    [InlineData(1000, "Clear")]
+    [InlineData(1003, "Clouds")]
+    [InlineData(1030, "Mist")]
+    [InlineData(1147, "Fog")]
+    [InlineData(1153, "Drizzle")]
+    [InlineData(1195, "Rain")]
+    [InlineData(1276, "Thunderstorm")]
+    [InlineData(1258, "Snow")]
+    public void Weatherapi_codes_map_to_mood_conditions(int code, string condition) =>
+        Assert.Equal(condition, WeatherApiPlugin.Condition(code));
+
+    // --- Music data ---
+
+    [Fact]
+    public void Listenbrainz_token_check_and_listen_payload()
+    {
+        Assert.Equal("alice", ListenBrainzPlugin.ParseValidation(Json("""{"code":200,"message":"Token valid.","valid":true,"user_name":"alice"}""")));
+        Assert.Null(ListenBrainzPlugin.ParseValidation(Json("""{"code":200,"message":"Token invalid.","valid":false}""")));
+
+        var listen = JsonSerializer.Serialize(ListenBrainzPlugin.BuildListen(
+            new TrackInfo("Song", "Band", "Album", TimeSpan.FromSeconds(200)), new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)));
+        Assert.Contains("\"listen_type\":\"single\"", listen);
+        Assert.Contains("\"listened_at\":1767225600", listen);
+        Assert.Contains("\"artist_name\":\"Band\"", listen);
+        Assert.Contains("\"release_name\":\"Album\"", listen);
+        Assert.Contains("\"duration_ms\":200000", listen);
+    }
+
+    [Fact]
+    public void Musicbrainz_recording_reads_credit_tags_by_count_and_cover()
+    {
+        var details = MusicBrainzPlugin.ParseRecording(Json("""
+            {"recordings":[{"id":"r1","title":"Creep","artist-credit":[{"name":"Radiohead","joinphrase":" feat. "},{"name":"Guest"}],
+              "releases":[{"id":"rel-1"}],"tags":[{"count":1,"name":"grunge"},{"count":5,"name":"alternative rock"}]}]}
+            """))!;
+        Assert.Equal("Creep", details.Title);
+        Assert.Equal("Radiohead feat. Guest", details.Artist);
+        Assert.Equal(new[] { "alternative rock", "grunge" }, details.Tags);
+        Assert.Equal("https://coverartarchive.org/release/rel-1/front-500", details.AlbumArtUrl);
+        Assert.Null(MusicBrainzPlugin.ParseRecording(Json("""{"recordings":[]}""")));
+
+        Assert.Equal("English rock band",
+            MusicBrainzPlugin.ParseArtist(Json("""{"artists":[{"name":"Radiohead","disambiguation":"English rock band"}]}"""))!.Bio);
+        Assert.Equal("\"a \\\"b\\\" \\\\c\"", MusicBrainzPlugin.Phrase(" a \"b\" \\c "));
+    }
+
+    [Fact]
+    public void Deezer_live_shapes_parse()
+    {
+        var track = DeezerPlugin.ParseTrack(Json("""
+            {"data":[{"id":138547415,"title":"Creep","artist":{"id":399,"name":"Radiohead"},
+              "album":{"title":"Pablo Honey","cover_big":"big.jpg","cover_xl":"xl.jpg"}}],"total":1}
+            """))!;
+        Assert.Equal(("Creep", "Radiohead", "xl.jpg"), (track.Title, track.Artist, track.AlbumArtUrl));
+        Assert.Null(DeezerPlugin.ParseTrack(Json("""{"data":[],"total":0}""")));
+
+        var artist = DeezerPlugin.ParseArtist(Json("""{"data":[{"id":399,"name":"Radiohead","picture_big":"p.jpg","nb_fan":3000000}]}"""))!.Value;
+        Assert.Equal(399, artist.Id);
+        Assert.Equal("p.jpg", artist.Details.ImageUrl);
+        Assert.Equal(3000000, artist.Details.Listeners);
+        Assert.Equal(new[] { "Muse" }, DeezerPlugin.Names(Json("""{"data":[{"name":"Muse"}]}""")));
+    }
+}
+
+// Libre.fm runs the Last.fm code with another site config: no user keys, its own URLs and stored-key names.
+[Collection("Database")] // PreferencesService writes prefs.json in the shared data dir
+public sealed class ScrobbleSiteTests : IDisposable
+{
+    private readonly PreferencesService _prefs = new();
+    private readonly string _keyFile = Path.Combine(Path.GetTempPath(), $"nw-scrobble-site-{Guid.NewGuid():N}.enc");
+
+    public ScrobbleSiteTests() => _prefs.ResetToDefaults();
+
+    public void Dispose()
+    {
+        _prefs.ResetToDefaults();
+        File.Delete(_keyFile);
+    }
+
+    private sealed class TokenServer : HttpMessageHandler
+    {
+        public Uri? Last;
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            Last = request.RequestUri;
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("""{"token":"t123"}""") });
+        }
+    }
+
+    [Fact]
+    public async Task A_site_with_a_fixed_key_is_ready_without_user_keys_and_signs_in_on_its_own_server()
+    {
+        var site = new ScrobbleSite("https://libre.fm/2.0/", "https://libre.fm/api/auth/", "LibreFm:SessionKey", "LibreFm:Username",
+            FixedKey: "0123456789abcdef0123456789abcdef");
+        var manifest = new PluginManifest("librefm", "Libre.fm", "NullWave", "1.0.0", "d", new[] { ProviderKind.Scrobble }, false,
+            PluginAvailability.Installed)
+        {
+            Permissions = new PluginPermissions
+            {
+                Network = true, AccessApiKeys = true,
+                ApiKeys = new[] { "LibreFm:SessionKey", "LibreFm:Username" },
+                AllowedDomains = new[] { "libre.fm" }
+            }
+        };
+        var server = new TokenServer();
+        var plugin = new LastFmPlugin(site);
+
+        Assert.True(await plugin.InitializeAsync(new PluginHost(_prefs, new KeyStoreService(_keyFile), manifest, httpInner: server)));
+        Assert.False(plugin.IsConnected);
+
+        var start = await plugin.BeginConnectAsync();
+
+        Assert.Equal("libre.fm", server.Last!.Host);
+        Assert.Equal($"https://libre.fm/api/auth/?api_key={site.FixedKey}&token=t123", start!.AuthorizeUrl);
+    }
+}
+
+// The OpenAI-style AI plugins over real HTTP, against a minimal local server.
+[Collection("Database")] // PreferencesService writes prefs.json in the shared data dir
+public sealed class OpenAICompatHttpTests : IDisposable
+{
+    private readonly PreferencesService _prefs = new();
+    private readonly string _keyFile = Path.Combine(Path.GetTempPath(), $"nw-ai-{Guid.NewGuid():N}.enc");
+
+    public OpenAICompatHttpTests() => _prefs.ResetToDefaults();
+
+    public void Dispose()
+    {
+        _prefs.ResetToDefaults();
+        File.Delete(_keyFile);
+    }
+
+    // Answers each HTTP request with respond(requestText) -> (status, json body); one request per connection.
+    private static (int Port, Task Loop) Serve(Func<string, (int Status, string Body)> respond, CancellationToken ct)
+    {
+        var listener = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        var loop = Task.Run(async () =>
+        {
+            using var _ = ct.Register(listener.Stop);
+            while (!ct.IsCancellationRequested)
+            {
+                using var client = await listener.AcceptTcpClientAsync(ct);
+                var stream = client.GetStream();
+                var buffer = new byte[64 * 1024];
+                var request = "";
+                while (true) // headers, then as many body bytes as Content-Length says (bodies here are ASCII)
+                {
+                    var read = await stream.ReadAsync(buffer, ct);
+                    if (read == 0) break;
+                    request += System.Text.Encoding.UTF8.GetString(buffer, 0, read);
+                    var headersEnd = request.IndexOf("\r\n\r\n", StringComparison.Ordinal);
+                    if (headersEnd < 0) continue;
+                    var length = System.Text.RegularExpressions.Regex.Match(request, @"Content-Length: (\d+)",
+                        System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                    if (request.Length - (headersEnd + 4) >= (length.Success ? int.Parse(length.Groups[1].Value) : 0)) break;
+                }
+                var (status, body) = respond(request);
+                var bytes = System.Text.Encoding.UTF8.GetBytes(body);
+                var head = $"HTTP/1.1 {status} X\r\nContent-Type: application/json\r\nContent-Length: {bytes.Length}\r\nConnection: close\r\n\r\n";
+                await stream.WriteAsync(System.Text.Encoding.UTF8.GetBytes(head), ct);
+                await stream.WriteAsync(bytes, ct);
+            }
+        }, ct);
+        return (port, loop);
+    }
+
+    private PluginHost Host() => new(_prefs, new KeyStoreService(_keyFile),
+        PluginDiscoveryTests.ReadBundledManifest("NullWave.Plugins.LmStudio"));
+
+    [Fact]
+    public async Task A_new_address_is_used_at_once_without_reinitializing()
+    {
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        var (port, _) = Serve(_ => (200, """{"data":[{"id":"m1"}]}"""), cts.Token);
+        var host = Host();
+        host.SetSetting("address", "127.0.0.1:1"); // nothing listens on port 1
+        var plugin = new NullWave.Plugins.LmStudio.LmStudioPlugin();
+
+        Assert.False(await plugin.InitializeAsync(host));
+
+        host.SetSetting("address", $"127.0.0.1:{port}");
+        Assert.True(await plugin.PingAsync()); // e.g. the AI re-probe that runs right after a setting change
+        Assert.Equal(new[] { "m1" }, await plugin.ListModelsAsync());
+        cts.Cancel();
+    }
+
+    [Fact]
+    public async Task Generate_retries_without_response_format_when_the_server_rejects_it()
+    {
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        var calls = 0;
+        var (port, _) = Serve(request =>
+        {
+            if (request.StartsWith("GET")) return (200, """{"data":[]}""");
+            calls++;
+            return request.Contains("response_format")
+                ? (400, """{"error":"unknown response_format"}""")
+                : (200, """{"choices":[{"message":{"content":"{\"indices\":[0]}"}}]}""");
+        }, cts.Token);
+        var host = Host();
+        host.SetSetting("address", $"127.0.0.1:{port}");
+        var plugin = new NullWave.Plugins.LmStudio.LmStudioPlugin();
+        Assert.True(await plugin.InitializeAsync(host));
+
+        Assert.Equal("{\"indices\":[0]}", await plugin.GenerateAsync(new ModelRequest("m", "p")));
+        Assert.Equal(2, calls);
+        cts.Cancel();
+    }
+}
+
+public class NewBundledPluginsTests
+{
+    [Theory]
+    [InlineData("NullWave.Plugins.LmStudio", "lmstudio", false)]
+    [InlineData("NullWave.Plugins.LlamaCpp", "llamacpp", false)]
+    [InlineData("NullWave.Plugins.Jan", "jan", false)]
+    [InlineData("NullWave.Plugins.KoboldCpp", "koboldcpp", false)]
+    [InlineData("NullWave.Plugins.AccuWeather", "accuweather", false)]
+    [InlineData("NullWave.Plugins.WeatherApi", "weatherapi", false)]
+    [InlineData("NullWave.Plugins.OpenMeteo", "openmeteo", true)]
+    [InlineData("NullWave.Plugins.MetNorway", "metnorway", false)]
+    [InlineData("NullWave.Plugins.ListenBrainz", "listenbrainz", false)]
+    [InlineData("NullWave.Plugins.LibreFm", "librefm", false)]
+    [InlineData("NullWave.Plugins.MusicBrainz", "musicbrainz", true)]
+    [InlineData("NullWave.Plugins.Deezer", "deezer", false)]
+    public void New_bundled_plugins_load_on_this_host_and_only_the_free_keyless_ones_start_on(string project, string id, bool on)
+    {
+        var manifest = PluginDiscoveryTests.ReadBundledManifest(project);
+
+        Assert.Equal(id, manifest.Id);
+        Assert.Equal(on, manifest.EnabledByDefault);
+        Assert.True(ContractsInfo.IsCompatible(manifest.ApiVersion));
+        Assert.True(AppVersionInfo.Satisfies(AppVersionInfo.Current, manifest.MinHostVersion!));
+        Assert.All(manifest.Settings, s => Assert.True(Enum.IsDefined(s.Kind)));
+        Assert.StartsWith(project + ".", manifest.EntryPoint, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_plugin_that_ships_off_stays_off_until_toggled_but_legacy_flags_still_win()
+    {
+        var prefs = new NullWave.Models.Preferences();
+
+        Assert.False(PluginEnabledState.Resolve(prefs, "openmeteo", byDefault: false));
+        Assert.True(PluginEnabledState.Resolve(prefs, "user.plugin"));
+
+        PluginEnabledState.Persist(prefs, "openmeteo", true);
+        Assert.True(PluginEnabledState.Resolve(prefs, "openmeteo", byDefault: false));
+
+        prefs.EnableOllama = true;
+        Assert.True(PluginEnabledState.Resolve(prefs, "ollama", byDefault: false));
+    }
+}

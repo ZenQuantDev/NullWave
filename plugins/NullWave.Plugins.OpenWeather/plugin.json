@@ -1,15 +1,13 @@
 {
-  "id": "com.nullwave.openweather",
+  "id": "openweather",
   "name": "OpenWeather",
-  "version": "1.0.0",
+  "version": "1.1.0",
+  "apiVersion": "1.0",
   "author": "NullWave Team",
-  "description": "Provides weather data for mood-based playlist generation",
+  "description": "Fetches local weather for AI mood playlists",
   "kinds": ["Weather"],
-  "capabilities": {
-    "canProvideWeather": true
-  },
   "entryPoint": "NullWave.Plugins.OpenWeather.OpenWeatherPlugin, NullWave.Plugins.OpenWeather",
-  "settings": [],
+  "homepage": "https://openweathermap.org",
   "permissions": {
     "network": true,
     "accessApiKeys": true,

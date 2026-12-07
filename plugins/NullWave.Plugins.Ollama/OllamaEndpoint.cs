@@ -1,6 +1,6 @@
 using System;
 
-namespace NullWave.Services.SmartSorting;
+namespace NullWave.Plugins.Ollama;
 
 /// <summary>
 /// Turns whatever is in the OLLAMA_HOST environment variable into a URL NullWave can call.
@@ -13,7 +13,7 @@ namespace NullWave.Services.SmartSorting;
 ///     running the failure can take seconds to arrive. "127.0.0.1" fails immediately.
 ///   - A host with no port means Ollama's default port, 11434.
 /// </summary>
-public static class OllamaEndpoint
+internal static class OllamaEndpoint
 {
     public const string Default = "http://127.0.0.1:11434";
     private const int DefaultPort = 11434;

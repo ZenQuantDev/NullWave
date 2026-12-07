@@ -8,6 +8,7 @@ namespace NullWave.Tests;
 public class PluginManifestTests
 {
     [Fact]
+    // The legacy "capabilities" block is still accepted and ignored, so older plugin.json files keep loading.
     public void Deserialize_WithAllFields_Succeeds()
     {
         var json = @"{
@@ -47,8 +48,6 @@ public class PluginManifestTests
         Assert.False(manifest.BuiltIn);
         Assert.Equal(PluginAvailability.Installable, manifest.Availability);
         Assert.Equal("Test.Plugin, Test.Assembly", manifest.EntryPoint);
-        Assert.True(manifest.Capabilities.CanDownload);
-        Assert.True(manifest.Capabilities.CanFetchMetadata);
         Assert.True(manifest.Permissions.Network);
         Assert.True(manifest.Permissions.AccessApiKeys);
         Assert.Single(manifest.Permissions.AllowedDomains);
@@ -76,7 +75,6 @@ public class PluginManifestTests
         Assert.NotNull(manifest);
         Assert.Equal("com.nullwave.test", manifest!.Id);
         Assert.Equal(string.Empty, manifest.EntryPoint);
-        Assert.NotNull(manifest.Capabilities);
         Assert.NotNull(manifest.Permissions);
         Assert.Null(manifest.MinHostVersion);
         Assert.Null(manifest.License);
@@ -118,7 +116,6 @@ public class PluginManifestTests
             Availability: PluginAvailability.Planned)
         {
             EntryPoint = "Test.Plugin, Test.Assembly",
-            Capabilities = new PluginCapabilities { CanDownload = true },
             Permissions = new PluginPermissions { Network = true },
             MinHostVersion = "0.7.0",
             License = "MIT"
@@ -137,7 +134,6 @@ public class PluginManifestTests
         Assert.Equal(original.BuiltIn, deserialized.BuiltIn);
         Assert.Equal(original.Availability, deserialized.Availability);
         Assert.Equal(original.EntryPoint, deserialized.EntryPoint);
-        Assert.Equal(original.Capabilities.CanDownload, deserialized.Capabilities.CanDownload);
         Assert.Equal(original.Permissions.Network, deserialized.Permissions.Network);
         Assert.Equal(original.MinHostVersion, deserialized.MinHostVersion);
         Assert.Equal(original.License, deserialized.License);

@@ -4,11 +4,8 @@ using System.Threading.Tasks;
 
 namespace NullWave.Plugins.Contracts;
 
-/// <summary>
-/// Provides radio station discovery and streaming.
-/// Inherits from IPlugin (not IProvider) because IProvider is app-internal.
-/// </summary>
-public interface IRadioProvider : IPlugin
+/// <summary>Provides radio station discovery and streaming.</summary>
+public interface IRadioProvider : IProvider
 {
     /// <summary>Search for radio stations by name or query.</summary>
     Task<List<RadioStationInfo>> SearchStationsAsync(string query, int limit = 50, CancellationToken ct = default);

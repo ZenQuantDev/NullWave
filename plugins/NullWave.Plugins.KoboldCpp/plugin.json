@@ -1,0 +1,33 @@
+{
+  "id": "koboldcpp",
+  "name": "KoboldCpp",
+  "version": "1.0.0",
+  "apiVersion": "1.0",
+  "author": "NullWave Team",
+  "description": "AI mood playlists and smart shuffle with a model running in KoboldCpp",
+  "kinds": ["Mood"],
+  "entryPoint": "NullWave.Plugins.KoboldCpp.KoboldCppPlugin, NullWave.Plugins.KoboldCpp",
+  "homepage": "https://github.com/LostRuins/koboldcpp",
+  "enabledByDefault": false,
+  "permissions": {
+    "network": true,
+    "accessApiKeys": false,
+    "allowedDomains": ["127.0.0.1", "localhost"]
+  },
+  "settings": [
+    {
+      "key": "address",
+      "kind": "Text",
+      "label": "Server address",
+      "description": "Where the KoboldCpp server runs, as host:port or a URL. Leave empty for 127.0.0.1:5001."
+    },
+    {
+      "key": "apiKey",
+      "kind": "Secret",
+      "label": "API key",
+      "description": "Only if KoboldCpp was started with --password."
+    }
+  ],
+  "minHostVersion": "0.6.5",
+  "license": "MIT"
+}

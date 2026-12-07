@@ -1,0 +1,27 @@
+{
+  "id": "listenbrainz",
+  "name": "ListenBrainz",
+  "version": "1.0.0",
+  "apiVersion": "1.0",
+  "author": "NullWave Team",
+  "description": "Scrobble your listens to ListenBrainz, the open listening history by MetaBrainz",
+  "kinds": ["Scrobble"],
+  "entryPoint": "NullWave.Plugins.ListenBrainz.ListenBrainzPlugin, NullWave.Plugins.ListenBrainz",
+  "homepage": "https://listenbrainz.org",
+  "enabledByDefault": false,
+  "permissions": {
+    "network": true,
+    "accessApiKeys": false,
+    "allowedDomains": ["api.listenbrainz.org"]
+  },
+  "minHostVersion": "0.6.5",
+  "license": "MIT",
+  "settings": [
+    {
+      "key": "token",
+      "kind": "Secret",
+      "label": "User token",
+      "description": "Copy it from https://listenbrainz.org/settings/ (log in first)."
+    }
+  ]
+}

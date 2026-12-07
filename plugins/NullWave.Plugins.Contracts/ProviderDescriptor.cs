@@ -1,6 +1,5 @@
-using NullWave.Plugins.Contracts;
 
-namespace NullWave.Services.Plugins;
+namespace NullWave.Plugins.Contracts;
 
 /// <summary>Identity and activation metadata for a provider.</summary>
 public sealed record ProviderDescriptor(

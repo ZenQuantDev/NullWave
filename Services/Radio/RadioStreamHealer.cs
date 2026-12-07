@@ -81,7 +81,8 @@ public sealed class RadioStreamHealer
                      track.MediaType == MediaType.Radio && StationUuid(track) != null))
         {
             ct.ThrowIfCancellationRequested();
-            var station = await provider.GetStationAsync(StationUuid(track)!, ct);
+            var uuid = StationUuid(track)!;
+            var station = await ProviderCaller.CallAsync(provider, t => provider.GetStationAsync(uuid, t), ct: ct);
             results.Add(Classify(track, station));
         }
         return results;
@@ -136,7 +137,7 @@ public sealed class RadioStreamHealer
         var provider = Provider;
         if (provider == null) return false;
 
-        var station = await provider.GetStationAsync(uuid, ct);
+        var station = await ProviderCaller.CallAsync(provider, t => provider.GetStationAsync(uuid, t), ct: ct);
         var newUrl = station?.StreamUrl?.Trim();
         if (string.IsNullOrWhiteSpace(newUrl) ||
             string.Equals(newUrl, track.Url?.Trim(), StringComparison.OrdinalIgnoreCase))

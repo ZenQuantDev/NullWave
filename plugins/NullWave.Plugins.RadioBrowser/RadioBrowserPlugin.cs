@@ -11,10 +11,11 @@ using NullWave.Plugins.Contracts;
 
 namespace NullWave.Plugins.RadioBrowser;
 
-public class RadioBrowserPlugin : IPlugin, IRadioProvider
+public class RadioBrowserPlugin : IRadioProvider
 {
+    public ProviderDescriptor Descriptor { get; } = new("radiobrowser", ProviderKind.Radio, "Radio Browser", PluginId: "radiobrowser");
+
     private IPluginHost? _host;
-    private HttpClient? _http;
     private string _serverUrl = "https://de1.api.radio-browser.info/json";
 
     // IPlugin properties (Hardcode the ID to match plugin.json)
@@ -26,9 +27,7 @@ public class RadioBrowserPlugin : IPlugin, IRadioProvider
 
     public async Task<bool> InitializeAsync(IPluginHost host, CancellationToken ct = default)
     {
-        // PluginRowViewModel passes null when re-initializing from the UI toggle.
-        // Keep the original host reference from the first load.
-        if (host != null) _host = host;
+        _host = host;
 
         if (!IsEnabled)
         {
@@ -39,20 +38,13 @@ public class RadioBrowserPlugin : IPlugin, IRadioProvider
 
         try
         {
-            // Clean up previous client if we are re-initializing
-            _http?.Dispose();
-            
-            _http = new HttpClient();
-            _http.DefaultRequestHeaders.Add("User-Agent", "NullWave/0.7.0 (radio-browser plugin)");
-            _http.Timeout = TimeSpan.FromSeconds(10);
-
             // Discover the best server via DNS
             var server = await DiscoverServerAsync(ct);
             if (server != null)
                 _serverUrl = $"https://{server}/json";
 
             // Quick connectivity check
-            using var response = await _http.GetAsync($"{_serverUrl}/stats", ct);
+            using var response = await host.Http.GetAsync($"{_serverUrl}/stats", ct);
             if (!response.IsSuccessStatusCode)
             {
                 _host?.Log(LogLevel.Warning, $"Radio Browser server returned {(int)response.StatusCode}");
@@ -74,8 +66,6 @@ public class RadioBrowserPlugin : IPlugin, IRadioProvider
 
     public Task ShutdownAsync(CancellationToken ct = default)
     {
-        _http?.Dispose();
-        _http = null;
         State = PluginState.Unavailable;
         _host?.Log(LogLevel.Info, "Radio Browser plugin shut down");
         return Task.CompletedTask;
@@ -86,13 +76,13 @@ public class RadioBrowserPlugin : IPlugin, IRadioProvider
     public async Task<List<RadioStationInfo>> SearchStationsAsync(
         string query, int limit = 50, CancellationToken ct = default)
     {
-        if (_http == null || State != PluginState.Available)
+        if (_host == null || State != PluginState.Available)
             return new List<RadioStationInfo>();
 
         try
         {
             var url = $"{_serverUrl}/stations/search?name={Uri.EscapeDataString(query)}&limit={limit}&order=clickcount&reverse=true&hidebroken=true";
-            var json = await _http.GetStringAsync(url, ct);
+            var json = await _host.Http.GetStringAsync(url, ct);
             var stations = JsonSerializer.Deserialize<List<RadioStationDto>>(json, JsonOptions) ?? new();
             
             var result = new List<RadioStationInfo>();
@@ -124,13 +114,13 @@ public class RadioBrowserPlugin : IPlugin, IRadioProvider
 
     public async Task<List<RadioStationInfo>> GetTopStationsAsync(int limit = 50, CancellationToken ct = default)
     {
-        if (_http == null || State != PluginState.Available)
+        if (_host == null || State != PluginState.Available)
             return new List<RadioStationInfo>();
 
         try
         {
             var url = $"{_serverUrl}/stations/topclick/{limit}?hidebroken=true";
-            var json = await _http.GetStringAsync(url, ct);
+            var json = await _host.Http.GetStringAsync(url, ct);
             var stations = JsonSerializer.Deserialize<List<RadioStationDto>>(json, JsonOptions) ?? new();
             
             var result = new List<RadioStationInfo>();
@@ -160,12 +150,12 @@ public class RadioBrowserPlugin : IPlugin, IRadioProvider
 
     public async Task<RadioStationInfo?> GetStationAsync(string stationId, CancellationToken ct = default)
     {
-        if (_http == null || State != PluginState.Available)
+        if (_host == null || State != PluginState.Available)
             return null;
 
         try
         {
-            using var response = await _http.GetAsync(
+            using var response = await _host.Http.GetAsync(
                 $"{_serverUrl}/stations/byuuid/{Uri.EscapeDataString(stationId)}", ct);
             if (response.StatusCode == HttpStatusCode.NotFound)
                 return null;
@@ -199,12 +189,12 @@ public class RadioBrowserPlugin : IPlugin, IRadioProvider
 
     public async Task<string?> ResolveStreamUrlAsync(string stationId, CancellationToken ct = default)
     {
-        if (_http == null || State != PluginState.Available)
+        if (_host == null || State != PluginState.Available)
             return null;
 
         try
         {
-            var urlResponse = await _http.GetStringAsync($"{_serverUrl}/url/{stationId}", ct);
+            var urlResponse = await _host.Http.GetStringAsync($"{_serverUrl}/url/{stationId}", ct);
             var dto = JsonSerializer.Deserialize<UrlResponseDto>(urlResponse, JsonOptions);
             return dto?.Url;
         }
@@ -226,14 +216,14 @@ public class RadioBrowserPlugin : IPlugin, IRadioProvider
                 "at1.api.radio-browser.info"
             };
 
-            using var testHttp = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
-            testHttp.DefaultRequestHeaders.Add("User-Agent", "NullWave/0.7.0");
 
             foreach (var server in servers)
             {
                 try
                 {
-                    var response = await testHttp.GetAsync($"https://{server}/json/stats", ct);
+                    using var quick = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                    quick.CancelAfter(TimeSpan.FromSeconds(5));
+                    using var response = await _host!.Http.GetAsync($"https://{server}/json/stats", quick.Token);
                     if (response.IsSuccessStatusCode)
                         return server;
                 }

@@ -57,6 +57,23 @@ public class PluginManagerInitializationTests
         return manager;
     }
 
+    private static IPluginHost HostFor(IPlugin plugin) =>
+        new PluginHost(new PreferencesService(),
+            new NullWave.Services.Security.KeyStoreService(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "test-keys.enc")),
+            BuiltInPluginManifest.FromBuiltIn(plugin));
+
+    [Fact]
+    public async Task Every_plugin_gets_a_real_host_for_its_own_manifest()
+    {
+        IPluginHost? seen = null;
+        var plugin = new FakePlugin("hosted", (host, _) => { seen = host; return Task.FromResult(true); });
+
+        await NewManager(plugin).InitializeAllAsync(HostFor, perPluginTimeout: TimeSpan.FromSeconds(5));
+
+        Assert.NotNull(seen);
+        Assert.Equal("hosted", seen!.Manifest.Id);
+    }
+
     [Fact]
     public async Task Plugins_initialize_at_the_same_time_not_one_after_another()
     {
@@ -74,7 +91,7 @@ public class PluginManagerInitializationTests
         var b = new FakePlugin("b", WaitForTheOthers);
         var c = new FakePlugin("c", WaitForTheOthers);
 
-        await NewManager(a, b, c).InitializeAllAsync(perPluginTimeout: TimeSpan.FromSeconds(10));
+        await NewManager(a, b, c).InitializeAllAsync(HostFor, perPluginTimeout: TimeSpan.FromSeconds(10));
 
         Assert.All(new[] { a, b, c }, p => Assert.Equal(PluginState.Available, p.State));
         Assert.Equal(3, started);
@@ -87,7 +104,7 @@ public class PluginManagerInitializationTests
         var healthy = new FakePlugin("healthy", (_, _) => Task.FromResult(true));
 
         var clock = Stopwatch.StartNew();
-        await NewManager(stuck, healthy).InitializeAllAsync(perPluginTimeout: TimeSpan.FromMilliseconds(300));
+        await NewManager(stuck, healthy).InitializeAllAsync(HostFor, perPluginTimeout: TimeSpan.FromMilliseconds(300));
         clock.Stop();
 
         Assert.Equal(PluginState.Error, stuck.State);
@@ -104,7 +121,7 @@ public class PluginManagerInitializationTests
             return true;
         });
 
-        await NewManager(cooperative).InitializeAllAsync(perPluginTimeout: TimeSpan.FromMilliseconds(300));
+        await NewManager(cooperative).InitializeAllAsync(HostFor, perPluginTimeout: TimeSpan.FromMilliseconds(300));
         Assert.Equal(PluginState.Error, cooperative.State);
     }
 
@@ -114,7 +131,7 @@ public class PluginManagerInitializationTests
         var broken = new FakePlugin("broken", (_, _) => throw new InvalidOperationException("boom"));
         var healthy = new FakePlugin("healthy", (_, _) => Task.FromResult(true));
 
-        await NewManager(broken, healthy).InitializeAllAsync(perPluginTimeout: TimeSpan.FromSeconds(5));
+        await NewManager(broken, healthy).InitializeAllAsync(HostFor, perPluginTimeout: TimeSpan.FromSeconds(5));
 
         Assert.Equal(PluginState.Error, broken.State);
         Assert.Equal(PluginState.Available, healthy.State);
@@ -124,7 +141,7 @@ public class PluginManagerInitializationTests
     public async Task A_plugin_that_reports_false_is_not_Available()
     {
         var notConfigured = new FakePlugin("no-key", (_, _) => Task.FromResult(false));
-        await NewManager(notConfigured).InitializeAllAsync(perPluginTimeout: TimeSpan.FromSeconds(5));
+        await NewManager(notConfigured).InitializeAllAsync(HostFor, perPluginTimeout: TimeSpan.FromSeconds(5));
         Assert.NotEqual(PluginState.Available, notConfigured.State);
     }
 
@@ -132,7 +149,7 @@ public class PluginManagerInitializationTests
     public async Task Disabled_plugins_are_not_initialized()
     {
         var disabled = new FakePlugin("off", (_, _) => Task.FromResult(true), enabled: false);
-        await NewManager(disabled).InitializeAllAsync(perPluginTimeout: TimeSpan.FromSeconds(5));
+        await NewManager(disabled).InitializeAllAsync(HostFor, perPluginTimeout: TimeSpan.FromSeconds(5));
 
         Assert.Equal(0, disabled.InitCalls);
         Assert.Equal(PluginState.Unavailable, disabled.State);
@@ -144,7 +161,7 @@ public class PluginManagerInitializationTests
         var stuck = new FakePlugin("stuck", (_, _) => new TaskCompletionSource<bool>().Task);
         using var cts = new CancellationTokenSource();
 
-        var run = NewManager(stuck).InitializeAllAsync(cts.Token, TimeSpan.FromSeconds(30));
+        var run = NewManager(stuck).InitializeAllAsync(HostFor, cts.Token, TimeSpan.FromSeconds(30));
         cts.CancelAfter(200);
         await run;
 
@@ -161,7 +178,7 @@ public class PluginManagerInitializationTests
             return Task.FromResult(true);
         });
 
-        var start = NewManager(blocking).InitializeAllAsync(perPluginTimeout: TimeSpan.FromSeconds(10));
+        var start = NewManager(blocking).InitializeAllAsync(HostFor, perPluginTimeout: TimeSpan.FromSeconds(10));
 
         Assert.False(start.IsCompleted, "The plugin's blocking work ran on the caller's thread");
 

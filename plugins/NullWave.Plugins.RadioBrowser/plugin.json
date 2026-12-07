@@ -1,16 +1,16 @@
 {
   "id": "radiobrowser",
   "name": "Radio Browser",
-  "version": "1.0.0",
+  "version": "1.1.0",
+  "apiVersion": "1.0",
   "author": "NullWave Team",
   "description": "Browse and import community radio stations from the Radio Browser directory",
   "kinds": ["Radio"],
   "entryPoint": "NullWave.Plugins.RadioBrowser.RadioBrowserPlugin, NullWave.Plugins.RadioBrowser",
+  "homepage": "https://www.radio-browser.info",
   "permissions": {
     "network": true,
-    "accessApiKeys": false
-  },
-  "capabilities": {
-    "canProvideRadio": true
+    "accessApiKeys": false,
+    "allowedDomains": ["radio-browser.info"]
   }
 }

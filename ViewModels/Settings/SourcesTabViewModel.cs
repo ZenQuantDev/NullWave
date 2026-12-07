@@ -35,11 +35,12 @@ public partial class SourceRowViewModel : ObservableObject
         "ollama" => LocalizationService.Instance["Settings_Integrations_Provider_Ollama"],
         _ => Descriptor.DisplayName
     };
-    public ProviderKind Kind => Descriptor.Kind;
+    public ProviderKind Kind { get; }
 
-    public SourceRowViewModel(IProvider provider)
+    public SourceRowViewModel(IProvider provider, ProviderKind kind)
     {
         Provider = provider;
+        Kind = kind;
         _isEnabled = provider.IsEnabled;
         _isActive = false;
         UpdateStatusLabel();
@@ -195,6 +196,7 @@ public partial class SourcesTabViewModel : ObservableObject, IDisposable
                 (ProviderKind.Weather, "Settings_Integrations_Group_Weather", "Settings_Integrations_Group_Weather_Desc", true),
                 (ProviderKind.Radio, "Settings_Integrations_Group_Radio", "Settings_Integrations_Group_Radio_Desc", false),
                 (ProviderKind.PlaylistImport, "Settings_Integrations_Group_PlaylistImport", "Settings_Integrations_Group_PlaylistImport_Desc", false),
+                (ProviderKind.Scrobble, "Settings_Integrations_Group_Scrobble", "Settings_Integrations_Group_Scrobble_Desc", false),
             };
 
             foreach (var (kind, nameKey, descKey, single) in kinds)
@@ -206,7 +208,7 @@ public partial class SourcesTabViewModel : ObservableObject, IDisposable
 
                 foreach (var provider in providers)
                 {
-                    var row = new SourceRowViewModel(provider);
+                    var row = new SourceRowViewModel(provider, kind);
                     var active = _registry.GetActive(kind);
                     row.IsActive = active?.Descriptor.Id == provider.Descriptor.Id;
                     group.Providers.Add(row);

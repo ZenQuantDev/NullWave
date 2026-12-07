@@ -1,100 +1,48 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
-using System.Net.Http;
-using System.Net.Http.Json;
-using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using NullWave.Plugins.Contracts;
+using NullWave.Services.Plugins;
 using Serilog;
 
 namespace NullWave.Services.SmartSorting;
 
+// Talking to the model backend (the Mood provider). Everything goes through ProviderCaller.
 public partial class LocalAIService
 {
+    private static readonly TimeSpan QuickCall = TimeSpan.FromSeconds(5);
+
+    /// <summary>Checks the backend and updates <see cref="IsReachable"/> and the provider's state.</summary>
     public async Task<bool> PingAsync()
     {
-        if (string.Equals(_ollamaUrl, OllamaEndpoint.Default, StringComparison.OrdinalIgnoreCase) && !IsOllamaInstalled())
-        {
-            _isReachable = false;
-            _reachabilityProbed = true;
-            return false;
-        }
+        var provider = _provider();
+        var up = provider != null &&
+                 await ProviderCaller.CallAsync(provider, ct => provider.PingAsync(ct), fallback: false, timeout: QuickCall);
 
-        try
-        {
-            var response = await _pingClient.GetAsync($"{_ollamaUrl}/");
-            if (response.IsSuccessStatusCode) 
-            { 
-                _isReachable = true; 
-                _reachabilityProbed = true; 
-                return true; 
-            }
-            _reachabilityProbed = true;
-            return false;
-        }
-        catch (Exception ex) when (ex is HttpRequestException or System.Net.Sockets.SocketException or TaskCanceledException)
-        {
-            _isReachable = false;
-            _reachabilityProbed = true;
-            Log.Information("[LocalAIService] Ollama not reachable at {Url} ({Reason}); AI features stay off until it is",
-                _ollamaUrl, ex.GetType().Name);
-            return false;
-        }
-        catch (Exception ex)
-        {
-            _isReachable = false;
-            _reachabilityProbed = true;
-            Log.Warning(ex, "[LocalAIService] Ping failed unexpectedly");
-            return false;
-        }
+        _isReachable = up;
+        _reachabilityProbed = true;
+        if (provider != null && provider.IsEnabled)
+            provider.State = up ? PluginState.Available : PluginState.Unavailable;
+        if (!up) Log.Debug("[LocalAIService] Local AI backend not reachable; AI features stay off until it is");
+        return up;
     }
 
-    private static bool IsOllamaInstalled()
+    /// <summary>True when the backend answers right now.</summary>
+    public async Task<bool> IsBackendRunningAsync()
     {
-        var executableName = OperatingSystem.IsWindows() ? "ollama.exe" : "ollama";
-        var path = Environment.GetEnvironmentVariable("PATH");
-        if (!string.IsNullOrWhiteSpace(path))
-        {
-            foreach (var directory in path.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-            {
-                var normalizedDirectory = directory.Trim('"');
-                if (File.Exists(Path.Combine(normalizedDirectory, executableName))) return true;
-            }
-        }
-
-        if (OperatingSystem.IsWindows())
-        {
-            var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-            return !string.IsNullOrWhiteSpace(localAppData)
-                && File.Exists(Path.Combine(localAppData, "Programs", "Ollama", "ollama.exe"));
-        }
-
-        if (OperatingSystem.IsMacOS())
-            return File.Exists("/Applications/Ollama.app/Contents/Resources/ollama");
-
-        return false;
+        var provider = _provider();
+        return provider != null &&
+               await ProviderCaller.CallAsync(provider, ct => provider.PingAsync(ct), fallback: false, timeout: QuickCall);
     }
 
-    public async Task<bool> IsOllamaRunningAsync()
+    private async Task<IReadOnlyList<string>> GetInstalledModelsAsync()
     {
-        try { return (await _pingClient.GetAsync($"{_ollamaUrl}/api/tags")).IsSuccessStatusCode; }
-        catch { return false; }
-    }
-
-    private async Task<List<string>> GetInstalledModelsAsync()
-    {
-        try
-        {
-            var response = await _pingClient.GetAsync($"{_ollamaUrl}/api/tags");
-            if (!response.IsSuccessStatusCode) return new List<string>();
-            using var stream = await response.Content.ReadAsStreamAsync();
-            using var doc = await JsonDocument.ParseAsync(stream);
-            if (!doc.RootElement.TryGetProperty("models", out var models) || models.ValueKind != JsonValueKind.Array) return new List<string>();
-            return models.EnumerateArray().Where(m => m.TryGetProperty("name", out _)).Select(m => m.GetProperty("name").GetString() ?? "").Where(n => !string.IsNullOrEmpty(n)).ToList();
-        }
-        catch { return new List<string>(); }
+        var provider = _provider();
+        if (provider == null) return Array.Empty<string>();
+        return await ProviderCaller.CallAsync<IReadOnlyList<string>>(provider, async ct => await provider.ListModelsAsync(ct), timeout: QuickCall)
+               ?? Array.Empty<string>();
     }
 
     public async Task<bool> IsModelDownloadedAsync(string model)
@@ -123,38 +71,44 @@ public partial class LocalAIService
 
     public async Task UnloadModelAsync(string modelName)
     {
-        if (string.IsNullOrWhiteSpace(modelName) || !_isModelLoaded) return;
-        try
+        if (string.IsNullOrWhiteSpace(modelName) || !_isModelLoaded || _provider() is not { } provider) return;
+        // Short: on exit we do not wait; the backend's keep_alive evicts the model anyway.
+        var done = await ProviderCaller.CallAsync(provider, async ct =>
         {
-            using var cts = new CancellationTokenSource(TimeSpan.FromMilliseconds(500));
-            var payload = new { model = modelName, prompt = "", keep_alive = 0 };
-            var response = await _pingClient.PostAsJsonAsync($"{_ollamaUrl}/api/generate", payload, cts.Token);
-            if (response.IsSuccessStatusCode) { Log.Information("[LocalAIService] Evicted '{Model}'", modelName); _isModelLoaded = false; }
-        }
-        catch (OperationCanceledException) { Log.Debug("[LocalAIService] Unload timed out; keep_alive will evict it.", modelName); }
-        catch (Exception ex) { Log.Warning("[LocalAIService] Failed to unload {Model}: {Message}", modelName, ex.Message); }
+            await provider.UnloadModelAsync(modelName, ct);
+            return true;
+        }, fallback: false, timeout: TimeSpan.FromMilliseconds(500));
+        if (done) _isModelLoaded = false;
     }
 
+    /// <summary>True when the active backend can pull models. Only Ollama can; the OpenAI-compatible apps cannot.</summary>
+    public bool CanDownloadModels => _provider()?.Id == "ollama";
+
+    /// <summary>Downloads a model through the backend. Throws when the download did not finish.</summary>
     public async Task DownloadModelAsync(string model, IProgress<double>? progress = null, CancellationToken ct = default)
     {
-        var payload = new { name = model, stream = true };
-        var request = new HttpRequestMessage(HttpMethod.Post, $"{_ollamaUrl}/api/pull") { Content = JsonContent.Create(payload) };
-        using var response = await _genClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
-        response.EnsureSuccessStatusCode();
-        using var stream = await response.Content.ReadAsStreamAsync(ct);
-        using var reader = new System.IO.StreamReader(stream);
-        while (!ct.IsCancellationRequested)
+        if (_provider() is not { } provider)
+            throw new InvalidOperationException("No local AI backend is available.");
+
+        var ok = await ProviderCaller.CallAsync(provider, t => provider.PullModelAsync(model, progress, t),
+            fallback: false, timeout: Timeout.InfiniteTimeSpan, ct: ct);
+        if (!ok) throw new InvalidOperationException($"The download of '{model}' did not finish.");
+    }
+
+    /// <summary>One generation through the backend. Null means no answer; a dead backend is then marked unreachable.</summary>
+    private async Task<string?> GenerateAsync(ModelRequest request, CancellationToken ct)
+    {
+        if (_provider() is not { } provider) return null;
+
+        var text = await ProviderCaller.CallAsync(provider, t => provider.GenerateAsync(request, t),
+            timeout: Timeout.InfiniteTimeSpan, ct: ct);
+        if (text == null)
         {
-            var line = await reader.ReadLineAsync(ct);
-            if (line == null) break;
-            if (string.IsNullOrWhiteSpace(line)) continue;
-            
-            using var doc = JsonDocument.Parse(line);
-            if (doc.RootElement.TryGetProperty("total", out var t) && 
-                doc.RootElement.TryGetProperty("completed", out var c) && 
-                t.GetInt64() > 0)
-                progress?.Report((double)c.GetInt64() / t.GetInt64());
+            await PingAsync(); // a model error is not "the backend is gone"; only a failed ping is
+            return null;
         }
-        progress?.Report(1.0);
+
+        _isModelLoaded = true;
+        return text;
     }
 }

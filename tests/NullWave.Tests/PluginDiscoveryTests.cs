@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
 using NullWave.Helpers;
@@ -275,16 +276,40 @@ public class PluginDiscoveryTests : IDisposable
     [Fact]
     public void Real_OpenWeather_manifest_parses_and_declares_its_key()
     {
-        var dir = FindRepoRoot();
-        var path = Path.Combine(dir, "plugins", "NullWave.Plugins.OpenWeather", "plugin.json");
-        var manifest = JsonSerializer.Deserialize<PluginManifest>(
-            File.ReadAllText(path), PluginDiscovery.ManifestJsonOptions);
+        var manifest = ReadBundledManifest("NullWave.Plugins.OpenWeather");
 
-        Assert.NotNull(manifest);
-        Assert.Equal("com.nullwave.openweather", manifest!.Id);
+        Assert.Equal("openweather", manifest.Id);
         Assert.Contains(ProviderKind.Weather, manifest.Kinds);
         Assert.Contains("OpenWeather", manifest.Permissions.ApiKeys);
-        Assert.True(AppVersionInfo.Satisfies(AppVersionInfo.Current, manifest.MinHostVersion!));
+    }
+
+    [Theory]
+    [InlineData("NullWave.Plugins.RadioBrowser", "radiobrowser")]
+    [InlineData("NullWave.Plugins.OpenWeather", "openweather")]
+    [InlineData("NullWave.Plugins.LastFm", "lastfm")]
+    [InlineData("NullWave.Plugins.Ollama", "ollama")]
+    public void Bundled_manifests_load_on_this_host(string project, string id)
+    {
+        var manifest = ReadBundledManifest(project);
+
+        Assert.Equal(id, manifest.Id);
+        Assert.True(ContractsInfo.IsCompatible(manifest.ApiVersion));
+        Assert.True(manifest.MinHostVersion == null || AppVersionInfo.Satisfies(AppVersionInfo.Current, manifest.MinHostVersion));
+    }
+
+    [Fact]
+    public void Ollama_address_setting_accepts_the_host_port_form_OLLAMA_HOST_uses()
+    {
+        var field = ReadBundledManifest("NullWave.Plugins.Ollama").Settings.Single(s => s.Key == "address");
+
+        Assert.True(PluginSettingRules.TryNormalize(field, "192.168.1.5:11434", out var stored));
+        Assert.Equal("http://192.168.1.5:11434", NullWave.Plugins.Ollama.OllamaEndpoint.Normalize(stored));
+    }
+
+    internal static PluginManifest ReadBundledManifest(string project)
+    {
+        var path = Path.Combine(FindRepoRoot(), "plugins", project, "plugin.json");
+        return JsonSerializer.Deserialize<PluginManifest>(File.ReadAllText(path), PluginDiscovery.ManifestJsonOptions)!;
     }
 
     [Fact]

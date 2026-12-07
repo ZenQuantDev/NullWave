@@ -22,41 +22,32 @@ public sealed record PluginManifest(
     [JsonPropertyName("entryPoint")]
     public string EntryPoint { get; init; } = string.Empty;
 
-    [JsonPropertyName("capabilities")]
-    public PluginCapabilities Capabilities { get; init; } = new();
-
     [JsonPropertyName("permissions")]
     public PluginPermissions Permissions { get; init; } = new();
+
+    /// <summary>Contracts version the plugin was built against ("1.0"). Missing means 1.0.</summary>
+    [JsonPropertyName("apiVersion")]
+    public string? ApiVersion { get; init; }
+
+    [JsonPropertyName("icon")]
+    public string? Icon { get; init; }
+
+    [JsonPropertyName("homepage")]
+    public string? Homepage { get; init; }
 
     [JsonPropertyName("minHostVersion")]
     public string? MinHostVersion { get; init; }
 
     [JsonPropertyName("license")]
     public string? License { get; init; }
-}
 
-public sealed record PluginCapabilities
-{
-    [JsonPropertyName("canDownload")]
-    public bool CanDownload { get; init; }
+    /// <summary>Whether the plugin starts switched on before the user ever toggled it. Bundled extras ship off.</summary>
+    [JsonPropertyName("enabledByDefault")]
+    public bool EnabledByDefault { get; init; } = true;
 
-    [JsonPropertyName("canFetchMetadata")]
-    public bool CanFetchMetadata { get; init; }
-
-    [JsonPropertyName("canSearch")]
-    public bool CanSearch { get; init; }
-
-    [JsonPropertyName("canImportPlaylists")]
-    public bool CanImportPlaylists { get; init; }
-
-    [JsonPropertyName("canProvideRadio")]
-    public bool CanProvideRadio { get; init; }
-
-    [JsonPropertyName("canRankTracks")]
-    public bool CanRankTracks { get; init; }
-
-    [JsonPropertyName("canProvideWeather")]
-    public bool CanProvideWeather { get; init; }
+    /// <summary>User-facing settings, rendered under the plugin's row in Settings → Integrations.</summary>
+    [JsonPropertyName("settings")]
+    public IReadOnlyList<PluginSettingField> Settings { get; init; } = Array.Empty<PluginSettingField>();
 }
 
 public sealed record PluginPermissions

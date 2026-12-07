@@ -30,17 +30,17 @@ public class PluginManager
         _logger = logger ?? Log.ForContext<PluginManager>();
     }
 
-    /// <summary>Register a plugin. Duplicate names are ignored with a warning.</summary>
+    /// <summary>Register a plugin. A second plugin with the same Id is ignored with a warning; names may repeat.</summary>
     public void Register<T>(T plugin, PluginManifest? manifest = null) where T : IPlugin
     {
-        if (_plugins.Any(p => p.Name == plugin.Name))
+        if (GetById(plugin.Id) != null)
         {
-            _logger.Warning("Plugin {PluginName} already registered, skipping", plugin.Name);
+            _logger.Warning("Plugin {PluginId} ({PluginName}) already registered, skipping", plugin.Id, plugin.Name);
             return;
         }
 
         _plugins.Add(plugin);
-        if (manifest != null) _manifests[plugin.Name] = manifest;
+        if (manifest != null) _manifests[plugin.Id] = manifest;
         _logger.Information("Registered plugin: {PluginName} ({PluginType})",
             plugin.Name, typeof(T).Name);
 
@@ -49,7 +49,11 @@ public class PluginManager
 
     /// <summary>The discovery manifest for an external plugin, or null for built-ins.</summary>
     public PluginManifest? GetManifest(IPlugin plugin) =>
-        _manifests.TryGetValue(plugin.Name, out var manifest) ? manifest : null;
+        _manifests.TryGetValue(plugin.Id, out var manifest) ? manifest : null;
+
+    /// <summary>Lookup a plugin by its <see cref="IPlugin.Id"/> (case-insensitive).</summary>
+    public IPlugin? GetById(string id) =>
+        _plugins.FirstOrDefault(p => string.Equals(p.Id, id, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
     /// Get the first enabled, non-error plugin of type <typeparamref name="T"/>.
@@ -85,14 +89,16 @@ public class PluginManager
     /// Each plugin's own start-up code runs on a pool thread, so a plugin that blocks (for example
     /// while waiting for a process) cannot freeze the window.
     /// </summary>
-    public async Task InitializeAllAsync(CancellationToken ct = default, TimeSpan? perPluginTimeout = null)
+    public async Task InitializeAllAsync(
+        Func<IPlugin, IPluginHost> hostFactory, CancellationToken ct = default, TimeSpan? perPluginTimeout = null)
     {
         var timeout = perPluginTimeout ?? DefaultInitTimeout;
-        var enabled = _plugins.Where(p => p.IsEnabled && p.State != PluginState.Available).ToList();
-        await Task.WhenAll(enabled.Select(p => InitializeOneAsync(p, timeout, ct)));
+        // Plugins with a discovery manifest were already initialized by PluginDiscovery.
+        var pending = _plugins.Where(p => p.IsEnabled && p.State != PluginState.Available && GetManifest(p) == null).ToList();
+        await Task.WhenAll(pending.Select(p => InitializeOneAsync(p, hostFactory(p), timeout, ct)));
     }
 
-    private async Task InitializeOneAsync(IPlugin plugin, TimeSpan timeout, CancellationToken ct)
+    private async Task InitializeOneAsync(IPlugin plugin, IPluginHost host, TimeSpan timeout, CancellationToken ct)
     {
         try
         {
@@ -102,7 +108,7 @@ public class PluginManager
             using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
             cts.CancelAfter(timeout);
 
-            var init = Task.Run(() => plugin.InitializeAsync(null!, cts.Token));
+            var init = Task.Run(() => plugin.InitializeAsync(host, cts.Token));
             var finished = await Task.WhenAny(init, Task.Delay(timeout, cts.Token));
 
             if (!ReferenceEquals(finished, init))

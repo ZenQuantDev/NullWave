@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Media;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using Material.Icons;
 using NullWave.Helpers;
 using NullWave.Models;
@@ -79,7 +81,83 @@ public partial class PluginRowViewModel : ObservableObject, IDisposable
     public bool CanUninstall => _canUninstall ??= !Manifest.BuiltIn
         && PluginTrust.FindUserPluginDir(Manifest.Id, NullWavePaths.PluginsDir) != null;
 
+    /// <summary>The settings declared in plugin.json, shown when the row is expanded.</summary>
+    public IReadOnlyList<PluginSettingViewModel> Settings { get; }
+    public bool HasSettings => Settings.Count > 0;
+    [ObservableProperty] private bool _isSettingsOpen;
+    [RelayCommand] private void ToggleSettings() => IsSettingsOpen = !IsSettingsOpen;
+
     [ObservableProperty] private bool _isPendingRemoval;
+
+    // A changed setting (a key, an address) takes effect at once: the plugin reads its settings on initialize.
+    private void OnSettingChanged(string key)
+    {
+        if (_plugin.IsEnabled) Dispatcher.UIThread.Post(Reinitialize);
+    }
+
+    // --- Account connection for scrobble services. Last.fm keeps its own block in General -> Metadata and scrobbling. ---
+
+    private IScrobbleProvider? Scrobbler => _plugin is IScrobbleProvider s && Manifest.Id != "lastfm" ? s : null;
+    private string? _connectState;
+
+    /// <summary>Listed under General -> Metadata and scrobbling while enabled.</summary>
+    public bool ShowInScrobbleList => Scrobbler != null && IsEnabled;
+
+    // A scrobbler with a secret setting (ListenBrainz's user token) connects through that setting, not the browser.
+    public bool NeedsToken => ShowInScrobbleList && Scrobbler is { IsConnected: false }
+        && Manifest.Settings.Any(f => f.Kind == PluginSettingKind.Secret);
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanConnect))]
+    private bool _isConnectPending;
+
+    public bool CanConnect => Scrobbler is { IsConnected: false } && EffectiveState == PluginState.Available && !IsConnectPending;
+    public bool IsConnected => Scrobbler?.IsConnected == true;
+    public string? ConnectedText => Scrobbler is { IsConnected: true } s
+        ? string.Format(LocalizationService.Instance["Settings_Plugins_ConnectedAs"], s.AccountName)
+        : null;
+
+    [RelayCommand]
+    private async Task ConnectAsync()
+    {
+        if (Scrobbler is not { } scrobbler) return;
+        var start = await ProviderCaller.CallAsync(scrobbler, scrobbler.BeginConnectAsync);
+        if (start == null)
+        {
+            ToastService.Instance.Show(string.Format(LocalizationService.Instance["Settings_Plugins_ConnectFailed"], Name), ToastType.Warning);
+            return;
+        }
+        _connectState = start.State;
+        _host.OpenUrl(start.AuthorizeUrl);
+        IsConnectPending = true;
+    }
+
+    [RelayCommand]
+    private async Task FinishConnectAsync()
+    {
+        if (Scrobbler is not { } scrobbler || _connectState is not { } state) return;
+        var result = await ProviderCaller.CallAsync(scrobbler, t => scrobbler.CompleteConnectAsync(state, t),
+            new ScrobbleConnectResult(false));
+        if (result.Success)
+        {
+            _connectState = null;
+            IsConnectPending = false;
+            ToastService.Instance.Show(string.Format(LocalizationService.Instance["Settings_Plugins_ConnectedAs"], result.AccountName), ToastType.Success);
+        }
+        else
+        {
+            ToastService.Instance.Show(result.Error ?? string.Format(LocalizationService.Instance["Settings_Plugins_ConnectFailed"], Name), ToastType.Warning);
+        }
+        NotifyStatus();
+    }
+
+    [RelayCommand]
+    private async Task DisconnectAsync()
+    {
+        if (Scrobbler is not { } scrobbler) return;
+        await ProviderCaller.CallAsync(scrobbler, async t => { await scrobbler.DisconnectAsync(t); return true; }, false);
+        NotifyStatus();
+    }
 
     [ObservableProperty]
     private PluginState _state;
@@ -111,6 +189,8 @@ public partial class PluginRowViewModel : ObservableObject, IDisposable
         _state = plugin.State;
         _isEnabled = plugin.IsEnabled;
         Manifest = manifest ?? BuiltInPluginManifest.FromBuiltIn(plugin);
+        Settings = Manifest.Settings.Select(field => new PluginSettingViewModel(field, _host)).ToList();
+        _host.SettingChanged += OnSettingChanged;
         LocalizationService.Instance.PropertyChanged += OnLocalizationChanged;
     }
 
@@ -130,6 +210,11 @@ public partial class PluginRowViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(StatusText));
         OnPropertyChanged(nameof(SetupPage));
         OnPropertyChanged(nameof(NeedsAttention));
+        OnPropertyChanged(nameof(CanConnect));
+        OnPropertyChanged(nameof(IsConnected));
+        OnPropertyChanged(nameof(ConnectedText));
+        OnPropertyChanged(nameof(ShowInScrobbleList));
+        OnPropertyChanged(nameof(NeedsToken));
     }
 
     public void RefreshFromPlugin()
@@ -150,6 +235,7 @@ public partial class PluginRowViewModel : ObservableObject, IDisposable
 
     public void Dispose()
     {
+        _host.SettingChanged -= OnSettingChanged;
         LocalizationService.Instance.PropertyChanged -= OnLocalizationChanged;
         _initCts?.Cancel();
         _initCts?.Dispose();
@@ -167,6 +253,12 @@ public partial class PluginRowViewModel : ObservableObject, IDisposable
         IsEnabled = newValue;
         NotifyStatus();
 
+        Reinitialize();
+    }
+
+    /// <summary>Runs the plugin's InitializeAsync again, e.g. after the keys it reads were saved or deleted.</summary>
+    public void Reinitialize()
+    {
         _initCts?.Cancel();
         _initCts?.Dispose();
         _initCts = new CancellationTokenSource();

@@ -1,0 +1,20 @@
+{
+  "id": "librefm",
+  "name": "Libre.fm",
+  "version": "1.0.0",
+  "apiVersion": "1.0",
+  "author": "NullWave Team",
+  "description": "Scrobble your listens to Libre.fm, the free Last.fm alternative",
+  "kinds": ["Scrobble"],
+  "entryPoint": "NullWave.Plugins.LibreFm.LibreFmPlugin, NullWave.Plugins.LibreFm",
+  "homepage": "https://libre.fm",
+  "enabledByDefault": false,
+  "permissions": {
+    "network": true,
+    "accessApiKeys": true,
+    "apiKeys": ["LibreFm:SessionKey", "LibreFm:Username"],
+    "allowedDomains": ["libre.fm"]
+  },
+  "minHostVersion": "0.6.5",
+  "license": "MIT"
+}

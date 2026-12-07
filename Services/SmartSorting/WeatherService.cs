@@ -1,11 +1,10 @@
 using System;
 using System.IO;
-using System.Net.Http;
 using System.Text.Json;
 using System.Threading.Tasks;
 using NullWave.Helpers;
-using NullWave.Services;
-using NullWave.Services.Security;
+using NullWave.Plugins.Contracts;
+using NullWave.Services.Plugins;
 using Serilog;
 
 namespace NullWave.Services.SmartSorting;
@@ -18,18 +17,21 @@ public class WeatherInfo
     public DateTime FetchedAt { get; set; } = DateTime.UtcNow;
 }
 
+/// <summary>
+/// Weather for mood playlists, from the active weather provider (Settings → Integrations). Keeps a one-hour
+/// cache, persisted to disk, and answers with the stale cache when the provider fails.
+/// </summary>
 public class WeatherService
 {
-    private readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(8) };
-    private readonly KeyStoreService _keyStore;
+    private readonly Func<IWeatherProvider?> _provider;
     private readonly string _cachePath;
     private WeatherInfo? _cachedWeather;
     private static readonly TimeSpan CacheDuration = TimeSpan.FromHours(1);
 
-    public WeatherService(KeyStoreService keyStore)
+    public WeatherService(Func<IWeatherProvider?> provider, string? cachePath = null)
     {
-        _keyStore = keyStore;
-        _cachePath = Path.Combine(NullWavePaths.DataDir, "weather_cache.json");
+        _provider = provider;
+        _cachePath = cachePath ?? Path.Combine(NullWavePaths.DataDir, "weather_cache.json");
         LoadCacheFromDisk();
     }
 
@@ -70,8 +72,8 @@ public class WeatherService
         }
     }
 
-    private string? GetApiKey() => _keyStore.GetKey("OpenWeather");
-    public bool IsConfigured => !string.IsNullOrEmpty(GetApiKey());
+    /// <summary>True when an enabled, configured weather provider is active.</summary>
+    public bool IsConfigured => _provider() != null;
 
     private bool IsCacheValid => _cachedWeather != null && (DateTime.UtcNow - _cachedWeather.FetchedAt) < CacheDuration;
 
@@ -82,47 +84,32 @@ public class WeatherService
             return _cachedWeather;
         }
 
-        var apiKey = GetApiKey();
-        if (string.IsNullOrEmpty(apiKey))
+        if (_provider() is not { } provider)
         {
-            Log.Warning("[WeatherService] OpenWeather API key not configured");
+            Log.Warning("[WeatherService] No weather provider is available");
             return null;
         }
 
-        try
+        var report = await ProviderCaller.CallAsync(provider, ct => provider.GetCurrentWeatherAsync(latitude, longitude, ct));
+        if (report == null)
         {
-            var url = $"https://api.openweathermap.org/data/2.5/weather?lat={latitude}&lon={longitude}&appid={apiKey}&units=metric";
-            using var response = await CircuitBreakerRegistry.Get("OpenWeather").ExecuteHttpAsync(() => _http.GetAsync(url));
-            if (response == null) return _cachedWeather;
-            response.EnsureSuccessStatusCode();
-
-            var json = await response.Content.ReadAsStringAsync();
-            using var doc = JsonDocument.Parse(json);
-            var root = doc.RootElement;
-
-            var weather = root.GetProperty("weather")[0];
-            var main = root.GetProperty("main");
-
-            _cachedWeather = new WeatherInfo
-            {
-                Condition = weather.GetProperty("main").GetString() ?? "Unknown",
-                TemperatureC = main.GetProperty("temp").GetDouble(),
-                Description = weather.GetProperty("description").GetString() ?? "",
-                FetchedAt = DateTime.UtcNow
-            };
-
-            SaveCacheToDisk();
-
-            Log.Information("[WeatherService] Weather fetched: {Condition}, {Temp}°C",
-                _cachedWeather.Condition, _cachedWeather.TemperatureC);
-
+            // Return stale cache on failure rather than null
             return _cachedWeather;
         }
-        catch (Exception ex)
+
+        _cachedWeather = new WeatherInfo
         {
-            Log.Error(ex, "[WeatherService] Failed to fetch weather");
-            // Return stale cache on network failure rather than null
-            return _cachedWeather; 
-        }
+            Condition = report.Condition,
+            TemperatureC = report.TemperatureC,
+            Description = report.Description,
+            FetchedAt = DateTime.UtcNow
+        };
+
+        SaveCacheToDisk();
+
+        Log.Information("[WeatherService] Weather fetched: {Condition}, {Temp}°C",
+            _cachedWeather.Condition, _cachedWeather.TemperatureC);
+
+        return _cachedWeather;
     }
 }

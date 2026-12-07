@@ -11,6 +11,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using NullWave.Helpers;
 using NullWave.Plugins.Contracts;
+using NullWave.Services.Plugins.Store;
 using Serilog;
 
 namespace NullWave.Services.Plugins;
@@ -177,6 +178,13 @@ public class PluginDiscovery
             return null;
         }
 
+        if (!ContractsInfo.IsCompatible(manifest.ApiVersion))
+        {
+            Log.Warning("[PluginDiscovery] {PluginId} targets plugin API {Api}, this NullWave offers {Host}; skipping",
+                manifest.Id, manifest.ApiVersion, ContractsInfo.ApiVersion);
+            return null;
+        }
+
         // Before any plugin code is loaded: unapproved or modified plugins wait for the user's consent.
         if (isTrusted != null && !isTrusted(manifest, pluginDir))
         {
@@ -185,6 +193,10 @@ public class PluginDiscovery
             NeedsApproval.Add((manifest, pluginDir));
             return null;
         }
+
+        // Store installs never load into this process (D2).
+        if (File.Exists(Path.Combine(pluginDir, PluginStore.Marker)))
+            return await LoadOutOfProcessAsync(manifest, pluginDir, hostFactory, ct, enabledState);
 
         // Locate DLL
         var entryParts = manifest.EntryPoint.Split(',');
@@ -286,10 +298,13 @@ public class PluginDiscovery
             var success = await initTask.WaitAsync(_initTimeout, ct);
             if (!success)
             {
-                Log.Information("[PluginDiscovery] Plugin {Name} initialized but returned inactive (state={State})",
-                    manifest.Name, plugin.State);
-                AbandonContext();
-                return null;
+                // Kept loaded: "not configured yet" (no key, service down) must still show a row the user can
+                // fix, and re-initialize after the fix. Only throws and timeouts unload a plugin.
+                if (plugin.State is PluginState.Available or PluginState.Loading)
+                    plugin.State = PluginState.Unavailable;
+                Log.Information("[PluginDiscovery] Plugin {Name} v{Version} loaded but inactive (state={State})",
+                    manifest.Name, manifest.Version, plugin.State);
+                return (manifest, plugin);
             }
 
             Log.Information("[PluginDiscovery] Loaded plugin: {Name} v{Version}",
@@ -326,6 +341,38 @@ public class PluginDiscovery
             AbandonContext();
             return null;
         }
+    }
+
+    private async Task<(PluginManifest Manifest, IPlugin Plugin)?> LoadOutOfProcessAsync(
+        PluginManifest manifest, string pluginDir, Func<PluginManifest, IPluginHost> hostFactory,
+        CancellationToken ct, Func<PluginManifest, bool>? enabledState)
+    {
+        if (manifest.Kinds.Any(kind => kind != ProviderKind.Radio))
+        {
+            Log.Warning("[PluginDiscovery] {PluginId} came from the store, where only radio plugins are supported; not loaded",
+                manifest.Id);
+            return null;
+        }
+
+        var plugin = new OutOfProcessRadioProvider(manifest, pluginDir);
+        if (enabledState != null) plugin.IsEnabled = enabledState(manifest);
+        if (!plugin.IsEnabled)
+        {
+            plugin.State = PluginState.Disabled;
+            return (manifest, plugin);
+        }
+
+        try
+        {
+            await plugin.InitializeAsync(hostFactory(manifest), ct).WaitAsync(_initTimeout, ct);
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested)
+        {
+            // Stays listed: the next call starts a new process.
+            plugin.State = PluginState.Error;
+            Log.Warning("[PluginDiscovery] Store plugin {PluginId} did not start: {Message}", manifest.Id, ex.Message);
+        }
+        return (manifest, plugin);
     }
 
     private static void ObserveLateFailure(Task? task)

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -17,14 +18,34 @@ public interface IPluginHost
     /// <summary>Plugin's own manifest</summary>
     PluginManifest Manifest { get; }
 
-    /// <summary>Read a plugin-specific setting value</summary>
+    /// <summary>
+    /// HTTP for the plugin. Requires the "network" permission; only hosts in "allowedDomains" (or their sub-domains)
+    /// are reachable, over http/https. Sends a NullWave User-Agent, times out after 15 s by default, and stops calling
+    /// a host for a while after repeated failures. A refused request throws <see cref="HttpRequestException"/>.
+    /// </summary>
+    HttpClient Http { get; }
+
+    /// <summary>Player events: track started/finished, paused/resumed.</summary>
+    IPlaybackEvents Events { get; }
+
+    /// <summary>
+    /// Read a setting: the stored value, else the "default" declared in plugin.json, else default(T).
+    /// Settings declared as Secret are read from the key store.
+    /// </summary>
     T? GetSetting<T>(string key);
 
-    /// <summary>Write a plugin-specific setting value</summary>
-    void SetSetting<T>(string key, T value);
+    /// <summary>Write a setting. A declared setting is checked against its declaration (range, options, URL scheme);
+    /// a value that does not fit is refused and false is returned.</summary>
+    bool SetSetting<T>(string key, T value);
+
+    /// <summary>Raised with the key after a setting changed, also when the user changed it in Settings.</summary>
+    event Action<string>? SettingChanged;
 
     /// <summary>Read an API key. Requires AccessApiKeys and the name listed in the manifest's apiKeys.</summary>
     string? GetApiKey(string keyName);
+
+    /// <summary>Store or delete (null) an API key. Same rule as <see cref="GetApiKey"/>: permission and declared name.</summary>
+    void SetApiKey(string keyName, string? value);
 
     /// <summary>Log a message through NullWave's logging system</summary>
     void Log(LogLevel level, string message, Exception? exception = null);
@@ -35,13 +56,17 @@ public interface IPluginHost
     /// <summary>Request user confirmation for a destructive or sensitive action</summary>
     Task<bool> ConfirmAsync(string title, string message);
 
-    /// <summary>Get the current user's library tracks (read-only snapshot)</summary>
+    /// <summary>Open an http/https link in the user's browser. Other schemes are ignored.</summary>
+    void OpenUrl(string url);
+
+    /// <summary>Read-only snapshot of the user's library. Requires the "readLibrary" permission; empty without it.</summary>
     IReadOnlyList<TrackSnapshot> GetLibraryTracks();
 
-    /// <summary>Download a file from a URL to a temporary location</summary>
+    /// <summary>Download a file through <see cref="Http"/> (same domain rule) into a new temporary file and return its
+    /// path. The plugin deletes the file when done. Files over 100 MB are refused.</summary>
     Task<string> DownloadToTempAsync(string url, CancellationToken ct = default);
 
-    /// <summary>Execute an external process (requires ExecuteProcesses permission)</summary>
+    /// <summary>Execute an external process (requires ExecuteProcesses permission). Not available yet: always refused.</summary>
     Task<ProcessResult> RunProcessAsync(string executable, string[] args, TimeSpan timeout, CancellationToken ct = default);
 }
 

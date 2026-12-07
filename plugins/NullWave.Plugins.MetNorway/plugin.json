@@ -1,0 +1,19 @@
+{
+  "id": "metnorway",
+  "name": "MET Norway (Yr)",
+  "version": "1.0.0",
+  "apiVersion": "1.0",
+  "author": "NullWave Team",
+  "description": "Free worldwide weather from the Norwegian Meteorological Institute, no key needed",
+  "kinds": ["Weather"],
+  "entryPoint": "NullWave.Plugins.MetNorway.MetNorwayPlugin, NullWave.Plugins.MetNorway",
+  "homepage": "https://api.met.no",
+  "enabledByDefault": false,
+  "permissions": {
+    "network": true,
+    "accessApiKeys": false,
+    "allowedDomains": ["api.met.no"]
+  },
+  "minHostVersion": "0.6.5",
+  "license": "MIT"
+}

@@ -102,7 +102,7 @@ public class MoodPlaylistService
 
             if (useLocalAI && !usingFallbackPool)
             {
-                var ollamaUp = await _ai.IsOllamaRunningAsync();
+                var ollamaUp = await _ai.IsBackendRunningAsync();
                 if (ollamaUp)
                 {
                     // FIX (C5): Cap to 150 candidates for AI context window

@@ -29,6 +29,9 @@ internal static class PluginUi
             ProviderKind.Search => MaterialIconKind.Magnify,
             ProviderKind.Radio => MaterialIconKind.Radio,
             ProviderKind.PlaylistImport => MaterialIconKind.PlaylistPlus,
+            ProviderKind.Scrobble => MaterialIconKind.History,
+            ProviderKind.Lyrics => MaterialIconKind.TextBox,
+            ProviderKind.Discovery => MaterialIconKind.Compass,
             _ => MaterialIconKind.Puzzle
         };
 

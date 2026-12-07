@@ -36,19 +36,22 @@ public sealed class ProviderRegistry
             _logger.Warning("Provider {Id} already registered, skipping", id);
             return id;
         }
-        var kind = provider.Descriptor.Kind;
-        // Check persisted choice NOW that provider is registered
-        var persisted = GetPersistedChoice(kind);
-        if (persisted == id || (persisted != null && _providers.ContainsKey(persisted)))
+        var kinds = KindsOf(provider);
+        foreach (var kind in kinds)
         {
-            _activeByKind[kind] = persisted ?? id;
+            // Check persisted choice NOW that provider is registered
+            var persisted = GetPersistedChoice(kind);
+            if (persisted == id || (persisted != null && _providers.ContainsKey(persisted)))
+            {
+                _activeByKind[kind] = persisted ?? id;
+            }
+            else if (!_activeByKind.ContainsKey(kind))
+            {
+                _activeByKind[kind] = id;
+            }
         }
-        else if (!_activeByKind.ContainsKey(kind))
-        {
-            _activeByKind[kind] = id;
-        }
-        _logger.Information("Registered provider: {Id} (kind={Kind}, name={Name})",
-            id, kind, provider.Descriptor.DisplayName);
+        _logger.Information("Registered provider: {Id} (kinds={Kinds}, name={Name})",
+            id, string.Join(",", kinds), provider.Descriptor.DisplayName);
 
         // Handle pairing locks: if this provider forces a paired provider, activate it.
         if (provider.Descriptor.PairedWithProviderId is { } pairedId
@@ -68,13 +71,12 @@ public sealed class ProviderRegistry
         if (!_providers.TryRemove(id, out var provider))
             return false;
 
-        // If this was the active provider for its kind, clear the choice
-        var kind = provider.Descriptor.Kind;
-        if (_activeByKind.TryGetValue(kind, out var activeId) && activeId == id)
+        // If this was the active provider for a kind, fall back to another registered provider of that kind
+        foreach (var kind in KindsOf(provider))
         {
+            if (!_activeByKind.TryGetValue(kind, out var activeId) || activeId != id) continue;
             _activeByKind.TryRemove(kind, out _);
-            // Fall back to another registered provider of the same kind if one exists
-            var fallback = _providers.Values.FirstOrDefault(p => p.Descriptor.Kind == kind);
+            var fallback = _providers.Values.FirstOrDefault(p => KindsOf(p).Contains(kind));
             if (fallback != null)
                 _activeByKind[kind] = fallback.Descriptor.Id;
         }
@@ -87,7 +89,7 @@ public sealed class ProviderRegistry
     {
         var all = _providers.Values.AsEnumerable();
         if (kind.HasValue)
-            all = all.Where(p => p.Descriptor.Kind == kind.Value);
+            all = all.Where(p => KindsOf(p).Contains(kind.Value));
         return all.ToList();
     }
 
@@ -100,14 +102,17 @@ public sealed class ProviderRegistry
             : null;
 
     /// <summary>The provider callers should route a <paramref name="kind"/> request to: the user's active
-    /// choice, only while it is enabled and available. Null means "this feature is off".</summary>
+    /// choice while it is enabled and available, else the first provider of that kind that is.
+    /// Null means "this feature is off".</summary>
     public T? GetActive<T>(ProviderKind kind) where T : class, IProvider =>
-        GetActive(kind) is T p && p.IsEnabled && p.State == PluginState.Available ? p : null;
+        GetActive(kind) is T p && IsUsable(p) ? p : List(kind).OfType<T>().FirstOrDefault(IsUsable);
+
+    private static bool IsUsable(IProvider p) => p.IsEnabled && p.State == PluginState.Available;
 
     public IEnumerable<IProvider> GetAllActive(ProviderKind kind) =>
         kind.IsSingleActive()
             ? (GetActive(kind) is { } single ? new[] { single } : Array.Empty<IProvider>())
-            : _providers.Values.Where(p => p.Descriptor.Kind == kind && p.IsEnabled && p.State == PluginState.Available);
+            : _providers.Values.Where(p => KindsOf(p).Contains(kind) && IsUsable(p));
 
     public void SetActive(ProviderKind kind, string id)
     {
@@ -116,15 +121,30 @@ public sealed class ProviderRegistry
             _logger.Warning("Cannot activate unknown provider {Id}", id);
             return;
         }
-        if (provider.Descriptor.Kind != kind)
+        if (!KindsOf(provider).Contains(kind))
         {
-            _logger.Warning("Provider {Id} is kind {Actual}, not {Requested}", id, provider.Descriptor.Kind, kind);
+            _logger.Warning("Provider {Id} does not provide {Requested}", id, kind);
             return;
         }
 
         _activeByKind[kind] = id;
         PersistChoice(kind, id);
         ProvidersChanged?.Invoke();
+    }
+
+    /// <summary>Every kind a provider serves: its primary <see cref="ProviderDescriptor.Kind"/> plus each kind
+    /// interface it implements (a Last.fm plugin is both Metadata and Scrobble).</summary>
+    public static IReadOnlyList<ProviderKind> KindsOf(IProvider provider)
+    {
+        var kinds = new List<ProviderKind> { provider.Descriptor.Kind };
+        void Add(bool implements, ProviderKind kind) { if (implements && !kinds.Contains(kind)) kinds.Add(kind); }
+        Add(provider is IDownloadProvider, ProviderKind.Download);
+        Add(provider is IMetadataProvider, ProviderKind.Metadata);
+        Add(provider is IRadioProvider, ProviderKind.Radio);
+        Add(provider is IMoodProvider, ProviderKind.Mood);
+        Add(provider is IWeatherProvider, ProviderKind.Weather);
+        Add(provider is IScrobbleProvider, ProviderKind.Scrobble);
+        return kinds;
     }
 
     // --- Persistence ---

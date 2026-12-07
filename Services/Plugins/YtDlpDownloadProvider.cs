@@ -71,23 +71,38 @@ public class YtDlpDownloadProvider : IDownloadProvider
         return SourceDetector.IsYtDlpSource(SourceDetector.Detect(url));
     }
 
-    public Task<DownloadResult> DownloadAsync(string url, DownloadOptions options, CancellationToken ct = default)
+    /// <summary>Downloads and reports the real outcome: DownloadService raises Completed or Failed for this
+    /// track id before its task ends. No event at all means the URL was already being downloaded.</summary>
+    public async Task<DownloadResult> DownloadAsync(string url, DownloadOptions options, CancellationToken ct = default)
     {
         if (!IsEnabled || State != PluginState.Available)
-            return Task.FromResult(DownloadResult.Failed("yt-dlp provider not available"));
+            return DownloadResult.Failed("yt-dlp provider not available");
 
         var trackId = Guid.NewGuid().ToString();
+        DownloadResult? result = null;
+        void OnCompleted(string id, string path, bool _) { if (id == trackId) result = DownloadResult.Succeeded(path); }
+        void OnFailed(string id, string reason, bool _) { if (id == trackId) result = DownloadResult.Failed(reason); }
 
-        _ = _inner.DownloadAsync(
-            trackId: trackId,
-            url: url,
-            audioFormat: options.Format,
-            audioQuality: options.Quality,
-            allowPlaylist: false,
-            isInteractive: true,
-            ct: ct);
+        _inner.DownloadCompleted += OnCompleted;
+        _inner.DownloadFailed += OnFailed;
+        try
+        {
+            await _inner.DownloadAsync(
+                trackId: trackId,
+                url: url,
+                audioFormat: options.Format,
+                audioQuality: options.Quality,
+                allowPlaylist: false,
+                isInteractive: true,
+                ct: ct);
+        }
+        finally
+        {
+            _inner.DownloadCompleted -= OnCompleted;
+            _inner.DownloadFailed -= OnFailed;
+        }
 
-        return Task.FromResult(DownloadResult.Succeeded(string.Empty));
+        return result ?? DownloadResult.Failed("This URL is already being downloaded");
     }
 
     public ProviderDescriptor Descriptor { get; } = new(

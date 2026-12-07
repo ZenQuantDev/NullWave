@@ -1,0 +1,41 @@
+using System;
+using System.Threading.Tasks;
+using NullWave.Plugins.Contracts;
+using Serilog;
+
+namespace NullWave.Services.Plugins;
+
+/// <summary>
+/// The player's events for plugins (<see cref="IPluginHost.Events"/>). The app raises them; every handler runs on the
+/// thread pool in its own try/catch, so a slow or failing plugin cannot stall the player or the other plugins.
+/// </summary>
+public sealed class PlaybackEventHub : IPlaybackEvents
+{
+    public static PlaybackEventHub Shared { get; } = new();
+
+    public event Action<TrackInfo>? TrackStarted;
+    public event Action<TrackInfo>? TrackFinished;
+    public event Action<TrackInfo>? PlaybackPaused;
+    public event Action<TrackInfo>? PlaybackResumed;
+
+    public void RaiseTrackStarted(TrackInfo track) => Raise(TrackStarted, track, nameof(TrackStarted));
+    public void RaiseTrackFinished(TrackInfo track) => Raise(TrackFinished, track, nameof(TrackFinished));
+    public void RaisePaused(TrackInfo track) => Raise(PlaybackPaused, track, nameof(PlaybackPaused));
+    public void RaiseResumed(TrackInfo track) => Raise(PlaybackResumed, track, nameof(PlaybackResumed));
+
+    /// <summary>Returns once every handler has run (tests await it; the app does not).</summary>
+    internal static Task Raise(Action<TrackInfo>? handlers, TrackInfo track, string name)
+    {
+        if (handlers == null) return Task.CompletedTask;
+        var tasks = Array.ConvertAll(handlers.GetInvocationList(), handler => Task.Run(() =>
+        {
+            try { ((Action<TrackInfo>)handler).Invoke(track); }
+            catch (Exception ex)
+            {
+                Log.Warning(ex, "[PlaybackEventHub] {Event} handler in {Assembly} failed",
+                    name, handler.Method.DeclaringType?.Assembly.GetName().Name);
+            }
+        }));
+        return Task.WhenAll(tasks);
+    }
+}

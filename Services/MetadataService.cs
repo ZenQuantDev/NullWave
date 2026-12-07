@@ -17,7 +17,7 @@ public class MetadataService
     private readonly YouTubeMetadataFetcher _youTube;
     private readonly YtDlpMetadataFetcher _soundCloud = new("SoundCloud");
     private readonly LocalMetadataFetcher _local;
-    private readonly LastFmService _lastFm;
+    private readonly Integration.MetadataLookup _metadata;
     private readonly UrlParserService _urlParser = new();
     private readonly YtDlpMetadataFetcher _ytDlpFallback = new("YouTube");
     
@@ -27,11 +27,11 @@ public class MetadataService
     private readonly YtDlpMetadataFetcher _archiveOrg;
     private readonly YtDlpMetadataFetcher _mixcloud;
 
-    public MetadataService(ConfigService config, LastFmService lastFm)
+    public MetadataService(ConfigService config, Integration.MetadataLookup metadata)
     {
         _youTube    = new YouTubeMetadataFetcher(config.GetYouTubeApiKey());
         _local      = new LocalMetadataFetcher();
-        _lastFm     = lastFm;
+        _metadata   = metadata;
         
         // NEW: Initialize generic fetchers
         _bandcamp   = new YtDlpMetadataFetcher("Bandcamp");
@@ -176,9 +176,9 @@ public class MetadataService
         var (title, artist) = extracted.Value;
         Log.Information("Last.fm URL parsed: {Title} by {Artist}", title, artist);
 
-        if (_lastFm.IsConfigured)
+        if (_metadata.IsAvailable)
         {
-            var (t, a) = await _lastFm.SearchTrackAsync(title, artist);
+            var (t, a) = await _metadata.SearchTrackAsync(title, artist);
             return (t, a, null, TimeSpan.Zero);
         }
         return (title, artist, null, TimeSpan.Zero);

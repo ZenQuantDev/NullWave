@@ -1,0 +1,33 @@
+{
+  "id": "llamacpp",
+  "name": "llama.cpp",
+  "version": "1.0.0",
+  "apiVersion": "1.0",
+  "author": "NullWave Team",
+  "description": "AI mood playlists and smart shuffle with a model served by llama-server",
+  "kinds": ["Mood"],
+  "entryPoint": "NullWave.Plugins.LlamaCpp.LlamaCppPlugin, NullWave.Plugins.LlamaCpp",
+  "homepage": "https://github.com/ggml-org/llama.cpp",
+  "enabledByDefault": false,
+  "permissions": {
+    "network": true,
+    "accessApiKeys": false,
+    "allowedDomains": ["127.0.0.1", "localhost"]
+  },
+  "settings": [
+    {
+      "key": "address",
+      "kind": "Text",
+      "label": "Server address",
+      "description": "Where the llama.cpp server runs, as host:port or a URL. Leave empty for 127.0.0.1:8080."
+    },
+    {
+      "key": "apiKey",
+      "kind": "Secret",
+      "label": "API key",
+      "description": "Only if llama-server was started with --api-key."
+    }
+  ],
+  "minHostVersion": "0.6.5",
+  "license": "MIT"
+}

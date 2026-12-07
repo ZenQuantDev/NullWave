@@ -60,7 +60,7 @@ public class PluginManagerManifestTests
     }
 
     [Fact]
-    public void Duplicate_name_does_not_fire_the_event_twice()
+    public void Duplicate_id_does_not_fire_the_event_twice()
     {
         var manager = new PluginManager();
         var count = 0;
@@ -70,5 +70,32 @@ public class PluginManagerManifestTests
         manager.Register(new StubPlugin(), Manifest("stub"));
 
         Assert.Equal(1, count);
+    }
+
+    private sealed class NamedPlugin(string id, string name) : IPlugin
+    {
+        public string Id => id;
+        public string Name => name;
+        public string Description => "named";
+        public PluginState State { get; set; } = PluginState.Unavailable;
+        public bool IsEnabled { get; set; } = true;
+        public Task<bool> InitializeAsync(IPluginHost host, CancellationToken ct = default) => Task.FromResult(true);
+        public Task ShutdownAsync(CancellationToken ct = default) => Task.CompletedTask;
+    }
+
+    [Fact]
+    public void Same_name_with_different_ids_both_register_and_keep_their_own_manifest()
+    {
+        var manager = new PluginManager();
+        var a = new NamedPlugin("weather-a", "OpenWeather");
+        var b = new NamedPlugin("weather-b", "OpenWeather");
+
+        manager.Register(a, Manifest("weather-a"));
+        manager.Register(b, Manifest("weather-b"));
+
+        Assert.Equal(2, manager.Plugins.Count);
+        Assert.Equal("weather-a", manager.GetManifest(a)!.Id);
+        Assert.Equal("weather-b", manager.GetManifest(b)!.Id);
+        Assert.Same(b, manager.GetById("WEATHER-B"));
     }
 }

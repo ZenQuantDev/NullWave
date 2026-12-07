@@ -10,7 +10,7 @@ namespace NullWave.Services.Plugins;
 public static class BuiltInPluginManifest
 {
     public static PluginManifest FromBuiltIn(IPlugin p) => new(
-        p is IProvider ip ? ip.Descriptor.Id : p.Name,
+        p.Id,
         p.Name,
         "NullWave",
         "built-in",

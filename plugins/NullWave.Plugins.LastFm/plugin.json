@@ -1,0 +1,19 @@
+{
+  "id": "lastfm",
+  "name": "Last.fm",
+  "version": "1.0.0",
+  "apiVersion": "1.0",
+  "author": "NullWave Team",
+  "description": "Metadata enrichment, artist bios, and scrobbling",
+  "kinds": ["Metadata", "Scrobble"],
+  "entryPoint": "NullWave.Plugins.LastFm.LastFmPlugin, NullWave.Plugins.LastFm",
+  "homepage": "https://www.last.fm/api",
+  "permissions": {
+    "network": true,
+    "accessApiKeys": true,
+    "apiKeys": ["LastFm", "LastFm:Secret", "LastFm:SessionKey", "LastFm:Username"],
+    "allowedDomains": ["ws.audioscrobbler.com", "www.last.fm"]
+  },
+  "minHostVersion": "0.6.5",
+  "license": "MIT"
+}
