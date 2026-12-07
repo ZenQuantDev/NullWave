@@ -1,0 +1,142 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Threading;
+using NullWave.Helpers;
+using NullWave.Helpers.Logging;
+using NullWave.Plugins.Contracts;
+using NullWave.Services;
+using NullWave.Services.Plugins;
+using NullWave.Services.Security;
+using NullWave.Services.SmartSorting;
+using NullWave.ViewModels;
+using NullWave.Views;
+using Serilog;
+using Serilog.Core;
+using Serilog.Events;
+using NullWave.Tests.Support;
+using Xunit;
+
+namespace NullWave.Tests;
+
+/// <summary>
+/// Renders every settings tab (and the onboarding window) headless against a real SettingsViewModel
+/// and fails on any Avalonia binding error, so a renamed or missing VM property is caught here
+/// instead of silently blanking a control.
+/// </summary>
+[Collection("Database")]
+public sealed class SettingsViewBindingTests
+{
+    // Avalonia.Headless.XUnit 12.x needs xunit v3; this project is on v2, so drive the session directly.
+    internal static readonly HeadlessUnitTestSession Session = HeadlessUnitTestSession.StartNew(typeof(SettingsViewBindingTests));
+
+    public static AppBuilder BuildAvaloniaApp()
+    {
+        Velopack.VelopackApp.Build().Run(); // as Program.Main does; UpdateService needs its locator
+        return AppBuilder.Configure<App>().UseHeadless(new AvaloniaHeadlessPlatformOptions());
+    }
+
+    public static TheoryData<string> Tabs()
+    {
+        var data = new TheoryData<string>();
+        foreach (var t in typeof(App).Assembly.GetTypes()
+                     .Where(t => t.Namespace == "NullWave.Views.Settings" && t.Name.EndsWith("Tab") && typeof(UserControl).IsAssignableFrom(t))
+                     .OrderBy(t => t.Name))
+            data.Add(t.Name);
+        return data;
+    }
+
+    [Fact]
+    public void Every_settings_tab_file_is_covered()
+    {
+        var files = Directory.GetFiles(Path.Combine(RepoFiles.Root, "Views", "Settings"), "*Tab.axaml")
+            .Select(Path.GetFileNameWithoutExtension).OrderBy(n => n);
+        Assert.Equal(files, Tabs().Cast<object[]>().Select(row => (string)row[0]));
+    }
+
+    [Theory]
+    [MemberData(nameof(Tabs))]
+    public Task Settings_tab_has_no_binding_errors(string tab) => AssertNoBindingErrors(vm =>
+    {
+        var view = (Control)Activator.CreateInstance(typeof(App).Assembly.GetType("NullWave.Views.Settings." + tab)!)!;
+        view.DataContext = vm;
+        return new Window { Width = 1200, Height = 900, Content = view };
+    });
+
+    [Fact]
+    public Task Onboarding_window_has_no_binding_errors() => AssertNoBindingErrors(vm => new OnboardingWindow(vm));
+
+    // Guards the guard: if the sink stopped capturing, every test above would pass vacuously.
+    [Fact]
+    public async Task Sink_captures_a_broken_binding()
+    {
+        var errors = await CollectBindingErrors(_ => new Window
+        {
+            DataContext = new object(),
+            Content = new TextBlock { [!TextBlock.TextProperty] = new Avalonia.Data.Binding("NoSuchProperty") },
+        });
+        Assert.Contains(errors, e => e.StartsWith("[Binding]") && e.Contains("NoSuchProperty"));
+    }
+
+    private static async Task AssertNoBindingErrors(Func<SettingsViewModel, Window> createWindow)
+    {
+        var errors = await CollectBindingErrors(createWindow);
+        Assert.True(errors.Count == 0, string.Join(Environment.NewLine, errors));
+    }
+
+    private static Task<List<string>> CollectBindingErrors(Func<SettingsViewModel, Window> createWindow) =>
+        Session.Dispatch(() =>
+        {
+            var events = new List<LogEvent>();
+            var previous = Avalonia.Logging.Logger.Sink;
+            Avalonia.Logging.Logger.Sink = new AvaloniaBindingLogSink(
+                new LoggerConfiguration().WriteTo.Sink(new ListSink(events)).CreateLogger());
+
+            using var prefs = new PreferencesService();
+            using var db = new DatabaseService(prefs);
+            var keyStore = new KeyStoreService(Path.Combine(NullWavePaths.DataDir, "keys.enc"));
+            var library = new LibraryService(db, null, prefs, startBackgroundWork: false);
+            using var localAI = new LocalAIService();
+            var plugins = new PluginManager();
+            var registry = new ProviderRegistry(prefs);
+            using var vm = new SettingsViewModel(keyStore, new SecureDeleteService(keyStore), prefs, localAI, plugins,
+                registry, new PluginHostFactory(prefs, keyStore, library));
+            try
+            {
+                // Registered after construction like MainViewModel does, so PluginRows/Sources rows exist.
+                IPlugin[] bundled =
+                [
+                    new NullWave.Plugins.LastFm.LastFmPlugin(), new NullWave.Plugins.Ollama.OllamaPlugin(),
+                    new NullWave.Plugins.LmStudio.LmStudioPlugin(), new NullWave.Plugins.AccuWeather.AccuWeatherPlugin(),
+                    new NullWave.Plugins.OpenMeteo.OpenMeteoPlugin(), new NullWave.Plugins.ListenBrainz.ListenBrainzPlugin(),
+                    new NullWave.Plugins.MusicBrainz.MusicBrainzPlugin(), new NullWave.Plugins.Deezer.DeezerPlugin(),
+                ];
+                foreach (var plugin in bundled)
+                {
+                    plugins.Register(plugin);
+                    if (plugin is IProvider provider) registry.Register(provider);
+                }
+
+                var window = createWindow(vm);
+                window.Show();
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                Dispatcher.UIThread.RunJobs();
+                window.Close();
+                return events.Select(e => e.RenderMessage()).ToList();
+            }
+            finally
+            {
+                Avalonia.Logging.Logger.Sink = previous;
+            }
+        }, default);
+
+    private sealed class ListSink(List<LogEvent> events) : ILogEventSink
+    {
+        public void Emit(LogEvent logEvent) => events.Add(logEvent);
+    }
+}
