@@ -130,34 +130,45 @@ public partial class SettingsViewModel
         ToastService.Instance.Show("What's New reset - popup will show on next launch.", ToastType.Success);
     }
 
-    /// <summary>Probes every external binary via ProcessRunner (3s cap each) + the Ollama HTTP endpoint.</summary>
+    /// <summary>
+    /// Reports every external tool with the same detection the rest of the app uses. Never runs vlc.exe on Windows:
+    /// "vlc --version" opens VLC's own help window there. (FFmpeg only accepts "-version".)
+    /// </summary>
     [RelayCommand]
     private async Task DevRefreshBinariesAsync()
     {
-        var rows = new List<DevBinaryInfo>();
+        static DevBinaryInfo Row(string tool, string? version) => new(tool, version ?? "not found", version != null);
 
-        foreach (var tool in new[] { "yt-dlp", "aria2c", "ffmpeg", "vlc" })
+        var vlc = await _deps.GetVlcInfoAsync();
+        var ffmpeg = await _deps.GetFfmpegInfoAsync();
+        var rows = new List<DevBinaryInfo>
         {
-            var result = await ProcessRunner.RunAsync(tool, new[] { "--version" }, TimeSpan.FromSeconds(3));
-            var firstLine = result.StandardOutput
-                .Split('\n').FirstOrDefault(l => !string.IsNullOrWhiteSpace(l))?.Trim();
-            bool ok = result.ExitCode == 0 && !string.IsNullOrWhiteSpace(firstLine);
-            var status = ok ? firstLine! : result.TimedOut ? "timed out" : "not found on PATH";
-            rows.Add(new DevBinaryInfo(tool, status, ok));
-        }
+            Row("yt-dlp", await ToolVersionProbe.GetVersionAsync("yt-dlp")),
+            Row("aria2c", await ToolVersionProbe.GetVersionAsync("aria2c")),
+            Row("ffmpeg", ffmpeg.IsInstalled ? ffmpeg.InstalledVersion : null),
+            Row("vlc", vlc.IsInstalled ? vlc.InstalledVersion : null),
+        };
 
-        bool ollamaOk = false;
+        bool running = false;
         try
         {
             using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(2) };
             using var resp = await http.GetAsync("http://localhost:11434/api/version");
-            ollamaOk = resp.IsSuccessStatusCode;
+            running = resp.IsSuccessStatusCode;
         }
-        catch { /* refused / unreachable */ }
-        rows.Add(new DevBinaryInfo("ollama", ollamaOk ? "reachable @ localhost:11434" : "connection refused @ :11434", ollamaOk));
+        catch (Exception ex) { Log.Debug("[DevTools] Ollama not reachable: {Reason}", ex.Message); }
+        var path = PlatformHelper.ResolveExecutable("ollama");
+        var installed = System.IO.File.Exists(path)
+            || ToolVersionProbe.FindOnPath(path, Environment.GetEnvironmentVariable("PATH")) != null;
+        rows.Add(new DevBinaryInfo("ollama", OllamaStatus(installed, running), running));
 
         DevBinaries = new ObservableCollection<DevBinaryInfo>(rows);
     }
+
+    internal static string OllamaStatus(bool installed, bool running) =>
+        running ? "running @ localhost:11434"
+        : installed ? "installed, but its server is not running (start Ollama)"
+        : "not installed";
 
     [RelayCommand]
     private async Task DevRelaunchOnboarding()
