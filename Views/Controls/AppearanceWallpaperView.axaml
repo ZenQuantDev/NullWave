@@ -12,16 +12,37 @@
   <UserControl.Resources>
     <converters:StringEqualsConverter x:Key="StrEq"/>
   </UserControl.Resources>
+  <UserControl.Styles>
+    <Style Selector="Border.showing-badge">
+      <Setter Property="IsVisible" Value="False"/>
+      <Setter Property="Background" Value="{DynamicResource BrushAccent}"/>
+      <Setter Property="CornerRadius" Value="{StaticResource RadiusFull}"/>
+      <Setter Property="Padding" Value="8,2"/>
+      <Setter Property="Margin" Value="6"/>
+      <Setter Property="HorizontalAlignment" Value="Left"/>
+      <Setter Property="VerticalAlignment" Value="Top"/>
+    </Style>
+    <Style Selector="Button.card-select.active Border.showing-badge">
+      <Setter Property="IsVisible" Value="True"/>
+    </Style>
+    <Style Selector="Border.showing-badge TextBlock">
+      <Setter Property="FontSize" Value="{DynamicResource FontSizeXs}"/>
+      <Setter Property="FontWeight" Value="Bold"/>
+      <Setter Property="Foreground" Value="White"/>
+    </Style>
+  </UserControl.Styles>
 
   <StackPanel Spacing="0">
     <TextBlock Classes="section-label" Text="{loc:Loc Settings_Appearance_Section_Wallpaper}" Margin="{StaticResource MarginSectionLabel}"/>
     <Border Classes="settings-card">
-      <Grid ColumnDefinitions="220,24,*">
-        <Border Grid.Column="0" Height="140" CornerRadius="{StaticResource RadiusMd}" ClipToBounds="True" Background="#0B1020" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1">
+      <Grid ColumnDefinitions="260,24,*">
+        <!-- Left: the current picture and what acts on it, pinned to the top (no empty bands beside a tall right column). -->
+        <StackPanel Grid.Column="0" Spacing="10" VerticalAlignment="Top">
+        <Border Height="146" CornerRadius="{StaticResource RadiusMd}" ClipToBounds="True" Background="#0B1020" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1">
           <Grid>
             <Border IsHitTestVisible="False">
               <Border.Background>
-                <RadialGradientBrush Center="0.3,0.3" GradientOrigin="0.3,0.3" RadiusX="0.6" RadiusY="0.7">
+                <RadialGradientBrush Center="30%,30%" GradientOrigin="30%,30%" RadiusX="60%" RadiusY="70%">
                   <GradientStop Color="#6634D399" Offset="0"/>
                   <GradientStop Color="#0034D399" Offset="1"/>
                 </RadialGradientBrush>
@@ -29,19 +50,27 @@
             </Border>
             <Border IsHitTestVisible="False">
               <Border.Background>
-                <RadialGradientBrush Center="0.85,0.2" GradientOrigin="0.85,0.2" RadiusX="0.5" RadiusY="0.6">
+                <RadialGradientBrush Center="85%,20%" GradientOrigin="85%,20%" RadiusX="50%" RadiusY="60%">
                   <GradientStop Color="#5938BDF8" Offset="0"/>
                   <GradientStop Color="#0038BDF8" Offset="1"/>
                 </RadialGradientBrush>
               </Border.Background>
             </Border>
+            <Panel IsVisible="{Binding Source={x:Static services:WallpaperService.Instance}, Path=ShowScene}">
+              <Border Background="{DynamicResource BrushBase}"/>
+              <controls:SceneView SceneId="{Binding Source={x:Static services:WallpaperService.Instance}, Path=SceneId}"/>
+            </Panel>
             <Image Source="{Binding Source={x:Static services:WallpaperService.Instance}, Path=Image}"
                    Stretch="UniformToFill"
                    IsVisible="{Binding Source={x:Static services:WallpaperService.Instance}, Path=ShowImage}"/>
             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="8">
-              <Border Width="40" Height="40" CornerRadius="{StaticResource RadiusFull}" Background="#22FFFFFF" HorizontalAlignment="Center">
-                <material:MaterialIcon Kind="ImageOutline" Width="22" Height="22" Foreground="{DynamicResource BrushTextPrimary}"/>
-              </Border>
+              <!-- The placeholder icon only while there is nothing to preview. -->
+              <Panel IsVisible="{Binding Source={x:Static services:WallpaperService.Instance}, Path=!ShowImage}">
+                <Border IsVisible="{Binding Source={x:Static services:WallpaperService.Instance}, Path=!ShowScene}"
+                        Width="40" Height="40" CornerRadius="{StaticResource RadiusFull}" Background="#22FFFFFF" HorizontalAlignment="Center">
+                  <material:MaterialIcon Kind="ImageOutline" Width="22" Height="22" Foreground="{DynamicResource BrushTextPrimary}"/>
+                </Border>
+              </Panel>
               <Button Classes="chip" Command="{Binding SelectWallpaperCommand}" Padding="10,4">
                 <StackPanel Orientation="Horizontal" Spacing="6">
                   <material:MaterialIcon Kind="FolderOpenOutline" Width="14" Height="14"/>
@@ -54,10 +83,49 @@
             </Border>
           </Grid>
         </Border>
+            <Button Classes="ghost" Padding="8,4" HorizontalAlignment="Left" Command="{Binding NextWallpaperCommand}" IsVisible="{Binding WallpaperStyle, Converter={StaticResource StrEq}, ConverterParameter=BuiltIn}">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <material:MaterialIcon Kind="SkipNext" Width="16" Height="16"/>
+                <TextBlock Text="{loc:Loc Settings_Appearance_Wallpaper_Next}" VerticalAlignment="Center"/>
+              </StackPanel>
+            </Button>
+            <TextBlock Classes="setting-note" Text="{Binding WallpaperAttribution}" ToolTip.Tip="{Binding WallpaperAttributionSource}" IsVisible="{Binding HasWallpaperAttribution}" TextWrapping="Wrap"/>
+            <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Appearance_Wallpaper_CatalogUnavailable}" IsVisible="{Binding IsWallpaperCatalogUnavailable}" TextWrapping="Wrap"/>
+          <StackPanel Spacing="6" IsVisible="{Binding HasRecentWallpapers}">
+            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Appearance_Wallpaper_Recent}"/>
+            <ItemsControl ItemsSource="{Binding RecentWallpapers}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="x:String">
+                  <!-- Room above and beside the picture for the remove button, so it is not clipped. -->
+                  <Panel Width="78" Height="50" Margin="0,0,8,8">
+                    <Button Classes="ghost" Padding="0" Width="72" Height="44" HorizontalAlignment="Left" VerticalAlignment="Bottom" CornerRadius="{StaticResource RadiusSm}" ClipToBounds="True"
+                            Command="{Binding $parent[ItemsControl].((vm:SettingsViewModel)DataContext).UseRecentWallpaperCommand}" CommandParameter="{Binding}"
+                            AutomationProperties.Name="{loc:Loc Settings_Appearance_Wallpaper_UseRecent}" ToolTip.Tip="{loc:Loc Settings_Appearance_Wallpaper_UseRecent}">
+                      <Image attached:AsyncImage.SourcePath="{Binding}" attached:AsyncImage.DecodeWidth="144" Stretch="UniformToFill"/>
+                    </Button>
+                    <Button Classes="ghost" Padding="0" Width="20" Height="20" CornerRadius="{StaticResource RadiusFull}" MinWidth="0" MinHeight="0" HorizontalAlignment="Right" VerticalAlignment="Top"
+                            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                            BorderThickness="0"
+                            Command="{Binding $parent[ItemsControl].((vm:SettingsViewModel)DataContext).RemoveRecentWallpaperCommand}" CommandParameter="{Binding}"
+                            AutomationProperties.Name="{loc:Loc Settings_Appearance_Wallpaper_RemoveRecent}" ToolTip.Tip="{loc:Loc Settings_Appearance_Wallpaper_RemoveRecent}">
+                      <!-- Own solid disc: the ghost style leaves the button see-through, and it sits on a picture. -->
+                      <Border Width="20" Height="20" CornerRadius="{StaticResource RadiusFull}" Background="{StaticResource BrushBase}" BorderBrush="{StaticResource BrushBorder}" BorderThickness="1">
+                        <material:MaterialIcon Kind="Close" Width="12" Height="12" Foreground="{StaticResource BrushTextPrimary}"/>
+                      </Border>
+                    </Button>
+                  </Panel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </StackPanel>
 
         <Border Grid.Column="1" Width="1" Background="{StaticResource BrushBorder}" HorizontalAlignment="Center" Margin="0,4"/>
 
-        <StackPanel Grid.Column="2" Spacing="12" VerticalAlignment="Center">
+        <StackPanel Grid.Column="2" Spacing="12" VerticalAlignment="Top">
           <StackPanel Spacing="6">
             <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Appearance_Wallpaper_Source_Title}"/>
             <WrapPanel>
@@ -73,9 +141,29 @@
               <Button Classes="chip" Command="{Binding SetWallpaperStyleCommand}" CommandParameter="Scene" Content="{loc:Loc Settings_Appearance_Wallpaper_Mode_Scene}" Margin="0,0,6,6">
                 <attached:PseudoClass.Active><Binding Path="WallpaperStyle" Converter="{StaticResource StrEq}" ConverterParameter="Scene"/></attached:PseudoClass.Active>
               </Button>
-              <Button Classes="chip" Command="{Binding SetWallpaperStyleCommand}" CommandParameter="AlbumArt" Content="{loc:Loc Settings_Appearance_Wallpaper_Mode_AlbumArt}" IsEnabled="False" ToolTip.Tip="{loc:Loc Settings_Appearance_Wallpaper_AlbumArt_Soon}" Margin="0,0,6,6"/>
+              <Button Classes="chip" Command="{Binding SetWallpaperStyleCommand}" CommandParameter="NowPlaying" Content="{loc:Loc Settings_Appearance_Wallpaper_Mode_AlbumArt}" ToolTip.Tip="{loc:Loc Settings_Appearance_Wallpaper_AlbumArt_Tip}" Margin="0,0,6,6">
+                <attached:PseudoClass.Active><Binding Path="WallpaperStyle" Converter="{StaticResource StrEq}" ConverterParameter="NowPlaying"/></attached:PseudoClass.Active>
+              </Button>
+              <Button Classes="chip" Command="{Binding SetWallpaperStyleCommand}" CommandParameter="Auto" Content="{loc:Loc Settings_Appearance_Wallpaper_Mode_Auto}" ToolTip.Tip="{loc:Loc Settings_Appearance_Wallpaper_Auto_Desc}" Margin="0,0,6,6">
+                <attached:PseudoClass.Active><Binding Path="WallpaperStyle" Converter="{StaticResource StrEq}" ConverterParameter="Auto"/></attached:PseudoClass.Active>
+              </Button>
             </WrapPanel>
           </StackPanel>
+
+          <!-- W6: what Auto does, and the weather switch -->
+          <Border Classes="settings-banner" Margin="0" IsVisible="{Binding IsAutoWallpaper}">
+            <StackPanel Spacing="8">
+              <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Appearance_Wallpaper_Auto_Desc}" TextWrapping="Wrap"/>
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <StackPanel Spacing="2" VerticalAlignment="Center">
+                  <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Appearance_Wallpaper_AutoWeather}" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}"/>
+                  <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Appearance_Wallpaper_AutoWeather_Desc}" TextWrapping="Wrap"/>
+                </StackPanel>
+                <ToggleSwitch Grid.Column="1" IsChecked="{Binding AutoSceneWeather}" VerticalAlignment="Center"
+                              AutomationProperties.Name="{loc:Loc Settings_Appearance_Wallpaper_AutoWeather}"/>
+              </Grid>
+            </StackPanel>
+          </Border>
 
           <Grid ColumnDefinitions="*,16,*">
             <StackPanel Grid.Column="0" Spacing="4">
@@ -123,6 +211,16 @@
             </StackPanel>
           </Grid>
 
+          <!-- W2 -->
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <StackPanel Spacing="2" VerticalAlignment="Center">
+              <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Appearance_AccentFollowsMusic}" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}"/>
+              <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Appearance_AccentFollowsMusic_Desc}" TextWrapping="Wrap"/>
+            </StackPanel>
+            <ToggleSwitch Grid.Column="1" IsChecked="{Binding AccentFollowsMusic}" VerticalAlignment="Center"
+                          AutomationProperties.Name="{loc:Loc Settings_Appearance_AccentFollowsMusic}"/>
+          </Grid>
+
           <StackPanel Spacing="6">
             <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Appearance_Wallpaper_Rotate}" ToolTip.Tip="{loc:Loc Settings_Appearance_Wallpaper_Rotate_Desc}"/>
             <WrapPanel>
@@ -145,14 +243,39 @@
                 <attached:PseudoClass.Active><Binding Path="WallpaperRotationMode" Converter="{StaticResource StrEq}" ConverterParameter="Track"/></attached:PseudoClass.Active>
               </Button>
             </WrapPanel>
-            <TextBlock Classes="setting-note" Text="{Binding WallpaperAttribution}" ToolTip.Tip="{Binding WallpaperAttributionSource}" IsVisible="{Binding HasWallpaperAttribution}" TextWrapping="Wrap"/>
-            <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Appearance_Wallpaper_CatalogUnavailable}" IsVisible="{Binding IsWallpaperCatalogUnavailable}" TextWrapping="Wrap"/>
+          </StackPanel>
+
+          <!-- W8: looks -->
+          <StackPanel Spacing="6">
+            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Appearance_Look_Title}" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}"/>
+            <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Appearance_Look_Desc}" TextWrapping="Wrap"/>
+            <WrapPanel>
+              <Button Classes="chip" Command="{Binding ExportLookCommand}" Margin="0,0,6,6" AutomationProperties.Name="{loc:Loc Settings_Appearance_Look_Export}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <material:MaterialIcon Kind="Export" Width="14" Height="14"/>
+                  <TextBlock Text="{loc:Loc Settings_Appearance_Look_Export}"/>
+                </StackPanel>
+              </Button>
+              <Button Classes="chip" Command="{Binding ImportLookCommand}" Margin="0,0,6,6" AutomationProperties.Name="{loc:Loc Settings_Appearance_Look_Import}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <material:MaterialIcon Kind="Import" Width="14" Height="14"/>
+                  <TextBlock Text="{loc:Loc Settings_Appearance_Look_Import}"/>
+                </StackPanel>
+              </Button>
+            </WrapPanel>
           </StackPanel>
 
           <Border Classes="settings-banner" Margin="0" IsVisible="{Binding ShowWallpaperTrueBlackWarning}">
             <StackPanel Orientation="Horizontal" Spacing="8">
               <material:MaterialIcon Kind="AlertCircleOutline" Width="16" Height="16" Foreground="{StaticResource BrushAmberDark}" VerticalAlignment="Center"/>
               <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Appearance_Wallpaper_TrueBlackWarn}" TextWrapping="Wrap"/>
+            </StackPanel>
+          </Border>
+          <!-- W5 -->
+          <Border Classes="settings-banner" Margin="0" IsVisible="{Binding Source={x:Static services:WallpaperService.Instance}, Path=HighContrast}">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <material:MaterialIcon Kind="ContrastCircle" Width="16" Height="16" Foreground="{StaticResource BrushBlue}" VerticalAlignment="Center"/>
+              <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Appearance_Wallpaper_HighContrast}" TextWrapping="Wrap"/>
             </StackPanel>
           </Border>
           <Border Classes="settings-banner" Margin="0,8,0,0">
@@ -176,6 +299,17 @@
     <TextBlock Classes="section-label" Text="{loc:Loc Settings_Appearance_Scenes_Title}" Margin="{StaticResource Margin2xl}"/>
     <Border Classes="settings-card">
       <StackPanel>
+        <WrapPanel Margin="4,0,0,10">
+          <Button Classes="chip" Command="{Binding SetWallpaperGalleryFilterCommand}" CommandParameter="All" Content="{loc:Loc Settings_Appearance_Gallery_All}" Margin="0,0,6,0">
+            <attached:PseudoClass.Active><Binding Path="WallpaperGalleryFilter" Converter="{StaticResource StrEq}" ConverterParameter="All"/></attached:PseudoClass.Active>
+          </Button>
+          <Button Classes="chip" Command="{Binding SetWallpaperGalleryFilterCommand}" CommandParameter="Scenes" Content="{loc:Loc Settings_Appearance_Gallery_Scenes}" Margin="0,0,6,0">
+            <attached:PseudoClass.Active><Binding Path="WallpaperGalleryFilter" Converter="{StaticResource StrEq}" ConverterParameter="Scenes"/></attached:PseudoClass.Active>
+          </Button>
+          <Button Classes="chip" Command="{Binding SetWallpaperGalleryFilterCommand}" CommandParameter="Paintings" Content="{loc:Loc Settings_Appearance_Gallery_Paintings}" Margin="0,0,6,0">
+            <attached:PseudoClass.Active><Binding Path="WallpaperGalleryFilter" Converter="{StaticResource StrEq}" ConverterParameter="Paintings"/></attached:PseudoClass.Active>
+          </Button>
+        </WrapPanel>
         <ItemsControl ItemsSource="{Binding GalleryItems}">
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate><UniformGrid Columns="5" Margin="0"/></ItemsPanelTemplate>
@@ -196,54 +330,16 @@
                   <Border Grid.Row="0" CornerRadius="{StaticResource RadiusSm}" ClipToBounds="True">
                     <Panel>
                       <Border Background="{DynamicResource BrushSurface2}"/>
-                      <Border IsVisible="{Binding Id, Converter={StaticResource StrEq}, ConverterParameter=aurora}">
-                        <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                          <GradientStop Color="{DynamicResource ColorAccentDim}" Offset="0"/><GradientStop Color="{DynamicResource ColorAccent}" Offset="1"/>
-                        </LinearGradientBrush></Border.Background>
-                      </Border>
-                      <Border IsVisible="{Binding Id, Converter={StaticResource StrEq}, ConverterParameter=horizon}">
-                        <Border.Background><LinearGradientBrush StartPoint="0,1" EndPoint="0,0">
-                          <GradientStop Color="{DynamicResource ColorAccent2}" Offset="0"/><GradientStop Color="{DynamicResource ColorAccentDim}" Offset="1"/>
-                        </LinearGradientBrush></Border.Background>
-                      </Border>
-                      <Border IsVisible="{Binding Id, Converter={StaticResource StrEq}, ConverterParameter=spotlight}">
-                        <Border.Background><RadialGradientBrush Center="0.5,0" GradientOrigin="0.5,0" RadiusX="0.9" RadiusY="1">
-                          <GradientStop Color="{DynamicResource ColorAccent}" Offset="0"/><GradientStop Color="{DynamicResource ColorAccentDim}" Offset="0.5"/><GradientStop Color="{DynamicResource ColorBase}" Offset="1"/>
-                        </RadialGradientBrush></Border.Background>
-                      </Border>
-                      <Border IsVisible="{Binding Id, Converter={StaticResource StrEq}, ConverterParameter=duotone}">
-                        <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                          <GradientStop Color="{DynamicResource ColorAccent}" Offset="0"/><GradientStop Color="{DynamicResource ColorAccent2}" Offset="1"/>
-                        </LinearGradientBrush></Border.Background>
-                      </Border>
-                      <Border IsVisible="{Binding Id, Converter={StaticResource StrEq}, ConverterParameter=dusk}">
-                        <Border.Background><LinearGradientBrush StartPoint="0,1" EndPoint="0,0">
-                          <GradientStop Color="{DynamicResource ColorAccentDim}" Offset="0"/><GradientStop Color="{DynamicResource ColorAccent2Dim}" Offset="1"/>
-                        </LinearGradientBrush></Border.Background>
-                      </Border>
-                      <Border IsVisible="{Binding Id, Converter={StaticResource StrEq}, ConverterParameter=forest}">
-                        <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                          <GradientStop Color="{DynamicResource ColorAccentDim}" Offset="0"/><GradientStop Color="{DynamicResource ColorAccent}" Offset="1"/>
-                        </LinearGradientBrush></Border.Background>
-                      </Border>
-                      <Border IsVisible="{Binding Id, Converter={StaticResource StrEq}, ConverterParameter=seaside}">
-                        <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                          <GradientStop Color="{DynamicResource ColorAccent2}" Offset="0"/><GradientStop Color="{DynamicResource ColorAccent}" Offset="1"/>
-                        </LinearGradientBrush></Border.Background>
-                      </Border>
-                      <Border IsVisible="{Binding Id, Converter={StaticResource StrEq}, ConverterParameter=bloom}">
-                        <Border.Background><RadialGradientBrush Center="0.5,0.45" GradientOrigin="0.5,0.45" RadiusX="0.7" RadiusY="0.7">
-                          <GradientStop Color="{DynamicResource ColorAccent}" Offset="0"/><GradientStop Color="{DynamicResource ColorAccent2Dim}" Offset="1"/>
-                        </RadialGradientBrush></Border.Background>
-                      </Border>
-                      <Border IsVisible="{Binding Id, Converter={StaticResource StrEq}, ConverterParameter=abstract}">
-                        <Border.Background><RadialGradientBrush Center="0.5,0.5" GradientOrigin="0.5,0.5" RadiusX="0.8" RadiusY="0.8">
-                          <GradientStop Color="{DynamicResource ColorAccentDim}" Offset="0"/><GradientStop Color="{DynamicResource ColorAccent2}" Offset="1"/>
-                        </RadialGradientBrush></Border.Background>
-                      </Border>
+                      <Panel IsVisible="{Binding AssetPath, Converter={x:Static ObjectConverters.IsNull}}">
+                        <Border Background="{DynamicResource BrushBase}"/>
+                        <controls:SceneView SceneId="{Binding Id}"/>
+                      </Panel>
                       <Image Source="{Binding AssetPath, Converter={x:Static converters:AssetThumbConverter.Instance}}"
                              Stretch="UniformToFill"
                              IsVisible="{Binding AssetPath, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                      <Border Classes="showing-badge">
+                        <TextBlock Text="{loc:Loc Settings_Appearance_Gallery_Showing}"/>
+                      </Border>
                     </Panel>
                   </Border>
                   <StackPanel Grid.Row="1" Spacing="2" Margin="8,6">

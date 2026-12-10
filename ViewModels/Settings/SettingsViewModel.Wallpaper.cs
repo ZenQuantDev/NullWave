@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -22,7 +23,7 @@ public partial class SettingsViewModel
     public string WallpaperStyle
     {
         get => _prefsService.Current.WallpaperStyle;
-        set { _prefsService.Update(p => p.WallpaperStyle = value); OnPropertyChanged(); OnPropertyChanged(nameof(WallpaperSelectionKey)); OnPropertyChanged(nameof(WallpaperStatusLabel)); OnPropertyChanged(nameof(ShowWallpaperTrueBlackWarning)); WallpaperService.Instance.ApplyFrom(_prefsService.Current); }
+        set { _prefsService.Update(p => p.WallpaperStyle = value); OnPropertyChanged(); OnPropertyChanged(nameof(WallpaperSelectionKey)); OnPropertyChanged(nameof(WallpaperStatusLabel)); OnPropertyChanged(nameof(ShowWallpaperTrueBlackWarning)); OnPropertyChanged(nameof(IsAutoWallpaper)); WallpaperService.Instance.ApplyFrom(_prefsService.Current); }
     }
     public string WallpaperFit
     {
@@ -94,6 +95,18 @@ public partial class SettingsViewModel
     public string WallpaperSelectionKey =>
         WallpaperGuard.SelectionKey(WallpaperStyle, WallpaperSceneId, WallpaperBuiltInId);
     public IReadOnlyList<WallpaperGalleryItem> GalleryItems => BuildGalleryItems();
+
+    /// <summary>Gallery filter: "All", "Scenes" or "Paintings". View state only, not saved.</summary>
+    public string WallpaperGalleryFilter { get; private set; } = "All";
+    [RelayCommand]
+    private void SetWallpaperGalleryFilter(string filter)
+    {
+        WallpaperGalleryFilter = filter;
+        OnPropertyChanged(nameof(WallpaperGalleryFilter));
+        OnPropertyChanged(nameof(GalleryItems));
+    }
+
+    [RelayCommand] private void NextWallpaper() => WallpaperService.Instance.RotateNow();
     public bool IsExclusiveWallpaperUnlocked =>
         WallpaperBuiltIns.IsUnlocked(WallpaperBuiltIns.StarryNight, _prefsService.Current.UnlockedExclusiveWallpapers);
 
@@ -101,8 +114,10 @@ public partial class SettingsViewModel
     {
         var loc = LocalizationService.Instance;
         var items = new List<WallpaperGalleryItem>(WallpaperScenes.All.Count + WallpaperBuiltIns.All.Count);
+        if (WallpaperGalleryFilter != "Paintings")
         foreach (var scene in WallpaperScenes.All)
             items.Add(new WallpaperGalleryItem(scene.Id, loc[scene.NameKey], loc[scene.DescriptionKey], null, scene.OledSafe));
+        if (WallpaperGalleryFilter != "Scenes")
         foreach (var builtIn in WallpaperBuiltIns.Visible(_prefsService.Current.UnlockedExclusiveWallpapers))
             items.Add(new WallpaperGalleryItem(builtIn.Id, loc[builtIn.NameKey], loc[builtIn.DescriptionKey], builtIn.AssetPath, builtIn.OledSafe));
         return items;
@@ -112,17 +127,20 @@ public partial class SettingsViewModel
     {
         get
         {
+            var scene = WallpaperScenes.Find(ShownSceneId);
+            var builtIn = WallpaperBuiltIns.Find(WallpaperBuiltInId);
             var status = WallpaperStatus.Describe(
                 WallpaperStyle,
-                WallpaperScenes.Find(WallpaperSceneId)?.Name,
-                WallpaperBuiltIns.Find(WallpaperBuiltInId)?.Name);
-            return status.Arg == null ? L(status.FormatKey) : string.Format(L(status.FormatKey), status.Arg);
+                scene == null ? null : L(scene.NameKey),
+                builtIn == null ? null : L(builtIn.NameKey));
+            var arg = status.Arg is "Custom" or "AccentGlow" ? L("Settings_Appearance_Wallpaper_Mode_" + status.Arg) : status.Arg;
+            return arg == null ? L(status.FormatKey) : string.Format(L(status.FormatKey), arg);
         }
     }
 
     private bool ActiveWallpaperOledSafe => WallpaperStyle switch
     {
-        "Scene" => WallpaperScenes.Find(WallpaperSceneId)?.OledSafe == true,
+        "Scene" or "Auto" => WallpaperScenes.Find(ShownSceneId)?.OledSafe == true,
         "BuiltIn" => WallpaperBuiltIns.Find(WallpaperBuiltInId)?.OledSafe == true,
         _ => false
     };
@@ -209,7 +227,7 @@ public partial class SettingsViewModel
     private async Task SelectWallpaperAsync()
     {
         if (Application.Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop || desktop.MainWindow == null) return;
-        var files = await desktop.MainWindow.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        var files = await desktop.MainWindow.StorageProvider.OpenFilesAsync(new FilePickerOpenOptions
         {
             Title = L("Settings_Appearance_Wallpaper_Browse"),
             AllowMultiple = false,
@@ -220,14 +238,7 @@ public partial class SettingsViewModel
         try
         {
             await using var source = await files[0].OpenReadAsync();
-            var result = await WallpaperImport.ImportAsync(
-                source,
-                WallpaperService.ReserveCachePath,
-                stream =>
-                {
-                    using var bitmap = Bitmap.DecodeToWidth(stream, 64);
-                    return bitmap.PixelSize.Width > 0 && bitmap.PixelSize.Height > 0;
-                });
+            var result = await WallpaperImport.ImportAsync(source, WallpaperService.ReserveCachePath, DecodesAsImage);
 
             if (!result.Ok || result.Path == null)
             {
@@ -242,14 +253,7 @@ public partial class SettingsViewModel
                 return;
             }
 
-            _prefsService.Update(p => { p.WallpaperPath = result.Path; p.WallpaperStyle = "Custom"; });
-            if (_prefsService.Save())
-                WallpaperService.PruneWallpaperCache(result.Path);
-            OnPropertyChanged(nameof(WallpaperPath));
-            OnPropertyChanged(nameof(WallpaperStyle));
-            OnPropertyChanged(nameof(WallpaperSelectionKey));
-            OnPropertyChanged(nameof(WallpaperStatusLabel));
-            WallpaperService.Instance.ApplyFrom(_prefsService.Current);
+            UseCustomWallpaper(WallpaperService.KeepOneCopy(result.Path));
             ToastService.Instance.Show(L("Settings_Appearance_Wallpaper_Set"), ToastType.Success);
         }
         catch (Exception ex)
@@ -258,4 +262,74 @@ public partial class SettingsViewModel
             ToastService.Instance.Show(L("Settings_Appearance_Wallpaper_Error_Unknown"), ToastType.Error);
         }
     }
+
+    /// <summary>W3: recent custom images that still exist, newest first.</summary>
+    public IReadOnlyList<string> RecentWallpapers =>
+        _prefsService.Current.RecentWallpapers.Where(System.IO.File.Exists).ToList();
+
+    public bool HasRecentWallpapers => RecentWallpapers.Count > 0;
+
+    [RelayCommand]
+    private void UseRecentWallpaper(string? path)
+    {
+        if (string.IsNullOrEmpty(path) || !System.IO.File.Exists(path)) { RemoveRecentWallpaper(path); return; }
+        UseCustomWallpaper(path);
+    }
+
+    [RelayCommand]
+    private void RemoveRecentWallpaper(string? path)
+    {
+        if (string.IsNullOrEmpty(path)) return;
+        _prefsService.Update(p => p.RecentWallpapers = p.RecentWallpapers
+            .Where(r => !string.Equals(r, path, StringComparison.OrdinalIgnoreCase)).ToList());
+        var current = _prefsService.Current;
+        if (_prefsService.Save()) WallpaperService.PruneWallpaperCache([current.WallpaperPath, .. current.RecentWallpapers]); // keeps the one in use
+        OnPropertyChanged(nameof(RecentWallpapers)); OnPropertyChanged(nameof(HasRecentWallpapers));
+    }
+
+    private static bool DecodesAsImage(System.IO.Stream stream)
+    {
+        using var bitmap = Bitmap.DecodeToWidth(stream, 64);
+        return bitmap.PixelSize.Width > 0 && bitmap.PixelSize.Height > 0;
+    }
+
+    /// <summary>Shows a cached custom image and moves it to the front of the recent list.</summary>
+    private void UseCustomWallpaper(string path)
+    {
+        _prefsService.Update(p =>
+        {
+            // First import after updating: the image already in use joins the list too.
+            IEnumerable<string> before = p.RecentWallpapers.Count == 0 && p.WallpaperPath.Length > 0 ? [p.WallpaperPath] : p.RecentWallpapers;
+            p.RecentWallpapers = WallpaperService.PushRecent(before, path);
+            p.WallpaperPath = path;
+            p.WallpaperStyle = "Custom";
+        });
+        if (_prefsService.Save())
+            WallpaperService.PruneWallpaperCache([.. _prefsService.Current.RecentWallpapers]);
+        OnPropertyChanged(nameof(WallpaperPath));
+        OnPropertyChanged(nameof(WallpaperStyle));
+        OnPropertyChanged(nameof(WallpaperSelectionKey));
+        OnPropertyChanged(nameof(WallpaperStatusLabel));
+        OnPropertyChanged(nameof(RecentWallpapers)); OnPropertyChanged(nameof(HasRecentWallpapers));
+        WallpaperService.Instance.ApplyFrom(_prefsService.Current);
+    }
+
+    /// <summary>The scene on screen: Auto's pick (not saved) or the chosen scene.</summary>
+    private string ShownSceneId => WallpaperStyle == "Auto" ? WallpaperService.Instance.SceneId : WallpaperSceneId;
+
+    /// <summary>W2: tint the accent with the playing cover's colour.</summary>
+    public bool AccentFollowsMusic
+    {
+        get => _prefsService.Current.AccentFollowsMusic;
+        set { _prefsService.Update(p => p.AccentFollowsMusic = value); OnPropertyChanged(); }
+    }
+
+    /// <summary>W6: in Auto, let the weather change the daytime scene.</summary>
+    public bool AutoSceneWeather
+    {
+        get => _prefsService.Current.AutoSceneWeather;
+        set { _prefsService.Update(p => p.AutoSceneWeather = value); OnPropertyChanged(); WallpaperService.Instance.ApplyFrom(_prefsService.Current); }
+    }
+
+    public bool IsAutoWallpaper => WallpaperStyle == "Auto";
 }

@@ -30,7 +30,7 @@
                 </Grid>
                 <Border IsHitTestVisible="False">
                   <Border.Background>
-                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
                       <GradientStop Color="#1AFFFFFF" Offset="0"/>
                       <GradientStop Color="#00FFFFFF" Offset="0.6"/>
                     </LinearGradientBrush>
@@ -64,7 +64,7 @@
                 </Grid>
                 <Border IsHitTestVisible="False">
                   <Border.Background>
-                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
                       <GradientStop Color="#0FFFFFFF" Offset="0"/>
                       <GradientStop Color="#00FFFFFF" Offset="0.5"/>
                     </LinearGradientBrush>
@@ -98,7 +98,7 @@
                 </Grid>
                 <Border IsHitTestVisible="False">
                   <Border.Background>
-                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
                       <GradientStop Color="#3338BDF8" Offset="0"/>
                       <GradientStop Color="#0038BDF8" Offset="0.6"/>
                     </LinearGradientBrush>
@@ -128,7 +128,7 @@
                 </Grid>
                 <Border IsHitTestVisible="False">
                   <Border.Background>
-                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
                       <GradientStop Color="#1AFFFFFF" Offset="0"/>
                       <GradientStop Color="#00FFFFFF" Offset="0.6"/>
                     </LinearGradientBrush>

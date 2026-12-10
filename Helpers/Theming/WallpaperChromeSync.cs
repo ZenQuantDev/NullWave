@@ -1,3 +1,4 @@
+using System;
 using System.ComponentModel;
 using Avalonia.Controls;
 using NullWave.Services;
@@ -5,7 +6,8 @@ using NullWave.Services;
 namespace NullWave.Helpers;
 
 /// <summary>
-/// Activates translucent chrome only when a wallpaper can actually be rendered.
+/// Activates translucent chrome only when a wallpaper can actually be rendered, and reports the window's
+/// pixel width so the wallpaper is decoded sharp enough for it (W4).
 /// Dialogs, onboarding windows, and toast surfaces intentionally remain opaque for focus and contrast.
 /// </summary>
 public static class WallpaperChromeSync
@@ -19,7 +21,15 @@ public static class WallpaperChromeSync
             if (args.PropertyName == nameof(WallpaperService.HasActiveWallpaper)) Sync();
         };
         service.PropertyChanged += handler;
-        window.Closed += (_, _) => service.PropertyChanged -= handler;
+        var key = new object();
+        void ReportWidth() => service.ReportWindowWidth(key, window.Bounds.Width * window.RenderScaling);
+        window.SizeChanged += (_, _) => ReportWidth();
+        window.ScalingChanged += (_, _) => ReportWidth();
+        window.Closed += (_, _) =>
+        {
+            service.PropertyChanged -= handler;
+            service.ReportWindowWidth(key, 0);
+        };
         Sync();
     }
 }

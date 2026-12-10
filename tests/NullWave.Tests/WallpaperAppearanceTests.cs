@@ -32,6 +32,58 @@ public class WallpaperAppearanceTests : IDisposable
     public void Blur_maps_to_baked_decode_width(int blur, int expectedWidth)
         => Assert.Equal(expectedWidth, WallpaperService.DecodeWidthForBlur(blur));
 
+    [Theory]
+    [InlineData(0, 1920)]        // no window yet: the old default
+    [InlineData(1366, 1440)]     // floor laptop: rounded up to a 480 px step
+    [InlineData(1920, 1920)]
+    [InlineData(1921, 2400)]
+    [InlineData(2560, 2880)]     // 1440p
+    [InlineData(3840, 3840)]     // 4K
+    [InlineData(7680, 3840)]     // capped
+    [InlineData(500, 960)]       // small window: floor
+    public void Window_width_maps_to_decode_width(double pixels, int expected)
+        => Assert.Equal(expected, WallpaperService.TargetDecodeWidth(pixels));
+
+    [Fact]
+    public void Recent_list_moves_the_used_image_to_the_front_and_keeps_eight()
+    {
+        var recent = Enumerable.Range(1, 8).Select(i => $"w{i}.png").ToList();
+        Assert.Equal(new[] { "w3.png", "w1.png", "w2.png", "w4.png" }, WallpaperService.PushRecent(recent, "W3.png".ToLowerInvariant()).Take(4));
+        var pushed = WallpaperService.PushRecent(recent, "new.png");
+        Assert.Equal(8, pushed.Count);
+        Assert.Equal("new.png", pushed[0]);
+        Assert.DoesNotContain("w8.png", pushed); // the oldest drops out
+        Assert.Equal(new[] { "a.png" }, WallpaperService.PushRecent(new[] { "", "a.png" }, "a.png"));
+    }
+
+    [Fact]
+    public void Importing_the_same_picture_twice_keeps_one_copy()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "nw-wp-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var first = Path.Combine(dir, "wallpaper-1.png");
+            var second = Path.Combine(dir, "wallpaper-2.png");
+            File.WriteAllText(first, "same bytes");
+            File.WriteAllText(second, "same bytes");
+            var a = WallpaperService.KeepOneCopy(first);
+            var b = WallpaperService.KeepOneCopy(second);
+            Assert.Equal(a, b);
+            Assert.StartsWith("wallpaper-", Path.GetFileName(a));
+            Assert.Single(Directory.GetFiles(dir));
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    [Fact]
+    public void Blur_divides_the_window_width()
+        => Assert.Equal(1440, WallpaperService.DecodeWidthForBlur(10, 2880));
+
+    [Fact]
+    public void Softness_three_decodes_album_art_at_a_quarter_width()
+        => Assert.Equal(480, WallpaperService.DecodeWidthForBlur(WallpaperGuard.BlurForSoftness(3)));
+
     [Fact]
     public void Wallpaper_guard_skips_decode_only_for_same_nonempty_path_and_width()
     {
@@ -98,7 +150,7 @@ public class WallpaperAppearanceTests : IDisposable
             "Settings_Appearance_Wallpaper_Missing",
             "Settings_Appearance_Scenes_Title",
             "Settings_Appearance_Preset_WallpaperSkipped",
-            "Settings_Appearance_Wallpaper_AlbumArt_Soon",
+            "Settings_Appearance_Wallpaper_AlbumArt_Tip",
             "Settings_Appearance_Wallpaper_Fit",
             "Settings_Appearance_Wallpaper_Set",
             "Settings_Appearance_Wallpaper_TrueBlackWarn",

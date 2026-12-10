@@ -16,7 +16,7 @@
   </UserControl.Resources>
 
   <ScrollViewer Padding="24,20" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-    <StackPanel Spacing="20">
+    <controls:AutoFitPanel MinColumnWidth="520" Spacing="20" MaxWidth="1700">
 
       <!-- SIGNATURE EDITION -->
       <StackPanel Spacing="0">
@@ -300,6 +300,6 @@
       </StackPanel>
 
       <Border Classes="BottomSpacer"/>
-    </StackPanel>
+    </controls:AutoFitPanel>
   </ScrollViewer>
 </UserControl>

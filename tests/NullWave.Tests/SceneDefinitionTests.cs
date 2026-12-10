@@ -7,14 +7,11 @@ namespace NullWave.Tests.Wallpaper;
 public class SceneDefinitionTests
 {
     private static readonly Regex LayerScene = new(
-        @"Path=SceneId,\s*Converter=\{StaticResource StrEq\},\s*ConverterParameter=(?<id>[A-Za-z0-9_]+)\}",
+        @"SceneId,\s*Converter=\{StaticResource StrEq\},\s*ConverterParameter=(?<id>[A-Za-z0-9_]+)\}",
         RegexOptions.Compiled);
 
-    private static readonly Regex GalleryPreview = new(
-        @"Binding Id,\s*Converter=\{StaticResource StrEq\},\s*ConverterParameter=(?<id>[A-Za-z0-9_]+)\}""\s*>\s*<Border\.Background>(?<brush>.*?)</Border\.Background>",
-        RegexOptions.Compiled | RegexOptions.Singleline);
-
-    private static string LayerXaml => File.ReadAllText(RepoFiles.Find("WallpaperLayer.axaml"));
+    // The scenes live in SceneView; the live layer and the gallery tiles both draw it.
+    private static string LayerXaml => File.ReadAllText(RepoFiles.Find("SceneView.axaml"));
     private static string GalleryXaml => File.ReadAllText(RepoFiles.Find("AppearanceWallpaperView.axaml"));
     private static string[] RegistryIds => WallpaperScenes.All.Select(scene => scene.Id).ToArray();
 
@@ -47,31 +44,23 @@ public class SceneDefinitionTests
     }
 
     [Fact]
-    public void Every_scene_has_a_preview_card_and_the_gallery_has_no_unknown_scenes()
+    public void Gradient_points_and_radii_are_written_as_percentages()
     {
-        var inGallery = GalleryPreview.Matches(GalleryXaml)
-            .Select(match => match.Groups["id"].Value)
-            .Distinct()
-            .OrderBy(id => id)
-            .ToArray();
-
-        Assert.Equal(RegistryIds.OrderBy(id => id).ToArray(), inGallery);
+        // Avalonia reads "0,0.5" or "0.75" as pixels, which collapses the gradient to one colour.
+        var fractions = RepoFiles.Enumerate("*.axaml")
+            .SelectMany(file => Regex.Matches(File.ReadAllText(file), @"<(Linear|Radial)GradientBrush\b[^>]*>")
+                .Where(tag => Regex.IsMatch(tag.Value, @"\b(StartPoint|EndPoint|Center|GradientOrigin|RadiusX|RadiusY)=""[^""%]+"""))
+                .Select(tag => $"{Path.GetFileName(file)}: {tag.Value}"))
+            .ToList();
+        Assert.True(fractions.Count == 0, string.Join("\n", fractions));
     }
 
     [Fact]
-    public void Preview_cards_are_visually_distinct()
+    public void Live_background_and_gallery_tiles_draw_the_same_scene_view()
     {
-        var previews = GalleryPreview.Matches(GalleryXaml)
-            .Select(match => (Id: match.Groups["id"].Value, Brush: Regex.Replace(match.Groups["brush"].Value, @"\s+", "")))
-            .ToList();
-        var duplicates = previews
-            .GroupBy(preview => preview.Brush)
-            .Where(group => group.Count() > 1)
-            .Select(group => string.Join(" = ", group.Select(preview => preview.Id)))
-            .ToList();
-
-        Assert.True(duplicates.Count == 0,
-            "Scenes with identical preview gradients: " + string.Join("; ", duplicates));
+        Assert.Contains("<controls:SceneView SceneId=\"{Binding Source={x:Static services:WallpaperService.Instance}, Path=SceneId}\"",
+            File.ReadAllText(RepoFiles.Find("WallpaperLayer.axaml")), StringComparison.Ordinal);
+        Assert.Contains("<controls:SceneView SceneId=\"{Binding Id}\"", GalleryXaml, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -99,12 +88,7 @@ public class SceneDefinitionTests
     [Fact]
     public void Scene_panels_use_only_dynamic_accent_resources_for_color()
     {
-        var xaml = LayerXaml;
-        var start = xaml.IndexOf("ShowScene", StringComparison.Ordinal);
-        Assert.True(start >= 0, "ShowScene panel not found in WallpaperLayer.axaml");
-
-        var sceneArea = xaml[start..];
-        var literals = Regex.Matches(sceneArea, @"Color=""#(?<hex>[0-9A-Fa-f]{6,8})""")
+        var literals = Regex.Matches(LayerXaml, @"Color=""#(?<hex>[0-9A-Fa-f]{6,8})""")
             .Select(match => match.Groups["hex"].Value.ToUpperInvariant())
             .Where(hex => hex != "00000000")
             .Distinct()

@@ -1,6 +1,8 @@
 using System;
 using System.Diagnostics;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia;
@@ -27,8 +29,28 @@ public partial class WallpaperService : ObservableObject
 {
     public static WallpaperService Instance { get; } = new();
 
-    // Cap decode width so a 4K photo doesn't melt the i3 380M floor machine.
-    private const int MaxDecodeWidth = 1920;
+    // Decode at the widest window's pixel width (W4): sharp on 1440p/4K, small on the 1366 px floor machine.
+    private const int DefaultDecodeWidth = 1920, MinDecodeWidth = 960, MaxDecodeWidth = 3840, DecodeStep = 480;
+    private readonly System.Collections.Generic.Dictionary<object, double> _windowWidths = new();
+    private int _targetWidth = DefaultDecodeWidth;
+
+    /// <summary>A window's width in device pixels; 0 when it closes. Re-decodes only when that makes the image
+    /// sharper: a smaller window keeps the decoded image (no second decode at start on small screens).</summary>
+    public void ReportWindowWidth(object window, double pixels)
+    {
+        if (pixels > 0) _windowWidths[window] = pixels; else _windowWidths.Remove(window);
+        var widest = 0.0;
+        foreach (var w in _windowWidths.Values) widest = Math.Max(widest, w);
+        var target = TargetDecodeWidth(widest);
+        if (target == _targetWidth) return;
+        _targetWidth = target;
+        if (Image != null && DecodeWidthForBlur(EffectiveBlur, target) > _lastDecodedWidth) BeginDecode();
+    }
+
+    /// <summary>Window pixels → decode width: rounded up to 480 px steps (no re-decode on every resize), 960–3840.</summary>
+    internal static int TargetDecodeWidth(double windowPixels) =>
+        windowPixels <= 0 ? DefaultDecodeWidth
+            : Math.Clamp((int)Math.Ceiling(windowPixels / DecodeStep) * DecodeStep, MinDecodeWidth, MaxDecodeWidth);
 
     [ObservableProperty] private string _style = "None";
     [ObservableProperty] private string _path = string.Empty;
@@ -39,6 +61,8 @@ public partial class WallpaperService : ObservableObject
     [ObservableProperty] private string _builtInId = string.Empty;
     [ObservableProperty] private Bitmap? _image;
     [ObservableProperty] private bool _minimalTier;
+    /// <summary>W5: the OS asks for high contrast. Every wallpaper layer hides so text keeps full contrast; prefs stay.</summary>
+    [ObservableProperty] private bool _highContrast;
     private CancellationTokenSource? _reloadCts;
     private int _decodeGeneration;
     private bool _customSourceReady;
@@ -59,14 +83,107 @@ public partial class WallpaperService : ObservableObject
     public double ImageOpacity => OpacityFraction * _fade;
     public double FadingOpacity => OpacityFraction * (1 - _fade);
 
-    public bool ShowGlow => Style == "AccentGlow";
-    public bool ShowImage => (Style == "Custom" || Style == "BuiltIn") && Image != null;
-    public bool ShowScene => Style == "Scene" && WallpaperScenes.Find(SceneId) != null;
-    public bool HasActiveWallpaper => ShowGlow || ShowImage || ShowScene || _customSourceReady || _builtInSourceReady;
+    public bool ShowGlow => !HighContrast && Style == "AccentGlow";
+    public bool ShowImage => !HighContrast && (Style is "Custom" or "BuiltIn" or "NowPlaying") && Image != null;
+    public bool ShowScene => !HighContrast && Style is "Scene" or "Auto" && WallpaperScenes.Find(SceneId) != null;
+    public bool HasActiveWallpaper => !HighContrast && (ShowGlow || ShowImage || ShowScene || _customSourceReady || _builtInSourceReady);
     public bool ShowFullScenes => !MinimalTier;
     public double OpacityFraction => Opacity / 100.0;
 
     partial void OnMinimalTierChanged(bool value) => OnPropertyChanged(nameof(ShowFullScenes));
+    partial void OnHighContrastChanged(bool value) => NotifyComputed();
+
+    // W7: extra theme-coloured layer over a bright picture so text keeps 4.5:1. Its opacity equals the scrim
+    // fraction WallpaperRules.ScrimFor works out (the maths matches a layer drawn over the image).
+    private double _imageLuminance;
+
+    public double ScrimOpacity
+    {
+        get
+        {
+            if (!ShowImage) return 0;
+            // shortcut: light vs dark palette luminance (#FFFFFF/#111827 base, #111827/#F0F4FF text); True Black reads as dark, close enough.
+            var light = Application.Current?.ActualThemeVariant == Avalonia.Styling.ThemeVariant.Light;
+            return light
+                ? WallpaperRules.ScrimFor(_imageLuminance, OpacityFraction, 1.0, 0.012)
+                : WallpaperRules.ScrimFor(_imageLuminance, OpacityFraction, 0.012, 0.90);
+        }
+    }
+
+    // W1: the playing track's cached cover. Kept when the next track has none, so the background doesn't flash off.
+    private string? _nowPlayingArt;
+
+    /// <summary>The player's album art changed. Re-decodes (with the cross-fade) only for a new, existing file.</summary>
+    public void SetNowPlayingArt(string? path)
+    {
+        if (string.IsNullOrEmpty(path) || string.Equals(path, _nowPlayingArt, StringComparison.OrdinalIgnoreCase) || !File.Exists(path)) return;
+        _nowPlayingArt = path;
+        if (Style != "NowPlaying") return;
+        _crossfadeNext = true;
+        BeginDecode();
+    }
+
+    // W6: Auto picks a scene by time of day (and, if allowed, the cached weather), checked every 15 minutes.
+    // The picked scene is never saved: choosing a scene by hand switches the style to Scene, which ends Auto.
+    private DispatcherTimer? _autoTimer;
+    private bool _autoWeather;
+
+    /// <summary>Set by MainViewModel: the current weather condition ("Rain", "Clear"…), or null when unknown.</summary>
+    public Func<Task<string?>>? WeatherCondition { get; set; }
+
+    private void ConfigureAuto(bool useWeather)
+    {
+        _autoWeather = useWeather;
+        if (Style != "Auto")
+        {
+            _autoTimer?.Stop();
+            return;
+        }
+        _autoTimer ??= new DispatcherTimer(TimeSpan.FromMinutes(15), DispatcherPriority.Background, (_, _) => _ = RefreshAutoAsync());
+        _autoTimer.Start();
+        _ = RefreshAutoAsync();
+    }
+
+    private async Task RefreshAutoAsync()
+    {
+        string? weather = null;
+        if (_autoWeather && WeatherCondition is { } get)
+        {
+            try { weather = await get(); }
+            catch (Exception ex) { Log.Debug(ex, "[Wallpaper] Auto: weather unavailable, using time of day"); }
+        }
+        if (Style != "Auto") return;
+        var scene = WallpaperRules.AutoScene(TimeProvider.System.GetLocalNow().DateTime.Hour, weather);
+        if (scene == SceneId) return;
+        SceneId = scene;
+        NotifyComputed();
+    }
+
+    /// <summary>Theme changed (light/dark): the scrim needs working out again.</summary>
+    public void RefreshReadability() => OnPropertyChanged(nameof(ScrimOpacity));
+
+    /// <summary>Mean luminance of a 32 px decode of the picture; 0 when it can't be read (no scrim then).</summary>
+    private static double SampleLuminance(string key) => SamplePixels(key) is { } px ? WallpaperRules.MeanLuminance(px) : 0;
+
+    /// <summary>BGRA pixels of a 32 px wide decode (W7 brightness, W2 cover colour); null when unreadable.</summary>
+    internal static byte[]? SamplePixels(string key)
+    {
+        try
+        {
+            using var stream = OpenSource(key);
+            using var small = Bitmap.DecodeToWidth(stream, 32);
+            var size = small.PixelSize;
+            var stride = size.Width * 4;
+            var pixels = new byte[stride * size.Height];
+            unsafe { fixed (byte* p = pixels) small.CopyPixels(new PixelRect(size), (IntPtr)p, pixels.Length, stride); }
+            return pixels;
+        }
+        catch (Exception ex)
+        {
+            Log.Debug(ex, "[Wallpaper] pixel sample skipped for {Path}", key);
+            return null;
+        }
+    }
     public Stretch Stretch => Fit switch
     {
         "Fit"     => Stretch.Uniform,
@@ -114,7 +231,7 @@ public partial class WallpaperService : ObservableObject
         Opacity = p.WallpaperOpacity;
         Blur = p.WallpaperBlur;
         Fit = p.WallpaperFit;
-        if (sceneChanged) SceneId = p.WallpaperSceneId;
+        if (sceneChanged && p.WallpaperStyle != "Auto") SceneId = p.WallpaperSceneId; // Auto sets its own scene
         if (sourceChanged)
         {
             _reloadCts?.Cancel();
@@ -130,6 +247,7 @@ public partial class WallpaperService : ObservableObject
             ScheduleReload();
         }
         ConfigureRotation(p.WallpaperRotation, restart: sourceChanged);
+        ConfigureAuto(p.AutoSceneWeather);
         NotifyComputed();
     }
 
@@ -159,6 +277,9 @@ public partial class WallpaperService : ObservableObject
     {
         if (_rotation == WallpaperRotation.Track) Rotate();
     }
+
+    /// <summary>"Next painting": the next one now, with the same crossfade (ApplyFrom restarts the countdown).</summary>
+    public void RotateNow() => Rotate();
 
     private void Rotate()
     {
@@ -227,13 +348,17 @@ public partial class WallpaperService : ObservableObject
         catch (OperationCanceledException) { }
     }
 
-    internal static int DecodeWidthForBlur(int blur) =>
-        blur <= 0 ? MaxDecodeWidth : Math.Max(160, MaxDecodeWidth / (1 + blur / 10));
+    // A sharp cover stretched over the window puts its lettering behind the track list, so album art is always softened.
+    private int EffectiveBlur => Style == "NowPlaying" ? Math.Max(Blur, 30) : Blur;
+
+    internal static int DecodeWidthForBlur(int blur, int targetWidth = DefaultDecodeWidth) =>
+        blur <= 0 ? targetWidth : Math.Max(160, targetWidth / (1 + blur / 10));
 
     private string? ResolveSourceKey()
     {
         if (Style == "Custom" && !string.IsNullOrEmpty(Path) && File.Exists(Path)) return Path;
         if (Style == "BuiltIn") return WallpaperBuiltIns.Find(BuiltInId)?.AssetPath;
+        if (Style == "NowPlaying") return _nowPlayingArt;
         return null;
     }
 
@@ -260,7 +385,7 @@ public partial class WallpaperService : ObservableObject
 
         var generation = ++_decodeGeneration;
         var key = sourceKey;
-        var width = DecodeWidthForBlur(Blur);
+        var width = DecodeWidthForBlur(EffectiveBlur, _targetWidth);
         if (Image != null && WallpaperGuard.ShouldSkipDecode(_lastDecodedPath, _lastDecodedWidth, key, width))
         {
             _customSourceReady = false;
@@ -272,10 +397,12 @@ public partial class WallpaperService : ObservableObject
         {
             var stopwatch = Stopwatch.StartNew();
             Bitmap? decoded = null;
+            double luminance = 0;
             try
             {
                 using var stream = OpenSource(key);
                 decoded = Bitmap.DecodeToWidth(stream, width);
+                luminance = SampleLuminance(key);
             }
             catch (Exception ex)
             {
@@ -305,6 +432,7 @@ public partial class WallpaperService : ObservableObject
                 _crossfadeNext = false;
                 if (fade) SetFade(0);
                 Image = decoded;
+                _imageLuminance = luminance;
                 _lastDecodedPath = key;
                 _lastDecodedWidth = width;
                 _customSourceReady = false;
@@ -327,6 +455,7 @@ public partial class WallpaperService : ObservableObject
         OnPropertyChanged(nameof(ShowImage));
         OnPropertyChanged(nameof(ShowScene));
         OnPropertyChanged(nameof(HasActiveWallpaper));
+        OnPropertyChanged(nameof(ScrimOpacity));
     }
 
     private static void DisposeLater(Bitmap? bitmap)
@@ -350,13 +479,42 @@ public partial class WallpaperService : ObservableObject
         return candidate;
     }
 
-    internal static void PruneWallpaperCache(string keepPath)
+    public const int MaxRecentWallpapers = 8;
+
+    /// <summary>The recent list with <paramref name="path"/> moved to the front, no duplicates, at most 8 (W3).</summary>
+    internal static List<string> PushRecent(IEnumerable<string> recent, string path) =>
+        recent.Where(p => !string.IsNullOrEmpty(p) && !string.Equals(p, path, StringComparison.OrdinalIgnoreCase))
+              .Prepend(path).Take(MaxRecentWallpapers).ToList();
+
+    /// <summary>Renames an imported file to wallpaper-&lt;content hash&gt;.ext, so importing the same picture twice keeps
+    /// one copy in the recent list. Returns the path to use.</summary>
+    internal static string KeepOneCopy(string path)
+    {
+        try
+        {
+            string hash;
+            using (var stream = File.OpenRead(path))
+                hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(stream))[..16].ToLowerInvariant();
+            var target = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(path)!, $"wallpaper-{hash}{System.IO.Path.GetExtension(path)}");
+            if (string.Equals(target, path, StringComparison.OrdinalIgnoreCase)) return path;
+            if (File.Exists(target)) File.Delete(path); else File.Move(path, target);
+            return target;
+        }
+        catch (Exception ex)
+        {
+            Log.Debug(ex, "[Wallpaper] could not name {Path} by content; kept as is", path);
+            return path;
+        }
+    }
+
+    /// <summary>Deletes every cached wallpaper file except <paramref name="keep"/> (the current one and the recent list).</summary>
+    internal static void PruneWallpaperCache(params string[] keep)
     {
         try
         {
             foreach (var file in Directory.GetFiles(NullWavePaths.ArtCacheDir, "wallpaper*.*"))
             {
-                if (string.Equals(file, keepPath, StringComparison.OrdinalIgnoreCase)) continue;
+                if (keep.Any(k => string.Equals(file, k, StringComparison.OrdinalIgnoreCase))) continue;
                 try { File.Delete(file); } catch { }
             }
         }

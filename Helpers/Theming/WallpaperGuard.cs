@@ -36,7 +36,9 @@ internal static class WallpaperGuard
         string.Equals(style, "Custom", StringComparison.OrdinalIgnoreCase) ||
         string.Equals(style, "AccentGlow", StringComparison.OrdinalIgnoreCase) ||
         string.Equals(style, "Scene", StringComparison.OrdinalIgnoreCase) ||
-        string.Equals(style, "BuiltIn", StringComparison.OrdinalIgnoreCase);
+        string.Equals(style, "BuiltIn", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(style, "NowPlaying", StringComparison.OrdinalIgnoreCase) || // W1: the playing track's cover
+        string.Equals(style, "Auto", StringComparison.OrdinalIgnoreCase);         // W6: scene by time of day
 
     public static bool TrueBlackWarning(string themeMode, string style, bool sceneIsOledSafe)
     {

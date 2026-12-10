@@ -142,6 +142,8 @@ public static class WallpaperStatus
         => style switch
         {
             "None" => ("Settings_Appearance_Wallpaper_Off", null),
+            "Auto" => ("Settings_Appearance_Wallpaper_AutoActiveFmt", string.IsNullOrWhiteSpace(sceneName) ? style : sceneName),
+            "NowPlaying" => ("Settings_Appearance_Wallpaper_AlbumArtActive", null),
             "Scene" => ("Settings_Appearance_Wallpaper_ActiveFmt",
                 string.IsNullOrWhiteSpace(sceneName) ? style : sceneName),
             "BuiltIn" => ("Settings_Appearance_Wallpaper_ActiveFmt",

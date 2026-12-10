@@ -1,0 +1,227 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:services="using:NullWave.Services"
+             xmlns:converters="using:NullWave.Helpers.Converters"
+             x:Class="NullWave.Views.Controls.SceneView"
+             x:Name="Root"
+             IsHitTestVisible="False" Focusable="False">
+  <UserControl.Resources>
+    <converters:StringEqualsConverter x:Key="StrEq"/>
+  </UserControl.Resources>
+
+  <!-- One procedural scene, picked by SceneId: the live background and the gallery previews draw the same thing.
+       Transparent and accent-driven; whatever is behind (the window palette) shows through. -->
+  <Panel>
+      <Panel IsVisible="{Binding #Root.SceneId, Converter={StaticResource StrEq}, ConverterParameter=aurora}">
+        <Border>
+          <Border.Background>
+            <RadialGradientBrush Center="20%,15%" GradientOrigin="20%,15%" RadiusX="75%" RadiusY="85%">
+              <GradientStop Color="{DynamicResource ColorAccent}" Offset="0"/>
+              <GradientStop Color="#00000000" Offset="1"/>
+            </RadialGradientBrush>
+          </Border.Background>
+        </Border>
+        <Panel IsVisible="{Binding Source={x:Static services:WallpaperService.Instance}, Path=ShowFullScenes}">
+          <Border>
+            <Border.Background>
+              <RadialGradientBrush Center="85%,90%" GradientOrigin="85%,90%" RadiusX="60%" RadiusY="70%">
+                <GradientStop Color="{DynamicResource ColorAccent2}" Offset="0"/>
+                <GradientStop Color="#00000000" Offset="1"/>
+              </RadialGradientBrush>
+            </Border.Background>
+          </Border>
+          <Border>
+            <Border.Background>
+              <RadialGradientBrush Center="55%,45%" GradientOrigin="55%,45%" RadiusX="100%" RadiusY="90%">
+                <GradientStop Color="{DynamicResource ColorAccent}" Offset="0"/>
+                <GradientStop Color="#00000000" Offset="1"/>
+              </RadialGradientBrush>
+            </Border.Background>
+          </Border>
+        </Panel>
+      </Panel>
+
+      <Panel IsVisible="{Binding #Root.SceneId, Converter={StaticResource StrEq}, ConverterParameter=horizon}">
+        <Border>
+          <Border.Background>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+              <GradientStop Color="{DynamicResource ColorAccent}" Offset="0"/>
+              <GradientStop Color="#00000000" Offset="0.6"/>
+            </LinearGradientBrush>
+          </Border.Background>
+        </Border>
+        <Panel IsVisible="{Binding Source={x:Static services:WallpaperService.Instance}, Path=ShowFullScenes}">
+          <Border>
+            <Border.Background>
+              <RadialGradientBrush Center="50%,115%" GradientOrigin="50%,115%" RadiusX="90%" RadiusY="50%">
+                <GradientStop Color="{DynamicResource ColorAccent2}" Offset="0"/>
+                <GradientStop Color="#00000000" Offset="1"/>
+              </RadialGradientBrush>
+            </Border.Background>
+          </Border>
+        </Panel>
+      </Panel>
+
+      <Border IsVisible="{Binding #Root.SceneId, Converter={StaticResource StrEq}, ConverterParameter=spotlight}">
+        <Border.Background>
+          <RadialGradientBrush Center="50%,-5%" GradientOrigin="50%,-5%" RadiusX="85%" RadiusY="100%">
+            <GradientStop Color="{DynamicResource ColorAccent}" Offset="0"/>
+            <GradientStop Color="{DynamicResource ColorAccent}" Offset="0.5"/>
+            <GradientStop Color="#00000000" Offset="1"/>
+          </RadialGradientBrush>
+        </Border.Background>
+      </Border>
+
+      <Border IsVisible="{Binding #Root.SceneId, Converter={StaticResource StrEq}, ConverterParameter=duotone}">
+        <Border.Background>
+          <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+            <GradientStop Color="{DynamicResource ColorAccent}" Offset="0"/>
+            <GradientStop Color="#00000000" Offset="0.5"/>
+            <GradientStop Color="{DynamicResource ColorAccent2}" Offset="1"/>
+          </LinearGradientBrush>
+        </Border.Background>
+      </Border>
+
+      <Panel IsVisible="{Binding #Root.SceneId, Converter={StaticResource StrEq}, ConverterParameter=dusk}">
+        <Border>
+          <Border.Background>
+            <LinearGradientBrush StartPoint="0%,100%" EndPoint="0%,65%">
+              <GradientStop Color="{DynamicResource ColorAccent}" Offset="0"/>
+              <GradientStop Color="#00000000" Offset="1"/>
+            </LinearGradientBrush>
+          </Border.Background>
+        </Border>
+        <Panel IsVisible="{Binding Source={x:Static services:WallpaperService.Instance}, Path=ShowFullScenes}">
+          <Border>
+            <Border.Background>
+              <RadialGradientBrush Center="50%,100%" GradientOrigin="50%,100%" RadiusX="80%" RadiusY="45%">
+                <GradientStop Color="{DynamicResource ColorAccent2}" Offset="0"/>
+                <GradientStop Color="#00000000" Offset="1"/>
+              </RadialGradientBrush>
+            </Border.Background>
+          </Border>
+        </Panel>
+      </Panel>
+
+      <!-- forest: canopy wash from top + two undergrowth glows -->
+      <Panel IsVisible="{Binding #Root.SceneId, Converter={StaticResource StrEq}, ConverterParameter=forest}">
+        <Border>
+          <Border.Background>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+              <GradientStop Color="{DynamicResource ColorAccent}" Offset="0"/>
+              <GradientStop Color="#00000000" Offset="0.6"/>
+            </LinearGradientBrush>
+          </Border.Background>
+        </Border>
+        <Panel IsVisible="{Binding Source={x:Static services:WallpaperService.Instance}, Path=ShowFullScenes}">
+          <Border>
+            <Border.Background>
+              <RadialGradientBrush Center="30%,100%" GradientOrigin="30%,100%" RadiusX="60%" RadiusY="50%">
+                <GradientStop Color="{DynamicResource ColorAccent}" Offset="0"/>
+                <GradientStop Color="#00000000" Offset="1"/>
+              </RadialGradientBrush>
+            </Border.Background>
+          </Border>
+          <Border>
+            <Border.Background>
+              <RadialGradientBrush Center="75%,95%" GradientOrigin="75%,95%" RadiusX="50%" RadiusY="45%">
+                <GradientStop Color="{DynamicResource ColorAccent2}" Offset="0"/>
+                <GradientStop Color="#00000000" Offset="1"/>
+              </RadialGradientBrush>
+            </Border.Background>
+          </Border>
+        </Panel>
+      </Panel>
+
+      <!-- seaside: sky band, sea band, sun glint -->
+      <Panel IsVisible="{Binding #Root.SceneId, Converter={StaticResource StrEq}, ConverterParameter=seaside}">
+        <Border>
+          <Border.Background>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+              <GradientStop Color="{DynamicResource ColorAccent2}" Offset="0"/>
+              <GradientStop Color="#00000000" Offset="0.45"/>
+            </LinearGradientBrush>
+          </Border.Background>
+        </Border>
+        <Panel IsVisible="{Binding Source={x:Static services:WallpaperService.Instance}, Path=ShowFullScenes}">
+          <Border>
+            <Border.Background>
+              <LinearGradientBrush StartPoint="0%,100%" EndPoint="0%,50%">
+                <GradientStop Color="{DynamicResource ColorAccent}" Offset="0"/>
+                <GradientStop Color="#00000000" Offset="1"/>
+              </LinearGradientBrush>
+            </Border.Background>
+          </Border>
+          <Border>
+            <Border.Background>
+              <RadialGradientBrush Center="70%,22%" GradientOrigin="70%,22%" RadiusX="35%" RadiusY="30%">
+                <GradientStop Color="{DynamicResource ColorAccent}" Offset="0"/>
+                <GradientStop Color="#00000000" Offset="1"/>
+              </RadialGradientBrush>
+            </Border.Background>
+          </Border>
+        </Panel>
+      </Panel>
+
+      <!-- bloom: flower-head glow + two petal glows -->
+      <Panel IsVisible="{Binding #Root.SceneId, Converter={StaticResource StrEq}, ConverterParameter=bloom}">
+        <Border>
+          <Border.Background>
+            <RadialGradientBrush Center="50%,42%" GradientOrigin="50%,42%" RadiusX="55%" RadiusY="55%">
+              <GradientStop Color="{DynamicResource ColorAccent}" Offset="0"/>
+              <GradientStop Color="#00000000" Offset="1"/>
+            </RadialGradientBrush>
+          </Border.Background>
+        </Border>
+        <Panel IsVisible="{Binding Source={x:Static services:WallpaperService.Instance}, Path=ShowFullScenes}">
+          <Border>
+            <Border.Background>
+              <RadialGradientBrush Center="28%,72%" GradientOrigin="28%,72%" RadiusX="45%" RadiusY="45%">
+                <GradientStop Color="{DynamicResource ColorAccent2}" Offset="0"/>
+                <GradientStop Color="#00000000" Offset="1"/>
+              </RadialGradientBrush>
+            </Border.Background>
+          </Border>
+          <Border>
+            <Border.Background>
+              <RadialGradientBrush Center="74%,70%" GradientOrigin="74%,70%" RadiusX="40%" RadiusY="40%">
+                <GradientStop Color="{DynamicResource ColorAccent}" Offset="0"/>
+                <GradientStop Color="#00000000" Offset="1"/>
+              </RadialGradientBrush>
+            </Border.Background>
+          </Border>
+        </Panel>
+      </Panel>
+
+      <!-- abstract: diagonal duo wash + soft center field -->
+      <Panel IsVisible="{Binding #Root.SceneId, Converter={StaticResource StrEq}, ConverterParameter=abstract}">
+        <Border>
+          <Border.Background>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+              <GradientStop Color="{DynamicResource ColorAccent}" Offset="0"/>
+              <GradientStop Color="#00000000" Offset="0.5"/>
+              <GradientStop Color="{DynamicResource ColorAccent2}" Offset="1"/>
+            </LinearGradientBrush>
+          </Border.Background>
+        </Border>
+        <Panel IsVisible="{Binding Source={x:Static services:WallpaperService.Instance}, Path=ShowFullScenes}">
+          <Border>
+            <Border.Background>
+              <RadialGradientBrush Center="50%,50%" GradientOrigin="50%,50%" RadiusX="90%" RadiusY="80%">
+                <GradientStop Color="{DynamicResource ColorAccent}" Offset="0"/>
+                <GradientStop Color="#00000000" Offset="1"/>
+              </RadialGradientBrush>
+            </Border.Background>
+          </Border>
+          <Border>
+            <Border.Background>
+              <RadialGradientBrush Center="10%,90%" GradientOrigin="10%,90%" RadiusX="50%" RadiusY="50%">
+                <GradientStop Color="{DynamicResource ColorAccent2}" Offset="0"/>
+                <GradientStop Color="#00000000" Offset="1"/>
+              </RadialGradientBrush>
+            </Border.Background>
+          </Border>
+        </Panel>
+      </Panel>
+  </Panel>
+</UserControl>

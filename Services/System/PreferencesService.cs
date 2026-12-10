@@ -19,6 +19,7 @@ public class PreferencesService : IDisposable
 
     private readonly string _prefsPath;
     private Preferences _prefs;
+    private bool _unreadable; // prefs.json exists but could not be read: never write over it
 
     private CancellationTokenSource? _debounceCts;
     private readonly TimeSpan _debounceInterval = TimeSpan.FromSeconds(2);
@@ -71,7 +72,8 @@ public class PreferencesService : IDisposable
         }
         catch (Exception ex)
         {
-            Log.Error(ex, "Failed to load preferences");
+            Log.Error(ex, "Failed to load preferences; using defaults and leaving the file untouched");
+            _unreadable = true;
             return new Preferences { DownloadDirectory = NullWavePaths.DownloadsDir };
         }
     }
@@ -104,6 +106,7 @@ public class PreferencesService : IDisposable
 
     private bool SaveCore()
     {
+        if (_unreadable) return false;
         try
         {
             var json = JsonSerializer.Serialize(_prefs, new JsonSerializerOptions { WriteIndented = true });
@@ -131,6 +134,7 @@ public class PreferencesService : IDisposable
             _debounceCts?.Dispose();
             _debounceCts = null;
             _prefs = new Preferences { DownloadDirectory = NullWavePaths.DownloadsDir };
+            _unreadable = false; // the user asked for defaults
             SaveCore();
         }
     }
