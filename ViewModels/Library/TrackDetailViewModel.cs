@@ -51,14 +51,28 @@ public class TrackDetailViewModel : ViewModelBase
     public string? ArtistBio
     {
         get => _artistBio;
-        set { _artistBio = value; OnPropertyChanged(); OnPropertyChanged(nameof(HasArtistBio)); }
+        set { _artistBio = value; OnPropertyChanged(); OnPropertyChanged(nameof(HasArtistBio)); OnPropertyChanged(nameof(ShowNoBio)); }
     }
+
+    private bool _isBioExpanded;
+    public bool IsBioExpanded
+    {
+        get => _isBioExpanded;
+        set { _isBioExpanded = value; OnPropertyChanged(); OnPropertyChanged(nameof(BioMaxLines)); OnPropertyChanged(nameof(BioToggleText)); }
+    }
+    public int BioMaxLines => IsBioExpanded ? 0 : 4; // 0 = no limit
+    public string BioToggleText => LocalizationService.Instance[IsBioExpanded ? "Detail_Bio_Less" : "Detail_Bio_More"];
+    public ICommand ToggleBioCommand => new RelayCommand(() => IsBioExpanded = !IsBioExpanded);
 
     private string? _artistListeners;
     public string? ArtistListeners
     {
         get => _artistListeners;
-        set { _artistListeners = value; OnPropertyChanged(); }
+        set { _artistListeners = value; OnPropertyChanged(); OnPropertyChanged(nameof(HasListeners)); }
+    }
+    public bool HasListeners
+    {
+        get => !string.IsNullOrEmpty(ArtistListeners);
     }
 
     public ObservableCollection<string> SimilarArtists { get; } = new();
@@ -81,18 +95,19 @@ public class TrackDetailViewModel : ViewModelBase
     public bool IsLoadingArtistInfo
     {
         get => _isLoadingArtistInfo;
-        set { _isLoadingArtistInfo = value; OnPropertyChanged(); OnPropertyChanged(nameof(ShowLibraryFallback)); }
+        set { _isLoadingArtistInfo = value; OnPropertyChanged(); OnPropertyChanged(nameof(ShowNoBio)); }
     }
 
     private int _libraryArtistTrackCount;
     public int LibraryArtistTrackCount
     {
         get => _libraryArtistTrackCount;
-        set { _libraryArtistTrackCount = value; OnPropertyChanged(); OnPropertyChanged(nameof(ShowLibraryFallback)); }
+        set { _libraryArtistTrackCount = value; OnPropertyChanged(); OnPropertyChanged(nameof(HasLibraryCount)); }
     }
 
     public bool HasArtistBio => !string.IsNullOrWhiteSpace(ArtistBio);
-    public bool ShowLibraryFallback => !IsLoadingArtistInfo && !HasArtistBio && LibraryArtistTrackCount > 0;
+    public bool ShowNoBio => !IsLoadingArtistInfo && !HasArtistBio;
+    public bool HasLibraryCount => LibraryArtistTrackCount > 0;
 
     public bool IsOpen
     {
@@ -132,8 +147,9 @@ public class TrackDetailViewModel : ViewModelBase
         MediaType.Audiobook => "Audiobook",
         _ => _currentTrack?.Source.ToString() ?? "-"
     };
+    public string? DisplayAlbum => string.IsNullOrWhiteSpace(_currentTrack?.Album) ? null : _currentTrack.Album;
     public string DisplayDateAdded => _currentTrack?.DateAdded.ToString("dd MMM yyyy") ?? "-";
-    public string DisplayLastPlayed => _currentTrack?.LastPlayed?.ToString("dd MMM yyyy HH:mm") ?? "Never";
+    public string DisplayLastPlayed => _currentTrack?.LastPlayed?.ToString("dd MMM yyyy HH:mm") ?? LocalizationService.Instance["Detail_Never"];
     public string DisplayPlayCount => _currentTrack?.PlayCount.ToString() ?? "0";
     public string DisplayDuration => _currentTrack?.DisplayDuration ?? "-";
     
@@ -153,7 +169,7 @@ public class TrackDetailViewModel : ViewModelBase
         }
     }
 
-    public string DisplayLastSkipped => _currentTrack?.LastSkipped?.ToString("dd MMM yyyy HH:mm") ?? "Never";
+    public string DisplayLastSkipped => _currentTrack?.LastSkipped?.ToString("dd MMM yyyy HH:mm") ?? LocalizationService.Instance["Detail_Never"];
     public bool IsFavorite => _currentTrack?.IsFavorite ?? false;
     public bool IsTrackSharingEnabled => _prefs.Current.EnableTrackSharing;
     public bool HasUrl => !string.IsNullOrEmpty(_currentTrack?.Url);
@@ -221,6 +237,7 @@ public class TrackDetailViewModel : ViewModelBase
         SimilarArtists.Clear();
         HasSimilarArtists = false;
         LibraryArtistTrackCount = 0;
+        IsBioExpanded = false;
 
         _ = LoadArtistInfoAsync(track);
     }
@@ -236,6 +253,7 @@ public class TrackDetailViewModel : ViewModelBase
         OnPropertyChanged(nameof(HasCustomArt));
         OnPropertyChanged(nameof(DisplayUrl));
         OnPropertyChanged(nameof(DisplaySource));
+        OnPropertyChanged(nameof(DisplayAlbum));
         OnPropertyChanged(nameof(DisplayDateAdded));
         OnPropertyChanged(nameof(DisplayLastPlayed));
         OnPropertyChanged(nameof(DisplayPlayCount));
@@ -397,30 +415,19 @@ public class TrackDetailViewModel : ViewModelBase
 
         if (_currentTrack == null || _currentTrack.Id != trackId) return;
 
-        if (info != null && !string.IsNullOrWhiteSpace(info.Bio))
-        {
-            ArtistBio = info.Bio;
-            ArtistListeners = info.Listeners?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "0";
-            SimilarArtists.Clear();
-            if (info.SimilarArtists.Count > 0)
-            {
-                foreach (var sim in info.SimilarArtists)
-                    SimilarArtists.Add(sim);
-                HasSimilarArtists = true;
-            }
-        }
-        else
-        {
-            var normalizedTarget = NullWave.Helpers.TrackNormalizer.NormalizeArtistKey(primaryArtist);
-            
-            // FIX: Run full library scan off the UI thread
-            var count = await Task.Run(() => _library.GetAll()
-                .Count(t => NullWave.Helpers.TrackNormalizer.SplitArtistCredits(t.Artist)
-                    .Any(name => NullWave.Helpers.TrackNormalizer.NormalizeArtistKey(name) == normalizedTarget)));
-                    
-            if (_currentTrack == null || _currentTrack.Id != trackId) return;
-            LibraryArtistTrackCount = count;
-        }
+        // Each fact on its own: a source may have fans or similar artists but no biography.
+        ArtistBio = string.IsNullOrWhiteSpace(info?.Bio) ? null : info.Bio;
+        ArtistListeners = info?.Listeners?.ToString("N0", System.Globalization.CultureInfo.CurrentCulture);
+        SimilarArtists.Clear();
+        foreach (var sim in info?.SimilarArtists ?? []) SimilarArtists.Add(sim);
+        HasSimilarArtists = SimilarArtists.Count > 0;
+
+        var target = NullWave.Helpers.TrackNormalizer.NormalizeArtistKey(primaryArtist);
+        var count = await Task.Run(() => _library.GetAll() // full library scan, off the UI thread
+            .Count(t => NullWave.Helpers.TrackNormalizer.SplitArtistCredits(t.Artist)
+                .Any(name => NullWave.Helpers.TrackNormalizer.NormalizeArtistKey(name) == target)));
+        if (_currentTrack == null || _currentTrack.Id != trackId) return;
+        LibraryArtistTrackCount = count;
 
         ResolveArtistImageAsync(info, primaryArtist, track, trackId);
         IsLoadingArtistInfo = false;

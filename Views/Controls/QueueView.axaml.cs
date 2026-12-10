@@ -89,6 +89,8 @@ public partial class QueueView : UserControl
 
     private async void OnQueueItemPointerPressed(object? sender, PointerPressedEventArgs e)
     {
+        // The handle lies over the art, so right clicks and double clicks must pass through to the row.
+        if (e.ClickCount > 1 || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
         if (sender is Control control && control.Tag is QueueEntry entry)
         {
             var dataTransfer = new DataTransfer();

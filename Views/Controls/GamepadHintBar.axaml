@@ -26,6 +26,11 @@
     </UserControl.Styles>
     <Border Background="{StaticResource BrushElevated}" BorderBrush="{StaticResource BrushBorder}" BorderThickness="1"
             CornerRadius="{StaticResource RadiusFull}" Padding="14,8" BoxShadow="0 4 16 0 #33000000">
+        <StackPanel Orientation="Horizontal" Spacing="14">
+        <!-- What the controller is on right now -->
+        <Border x:Name="FocusBox" BorderBrush="{StaticResource BrushBorder}" BorderThickness="0,0,1,0" Padding="0,0,14,0" IsVisible="False">
+            <TextBlock x:Name="FocusName" FontWeight="SemiBold" MaxWidth="260" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+        </Border>
         <ItemsControl x:Name="Items">
             <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="14"/></ItemsPanelTemplate>
@@ -37,5 +42,6 @@
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
+        </StackPanel>
     </Border>
 </UserControl>

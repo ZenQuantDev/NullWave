@@ -9,6 +9,7 @@ using Avalonia.Media;
 using Material.Icons;
 using Material.Icons.Avalonia;
 using NullWave.Helpers;
+using NullWave.Helpers.Localization;
 
 namespace NullWave.Views.Controls;
 
@@ -29,6 +30,9 @@ public partial class ChangelogView : UserControl
         public IBrush Foreground { get; }
         public IBrush Background { get; }
     }
+
+    /// <summary>Sections shown before a "Show full changelog" button; 0 shows all.</summary>
+    public int MaxSections { get; set; }
 
     public ChangelogView()
     {
@@ -88,6 +92,9 @@ public partial class ChangelogView : UserControl
             });
         }
 
+        var hidden = MaxSections > 0 && sections.Count > MaxSections;
+        if (hidden) sections = sections.GetRange(0, MaxSections);
+
         bool first = true;
         foreach (var section in sections)
         {
@@ -143,6 +150,12 @@ public partial class ChangelogView : UserControl
                 RootPanel.Children.Add(text);
             }
         }
+
+        if (!hidden) return;
+        var more = new Button { Name = "ShowFullChangelogButton", Classes = { "secondary" }, Margin = new Thickness(0, 8, 0, 0) };
+        more.Bind(ContentProperty, (Avalonia.Data.Binding)new LocExtension("Settings_About_ShowFullChangelog").ProvideValue(null!));
+        more.Click += (_, _) => { MaxSections = 0; Render(); };
+        RootPanel.Children.Add(more);
     }
 
     /// <summary>Parses **bold** and `code` spans into styled runs; everything else stays plain.</summary>

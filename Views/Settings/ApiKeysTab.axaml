@@ -96,6 +96,9 @@
 
             <!-- Keys declared by installed plugins (plugin.json "Secret" settings); saved when the box loses focus -->
             <ItemsControl ItemsSource="{Binding PluginRows}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><controls:AutoFitPanel MinColumnWidth="420" Spacing="8"/></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="pvm:PluginRowViewModel">
                         <Border Classes="settings-card" Margin="0,8,0,0" IsVisible="{Binding HasSecretSettings}">

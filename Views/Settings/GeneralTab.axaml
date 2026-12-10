@@ -9,7 +9,7 @@
              x:DataType="vm:SettingsViewModel">
 
     <ScrollViewer Padding="24,20" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Spacing="0">
+        <controls:AutoFitPanel GroupSections="True" MinColumnWidth="520" Spacing="24" MaxWidth="1700">
 
             <!-- LANGUAGE SELECTOR CARD -->
             <TextBlock Classes="section-label" Text="{loc:Loc Settings_General_Section_Language}" Margin="{StaticResource MarginSectionLabel}"/>
@@ -32,7 +32,7 @@
             </Border>
 
             <!-- METADATA AND SCROBBLING -->
-            <TextBlock Classes="section-label" Text="{loc:Loc Settings_General_Section_MetadataScrobbling}" Margin="{StaticResource Margin2xl}"/>
+            <TextBlock Classes="section-label" Text="{loc:Loc Settings_General_Section_MetadataScrobbling}"/>
             <Border Classes="settings-card">
                 <StackPanel Spacing="16">
                     <Grid ColumnDefinitions="*,Auto">
@@ -240,7 +240,7 @@
             </StackPanel>
 
             <!-- LISTENING -->
-            <TextBlock Classes="section-label" Text="{loc:Loc Settings_General_Section_Listening}" Margin="{StaticResource Margin2xl}"/>
+            <TextBlock Classes="section-label" Text="{loc:Loc Settings_General_Section_Listening}"/>
             <Border Classes="settings-card">
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
@@ -253,7 +253,7 @@
             </Border>
 
             <!-- KEYBOARD -->
-            <TextBlock Classes="section-label" Text="{loc:Loc Settings_General_Section_Keyboard}" Margin="{StaticResource Margin2xl}"/>
+            <TextBlock Classes="section-label" Text="{loc:Loc Settings_General_Section_Keyboard}"/>
             <Border Classes="settings-card">
                 <StackPanel Spacing="16">
                     <Grid ColumnDefinitions="*,Auto">
@@ -282,7 +282,7 @@
             </Border>
 
             <!-- CONTROLLER -->
-            <TextBlock Classes="section-label" Text="{loc:Loc Settings_General_Section_Controller}" Margin="{StaticResource Margin2xl}"/>
+            <TextBlock Classes="section-label" Text="{loc:Loc Settings_General_Section_Controller}"/>
             <Border Classes="settings-card">
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
@@ -296,7 +296,7 @@
             </Border>
 
             <!-- PAIRED DEVICES (LAN) -->
-            <TextBlock Classes="section-label" Text="{loc:Loc Settings_Sharing_Section}" Margin="{StaticResource Margin2xl}"/>
+            <TextBlock Classes="section-label" Text="{loc:Loc Settings_Sharing_Section}"/>
             <Border Classes="settings-card">
                 <StackPanel Spacing="8">
                     <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Sharing_Where}" TextWrapping="Wrap"/>
@@ -307,7 +307,7 @@
             </Border>
 
             <!-- EXPERIMENTAL FEATURES (Moved from Advanced) -->
-            <TextBlock Classes="section-label" Text="{loc:Loc Settings_General_Experimental_Section}" Foreground="{StaticResource BrushAmber}" Margin="{StaticResource Margin2xl}"/>
+            <TextBlock Classes="section-label" Text="{loc:Loc Settings_General_Experimental_Section}" Foreground="{StaticResource BrushAmber}"/>
             <Border Classes="settings-card">
                 <StackPanel Spacing="16">
                     <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_General_Experimental_Desc}" TextWrapping="Wrap"/>
@@ -323,6 +323,6 @@
             </Border>
 
             <Border Classes="BottomSpacer"/>
-        </StackPanel>
+        </controls:AutoFitPanel>
     </ScrollViewer>
 </UserControl>

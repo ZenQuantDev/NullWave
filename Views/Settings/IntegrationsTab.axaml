@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:NullWave.ViewModels"
              xmlns:pvm="using:NullWave.ViewModels.Settings"
+             xmlns:controls="using:NullWave.Views.Controls"
              xmlns:material="using:Material.Icons.Avalonia"
              xmlns:attached="using:NullWave.Helpers.Attached"
              xmlns:loc="using:NullWave.Helpers.Localization"
@@ -28,7 +29,7 @@
     </UserControl.Styles>
 
     <ScrollViewer Padding="24,20" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Spacing="12" MaxWidth="900">
+        <StackPanel Spacing="12">
 
             <!-- Header: Tabs + Search + Install -->
             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
@@ -107,11 +108,22 @@
                         <DoubleTransition Property="Opacity" Duration="0:0:0.18" Easing="CubicEaseOut"/>
                     </Transitions>
                 </Border.Transitions>
-                <ItemsControl ItemsSource="{Binding Hub.VisibleInstalled}"
+                <ItemsControl ItemsSource="{Binding Hub.VisibleGroups}"
                               IsVisible="{Binding Hub.IsInstalledTab}">
                 <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="pvm:PluginGroup">
+                    <StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,10,0,8">
+                        <TextBlock Classes="section-label" Text="{Binding Title}" Margin="0"/>
+                        <TextBlock Classes="section-label" Text="{Binding Count}" Margin="0" Opacity="0.7"/>
+                    </StackPanel>
+                    <ItemsControl ItemsSource="{Binding Rows}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><controls:AutoFitPanel MinColumnWidth="420" Spacing="6"/></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="pvm:PluginRowViewModel">
-                        <Border Classes="settings-card" Margin="0,0,0,8">
+                        <Border Classes="settings-card" Margin="0" Padding="16,12">
                             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
                                 <!-- Icon -->
                                 <Border Grid.Column="0"
@@ -128,33 +140,18 @@
 
                                 <!-- Content -->
                                 <StackPanel Grid.Column="1" Spacing="4">
-                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <!-- Version lives in the tooltip; the category is the filter above, not a chip on every card -->
+                                    <StackPanel Orientation="Horizontal" Spacing="8" Background="Transparent" ToolTip.Tip="{Binding VersionLabel}">
                                         <TextBlock Classes="setting-title" Text="{Binding Name}"
                                                    VerticalAlignment="Center"/>
                                         <TextBlock Classes="setting-desc" Text="{Binding Author, StringFormat='by {0}'}"
                                                    VerticalAlignment="Center"/>
-                                        <Border Classes="plugin-tag" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding VersionLabel}"/>
-                                        </Border>
                                     </StackPanel>
 
                                     <TextBlock Classes="setting-desc" Text="{Binding Description}"
-                                               TextWrapping="Wrap"/>
+                                               TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Description}"/>
 
-                                    <ItemsControl ItemsSource="{Binding KindTags}">
-                                        <ItemsControl.ItemsPanel>
-                                            <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
-                                        </ItemsControl.ItemsPanel>
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate x:DataType="sys:String">
-                                                <Border Classes="plugin-tag">
-                                                    <TextBlock Text="{Binding}"/>
-                                                </Border>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-
-                                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,2,0,0">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
                                         <Ellipse Width="8" Height="8"
                                                  Fill="{Binding StatusDotBrush}"
                                                  VerticalAlignment="Center"/>
@@ -257,12 +254,16 @@
 
                                 <!-- Toggle -->
                                 <ToggleSwitch Grid.Column="2"
-                                              VerticalAlignment="Top"
+                                              VerticalAlignment="Center"
                                               IsChecked="{Binding IsEnabled, Mode=OneWay}"
                                               IsEnabled="{Binding !IsBusy, Mode=OneWay}"
                                               Click="OnPluginToggleClick"/>
                             </Grid>
                         </Border>
+                    </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    </StackPanel>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
                 </ItemsControl>
@@ -277,9 +278,12 @@
                 </Border.Transitions>
                 <ItemsControl ItemsSource="{Binding Hub.VisibleStore}"
                               IsVisible="{Binding Hub.IsStoreTab}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><controls:AutoFitPanel MinColumnWidth="420" Spacing="6"/></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="pvm:StoreEntryViewModel">
-                        <Border Classes="settings-card" Margin="0,0,0,8">
+                        <Border Classes="settings-card" Margin="0">
                             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
                                 <!-- Icon -->
                                 <Border Grid.Column="0"

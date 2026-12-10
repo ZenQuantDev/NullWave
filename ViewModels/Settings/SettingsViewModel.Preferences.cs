@@ -349,8 +349,13 @@ public partial class SettingsViewModel
             p.WallpaperFit = defaults.WallpaperFit;
             p.WallpaperSceneId = defaults.WallpaperSceneId;
             p.WallpaperBuiltInId = string.Empty;
+            p.AccentFollowsMusic = defaults.AccentFollowsMusic; // or the playing cover keeps tinting the reset accent
+            p.AutoSceneWeather = defaults.AutoSceneWeather;
         });
 
+        OnPropertyChanged(nameof(AccentFollowsMusic));
+        OnPropertyChanged(nameof(AutoSceneWeather));
+        OnPropertyChanged(nameof(IsAutoWallpaper));
         OnPropertyChanged(nameof(ThemeMode));
         OnPropertyChanged(nameof(AccentColor));
         OnPropertyChanged(nameof(TrackRowStyle));
@@ -413,7 +418,7 @@ public partial class SettingsViewModel
     }
 
     // AI & Smart Features
-    public string SelectedModel { get => _prefsService.Current.SelectedAIModel; set { _prefsService.Update(p => p.SelectedAIModel = value); OnPropertyChanged(); } }
+    public string SelectedModel { get => _prefsService.Current.SelectedAIModel; set { _prefsService.Update(p => p.SelectedAIModel = value); OnPropertyChanged(); RaiseModelFit(); } }
     public bool UseLocalAI { get => _prefsService.Current.UseLocalAI; set { _prefsService.Update(p => p.UseLocalAI = value); OnPropertyChanged(); } }
     public double Latitude { get => _prefsService.Current.Latitude; set { _prefsService.Update(p => p.Latitude = value); OnPropertyChanged(); } }
     public double Longitude { get => _prefsService.Current.Longitude; set { _prefsService.Update(p => p.Longitude = value); OnPropertyChanged(); } }
@@ -457,6 +462,12 @@ public partial class SettingsViewModel
         get => _prefsService.Current.QueueAutoFillSize;
         set { _prefsService.Update(p => p.QueueAutoFillSize = value); OnPropertyChanged(); }
     }
+    public bool KeepPlayingSimilar
+    {
+        get => _prefsService.Current.KeepPlayingSimilar;
+        set { _prefsService.Update(p => p.KeepPlayingSimilar = value); OnPropertyChanged(); }
+    }
+
     public bool QueueManualInsertAtBlockEnd
     {
         get => _prefsService.Current.QueueManualInsertAtBlockEnd;

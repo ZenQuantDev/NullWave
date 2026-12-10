@@ -6,6 +6,11 @@
              xmlns:controls="using:NullWave.Views.Controls"
              x:Class="NullWave.Views.Settings.SmartSortingTab"
              x:DataType="vm:SettingsViewModel">
+    <UserControl.Styles>
+        <Style Selector="ProgressBar.too-big">
+            <Setter Property="Foreground" Value="{StaticResource BrushRed}"/>
+        </Style>
+    </UserControl.Styles>
     <ScrollViewer Padding="24,20" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Spacing="0">
 
@@ -57,6 +62,7 @@
                 <TextBlock Classes="section-label" Text="{loc:Loc Settings_Smart_Section_LocalAI}" Margin="{StaticResource MarginSectionLabel}"/>
                 <controls:PluginOffHint IsVisible="{Binding IsOllamaOff}"/>
                 <StackPanel Classes="plugin-bound" IsEnabled="{Binding IsOllamaOn}">
+                <controls:AutoFitPanel MinColumnWidth="400" Spacing="12">
                 <Border Classes="settings-card">
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Grid.Column="0" Spacing="8" Margin="{StaticResource MarginCardInternal}">
@@ -78,18 +84,34 @@
                 </Border>
                 <Border Classes="settings-card">
                     <StackPanel Spacing="12">
-                        <TextBlock Classes="setting-desc" Text="{Binding HardwareInfo}" TextWrapping="Wrap" FontFamily="Consolas, monospace"/>
-                        <StackPanel Orientation="Horizontal" Spacing="12">
-                            <Button Classes="secondary" Content="{loc:Loc Settings_Smart_Redetect}" Command="{Binding DetectHardwareCommand}" IsEnabled="{Binding !IsDetectingHardware}"/>
-                            <Border Background="{StaticResource BrushElevated}" CornerRadius="{StaticResource RadiusMd}" Padding="10,7" VerticalAlignment="Center">
+                        <!-- This computer: chips, power state, re-detect; then the recommendation as a sentence -->
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <WrapPanel>
+                            <ItemsControl ItemsSource="{Binding HardwareChips}">
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="x:String">
+                                        <Border Background="{StaticResource BrushElevated}" CornerRadius="{StaticResource RadiusFull}" Padding="12,6" Margin="0,0,8,8">
+                                            <TextBlock Text="{Binding}" FontWeight="SemiBold" FontSize="{DynamicResource FontSizeSm}" Foreground="{StaticResource BrushTextPrimary}"/>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Border Background="{StaticResource BrushElevated}" CornerRadius="{StaticResource RadiusFull}" Padding="12,6" Margin="0,0,8,8">
                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                     <material:MaterialIcon Kind="Flash" Width="14" Height="14" Foreground="{StaticResource BrushAmber}"/>
                                     <TextBlock Classes="setting-note" Text="{Binding PowerStateLabel}" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Border>
-                        </StackPanel>
+                        </WrapPanel>
+                        <Button Grid.Column="1" Classes="ghost" VerticalAlignment="Top" Padding="8,4" Command="{Binding DetectHardwareCommand}" IsEnabled="{Binding !IsDetectingHardware}" ToolTip.Tip="{loc:Loc Settings_Smart_Redetect}" AutomationProperties.Name="{loc:Loc Settings_Smart_Redetect}">
+                            <material:MaterialIcon Kind="Refresh" Width="16" Height="16"/>
+                        </Button>
+                        </Grid>
+                        <TextBlock Classes="setting-desc" Text="{Binding HardwareInfo}" TextWrapping="Wrap"/>
                     </StackPanel>
                 </Border>
+                </controls:AutoFitPanel>
 
                 <!-- Model -->
                 <TextBlock Classes="section-label" Text="{loc:Loc Settings_Smart_Section_Model}"/>
@@ -102,6 +124,29 @@
                             </StackPanel>
                             <ComboBox Grid.Column="1" ItemsSource="{Binding AIModelOptions}" SelectedItem="{Binding SelectedModel, Mode=TwoWay}" MinWidth="180" MaxWidth="240" VerticalAlignment="Center"/>
                         </Grid>
+                        <!-- One card per size step: how much of the GPU memory each fills; the dropdown above has every model -->
+                        <ItemsControl ItemsSource="{Binding ModelCards}" Margin="0,12,0,12">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><controls:AutoFitPanel MinColumnWidth="200" Spacing="8"/></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:SettingsViewModel+ModelCard">
+                                    <Button Classes="card-select" Classes.active="{Binding IsSelected}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="12,10"
+                                            Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).PickModelCommand}" CommandParameter="{Binding Id}"
+                                            AutomationProperties.Name="{Binding Name}">
+                                        <StackPanel Spacing="6">
+                                            <TextBlock Classes="setting-title" Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                                                <Border HorizontalAlignment="Left" Background="{StaticResource BrushGreenDim}" CornerRadius="{StaticResource RadiusFull}" Padding="8,1"
+                                                        IsVisible="{Binding IsRecommended}" VerticalAlignment="Center">
+                                                    <TextBlock Text="{loc:Loc Settings_Smart_Recommended}" Foreground="{StaticResource BrushGreen}" FontSize="{DynamicResource FontSizeXs}"/>
+                                                </Border>
+                                            <ProgressBar Height="6" Maximum="100" Value="{Binding FitPercent}" IsVisible="{Binding HasFit}" Classes.too-big="{Binding !Fits}"/>
+                                            <TextBlock Classes="setting-note" Text="{Binding Note}" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
                         <Border Classes="separator"/>
                         <Grid ColumnDefinitions="*,Auto">
                             <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
@@ -113,27 +158,6 @@
                     </StackPanel>
                 </Border>
 
-                <Border Classes="settings-banner">
-                    <StackPanel Spacing="6">
-                        <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Smart_Guide_Title}"/>
-                        <Grid ColumnDefinitions="100,*">
-                            <TextBlock Grid.Column="0" Text="{loc:Loc Settings_Smart_Guide_Tiny}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" FontWeight="SemiBold"/>
-                            <TextBlock Classes="setting-note" Grid.Column="1" Text="{loc:Loc Settings_Smart_Guide_Tiny_Desc}" TextWrapping="Wrap"/>
-                        </Grid>
-                        <Grid ColumnDefinitions="100,*">
-                            <TextBlock Grid.Column="0" Text="{loc:Loc Settings_Smart_Guide_Small}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" FontWeight="SemiBold"/>
-                            <TextBlock Classes="setting-note" Grid.Column="1" Text="{loc:Loc Settings_Smart_Guide_Small_Desc}" TextWrapping="Wrap"/>
-                        </Grid>
-                        <Grid ColumnDefinitions="100,*">
-                            <TextBlock Grid.Column="0" Text="{loc:Loc Settings_Smart_Guide_Medium}" Foreground="{StaticResource BrushAccentHover}" FontSize="{DynamicResource FontSizeXs}" FontWeight="SemiBold"/>
-                            <TextBlock Classes="setting-note" Grid.Column="1" Text="{loc:Loc Settings_Smart_Guide_Medium_Desc}" TextWrapping="Wrap"/>
-                        </Grid>
-                        <Grid ColumnDefinitions="100,*">
-                            <TextBlock Grid.Column="0" Text="{loc:Loc Settings_Smart_Guide_Large}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" FontWeight="SemiBold"/>
-                            <TextBlock Classes="setting-note" Grid.Column="1" Text="{loc:Loc Settings_Smart_Guide_Large_Desc}" TextWrapping="Wrap"/>
-                        </Grid>
-                    </StackPanel>
-                </Border>
 
                 <!-- Power-aware switching -->
                 <TextBlock Classes="section-label" Text="{loc:Loc Settings_Smart_Section_Power}"/>

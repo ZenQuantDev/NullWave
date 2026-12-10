@@ -12,6 +12,15 @@ using NullWave.Helpers.Diagnostics;
 
 namespace NullWave.Views.Settings;
 
+public sealed record ShortcutGroup(string Title, System.Collections.Generic.IReadOnlyList<HelpKeyRow> Rows);
+
+/// <summary>One shortcut in Help: each key binding is its own pill.</summary>
+public sealed record HelpKeyRow(System.Collections.Generic.IReadOnlyList<string> Keys, string Label)
+{
+    public static HelpKeyRow From(string keys, string label) =>
+        new(keys.Split("  /  ", System.StringSplitOptions.TrimEntries | System.StringSplitOptions.RemoveEmptyEntries), label); // Keymap.Rows joins with "  /  "
+}
+
 public partial class HelpTab : UserControl
 {
     /// <summary>Set by the F1 shortcut: scroll to the shortcut list the next time the Help tab loads.</summary>
@@ -38,9 +47,31 @@ public partial class HelpTab : UserControl
         if (e.PropertyName == nameof(LocalizationService.Version)) FillShortcuts();
     }
 
-    private void FillShortcuts() => ShortcutsList.ItemsSource = Keymap.Current.Rows()
-        .Select(r => new ShortcutRow(r.Keys, LocalizationService.Instance["Shortcut_" + r.Action]))
-        .ToList();
+    // Controller buttons, in the order people look for them; matches GamepadMapper.
+    private static readonly (string Keys, string Label)[] PadRows =
+    [
+        ("D-pad · L-stick", "Help_Pad_Move"), ("A", "Help_Pad_Select"), ("B", "Help_Pad_Back"), ("LB · RB", "Help_Pad_Shoulders"),
+        ("LT · RT", "Help_Pad_Triggers"), ("R-stick", "Help_Pad_RightStick"), ("X", "Help_Pad_X"), ("Y", "Help_Pad_Y"),
+        ("View", "Help_Pad_View"), ("Start", "Help_Pad_Start"),
+    ];
+
+    internal static string GroupOf(KeyAction action) => action switch
+    {
+        <= KeyAction.Mute => "Help_Keys_Playback",
+        <= KeyAction.ShowShortcuts => "Help_Keys_Window",
+        <= KeyAction.ShowFileBrowser => "Help_Keys_GoTo",
+        _ => "Help_Keys_QueueSettings",
+    };
+
+    private void FillShortcuts()
+    {
+        var loc = LocalizationService.Instance;
+        ShortcutsList.ItemsSource = Keymap.Current.Rows()
+            .GroupBy(r => GroupOf(r.Action))
+            .Select(g => new ShortcutGroup(loc[g.Key], g.Select(r => HelpKeyRow.From(r.Keys, loc["Shortcut_" + r.Action])).ToList()))
+            .ToList();
+        PadList.ItemsSource = PadRows.Select(p => new ShortcutRow(p.Keys, loc[p.Label])).ToList();
+    }
 
     private async void OnCopyLogClick(object? sender, RoutedEventArgs e)
     {

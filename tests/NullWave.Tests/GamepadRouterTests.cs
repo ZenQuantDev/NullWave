@@ -70,4 +70,30 @@ public sealed class GamepadRouterTests
         Assert.Equal(1, clicks);
         window.Close();
     }, CancellationToken.None);
+
+    [Fact]
+    public Task First_press_lands_on_the_selected_row_of_the_biggest_list() => SettingsViewBindingTests.Session.Dispatch(() =>
+    {
+        var small = new ListBox { ItemsSource = new[] { "x" }, Height = 40 };
+        var big = new ListBox { ItemsSource = new[] { "a", "b", "c" }, Height = 150, SelectedIndex = 2 };
+        var window = new Window { Width = 300, Height = 220, Content = new StackPanel { Children = { small, big } } };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.True(GamepadRouter.FocusMainList(window));
+        Assert.Same(big.ContainerFromIndex(2), window.FocusManager?.GetFocusedElement());
+        window.Close();
+    }, CancellationToken.None);
+
+    [Fact]
+    public void Legend_names_the_focused_item()
+    {
+        var label = NullWave.Views.Controls.GamepadHintBar.FocusLabel;
+        Assert.Equal("Song", label(new ListBoxItem { DataContext = new NullWave.Models.Track { Title = "Song" } }));
+        var named = new Button { Content = "text" };
+        Avalonia.Automation.AutomationProperties.SetName(named, "Play");
+        Assert.Equal("Play", label(named)); // accessible name wins over content
+        Assert.Equal("text", label(new Button { Content = "text" }));
+        Assert.Null(label(new Border()));
+    }
 }

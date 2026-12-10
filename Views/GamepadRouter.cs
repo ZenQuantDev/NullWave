@@ -78,8 +78,20 @@ public static class GamepadRouter
             || (focused as Visual)?.GetSelfAndVisualAncestors().Any(a => a is Slider or ComboBox or MenuItem) == true;
         if (focused != window && sendKey && PressKey(window, key)) return;
         if (window.FocusManager is not FocusManager focus) return;
-        if (focused == window) focus.TryMoveFocus(NavigationDirection.Next);
+        if (focused == window) { if (!FocusMainList(window)) focus.TryMoveFocus(NavigationDirection.Next); }
         else focus.TryMoveFocus(direction, new FindNextElementOptions { SearchRoot = TopLevel.GetTopLevel((Visual)focused) });
+    }
+
+    // Nothing focused yet: start on the biggest list in view (the tracks), at the selected row, instead of the first tab stop.
+    internal static bool FocusMainList(Window window)
+    {
+        var list = window.GetVisualDescendants().OfType<ListBox>()
+            .Where(l => l.IsEffectivelyVisible && l.ItemCount > 0)
+            .MaxBy(l => l.Bounds.Width * l.Bounds.Height);
+        if (list is null) return false;
+        var index = Math.Max(0, list.SelectedIndex);
+        list.ScrollIntoView(index);
+        return list.ContainerFromIndex(index)?.Focus(NavigationMethod.Directional) == true;
     }
 
     private static void SwitchSection(Window window, int step)

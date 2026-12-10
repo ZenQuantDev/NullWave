@@ -1,12 +1,13 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:NullWave.Views.Controls"
              xmlns:vm="using:NullWave.ViewModels"
              xmlns:material="using:Material.Icons.Avalonia"
              xmlns:loc="using:NullWave.Helpers.Localization"
              x:Class="NullWave.Views.Settings.DownloadsTab"
              x:DataType="vm:SettingsViewModel">
     <ScrollViewer Padding="24,20" VerticalScrollBarVisibility="Auto">
-        <StackPanel Spacing="0">
+        <controls:AutoFitPanel GroupSections="True" MinColumnWidth="520" Spacing="24" MaxWidth="1700">
 
             <!-- DOWNLOADER TERMS -->
             <TextBlock Classes="section-label" Text="{loc:Loc Settings_Downloads_Section_Terms}" Margin="{StaticResource MarginSectionLabel}"/>
@@ -173,6 +174,6 @@
             </Border>
 
             <Border Classes="BottomSpacer"/>
-        </StackPanel>
+        </controls:AutoFitPanel>
     </ScrollViewer>
 </UserControl>

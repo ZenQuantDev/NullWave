@@ -271,8 +271,10 @@
   </Style>
   <Style Selector="Button.player-btn.active">
     <Setter Property="Foreground"  Value="{StaticResource BrushAccent}"/>
+    <Setter Property="Background"  Value="{StaticResource BrushSurface2}"/>
   </Style>
   <Style Selector="Button.player-btn.active:pointerover /template/ ContentPresenter">
+    <Setter Property="Background"  Value="{StaticResource BrushSurface2}"/>
     <Setter Property="Foreground"  Value="{StaticResource BrushAccentHover}"/>
   </Style>
   <Style Selector="Button.player-btn.shuffle-on">
@@ -860,6 +862,8 @@
     <Setter Property="Foreground" Value="{DynamicResource BrushTextPrimary}"/>
   </Style>
   <Style Selector="ToolTip">
+    <!-- Square: the popup window is not transparent everywhere, so rounded corners showed black. -->
+    <Setter Property="CornerRadius" Value="0"/>
     <Setter Property="Background" Value="{DynamicResource BrushSurface2}"/>
     <Setter Property="BorderBrush" Value="{DynamicResource BrushBorder}"/>
     <Setter Property="BorderThickness" Value="1"/>
@@ -886,6 +890,18 @@
   </Style>
 
   <!--  KEYBOARD FOCUS ADORNMENTS  -->
+  <!-- One ring for keyboard and controller focus on every control: an accent ring with a soft halo, drawn outside it.
+       Replaces Fluent's thin black/white rectangle, which disappears on both themes. -->
+  <Style Selector=":is(Control)">
+    <Setter Property="FocusAdorner">
+      <FocusAdornerTemplate>
+        <Panel Margin="-3">
+          <Border Margin="-3" BorderThickness="4" CornerRadius="13" Opacity="0.28" BorderBrush="{DynamicResource BrushAccent}"/>
+          <Border BorderThickness="2" CornerRadius="10" BorderBrush="{DynamicResource BrushAccent}"/>
+        </Panel>
+      </FocusAdornerTemplate>
+    </Setter>
+  </Style>
   <Style Selector="Button.card-select:focus-visible">
     <Setter Property="BorderBrush" Value="{DynamicResource BrushAccentHover}"/>
     <Setter Property="BorderThickness" Value="2"/>

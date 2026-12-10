@@ -101,6 +101,8 @@ public partial class UserProfileViewModel : ViewModelBase, IDisposable
     public int CurrentStreak => _currentStreak;
     public int LongestStreak => _longestStreak;
     public bool ShowListeningStreak => _prefs.Current.ListeningStreakEnabled;
+    public bool HasStreakChip => ShowListeningStreak && _currentStreak > 0;
+    public string StreakChipText => string.Format(Loc("Profile_Streak_Chip", "{0}"), _currentStreak);
     public string StreakToday { get; private set; } = string.Empty;
     public string StreakProtection { get; private set; } = string.Empty;
     public string StreakRepair { get; private set; } = string.Empty;
@@ -117,7 +119,7 @@ public partial class UserProfileViewModel : ViewModelBase, IDisposable
         _prefsHandler = changed =>
         {
             if (changed.Contains(nameof(Preferences.ListeningStreakEnabled)))
-                OnPropertyChanged(nameof(ShowListeningStreak));
+            { OnPropertyChanged(nameof(ShowListeningStreak)); OnPropertyChanged(nameof(HasStreakChip)); }
 
             if (!changed.Contains(nameof(Preferences.ForceAllFeatures)) &&
                 !changed.Contains(nameof(Preferences.EnableExperimentalFeatures)))
@@ -170,6 +172,7 @@ public partial class UserProfileViewModel : ViewModelBase, IDisposable
     public bool TrackSharingEnabled { get => _prefs.Current.EnableTrackSharing; set { _prefs.Update(p => p.EnableTrackSharing = value); OnPropertyChanged(); DebouncedSave(); } }
     public string InstallId => _installId;
     public string DataDirDisplay => NullWavePaths.DataDir;
+    [RelayCommand] private void OpenDataFolder() => ShellHelper.OpenFolder(NullWavePaths.DataDir);
     public string ToastMessage
     {
         get => string.IsNullOrWhiteSpace(_toastMessage) ? L("Profile_Saved") : _toastMessage;

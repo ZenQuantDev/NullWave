@@ -1,12 +1,13 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:NullWave.Views.Controls"
              xmlns:vm="using:NullWave.ViewModels"
              xmlns:material="using:Material.Icons.Avalonia"
              xmlns:loc="using:NullWave.Helpers.Localization"
              x:Class="NullWave.Views.Settings.MaintenanceTab"
              x:DataType="vm:SettingsViewModel">
     <ScrollViewer Padding="24,20" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Spacing="0">
+        <controls:AutoFitPanel GroupSections="True" MinColumnWidth="520" Spacing="24" MaxWidth="1700">
 
             <!-- DIAGNOSTICS (Moved from Advanced) -->
             <TextBlock Classes="section-label" Text="{loc:Loc Settings_Maintenance_Diagnostics}" Margin="{StaticResource MarginSectionLabel}"/>
@@ -26,7 +27,7 @@
             </Border>
 
             <!-- METADATA ENGINE -->
-            <TextBlock Classes="section-label" Text="{loc:Loc Settings_Maintenance_Section_Metadata}" Margin="{StaticResource Margin2xl}"/>
+            <TextBlock Classes="section-label" Text="{loc:Loc Settings_Maintenance_Section_Metadata}"/>
             <Border Classes="settings-card">
                 <StackPanel Spacing="16">
                     <Grid ColumnDefinitions="*,Auto">
@@ -83,7 +84,7 @@
             </Border>
 
             <!-- RADIO STREAM HEALTH -->
-            <TextBlock Classes="section-label" Text="{loc:Loc Settings_Maintenance_Radio_Section}" Margin="{StaticResource Margin2xl}"/>
+            <TextBlock Classes="section-label" Text="{loc:Loc Settings_Maintenance_Radio_Section}"/>
             <Border Classes="settings-card">
                 <StackPanel Spacing="16">
                     <Grid ColumnDefinitions="*,Auto">
@@ -192,7 +193,7 @@
             </Border>
 
             <!-- DATA SAFETY & BACKUPS -->
-            <TextBlock Classes="section-label" Text="{loc:Loc Settings_Maintenance_Section_Safety}" Margin="{StaticResource Margin2xl}"/>
+            <TextBlock Classes="section-label" Text="{loc:Loc Settings_Maintenance_Section_Safety}"/>
             <Border Classes="settings-card">
                 <StackPanel Spacing="16">
                     <Grid ColumnDefinitions="*,Auto">
@@ -285,7 +286,7 @@
             </Border>
 
             <!-- DATA & FOLDERS (Moved from Advanced) -->
-            <TextBlock Classes="section-label" Text="{loc:Loc Settings_Maintenance_DataFolders}" Margin="{StaticResource Margin2xl}"/>
+            <TextBlock Classes="section-label" Text="{loc:Loc Settings_Maintenance_DataFolders}"/>
             <Border Classes="settings-card">
                 <StackPanel Spacing="16">
                     <Grid ColumnDefinitions="*,Auto">
@@ -307,7 +308,7 @@
             </Border>
 
             <!-- DANGER ZONE (Moved from Advanced) -->
-            <TextBlock Classes="section-label" Text="{loc:Loc Settings_Advanced_Section_Danger}" Foreground="{StaticResource BrushRed}" Margin="{StaticResource Margin2xl}"/>
+            <TextBlock Classes="section-label" Text="{loc:Loc Settings_Advanced_Section_Danger}" Foreground="{StaticResource BrushRed}"/>
             <Border Classes="settings-card" BorderBrush="{StaticResource BrushRed}">
                 <StackPanel Spacing="16">
                     <Grid ColumnDefinitions="*,Auto">
@@ -344,6 +345,6 @@
                 </StackPanel>
             </Border>
             <Border Classes="BottomSpacer"/>
-        </StackPanel>
+        </controls:AutoFitPanel>
     </ScrollViewer>
 </UserControl>

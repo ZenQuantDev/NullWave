@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:NullWave.Views.Controls"
              xmlns:vm="using:NullWave.ViewModels"
              xmlns:pvm="using:NullWave.ViewModels.Settings"
              xmlns:material="using:Material.Icons.Avalonia"
@@ -13,7 +14,7 @@
     <Style Selector="Ellipse.dot.bad"><Setter Property="Fill" Value="{StaticResource BrushRed}"/></Style>
   </UserControl.Styles>
   <ScrollViewer Padding="24,20" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Spacing="0">
+    <controls:AutoFitPanel GroupSections="True" MinColumnWidth="520" Spacing="24" MaxWidth="1700">
       <TextBlock Classes="section-label" Text="{loc:Loc Settings_Updates_Section_App}" Margin="{StaticResource MarginSectionLabel}"/>
       <Border Classes="settings-card">
         <StackPanel Spacing="12">
@@ -65,8 +66,7 @@
         </StackPanel>
       </Border>
 
-      <!-- FIX: Added Margin for consistent spacing with other tabs -->
-      <TextBlock Classes="section-label" Text="{loc:Loc Settings_Updates_Section_Deps}" Margin="{StaticResource Margin2xl}"/>
+      <TextBlock Classes="section-label" Text="{loc:Loc Settings_Updates_Section_Deps}"/>
       <Border Classes="settings-card">
         <StackPanel Spacing="8">
           <Button Classes="secondary" Content="{loc:Loc Settings_Updates_CheckAll}"
@@ -98,6 +98,6 @@
         </StackPanel>
       </Border>
       <Border Classes="BottomSpacer"/>
-    </StackPanel>
+    </controls:AutoFitPanel>
   </ScrollViewer>
 </UserControl>

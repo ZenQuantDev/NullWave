@@ -151,7 +151,7 @@ public static class ProfileShareService
         {
             using var generator = new QRCodeGenerator();
             using var data = generator.CreateQrCode(shareString, NullWave.Helpers.Imaging.QrArt.Level);
-            var png = NullWave.Helpers.Imaging.QrArt.RenderPng(data, pixelsPerModule, ThemeAccent());
+            var png = NullWave.Helpers.Imaging.QrArt.RenderPng(data, pixelsPerModule, ThemeColor("ColorAccent", 0x4E9BFF), ThemeColor("ColorAccent2", 0x2F6FD0));
             return new Bitmap(new MemoryStream(png));
         }
         catch (Exception ex)
@@ -161,11 +161,11 @@ public static class ProfileShareService
         }
     }
 
-    // The theme's accent tints the QR; NullWave blue when no theme is loaded (tests, early start-up).
-    private static SkiaSharp.SKColor ThemeAccent() =>
-        Avalonia.Application.Current is { } app && Avalonia.Controls.ResourceNodeExtensions.TryFindResource(app, "ColorAccent", out var value) && value is Avalonia.Media.Color c
+    // The theme's accent colours draw the logo badge, like the app's own logo tile; fallback when no theme is loaded (tests).
+    private static SkiaSharp.SKColor ThemeColor(string key, uint fallbackRgb) =>
+        Avalonia.Application.Current is { } app && Avalonia.Controls.ResourceNodeExtensions.TryFindResource(app, key, out var value) && value is Avalonia.Media.Color c
             ? new SkiaSharp.SKColor(c.R, c.G, c.B)
-            : new SkiaSharp.SKColor(0x4E, 0x9B, 0xFF);
+            : new SkiaSharp.SKColor(0xFF000000 | fallbackRgb);
 
     public static double ComputeTasteOverlap(ProfileSharePayload other, IReadOnlyList<Track> library)
     {

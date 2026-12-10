@@ -186,17 +186,15 @@
                                 VerticalAlignment="Center"
                                 Margin="0,0,12,0">
                             <Panel>
+                                <Path Data="{Binding MediaType, Converter={StaticResource MediaTypeToGeom}}"
+                                      Stretch="None" Width="18" Height="18"
+                                      Fill="{StaticResource BrushTextMuted}"
+                                      HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 <Image attached:AsyncImage.SourcePath="{Binding AlbumArtPath}"
                                        attached:AsyncImage.DecodeWidth="96"
                                        Stretch="UniformToFill"
                                        IsVisible="{Binding AlbumArtPath, Converter={x:Static ObjectConverters.IsNotNull}}"
                                        RenderOptions.BitmapInterpolationMode="MediumQuality"/>
-                                       
-                                <Path Data="{Binding MediaType, Converter={StaticResource MediaTypeToGeom}}"
-                                      Stretch="None" Width="18" Height="18"
-                                      Fill="{StaticResource BrushTextMuted}"
-                                      IsVisible="{Binding AlbumArtPath, Converter={x:Static ObjectConverters.IsNull}}"
-                                      HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Panel>
                         </Border>
                         

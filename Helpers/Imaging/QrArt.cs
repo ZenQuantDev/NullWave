@@ -1,12 +1,13 @@
 using System;
+using Material.Icons;
 using QRCoder;
 using SkiaSharp;
 
 namespace NullWave.Helpers.Imaging;
 
 /// <summary>
-/// Draws a QR code in NullWave's style: round dots in a dark accent gradient, rounded corner squares and a small
-/// wave badge in the middle. Stays dark-on-white (contrast above 7:1) so any phone camera reads it; the badge covers
+/// Draws a QR code in NullWave's style: round dots in a dark accent gradient, rounded corner squares and the NullWave
+/// logo (accent-gradient tile, white waveform) in the middle. Stays dark-on-white (contrast above 7:1) so any phone camera reads it; the badge covers
 /// about 4% of the code, well inside what error-correction level Q (25%) recovers.
 /// </summary>
 internal static class QrArt
@@ -14,8 +15,8 @@ internal static class QrArt
     public const QRCodeGenerator.ECCLevel Level = QRCodeGenerator.ECCLevel.Q;
     private const int Quiet = 4; // QRCoder's default quiet zone, in modules
 
-    /// <summary>PNG bytes; <paramref name="accent"/> tints the dots and fills the badge.</summary>
-    public static byte[] RenderPng(QRCodeData data, int px, SKColor accent)
+    /// <summary>PNG bytes; <paramref name="accent"/> tints the dots, and both accents fill the logo badge.</summary>
+    public static byte[] RenderPng(QRCodeData data, int px, SKColor accent, SKColor accent2)
     {
         var matrix = data.ModuleMatrix;
         var n = matrix.Count;
@@ -47,7 +48,7 @@ internal static class QrArt
         foreach (var (fx, fy) in new[] { (0, 0), (inner - 7, 0), (0, inner - 7) })
             DrawFinder(canvas, ink, (fx + Quiet) * px, (fy + Quiet) * px, px);
 
-        if (badge > 0) DrawBadge(canvas, (b0 + Quiet) * px, badge * px, accent);
+        if (badge > 0) DrawLogo(canvas, (b0 + Quiet) * px, badge * px, accent, accent2);
 
         using var png = surface.Snapshot().Encode(SKEncodedImageFormat.Png, 100);
         return png.ToArray();
@@ -73,29 +74,30 @@ internal static class QrArt
         canvas.DrawRoundRect(new SKRect(left + 2 * px, top + 2 * px, left + 5 * px, top + 5 * px), px, px, ink);
     }
 
-    // White rounded tile, accent disc, white wave: the NullWave mark.
-    private static void DrawBadge(SKCanvas canvas, float left, float side, SKColor accent)
+    // The app's logo: a white margin, a rounded accent-gradient tile and the white Material "Waveform" glyph.
+    private static readonly SKPath Waveform = SKPath.ParseSvgPathData(MaterialIconDataProvider.GetData(MaterialIconKind.Waveform));
+
+    private static void DrawLogo(SKCanvas canvas, float left, float side, SKColor accent, SKColor accent2)
     {
         using var white = new SKPaint { IsAntialias = true, Color = SKColors.White };
-        using var fill = new SKPaint { IsAntialias = true, Color = accent };
-        using var wave = new SKPaint
-        {
-            IsAntialias = true, Color = SKColors.White, Style = SKPaintStyle.Stroke,
-            StrokeWidth = side * 0.09f, StrokeCap = SKStrokeCap.Round,
-        };
-        canvas.DrawRoundRect(new SKRect(left, left, left + side, left + side), side * 0.28f, side * 0.28f, white);
-        var c = left + side / 2;
-        canvas.DrawCircle(c, c, side * 0.4f, fill);
+        canvas.DrawRoundRect(new SKRect(left, left, left + side, left + side), side * 0.26f, side * 0.26f, white);
 
-        using var path = new SKPath();
-        var w = side * 0.5f;
-        var h = side * 0.12f;
-        path.MoveTo(c - w / 2, c);
-        for (var i = 0; i < 2; i++) // two humps: up, down
+        var inset = side * 0.1f;
+        var tile = new SKRect(left + inset, left + inset, left + side - inset, left + side - inset);
+        using var fill = new SKPaint
         {
-            var x0 = c - w / 2 + i * w / 2;
-            path.CubicTo(x0 + w / 8, c - h * (i == 0 ? 1 : -1) * 1.4f, x0 + w * 3 / 8, c - h * (i == 0 ? 1 : -1) * 1.4f, x0 + w / 2, c);
-        }
-        canvas.DrawPath(path, wave);
+            IsAntialias = true,
+            Shader = SKShader.CreateLinearGradient(new SKPoint(tile.Left, tile.MidY), new SKPoint(tile.Right, tile.MidY),
+                [accent, accent2], SKShaderTileMode.Clamp),
+        };
+        canvas.DrawRoundRect(tile, tile.Width * 0.24f, tile.Width * 0.24f, fill);
+
+        // The glyph's box is 24x24; it fills 64% of the tile, centred.
+        var glyph = tile.Width * 0.64f;
+        canvas.Save();
+        canvas.Translate(tile.MidX - glyph / 2, tile.MidY - glyph / 2);
+        canvas.Scale(glyph / 24f);
+        canvas.DrawPath(Waveform, white);
+        canvas.Restore();
     }
 }

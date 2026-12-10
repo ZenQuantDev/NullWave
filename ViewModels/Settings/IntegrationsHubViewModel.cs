@@ -48,6 +48,11 @@ internal static class PluginUi
     }
 }
 
+public sealed record PluginGroup(string Title, List<PluginRowViewModel> Rows)
+{
+    public string Count => Rows.Count.ToString();
+}
+
 public partial class CategoryChipViewModel : ObservableObject
 {
     public string Key { get; }
@@ -97,6 +102,8 @@ public partial class IntegrationsHubViewModel : ObservableObject
 
     public IReadOnlyList<CategoryChipViewModel> Categories { get; private set; }
     public ObservableCollection<PluginRowViewModel> VisibleInstalled { get; } = new();
+    /// <summary>The visible installed rows, one group per main kind, for the headed layout.</summary>
+    [ObservableProperty] private IReadOnlyList<PluginGroup> _visibleGroups = [];
     public ObservableCollection<StoreEntryViewModel> VisibleStore { get; } = new();
 
     [ObservableProperty] private string _tab = "Installed";
@@ -167,14 +174,33 @@ public partial class IntegrationsHubViewModel : ObservableObject
     private void Refilter()
     {
         VisibleInstalled.Clear();
-        foreach (var r in _installed.Where(r => r.Matches(Search, Category)))
-            VisibleInstalled.Add(r);
+        var groups = new List<PluginGroup>();
+        foreach (var (row, header) in Group(_installed.Where(r => r.Matches(Search, Category)), r => r.Manifest.Kinds.FirstOrDefault()))
+        {
+            if (header is { } kind) groups.Add(new PluginGroup(PluginUi.L($"Settings_Integrations_Group_{kind}"), []));
+            groups[^1].Rows.Add(row);
+            VisibleInstalled.Add(row);
+        }
+        VisibleGroups = groups;
 
         VisibleStore.Clear();
         foreach (var s in _store.Where(s => s.Matches(Search, Category)))
             VisibleStore.Add(s);
 
         OnPropertyChanged(nameof(HasNoResults));
+    }
+
+    /// <summary>Orders items by kind (stable, so each group keeps its order) and pairs the first of each kind with
+    /// that kind; the rest get null.</summary>
+    internal static IEnumerable<(T Item, ProviderKind? Header)> Group<T>(IEnumerable<T> items, Func<T, ProviderKind> kindOf)
+    {
+        ProviderKind? last = null;
+        foreach (var item in items.OrderBy(kindOf))
+        {
+            var kind = kindOf(item);
+            yield return (item, kind == last ? null : kind);
+            last = kind;
+        }
     }
 
     public void Refresh(IEnumerable<PluginRowViewModel> installed, IPluginCatalog catalog)

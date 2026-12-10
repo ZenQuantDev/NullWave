@@ -63,6 +63,20 @@ public static class AIModelCatalog
     public static string[] AllIds => All.Select(m => m.OllamaId).ToArray();
 
     private const long MinUsefulVramGB = 4;
+    /// <summary>The size steps the recommendation picks between, smallest first.</summary>
+    public static System.Collections.Generic.IReadOnlyList<AIModelEntry> Ladder =>
+        RecommendedLadder.Select(id => All.First(m => m.OllamaId == id)).ToList();
+
+    private const double GpuBudget = 0.85; // the share of VRAM a model may fill; same rule as Recommend
+
+    /// <summary>How much of the GPU memory the model's weights fill (0..1+), and whether it fits the budget.
+    /// Null when the model is unknown or there is no useful GPU memory.</summary>
+    public static (double Fraction, bool Fits)? GpuFit(string? modelId, long vramGB)
+    {
+        var model = All.FirstOrDefault(m => m.OllamaId == modelId);
+        if (model is null || vramGB < MinUsefulVramGB) return null;
+        return (model.WeightSizeGB / vramGB, model.WeightSizeGB <= vramGB * GpuBudget);
+    }
 
     public static (string? model, string reason) Recommend(long ramGB, long vramGB, bool hasGpu, bool hasAvx, bool hasAvx2, bool isArm64)
     {
@@ -79,7 +93,7 @@ public static class AIModelCatalog
         if (hasGpu && vramGB >= MinUsefulVramGB)
         {
             var best = ladderModels
-                .Where(m => m.WeightSizeGB <= vramGB * 0.85)
+                .Where(m => m.WeightSizeGB <= vramGB * GpuBudget)
                 .OrderByDescending(m => m.ParametersBillions)
                 .FirstOrDefault();
                 

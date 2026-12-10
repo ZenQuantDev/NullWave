@@ -31,10 +31,21 @@ public partial class MainViewModel
         _identity = new IdentityService(_keyStore);
         _prefsService = PreferencesService.Shared;
         ProxyCredentials.Initialize(_keyStore, _prefsService);
+        ApplyLiveAudioSettings();
+        _prefsService.Changed += changed =>
+        {
+            if (changed.Any(k => k.StartsWith("Equalizer", StringComparison.Ordinal) || k is nameof(Preferences.AudioOutputDevice) or nameof(Preferences.MonoAudio)))
+                ApplyLiveAudioSettings();
+            if (changed.Contains(nameof(Preferences.AccentFollowsMusic)))
+            {
+                if (_prefsService.Current.AccentFollowsMusic) UpdateMusicAccent(); else RestoreSavedAccent();
+            }
+        };
         _effectsTier = EffectsTierResolver.Shared;
         _effectsTier.PropertyChanged += OnEffectsTierPropertyChanged;
 
         WallpaperService.Instance.MinimalTier = CurrentEffectsTier == EffectsTier.Minimal;
+        WatchHighContrast();
         _isSidebarCollapsed = _prefsService.Current.SidebarCollapsed;
         ThemeService.Instance.PropertyChanged += OnThemeServicePropertyChanged;
 
@@ -60,6 +71,12 @@ public partial class MainViewModel
             ?? _providerRegistry.List(ProviderKind.Mood).OfType<IMoodProvider>().FirstOrDefault(p => p.IsEnabled));
         _enrichment = new LastFmEnrichmentService(_metadataLookup, _library, _localAI, _prefsService);
         _weatherService = new WeatherService(() => _providerRegistry.GetActive<IWeatherProvider>(ProviderKind.Weather));
+        WallpaperService.Instance.WeatherCondition = async () => // W6: cached weather for Auto scenes; null without a provider or location
+        {
+            var p = _prefsService.Current;
+            if (!_weatherService.IsConfigured || (p.Latitude == 0 && p.Longitude == 0)) return null;
+            return (await _weatherService.GetWeatherAsync(p.Latitude, p.Longitude))?.Condition;
+        };
         _moodPlaylist = new MoodPlaylistService(_weatherService, _localAI, _library);
         _powerState = new PowerStateService();
 
@@ -75,6 +92,7 @@ public partial class MainViewModel
 
         _pluginHosts = new PluginHostFactory(_prefsService, _keyStore, _library);
         Settings = new SettingsViewModel(_keyStore, _secureDelete, _prefsService, _localAI, _plugins, _providerRegistry, _pluginHosts);
+        Settings.ListAudioOutputs = _playbackService.OutputDevices;
         Settings.ClearYtDlpCacheRequested += OnClearYtDlpCacheRequested;
         Settings.DevEffectsTierOverrideChanged += tier => _effectsTier.SetDevOverride(tier);
         Settings.EffectsTierPreferencesChanged += () =>
@@ -199,6 +217,7 @@ public partial class MainViewModel
         Settings.Devices.ProfileProvider = Profile.BuildSharePayload;
         Profile.Devices = Settings.Devices;
         Queue = new QueueViewModel(_library);
+        Lyrics = new LyricsViewModel(new LyricsService(_providerRegistry, NullWavePaths.LyricsCacheDir));
 
         Nav = new NavigationViewModel(
             _prefsService, _playlists, smartPlaylistService,
@@ -250,6 +269,57 @@ public partial class MainViewModel
     private IScrobbleProvider? LastFmScrobbler =>
         _providerRegistry.Get("lastfm") is IScrobbleProvider { IsEnabled: true, State: PluginState.Available } s ? s : null;
 
+    private int _musicAccentGeneration;
+
+    /// <summary>W2: tint the accent with the cover's main colour. Never saved: the chosen accent returns on stop or when
+    /// the option is turned off. A grey cover (no clear colour) also brings back the saved accent.</summary>
+    private void UpdateMusicAccent()
+    {
+        if (!_prefsService.Current.AccentFollowsMusic) return;
+        var art = Player.AlbumArtPath;
+        var generation = ++_musicAccentGeneration;
+        if (string.IsNullOrEmpty(art) || !System.IO.File.Exists(art)) return; // keep the last tint, like the album-art background
+        _ = Task.Run(() =>
+        {
+            var color = WallpaperService.SamplePixels(art) is { } px ? WallpaperRules.DominantColor(px) : null;
+            Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+            {
+                if (generation != _musicAccentGeneration || !_prefsService.Current.AccentFollowsMusic) return;
+                if (color is not { } c) { RestoreSavedAccent(); return; }
+                var hex = $"#{c.R:X2}{c.G:X2}{c.B:X2}";
+                ThemeService.Instance.ApplyAccent(new ThemeService.AccentDef("music:" + hex, hex, hex));
+            });
+        });
+    }
+
+    private void RestoreSavedAccent()
+    {
+        _musicAccentGeneration++; // drops a sample still in flight
+        ThemeService.Instance.ApplyAccent(_prefsService.Current.AccentColor);
+    }
+
+    /// <summary>W5: hide the wallpaper while the OS asks for high contrast, and follow it when it changes.</summary>
+    private static void WatchHighContrast()
+    {
+        var platform = Avalonia.Application.Current?.PlatformSettings;
+        if (platform == null) return;
+        void Read() => WallpaperService.Instance.HighContrast =
+            platform.GetColorValues().ContrastPreference == Avalonia.Platform.ColorContrastPreference.High;
+        Read();
+        platform.ColorValuesChanged += (_, _) => Avalonia.Threading.Dispatcher.UIThread.Post(Read);
+        if (Avalonia.Application.Current is { } app) // W7: light/dark changes the readable scrim
+            app.ActualThemeVariantChanged += (_, _) => WallpaperService.Instance.RefreshReadability();
+    }
+
+    /// <summary>Equalizer and output device apply while playing; the engine keeps them for when it starts.</summary>
+    private void ApplyLiveAudioSettings()
+    {
+        var p = _prefsService.Current;
+        _playbackService.ApplyEqualizer(p.EqualizerEnabled && !p.MonoAudio, p.EqualizerPreamp, // VLC 3 cannot run both filters
+             AudioSettings.BandsFor(p.EqualizerPreset, p.EqualizerBands));
+        _playbackService.SetOutputDevice(p.AudioOutputDevice);
+    }
+
     private void WireCoreEvents()
     {
         Profile.TagClickedRequested += tag =>
@@ -257,7 +327,7 @@ public partial class MainViewModel
             GlobalSearchQuery = "tag:" + tag;
             CurrentPage = "Library";
             if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime lt)
-                foreach (var w in lt.Windows.OfType<Views.ProfileWindow>()) w.Close();
+                foreach (var w in lt.Windows.OfType<Views.ProfileWindow>().ToList()) w.Close(); // Close() edits lt.Windows
         };
         Profile.PlayTrackByIdRequested += id =>
         {
@@ -269,23 +339,22 @@ public partial class MainViewModel
         AudiobookLibrary.TrackDetailRequested += t => Detail.OpenFor(t);
         Playlist.TrackDetailRequested += track => Detail.OpenFor(track);
 
-        Detail.PropertyChanged += (_, e) =>
+        // The right side shows one panel at a time: opening Details, Queue or Lyrics closes the other two.
+        void OnPanel(System.ComponentModel.INotifyPropertyChanged panel, Func<bool> isOpen)
         {
-            if (e.PropertyName == nameof(Detail.IsOpen))
+            panel.PropertyChanged += (_, e) =>
             {
+                if (e.PropertyName != "IsOpen") return;
                 OnPropertyChanged(nameof(ActiveRightPanelWidth));
-                if (Detail.IsOpen) Queue.IsOpen = false;
-            }
-        };
-
-        Queue.PropertyChanged += (_, e) =>
-        {
-            if (e.PropertyName == nameof(Queue.IsOpen))
-            {
-                OnPropertyChanged(nameof(ActiveRightPanelWidth));
-                if (Queue.IsOpen) Detail.IsOpen = false;
-            }
-        };
+                if (!isOpen()) return;
+                if (!ReferenceEquals(panel, Detail)) Detail.IsOpen = false;
+                if (!ReferenceEquals(panel, Queue)) Queue.IsOpen = false;
+                if (!ReferenceEquals(panel, Lyrics)) Lyrics.IsOpen = false;
+            };
+        }
+        OnPanel(Detail, () => Detail.IsOpen);
+        OnPanel(Queue, () => Queue.IsOpen);
+        OnPanel(Lyrics, () => Lyrics.IsOpen);
 
         Playlist.PinRequested += p => Nav.PinPlaylist(p.Id, p.Name);
         Playlist.UnpinRequested += p => Nav.UnpinPlaylist(p.Id);

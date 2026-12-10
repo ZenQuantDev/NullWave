@@ -137,7 +137,7 @@
     <SolidColorBrush x:Key="BrushTextOnAccent" Color="{DynamicResource ColorTextOnAccent}"/>
     <SolidColorBrush x:Key="BrushInlineCode" Color="{DynamicResource ColorInlineCode}"/>
     
-    <LinearGradientBrush x:Key="BrushAccentGradient" StartPoint="0,0.5" EndPoint="1,0.5">
+    <LinearGradientBrush x:Key="BrushAccentGradient" StartPoint="0%,50%" EndPoint="100%,50%">
         <GradientStop Color="{DynamicResource ColorAccent}" Offset="0"/>
         <GradientStop Color="{DynamicResource ColorAccent2}" Offset="1"/>
     </LinearGradientBrush>

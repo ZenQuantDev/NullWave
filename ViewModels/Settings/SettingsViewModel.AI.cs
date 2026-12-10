@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Media;
@@ -16,6 +17,28 @@ namespace NullWave.ViewModels;
 public partial class SettingsViewModel
 {
     [ObservableProperty] private string _hardwareInfo = LocalizationService.Instance["Settings_Dynamic_HW_NotDetected"];
+    /// <summary>CPU, RAM and GPU as short chips; empty until detection succeeds.</summary>
+    [ObservableProperty] private System.Collections.Generic.IReadOnlyList<string> _hardwareChips = Array.Empty<string>();
+    private long _gpuVramGB; // from the last hardware detection; 0 = unknown
+
+    private string? _recommendedModel; // from the last hardware detection
+
+    /// <summary>A model size step as a card: how much of the GPU memory it fills, recommended, selected.</summary>
+    public sealed record ModelCard(string Id, string Name, bool HasFit, double FitPercent, bool Fits, string Note, bool IsRecommended, bool IsSelected);
+
+    public System.Collections.Generic.IReadOnlyList<ModelCard> ModelCards => AIModelCatalog.Ladder.Select(m =>
+    {
+        var fit = AIModelCatalog.GpuFit(m.OllamaId, _gpuVramGB);
+        var note = fit is { } f
+            ? string.Format(L(f.Fits ? "Settings_Smart_Fit_Ok" : "Settings_Smart_Fit_TooBig"), m.WeightSizeGB, Math.Round(f.Fraction * 100), _gpuVramGB)
+            : string.Format(L("Settings_Smart_Fit_Size"), m.WeightSizeGB);
+        return new ModelCard(m.OllamaId, m.DisplayName, fit != null, Math.Min(100, (fit?.Fraction ?? 0) * 100), fit?.Fits != false,
+            note, m.OllamaId == _recommendedModel, m.OllamaId == SelectedModel);
+    }).ToList();
+
+    [RelayCommand] private void PickModel(string id) => SelectedModel = id;
+
+    private void RaiseModelFit() => OnPropertyChanged(nameof(ModelCards));
     [ObservableProperty] private bool _isDetectingHardware;
     [ObservableProperty] private string _powerStateLabel = LocalizationService.Instance["Settings_Dynamic_Power_Detecting"];
     [ObservableProperty] private bool _isDownloadingModel;
@@ -64,14 +87,16 @@ public partial class SettingsViewModel
         {
             var info = await HardwareDetector.RefreshAsync();
             var recommendedModel = info.RecommendedModel ?? "none";
-            HardwareInfo = string.Format(
-                L("Settings_Dynamic_HW_Info"),
-                info.CpuCores,
-                info.RamGB,
-                info.GpuType,
-                info.GpuVramGB,
-                recommendedModel,
-                info.RecommendationReason);
+            _gpuVramGB = info.GpuVramGB;
+            _recommendedModel = info.RecommendedModel;
+            RaiseModelFit();
+            HardwareChips =
+            [
+                string.Format(L("Settings_Dynamic_HW_Cores"), info.CpuCores),
+                string.Format(L("Settings_Dynamic_HW_Ram"), info.RamGB),
+                string.Format(L("Settings_Dynamic_HW_Gpu"), info.GpuType, info.GpuVramGB),
+            ];
+            HardwareInfo = string.Format(L("Settings_Dynamic_HW_Recommended"), recommendedModel, info.RecommendationReason);
 
             var currentPrefs = _prefsService.Current;
             if (string.IsNullOrEmpty(currentPrefs.SelectedAIModel))
@@ -98,6 +123,7 @@ public partial class SettingsViewModel
         catch (Exception ex)
         {
             Log.Warning(ex, "[Settings] Hardware detection failed");
+            HardwareChips = Array.Empty<string>();
             HardwareInfo = string.Format(L("Settings_Dynamic_HW_Failed"), ex.Message);
         }
         finally

@@ -191,6 +191,7 @@ public class LocalizationCoverageTests
     private static readonly string[] IdenticalAllowlist =
     {
         "Dialog_Confirm_Title",
+        "Settings_Audio_Rg_Title", // "ReplayGain" is a name
         "OnboardingV2_Directory_Placeholder",
         "OnboardingV2_Vlc_Label",
         "OnboardingV2_YouTube_Placeholder",

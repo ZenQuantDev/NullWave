@@ -136,7 +136,7 @@ public partial class UserProfileViewModel
         OnPropertyChanged(nameof(YouTubePercentageText)); OnPropertyChanged(nameof(SoundCloudPercentageText)); OnPropertyChanged(nameof(LocalPercentageText));
         OnPropertyChanged(nameof(TotalListeningTimeDisplay)); OnPropertyChanged(nameof(HasRecentlyPlayed)); OnPropertyChanged(nameof(HasTopTags)); OnPropertyChanged(nameof(HasTopArtists));
         OnPropertyChanged(nameof(LongestTrack)); OnPropertyChanged(nameof(ShortestTrack)); OnPropertyChanged(nameof(AverageTrackLength));
-        OnPropertyChanged(nameof(CurrentStreak)); OnPropertyChanged(nameof(LongestStreak)); OnPropertyChanged(nameof(TasteDistribution)); OnPropertyChanged(nameof(MoodDistribution));
+        OnPropertyChanged(nameof(CurrentStreak)); OnPropertyChanged(nameof(HasStreakChip)); OnPropertyChanged(nameof(StreakChipText)); OnPropertyChanged(nameof(LongestStreak)); OnPropertyChanged(nameof(TasteDistribution)); OnPropertyChanged(nameof(MoodDistribution));
     }
 
     private static string Loc(string key, string fallback) { var value = LocalizationService.Instance[key]; return string.IsNullOrEmpty(value) || value == key ? fallback : value; }

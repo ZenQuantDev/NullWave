@@ -198,16 +198,27 @@
             <Grid MinWidth="32">
                 <StackPanel Orientation="Horizontal" Spacing="2" HorizontalAlignment="Right">
                     <Button Classes="player-btn" ToolTip.Tip="{loc:Loc MiniPlayer_Tooltip_SleepTimer}">
-                        <material:MaterialIcon Kind="TimerOutline" Width="20" Height="20"/>
+                        <material:MaterialIcon Kind="WeatherNight" Width="20" Height="20"/>
                         <Button.Flyout>
                             <MenuFlyout Placement="TopEdgeAlignedRight">
-                                <MenuItem Header="{loc:Loc MiniPlayer_SleepTimer_15}" Command="{Binding Player.SetSleepTimerCommand}" CommandParameter="15"/>
-                                <MenuItem Header="{loc:Loc MiniPlayer_SleepTimer_30}" Command="{Binding Player.SetSleepTimerCommand}" CommandParameter="30"/>
-                                <MenuItem Header="{loc:Loc MiniPlayer_SleepTimer_45}" Command="{Binding Player.SetSleepTimerCommand}" CommandParameter="45"/>
-                                <MenuItem Header="{loc:Loc MiniPlayer_SleepTimer_60}" Command="{Binding Player.SetSleepTimerCommand}" CommandParameter="60"/>
-                                <MenuItem Header="{loc:Loc MiniPlayer_SleepTimer_Chapter}" Command="{Binding Player.SetEndOfChapterTimerCommand}" IsVisible="{Binding Player.IsAudiobook}"/>
-                                <Separator IsVisible="{Binding Player.IsSleepTimerActive}"/>
-                                <MenuItem Header="{loc:Loc MiniPlayer_SleepTimer_Cancel}" Command="{Binding Player.CancelSleepTimerCommand}" IsVisible="{Binding Player.IsSleepTimerActive}"/>
+                                <MenuItem Classes="menu-title" IsEnabled="False" Header="{Binding Player.SleepTimerTitle}"/>
+                                <MenuItem Header="{loc:Loc MiniPlayer_SleepTimer_15}" Command="{Binding Player.SetSleepTimerCommand}" CommandParameter="15">
+                                    <MenuItem.Icon><material:MaterialIcon Kind="Check" IsVisible="{Binding Player.SleepTimerMinutes, Converter={x:Static converters:IntEqualsConverter.Instance}, ConverterParameter=15}"/></MenuItem.Icon>
+                                </MenuItem>
+                                <MenuItem Header="{loc:Loc MiniPlayer_SleepTimer_30}" Command="{Binding Player.SetSleepTimerCommand}" CommandParameter="30">
+                                    <MenuItem.Icon><material:MaterialIcon Kind="Check" IsVisible="{Binding Player.SleepTimerMinutes, Converter={x:Static converters:IntEqualsConverter.Instance}, ConverterParameter=30}"/></MenuItem.Icon>
+                                </MenuItem>
+                                <MenuItem Header="{loc:Loc MiniPlayer_SleepTimer_45}" Command="{Binding Player.SetSleepTimerCommand}" CommandParameter="45">
+                                    <MenuItem.Icon><material:MaterialIcon Kind="Check" IsVisible="{Binding Player.SleepTimerMinutes, Converter={x:Static converters:IntEqualsConverter.Instance}, ConverterParameter=45}"/></MenuItem.Icon>
+                                </MenuItem>
+                                <MenuItem Header="{loc:Loc MiniPlayer_SleepTimer_60}" Command="{Binding Player.SetSleepTimerCommand}" CommandParameter="60">
+                                    <MenuItem.Icon><material:MaterialIcon Kind="Check" IsVisible="{Binding Player.SleepTimerMinutes, Converter={x:Static converters:IntEqualsConverter.Instance}, ConverterParameter=60}"/></MenuItem.Icon>
+                                </MenuItem>
+                                <MenuItem Header="{loc:Loc MiniPlayer_SleepTimer_Chapter}" Command="{Binding Player.SetEndOfChapterTimerCommand}" IsVisible="{Binding Player.IsAudiobook}">
+                                    <MenuItem.Icon><material:MaterialIcon Kind="Check" IsVisible="{Binding Player.SleepTimerEndOfChapter}"/></MenuItem.Icon>
+                                </MenuItem>
+                                <Separator IsVisible="{Binding Player.IsSleepTimerSet}"/>
+                                <MenuItem Classes="danger" Header="{loc:Loc MiniPlayer_SleepTimer_Cancel}" Command="{Binding Player.CancelSleepTimerCommand}" IsVisible="{Binding Player.IsSleepTimerSet}"/>
                             </MenuFlyout>
                         </Button.Flyout>
                     </Button>
@@ -217,6 +228,9 @@
 
             <Button Classes="player-btn" Classes.active="{Binding Detail.IsOpen}" Command="{Binding ToggleDetailCommand}" VerticalAlignment="Center" ToolTip.Tip="{loc:Loc MiniPlayer_Tooltip_Details}">
                 <material:MaterialIcon Kind="InformationOutline" Width="20" Height="20"/>
+            </Button>
+            <Button Classes="player-btn" Classes.active="{Binding Lyrics.IsOpen}" Command="{Binding ToggleLyricsCommand}" VerticalAlignment="Center" ToolTip.Tip="{loc:Loc MiniPlayer_Tooltip_Lyrics}" AutomationProperties.Name="{loc:Loc MiniPlayer_Tooltip_Lyrics}">
+                <material:MaterialIcon Kind="CommentQuoteOutline" Width="20" Height="20"/>
             </Button>
             <Button Classes="player-btn" Classes.active="{Binding Queue.IsOpen}" Command="{Binding ToggleQueueCommand}" VerticalAlignment="Center" ToolTip.Tip="{loc:Loc MiniPlayer_Tooltip_Queue}">
                 <material:MaterialIcon Kind="PlaylistPlay" Width="20" Height="20"/>

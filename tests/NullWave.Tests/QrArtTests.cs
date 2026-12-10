@@ -20,7 +20,7 @@ public sealed class QrArtTests
         const int px = 7, quiet = 4; // odd, so the sampled pixel is the module centre
         using var generator = new QRCodeGenerator();
         using var data = generator.CreateQrCode(text, QrArt.Level);
-        using var bitmap = SKBitmap.Decode(QrArt.RenderPng(data, px, new SKColor(0xF2, 0xB7, 0x05)));
+        using var bitmap = SKBitmap.Decode(QrArt.RenderPng(data, px, new SKColor(0xF2, 0xB7, 0x05), new SKColor(0x5D, 0xA2, 0x0F)));
         var matrix = data.ModuleMatrix;
         var inner = matrix.Count - 2 * quiet;
         var badge = QrArt.BadgeSize(inner);

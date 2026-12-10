@@ -197,6 +197,7 @@
                     <Panel Width="{x:Static vm:MainViewModel.RightPanelWidth}" HorizontalAlignment="Right">
                         <controls:TrackDetailView IsVisible="{Binding Detail.IsOpen}"/>
                         <controls:QueueView IsVisible="{Binding Queue.IsOpen}"/>
+                        <controls:LyricsView IsVisible="{Binding Lyrics.IsOpen}"/>
                     </Panel>
                 </Border>
             </Grid>

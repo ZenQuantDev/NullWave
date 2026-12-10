@@ -57,7 +57,7 @@
         <controls:WallpaperLayer/>
         <Border Classes="wallpaper-scrim"/>
         <SplitView IsPaneOpen="{Binding IsEditorOpen, Mode=TwoWay}"
-                   DisplayMode="Overlay"
+                   DisplayMode="Inline"
                    OpenPaneLength="320"
                    PanePlacement="Left"
                    PaneBackground="{StaticResource BrushSurface}">
@@ -147,8 +147,7 @@
                                         </Button>
                                     </StackPanel>
                                 </Grid>
-                                <Border Classes="settings-card" Margin="0">
-                                    <WrapPanel>
+                                <WrapPanel>
                                         <Button Classes="swatch" Command="{Binding SetBannerColorCommand}" CommandParameter="accent" ToolTip.Tip="{loc:Loc Profile_Banner_Accent}">
                                             <Panel>
                                                 <Border Width="34" Height="34" CornerRadius="{StaticResource RadiusFull}" Background="{StaticResource BrushAccentGradient}"/>
@@ -191,8 +190,7 @@
                                                                        IsVisible="{Binding BannerColor, Converter={StaticResource StrEq}, ConverterParameter='#DC2626'}"/>
                                             </Panel>
                                         </Button>
-                                    </WrapPanel>
-                                </Border>
+                                </WrapPanel>
                             </StackPanel>
 
                             <StackPanel Spacing="8">
@@ -262,7 +260,9 @@
                             <Border Height="{DynamicResource ProfileBannerHeight}" VerticalAlignment="Top"
                                     Background="{Binding BannerColor, Converter={StaticResource HexToBrush}}" IsVisible="{Binding IsCustomBanner}"/>
                             <Border Height="{DynamicResource ProfileBannerHeight}" VerticalAlignment="Top"
-                                    Background="{StaticResource BrushAccentGradient}" IsVisible="{Binding IsDefaultBanner}"/>
+                                    Background="{StaticResource BrushAccentGradient}" IsVisible="{Binding IsDefaultBanner}">
+                                <controls:WaveBars Fill="White" Opacity="0.28" BarWidth="4" Gap="5" Margin="18,22"/>
+                            </Border>
 
                             <Button Classes="icon-btn" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,12,12,0"
                                     Background="#40000000" CornerRadius="{StaticResource RadiusFull}"
@@ -344,6 +344,12 @@
                                             <TextBlock Text="{Binding TotalFavorites}" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeSm}"/>
                                         </StackPanel>
                                     </Border>
+                                    <Border Classes="badge-chip" IsVisible="{Binding HasStreakChip}" ToolTip.Tip="{Binding StreakToday}">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <material:MaterialIcon Kind="Fire" Width="14" Height="14" Foreground="{StaticResource BrushAmber}"/>
+                                            <TextBlock Text="{Binding StreakChipText}" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeSm}"/>
+                                        </StackPanel>
+                                    </Border>
                                 </StackPanel>
 
                                 <ItemsControl ItemsSource="{Binding Badges}" IsVisible="{Binding HasBadges}" Margin="0,6,0,0">
@@ -369,51 +375,23 @@
                                     <TextBlock Text="{Binding MemberSince}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
                                 </StackPanel>
 
-                                <!-- GATED: QR / share footer (Experimental) -->
-                                <StackPanel Spacing="10" Margin="0,16,0,4"
-                                            IsVisible="{Binding ShowAdvancedFeatures}">
-                                    <Border Height="1" Background="{StaticResource BrushBorder}"/>
-                                    <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,0,8">
-                                        <material:MaterialIcon Kind="Flask" Width="14" Height="14" Foreground="{StaticResource BrushAmber}" VerticalAlignment="Center"/>
-                                        <TextBlock Text="{loc:Loc Profile_Experimental}" FontSize="{DynamicResource FontSizeXs}" FontWeight="Bold" Foreground="{StaticResource BrushAmber}" VerticalAlignment="Center"/>
+                                <Button Classes="primary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                        Margin="0,18,0,4" Click="OnShareProfileClicked" AutomationProperties.AutomationId="ShareProfileButton">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <material:MaterialIcon Kind="QrcodeScan" Width="16" Height="16"/>
+                                        <TextBlock Text="{loc:Loc Profile_Share_Button}"/>
                                     </StackPanel>
-                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-                                        <Border Grid.Column="0" Background="White" CornerRadius="8" Padding="6"
-                                                HorizontalAlignment="Left" VerticalAlignment="Top">
-                                            <Image x:Name="QrImage" Source="{Binding ShareQrBitmap}"
-                                                   Width="92" Height="92" Stretch="Uniform"/>
-                                        </Border>
-                                        <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
-                                            <TextBlock Text="{loc:Loc Profile_Qr_Instructions}" Foreground="{StaticResource BrushTextMuted}"
-                                                       FontSize="{DynamicResource FontSizeXs}" FontWeight="SemiBold"/>
-                                            <TextBlock Text="{Binding ShareCode}" Foreground="{StaticResource BrushAccent}"
-                                                       FontFamily="Consolas, monospace" FontSize="{DynamicResource FontSizeSm}" FontWeight="Bold"/>
-                                            <TextBlock Text="{Binding ShareString}" Foreground="{StaticResource BrushTextMuted}"
-                                                       FontSize="{DynamicResource FontSizeXs}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding ShareString}"/>
-                                            <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,2,0,0">
-                                                <Button Classes="ghost" Padding="6,2" Command="{Binding CopyShareStringCommand}"
-                                                        ToolTip.Tip="{loc:Loc Profile_CopyShare_Tooltip}">
-                                                    <StackPanel Orientation="Horizontal" Spacing="4">
-                                                        <material:MaterialIcon Kind="ContentCopy" Width="12" Height="12"/>
-                                                        <TextBlock Text="{loc:Loc Profile_Copy}" FontSize="{DynamicResource FontSizeXs}"/>
-                                                    </StackPanel>
-                                                </Button>
-                                                <TextBlock Text="{loc:Loc Profile_PoweredBy}" Foreground="{StaticResource BrushTextMuted}"
-                                                           FontSize="{DynamicResource FontSizeXs}" VerticalAlignment="Center"/>
-                                            </StackPanel>
-                                        </StackPanel>
-                                    </Grid>
-                                </StackPanel>
+                                </Button>
                             </StackPanel>
                         </Grid>
                     </Border>
                 </Border>
 
                 <Border Grid.Column="1" Classes="chrome-heavy" Padding="0,20,20,20">
-                    <TabControl Background="Transparent" BorderThickness="0">
+                    <TabControl x:Name="ProfileTabs" Background="Transparent" BorderThickness="0">
                         <TabItem Header="{loc:Loc Profile_Tab_Board}" AutomationProperties.AutomationId="ProfileBoardTab">
                             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,8,0">
-                                <StackPanel Spacing="16">
+                                <controls:AutoFitPanel MinColumnWidth="400" Spacing="16" MaxWidth="1700">
                                     <Button Classes="flat" Command="{Binding PlayTopTrackCommand}"
                                             IsEnabled="{Binding HasTopTrack}"
                                             ToolTip.Tip="{loc:Loc Profile_TopTrack_Play_Tooltip}"
@@ -592,13 +570,13 @@
                                             </ItemsControl>
                                         </StackPanel>
                                     </Border>
-                                </StackPanel>
+                                </controls:AutoFitPanel>
                             </ScrollViewer>
                         </TabItem>
 
-                        <TabItem Header="{loc:Loc Profile_Tab_Activity}">
+                        <TabItem Header="{loc:Loc Profile_Tab_Activity}" AutomationProperties.AutomationId="ProfileActivityTab">
                             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,8,0">
-                                <StackPanel Spacing="16">
+                                <StackPanel Spacing="16" MaxWidth="1700">
                                     <Border Background="{StaticResource BrushSurface2}" CornerRadius="{StaticResource RadiusMd}" Padding="12,14">
                                         <Grid ColumnDefinitions="Auto,12,*">
                                             <material:MaterialIcon Kind="ClockOutline" Width="22" Height="22" Foreground="{StaticResource BrushAccent}" VerticalAlignment="Center"/>
@@ -609,34 +587,34 @@
                                         </Grid>
                                     </Border>
 
-                                    <UniformGrid Columns="3">
-                                        <Border Background="{StaticResource BrushSurface2}" CornerRadius="{StaticResource RadiusMd}" Padding="12,14" Margin="0,0,8,8">
+                                    <controls:AutoFitPanel MinColumnWidth="150" Spacing="8">
+                                        <Border Background="{StaticResource BrushSurface2}" CornerRadius="{StaticResource RadiusMd}" Padding="12,14">
                                             <StackPanel HorizontalAlignment="Center" Spacing="4">
                                                 <TextBlock Text="{Binding TotalTracks}" Foreground="{StaticResource BrushAccent}" FontSize="{DynamicResource FontSize2xl}" FontWeight="Bold" HorizontalAlignment="Center"/>
                                                 <TextBlock Text="{loc:Loc Profile_Stat_Tracks}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" HorizontalAlignment="Center"/>
                                             </StackPanel>
                                         </Border>
-                                        <Border Background="{StaticResource BrushSurface2}" CornerRadius="{StaticResource RadiusMd}" Padding="12,14" Margin="0,0,8,8">
+                                        <Border Background="{StaticResource BrushSurface2}" CornerRadius="{StaticResource RadiusMd}" Padding="12,14">
                                             <StackPanel HorizontalAlignment="Center" Spacing="4">
                                                 <TextBlock Text="{Binding TotalFavorites}" Foreground="{StaticResource BrushAmber}" FontSize="{DynamicResource FontSize2xl}" FontWeight="Bold" HorizontalAlignment="Center"/>
                                                 <TextBlock Text="{loc:Loc Profile_Stat_Favorites}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" HorizontalAlignment="Center"/>
                                             </StackPanel>
                                         </Border>
-                                        <Border Background="{StaticResource BrushSurface2}" CornerRadius="{StaticResource RadiusMd}" Padding="12,14" Margin="0,0,0,8">
+                                        <Border Background="{StaticResource BrushSurface2}" CornerRadius="{StaticResource RadiusMd}" Padding="12,14">
                                             <StackPanel HorizontalAlignment="Center" Spacing="4">
                                                 <TextBlock Text="{Binding TotalPlays}" Foreground="{StaticResource BrushBlue}" FontSize="{DynamicResource FontSize2xl}" FontWeight="Bold" HorizontalAlignment="Center"/>
                                                 <TextBlock Text="{loc:Loc Profile_Stat_Plays}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" HorizontalAlignment="Center"/>
                                             </StackPanel>
                                         </Border>
-                                        <Border Background="{StaticResource BrushSurface2}" CornerRadius="{StaticResource RadiusMd}" Padding="12,14" Margin="0,0,8,0">
+                                        <Border Background="{StaticResource BrushSurface2}" CornerRadius="{StaticResource RadiusMd}" Padding="12,14">
                                             <StackPanel HorizontalAlignment="Center" Spacing="4">
-                                                <TextBlock Text="{Binding TotalSkips}" Foreground="{StaticResource BrushRedDim}" FontSize="{DynamicResource FontSize2xl}" FontWeight="Bold" HorizontalAlignment="Center"/>
+                                                <TextBlock Text="{Binding TotalSkips}" Foreground="{StaticResource BrushRed}" FontSize="{DynamicResource FontSize2xl}" FontWeight="Bold" HorizontalAlignment="Center"/>
                                                 <TextBlock Text="{loc:Loc Profile_Stat_Skips}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" HorizontalAlignment="Center"/>
                                             </StackPanel>
                                         </Border>
-                                        <Border Background="{StaticResource BrushSurface2}" CornerRadius="{StaticResource RadiusMd}" Padding="12,14" Margin="0,0,8,0" IsVisible="{Binding ShowListeningStreak}">
+                                        <Border Background="{StaticResource BrushSurface2}" CornerRadius="{StaticResource RadiusMd}" Padding="12,14" IsVisible="{Binding ShowListeningStreak}">
                                             <StackPanel HorizontalAlignment="Center" Spacing="4">
-                                                <TextBlock Text="{Binding CurrentStreak}" Foreground="{StaticResource BrushRed}" FontSize="{DynamicResource FontSize2xl}" FontWeight="Bold" HorizontalAlignment="Center"/>
+                                                <TextBlock Text="{Binding CurrentStreak}" Foreground="{StaticResource BrushAccent}" FontSize="{DynamicResource FontSize2xl}" FontWeight="Bold" HorizontalAlignment="Center"/>
                                                 <TextBlock Text="{loc:Loc Profile_Stat_CurrentStreak}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" HorizontalAlignment="Center"/>
                                             </StackPanel>
                                         </Border>
@@ -646,8 +624,10 @@
                                                 <TextBlock Text="{loc:Loc Profile_Stat_LongestStreak}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" HorizontalAlignment="Center"/>
                                             </StackPanel>
                                         </Border>
-                                    </UniformGrid>
+                                    </controls:AutoFitPanel>
 
+                                    <!-- Streak, taste and mood side by side on wide windows -->
+                                    <controls:AutoFitPanel MinColumnWidth="420" Spacing="16">
                                     <Border Classes="settings-card" IsVisible="{Binding ShowListeningStreak}">
                                         <StackPanel Spacing="6">
                                             <TextBlock Text="{loc:Loc Profile_Section_Streak}" Classes="section-label" Margin="0"/>
@@ -662,7 +642,10 @@
                                     <Border Classes="settings-card">
                                         <StackPanel Spacing="8">
                                             <TextBlock Text="{loc:Loc Profile_Section_Taste}" Classes="section-label" Margin="0"/>
-                                            <controls:RadarChartControl Data="{Binding TasteDistribution}" HorizontalAlignment="Center"/>
+                                            <!-- The chart draws at a fixed 260 px; scale it up so the labels are readable -->
+                                            <Viewbox Height="340" HorizontalAlignment="Center">
+                                                <controls:RadarChartControl Data="{Binding TasteDistribution}"/>
+                                            </Viewbox>
                                         </StackPanel>
                                     </Border>
 
@@ -672,30 +655,51 @@
                                             <controls:DonutChartControl Data="{Binding MoodDistribution}" HorizontalAlignment="Center"/>
                                         </StackPanel>
                                     </Border>
+                                    </controls:AutoFitPanel>
                                 </StackPanel>
                             </ScrollViewer>
                         </TabItem>
 
-                        <TabItem Header="{loc:Loc Profile_Tab_Account}" AutomationProperties.AutomationId="ProfileAccountTab">
+                        <TabItem x:Name="SharingTab" Header="{loc:Loc Profile_Tab_Sharing}" AutomationProperties.AutomationId="ProfileSharingTab">
                             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,8,0">
-                                <StackPanel Spacing="16">
+                                <controls:AutoFitPanel MinColumnWidth="440" Spacing="16" MaxWidth="1700">
+                                    <!-- The NullWave pass: profile code as a QR with the logo, plus the code itself -->
                                     <Border Classes="settings-card">
-                                        <StackPanel Spacing="10">
-                                            <TextBlock Text="{loc:Loc Profile_Section_Account}" Classes="section-label" Margin="0"/>
+                                        <StackPanel Spacing="14">
                                             <Grid ColumnDefinitions="*,Auto">
-                                                <TextBlock Grid.Column="0" Text="{loc:Loc Profile_Account_DataLocation}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeBody}"/>
-                                                <TextBlock Grid.Column="1" Text="{Binding DataDirDisplay}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}" TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock Classes="section-label" Margin="0" Text="{loc:Loc Profile_Pass_Title}"/>
+                                                <TextBlock Grid.Column="1" Text="{Binding ShareCode}" FontFamily="Consolas, monospace" FontWeight="Bold"
+                                                           Foreground="{DynamicResource BrushAccent}" VerticalAlignment="Center"/>
                                             </Grid>
-                                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-                                                <TextBlock Grid.Column="0" Text="{loc:Loc Profile_Account_Uuid}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeBody}"/>
-                                                <TextBlock Grid.Column="1" Text="{Binding InstallId}" FontFamily="Consolas, monospace"
-                                                           FontSize="{DynamicResource FontSizeXs}" Foreground="{StaticResource BrushTextMuted}"/>
-                                                <Button Grid.Column="2" Classes="icon-btn" Width="24" Height="24"
-                                                        Command="{Binding CopyInstallIdCommand}"
-                                                        ToolTip.Tip="{loc:Loc Profile_Account_CopyId_Tooltip}">
-                                                    <material:MaterialIcon Kind="ContentCopy" Width="14" Height="14"/>
+                                            <Border x:Name="PassTile" Background="White" CornerRadius="22" Padding="16,16,16,12"
+                                                    HorizontalAlignment="Center" BoxShadow="0 6 20 0 #33000000">
+                                                <StackPanel Spacing="10">
+                                                    <Image Source="{Binding ShareQrBitmap}" Width="232" Height="232"
+                                                           RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="8">
+                                                        <controls:WaveBars Width="58" Height="14" Fill="{DynamicResource BrushAccentGradient}" BarWidth="3" Gap="2"/>
+                                                        <TextBlock Text="NULLWAVE" Foreground="#141A26" FontSize="12" FontWeight="ExtraBold"
+                                                                   LetterSpacing="2" VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                </StackPanel>
+                                            </Border>
+                                            <TextBlock Classes="setting-desc" TextAlignment="Center" Text="{loc:Loc Profile_Pass_Desc}"/>
+                                            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                                                <Button Classes="secondary" HorizontalContentAlignment="Center"
+                                                        Command="{Binding CopyShareStringCommand}">
+                                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                                        <material:MaterialIcon Kind="ContentCopy" Width="15" Height="15"/>
+                                                        <TextBlock Text="{loc:Loc Profile_Pass_Copy}"/>
+                                                    </StackPanel>
                                                 </Button>
-                                            </Grid>
+                                                <Button Classes="secondary" HorizontalContentAlignment="Center"
+                                                        Click="OnSavePassClicked">
+                                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                                        <material:MaterialIcon Kind="ImageOutline" Width="15" Height="15"/>
+                                                        <TextBlock Text="{loc:Loc Profile_Pass_SaveImage}"/>
+                                                    </StackPanel>
+                                                </Button>
+                                            </StackPanel>
                                         </StackPanel>
                                     </Border>
 
@@ -740,13 +744,46 @@
                                                           AutomationProperties.Name="{loc:Loc Profile_Sharing_Toggle}"/>
                                         </Grid>
                                     </Border>
-                                    <Button Classes="primary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="OnExportProfileClicked">
-                                        <StackPanel Orientation="Horizontal" Spacing="8">
-                                            <material:MaterialIcon Kind="Export" Width="16" Height="16"/>
-                                            <TextBlock Text="{loc:Loc Profile_Export_Button}"/>
+                                </controls:AutoFitPanel>
+                            </ScrollViewer>
+                        </TabItem>
+
+                        <TabItem Header="{loc:Loc Profile_Tab_Account}" AutomationProperties.AutomationId="ProfileAccountTab">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,8,0">
+                                <controls:AutoFitPanel MinColumnWidth="440" Spacing="16" MaxWidth="1700">
+                                    <Border Classes="settings-card">
+                                        <StackPanel Spacing="10">
+                                            <TextBlock Text="{loc:Loc Profile_Section_Account}" Classes="section-label" Margin="0"/>
+                                            <TextBlock Text="{loc:Loc Profile_Account_Uuid}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeBody}"/>
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                                <SelectableTextBlock Text="{Binding InstallId}" FontFamily="Consolas, monospace" TextWrapping="Wrap"
+                                                                     FontSize="{DynamicResource FontSizeSm}" Foreground="{StaticResource BrushTextPrimary}" VerticalAlignment="Center"/>
+                                                <Button Grid.Column="1" Classes="secondary" Command="{Binding CopyInstallIdCommand}"
+                                                        ToolTip.Tip="{loc:Loc Profile_Account_CopyId_Tooltip}" AutomationProperties.Name="{loc:Loc Profile_Account_CopyId_Tooltip}">
+                                                    <material:MaterialIcon Kind="ContentCopy" Width="15" Height="15"/>
+                                                </Button>
+                                            </Grid>
                                         </StackPanel>
-                                    </Button>
-                                </StackPanel>
+                                    </Border>
+
+                                    <Border Classes="settings-card">
+                                        <StackPanel Spacing="10">
+                                            <TextBlock Text="{loc:Loc Profile_Account_DataLocation}" Classes="section-label" Margin="0"/>
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                                <SelectableTextBlock Text="{Binding DataDirDisplay}" FontFamily="Consolas, monospace" TextWrapping="Wrap"
+                                                                     FontSize="{DynamicResource FontSizeSm}" Foreground="{StaticResource BrushTextPrimary}" VerticalAlignment="Center"/>
+                                                <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc Settings_Advanced_OpenData}" Command="{Binding OpenDataFolderCommand}"/>
+                                            </Grid>
+                                            <Border Classes="separator"/>
+                                            <Button Classes="primary" HorizontalAlignment="Left" Click="OnExportProfileClicked">
+                                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                                    <material:MaterialIcon Kind="Export" Width="16" Height="16"/>
+                                                    <TextBlock Text="{loc:Loc Profile_Export_Button}"/>
+                                                </StackPanel>
+                                            </Button>
+                                        </StackPanel>
+                                    </Border>
+                                </controls:AutoFitPanel>
                             </ScrollViewer>
                         </TabItem>
                     </TabControl>

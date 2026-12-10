@@ -142,7 +142,7 @@ public partial class MainViewModel
             {
                 if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop && desktop.MainWindow != null)
                 {
-                    var files = await desktop.MainWindow.StorageProvider.OpenFilePickerAsync(new Avalonia.Platform.Storage.FilePickerOpenOptions
+                    var files = await desktop.MainWindow.StorageProvider.OpenFilesAsync(new Avalonia.Platform.Storage.FilePickerOpenOptions
                     {
                         Title = LocalizationService.Instance["Settings_Maintenance_Restore_Picker_Title"],
                         AllowMultiple = false,

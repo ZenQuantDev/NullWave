@@ -4,6 +4,8 @@
              xmlns:material="using:Material.Icons.Avalonia"
              xmlns:loc="using:NullWave.Helpers.Localization"
              xmlns:helpers="using:NullWave.Helpers"
+             xmlns:local="using:NullWave.Views.Settings"
+             xmlns:controls="using:NullWave.Views.Controls"
              x:Class="NullWave.Views.Settings.HelpTab"
              x:DataType="vm:SettingsViewModel">
   <UserControl.Styles>
@@ -22,6 +24,24 @@
       <Setter Property="Background" Value="{StaticResource BrushAccentDim}"/>
       <Setter Property="Foreground" Value="{StaticResource BrushAccentHover}"/>
       <Setter Property="BorderBrush" Value="{StaticResource BrushAccent}"/>
+    </Style>
+    <Style Selector="Border.pad-key">
+      <Setter Property="Background" Value="{DynamicResource BrushAccent}"/>
+      <Setter Property="CornerRadius" Value="{StaticResource RadiusFull}"/>
+      <Setter Property="MinHeight" Value="24"/>
+      <Setter Property="Padding" Value="10,2"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Border.pad-key TextBlock">
+      <Setter Property="FontSize" Value="{DynamicResource FontSizeXs}"/>
+      <Setter Property="FontWeight" Value="Bold"/>
+      <Setter Property="Foreground" Value="{StaticResource BrushBase}"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Border.help-tile">
+      <Setter Property="Background" Value="{StaticResource BrushSurface}"/>
+      <Setter Property="CornerRadius" Value="{StaticResource RadiusMd}"/>
+      <Setter Property="Padding" Value="14"/>
     </Style>
   </UserControl.Styles>
   <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Padding="24,20">
@@ -87,42 +107,106 @@
         </StackPanel>
       </Border>
 
-      <!-- SMART SEARCH -->
-      <TextBlock Classes="section-label" Text="{loc:Loc Settings_Help_Section_Search}" Margin="0,16,0,12"/>
-      <Border Classes="settings-card">
-        <StackPanel Spacing="10">
-          <Border Background="{StaticResource BrushSurface}" CornerRadius="{StaticResource RadiusMd}" Padding="14,12">
-            <StackPanel Spacing="6">
-              <TextBlock FontFamily="Consolas, monospace" FontSize="{DynamicResource FontSizeXs}" Foreground="{StaticResource BrushAccentHover}" TextWrapping="Wrap" Text="{loc:Loc Settings_Help_Search_Line1}"/>
-              <TextBlock FontFamily="Consolas, monospace" FontSize="{DynamicResource FontSizeXs}" Foreground="{StaticResource BrushAccentHover}" TextWrapping="Wrap" Text="{loc:Loc Settings_Help_Search_Line2}"/>
-            </StackPanel>
-          </Border>
-          <TextBlock Classes="setting-note" TextWrapping="Wrap" Text="{loc:Loc Settings_Help_Search_Desc}"/>
-        </StackPanel>
-      </Border>
-
       <!-- KEYBOARD SHORTCUTS (generated from the keymap, so it matches the user's bindings) -->
       <TextBlock x:Name="ShortcutsLabel" Classes="section-label" Text="{loc:Loc Settings_Help_Section_Shortcuts}" Margin="0,16,0,12"/>
       <Border Classes="settings-card">
         <StackPanel Spacing="10">
           <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Help_Shortcuts_Desc}" TextWrapping="Wrap"/>
-          <ItemsControl x:Name="ShortcutsList" Grid.IsSharedSizeScope="True">
+          <!-- One card per group, as many columns as fit -->
+          <ItemsControl x:Name="ShortcutsList">
             <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate><StackPanel Spacing="10"/></ItemsPanelTemplate>
+              <ItemsPanelTemplate><controls:AutoFitPanel MinColumnWidth="340" Spacing="12"/></ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="helpers:ShortcutRow">
-                <Grid ColumnSpacing="12">
-                  <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" SharedSizeGroup="Keys"/>
-                    <ColumnDefinition Width="*"/>
-                  </Grid.ColumnDefinitions>
-                  <Border Grid.Column="0" Classes="kbd" HorizontalAlignment="Left"><TextBlock Text="{Binding Keys}"/></Border>
-                  <TextBlock Classes="setting-desc" Grid.Column="1" Text="{Binding Label}" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                </Grid>
+              <DataTemplate x:DataType="local:ShortcutGroup">
+                <Border Classes="help-tile">
+                  <StackPanel Spacing="10">
+                    <TextBlock Classes="setting-title" Text="{Binding Title}"/>
+                    <ItemsControl ItemsSource="{Binding Rows}">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><StackPanel Spacing="8"/></ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="local:HelpKeyRow">
+                          <Grid ColumnDefinitions="140,*" ColumnSpacing="12">
+                            <ItemsControl ItemsSource="{Binding Keys}" VerticalAlignment="Center">
+                              <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><WrapPanel ItemSpacing="4" LineSpacing="4"/></ItemsPanelTemplate>
+                              </ItemsControl.ItemsPanel>
+                              <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="x:String">
+                                  <Border Classes="kbd" VerticalAlignment="Center"><TextBlock Text="{Binding}" TextWrapping="NoWrap"/></Border>
+                                </DataTemplate>
+                              </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Classes="setting-desc" Grid.Column="1" Text="{Binding Label}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                          </Grid>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                </Border>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
+        </StackPanel>
+      </Border>
+
+      <!-- CONTROLLER (the same buttons as GamepadMapper) -->
+      <TextBlock Classes="section-label" Text="{loc:Loc Settings_Help_Section_Controller}" Margin="0,16,0,12"/>
+      <Border Classes="settings-card">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="24">
+          <Border Width="132" Height="132" CornerRadius="{StaticResource RadiusLg}" Background="{StaticResource BrushAccentDim}" VerticalAlignment="Top">
+            <material:MaterialIcon Kind="MicrosoftXboxController" Width="84" Height="84" Foreground="{DynamicResource BrushAccent}"/>
+          </Border>
+          <StackPanel Grid.Column="1" Spacing="12">
+            <TextBlock Classes="setting-note" Text="{loc:Loc Help_Pad_Where}"/>
+            <ItemsControl x:Name="PadList">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><UniformGrid Columns="2" RowSpacing="10" ColumnSpacing="24"/></ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="helpers:ShortcutRow">
+                  <Grid ColumnDefinitions="96,*" ColumnSpacing="10">
+                    <Border Classes="pad-key" HorizontalAlignment="Left"><TextBlock Text="{Binding Keys}"/></Border>
+                    <TextBlock Classes="setting-desc" Grid.Column="1" Text="{Binding Label}" VerticalAlignment="Center"/>
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <!-- SHARING AND DEVICES (all of it lives in Profile > Sharing) -->
+      <TextBlock Classes="section-label" Text="{loc:Loc Settings_Help_Section_Sharing}" Margin="0,16,0,12"/>
+      <Border Classes="settings-card">
+        <StackPanel Spacing="14">
+          <TextBlock Classes="setting-note" Text="{loc:Loc Help_Share_Where}"/>
+          <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
+            <Border Classes="help-tile">
+              <StackPanel Spacing="8">
+                <material:MaterialIcon Kind="QrcodeScan" Width="22" Height="22" HorizontalAlignment="Left" Foreground="{DynamicResource BrushAccent}"/>
+                <TextBlock Classes="setting-title" Text="{loc:Loc Help_Share_Pass_Title}"/>
+                <TextBlock Classes="setting-desc" Text="{loc:Loc Help_Share_Pass_Desc}"/>
+              </StackPanel>
+            </Border>
+            <Border Grid.Column="1" Classes="help-tile">
+              <StackPanel Spacing="8">
+                <material:MaterialIcon Kind="Devices" Width="22" Height="22" HorizontalAlignment="Left" Foreground="{DynamicResource BrushAccent}"/>
+                <TextBlock Classes="setting-title" Text="{loc:Loc Help_Share_Pair_Title}"/>
+                <TextBlock Classes="setting-desc" Text="{loc:Loc Help_Share_Pair_Steps}"/>
+                <TextBlock Classes="setting-note" Text="{loc:Loc Help_Share_Pair_Note}"/>
+              </StackPanel>
+            </Border>
+            <Border Grid.Column="2" Classes="help-tile">
+              <StackPanel Spacing="8">
+                <material:MaterialIcon Kind="LinkVariant" Width="22" Height="22" HorizontalAlignment="Left" Foreground="{DynamicResource BrushAccent}"/>
+                <TextBlock Classes="setting-title" Text="{loc:Loc Help_Share_Links_Title}"/>
+                <TextBlock Classes="setting-desc" Text="{loc:Loc Help_Share_Links_Desc}"/>
+              </StackPanel>
+            </Border>
+          </Grid>
         </StackPanel>
       </Border>
 

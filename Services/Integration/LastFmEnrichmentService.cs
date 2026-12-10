@@ -24,6 +24,7 @@ public partial class LastFmEnrichmentService
     private readonly PreferencesService _prefsService;
     private readonly SemaphoreSlim _enrichSemaphore = new(3);
     private int _isBackfilling = 0;
+    public bool IsBackfilling => Volatile.Read(ref _isBackfilling) == 1;
 
     [GeneratedRegex(@"\s*[\(\[].*?[\)\]]")]
     private static partial Regex ParenthesesRegex();

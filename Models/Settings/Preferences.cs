@@ -49,6 +49,14 @@ public class Preferences
     public int FadeOnPauseDurationMs { get; set; } = 300;
     public bool CrossfadeEnabled { get; set; } = false;
     public int CrossfadeDurationSeconds { get; set; } = 5;
+    public bool EqualizerEnabled { get; set; } = false;
+    public string EqualizerPreset { get; set; } = "Flat"; // an AudioSettings.Presets key, or "Custom"
+    public float EqualizerPreamp { get; set; } = 0f;      // dB, -20..20
+    public List<float> EqualizerBands { get; set; } = new(); // "Custom" bands in dB; empty = flat
+    public string ReplayGainMode { get; set; } = "Off";    // Off | Track | Album; applies when the engine starts. Off: VLC gives untagged files -7 dB, which would quieten most downloads
+    public float ReplayGainPreampDb { get; set; } = 0f;    // -6..6
+    public bool MonoAudio { get; set; } = false;           // applies when the engine starts
+    public string AudioOutputDevice { get; set; } = string.Empty; // empty = system default
     public bool UseAria2c { get; set; } = false;
     public bool VerboseLogging { get; set; } = false;
     public bool EnableYtDlp { get; set; } = true;
@@ -62,6 +70,8 @@ public class Preferences
     public bool AutoSuggestPinEnabled { get; set; } = true;
     public int QueueAutoFillSize { get; set; } = 20;
     public bool QueueManualInsertAtBlockEnd { get; set; } = true;
+    public bool KeepPlayingSimilar { get; set; }
+    public bool LyricsLargeText { get; set; }
     public bool SidebarCollapsed { get; set; } = false;
     public string LastPage { get; set; } = "Library";
     public bool HasCompletedOnboarding { get; set; } = false;
@@ -88,6 +98,9 @@ public class Preferences
     public string WallpaperSceneId { get; set; } = "aurora";
     public string WallpaperBuiltInId { get; set; } = string.Empty;
     public string WallpaperRotation { get; set; } = "Off"; // Off | 1 | 5 | 15 | 60 (minutes) | Track
+    public List<string> RecentWallpapers { get; set; } = new(); // W3: imported images, newest first, at most 8
+    public bool AccentFollowsMusic { get; set; } = false; // W2: tint the accent from the playing cover; the saved accent is not changed
+    public bool AutoSceneWeather { get; set; } = false; // W6: in Auto, rain/clear sky change the daytime scene (needs a weather provider)
     public List<string> UnlockedExclusiveWallpapers { get; set; } = new();
     public bool EnableExperimentalFeatures { get; set; } = false;
     public bool ForceAllFeatures { get; set; } = false;

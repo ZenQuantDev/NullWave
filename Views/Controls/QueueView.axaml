@@ -10,6 +10,12 @@
              BorderBrush="{StaticResource BrushBorder}"
              BorderThickness="1,0,0,0">
 
+    <UserControl.Styles>
+        <!-- Handle and remove show on hover or keyboard focus, so titles get the room. -->
+        <Style Selector="Grid.draggable-row :is(Control).row-action"><Setter Property="Opacity" Value="0"/></Style>
+        <Style Selector="Grid.draggable-row:pointerover :is(Control).row-action, Grid.draggable-row:focus-within :is(Control).row-action"><Setter Property="Opacity" Value="1"/></Style>
+    </UserControl.Styles>
+
     <Grid RowDefinitions="Auto,*">
         <!-- Header -->
         <StackPanel Grid.Row="0" Classes="panel-header">
@@ -20,6 +26,7 @@
                 </StackPanel>
                 <Button Grid.Column="1"
                         Classes="ghost"
+                        BorderThickness="0"
                         Content="{loc:Loc Queue_Button_Clear}"
                         Command="{Binding Queue.ClearQueueCommand}"
                         Padding="10,4"
@@ -32,6 +39,31 @@
                 </Button>
             </Grid>
             <Separator Classes="panel-header-sep"/>
+            <StackPanel IsVisible="{Binding Player.CurrentTrack, Converter={x:Static ObjectConverters.IsNotNull}}" Spacing="6" Margin="0,10,0,0">
+                <TextBlock Text="{loc:Loc Queue_NowPlaying}" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeXs}" FontWeight="SemiBold"/>
+                <Border Background="{StaticResource BrushSurface2}" CornerRadius="{StaticResource RadiusMd}" Padding="8,6">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                        <Border Width="{DynamicResource QueueArtSize}" Height="{DynamicResource QueueArtSize}" CornerRadius="{StaticResource RadiusArt}"
+                                ClipToBounds="True" Background="{StaticResource BrushElevated}">
+                            <Panel>
+                                <material:MaterialIcon Kind="MusicNote" Width="16" Height="16" Foreground="{StaticResource BrushTextMuted}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                <Image attached:AsyncImage.SourcePath="{Binding Player.CurrentTrack.AlbumArtPath}" attached:AsyncImage.DecodeWidth="96" Stretch="UniformToFill"/>
+                            </Panel>
+                        </Border>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                            <TextBlock Text="{Binding Player.CurrentTrack.Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeSm}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Text="{Binding Player.CurrentTrack.Artist}" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeXs}" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </StackPanel>
+            <ToggleSwitch Content="{loc:Loc Queue_KeepSimilar}"
+                          IsChecked="{Binding Player.KeepPlayingSimilar}"
+                          ToolTip.Tip="{loc:Loc Queue_KeepSimilar_Tooltip}"
+                          HorizontalAlignment="Stretch"
+                          Margin="0,12,0,0"/>
+            <TextBlock Text="{loc:Loc Queue_NextUp}" IsVisible="{Binding Queue.HasTracks}" Margin="0,12,0,0"
+                       Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeXs}" FontWeight="SemiBold"/>
         </StackPanel>
 
         <!-- Content -->
@@ -52,7 +84,7 @@
                      ContextRequested="OnQueueContextRequested"
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                      IsVisible="{Binding Queue.HasTracks}"
-                     Margin="8,8,8,16">
+                     Margin="16,8,8,16">
                 <ListBox.Styles>
                     <Style Selector="ListBoxItem">
                         <Setter Property="Padding" Value="0"/>
@@ -65,7 +97,7 @@
                 </ListBox.Styles>
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="models:QueueEntry">
-                            <Grid Classes="draggable-row" ColumnDefinitions="24,8,Auto,8,*,Auto" Margin="4,4" MinHeight="{DynamicResource QueueRowHeight}"
+                            <Grid Classes="draggable-row" ColumnDefinitions="Auto,8,*,Auto" Margin="8,4,4,4" MinHeight="{DynamicResource QueueRowHeight}"
                                   Tag="{Binding}"
                                   DoubleTapped="OnTrackDoubleTapped"
                                   DragDrop.AllowDrop="True"
@@ -73,22 +105,8 @@
                                   DragDrop.DragLeave="OnQueueItemDragLeave"
                                   DragDrop.Drop="OnQueueItemDrop">
 
-                                <!-- Drag Handle -->
-                                <Border Grid.Column="0"
-                                        Background="Transparent"
-                                        Cursor="SizeAll"
-                                        Tag="{Binding}"
-                                        PointerPressed="OnQueueItemPointerPressed"
-                                        HorizontalAlignment="Stretch"
-                                        VerticalAlignment="Stretch">
-                                    <material:MaterialIcon Kind="DragVertical" Width="18" Height="18"
-                                            Foreground="{StaticResource BrushTextMuted}"
-                                            HorizontalAlignment="Center"
-                                            VerticalAlignment="Center"/>
-                                </Border>
-
                                 <!-- Album Art -->
-                                <Border Grid.Column="2"
+                                <Border Grid.Column="0"
                                         Width="{DynamicResource QueueArtSize}" Height="{DynamicResource QueueArtSize}"
                                         CornerRadius="{StaticResource RadiusArt}"
                                         Background="{StaticResource BrushSurface2}"
@@ -107,8 +125,20 @@
                                     </Panel>
                                 </Border>
 
+                                <!-- Drag handle: lies over the art on hover, so it takes no width of its own -->
+                                <Border Grid.Column="0" Classes="row-action"
+                                        Width="{DynamicResource QueueArtSize}" Height="{DynamicResource QueueArtSize}"
+                                        CornerRadius="{StaticResource RadiusArt}"
+                                        Background="#A6000000"
+                                        Cursor="SizeAll"
+                                        Tag="{Binding}"
+                                        PointerPressed="OnQueueItemPointerPressed">
+                                    <material:MaterialIcon Kind="DragVertical" Width="18" Height="18" Foreground="White"
+                                            HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+
                                 <!-- Track Info -->
-                                <StackPanel Grid.Column="4" VerticalAlignment="Center" Spacing="1">
+                                <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="1">
                                     <TextBlock Text="{Binding Track.Title}"
                                                Foreground="{StaticResource BrushTextPrimary}"
                                                FontSize="{DynamicResource FontSizeSm}"
@@ -121,7 +151,8 @@
                                 </StackPanel>
 
                                 <!-- Remove Button -->
-                                <Button Grid.Column="5" Classes="icon-btn sm"
+                                <Button Grid.Column="3" Classes="icon-btn sm row-action"
+                                        AutomationProperties.Name="{loc:Loc Queue_Tooltip_Remove}"
                                         Command="{Binding $parent[ItemsControl].((vm:MainViewModel)DataContext).Queue.RemoveFromQueueCommand}"
                                         CommandParameter="{Binding}"
                                         ToolTip.Tip="{loc:Loc Queue_Tooltip_Remove}">

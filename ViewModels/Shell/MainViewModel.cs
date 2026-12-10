@@ -41,7 +41,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     private readonly UrlParserService _urlParser = new();
     private readonly ExportService _export = new();
 
-    private readonly PlaybackService _playbackService = new();   // cheap: LibVLC starts later
+    // Cheap: LibVLC starts later, reading the start options (ReplayGain, mono) from preferences at that moment.
+    private readonly PlaybackService _playbackService = new(() => AudioSettings.EngineArgs(PreferencesService.Shared.Current, OperatingSystem.IsWindows()));
 
     private DownloadService _downloadService = null!;
     private SpotifyBridgeService _spotifyBridge = null!;
@@ -226,12 +227,14 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     public UserProfileViewModel Profile { get; private set; } = null!;
     public NavigationViewModel Nav { get; private set; } = null!;
     public QueueViewModel Queue { get; private set; } = null!;
+    public LyricsViewModel Lyrics { get; private set; } = null!;
     public FileBrowserViewModel FileBrowser { get; private set; } = null!;
     public LibraryService LibraryService => _library;
+    internal (int Downloads, bool Backfill) BackgroundWork => (_downloadService?.ActiveDownloads ?? 0, _enrichment?.IsBackfilling ?? false);
 
     public ObservableCollection<LiveNotification> ActiveToasts => ToastService.Instance.ActiveToasts;
     public const double RightPanelWidth = 320;
-    public double ActiveRightPanelWidth => Detail.IsOpen || Queue.IsOpen ? RightPanelWidth : 0;
+    public double ActiveRightPanelWidth => Detail.IsOpen || Queue.IsOpen || Lyrics.IsOpen ? RightPanelWidth : 0;
 
     // --- Commands ---
     public ICommand ToggleCustomizeSidebarCommand { get; private set; } = null!;
@@ -254,6 +257,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     public ICommand NavigateToFileBrowserCommand { get; private set; } = null!;
     public ICommand NavigateToPlaylistCommand { get; private set; } = null!;
     public ICommand ToggleQueueCommand { get; private set; } = null!;
+    public ICommand ToggleLyricsCommand { get; private set; } = null!;
+    public ICommand OpenLyricsSourcesCommand { get; private set; } = null!;
     public ICommand AddTrackToPlaylistCommand { get; private set; } = null!;
     public ICommand MovePlaylistToFolderCommand { get; private set; } = null!;
 
@@ -313,13 +318,14 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             else if (Library.Tracks.Count > 0) Player.PlayTrack(Library.Tracks[0]);
         };
 
+        var backlog = new ScrobbleBacklog(System.IO.Path.Combine(NullWavePaths.DataDir, "scrobble-backlog.json"));
         Player.TrackScrobbleRequested += async (title, artist, playedAt) =>
         {
             if (!Settings.ScrobbleToLastFm) return;
             var track = new TrackInfo(title, artist);
             foreach (var scrobbler in _providerRegistry.GetAllActive(ProviderKind.Scrobble).OfType<IScrobbleProvider>().Where(s => s.IsConnected))
             {
-                if (!await ProviderCaller.CallAsync(scrobbler, t => scrobbler.ScrobbleAsync(track, playedAt.ToUniversalTime(), t), fallback: false))
+                if (!await backlog.SendAsync(scrobbler, track, playedAt.ToUniversalTime()))
                     ToastService.Instance.Show(
                         string.Format(LocalizationService.Instance["Main_ScrobbleFailed"], title),
                         ToastType.Warning, scope: "scrobble");
@@ -338,17 +344,29 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         var hub = PlaybackEventHub.Shared;
         Track? current = null;
         var state = Player.State;
-        static TrackInfo Info(Track t) => new(t.Title, t.Artist, t.Album, t.Duration > TimeSpan.Zero ? t.Duration : null);
 
+        Lyrics.SeekRequested += time =>
+        {
+            if (Player.TrackDuration > TimeSpan.Zero) Player.SeekTo((float)Math.Min(1, time / Player.TrackDuration));
+        };
         Player.PropertyChanged += (_, e) =>
         {
+            if (e.PropertyName == nameof(PlayerViewModel.AlbumArtPath))
+            {
+                WallpaperService.Instance.SetNowPlayingArt(Player.AlbumArtPath); // W1
+                UpdateMusicAccent();                                              // W2
+            }
+            if (e.PropertyName == nameof(PlayerViewModel.CurrentTrack)) Lyrics.SetTrack(Player.CurrentTrack);
+            if (e.PropertyName == nameof(PlayerViewModel.Position)) Lyrics.SetPosition(Player.TrackDuration * Player.Position);
+            if (e.PropertyName == nameof(PlayerViewModel.State) && Player.State == PlaybackState.Stopped && _prefsService.Current.AccentFollowsMusic)
+                RestoreSavedAccent();
             if (e.PropertyName == nameof(PlayerViewModel.CurrentTrack) && !ReferenceEquals(Player.CurrentTrack, current))
             {
-                if (current != null) hub.RaiseTrackFinished(Info(current));
+                if (current != null) hub.RaiseTrackFinished(current.ToInfo());
                 current = Player.CurrentTrack;
                 if (current != null)
                 {
-                    hub.RaiseTrackStarted(Info(current));
+                    hub.RaiseTrackStarted(current.ToInfo());
                     WallpaperService.Instance.OnTrackChanged();
                 }
             }
@@ -357,8 +375,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable
                 var previous = state;
                 state = Player.State;
                 if (current == null) return;
-                if (previous == PlaybackState.Playing && state == PlaybackState.Paused) hub.RaisePaused(Info(current));
-                else if (previous == PlaybackState.Paused && state == PlaybackState.Playing) hub.RaiseResumed(Info(current));
+                if (previous == PlaybackState.Playing && state == PlaybackState.Paused) hub.RaisePaused(current.ToInfo());
+                else if (previous == PlaybackState.Paused && state == PlaybackState.Playing) hub.RaiseResumed(current.ToInfo());
             }
         };
     }

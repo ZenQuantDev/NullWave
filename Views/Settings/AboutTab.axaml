@@ -8,11 +8,11 @@
              x:Class="NullWave.Views.Settings.AboutTab"
              x:DataType="vm:SettingsViewModel">
   <ScrollViewer Padding="24,20" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Spacing="0">
+    <StackPanel Spacing="0" MaxWidth="1700">
       <!-- HERO -->
         <Border Classes="settings-card" ClipToBounds="True">
             <Border.Background>
-                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0.9">
+                <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,90%">
                     <GradientStop Color="{DynamicResource ColorAccentDim}" Offset="0"/>
                     <GradientStop Color="{DynamicResource ColorSurface2}" Offset="0.55"/>
                 </LinearGradientBrush>
@@ -30,7 +30,7 @@
                     <Border Grid.Column="0" Width="64" Height="64"
                             CornerRadius="{StaticResource RadiusLg}" ClipToBounds="True">
                         <Border.Background>
-                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                            <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
                                 <GradientStop Color="{DynamicResource ColorAccent}" Offset="0"/>
                                 <GradientStop Color="{DynamicResource ColorAccent2}" Offset="1"/>
                             </LinearGradientBrush>
@@ -61,12 +61,17 @@
             </Panel>
         </Border>
 
+      <!-- Wide: changelog beside the facts; narrow: one column. -->
+      <controls:AutoFitPanel MinColumnWidth="520" Spacing="24">
+      <StackPanel>
       <!-- WHAT'S NEW -->
       <TextBlock Classes="section-label" Text="{loc:Loc Settings_About_Section_WhatsNew}" Margin="0,24,0,4"/>
 
       <Border Classes="settings-card">
-        <controls:ChangelogView/>
+        <controls:ChangelogView x:Name="AboutChangelog" MaxSections="2"/>
       </Border>
+      </StackPanel>
+      <StackPanel>
 
       <!-- BUILT WITH -->
       <TextBlock Classes="section-label" Text="{loc:Loc Settings_About_Section_BuiltWith}"/>
@@ -218,6 +223,8 @@
           </Button>
         </StackPanel>
       </Border>
+      </StackPanel>
+      </controls:AutoFitPanel>
 
       <TextBlock Classes="setting-note" Text="{loc:Loc Settings_About_Footer}"
                  HorizontalAlignment="Center" Margin="0,12,0,0"/>

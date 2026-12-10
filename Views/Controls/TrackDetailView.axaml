@@ -13,6 +13,7 @@
         ClipToBounds="True">
     <Border.Resources>
         <converters:BoolToMaterialIconKindConverter x:Key="BoolToIconKind"/>
+        <converters:BoolToBrushConverter x:Key="StarBrush" TrueBrush="{StaticResource BrushStarOn}" FalseBrush="{StaticResource BrushStarOff}"/>
     </Border.Resources>
     <Border.Styles>
         <Style Selector="TextBlock.section-label">
@@ -30,7 +31,7 @@
             <Setter Property="Opacity" Value="1"/>
         </Style>
     </Border.Styles>
-    <Grid RowDefinitions="Auto,Auto,*">
+    <Grid RowDefinitions="Auto,Auto,*,Auto">
         <Border Grid.Row="0" Height="{DynamicResource DetailArtHeight}"
                 Background="{StaticResource BrushSurface2}"
                 ClipToBounds="True">
@@ -75,41 +76,31 @@
             </Panel>
         </Border>
         
-        <StackPanel Grid.Row="1" Spacing="0" Margin="16,16,16,0">
-            <Grid ColumnDefinitions="*,Auto">
-                <TextBlock Grid.Column="0"
-                           Text="{Binding Detail.EditTitle}"
-                           Foreground="{StaticResource BrushTextPrimary}"
-                           FontSize="{DynamicResource FontSizeLg}"
-                           FontWeight="Bold"
-                           VerticalAlignment="Center"
-                           TextTrimming="CharacterEllipsis"/>
+        <StackPanel Grid.Row="1" Margin="16,12,16,0" Spacing="0">
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4">
+                <StackPanel Spacing="2" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Detail.EditTitle}" Foreground="{StaticResource BrushTextPrimary}" FontWeight="Bold" FontSize="{DynamicResource FontSizeLg}" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Text="{Binding Detail.EditArtist}" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeBody}" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
                 <Button Grid.Column="1"
-                        Classes="icon-btn"
-                        Command="{Binding Detail.CloseCommand}">
+                            Classes="icon-btn"
+                            Command="{Binding Detail.ToggleFavoriteCommand}"
+                            ToolTip.Tip="{loc:Loc Detail_Tooltip_Favorite}"
+                            AutomationProperties.Name="{loc:Loc Detail_Tooltip_Favorite}">
+                        <material:MaterialIcon Kind="{Binding Detail.IsFavorite, Converter={StaticResource BoolToIconKind}, ConverterParameter='Star, StarOutline'}"
+                                               Width="22" Height="22"
+                                               Foreground="{Binding Detail.IsFavorite, Converter={StaticResource StarBrush}}"/>
+                    </Button>
+                <Button Grid.Column="2" Classes="icon-btn" Command="{Binding Detail.CloseCommand}" AutomationProperties.Name="{loc:Loc Detail_Close}">
                     <material:MaterialIcon Kind="Close" Width="18" Height="18"/>
                 </Button>
             </Grid>
-            <Separator Background="{StaticResource BrushBorder}" Margin="0,12,0,0"/>
+            <Separator Classes="panel-header-sep"/>
         </StackPanel>
-        
-        <ScrollViewer Grid.Row="2"
-                      VerticalScrollBarVisibility="Auto"
-                      HorizontalScrollBarVisibility="Disabled">
+
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <StackPanel Spacing="16" Margin="16,12,16,20">
-                <StackPanel Spacing="5">
-                    <TextBlock Classes="section-label" Text="{loc:Loc Detail_Section_Title}" Margin="0"/>
-                    <TextBox Text="{Binding Detail.EditTitle, Mode=TwoWay}"/>
-                </StackPanel>
-                <StackPanel Spacing="5">
-                    <TextBlock Classes="section-label" Text="{loc:Loc Detail_Section_Artist}" Margin="0"/>
-                    <TextBox Text="{Binding Detail.EditArtist, Mode=TwoWay}"/>
-                </StackPanel>
-                
-                <!-- Source + Favorite -->
-                <Grid ColumnDefinitions="*,Auto" Margin="0,0,12,0">
-                    <StackPanel Grid.Column="0" Spacing="6">
-                        <TextBlock Classes="section-label" Text="{loc:Loc Detail_Section_Source}" Margin="0"/>
+                <StackPanel Orientation="Horizontal" Spacing="8">
                         <Border CornerRadius="{StaticResource RadiusFull}"
                                 Padding="10,4"
                                 HorizontalAlignment="Left">
@@ -130,99 +121,40 @@
                                 </TextBlock.Foreground>
                             </TextBlock>
                         </Border>
-                    </StackPanel>
-                    <Button Grid.Column="1"
-                            Classes="icon-btn"
-                            Command="{Binding Detail.ToggleFavoriteCommand}"
-                            ToolTip.Tip="{loc:Loc Detail_Tooltip_Favorite}"
-                            VerticalAlignment="Bottom">
-                        <material:MaterialIcon Kind="{Binding Detail.IsFavorite, Converter={StaticResource BoolToIconKind}, ConverterParameter='Star, StarOutline'}"
-                                               Width="22" Height="22"
-                                               Foreground="{StaticResource BrushAmber}"
-                                               Opacity="{Binding Detail.IsFavorite, Converter={StaticResource BoolToOpacity}}"/>
-                    </Button>
-                </Grid>
-                
-                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
-                    <StackPanel Grid.Column="0" Spacing="4">
-                        <TextBlock Classes="section-label" Text="{loc:Loc Detail_Section_Plays}" Margin="0"/>
-                        <TextBlock Text="{Binding Detail.DisplayPlayCount}"
-                                   Foreground="{StaticResource BrushBlue}"
-                                   FontSize="{DynamicResource FontSizeLg}"
-                                   FontWeight="Bold"/>
-                    </StackPanel>
-                    <StackPanel Grid.Column="1" Spacing="4">
-                        <TextBlock Classes="section-label" Text="{loc:Loc Detail_Section_LastPlayed}" Margin="0"/>
-                        <TextBlock Text="{Binding Detail.DisplayLastPlayed}"
-                                   Foreground="{StaticResource BrushTextSecondary}"
-                                   FontSize="{DynamicResource FontSizeSm}"
-                                   TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <StackPanel Grid.Column="2" Spacing="4">
-                        <TextBlock Classes="section-label" Text="{loc:Loc Detail_Section_Length}" Margin="0"/>
-                        <TextBlock Text="{Binding Detail.DisplayDuration}"
-                                   Foreground="{StaticResource BrushBlue}"
-                                   FontSize="{DynamicResource FontSizeLg}"
-                                   FontWeight="Bold"/>
-                    </StackPanel>
-                </Grid>
-                
-                <StackPanel Spacing="4">
-                    <TextBlock Classes="section-label" Text="{loc:Loc Detail_Section_DateAdded}" Margin="0"/>
-                    <TextBlock Text="{Binding Detail.DisplayDateAdded}"
-                               Foreground="{StaticResource BrushTextSecondary}"
-                               FontSize="{DynamicResource FontSizeBody}"/>
+                        <TextBlock Text="{Binding Detail.DisplayAlbum}" IsVisible="{Binding Detail.DisplayAlbum, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                   Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}" VerticalAlignment="Center"
+                                   MaxWidth="180" TextTrimming="CharacterEllipsis"/>
                 </StackPanel>
-                
-                <StackPanel Spacing="6">
-                    <TextBlock Classes="section-label" Text="{loc:Loc Detail_Section_UrlPath}" Margin="0"/>
-                    <Border Background="{StaticResource BrushSurface2}"
-                            BorderBrush="{StaticResource BrushBorder}"
-                            BorderThickness="1"
-                            CornerRadius="6"
-                            Padding="8,6">
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
-                            <TextBlock Grid.Column="0"
-                                       Text="{Binding Detail.DisplayUrl}"
-                                       FontFamily="Consolas, monospace"
-                                       FontSize="{DynamicResource FontSizeXs}"
-                                       Foreground="{StaticResource BrushTextSecondary}"
-                                       TextWrapping="Wrap"
-                                       MaxLines="3"
-                                       TextTrimming="CharacterEllipsis"
-                                       VerticalAlignment="Center"/>
-                            <Button Grid.Column="1"
-                                    Classes="icon-btn sm"
-                                    Command="{Binding Detail.CopyUrlCommand}"
-                                    ToolTip.Tip="{Binding Detail.CopyStatus}"
-                                    VerticalAlignment="Top">
-                                <material:MaterialIcon Kind="ContentCopy" Width="14" Height="14"/>
-                            </Button>
-                        </Grid>
-                    </Border>
-                    
-                    <!-- Hide Relink & Share for local/browser files that have no streaming URL -->
-                    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Left"
-                                IsVisible="{Binding Detail.HasUrl}">
-                        <Button Classes="ghost"
-                                Content="{loc:Loc Detail_Button_Relink}"
-                                Command="{Binding Detail.RelinkFileCommand}"
-                                ToolTip.Tip="{loc:Loc Detail_Tooltip_Relink}"
-                                Padding="12,5"/>
-                                
-                        <Button Classes="ghost"
-                                IsVisible="{Binding Detail.IsTrackSharingEnabled}"
-                                Command="{Binding Detail.CopyShareLinkCommand}"
-                                ToolTip.Tip="{loc:Loc TrackDetail_ShareLink_Tooltip}"
-                                Padding="12,5">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <material:MaterialIcon Kind="ShareVariant" Width="16" Height="16" VerticalAlignment="Center"/>
-                                <TextBlock Text="{loc:Loc TrackDetail_ShareLink}" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
-                    </StackPanel>
-                </StackPanel>
-                
+
+                <Border Background="{StaticResource BrushSurface2}" BorderBrush="{StaticResource BrushBorder}" BorderThickness="1" CornerRadius="8">
+                    <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto">
+                        <StackPanel Grid.Column="0" Grid.Row="0" Margin="4,8" Spacing="2">
+                            <TextBlock Text="{Binding Detail.DisplayPlayCount}" HorizontalAlignment="Center" FontWeight="Bold" FontSize="{DynamicResource FontSizeSm}" TextAlignment="Center" TextWrapping="Wrap"/>
+                            <TextBlock Classes="section-label" Text="{loc:Loc Detail_Section_Plays}" HorizontalAlignment="Center" FontSize="{DynamicResource FontSizeXs}" Margin="0" LetterSpacing="0" TextAlignment="Center" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Grid.Row="0" Margin="4,8" Spacing="2">
+                            <TextBlock Text="{Binding Detail.DisplayDuration}" HorizontalAlignment="Center" FontWeight="Bold" FontSize="{DynamicResource FontSizeSm}" TextAlignment="Center" TextWrapping="Wrap"/>
+                            <TextBlock Classes="section-label" Text="{loc:Loc Detail_Section_Length}" HorizontalAlignment="Center" FontSize="{DynamicResource FontSizeXs}" Margin="0" LetterSpacing="0" TextAlignment="Center" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="0" Grid.Row="1" Margin="4,8" Spacing="2">
+                            <TextBlock Text="{Binding Detail.DisplaySkipWeight}" HorizontalAlignment="Center" FontWeight="Bold" FontSize="{DynamicResource FontSizeSm}" TextAlignment="Center" TextWrapping="Wrap"/>
+                            <TextBlock Classes="section-label" Text="{loc:Loc Detail_Section_Skips}" HorizontalAlignment="Center" FontSize="{DynamicResource FontSizeXs}" Margin="0" LetterSpacing="0" TextAlignment="Center" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="0" Grid.Row="2" Margin="4,8" Spacing="2">
+                            <TextBlock Text="{Binding Detail.DisplayLastPlayed}" HorizontalAlignment="Center" FontWeight="Bold" FontSize="{DynamicResource FontSizeSm}" TextAlignment="Center" TextWrapping="Wrap"/>
+                            <TextBlock Classes="section-label" Text="{loc:Loc Detail_Section_LastPlayed}" HorizontalAlignment="Center" FontSize="{DynamicResource FontSizeXs}" Margin="0" LetterSpacing="0" TextAlignment="Center" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Grid.Row="2" Margin="4,8" Spacing="2">
+                            <TextBlock Text="{Binding Detail.DisplayLastSkipped}" HorizontalAlignment="Center" FontWeight="Bold" FontSize="{DynamicResource FontSizeSm}" TextAlignment="Center" TextWrapping="Wrap"/>
+                            <TextBlock Classes="section-label" Text="{loc:Loc Detail_Section_LastSkipped}" HorizontalAlignment="Center" FontSize="{DynamicResource FontSizeXs}" Margin="0" LetterSpacing="0" TextAlignment="Center" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Grid.Row="1" Margin="4,8" Spacing="2">
+                            <TextBlock Text="{Binding Detail.DisplayDateAdded}" HorizontalAlignment="Center" FontWeight="Bold" FontSize="{DynamicResource FontSizeSm}" TextAlignment="Center" TextWrapping="Wrap"/>
+                            <TextBlock Classes="section-label" Text="{loc:Loc Detail_Section_DateAdded}" HorizontalAlignment="Center" FontSize="{DynamicResource FontSizeXs}" Margin="0" LetterSpacing="0" TextAlignment="Center" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
                 <StackPanel Spacing="12">
                     <TextBlock Classes="section-label" Text="{loc:Loc Detail_Section_ArtistInfo}" Margin="0"/>
                     <StackPanel Spacing="8" HorizontalAlignment="Center">
@@ -247,36 +179,26 @@
                                    TextTrimming="CharacterEllipsis"
                                    MaxWidth="280"/>
                     </StackPanel>
-                    <Border Background="{StaticResource BrushSurface2}"
-                            BorderBrush="{StaticResource BrushBorder}"
-                            BorderThickness="1"
-                            CornerRadius="8"
-                            Padding="12,10">
-                        <StackPanel Spacing="6">
-                            <TextBlock Text="{Binding Detail.ArtistBio}"
-                                       Foreground="{StaticResource BrushTextSecondary}"
-                                       FontSize="{DynamicResource FontSizeSm}"
-                                       TextWrapping="Wrap"
-                                       IsVisible="{Binding Detail.HasArtistBio}"/>
-                            <TextBlock Text="{loc:Loc Detail_ArtistBio_Empty}"
-                                       Foreground="{StaticResource BrushTextMuted}"
-                                       FontSize="{DynamicResource FontSizeSm}"
-                                       TextWrapping="Wrap"
-                                       IsVisible="{Binding Detail.ShowLibraryFallback}"/>
-                            <TextBlock Text="{loc:Loc Detail_ArtistBio_Loading}"
-                                       Foreground="{StaticResource BrushTextMuted}"
-                                       FontSize="{DynamicResource FontSizeSm}"
-                                       IsVisible="{Binding Detail.IsLoadingArtistInfo}"/>
-                            <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding Detail.HasArtistBio}">
-                                <TextBlock Text="{loc:Loc Detail_Artist_MonthlyListeners}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
-                                <TextBlock Text="{Binding Detail.ArtistListeners}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding Detail.ShowLibraryFallback}">
-                                <TextBlock Text="{loc:Loc Detail_Artist_LibraryMatches}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
-                                <TextBlock Text="{Binding Detail.LibraryArtistTrackCount}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
-                            </StackPanel>
+                    <StackPanel Spacing="4">
+                        <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center" IsVisible="{Binding Detail.HasListeners}">
+                            <TextBlock Text="{loc:Loc Detail_Artist_Listeners}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
+                            <TextBlock Text="{Binding Detail.ArtistListeners}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
                         </StackPanel>
-                    </Border>
+                        <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center" IsVisible="{Binding Detail.HasLibraryCount}">
+                            <TextBlock Text="{loc:Loc Detail_Artist_LibraryMatches}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
+                            <TextBlock Text="{Binding Detail.LibraryArtistTrackCount}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
+                        </StackPanel>
+                    </StackPanel>
+                    <TextBlock Text="{loc:Loc Detail_ArtistBio_Loading}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"
+                               IsVisible="{Binding Detail.IsLoadingArtistInfo}"/>
+                    <TextBlock Text="{loc:Loc Detail_ArtistBio_Empty}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"
+                               TextWrapping="Wrap" IsVisible="{Binding Detail.ShowNoBio}"/>
+                    <StackPanel Spacing="4" IsVisible="{Binding Detail.HasArtistBio}">
+                        <TextBlock Text="{Binding Detail.ArtistBio}" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeSm}"
+                                   TextWrapping="Wrap" MaxLines="{Binding Detail.BioMaxLines}" TextTrimming="WordEllipsis"/>
+                        <Button Classes="ghost" Content="{Binding Detail.BioToggleText}" Command="{Binding Detail.ToggleBioCommand}"
+                                FontSize="{DynamicResource FontSizeSm}" Padding="10,3"/>
+                    </StackPanel>
                     <StackPanel Spacing="8" IsVisible="{Binding Detail.HasSimilarArtists}">
                         <TextBlock Classes="section-label" Text="{loc:Loc Detail_Section_FansAlsoLike}" Margin="0"/>
                         <ItemsControl ItemsSource="{Binding Detail.SimilarArtists}">
@@ -368,6 +290,15 @@
                     </Grid>
                 </StackPanel>
                 <Separator Background="{StaticResource BrushBorder}"/>
+                <StackPanel Spacing="5">
+                    <TextBlock Classes="section-label" Text="{loc:Loc Detail_Section_Title}" Margin="0"/>
+                    <TextBox Text="{Binding Detail.EditTitle, Mode=TwoWay}"/>
+                </StackPanel>
+                <StackPanel Spacing="5">
+                    <TextBlock Classes="section-label" Text="{loc:Loc Detail_Section_Artist}" Margin="0"/>
+                    <TextBox Text="{Binding Detail.EditArtist, Mode=TwoWay}"/>
+                </StackPanel>
+                
                 <StackPanel Spacing="6">
                     <TextBlock Classes="section-label" Text="{loc:Loc Detail_Section_Notes}" Margin="0"/>
                     <TextBox Text="{Binding Detail.EditNotes, Mode=TwoWay}"
@@ -375,12 +306,61 @@
                              AcceptsReturn="True"
                              Height="80"/>
                 </StackPanel>
-                <Button Classes="primary"
-                        Content="{loc:Loc Detail_Button_Save}"
-                        Command="{Binding Detail.SaveCommand}"
-                        HorizontalAlignment="Stretch"
-                        HorizontalContentAlignment="Center"/>
+                <StackPanel Spacing="6">
+                    <TextBlock Classes="section-label" Text="{loc:Loc Detail_Section_UrlPath}" Margin="0"/>
+                    <Border Background="{StaticResource BrushSurface2}"
+                            BorderBrush="{StaticResource BrushBorder}"
+                            BorderThickness="1"
+                            CornerRadius="6"
+                            Padding="8,6">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                            <TextBlock Grid.Column="0"
+                                       Text="{Binding Detail.DisplayUrl}"
+                                       FontFamily="Consolas, monospace"
+                                       FontSize="{DynamicResource FontSizeXs}"
+                                       Foreground="{StaticResource BrushTextSecondary}"
+                                       TextWrapping="Wrap"
+                                       MaxLines="3"
+                                       TextTrimming="CharacterEllipsis"
+                                       VerticalAlignment="Center"/>
+                            <Button Grid.Column="1"
+                                    Classes="icon-btn sm"
+                                    Command="{Binding Detail.CopyUrlCommand}"
+                                    ToolTip.Tip="{Binding Detail.CopyStatus}"
+                                    VerticalAlignment="Top">
+                                <material:MaterialIcon Kind="ContentCopy" Width="14" Height="14"/>
+                            </Button>
+                        </Grid>
+                    </Border>
+                    
+                    <!-- Hide Relink & Share for local/browser files that have no streaming URL -->
+                    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Left"
+                                IsVisible="{Binding Detail.HasUrl}">
+                        <Button Classes="ghost"
+                                Content="{loc:Loc Detail_Button_Relink}"
+                                Command="{Binding Detail.RelinkFileCommand}"
+                                ToolTip.Tip="{loc:Loc Detail_Tooltip_Relink}"
+                                Padding="12,5"/>
+                                
+                        <Button Classes="ghost"
+                                IsVisible="{Binding Detail.IsTrackSharingEnabled}"
+                                Command="{Binding Detail.CopyShareLinkCommand}"
+                                ToolTip.Tip="{loc:Loc TrackDetail_ShareLink_Tooltip}"
+                                Padding="12,5">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <material:MaterialIcon Kind="ShareVariant" Width="16" Height="16" VerticalAlignment="Center"/>
+                                <TextBlock Text="{loc:Loc TrackDetail_ShareLink}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </StackPanel>
+                
             </StackPanel>
         </ScrollViewer>
+
+        <Border Grid.Row="3" BorderBrush="{StaticResource BrushBorder}" BorderThickness="0,1,0,0" Padding="16,12">
+            <Button Classes="primary" Content="{loc:Loc Detail_Button_Save}" Command="{Binding Detail.SaveCommand}"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+        </Border>
     </Grid>
 </Border>
