@@ -173,6 +173,20 @@ public class DevControlTests
     public async Task Test_commands_refuse_bad_input(string line, string expected)
         => Assert.Contains(expected, Error(await Send(line, Commands())));
 
+    [Theory]
+    [InlineData("DeleteTrackCommand", true)]
+    [InlineData("Remove from library", true)]
+    [InlineData("Удалить из библиотеки", true)]
+    [InlineData("Add to queue", false)]
+    [InlineData(null, false)]
+    public void Click_knows_destructive_labels(string? label, bool destructive)
+        => Assert.Equal(destructive, DevControlCommands.IsDestructiveLabel(label));
+
+    [Fact]
+    public async Task Delete_key_needs_a_scratch_home()
+        => Assert.Equal(DevControlCommands.ScratchRefusal,
+            Error(await Send("""{"id":1,"cmd":"key","args":{"gesture":"Delete"}}""", new DevControlCommands(null, () => false).ExecuteAsync)));
+
     [Fact]
     public void Startup_flags_parse_and_ignore_unknown_ones()
     {

@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
+using System.Windows.Input;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -140,6 +141,33 @@ public sealed partial class DevControlCommands
             throw new DevCommandException("pick paths must be under the data dir or the temp dir");
         DevPicker.Enqueue(paths);
         return new { queued = paths };
+    }
+
+    private static readonly string[] DestructiveLabels = ["Удал", "Очист", "Сброс", "Стереть"];
+
+    internal static bool IsDestructiveLabel(string? label) =>
+        label != null && (IsDestructiveName(label) || DestructiveLabels.Any(w => label.Contains(w, StringComparison.OrdinalIgnoreCase)));
+
+    // shortcut: judged by command name and English/Russian label; a destructive control with neither (an icon
+    // wired in code-behind) still gets through. Mark such controls if one appears.
+    private void RefuseDestructiveClick(Control control, string id)
+    {
+        if (_isScratchHome()) return;
+        var command = (control as ICommandSource)?.Command;
+        if (IsDestructiveLabel(id) || IsDestructiveLabel(TextOf(control)) || IsDestructiveLabel(control.Name)
+            || IsDestructiveLabel(ToolTip.GetTip(control) as string) || (command != null && IsDestructiveLabel(CommandName(command))))
+            throw new DevCommandException(ScratchRefusal);
+    }
+
+    /// <summary>The view model property a button is bound to, e.g. "DeleteTrackCommand", whatever the language.</summary>
+    private string? CommandName(ICommand command)
+    {
+        var owners = Vm.GetType().GetProperties().Where(p => p.PropertyType.Name.EndsWith("ViewModel"))
+            .Select(p => p.GetValue(Vm)).Prepend(Vm);
+        return owners.OfType<object>()
+            .SelectMany(o => o.GetType().GetProperties()
+                .Where(p => typeof(ICommand).IsAssignableFrom(p.PropertyType) && ReferenceEquals(p.GetValue(o), command)))
+            .FirstOrDefault()?.Name;
     }
 
     private static void DoubleTap(Control control)

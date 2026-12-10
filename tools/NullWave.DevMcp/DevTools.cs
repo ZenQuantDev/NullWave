@@ -219,6 +219,9 @@ public sealed class DevTools(PipeClient pipe)
         pipe.Home = home;
         if (PipeClient.ReadLiveDiscovery(home) != null) return await Call("ping", ct);
 
+        // A normally started app has no dev channel but uses the same database.
+        if (real && Process.GetProcessesByName("NullWave").Length > 0)
+            throw new McpException("close your running NullWave first (or restart it with --dev to attach to it)");
         var exe = await FindExeAsync(ct);
         Directory.CreateDirectory(home);
         if (real) Backup(home);

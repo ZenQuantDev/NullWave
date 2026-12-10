@@ -2,7 +2,7 @@
 
 - Updated: 10-Dec-2026
 - Branch: dev/v0.6.6, committed by topic on 10-Dec, not pushed
-- Local build/test: 1413/1413 green
+- Local build/test: 1419/1419 green
 - Smoke test on real dev data: 78 steps, 0 failures (`dotnet run --project tools/NullWave.DevMcp -- --smoke`)
 
 ## Where v0.6.6 stands

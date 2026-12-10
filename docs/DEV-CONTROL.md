@@ -196,7 +196,10 @@ plus:
 - `launch {home?, args?, real?}`: builds the current code into `bin/mcp` (or uses `NULLWAVE_EXE`), starts it with
   `--dev --home <home>` and returns `ping`. Default home: a new folder under the system temp dir. `real: true` uses
   your own `~/NullWaveDev` (real tracks and keys) after copying `library.db` and `prefs.json` into
-  `backups/mcp-<time>/`; the app still refuses destructive commands there. Real data dirs are refused without it.
+  `backups/mcp-<time>/`. Real data dirs are refused without it, and so is starting while another NullWave runs.
+  On real data the app refuses destructive commands, `key Delete`, and clicks whose command name or English/Russian
+  label says delete, remove, clear or reset. This is a best effort, not a guarantee. A smoke run there also sends
+  Last.fm a "now playing" for its 3-second play and starts the usual start-up tag lookup.
 - `smoke`: every page, side panel and settings tab, normal and maximized, in English and Russian, plus one
   3-second playback. Returns the failures, warnings and screenshot paths. Restores the language and window size.
 

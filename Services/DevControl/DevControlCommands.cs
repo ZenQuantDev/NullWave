@@ -176,6 +176,7 @@ public sealed partial class DevControlCommands
                 var gesture = Keymap.ParseGesture(text) ?? throw new DevCommandException($"cannot parse gesture '{text}' (e.g. \"Space\", \"Ctrl+L\", \"Alt+Up\", \"Ctrl+Shift+Tab\")");
                 var window = Str(args, "window");
                 var focus = Str(args, "focus");
+                if (gesture.Key == Key.Delete && !_isScratchHome()) throw new DevCommandException(ScratchRefusal);
                 return Ui(() => PressKey(gesture, window, focus));
             }
             case "screenshot":
@@ -415,7 +416,7 @@ public sealed partial class DevControlCommands
             ?? throw new DevCommandException($"no visible control with AutomationId, Name or text '{id}'");
     }
 
-    private static object Click(string id, string button)
+    private object Click(string id, string button)
     {
         var control = FindControl(id);
         if (button != "left")
@@ -427,6 +428,7 @@ public sealed partial class DevControlCommands
         // Found by its label: the thing to click is the row or button around it.
         if (control is TextBlock)
             control = control.GetVisualAncestors().OfType<Control>().FirstOrDefault(IsInteractive) ?? control;
+        RefuseDestructiveClick(control, id);
         var peer = ControlAutomationPeer.CreatePeerForElement(control);
         if (peer is IInvokeProvider invoke) invoke.Invoke();
         else if (peer is IToggleProvider toggle) toggle.Toggle();
