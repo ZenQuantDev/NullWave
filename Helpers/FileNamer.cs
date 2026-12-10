@@ -125,6 +125,15 @@ public static class FileNamer
         return result;
     }
 
+    /// <summary>A path in the folder that no file uses yet: "name.ext", then "name_2.ext", "name_3.ext"...</summary>
+    public static string FreePath(string directory, string fileName)
+    {
+        var path = Path.Combine(directory, fileName);
+        for (var n = 2; File.Exists(path); n++)
+            path = Path.Combine(directory, $"{Path.GetFileNameWithoutExtension(fileName)}_{n}{Path.GetExtension(fileName)}");
+        return path;
+    }
+
     public static bool IsValidFilename(string filename)
     {
         if (string.IsNullOrWhiteSpace(filename)) return false;

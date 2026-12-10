@@ -131,6 +131,7 @@ public class DownloadService
     private readonly HashSet<string> _activePlaylists = new(); 
     private static readonly Regex ListIdRegex = new(@"[?&]list=([^&]+)", RegexOptions.Compiled);
     private int _activeDownloadCount; 
+    public int ActiveDownloads => Volatile.Read(ref _activeDownloadCount);
     private CancellationTokenSource? _currentDownloadCts;
     
     // Never replace or dispose the semaphore
@@ -986,7 +987,13 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
                     continue;
                 }
 
-                _libraryService.Add(newTrack);
+                // The library refuses a track it already has: downloading it anyway would leave a file no track points to.
+                if (!_libraryService.Add(newTrack))
+                {
+                    skippedCount++;
+                    PlaylistBatchProgress?.Invoke(completedCount, tracks.Count, skippedCount);
+                    continue;
+                }
                 var tcs = new TaskCompletionSource<bool>();
 
                 System.Action<string, string, bool> OnCompleted = (id, filePath, isInteractive) =>

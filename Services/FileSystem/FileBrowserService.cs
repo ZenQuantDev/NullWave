@@ -14,11 +14,6 @@ public sealed record FolderListing(IReadOnlyList<FileSystemNode> Nodes, bool Acc
 public sealed record TagInfo(string? Title, string? Artist, string? Album, string? Duration, string? Details, bool AccessDenied = false);
 public class FileBrowserService
 {
-    private static readonly HashSet<string> AudioExtensions = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ".mp3", ".flac", ".wav", ".ogg", ".m4a", ".aac", ".wma", ".opus"
-    };
-
     public static string[] GetDriveNames() =>
         OperatingSystem.IsLinux()
             ? LinuxMountRoots().Select(n => n.Path).OrderBy(n => n, StringComparer.Ordinal).ToArray()
@@ -104,7 +99,7 @@ var places = new[]
                 {
                     ct.ThrowIfCancellationRequested();
                     var ext = Path.GetExtension(file);
-                    if (!AudioExtensions.Contains(ext)) continue;
+                    if (!NullWave.Helpers.AudioFiles.IsAudio(ext)) continue;
                     var info = new FileInfo(file);
                     nodes.Add(new FileSystemNode
                     {

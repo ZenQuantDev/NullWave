@@ -40,11 +40,7 @@ public class UrlParserService
         return System.IO.Path.GetExtension(path)?.ToLower();
     }
 
-    public bool IsSupportedAudioFile(string path)
-    {
-        var ext = GetFileExtension(path);
-        return ext is ".mp3" or ".flac" or ".wav" or ".ogg" or ".m4a" or ".aac";
-    }
+    public bool IsSupportedAudioFile(string path) => NullWave.Helpers.AudioFiles.IsAudio(path);
 
     public (string Title, string Artist)? ExtractLastFmTrack(string url)
     {

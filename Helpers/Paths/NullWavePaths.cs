@@ -91,6 +91,7 @@ public static class NullWavePaths
             : new[] { (activeDir, true), (def, false) };
     }
     public static string ArtCacheDir  => Path.Combine(DataDir, "art");
+    public static string LyricsCacheDir => Path.Combine(DataDir, "lyrics");
 
     /// <summary>Cover the user picked by hand ("custom_…"), or the automatic cover kept for Reset ("orig_…").
     /// Automatic art refreshes never overwrite or delete these.</summary>

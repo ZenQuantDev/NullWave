@@ -13,6 +13,7 @@ public static class NetworkHosts
         new("www.googleapis.com", "YouTube metadata", "youtube", RequiresKey: true),
         new("img.youtube.com", "YouTube thumbnails", "youtube"),
         new("api.deezer.com", "Deezer metadata and artwork", "deezer"),
+        new("lrclib.net", "LRCLIB lyrics", "lrclib"),
         new("musicbrainz.org", "MusicBrainz metadata", "musicbrainz"),
         new("coverartarchive.org", "Album covers for MusicBrainz matches", "musicbrainz"),
         new("api.listenbrainz.org", "ListenBrainz scrobbling", "listenbrainz", RequiresKey: true),

@@ -47,7 +47,7 @@ public sealed class ImportCopyTests : IDisposable
     {
         var track = Song(Source("a.mp3"));
 
-        Assert.True(ImportViewModel.CopyAndAdd(_library, track, track.FilePath!, _dest, 0));
+        Assert.True(ImportViewModel.CopyAndAdd(_library, track, track.FilePath!, _dest));
 
         Assert.StartsWith(_dest, track.FilePath);
         Assert.True(File.Exists(track.FilePath));
@@ -58,11 +58,11 @@ public sealed class ImportCopyTests : IDisposable
     {
         // Two imports of the same song raced past the duplicate check; the first one won.
         var first = Song(Source("a.mp3"));
-        Assert.True(ImportViewModel.CopyAndAdd(_library, first, first.FilePath!, _dest, 0));
+        Assert.True(ImportViewModel.CopyAndAdd(_library, first, first.FilePath!, _dest));
 
         var secondSource = Source("b.mp3");
         var second = Song(secondSource);
-        Assert.False(ImportViewModel.CopyAndAdd(_library, second, secondSource, _dest, 1));
+        Assert.False(ImportViewModel.CopyAndAdd(_library, second, secondSource, _dest));
 
         Assert.Single(Directory.GetFiles(_dest));   // only the first copy
         Assert.True(File.Exists(secondSource));      // the user's original is never touched

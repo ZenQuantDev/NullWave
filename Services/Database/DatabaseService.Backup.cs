@@ -213,12 +213,18 @@ public partial class DatabaseService
         FlushWrites();
         lock (_dbLock)
         {
-            if (File.Exists(targetPath)) File.Delete(targetPath);
-            _db.Execute($"VACUUM INTO '{targetPath.Replace("'", "''")}';");
-            if (!IsValidDatabase(targetPath))
+            // Written beside the target and renamed, so a failure keeps the previous backup.
+            var tmp = targetPath + ".tmp";
+            if (File.Exists(tmp)) File.Delete(tmp);
+            try
             {
-                try { File.Delete(targetPath); } catch { }
-                throw new InvalidOperationException("Backup validation failed.");
+                _db.Execute($"VACUUM INTO '{tmp.Replace("'", "''")}';");
+                if (!IsValidDatabase(tmp)) throw new InvalidOperationException("Backup validation failed.");
+                File.Move(tmp, targetPath, overwrite: true);
+            }
+            finally
+            {
+                if (File.Exists(tmp)) File.Delete(tmp);
             }
         }
     }

@@ -84,10 +84,7 @@ public class ExportService
                     {
                         var ext = Path.GetExtension(t.FilePath);
                         var safeName = FileNamer.Generate(t.Artist, t.Title, t.Id.ToString(), ext);
-                        destPath = Path.Combine(destDir, safeName);
-
-                        if (File.Exists(destPath))
-                            destPath = Path.Combine(destDir, $"{Path.GetFileNameWithoutExtension(safeName)}_{i}{ext}");
+                        destPath = FileNamer.FreePath(destDir, safeName); // never an existing file, so the cleanup below is safe
 
                         // 1. Copy the file (never move or modify the original)
                         try

@@ -32,10 +32,8 @@ public static class ShellHelper
         }
     }
 
-    private static readonly HashSet<string> AllowedMediaExts = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ".mp3", ".m4a", ".flac", ".wav", ".ogg", ".opus", ".aac", ".wma", ".mp4", ".webm", ".mkv"
-    };
+    private static readonly HashSet<string> AllowedMediaExts =
+        new([.. AudioFiles.Extensions, ".mp4", ".webm", ".mkv"], StringComparer.OrdinalIgnoreCase);
 
     private static readonly HashSet<string> AllowedDocumentExts = new(StringComparer.OrdinalIgnoreCase)
     {

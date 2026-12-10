@@ -43,7 +43,7 @@ public class ExportViewModel : ViewModelBase
         var window = Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop ? desktop.MainWindow : null;
         if (window == null) { ErrorReporter.Report("Could not access application window.", "export"); return; }
 
-        var file = await window.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        var file = await window.StorageProvider.SaveFileAsync(new FilePickerSaveOptions
         {
             Title = "Export Library",
             DefaultExtension = format,
@@ -78,7 +78,7 @@ public class ExportViewModel : ViewModelBase
         var window = Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop ? desktop.MainWindow : null;
         if (window == null) return;
 
-        var folders = await window.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+        var folders = await window.StorageProvider.OpenFoldersAsync(new FolderPickerOpenOptions
         {
             Title = "Select Destination Folder (e.g., USB Drive)",
             AllowMultiple = false

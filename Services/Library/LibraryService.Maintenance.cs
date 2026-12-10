@@ -98,7 +98,6 @@ public partial class LibraryService
     /// </summary>
     private IEnumerable<string> EnumerateDownloadedAudio()
     {
-        var audioExts = new[] { ".mp3", ".m4a", ".flac", ".wav", ".ogg", ".opus" };
         var active = NullWavePaths.ResolveDownloadsDir(_prefs?.Current.DownloadDirectory);
         foreach (var (dir, _) in NullWavePaths.ManagedDownloadFolders(active))
         {
@@ -107,7 +106,7 @@ public partial class LibraryService
             {
                 if (!Directory.Exists(dir)) continue;
                 files = Directory.EnumerateFiles(dir, "*.*", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true })
-                    .Where(f => audioExts.Contains(Path.GetExtension(f).ToLowerInvariant()))
+                    .Where(AudioFiles.IsAudio)
                     .ToList();
             }
             catch (Exception ex)
@@ -349,7 +348,8 @@ public partial class LibraryService
         {
             if (File.Exists(t.FilePath)) continue;
             missing++;
-            if (removeDeadEntries) { t.FilePath = null; _db.Update(t); removed++; }
+            // A missing folder usually means an unplugged or offline drive: keep the path for when it is back.
+            if (removeDeadEntries && Directory.Exists(Path.GetDirectoryName(t.FilePath))) { t.FilePath = null; _db.Update(t); removed++; }
         }
         if (removed > 0) StateVersion++;
         return (withPath.Count, missing, removed);
@@ -358,8 +358,7 @@ public partial class LibraryService
     public int ReimportAssets(string dir)
     {
         if (!Directory.Exists(dir)) return 0;
-        var exts = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".mp3", ".flac", ".m4a", ".ogg", ".wav", ".aac", ".opus" };
-        var files = Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories).Where(f => exts.Contains(Path.GetExtension(f))).ToList();
+        var files = Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories).Where(AudioFiles.IsAudio).ToList();
         var candidates = GetAll().Where(t => string.IsNullOrEmpty(t.FilePath) || !File.Exists(t.FilePath)).ToList();
 
         var matchedIds = new HashSet<Guid>(); var matchedFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase); var toUpdate = new List<Track>();
@@ -370,12 +369,13 @@ public partial class LibraryService
             if (exact != null) { exact.FilePath = f; matchedIds.Add(exact.Id); matchedFiles.Add(f); toUpdate.Add(exact); continue; }
         }
 
+        var titleWords = candidates.Select(t => (Track: t, Words: Tokenize(t.Title))).Where(c => c.Words.Count >= 2).ToList();
         foreach (var f in files)
         {
             if (matchedFiles.Contains(f)) continue;
             var fTok = Tokenize(Path.GetFileNameWithoutExtension(f));
             if (fTok.Count == 0) continue;
-            var match = candidates.FirstOrDefault(t => !matchedIds.Contains(t.Id) && Tokenize(t.Title).Count >= 2 && Tokenize(t.Title).IsSubsetOf(fTok));
+            var match = titleWords.FirstOrDefault(c => !matchedIds.Contains(c.Track.Id) && c.Words.IsSubsetOf(fTok)).Track;
             if (match != null) { match.FilePath = f; matchedIds.Add(match.Id); matchedFiles.Add(f); toUpdate.Add(match); }
         }
 
@@ -483,11 +483,10 @@ public partial class LibraryService
             return (0, -1, 0, 0); 
         }
 
-        var audioExts = new[] { ".mp3", ".m4a", ".flac", ".wav", ".ogg", ".opus" };
         // Same S6 rule as recycling and tag writes: in a user-picked folder only files NullWave
         // wrote (the "[nw-" marker) are candidates, so the user's own songs there are never moved.
         var files = Directory.GetFiles(downloadsDir, "*.*", SearchOption.TopDirectoryOnly)
-            .Where(f => audioExts.Contains(Path.GetExtension(f).ToLowerInvariant()))
+            .Where(AudioFiles.IsAudio)
             .Where(f => !onlyMarkedFiles || Path.GetFileName(f).Contains(TagWritePolicy.RecoveryMarker, StringComparison.OrdinalIgnoreCase))
             .ToList();
 

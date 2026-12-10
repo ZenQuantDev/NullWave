@@ -181,6 +181,9 @@ public class TrackInputViewModel : ViewModelBase
             var track = _library.GetAll().FirstOrDefault(t => t.Id == trackGuid);
             if (track == null) return;
             track.FilePath = filePath;
+            // Imports that are not played right away would otherwise show 0:00 until their first play.
+            if (track.Duration == TimeSpan.Zero)
+                track.Duration = await Task.Run(() => _metadata.FetchFromLocalFile(filePath).Duration);
             track.AlbumArtPath = await _albumArtService.GetArtPathAsync(track);
             _library.Update(track);
         };
@@ -554,7 +557,7 @@ public class TrackInputViewModel : ViewModelBase
             ? desktop.MainWindow : null;
         if (window == null) return;
 
-        var files = await window.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        var files = await window.StorageProvider.OpenFilesAsync(new FilePickerOpenOptions
         {
             Title = "Select Audio File",
             AllowMultiple = false,
@@ -562,7 +565,7 @@ public class TrackInputViewModel : ViewModelBase
             {
                 new FilePickerFileType("Audio Files")
                 {
-                    Patterns = new[] { "*.mp3", "*.flac", "*.wav", "*.ogg", "*.m4a", "*.aac" }
+                    Patterns = NullWave.Helpers.AudioFiles.Patterns
                 }
             }
         });
@@ -592,9 +595,8 @@ public class TrackInputViewModel : ViewModelBase
 
     private Task AddFolderPathAsync(string folderPath)
     {
-        var audioExtensions = new[] { ".mp3", ".flac", ".wav", ".ogg", ".m4a", ".aac" };
         var files = Directory.EnumerateFiles(folderPath, "*.*", SearchOption.AllDirectories)
-            .Where(f => audioExtensions.Contains(Path.GetExtension(f).ToLowerInvariant()));
+            .Where(NullWave.Helpers.AudioFiles.IsAudio);
 
         foreach (var file in files)
         {
@@ -660,7 +662,11 @@ public class TrackInputViewModel : ViewModelBase
             Source = TrackSource.Spotify
         };
 
-        _library.Add(track);
+        if (!_library.Add(track)) // refused duplicate: downloading would leave a file no track points to
+        {
+            StatusMessage = LocalizationService.Instance["Toast_AddTrack_Exists"];
+            return;
+        }
         NullActionLogger.TrackAdded(track.Id.ToString(), result.YouTubeUrl, nameof(TrackInputViewModel));
         TrackAdded?.Invoke();
         StatusMessage = $"Added: {track.Title}";

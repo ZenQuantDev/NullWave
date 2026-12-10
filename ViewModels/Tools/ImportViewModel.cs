@@ -28,8 +28,6 @@ public class ImportViewModel : ViewModelBase
     public ICommand ImportFolderCommand { get; }
     public event Action? ImportCompleted;
 
-    private static readonly string[] SupportedExtensions = { ".mp3", ".flac", ".wav", ".ogg", ".m4a", ".aac" };
-
     public ImportViewModel(LibraryService library, MetadataService metadata, PreferencesService prefs)
     {
         _library = library;
@@ -104,7 +102,7 @@ public class ImportViewModel : ViewModelBase
                     // Skip BEFORE copying - otherwise re-imports pile up orphan copies.
                     skipped++;
                 }
-                else if (CopyAndAdd(_library, track, originalPath, destDir, i))
+                else if (CopyAndAdd(_library, track, originalPath, destDir))
                 {
                     added++;
                     NullActionLogger.TrackAdded(track.FilePath, sourceLabel, nameof(ImportViewModel));
@@ -188,7 +186,7 @@ public class ImportViewModel : ViewModelBase
             var folders = droppedPaths.Where(Directory.Exists).ToList();
             var files = droppedPaths
                 .Where(File.Exists)
-                .Where(IsSupportedAudioFile)
+                .Where(NullWave.Helpers.AudioFiles.IsAudio)
                 .ToList();
 
             if (folders.Count > 0)
@@ -227,16 +225,13 @@ public class ImportViewModel : ViewModelBase
         }
     }
 
-    private static bool IsSupportedAudioFile(string path) =>
-        SupportedExtensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase);
-
     // Skips locked folders (e.g. the "My Music" junction in Documents) instead of failing the whole import.
     private static IEnumerable<string> FindAudioFiles(string folder, bool includeSubfolders) =>
         Directory.EnumerateFiles(folder, "*", new EnumerationOptions
         {
             RecurseSubdirectories = includeSubfolders,
             IgnoreInaccessible = true
-        }).Where(IsSupportedAudioFile);
+        }).Where(NullWave.Helpers.AudioFiles.IsAudio);
 
     /// <summary>
     /// Decides whether to copy files based on the saved ImportMode pref. Only prompts
@@ -247,16 +242,14 @@ public class ImportViewModel : ViewModelBase
     /// refused (for example a parallel import added the same song first), the fresh copy is deleted
     /// so no orphan file is left behind.
     /// </summary>
-    internal static bool CopyAndAdd(LibraryService library, Track track, string originalPath, string? destDir, int index)
+    internal static bool CopyAndAdd(LibraryService library, Track track, string originalPath, string? destDir)
     {
         string? copiedPath = null;
         if (destDir != null)
         {
             var ext = Path.GetExtension(originalPath);
             var safeName = FileNamer.Generate(track.Artist, track.Title, track.Id.ToString(), ext);
-            var targetPath = Path.Combine(destDir, safeName);
-            if (File.Exists(targetPath))
-                targetPath = Path.Combine(destDir, $"{Path.GetFileNameWithoutExtension(safeName)}_{index}{ext}");
+            var targetPath = FileNamer.FreePath(destDir, safeName);
 
             File.Copy(originalPath, targetPath, overwrite: false);
             FileOperationJournal.Instance.Record(FileOpType.Copy, originalPath, targetPath, track.Id);
