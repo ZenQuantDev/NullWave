@@ -19,7 +19,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - OS media controls: keyboard and headset media keys, the Windows media flyout (SMTC) and Linux MPRIS.
 - YouTube Mix import asks how many tracks to take (25, 50, 100, 200 or All; was always 50).
 - Pairing asks the host to Allow and shows the same 6-digit code on both screens.
-- Developer tools: control channel, start-up flags and an MCP server (dev builds only).
+- Developer tools: control channel, start-up flags and an MCP server (dev builds only), with a one-command smoke test of every screen.
+- Lyrics panel with synced lines (LRCLIB, off until switched on).
+- Audio: 10-band equalizer, ReplayGain, output device picker, mono, equal-power crossfade.
+- Wallpapers: album art as background, accent colour from the music, recent images, auto mode, readability guard, high-contrast support, shareable looks.
+- "Keep playing similar" in the queue.
+- Redesigned Queue and Track details panels.
 
 ### Changed
 - Licence is now plain MIT; name/logo note and acceptable-use request moved to DISCLAIMER.md.
@@ -34,6 +39,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 - Developer tab no longer opens VLC's help window and finds VLC, FFmpeg and Ollama (and tells "installed" from "running").
+- Changing or resetting a cover and the maintenance title clean-up and file sync no longer fail with a thread error.
+- ListenBrainz still loads when the service answers with an error page.
+- Scrobbles made while offline are saved and sent later.
+- Exporting twice to one folder no longer overwrites files; repairing paths no longer drops songs on an unplugged drive; backing up over a file is safe.
+- Crossfade no longer runs into an audiobook; a song that plays to the end is not counted as skipped.
+- The same audio file types (including .m4b) are accepted everywhere; playlist import skips songs you already have.
+- Imported downloads show their length right away.
+- Style fixes: Russian column headers, queue alignment, wallpaper preview and recent images, tooltip corners, missing cover icon.
 
 ### Security
 - Proxy passwords in the OS keystore; share links no longer logged; badge trust uses the full key hash; keystore fails closed without an OS secret store; plugin redirects stay inside allowed domains.

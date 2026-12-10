@@ -15,6 +15,5 @@ Design picks marked "default" were chosen by the assistant because no other answ
 | 8 | Two sharing systems | Profile card and device pairing built separately | Devices panel in Profile; one paste box for profile codes and invites; "P2P track sharing (coming soon)" renamed to what it does (Track links); Settings keeps the privacy notes | [x] |
 
 ## Still pending from before
-- YouTube mix song-count picker (25 / 50 / 100 / 200 / All).
 - Wallpaper candidates need approval (research/10-media-keys-mix-wallpapers.md).
 - Fedora run, pairing between two PCs, gamepad test with the GameSir pad.

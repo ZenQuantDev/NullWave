@@ -19,7 +19,7 @@ ideal one; every claim cites the file it comes from.
 | `Themes/` | Design system: `Colors`, `Typography`, `Shapes`, `ControlStyles`, `Motion` (timing tokens). |
 | `plugins/NullWave.Plugins.Contracts/` | The public plugin API (`IPlugin`, `IPluginHost`, `PluginManifest`, `ProviderKind`, `PluginState`) — packageable, no host dependency. |
 | `plugins/NullWave.Plugins.{RadioBrowser,OpenWeather}/` | Bundled external plugins, referenced only against Contracts. |
-| `tests/` | `NullWave.Tests` (xUnit, 893 tests) + `FakeYtDlp` harness. |
+| `tests/` | `NullWave.Tests` (xUnit) + `FakeYtDlp` harness. |
 | `tools/BadgeIssuer/` | Offline badge-signing utility (KeyId rotation). Key from `--key-file` or `NULLWAVE_BADGE_KEY`, never argv; new badges bind to the full public-key hash (`v3`). |
 
 ## Lifecycle: synchronous core, deferred heavy work

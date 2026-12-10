@@ -16,10 +16,11 @@ When you use certain features, NullWave may contact these external services:
 
 ### Music Metadata & Streaming
 
-- **ws.audioscrobbler.com**: Last.fm scrobbling and metadata (requires your API key)
+- **ws.audioscrobbler.com**: Last.fm scrobbling and metadata (requires your API key). A scrobble that fails (for example while offline) is kept in `scrobble-backlog.json` in the data folder, for up to 14 days, and sent again later; the same applies to ListenBrainz and Libre.fm
 - **www.googleapis.com**: YouTube Data API for video metadata (requires your API key)
 - **img.youtube.com**: YouTube video thumbnails
 - **api.deezer.com**: Deezer track matches and artwork, only when the Deezer plugin is on (no key)
+- **lrclib.net**: LRCLIB lyrics, only when the LRCLIB plugin is on (no key; off by default). Sends the playing track's title, artist, album and length
 - **open.spotify.com**: Spotify page metadata (public scraping, no API key)
 - **musicbrainz.org**: MusicBrainz track and artist lookups (no key). On by default, used when Last.fm is not set up; turn it off in Settings → Integrations
 - **coverartarchive.org**: Album covers for MusicBrainz matches

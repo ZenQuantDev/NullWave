@@ -28,7 +28,7 @@
 | **v0.6.3**  | Responsiveness          | Shipped 11-Oct-2026: Async hardware detection, LibraryService hot-path optimization, clean-machine first-run onboarding.                                                                                                                                                                                                                                                                              |
 | **v0.6.4**  | "Foundations"           | Shipped 24-Oct-2026: Architecture overhaul, O(1) duplicate detection, strict UTC enforcement, badge catalog, radio hardening, download reliability.                                                                                                                                                                                                                                                   |
 | **v0.6.5**  | Hardening & File Safety | Stable tag is pending deletion/recreation; current main contains post-tag close-out. Landed work includes the motion pass (timing tokens, structural convergence, sidebar promotion, filter dip-dissolve, ControlStyles tokenization), smart-playlist fixes, Ubuntu overlay fix, README badges, Phase 28 docs, the release matrix scaffold, license compliance, library quality-of-life (drag-and-drop import, M3U export, Delete key), and the track-deletion/queue audit fixes. |
-| **v0.6.6**  | Launch Readiness        | Launch Readiness now focuses on docs completion, release matrix smoke, repo hygiene, clean-machine verification, and feature freeze. |
+| **v0.6.6**  | Launch Readiness        | Plugins, wallpaper system, expanded audio, keyboard, gamepad, media keys, pairing, streaks and lyrics, then docs, release smoke test, clean-machine check and feature freeze. In development. |
 | **v0.7.0+** | Ecosystem               | macOS build, Subsonic server, multi-source search plugin.                                                                                                                                                                                                                                                                                                                    |
 
 ---
@@ -143,8 +143,8 @@
 - ✅ Fallback: `Assets/placeholder-art.png`
 - 🔄 `BlurredArtBackground.axaml` - reusable UserControl: `IBitmap?` in, blurred+darkened surface out
 - ✅ Letterbox-crop YouTube thumbnails before caching (`ThumbnailCropper.TrimLetterboxInPlace`, see [docs/V0.6.6-TRACKER.md](docs/V0.6.6-TRACKER.md))
-- ✅ `NowPlayingPanelView.axaml` - album art (240×240), title, artist, like/more buttons, Last.fm bio, tag chips
-- ✅ `NowPlayingPanelViewModel` - binds to `PlayerViewModel.CurrentTrack`, loads art + bio async
+- ❌ (not in the code; replaced by the Track details panel) `NowPlayingPanelView.axaml` - album art (240×240), title, artist, like/more buttons, Last.fm bio, tag chips
+- ❌ (not in the code) `NowPlayingPanelViewModel` - binds to `PlayerViewModel.CurrentTrack`, loads art + bio async
 - 📋 Replaces or sits alongside `TrackDetailView` (decision pending)
 - ✅ "Now Playing" accent bar indicator on track rows via `TrackIdEqualsConverter` (persists across filtered views)
 - 📋 Full-width progress bar as accent underline beneath player bar
@@ -534,9 +534,9 @@ The `v0.6.5` tag will be recreated after final verification.
 
 **Goal:** Survive the first impression on Reddit.
 
-- 📋 **Plugin system (main focus)**: Nuclear comparison and the ordered plan (debt, Contracts 1.0 with every provider kind public, settings/HTTP/events host API, lyrics/playlist-import/discovery kinds, store with signed builds, SDK and template) in [docs/PLUGIN-ROADMAP.md](docs/PLUGIN-ROADMAP.md).
-- 📋 **Wallpaper system**: decode width from the window, wallpaper history, high-contrast suppression, album-art background, accent from the music, readability guard, auto mode, shareable looks; see [docs/WALLPAPER-ROADMAP.md](docs/WALLPAPER-ROADMAP.md).
-- 📋 **Expanded audio**: equal-power crossfade, 10-band equalizer, ReplayGain and loudness scan, output-device picker, smart crossfade and near-gapless, mono/balance; see [docs/AUDIO-ROADMAP.md](docs/AUDIO-ROADMAP.md).
+- 🔄 **Plugin system (main focus)** (steps 1-4 done, 5-7 open): Nuclear comparison and the ordered plan (debt, Contracts 1.0 with every provider kind public, settings/HTTP/events host API, lyrics/playlist-import/discovery kinds, store with signed builds, SDK and template) in [docs/PLUGIN-ROADMAP.md](docs/PLUGIN-ROADMAP.md).
+- ✅ **Wallpaper system**: decode width from the window, wallpaper history, high-contrast suppression, album-art background, accent from the music, readability guard, auto mode, shareable looks; see [docs/WALLPAPER-ROADMAP.md](docs/WALLPAPER-ROADMAP.md).
+- 🔄 **Expanded audio** (loudness scan and near-gapless not built): equal-power crossfade, 10-band equalizer, ReplayGain and loudness scan, output-device picker, smart crossfade and near-gapless, mono/balance; see [docs/AUDIO-ROADMAP.md](docs/AUDIO-ROADMAP.md).
 
 - 🔄 **First-wave status**: per-item stage, code evidence and what remains is in [docs/V0.6.6-TRACKER.md](docs/V0.6.6-TRACKER.md).
 - 🔄 **Documentation**:
@@ -553,16 +553,16 @@ The `v0.6.5` tag will be recreated after final verification.
 - 📋 **Feature Freeze**: feature freeze pending.
 - 📋 **Clean-machine verification**: install verification pending.
 - 📋 Portable-build audio verification: local mp3/flac/m4a, https radio, first-try YouTube import on a clean data dir.
-- ✅ _(motion + launch-hardening landed in v0.6.5; 0.6.6 is now docs / installers / freeze only)_
+- ✅ _(motion + launch-hardening landed in v0.6.5)_
 - 🔄 **Installer matrix**: Windows (Setup.exe + portable zip) and Linux (AppImage + portable tar.gz), x64 and ARM64 each, all come from `build-release.ps1` in one workflow matrix with SHA256SUMS and CHANGELOG-filled draft notes and delta updates; still open: signing, a post-build smoke launch; macOS (.dmg) still pending and must build on its own runner — do not attempt from a Windows host (the reverted `hdiutil`/`tar`/`packId` failures were exactly this).
 - 📋 **Follow-ups from maintainer answers (2026-12-07, [docs/OPEN-QUESTIONS.md](docs/OPEN-QUESTIONS.md))**:
-  - 📋 Licence decision and README/CONTRIBUTING wording ([docs/research/09-license-review.md](docs/research/09-license-review.md)); replace the hand-written SDL licence texts with upstream ones
-  - 📋 Version bump to 0.6.6
-  - 📋 Space always plays/pauses (text boxes excepted); key labels as "← Left"
-  - 📋 Streak: Profile only, hover-only fire icon by the home-page avatar (replaces the toolbar dot)
+  - ✅ Licence decision and README/CONTRIBUTING wording ([docs/research/09-license-review.md](docs/research/09-license-review.md)); replace the hand-written SDL licence texts with upstream ones
+  - ✅ Version bump to 0.6.6
+  - ✅ Space always plays/pauses (text boxes excepted); key labels as "← Left"
+  - ✅ Streak: Profile only, hover-only fire icon by the home-page avatar (replaces the toolbar dot)
   - 📋 Thumbnail format and resolution settings (default unchanged)
   - 📋 aria2c: detection status and install help
-  - 📋 YouTube mix: choose how many tracks to import (after research R2)
+  - ✅ YouTube mix: choose how many tracks to import (after research R2)
   - 📋 Unverified plugin install for all users, with warning and no-liability agreement
   - 📋 Accessible names on icon-only buttons
   - 📋 CI smoke test through the dev channel; library performance check at 5k/10k tracks
@@ -575,7 +575,7 @@ The `v0.6.5` tag will be recreated after final verification.
 
 **Goal:** Highly requested features deferred to ensure a stable v0.6 launch.
 
-- 💡 **Synced Lyrics**: LRCLIB integration with playback-position line highlighting.
+- ✅ **Synced Lyrics**: shipped in v0.6.6 (LRCLIB, lyrics panel).
 - 📋 **Advanced Audio**: moved into v0.6.6, see [docs/AUDIO-ROADMAP.md](docs/AUDIO-ROADMAP.md).
 - ✅ **M3U Import/Export**: M3U/M3U8 import and export (shipped in beta.1).
 - ✅ **Smart Playlists**: SQL-driven dynamic playlists (forgotten, most played, recently added).

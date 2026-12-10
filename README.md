@@ -19,6 +19,9 @@
 
 A personal music organizer with download, playback, AI-powered smart sorting, and an extensible plugin system, built with C#/.NET 10 and Avalonia UI.
 
+New in v0.6.6 (in development): synced lyrics, equalizer and ReplayGain, album-art and shareable wallpapers,
+gamepad and media keys, listening streaks.
+
 ## Version
 
 v0.6.6 (in development; release name to be decided)

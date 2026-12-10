@@ -6,6 +6,9 @@ parked items" row in MASTER-GUIDE §6 and the wallpaper part of `docs/archive/ID
 
 See also: [research/05-wallpaper-scenes.md](research/05-wallpaper-scenes.md) for the multi-image scene plan (themes, licensing, manifest, phases).
 
+> **Status (v0.6.6, not yet released):** W1–W8 are built, with tests (`WallpaperRulesTests`, `WallpaperAppearanceTests`, `LookFileTests`).
+> Known limits: a custom image over 5 MB is left out of an exported look (no re-encode); Auto's weather check needs a weather integration and a location.
+
 ---
 
 ## 1. What is done
@@ -52,15 +55,15 @@ See also: [research/05-wallpaper-scenes.md](research/05-wallpaper-scenes.md) for
 `SceneDefinitionTests`, `CustomCoverTests` (cache cleanup keeps the wallpaper),
 `PreferencesServiceTests`.
 
-### 1.5 Known gaps
+### 1.5 Known gaps (checked 2026-12-10)
 
-- Only one custom image is kept; switching back to an earlier one means importing it again.
-- 1920 px decode cap: sharp on 1080p, soft on 1440p/4K at softness 0.
-- Scenes are hand-written XAML: adding one means editing `WallpaperLayer.axaml` and both
-  locale files; users can't make their own.
-- No high-contrast handling (parked in IDEAS.md because older Avalonia had no API).
+Built in v0.6.6 since this list was first written: recent images (8 kept), decode width from the window,
+high-contrast handling, album art as background.
+
+Still open:
+- Scenes are hand-written XAML: adding one means editing `WallpaperLayer.axaml` and both locale files; users
+  can't make their own.
 - `EffectsTier.Full` exists but nothing uses it.
-- Now Playing `BlurredArtBackground` is still 🔄 in ROADMAP Phase "Now Playing".
 
 ---
 

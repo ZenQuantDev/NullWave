@@ -1,55 +1,57 @@
 # NullWave Project State
 
-- Updated: 05-Dec-2026
-- Branch: main
-- HEAD: a63331b
-- Working tree: v0.6.5 close-out edits pending (drag-and-drop import, M3U export, Delete key, track-deletion and queue fixes; see CHANGELOG [0.6.5])
-- Local build/test: 893/893 green
+- Updated: 10-Dec-2026
+- Branch: dev/v0.6.6, committed by topic on 10-Dec, not pushed
+- Local build/test: 1413/1413 green
+- Smoke test on real dev data: 78 steps, 0 failures (`dotnet run --project tools/NullWave.DevMcp -- --smoke`)
 
-## Release position
+## Where v0.6.6 stands
 
-The v0.6.5 tag is to be deleted and recreated after final verification. Current main contains
-post-tag close-out work. Until it is recreated and verified, treat v0.6.5 as close-out pending,
-not as final published stable.
-
-## Verified / unverified
+v0.6.6 carries all three plans: plugins, wallpaper and audio. R3-R14 stay in v0.7.0.
 
 | State | Item |
 | --- | --- |
-| ✅ | Build/test local |
-| ✅ | Motion tokens landed |
-| ✅ | ControlStyles tokenization landed |
-| ✅ | Sidebar easing unified |
-| ✅ | Sidebar Filters+Sources promotion landed |
-| ✅ | Smart-playlist correctness landed |
-| ✅ | Ubuntu overlay CI fix landed |
-| ✅ | OS-aware stable-id test landed |
-| ✅ | README badges landed |
-| ✅ | Phase 28 docs scaffold landed |
-| ✅ | DiagnosticsRedactor text/path/prefs redaction implemented |
-| ✅ | CI run #46 green on windows-latest and ubuntu-latest for pushed HEAD |
-| ✅ | Linux symlink reparse-point regression validated on Ubuntu CI |
-| ✅ | Localization coverage suite, missing-key tripwire, and Russian translation ratchet landed |
-| ✅ | Remaining user-facing strings localized; Unix directory-symlink reparse guard landed |
-| ✅ | GitHub issue templates and `.gitignore` TestResults/ entry landed |
-| 🟡 | Local plural-count and path-identity edits need CI validation after push |
-| 🟡 | Filter-switch dip feel needs runtime eyeball |
-| 🟡 | Support-bundle log redaction should be verified in Settings → DevTools if not already inspected |
-| 🟡 | release.yml needs workflow_dispatch smoke |
-| 📋 | Clean-machine install verification pending |
-| 🟡 | v0.6.5 close-out edits (drag-and-drop import, M3U export, Delete key, Storm Detector, Refresh weather) need a runtime check |
-| 📋 | Feature freeze pending |
+| ✅ | Plugin steps 1-4 and 3b (12 bundled providers, host API, lyrics, playlist import and discovery kinds) |
+| ✅ | Wallpaper W1-W8 (album art, accent from music, recent images, high contrast, auto, readability, looks) |
+| ✅ | Audio: equal-power crossfade, 10-band equalizer, ReplayGain, output device, mono |
+| ✅ | Keyboard, gamepad, media keys, proxy, pairing, streaks, queue and details redesign, lyrics panel |
+| ✅ | Audit fixes (scrobble backlog, export names, audio file types, audiobook crossfade, finished songs not counted as skips) |
+| ✅ | 10-Dec style fixes: Russian headers, queue alignment, wallpaper card, tooltips, missing art, lengths of imported tracks |
+| ✅ | 10-Dec review fixes: a locked image no longer breaks look export, look import lists only what it applies, Reset appearance turns off accent-from-music and weather scenes |
+| 🟡 | Hand tests: most boxes ticked. Open: see below |
+| ✅ | Thread error on cover change/reset, title clean-up and file sync; ListenBrainz load failure |
+| 📋 | Plugin steps 5, 6, 7 |
+| ❓ | Loudness scanner and near-gapless: not built; decide to do or move to v0.7 |
 
-## Immediate next actions
+## Hand tests still open (docs/V0.6.6-MANUAL-TESTS.md)
 
-1. P0 validate local plural-count and path-identity edits in CI after push.
-2. P0 inspect the exported support bundle for redaction.
-3. P0 run `dotnet run --dev` and verify dip feel, drag-and-drop import, M3U export, the Delete key, the
-   Storm Detector toggle and Refresh weather.
-4. P0 smoke `release.yml` from GitHub UI.
-5. P1 repo hygiene: THIRD-PARTY-NOTICES and remaining audit.
-6. P2 clean-machine verification and feature freeze.
-7. P3 delete/recreate v0.6.5 tag only after all gates pass.
+- Card layout (wallpaper card at both window sizes)
+- High contrast
+- Recent images (marked as partly passed; the × button is fixed now, run it again)
+- All 8 items under "Audit fixes"
+- All items under "10-Dec fixes"
+
+## Next actions
+
+1. Run the open hand tests with a fresh build.
+2. Fix the known issues below.
+3. Finish v0.6.6 code:
+   - plugin step 5: failed-plugin rows, zip install, load/unload one plugin, Reload, Open plugins folder
+   - unverified plugin install with a warning (D13)
+   - thumbnail format and size settings
+   - aria2c status and install help
+   - accessible names on icon-only buttons
+   - run the smoke test in CI (it exists locally); 5k/10k library speed check
+4. Plugin steps 6 and 7. Needs the maintainer: index repository, signing key, NuGet account.
+5. Release checks: gamepad on a real pad, Fedora run, pairing between two PCs, clean-machine install,
+   `release.yml` smoke run, upstream SDL licence texts, release name.
+
+## Known issues (from a real-library log, 10-Dec; not fixed)
+
+- Tag lookup keeps calling Last.fm after hundreds of HTTP 403 answers; it should stop and say why.
+- "Title - Artist (Lyrics)" uploads get title and artist swapped.
+- One playlist download ended with "no output file found" although yt-dlp reported success.
+- `DownloadManagerView` logs a `RetryCommand` binding warning for every row.
 
 ## Known deferred items
 

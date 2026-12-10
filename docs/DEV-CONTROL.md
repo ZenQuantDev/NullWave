@@ -59,25 +59,30 @@ Request:
 | cmd | args | result |
 |---|---|---|
 | `ping` | - | `{version, pid, devMode, home}` |
-| `state` | - | `{page, settingsPage, windows[], nowPlaying:{title, artist, position, duration, isPlaying} or null, volume (percent), queueLength, libraryCount, toasts:[{type,title,message}]}`. `settingsPage` is null unless the Settings window is open. Times in seconds. |
+| `state` | - (also reports `activeDownloads`, `backfillRunning`) | `{page, settingsPage, windows[], nowPlaying:{title, artist, position, duration, isPlaying} or null, volume (percent), queueLength, libraryCount, toasts:[{type,title,message}]}`. `settingsPage` is null unless the Settings window is open. Times in seconds. |
 | `listening_stats` | - | `{current, longest, shields, freezesUsed, repairableStreak, todaySeconds, totalSeconds, distribution:[{bucket, days}], days:[{day, seconds}]}`. Measured listening per 04:00-based day key, newest first (up to 400); used to tune the streak thresholds. |
 | `navigate` | `page`, `settingsTab?` | `{page, settingsPage}`. Pages: `Library`, `Playlists`, `Radio`, `Audiobooks`, `FileBrowser`, `Profile`, `Settings`. Settings tab via `settingsTab` or `"Settings/<Tab>"`: `General`, `Appearance`, `Audio`, `Downloads`, `Integrations`, `ApiKeys`, `SmartFeatures`, `Maintenance`, `Updates`, `About`, `Help`, `DevTools`. Uses the app's own navigation commands; opens the Settings window if it is closed. Case-insensitive. |
 | `list_settings` | - | `[{name, type, value, options}]` for every public read/write `SettingsViewModel` property of type bool, int, double, float, string, enum (or nullable). `type` is `bool`/`int`/`double`/`float`/`string`/`enum:<Name>` (`?` suffix if nullable); `options` lists enum names. Secret-looking names show `"<hidden>"`. |
 | `get_setting` | `name` | `{name, type, value}` |
 | `set_setting` | `name`, `value` | `{name, value}` (value read back after the set). Goes through the property setter, so the same logic runs as the UI control. JSON must match the type: `true`, `42`, `0.5`, `"text"`, enum as name (case-insensitive) or number, `null` for nullable. |
 | `import_url` | `url` | `{accepted, source}`. Same path as pasting into the Add box and pressing Add (`TrackInputViewModel.InputUrl` + `AddTrackCommand`). Error if the Add box rejects the URL. Returns when the add has started, not finished. |
-| `play` / `pause` / `toggle` | - | `{isPlaying}` |
+| `play` / `pause` / `toggle` | - (`play` also takes `id`: play that library track) | `{isPlaying}` or `{playing}` |
 | `next` / `previous` | - | `{executed:true}` |
 | `seek` | `seconds` | `{position, duration}`. Error if nothing seekable is playing. |
 | `volume` | `percent` (0-100) | `{percent}` |
 | `search` | `query`, `limit?` (50, max 1000) | `{total, tracks:[{id, title, artist, album, duration}]}` (title/artist match, like the library search) |
 | `list_tracks` | `limit?` (50, max 1000), `offset?` | same shape as `search` |
 | `invoke` | `path`, `parameter?` | `{executed: path}`. Runs an `ICommand` reached by property path from `MainViewModel`, e.g. `"Player.NextTrackCommand"`, `"Settings.CheckAIConnectionCommand"`. `parameter` may be string/number/bool/null. Error if `CanExecute` is false. Async toolkit commands are awaited. |
-| `click` | `automationId` or `name` | `{clicked, type}`. Finds a visible control in any open window by `AutomationProperties.AutomationId`, then `x:Name`, then `AutomationProperties.Name`; invokes it through its automation peer (invoke, then toggle), else runs its `Command`. |
+| `click` | `automationId` or `name` | `{clicked, type}`. Takes `button?`: `left`, `right` (context menu) or `double`. Finds a visible control in any open window or menu by `AutomationProperties.AutomationId`, then `x:Name`, then `AutomationProperties.Name`, then its visible text; invokes it through its automation peer (invoke, toggle, then select, so a `TabItem` or list item can be picked), else runs its `Command`. |
 | `scroll` | `automationId` or `name`, `delta` (px, + = down) | `{offsetY, maxY}`. Uses the control if it is a `ScrollViewer`, else the first one inside it, else the nearest one around it. |
 | `key` | `gesture`, `window?`, `focus?` | `{gesture, window, target, targetName, handled}`. Raises `KeyDown` then `KeyUp` on the focused element of the main window (or the named window, as for `screenshot`; or the window itself if nothing there has focus). They are routed events with tunnel + bubble routing, so window tunnel handlers, the focused control and the window handler see them in real-input order. `gesture` is Avalonia `KeyGesture` text (`Space`, `N`, `Ctrl+L`, `Alt+Up`, `Ctrl+Shift+Tab`). `focus` (AutomationId or x:Name, as for `click`) is focused first. Modifier keys are not sent on their own, and nothing reaches the OS (no text input). |
 | `screenshot` | `path?`, `window?` | `{path, width, height, window}`. Renders the main window (or an open window by type name, e.g. `SettingsWindow`, or title) to PNG at its current size and DPI. Default path `<data dir>/dev-screenshots/<utc timestamp>.png`. `path` must end in `.png` and lie under the data dir or the system temp dir. |
 | `logs` | `lines?` (100, max 2000), `level?` | `{lines[], buffered}`. Last lines of the in-app log buffer (`InAppLogSink`, holds the last 500), optionally only at or above `level` (`Verbose`, `Debug`, `Information`, `Warning`, `Error`, `Fatal`). Lines are already key-redacted by the logger. |
+| `controls` | `kind?` (`interactive`, `text`, `image`, `all`), `filter?`, `window?`, `limit?` | `{total, controls:[{type, name, automation, text, tooltip, enabled, isChecked, window, bounds, hasSource}]}`, open menus included. Text of password and key boxes is `<hidden>`. |
+| `set_text` | `automationId` or `name`, `text` | `{target, text}`. Refused for boxes that may hold a secret. |
+| `window` | `state?` (`normal`, `maximized`, `close`), `width?`, `height?`, `window?` | the size after the change |
+| `pick` | `paths` (array) | The next file or folder picker returns these instead of opening the OS dialog; `[]` = cancel. Paths must be under the data dir or temp. |
+| `problems` | `reset?` | `{count, problems:[{level, times, message}]}`: distinct warnings and errors since start or the last reset. |
 | `wait_idle` | `timeoutMs?` (10000) | `{idle, waitedMs}`. Waits until two Background-priority posts to the UI dispatcher run back to back quickly. There is no maintenance/backfill busy flag, so this is dispatcher idle only. |
 | `seed` | `count?` (100, 1-10000) | `{seeded, libraryCount}`. Adds synthetic tracks tagged `dev-seed` (same event as the Developer tab button). Destructive: scratch home only. |
 | `remove_seeded` | - | `{libraryCount}`. Removes the `dev-seed` tracks. Destructive: scratch home only. |
@@ -169,7 +174,7 @@ claude mcp add nullwave-dev -- dotnet run --project tools/NullWave.DevMcp
 claude mcp add nullwave-dev -- "tools/NullWave.DevMcp/bin/Debug/net10.0/NullWave.DevMcp.exe" --home "$env:TEMP\nw-scratch"
 ```
 
-Or in `.mcp.json` (not checked in):
+Or in `.mcp.json` (the repo has one):
 
 ```json
 {
@@ -188,9 +193,24 @@ errors): `ping`, `state`, `navigate`, `list_settings`, `get_setting`, `set_setti
 (also returns the PNG as image content when it is 2 MB or less), `logs`, `wait_idle`, `seed`, `remove_seeded`, `exit`,
 plus:
 
-- `launch {home?, args?}`: starts `bin\Debug\net10.0\NullWave.exe` (or `NULLWAVE_EXE`) with `--dev --home <home>`,
-  waits up to 30 s for the discovery file and returns `ping`. Default home: a new folder under the system temp dir.
-  Refuses the real data dirs. Later calls use that home. Build the app first.
+- `launch {home?, args?, real?}`: builds the current code into `bin/mcp` (or uses `NULLWAVE_EXE`), starts it with
+  `--dev --home <home>` and returns `ping`. Default home: a new folder under the system temp dir. `real: true` uses
+  your own `~/NullWaveDev` (real tracks and keys) after copying `library.db` and `prefs.json` into
+  `backups/mcp-<time>/`; the app still refuses destructive commands there. Real data dirs are refused without it.
+- `smoke`: every page, side panel and settings tab, normal and maximized, in English and Russian, plus one
+  3-second playback. Returns the failures, warnings and screenshot paths. Restores the language and window size.
+
+## Testing without anyone at the keyboard
+
+```powershell
+dotnet run --project tools/NullWave.DevMcp -- --smoke            # your dev data; exit code 1 on failures
+dotnet run --project tools/NullWave.DevMcp -- --smoke --scratch  # an empty folder (playback step fails: no tracks)
+```
+
+Close your own NullWave first, or the run attaches to it and tests that build.
+
+What still needs a person: high contrast, unplugging a drive, going offline, drag and drop, a real gamepad,
+two-PC pairing, a clean machine, and judging how something looks.
 
 Safety notes:
 

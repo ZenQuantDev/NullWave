@@ -8,15 +8,15 @@ New decisions are also in [research/DECISIONS.md](research/DECISIONS.md) (D9 onw
 | # | Question | Answer | Status / follow-up |
 |---|----------|--------|--------------------|
 | 1 | One commit or split | Always split by topic, so it is clear what changed where. | ✅ Rule for all future commits. Done for the v0.6.6 work (10 commits, local). |
-| 2 | Release split | Everything is v0.6.6. There will be no v0.6.7; the next release is v0.7.0. | 🔧 Bump `<Version>` from 0.6.5 to 0.6.6. |
+| 2 | Release split | Everything is v0.6.6. There will be no v0.6.7; the next release is v0.7.0. | ✅ Version is 0.6.6. |
 | 3 | PR or direct merge | PR probably better; does not matter much. | ✅ PR. |
-| 4 | Licence | Started as MIT without much thought; later edits do not fit MIT. Research and fix. | 🔬 Done: [research/09-license-review.md](research/09-license-review.md). ❓ Choose option A, B or C. |
+| 4 | Licence | Started as MIT without much thought; later edits do not fit MIT. Research and fix. | 🔬 Done: [research/09-license-review.md](research/09-license-review.md). ✅ Plain MIT, name and use notes in DISCLAIMER.md. |
 
 ## B. Sources and library
 | # | Question | Answer | Status / follow-up |
 |---|----------|--------|--------------------|
 | 5 | Source ranking | 1 YouTube. 2 SoundCloud (good, but some artists, e.g. Kanye, are region-blocked). Archive.org for audiobooks and songs not found elsewhere. Local files are core: NullWave turns online songs into local files and sorts them every way possible, "a local Spotify with more functions". Others exist so users have the choice. | ✅ Priority order for testing and fixes: YouTube > local files > SoundCloud > Archive.org > rest. |
-| 6 | YouTube mix (`list=RD…`) | Today imports the first 50 (code: `DownloadService.cs:828-847`, `--playlist-end 50`). Wants it expanded: ask the user how many. | 🔬 How many entries yt-dlp can actually return for a mix (it may be finite per request), then a count picker in the existing mix dialog (default 50). |
+| 6 | YouTube mix (`list=RD…`) | Today imports the first 50 (code: `DownloadService.cs:828-847`, `--playlist-end 50`). Wants it expanded: ask the user how many. | 🔬 How many entries yt-dlp can actually return for a mix (it may be finite per request), then a count picker in the existing mix dialog (default 50). ✅ Built. |
 | 7 | Long mixes (Mixcloud) | Splitting long tracks into parts is a wanted feature; also a **track editor** (crop, merge, more). | 🔬 Discuss later; v0.7.0 candidate. |
 | 8 | Audiobooks | Resume position and speed already work. Wants the same split-by-chapter feature. | 🔬 Same feature as 7. |
 | 9 | Download vs stream | Pasting any YouTube link (single, playlist, mix) auto-detects and auto-downloads. | ✅ No change. |
@@ -35,11 +35,11 @@ New decisions are also in [research/DECISIONS.md](research/DECISIONS.md) (D9 onw
 ## D. Keyboard
 | # | Question | Answer | Status / follow-up |
 |---|----------|--------|--------------------|
-| 17 | Space on a list item | Space must **always** play/pause. | 🔧 Remove the Button/MenuItem/ComboBox exception; keep only text boxes (typing a space). |
+| 17 | Space on a list item | Space must **always** play/pause. | ✅ Done. |
 | 18 | Media keys | Did not understand. Explained: the play/pause/next keys on keyboards and headsets, and the Windows media flyout (song, cover, buttons) / Linux MPRIS. | ✅ Decided v0.6.6 (DECISIONS D16): OS media controls on by default, SMTC on Windows, MPRIS on Linux (`Services/System/MediaControlsService.cs`). Linux not run yet. |
 | 19 | Global hotkeys | No. | ✅ |
 | 20 | Command palette (Ctrl+K) | Yes, needs research; an important v0.7.0 feature. | 🔬 Merged with 15. |
-| 21 | Key labels | Text with an arrow, e.g. "← Left". | 🔧 |
+| 21 | Key labels | Text with an arrow, e.g. "← Left". | ✅ Done |
 
 ## E. Network
 | # | Question | Answer | Status / follow-up |
@@ -60,7 +60,7 @@ New decisions are also in [research/DECISIONS.md](research/DECISIONS.md) (D9 onw
 ## G. Streaks
 | # | Question | Answer | Status / follow-up |
 |---|----------|--------|--------------------|
-| 30 | Where to show | Profile only. On the home page a small fire icon next to the avatar, hidden until the mouse hovers there. | 🔧 Replace the toolbar "● N" with the hover-only fire icon by the avatar. |
+| 30 | Where to show | Profile only. On the home page a small fire icon next to the avatar, hidden until the mouse hovers there. | ✅ Done. |
 | 31 | Notification | Off by default, option to turn on. | 🔧 Opt-in switch (needs the notifications work, ROADMAP Phase 25). |
 | 32 | Radio/audiobooks count | Yes. | ✅ Already so. |
 

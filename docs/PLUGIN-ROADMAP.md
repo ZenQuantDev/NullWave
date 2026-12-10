@@ -174,6 +174,8 @@ Tests covering it today: `PluginDiscoveryTests`, `PluginHostTests`, `PluginManag
 Each step ships on its own, keeps the app working, and lands with its tests and docs. "Done when"
 is the acceptance check. Sizes: S ≈ an evening, M ≈ a weekend, L ≈ a week+.
 
+Status 2026-12-10: steps 1-4 are done (and 3b, more providers). Steps 5-7 are open; see [PROJECT-STATE.md](PROJECT-STATE.md).
+
 ### Step 1 — Debt (S)
 
 | Task | Files | Done when |
@@ -221,15 +223,15 @@ missing permission), and the Radio Browser plugin uses `host.Http`.
 1. **Lyrics**: `ILyricsProvider.GetLyricsAsync(TrackInfo, ct)` → `Lyrics { Kind: Synced|Plain|Instrumental, Lines[(TimeSpan, string)] }`.
    Multi-source: all enabled providers queried in parallel through `ProviderCaller`, best kind
    wins (synced > plain). First provider: **LRCLIB** (free, no key; add `lrclib.net` to
-   `NetworkHosts` + PRIVACY.md). UI: lyrics panel in Now Playing with the current line
+   `NetworkHosts` + PRIVACY.md). UI: its own lyrics panel (built) with the current line
    highlighted from `PositionChanged`; cache per track in the data dir.
 2. **Playlist import**: `IPlaylistImportProvider.CanImport(url)` / `ImportAsync(url, ct)` →
-   `PlaylistInfo` + tracks. Move YouTube/SoundCloud playlist import and M3U behind it; the paste
-   box asks the registry which provider takes the URL.
+   `PlaylistInfo` + tracks. Playlist import already works today (YouTube, SoundCloud sets via yt-dlp, Bandcamp, M3U); this only
+   moves it behind the interface so a plugin can add a new link type. Skipped for now (Spotify needs Premium).
 3. **Discovery**: `IDiscoveryProvider.GetRecommendationsAsync(recent, limit, ct)`. First provider:
-   Last.fm `track.getSimilar`. UI: "Keep playing similar" toggle in the queue that appends
-   recommendations (searched/downloaded through the active download provider) when the queue
-   runs out.
+   Last.fm `track.getSimilar`. UI: "Keep playing similar" toggle in the Queue panel. Built: library only, same
+   scoring as Smart Shuffle, no internet. Later, only when the library has too few matches: suggest
+   tracks with an Add button (auto-download opt-in).
 - **Done when**: each kind has a fake-provider test proving routing, and a working built-in.
 
 ### Step 5 — Installed tab completeness (S–M)

@@ -1,6 +1,6 @@
 # Settings cleanup plan (v0.6.6)
 
-Status: planned and reviewed against the code, not started. Nothing committed.
+Status: done (committed on dev/v0.6.6). Kept as the record of why.
 Design pages: plan https://claude.ai/artifact/QkPiHRSUtn7ibdqHb7ut8D, reviewed plan https://claude.ai/artifact/G6qoWdHVdpETn2yKuBEEJJ
 
 ## Done before this plan (uncommitted, verified)

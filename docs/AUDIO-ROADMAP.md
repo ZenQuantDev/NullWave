@@ -58,16 +58,16 @@ playback-sound settings beyond these.
 crossfade timing and fade curves have no unit tests: they live inside `PlaybackService` and
 need the native players.
 
-### 1.7 Known gaps
+### 1.7 Known gaps (checked 2026-12-10)
 
-- No equalizer, no loudness normalization (ReplayGain), no output-device choice.
-- No gapless playback: albums recorded as one take (live sets, classical) get a short gap
-  between tracks.
-- No OS media keys or now-playing integration (SMTC on Windows, MPRIS on Linux); planned for
-  v0.7.0 in ROADMAP Phase 30.
+Built in v0.6.6 since this list was first written: equalizer, ReplayGain, output-device choice, mono, equal-power
+crossfade, OS media keys (SMTC and MPRIS) and lyrics.
+
+Still missing:
+- No gapless playback: albums recorded as one take get a short gap between tracks.
+- No loudness scanner for files without ReplayGain tags.
 - No visualizer and no audio level available to the UI (blocks wallpaper W13).
-- No lyrics (PLUGIN-ROADMAP step 4 adds the provider kind).
-- Mono and balance are missing (accessibility).
+- No balance control.
 
 ---
 
@@ -98,6 +98,27 @@ already provides the feature and the work is mostly settings and UI.
 ## 3. v0.6.6 plan, step by step
 
 Each step lands with tests, docs (CHANGELOG, this file, README features) and EN/RU strings.
+
+**Status (2026-12-08):**
+- **Step 1 is done.** `FadeCurve.Ease`; crossfades use equal power and pause fades stay quadratic.
+- **Step 2 is done.** `AudioSettings` presets are NullWave's own dB values, not VLC preset indexes.
+  - The equalizer is applied live on both players and kept for a player that starts later.
+  - Settings → Audio → Sound has the controls.
+  - The optional EQ button in the full player is not built.
+- **Step 3, phase 1, is done.** The default is **Off**, not Track: VLC plays untagged files at −7 dB, which would quieten most downloads.
+  - It is a start option, so changes apply at the next app start, and the setting says so.
+  - `ReplayGainFallbackDb` is not added; VLC's own −7 dB default is used.
+  - Phase 2 (the loudness scanner) slipped.
+- **Step 4 is mostly done.**
+  - Devices are listed with a refresh button, and the device applies live on both players.
+  - A saved device that is gone stays in the list as "Saved device (not connected)" rather than showing a toast.
+  - The WASAPI evaluation is not done.
+- **Step 5 is partly done.**
+  - The smart crossfade rule is `AudioSettings.ContinuesAlbum`: no crossfade into the next track of the same album. Audiobooks and radio were already skipped.
+  - Near-gapless preload is not done.
+- **Step 6 is half done.**
+  - Mono is a start option, and `libmono_plugin.dll` is whitelisted and must survive pruning.
+  - **Balance is dropped.** VLC 3 has no balance filter. Faking one with `remap`/stereo-widen would change the sound rather than pan it, so we don't ship a slider that misbehaves.
 
 ### Step 1 — Clean base (S): A4
 
