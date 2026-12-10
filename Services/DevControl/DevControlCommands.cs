@@ -34,7 +34,7 @@ namespace NullWave.Services.DevControl;
 /// Command dispatch for the dev control channel. Validation and refusals run first (pure, testable);
 /// anything that touches view models or controls runs on the Avalonia UI thread.
 /// </summary>
-public sealed class DevControlCommands
+public sealed partial class DevControlCommands
 {
     public const string ScratchRefusal = "refused: destructive command needs a scratch NULLWAVE_HOME";
 
@@ -113,7 +113,17 @@ public sealed class DevControlCommands
                 var url = Str(args, "url") ?? throw new DevCommandException("missing \"url\"");
                 return Ui(() => ImportUrl(url));
             }
-            case "play": return Ui(() => PlayPause(wantPlaying: true));
+            case "play":
+            {
+                if (Str(args, "id") is not { } id) return Ui(() => PlayPause(wantPlaying: true));
+                return Ui(() =>
+                {
+                    var track = Vm.LibraryService.GetAll().FirstOrDefault(t => t.Id.ToString() == id)
+                                ?? throw new DevCommandException($"no track with id '{id}'");
+                    Vm.Player.PlayTrack(track);
+                    return new { playing = track.Title };
+                });
+            }
             case "pause": return Ui(() => PlayPause(wantPlaying: false));
             case "toggle": return Ui(() => PlayPause(wantPlaying: null));
             case "next": return Ui(() => Run(Vm.Player.NextTrackCommand));
@@ -150,7 +160,9 @@ public sealed class DevControlCommands
             case "click":
             {
                 var target = Str(args, "automationId") ?? Str(args, "name") ?? throw new DevCommandException("missing \"automationId\" or \"name\"");
-                return Ui(() => Click(target));
+                var button = Str(args, "button") ?? "left";
+                if (button is not ("left" or "right" or "double")) throw new DevCommandException("button must be left, right or double");
+                return Ui(() => Click(target, button));
             }
             case "scroll":
             {
@@ -180,6 +192,34 @@ public sealed class DevControlCommands
                 if (levelText != null)
                     level = Enum.TryParse<LogEventLevel>(levelText, true, out var l) ? l : throw new DevCommandException($"unknown level '{levelText}' (Verbose, Debug, Information, Warning, Error, Fatal)");
                 return Task.FromResult<object?>(Logs(lines, level));
+            }
+            case "controls":
+            {
+                var kind = Str(args, "kind") ?? "interactive";
+                if (kind is not ("interactive" or "text" or "image" or "all")) throw new DevCommandException("kind must be interactive, text, image or all");
+                var filter = Str(args, "filter");
+                var window = Str(args, "window");
+                var limit = Limit(args, 200);
+                return Ui(() => Controls(kind, filter, window, limit));
+            }
+            case "set_text":
+            {
+                var target = Str(args, "automationId") ?? Str(args, "name") ?? throw new DevCommandException("missing \"automationId\" or \"name\"");
+                var text = Str(args, "text") ?? throw new DevCommandException("missing \"text\"");
+                return Ui(() => SetText(target, text));
+            }
+            case "window":
+            {
+                var window = Str(args, "window");
+                var (width, height, state) = (Num(args, "width"), Num(args, "height"), Str(args, "state"));
+                return UiAsync(() => ResizeWindow(window, width, height, state));
+            }
+            case "pick": return Task.FromResult<object?>(Pick(args));
+            case "problems":
+            {
+                var reset = args.TryGetProperty("reset", out var r) && r.ValueKind == JsonValueKind.True;
+                var found = InAppLogSink.Problems(reset);
+                return Task.FromResult<object?>(new { count = found.Length, problems = found.Select(p => new { level = p.Level, times = p.Count, message = p.Message }).ToArray() });
             }
             case "wait_idle":
                 return WaitIdleAsync(TimeSpan.FromMilliseconds(Math.Clamp(Num(args, "timeoutMs") ?? 10_000, 100, 600_000)), ct);
@@ -239,6 +279,8 @@ public sealed class DevControlCommands
                 isPlaying = vm.Player.IsPlaying,
             },
             volume = Math.Round(vm.Player.Volume * 100),
+            activeDownloads = vm.BackgroundWork.Downloads,
+            backfillRunning = vm.BackgroundWork.Backfill,
             queueLength = vm.LibraryService.GetQueue().Count,
             libraryCount = vm.LibraryService.GetAll().Count,
             toasts = vm.ActiveToasts.Select(t => new { type = t.Type.ToString(), title = t.Title, message = t.Message }).ToArray(),
@@ -337,6 +379,8 @@ public sealed class DevControlCommands
             artist = t.Artist,
             album = t.Album,
             duration = Math.Round(t.Duration.TotalSeconds, 1),
+            playCount = t.PlayCount,
+            skipCount = t.SkipCount,
         }).ToArray(),
     };
 
@@ -362,20 +406,31 @@ public sealed class DevControlCommands
 
     private static Control FindControl(string id)
     {
-        var controls = Windows().SelectMany(w => w.GetVisualDescendants().OfType<Control>().Prepend(w))
-            .Where(c => c.IsEffectivelyVisible).ToList();
+        var controls = VisibleControls(Roots());
         return controls.FirstOrDefault(c => AutomationProperties.GetAutomationId(c) == id)
             ?? controls.FirstOrDefault(c => c.Name == id)
             ?? controls.FirstOrDefault(c => AutomationProperties.GetName(c) == id)
-            ?? throw new DevCommandException($"no visible control with AutomationId or Name '{id}'");
+            ?? controls.FirstOrDefault(c => c is not TextBox && IsInteractive(c) && TextOf(c) == id)
+            ?? controls.OfType<TextBlock>().Where(t => t.Text == id).OrderByDescending(t => t.FindAncestorOfType<ListBoxItem>() != null).FirstOrDefault()
+            ?? throw new DevCommandException($"no visible control with AutomationId, Name or text '{id}'");
     }
 
-    private static object Click(string id)
+    private static object Click(string id, string button)
     {
         var control = FindControl(id);
+        if (button != "left")
+        {
+            if (button == "right") control.RaiseEvent(new ContextRequestedEventArgs());
+            else DoubleTap(control);
+            return new { clicked = id, type = control.GetType().Name };
+        }
+        // Found by its label: the thing to click is the row or button around it.
+        if (control is TextBlock)
+            control = control.GetVisualAncestors().OfType<Control>().FirstOrDefault(IsInteractive) ?? control;
         var peer = ControlAutomationPeer.CreatePeerForElement(control);
         if (peer is IInvokeProvider invoke) invoke.Invoke();
         else if (peer is IToggleProvider toggle) toggle.Toggle();
+        else if (peer is ISelectionItemProvider item) item.Select(); // tabs and list items
         else if (control is ICommandSource { Command: { } cmd } source && cmd.CanExecute(source.CommandParameter)) cmd.Execute(source.CommandParameter);
         else throw new DevCommandException($"'{id}' ({control.GetType().Name}) is not clickable");
         return new { clicked = id, type = control.GetType().Name };

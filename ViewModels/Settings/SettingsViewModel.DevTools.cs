@@ -207,7 +207,7 @@ public partial class SettingsViewModel
     private async Task DevExportSupportBundleAsync()
     {
         if (Application.Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop || desktop.MainWindow == null) return;
-        var file = await desktop.MainWindow.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        var file = await desktop.MainWindow.StorageProvider.SaveFileAsync(new FilePickerSaveOptions
         {
             Title = "Export Support Bundle",
             SuggestedFileName = $"nullwave-support-{DateTime.UtcNow:yyyyMMdd-HHmmss}.zip",

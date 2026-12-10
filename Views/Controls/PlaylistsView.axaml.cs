@@ -85,7 +85,7 @@ public partial class PlaylistsView : DockPanel
                 }
             }
         };
-        var files = await window.StorageProvider.OpenFilePickerAsync(dialog);
+        var files = await window.StorageProvider.OpenFilesAsync(dialog);
         if (files.Count == 0) return;
 
         var m3uPath = files[0].Path.LocalPath;

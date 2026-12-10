@@ -1,3 +1,4 @@
+using NullWave.Helpers;
 using System;
 using System.Collections.Generic;
 using System.Collections.Specialized;
@@ -537,7 +538,7 @@ public partial class SidebarView : Border
 
         try
         {
-            var file = await window.StorageProvider.SaveFilePickerAsync(new Avalonia.Platform.Storage.FilePickerSaveOptions
+            var file = await window.StorageProvider.SaveFileAsync(new Avalonia.Platform.Storage.FilePickerSaveOptions
             {
                 Title = loc["ExportPlaylist_Title"],
                 DefaultExtension = "m3u8",

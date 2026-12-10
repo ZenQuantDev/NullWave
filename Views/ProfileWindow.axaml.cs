@@ -58,7 +58,7 @@ public partial class ProfileWindow : Window
     {
         if (e.Key == Key.E && e.KeyModifiers == KeyModifiers.Control)
         {
-            ExportProfileCard();
+            ExportProfileCard(ProfileCard, "Export Profile Card", "NullWave");
             e.Handled = true;
         }
         else if (e.Key == Key.F3)
@@ -75,18 +75,23 @@ public partial class ProfileWindow : Window
         }
     }
 
-    private void OnExportProfileClicked(object? sender, RoutedEventArgs e) => ExportProfileCard();
+    private void OnExportProfileClicked(object? sender, RoutedEventArgs e) => ExportProfileCard(ProfileCard, "Export Profile Card", "NullWave");
 
-    private async void ExportProfileCard()
+    private void OnSavePassClicked(object? sender, RoutedEventArgs e) => ExportProfileCard(PassTile, "Save NullWave pass", "NullWave-pass");
+
+    private void OnShareProfileClicked(object? sender, RoutedEventArgs e) => ProfileTabs.SelectedItem = SharingTab;
+
+    // Renders a part of the window (the profile card, or the pass) to a JPEG or PNG the user picks.
+    private async void ExportProfileCard(Control target, string title, string suffix)
     {
         if (DataContext is not UserProfileViewModel vm) return;
         vm.EnsureShareAssets();
         var topLevel = GetTopLevel(this);
         if (topLevel == null) return;
-        var file = await topLevel.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        var file = await topLevel.StorageProvider.SaveFileAsync(new FilePickerSaveOptions
         {
-            Title = "Export Profile Card",
-            SuggestedFileName = $"{vm.Username}_NullWave.jpg",
+            Title = title,
+            SuggestedFileName = $"{vm.Username}_{suffix}.jpg",
             DefaultExtension = "jpg",
             FileTypeChoices = new[]
             {
@@ -99,24 +104,23 @@ public partial class ProfileWindow : Window
 
         try
         {
-            if (vm.ShareQrBitmap != null) QrImage.Source = vm.ShareQrBitmap;
-            var liveSize = ProfileCard.Bounds.Size;
+            var liveSize = target.Bounds.Size;
 
-            ProfileCard.Measure(new Size(liveSize.Width, double.PositiveInfinity));
-            ProfileCard.Arrange(new Rect(new Point(0, 0), ProfileCard.DesiredSize));
-            ProfileCard.UpdateLayout();
+            target.Measure(new Size(liveSize.Width, double.PositiveInfinity));
+            target.Arrange(new Rect(new Point(0, 0), target.DesiredSize));
+            target.UpdateLayout();
 
             const double scale = 2.0;
             var pixelSize = new PixelSize(
-                Math.Max(1, (int)(ProfileCard.DesiredSize.Width * scale)),
-                Math.Max(1, (int)(ProfileCard.DesiredSize.Height * scale)));
+                Math.Max(1, (int)(target.DesiredSize.Width * scale)),
+                Math.Max(1, (int)(target.DesiredSize.Height * scale)));
 
             using var bitmap = new RenderTargetBitmap(pixelSize, new Vector(96 * scale, 96 * scale));
-            bitmap.Render(ProfileCard);
+            bitmap.Render(target);
 
-            ProfileCard.Measure(liveSize);
-            ProfileCard.Arrange(new Rect(liveSize));
-            ProfileCard.InvalidateVisual();
+            target.Measure(liveSize);
+            target.Arrange(new Rect(liveSize));
+            target.InvalidateVisual();
 
             var ext = Path.GetExtension(file.Path.LocalPath).ToLowerInvariant();
             await using var outStream = await file.OpenWriteAsync();

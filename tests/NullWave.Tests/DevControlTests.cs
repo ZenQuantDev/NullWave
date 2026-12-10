@@ -166,6 +166,13 @@ public class DevControlTests
         Assert.Throws<DevCommandException>(() => DevControlCommands.ParsePage("Settings/Nope", null));
     }
 
+    [Theory]
+    [InlineData("""{"id":1,"cmd":"pick","args":{"paths":["/outside/x.txt"]}}""", "data dir or the temp dir")]
+    [InlineData("""{"id":1,"cmd":"click","args":{"name":"x","button":"middle"}}""", "left, right or double")]
+    [InlineData("""{"id":1,"cmd":"controls","args":{"kind":"everything"}}""", "kind must be")]
+    public async Task Test_commands_refuse_bad_input(string line, string expected)
+        => Assert.Contains(expected, Error(await Send(line, Commands())));
+
     [Fact]
     public void Startup_flags_parse_and_ignore_unknown_ones()
     {

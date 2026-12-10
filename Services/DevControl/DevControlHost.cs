@@ -49,6 +49,7 @@ public static class DevControlHost
             return;
         }
 
+        DevControlCommands.TrackPopups();
         DevControlServer? server = null;
         mainWindow.Opened += async (_, _) =>
         {

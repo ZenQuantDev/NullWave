@@ -58,8 +58,9 @@ public sealed class DevTools(PipeClient pipe)
     public Task<string> ImportUrl([Description("Track, playlist or stream URL.")] string url, CancellationToken ct = default) =>
         Call("import_url", ct, new() { ["url"] = url });
 
-    [McpServerTool(Name = "play", Destructive = false), Description("Start or resume playback. Returns {isPlaying}.")]
-    public Task<string> Play(CancellationToken ct) => Call("play", ct);
+    [McpServerTool(Name = "play", Destructive = false), Description("Start or resume playback, or play one library track by id (from search/list_tracks). Returns {isPlaying} or {playing}.")]
+    public Task<string> Play([Description("Track id; omit to resume.")] string? id = null, CancellationToken ct = default) =>
+        Call("play", ct, new() { ["id"] = id });
 
     [McpServerTool(Name = "pause", Destructive = false), Description("Pause playback. Returns {isPlaying}.")]
     public Task<string> Pause(CancellationToken ct) => Call("pause", ct);
@@ -105,9 +106,51 @@ public sealed class DevTools(PipeClient pipe)
     [McpServerTool(Name = "click", Destructive = false), Description("Click a visible control in any open window, found by AutomationId, then x:Name, then AutomationProperties.Name (e.g. \"SkipButton\" closes onboarding). Returns {clicked, type}. Give automationId or name.")]
     public Task<string> Click(
         [Description("AutomationProperties.AutomationId or x:Name of the control.")] string? automationId = null,
-        [Description("AutomationProperties.Name of the control.")] string? name = null,
+        [Description("AutomationProperties.Name, or the visible text of a button, tab or row.")] string? name = null,
+        [Description("left (default), right (context menu) or double.")] string? button = null,
         CancellationToken ct = default) =>
-        Call("click", ct, new() { ["automationId"] = automationId, ["name"] = name });
+        Call("click", ct, new() { ["automationId"] = automationId, ["name"] = name, ["button"] = button });
+
+    [McpServerTool(Name = "controls", ReadOnly = true), Description("What is on screen, including open menus: {total, controls:[{type, name, automation, text, tooltip, enabled, isChecked, window, bounds:[x,y,w,h], hasSource}]}. Use it to find click targets and to check text, state and layout without a screenshot.")]
+    public Task<string> Controls(
+        [Description("interactive (default), text (TextBlocks), image (images and icons; hasSource says if a picture loaded) or all.")] string? kind = null,
+        [Description("Only entries whose type, name, text or tooltip contains this.")] string? filter = null,
+        [Description("Window type name or title; default every window and popup.")] string? window = null,
+        [Description("Max entries (default 200).")] int? limit = null,
+        CancellationToken ct = default) =>
+        Call("controls", ct, new() { ["kind"] = kind, ["filter"] = filter, ["window"] = window, ["limit"] = limit });
+
+    [McpServerTool(Name = "set_text", Destructive = false), Description("Type into a text box (replaces its text). Boxes that may hold a key or password are refused.")]
+    public Task<string> SetText(
+        [Description("The new text.")] string text,
+        [Description("x:Name or AutomationId of the box or its container.")] string? automationId = null,
+        [Description("AutomationProperties.Name of the box.")] string? name = null,
+        CancellationToken ct = default) =>
+        Call("set_text", ct, new() { ["automationId"] = automationId, ["name"] = name, ["text"] = text });
+
+    [McpServerTool(Name = "window", Destructive = false), Description("Resize, maximize, restore or close a window, for layout checks.")]
+    public Task<string> Window(
+        [Description("normal, maximized or close.")] string? state = null,
+        [Description("Width in layout units.")] double? width = null,
+        [Description("Height in layout units.")] double? height = null,
+        [Description("Window type name or title; default the main window.")] string? window = null,
+        CancellationToken ct = default) =>
+        Call("window", ct, new() { ["state"] = state, ["width"] = width, ["height"] = height, ["window"] = window });
+
+    [McpServerTool(Name = "pick", Destructive = false), Description("Queue what the next file/folder picker returns, so no OS dialog opens. Call it before the click that opens the picker. Empty array = cancel. Paths must be under the app's data dir or the temp dir.")]
+    public Task<string> Pick([Description("Absolute paths.")] string[] paths, CancellationToken ct = default) =>
+        Call("pick", ct, new() { ["paths"] = paths });
+
+    [McpServerTool(Name = "problems", ReadOnly = true), Description("Distinct warnings and errors since start or the last reset, with counts. Reset before a step and read after it to see what that step broke.")]
+    public Task<string> Problems([Description("Clear the list after reading.")] bool? reset = null, CancellationToken ct = default) =>
+        Call("problems", ct, new() { ["reset"] = reset });
+
+    [McpServerTool(Name = "smoke", Destructive = false), Description("Run the whole smoke test on the running app: every page, panel and settings tab, two sizes, two languages, one playback. Takes a few minutes. Returns {steps, failed, failures, warnings, screenshots}.")]
+    public async Task<string> Smoke(CancellationToken ct)
+    {
+        try { return JsonSerializer.Serialize(await SmokeRun.RunAsync(pipe, ct), new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase, WriteIndented = true }); }
+        catch (DevControlException ex) { throw new McpException(ex.Message); }
+    }
 
     [McpServerTool(Name = "scroll", Destructive = false), Description("Scroll the ScrollViewer that is, is inside, or surrounds the given control. Returns {offsetY, maxY}. Give automationId or name.")]
     public Task<string> Scroll(
@@ -160,22 +203,25 @@ public sealed class DevTools(PipeClient pipe)
     [McpServerTool(Name = "exit", Destructive = true), Description("DESTRUCTIVE: shut the app down cleanly (same as File > Exit). Returns {exiting:true}; the app exits right after.")]
     public Task<string> Exit(CancellationToken ct) => Call("exit", ct);
 
-    [McpServerTool(Name = "launch", Destructive = false), Description("Start bin\\Debug\\net10.0\\NullWave.exe (or env NULLWAVE_EXE) with --dev --home <home>, wait for it to come up (30 s) and return ping. If an app already runs on that home, just returns its ping. Later tools talk to this instance. Build the app first (dotnet build NullWave.csproj).")]
+    [McpServerTool(Name = "launch", Destructive = false), Description("Build the current code into bin\\mcp (or use env NULLWAVE_EXE), start it with --dev --home <home>, wait for it and return ping. If an app already runs on that home, just returns its ping. real=true uses the developer's own data (~/NullWaveDev: real tracks and keys) after backing up the library and settings; destructive commands stay refused there.")]
     public async Task<string> Launch(
         [Description("Scratch data dir for the app. Default: a new folder under the system temp dir. Never the real data dir.")] string? home = null,
         [Description("Extra start-up flags, e.g. [\"--page\", \"Settings/General\"] or [\"--seed\", \"100\"].")] string[]? args = null,
+        [Description("Use the developer's own dev data instead of a scratch folder.")] bool real = false,
         CancellationToken ct = default)
     {
+        if (real) home = PipeClient.DefaultDataDirs[0];
         home = Path.GetFullPath(home ?? Path.Combine(Path.GetTempPath(), "nullwave-dev-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss")));
         var cmp = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
-        if (PipeClient.DefaultDataDirs.Any(d => string.Equals(Path.TrimEndingDirectorySeparator(Path.GetFullPath(d)), Path.TrimEndingDirectorySeparator(home), cmp)))
-            throw new McpException($"refused: '{home}' is a real NullWave data dir; launch only uses scratch homes");
+        if (!real && PipeClient.DefaultDataDirs.Any(d => string.Equals(Path.TrimEndingDirectorySeparator(Path.GetFullPath(d)), Path.TrimEndingDirectorySeparator(home), cmp)))
+            throw new McpException($"refused: '{home}' is a real NullWave data dir; pass real=true for your own dev data");
 
         pipe.Home = home;
         if (PipeClient.ReadLiveDiscovery(home) != null) return await Call("ping", ct);
 
-        var exe = FindExe() ?? throw new McpException("NullWave.exe not found: build it (dotnet build NullWave.csproj) or set NULLWAVE_EXE");
+        var exe = await FindExeAsync(ct);
         Directory.CreateDirectory(home);
+        if (real) Backup(home);
         var psi = new ProcessStartInfo(exe)
         {
             UseShellExecute = false,
@@ -201,18 +247,41 @@ public sealed class DevTools(PipeClient pipe)
         return await Call("ping", ct);
     }
 
-    private static string? FindExe()
+    private static void Backup(string home)
+    {
+        var dir = Path.Combine(home, "backups", "mcp-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss"));
+        Directory.CreateDirectory(dir);
+        // The app is not running here (checked above), so the database files are at rest.
+        foreach (var name in (string[])["library.db", "library.db-wal", "library.db-shm", "prefs.json"])
+            if (File.Exists(Path.Combine(home, name))) File.Copy(Path.Combine(home, name), Path.Combine(dir, name));
+    }
+
+    /// <summary>NULLWAVE_EXE, else a fresh build in bin/mcp, so a running or stale bin/Debug is never in the way.</summary>
+    private static async Task<string> FindExeAsync(CancellationToken ct)
     {
         var env = Environment.GetEnvironmentVariable("NULLWAVE_EXE");
-        if (!string.IsNullOrWhiteSpace(env)) return File.Exists(env) ? Path.GetFullPath(env) : null;
-        var name = OperatingSystem.IsWindows() ? "NullWave.exe" : "NullWave";
+        if (!string.IsNullOrWhiteSpace(env))
+            return File.Exists(env) ? Path.GetFullPath(env) : throw new McpException("NULLWAVE_EXE does not exist: " + env);
+
         // Walk up from this tool's output (tools/NullWave.DevMcp/bin/...) to the repo root.
-        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
-            if (File.Exists(Path.Combine(dir.FullName, "NullWave.csproj")))
-            {
-                var exe = Path.Combine(dir.FullName, "bin", "Debug", "net10.0", name);
-                return File.Exists(exe) ? exe : null;
-            }
-        return null;
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (root != null && !File.Exists(Path.Combine(root.FullName, "NullWave.csproj"))) root = root.Parent;
+        if (root == null) throw new McpException("NullWave.csproj not found; set NULLWAVE_EXE");
+
+        var output = Path.Combine(root.FullName, "bin", "mcp") + Path.DirectorySeparatorChar;
+        var psi = new ProcessStartInfo("dotnet")
+        {
+            UseShellExecute = false, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,
+            WorkingDirectory = root.FullName,
+        };
+        foreach (var a in (string[])["build", "NullWave.csproj", "-v", "q", "-nologo", "-p:OutDir=" + output]) psi.ArgumentList.Add(a);
+        using var build = Process.Start(psi) ?? throw new McpException("could not start dotnet");
+        build.StandardInput.Close();
+        var stdout = build.StandardOutput.ReadToEndAsync(ct);
+        var stderr = build.StandardError.ReadToEndAsync(ct);
+        await build.WaitForExitAsync(ct);
+        if (build.ExitCode != 0)
+            throw new McpException("build failed:\n" + string.Join('\n', (await stdout + await stderr).Split('\n').Where(l => l.Contains("error")).Distinct().Take(20)));
+        return output + (OperatingSystem.IsWindows() ? "NullWave.exe" : "NullWave");
     }
 }

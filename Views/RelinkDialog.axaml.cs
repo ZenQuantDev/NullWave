@@ -1,3 +1,4 @@
+using NullWave.Helpers;
 using System;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
@@ -29,11 +30,11 @@ public partial class RelinkDialog : Window
 
     private async void OnChooseFile(object? sender, RoutedEventArgs e)
     {
-        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        var files = await StorageProvider.OpenFilesAsync(new FilePickerOpenOptions
         {
             Title = "Choose audio file",
             AllowMultiple = false,
-            FileTypeFilter = new[] { new FilePickerFileType("Audio") { Patterns = new[] { "*.mp3", "*.flac", "*.ogg", "*.m4a", "*.wav", "*.aac" } } }
+            FileTypeFilter = new[] { new FilePickerFileType("Audio") { Patterns = NullWave.Helpers.AudioFiles.Patterns } }
         });
         if (files.Count == 0) return;
         _chosenPath = files[0].Path.LocalPath;

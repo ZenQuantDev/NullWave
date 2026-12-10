@@ -67,7 +67,7 @@ public partial class UserProfileViewModel
         if (Application.Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop || desktop.MainWindow == null) return;
         var topLevel = TopLevel.GetTopLevel(desktop.MainWindow);
         if (topLevel == null) return;
-        var files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = "Select Banner Image", FileTypeFilter = new[] { FilePickerFileTypes.ImageAll }, AllowMultiple = false });
+        var files = await topLevel.StorageProvider.OpenFilesAsync(new FilePickerOpenOptions { Title = "Select Banner Image", FileTypeFilter = new[] { FilePickerFileTypes.ImageAll }, AllowMultiple = false });
         var file = files.FirstOrDefault();
         if (file == null) return;
         string? oldBannerPath = BannerImagePath;
@@ -100,7 +100,7 @@ public partial class UserProfileViewModel
         if (Application.Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop || desktop.MainWindow == null) return;
         var topLevel = TopLevel.GetTopLevel(desktop.MainWindow);
         if (topLevel == null) return;
-        var files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = "Select Avatar Image", FileTypeFilter = new[] { FilePickerFileTypes.ImageAll }, AllowMultiple = false });
+        var files = await topLevel.StorageProvider.OpenFilesAsync(new FilePickerOpenOptions { Title = "Select Avatar Image", FileTypeFilter = new[] { FilePickerFileTypes.ImageAll }, AllowMultiple = false });
         var file = files.FirstOrDefault();
         if (file == null) return;
         string? oldAvatarPath = _avatarPath;

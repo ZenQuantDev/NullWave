@@ -79,7 +79,7 @@ public partial class SettingsViewModel
         {
             sp.SuggestedFileName = fileName;
             if (savedCount > 0) sp.Title = $"Save AI Prompt - Part {savedCount + 1} of {chunks.Count}";
-            var file = await parentWindow.StorageProvider.SaveFilePickerAsync(sp);
+            var file = await parentWindow.StorageProvider.SaveFileAsync(sp);
             if (file == null) { ExternalAIStatus = savedCount == 0 ? L("Settings_Dynamic_Export_Cancelled") : string.Format(L("Settings_Dynamic_Export_Partial"), savedCount, chunks.Count); return; }
             try { await using var stream = await file.OpenWriteAsync(); await using var writer = new StreamWriter(stream); await writer.WriteAsync(content); savedCount++; }
             catch (Exception ex) { ExternalAIStatus = string.Format(L("Settings_Dynamic_Export_FailedPart"), savedCount + 1, ex.Message); return; }

@@ -3,13 +3,14 @@
              xmlns:vm="using:NullWave.ViewModels"
              xmlns:converters="using:NullWave.Helpers.Converters"
              xmlns:loc="using:NullWave.Helpers.Localization"
+             xmlns:controls="using:NullWave.Views.Controls"
              x:Class="NullWave.Views.Settings.DevTab"
              x:DataType="vm:SettingsViewModel">
     <UserControl.Resources>
         <converters:BoolToBrushConverter x:Key="OkBrush" TrueBrush="{StaticResource BrushGreen}" FalseBrush="{StaticResource BrushRed}"/>
     </UserControl.Resources>
     <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Padding="24,20">
-        <StackPanel Spacing="0">
+        <controls:AutoFitPanel GroupSections="True" MinColumnWidth="520" Spacing="24" MaxWidth="1700">
 
             <!-- FORCE ALL FEATURES (moved from General) -->
             <TextBlock Classes="section-label" Text="{loc:Loc Settings_General_Experimental_Section}" Margin="{StaticResource MarginSectionLabel}"/>
@@ -24,7 +25,7 @@
             </Border>
 
             <!-- UI & WINDOW SANDBOX -->
-            <TextBlock Classes="section-label" Text="UI &amp; WINDOW SANDBOX" Margin="0,16,0,12"/>
+            <TextBlock Classes="section-label" Text="UI &amp; WINDOW SANDBOX"/>
             <Border Classes="settings-card">
                 <StackPanel Spacing="12">
                     <TextBlock TextWrapping="Wrap" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeXs}"
@@ -38,7 +39,7 @@
             </Border>
 
             <!-- NOTIFICATION LAB -->
-            <TextBlock Classes="section-label" Text="NOTIFICATION LAB" Margin="0,16,0,12"/>
+            <TextBlock Classes="section-label" Text="NOTIFICATION LAB"/>
             <Border Classes="settings-card">
                 <StackPanel Spacing="12">
                     <TextBlock TextWrapping="Wrap" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeXs}"
@@ -56,7 +57,7 @@
             </Border>
 
             <!-- BINARY & ENDPOINT HEALTH -->
-            <TextBlock Classes="section-label" Text="BINARY &amp; ENDPOINT HEALTH" Margin="0,16,0,12"/>
+            <TextBlock Classes="section-label" Text="BINARY &amp; ENDPOINT HEALTH"/>
             <Border Classes="settings-card">
                 <StackPanel Spacing="12">
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
@@ -83,7 +84,7 @@
             </Border>
 
             <!-- NETWORK CIRCUIT BREAKERS -->
-            <TextBlock Classes="section-label" Text="NETWORK CIRCUIT BREAKERS" Margin="0,16,0,12"/>
+            <TextBlock Classes="section-label" Text="NETWORK CIRCUIT BREAKERS"/>
             <Border Classes="settings-card">
                 <StackPanel Spacing="12">
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
@@ -102,7 +103,7 @@
             </Border>
 
             <!-- LIBRARY STRESS -->
-            <TextBlock Classes="section-label" Text="LIBRARY STRESS" Margin="0,16,0,12"/>
+            <TextBlock Classes="section-label" Text="LIBRARY STRESS"/>
             <Border Classes="settings-card">
                 <StackPanel Spacing="12">
                     <TextBlock TextWrapping="Wrap" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeXs}"
@@ -115,7 +116,7 @@
             </Border>
 
             <!-- DIAGNOSTICS & PROFILING -->
-            <TextBlock Classes="section-label" Text="DIAGNOSTICS &amp; PROFILING" Margin="0,16,0,12"/>
+            <TextBlock Classes="section-label" Text="DIAGNOSTICS &amp; PROFILING"/>
             <Border Classes="settings-card">
                 <StackPanel Spacing="12">
                     <TextBlock TextWrapping="Wrap" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeXs}"
@@ -132,7 +133,7 @@
             </Border>
 
             <!-- DATA & CACHE UTILITIES -->
-            <TextBlock Classes="section-label" Text="DATA &amp; CACHE UTILITIES" Margin="0,16,0,12"/>
+            <TextBlock Classes="section-label" Text="DATA &amp; CACHE UTILITIES"/>
             <Border Classes="settings-card">
                 <StackPanel Spacing="12">
                     <TextBlock TextWrapping="Wrap" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeXs}"
@@ -146,7 +147,7 @@
             </Border>
 
             <!-- PERFORMANCE -->
-            <TextBlock Classes="section-label" Text="PERFORMANCE" Margin="0,16,0,12"/>
+            <TextBlock Classes="section-label" Text="PERFORMANCE"/>
             <Border Classes="settings-card">
                 <StackPanel Spacing="12">
                     <TextBlock TextWrapping="Wrap" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeXs}"
@@ -196,6 +197,6 @@
             </Border>
 
             <Border Classes="BottomSpacer"/>
-        </StackPanel>
+        </controls:AutoFitPanel>
     </ScrollViewer>
 </UserControl>

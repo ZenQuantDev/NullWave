@@ -1,3 +1,4 @@
+using NullWave.Helpers;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -48,7 +49,7 @@ public class DialogService
 
         try
         {
-            var files = await window.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+            var files = await window.StorageProvider.OpenFilesAsync(new FilePickerOpenOptions
             {
                 Title = title,
                 AllowMultiple = false,
@@ -76,7 +77,7 @@ public class DialogService
 
         try
         {
-            var files = await window.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+            var files = await window.StorageProvider.OpenFilesAsync(new FilePickerOpenOptions
             {
                 Title = title,
                 AllowMultiple = true,
@@ -114,7 +115,7 @@ public class DialogService
             if (!string.IsNullOrEmpty(suggestedFileName))
                 options.SuggestedFileName = suggestedFileName;
 
-            var file = await window.StorageProvider.SaveFilePickerAsync(options);
+            var file = await window.StorageProvider.SaveFileAsync(options);
             return file?.Path.LocalPath;
         }
         catch (Exception ex)
@@ -136,7 +137,7 @@ public class DialogService
 
         try
         {
-            var folders = await window.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+            var folders = await window.StorageProvider.OpenFoldersAsync(new FolderPickerOpenOptions
             {
                 Title = title,
                 AllowMultiple = false

@@ -23,7 +23,7 @@ public static class ProfileCardExporter
                 new Vector(96 * scale, 96 * scale));
             rtb.Render(card);
 
-            var file = await owner.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+            var file = await owner.StorageProvider.SaveFileAsync(new FilePickerSaveOptions
             {
                 Title = "Export Profile Card",
                 SuggestedFileName = suggestedName,

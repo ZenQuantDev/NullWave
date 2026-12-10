@@ -337,7 +337,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     [RelayCommand] private async Task BrowseDownloadDirAsync()
     {
         if (Application.Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop || desktop.MainWindow == null) return;
-        var folders = await desktop.MainWindow.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+        var folders = await desktop.MainWindow.StorageProvider.OpenFoldersAsync(new FolderPickerOpenOptions
         {
             Title = LocalizationService.Instance["Settings_Downloads_Picker_Title"]
         });
@@ -371,7 +371,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     [RelayCommand] private async Task BackupDatabaseAsync()
     {
         if (Application.Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop || desktop.MainWindow == null) return;
-        var file = await desktop.MainWindow.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        var file = await desktop.MainWindow.StorageProvider.SaveFileAsync(new FilePickerSaveOptions
         {
             Title = LocalizationService.Instance["Settings_Maintenance_Backup_Picker_Title"],
             SuggestedFileName = $"nullwave_backup_{DateTime.UtcNow:yyyyMMdd_HHmm}.db",
