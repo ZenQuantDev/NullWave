@@ -1,0 +1,89 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
+using NullWave.Plugins.Contracts;
+using Serilog;
+
+namespace NullWave.Services.Plugins;
+
+/// <summary>Lyrics for the playing track: every enabled lyrics provider is asked at once, the best answer wins
+/// (synced over plain over instrumental, then the one with more lines), and found lyrics are cached on disk.</summary>
+public sealed class LyricsService(ProviderRegistry registry, string cacheDir)
+{
+    public static readonly TimeSpan Timeout = TimeSpan.FromSeconds(8);
+
+    /// <summary>True when at least one lyrics provider is on.</summary>
+    public bool IsAvailable => registry.GetAllActive(ProviderKind.Lyrics).OfType<ILyricsProvider>().Any();
+
+    /// <param name="cacheKey">Stable id of the track, e.g. its file path.</param>
+    public async Task<Lyrics?> GetAsync(TrackInfo track, string cacheKey, CancellationToken ct = default)
+    {
+        var cachePath = Path.Combine(cacheDir, CacheName(cacheKey));
+        if (ReadCache(cachePath) is { } cached) return cached;
+
+        var providers = registry.GetAllActive(ProviderKind.Lyrics).OfType<ILyricsProvider>().ToList();
+        if (providers.Count == 0) return null;
+        var answers = await Task.WhenAll(providers.Select(p => ProviderCaller.CallAsync(p, t => p.GetLyricsAsync(track, t), Timeout, ct)));
+        var best = Best(answers);
+        // shortcut: misses are not cached, so a track without lyrics is asked again each time it plays; cache misses if providers complain.
+        if (best != null) WriteCache(cachePath, best);
+        return best;
+    }
+
+    /// <summary>Drops the cached lyrics of a track, so the next request asks the providers again.</summary>
+    public void Forget(string cacheKey)
+    {
+        try { File.Delete(Path.Combine(cacheDir, CacheName(cacheKey))); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log.Debug(ex, "[Lyrics] could not drop cache entry"); }
+    }
+
+    internal static Lyrics? Best(params Lyrics?[] answers) =>
+        answers.Where(a => a != null).OrderByDescending(a => a!.Kind).ThenByDescending(a => a!.Lines.Count).FirstOrDefault();
+
+    /// <summary>Index of the line being sung at <paramref name="position"/>; -1 before the first line or for unsynced lyrics.</summary>
+    public static int CurrentLine(Lyrics lyrics, TimeSpan position)
+    {
+        if (lyrics.Kind != LyricsKind.Synced) return -1;
+        var index = -1;
+        for (var i = 0; i < lyrics.Lines.Count && lyrics.Lines[i].Time <= position; i++) index = i;
+        return index;
+    }
+
+    internal static string CacheName(string key) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key.ToLowerInvariant())))[..16].ToLowerInvariant() + ".json";
+
+    private static Lyrics? ReadCache(string path)
+    {
+        try { return File.Exists(path) ? JsonSerializer.Deserialize<Lyrics>(File.ReadAllText(path)) : null; }
+        catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException or NotSupportedException)
+        {
+            Log.Debug(ex, "[Lyrics] cache entry unreadable, asking providers again");
+            return null;
+        }
+    }
+
+    private void WriteCache(string path, Lyrics lyrics)
+    {
+        try
+        {
+            Directory.CreateDirectory(cacheDir);
+            File.WriteAllText(path, JsonSerializer.Serialize(lyrics));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Log.Debug(ex, "[Lyrics] could not cache lyrics");
+        }
+    }
+}
+
+public static class TrackInfoExtensions
+{
+    /// <summary>A library track as plugins see it; a zero length means unknown.</summary>
+    public static TrackInfo ToInfo(this NullWave.Models.Track t) =>
+        new(t.Title, t.Artist, t.Album, t.Duration > TimeSpan.Zero ? t.Duration : null);
+}

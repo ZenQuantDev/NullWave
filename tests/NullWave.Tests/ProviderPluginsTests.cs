@@ -369,6 +369,7 @@ public class NewBundledPluginsTests
     [InlineData("NullWave.Plugins.LibreFm", "librefm", false)]
     [InlineData("NullWave.Plugins.MusicBrainz", "musicbrainz", true)]
     [InlineData("NullWave.Plugins.Deezer", "deezer", false)]
+    [InlineData("NullWave.Plugins.Lrclib", "lrclib", false)]
     public void New_bundled_plugins_load_on_this_host_and_only_the_free_keyless_ones_start_on(string project, string id, bool on)
     {
         var manifest = PluginDiscoveryTests.ReadBundledManifest(project);

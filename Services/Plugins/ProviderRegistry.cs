@@ -144,6 +144,7 @@ public sealed class ProviderRegistry
         Add(provider is IMoodProvider, ProviderKind.Mood);
         Add(provider is IWeatherProvider, ProviderKind.Weather);
         Add(provider is IScrobbleProvider, ProviderKind.Scrobble);
+        Add(provider is ILyricsProvider, ProviderKind.Lyrics);
         return kinds;
     }
 

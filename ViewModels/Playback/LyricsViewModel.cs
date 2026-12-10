@@ -1,0 +1,210 @@
+using System;
+using System.Collections.ObjectModel;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows.Input;
+using NullWave.Helpers;
+using NullWave.Models;
+using NullWave.Plugins.Contracts;
+using NullWave.Services;
+using NullWave.Services.Plugins;
+using NullWave.ViewModels.Base;
+
+namespace NullWave.ViewModels;
+
+public enum LyricsPanelState { NoTrack, NoSource, Loading, NotFound, Instrumental, Lines }
+
+/// <summary>One line in the panel; <see cref="IsCurrent"/> drives the highlight, <see cref="IsPast"/> dims sung lines.</summary>
+public sealed class LyricsLineItem(string text, TimeSpan time = default) : ViewModelBase
+{
+    private bool _isCurrent, _isPast;
+    public string Text { get; } = text;
+    public TimeSpan Time { get; } = time;
+    public bool IsCurrent { get => _isCurrent; set { if (_isCurrent == value) return; _isCurrent = value; OnPropertyChanged(); } }
+    public bool IsPast { get => _isPast; set { if (_isPast == value) return; _isPast = value; OnPropertyChanged(); } }
+}
+
+/// <summary>The lyrics side panel, opened like Queue and Track details. Loads only while open.</summary>
+public sealed class LyricsViewModel : ViewModelBase
+{
+    private readonly LyricsService _lyrics;
+    private bool _isOpen;
+    private Track? _track;
+    private Lyrics? _current;
+    private int _currentIndex = -1;
+    private LyricsPanelState _state = LyricsPanelState.NoTrack;
+    private CancellationTokenSource? _load;
+
+    private bool _isFollowing = true;
+
+    public LyricsViewModel(LyricsService lyrics)
+    {
+        _lyrics = lyrics;
+        SeekCommand = new RelayCommand<LyricsLineItem>(line =>
+        {
+            if (line == null || !IsSynced) return; // plain lyrics have no times
+            IsFollowing = true;
+            SeekRequested?.Invoke(line.Time);
+        });
+        FollowCommand = new RelayCommand(() => IsFollowing = true);
+        ToggleTextSizeCommand = new RelayCommand(() =>
+        {
+            PreferencesService.Shared.Update(p => p.LyricsLargeText = !p.LyricsLargeText);
+            OnPropertyChanged(nameof(IsLargeText));
+        });
+        CloseCommand = new RelayCommand(() => IsOpen = false);
+        ReloadCommand = new RelayCommand(() =>
+        {
+            if (_track == null) return;
+            _lyrics.Forget(CacheKey(_track)); // a wrong match is asked for again
+            _ = LoadAsync();
+        });
+    }
+
+    public BulkObservableCollection<LyricsLineItem> Lines { get; } = new();
+    public ICommand CloseCommand { get; }
+    public ICommand ReloadCommand { get; }
+    public ICommand SeekCommand { get; }
+    public ICommand FollowCommand { get; }
+    public ICommand ToggleTextSizeCommand { get; }
+    public event Action<TimeSpan>? SeekRequested;
+    public bool IsSynced => _current?.Kind == LyricsKind.Synced;
+    public bool IsLargeText => PreferencesService.Shared.Current.LyricsLargeText;
+    public string? ArtPath => _track?.AlbumArtPath;
+    public string CopyText => string.Join(Environment.NewLine, Lines.Select(l => l.Text));
+
+    /// <summary>False once the user scrolls by hand: the panel stops moving until asked back.</summary>
+    public bool IsFollowing
+    {
+        get => _isFollowing;
+        set { if (_isFollowing == value) return; _isFollowing = value; OnPropertyChanged(); OnPropertyChanged(nameof(ShowFollow)); }
+    }
+    public bool ShowFollow => !IsFollowing && IsSynced && HasLines;
+    public bool CanReload => State is LyricsPanelState.Lines or LyricsPanelState.NotFound or LyricsPanelState.Instrumental;
+    private static string CacheKey(Track t) => t.FilePath ?? t.Id.ToString();
+
+    public bool IsOpen
+    {
+        get => _isOpen;
+        set
+        {
+            if (_isOpen == value) return;
+            _isOpen = value;
+            OnPropertyChanged();
+            if (value) _ = LoadAsync(); // a source may have been turned on since last time
+        }
+    }
+
+    public LyricsPanelState State
+    {
+        get => _state;
+        private set
+        {
+            _state = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(HasLines));
+            OnPropertyChanged(nameof(Credit));
+            OnPropertyChanged(nameof(IsSynced));
+            OnPropertyChanged(nameof(ShowFollow));
+            OnPropertyChanged(nameof(IsNoSource));
+            OnPropertyChanged(nameof(CanReload));
+            OnPropertyChanged(nameof(EmptyTitle));
+            OnPropertyChanged(nameof(EmptyNote));
+        }
+    }
+
+    public bool HasLines => State == LyricsPanelState.Lines;
+    public bool IsNoSource => State == LyricsPanelState.NoSource;
+    public string EmptyTitle => State switch
+    {
+        LyricsPanelState.NoSource => L("Lyrics_NoSource"),
+        LyricsPanelState.Loading => L("Lyrics_Loading"),
+        LyricsPanelState.NotFound => L("Lyrics_NotFound"),
+        LyricsPanelState.Instrumental => L("Lyrics_Instrumental"),
+        LyricsPanelState.NoTrack => L("Lyrics_NoTrack"),
+        _ => string.Empty,
+    };
+    public string EmptyNote => State switch
+    {
+        LyricsPanelState.NoSource => L("Lyrics_NoSource_Desc"),
+        LyricsPanelState.NotFound => L("Lyrics_NotFound_Desc"),
+        _ => string.Empty,
+    };
+    private static string L(string key) => LocalizationService.Instance[key];
+    public string Title => _track?.Title ?? string.Empty;
+    public string Artist => _track?.Artist ?? string.Empty;
+    public string Credit => _current == null ? string.Empty
+        : string.Format(L(_current.Kind == LyricsKind.Synced ? "Lyrics_CreditSyncedFmt" : "Lyrics_CreditFmt"), _current.Source);
+
+    /// <summary>Index of the highlighted line, -1 for none. The view scrolls it into view.</summary>
+    public int CurrentIndex
+    {
+        get => _currentIndex;
+        private set { if (_currentIndex == value) return; _currentIndex = value; OnPropertyChanged(); }
+    }
+
+    public void SetTrack(Track? track)
+    {
+        if (ReferenceEquals(track, _track)) return;
+        _track = track;
+        OnPropertyChanged(nameof(Title));
+        OnPropertyChanged(nameof(Artist));
+        OnPropertyChanged(nameof(ArtPath));
+        if (IsOpen) _ = LoadAsync();
+        else Clear(LyricsPanelState.NoTrack); // loaded again when opened
+    }
+
+    /// <summary>A source may have been turned on in Settings: look again if the panel still says none is on.</summary>
+    public void RefreshIfNoSource()
+    {
+        if (IsOpen && State == LyricsPanelState.NoSource && _lyrics.IsAvailable) _ = LoadAsync();
+    }
+
+    /// <summary>Called with the playback position; moves the highlight for synced lyrics.</summary>
+    public void SetPosition(TimeSpan position)
+    {
+        if (_current == null || !IsOpen) return;
+        var index = LyricsService.CurrentLine(_current, position);
+        if (index == CurrentIndex) return;
+        for (var i = 0; i < Lines.Count; i++) { Lines[i].IsCurrent = i == index; Lines[i].IsPast = i < index; }
+        CurrentIndex = index;
+    }
+
+    private async Task LoadAsync()
+    {
+        _load?.Cancel();
+        var cts = _load = new CancellationTokenSource();
+        var track = _track;
+        if (track == null) { Clear(LyricsPanelState.NoTrack); return; }
+        if (!_lyrics.IsAvailable) { Clear(LyricsPanelState.NoSource); return; }
+
+        Clear(LyricsPanelState.Loading);
+        Lyrics? found;
+        try
+        {
+            found = await _lyrics.GetAsync(track.ToInfo(), CacheKey(track), cts.Token);
+        }
+        catch (OperationCanceledException) { return; }
+        if (cts.IsCancellationRequested) return;
+
+        // Started on the UI thread, so this resumes there.
+        _current = found;
+        Lines.ReplaceAll((found?.Lines ?? []).Select(l => new LyricsLineItem(l.Text, l.Time))); // one list update, not one per line
+        State = found switch
+        {
+            null => LyricsPanelState.NotFound,
+            { Kind: LyricsKind.Instrumental } => LyricsPanelState.Instrumental,
+            _ => LyricsPanelState.Lines,
+        };
+    }
+
+    private void Clear(LyricsPanelState state)
+    {
+        _current = null;
+        Lines.Clear();
+        IsFollowing = true;
+        CurrentIndex = -1;
+        State = state;
+    }
+}

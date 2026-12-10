@@ -1,0 +1,19 @@
+{
+  "id": "lrclib",
+  "name": "LRCLIB",
+  "version": "1.0.0",
+  "apiVersion": "1.1",
+  "author": "NullWave Team",
+  "description": "Free synced lyrics from the open LRCLIB database, no key needed",
+  "kinds": ["Lyrics"],
+  "entryPoint": "NullWave.Plugins.Lrclib.LrclibPlugin, NullWave.Plugins.Lrclib",
+  "homepage": "https://lrclib.net",
+  "enabledByDefault": false,
+  "permissions": {
+    "network": true,
+    "accessApiKeys": false,
+    "allowedDomains": ["lrclib.net"]
+  },
+  "minHostVersion": "0.6.6",
+  "license": "MIT"
+}

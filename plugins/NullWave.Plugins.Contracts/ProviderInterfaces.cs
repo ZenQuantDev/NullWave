@@ -109,3 +109,19 @@ public sealed record ModelRequest(string Model, string Prompt)
     /// <summary>How long the backend keeps the model loaded afterwards, e.g. "5m".</summary>
     public string KeepAlive { get; init; } = "5m";
 }
+
+/// <summary>Lyrics for a track. The host asks every enabled lyrics provider and keeps the best answer
+/// (synced over plain), then caches it. Return null when the provider has nothing for this track.</summary>
+public interface ILyricsProvider : IProvider
+{
+    Task<Lyrics?> GetLyricsAsync(TrackInfo track, CancellationToken ct = default);
+}
+
+/// <summary>Best first: the host prefers Synced over Plain over Instrumental.</summary>
+public enum LyricsKind { Instrumental = 0, Plain = 1, Synced = 2 }
+
+/// <param name="Lines">For Synced, each line's start time; for Plain, every time is zero. Empty for Instrumental.</param>
+/// <param name="Source">The provider's display name, shown as credit.</param>
+public sealed record Lyrics(LyricsKind Kind, IReadOnlyList<LyricsLine> Lines, string Source);
+
+public sealed record LyricsLine(TimeSpan Time, string Text);

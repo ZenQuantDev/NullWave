@@ -1,0 +1,79 @@
+using System.ComponentModel;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Input;
+using Avalonia.Input.Platform;
+using Avalonia.Interactivity;
+using Avalonia.VisualTree;
+using NullWave.Services;
+using NullWave.Models;
+using NullWave.ViewModels;
+
+namespace NullWave.Views.Controls;
+
+public partial class LyricsView : UserControl
+{
+    private LyricsViewModel? _lyrics;
+
+    public LyricsView()
+    {
+        InitializeComponent();
+        // Scrolling by hand (wheel, touchpad or the scroll bar) pauses following. Handled events included.
+        LinesScroll.AddHandler(PointerWheelChangedEvent, (_, _) => PauseFollowing(), RoutingStrategies.Tunnel, true);
+        LinesScroll.AddHandler(PointerPressedEvent, (_, e) =>
+        {
+            if ((e.Source as Visual)?.FindAncestorOfType<ScrollBar>(includeSelf: true) != null) PauseFollowing();
+        }, RoutingStrategies.Tunnel, true);
+    }
+
+    private void PauseFollowing()
+    {
+        if (_lyrics is { IsSynced: true }) _lyrics.IsFollowing = false;
+    }
+
+    private async void OnCopyClick(object? sender, RoutedEventArgs e)
+    {
+        if (_lyrics == null || TopLevel.GetTopLevel(this)?.Clipboard is not { } clipboard) return;
+        try
+        {
+            await clipboard.SetTextAsync(_lyrics.CopyText);
+            ToastService.Instance.Show(LocalizationService.Instance["Lyrics_Copied"], ToastType.Success, scope: "lyrics");
+        }
+        catch (System.Exception ex) { Serilog.Log.Warning(ex, "[Lyrics] Copy failed"); }
+    }
+
+    // Back from Settings (where LRCLIB is turned on), the main window is activated again.
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        if (TopLevel.GetTopLevel(this) is Window w) w.Activated += OnWindowActivated;
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        if (TopLevel.GetTopLevel(this) is Window w) w.Activated -= OnWindowActivated;
+        base.OnDetachedFromVisualTree(e);
+    }
+
+    private void OnWindowActivated(object? sender, System.EventArgs e) => _lyrics?.RefreshIfNoSource();
+
+    protected override void OnDataContextChanged(System.EventArgs e)
+    {
+        base.OnDataContextChanged(e);
+        if (_lyrics != null) _lyrics.PropertyChanged -= OnLyricsChanged;
+        _lyrics = (DataContext as MainViewModel)?.Lyrics;
+        if (_lyrics != null) _lyrics.PropertyChanged += OnLyricsChanged;
+    }
+
+    // Keeps the sung line in view: scroll so it sits about a third from the top.
+    private void OnLyricsChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(LyricsViewModel.State)) LinesScroll.Offset = default;
+        if (e.PropertyName is not (nameof(LyricsViewModel.CurrentIndex) or nameof(LyricsViewModel.IsFollowing))) return;
+        if (_lyrics is not { IsFollowing: true, CurrentIndex: >= 0 } lyrics) return;
+        if (LinesList.ContainerFromIndex(lyrics.CurrentIndex) is not Control line) return;
+        var top = line.TranslatePoint(default, LinesList)?.Y ?? 0;
+        LinesScroll.Offset = new Vector(0, System.Math.Max(0, top - LinesScroll.Viewport.Height / 3));
+    }
+}
