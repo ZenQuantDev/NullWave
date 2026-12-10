@@ -111,8 +111,17 @@ public sealed class ListenBrainzPlugin : IScrobbleProvider
             return null;
         }
         await using var stream = await response.Content.ReadAsStreamAsync(ct);
-        using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: ct);
-        var user = ParseValidation(doc.RootElement);
+        string? user;
+        try
+        {
+            using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: ct);
+            user = ParseValidation(doc.RootElement);
+        }
+        catch (JsonException)
+        {
+            _host.Log(LogLevel.Warning, "Token check got a page instead of an answer; try again later");
+            return null;
+        }
         if (user == null) _host.Log(LogLevel.Warning, "ListenBrainz did not accept the user token");
         return user;
     }

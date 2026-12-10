@@ -1,6 +1,8 @@
 using System;
 using System.Threading.Tasks;
 using System.Windows.Input;
+using Avalonia;
+using Avalonia.Threading;
 
 namespace NullWave.Helpers;
 
@@ -66,8 +68,7 @@ public class SafeRelayCommand : ICommand
 
     public event EventHandler? CanExecuteChanged;
 
-    public void RaiseCanExecuteChanged()
-        => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
+    public void RaiseCanExecuteChanged() => UiThread.Run(() => CanExecuteChanged?.Invoke(this, EventArgs.Empty));
 }
 
 /// <summary>
@@ -136,6 +137,15 @@ public class SafeRelayCommand<T> : ICommand
 
     public event EventHandler? CanExecuteChanged;
 
-    public void RaiseCanExecuteChanged()
-        => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
+    public void RaiseCanExecuteChanged() => UiThread.Run(() => CanExecuteChanged?.Invoke(this, EventArgs.Empty));
+}
+/// <summary>Buttons may only be touched on the UI thread, but maintenance work changes tracks off it.</summary>
+internal static class UiThread
+{
+    public static void Run(Action action)
+    {
+        // No Application (unit tests): there is no UI thread to respect and nothing would drain a post.
+        if (Application.Current == null || Dispatcher.UIThread.CheckAccess()) action();
+        else Dispatcher.UIThread.Post(action);
+    }
 }
