@@ -66,9 +66,17 @@ public partial class PlayerViewModel
             }
             _queueInterrupt = false;
 
-            if (_activePlaylist != null) RebuildAutoQueue();
-            else if (hadPlaylist) { _library.ClearAutoQueue(); RefillAutoQueue(); }
-            t.Step("queue");
+            // Runs once _currentTrack is the new track: filled earlier, the queue starts with the song now playing.
+            void SyncQueue()
+            {
+                if (_activePlaylist != null || hadPlaylist) RebuildAutoQueue();
+                else if (KeepPlayingSimilar)
+                {
+                    if (_playingFromQueue) RefillAutoQueue(); // Next keeps the queue as shown
+                    else RebuildAutoQueue(); // a song picked by hand: similar to that one
+                }
+                t.Step("queue");
+            }
 
             var recordHistory = !_suppressHistoryRecord;
             _suppressHistoryRecord = false;
@@ -82,6 +90,7 @@ public partial class PlayerViewModel
             _hasTriggeredCrossfade = false;
             if (!_forceTrackRetry && _currentTrack != null && track.Id == _currentTrack.Id && _state == PlaybackState.Playing)
             {
+                SyncQueue(); // "play playlist" on the song already playing
                 ShowAlreadyPlayingToast = true;
                 _ = Task.Run(async () => { await Task.Delay(1500); Dispatcher.UIThread.Post(() => ShowAlreadyPlayingToast = false); });
                 return;
@@ -94,6 +103,7 @@ public partial class PlayerViewModel
             t.Step("setCurrentTrack");
             _navigator.CurrentTrack = track;
             if (contextChanged) _navigator.InvalidateDeck();
+            SyncQueue();
             AlbumArtPath = track.AlbumArtPath;
             t.Step("navigator");
 
@@ -248,6 +258,7 @@ public partial class PlayerViewModel
             if (!_playRecorded) _library.RecordPlay(_currentTrack.Id);
             NullActionLogger.TrackStopped(_currentTrack.Id.ToString(), nameof(PlayerViewModel));
             TryScrobble(playedToEnd: true); // position ticks may stop just short of 100%
+            _trackStartTime = DateTime.MinValue; // it finished, so moving on is not a skip
         }
         if (_navigator.ShouldRepeatCurrent() && _currentTrack != null) PlayTrack(_currentTrack); else PlayNext();
     }
@@ -342,7 +353,7 @@ public partial class PlayerViewModel
             if (queued != null)
             {
                 if (wasManual) _queueInterrupt = true;
-                PlayTrack(queued);
+                PlayQueued(queued);
                 RefillAutoQueue();
                 return;
             }
@@ -369,9 +380,16 @@ public partial class PlayerViewModel
             return;
         }
         var queuedAuto = _library.DequeueNext();
-        if (queuedAuto != null) { PlayTrack(queuedAuto); RefillAutoQueue(); return; }
+        if (queuedAuto != null) { PlayQueued(queuedAuto); RefillAutoQueue(); return; }
         var next = _navigator.GetNextTrack(_currentTrack);
         if (next != null) PlayTrack(next); else StatusText = L("Player_Status_EndOfLibrary");
+    }
+
+    private void PlayQueued(Track track)
+    {
+        _playingFromQueue = true;
+        try { PlayTrack(track); }
+        finally { _playingFromQueue = false; }
     }
 
     private void RecordSkipIfEarly()
@@ -389,6 +407,19 @@ public partial class PlayerViewModel
             _library.Update(_currentTrack);
             Log.Information("[Player] Skip penalty recorded for '{Title}' (skipped after {Elapsed:F1}s, decayed total skips: {Count})", _currentTrack.Title, elapsed, _currentTrack.SkipCount);
             NullActionLogger.User("SkipPenalty", $"track={_currentTrack.Id} elapsed={elapsed:F1}s skips={_currentTrack.SkipCount}", nameof(PlayerViewModel));
+        }
+    }
+
+    /// <summary>When no playlist is playing, fill the queue with tracks like the current one instead of library order.</summary>
+    public bool KeepPlayingSimilar
+    {
+        get => _settings.KeepPlayingSimilar;
+        set
+        {
+            if (value == _settings.KeepPlayingSimilar) return;
+            _settings.KeepPlayingSimilar = value;
+            OnPropertyChanged();
+            RebuildAutoQueue();
         }
     }
 
@@ -419,7 +450,9 @@ public partial class PlayerViewModel
             if (adds.Count > 0) _library.FillQueue(adds);
             return;
         }
-        var upcoming = _navigator.GenerateUpcoming(needed);
+        var upcoming = KeepPlayingSimilar && _currentTrack?.MediaType == MediaType.Music
+            ? _navigator.GenerateSimilar(needed, _library.GetQueue().Select(e => e.Track.Id))
+            : _navigator.GenerateUpcoming(needed);
         _library.FillQueue(upcoming);
     }
 
@@ -435,6 +468,16 @@ public partial class PlayerViewModel
         if (remaining <= _settings.CrossfadeDurationSeconds)
         {
             _hasTriggeredCrossfade = true;
+            // Peek without side effects (queue head, or the next track of an unshuffled playlist); the normal
+            // end-of-track path then plays it. shortcut: auto-picked next tracks are not peeked; they rarely continue an album.
+            var peek = _library.GetQueue() is { Count: > 0 } q ? q[0].Track
+                : _activePlaylist is { } pl && !IsShuffle && pl.Tracks.IndexOf(_currentTrack) is var i && i >= 0 && i < pl.Tracks.Count - 1 ? pl.Tracks[i + 1]
+                : null;
+            if (peek != null && AudioSettings.ContinuesAlbum(_currentTrack.Album, _currentTrack.TrackNumber, peek.Album, peek.TrackNumber))
+            {
+                Log.Debug("[Crossfade] Skipped: {Next} continues the album", peek.Title);
+                return;
+            }
             Track? next = null;
             bool nextFromQueue = false;
             var head = _library.GetQueue();
@@ -460,12 +503,20 @@ public partial class PlayerViewModel
                 next = _navigator.GetNextTrack(_currentTrack);
             }
 
+            // The normal track change resumes an audiobook's position, speed and progress saving; crossfade does not.
+            if (next?.MediaType == MediaType.Audiobook)
+            {
+                if (!nextFromQueue && _activePlaylist != null && IsShuffle) _playlistDeckPos--; // draw it again at the end
+                _queueInterrupt = false;
+                return;
+            }
+
+            var hadPlaylist = _activePlaylist != null;
             if (next != null && _activePlaylist != null)
             {
                 int idx = _activePlaylist.Tracks.IndexOf(next);
                 if (idx >= 0) _activePlaylistIndex = idx; else if (!_queueInterrupt) _activePlaylist = null;
                 _queueInterrupt = false;
-                RebuildAutoQueue();
             }
 
             // Patch D: don't silently lose a queued track whose file moved.
@@ -483,6 +534,9 @@ public partial class PlayerViewModel
                 var left = _currentTrack;
                 CurrentTrack = next;
                 _navigator.CurrentTrack = next;
+                // After the dequeue: rebuilt before it, a shuffled playlist dropped a different song than the one playing.
+                if (hadPlaylist) RebuildAutoQueue(); // also drops the entries of a playlist just left
+                else if (nextFromQueue) RefillAutoQueue();
                 AlbumArtPath = next.AlbumArtPath;
                 StatusText = CurrentTrackDisplay;
                 Log.Information("Starting crossfade transition to {NextTitle}", next.Title);
@@ -554,6 +608,7 @@ public partial class PlayerViewModel
     {
         CancelSleepTimer();
         SleepTimerRemaining = TimeSpan.FromMinutes(minutes);
+        SleepTimerMinutes = minutes;
         _sleepTimer = new System.Threading.Timer(_ =>
         {
             Dispatcher.UIThread.Post(() =>
@@ -575,5 +630,7 @@ public partial class PlayerViewModel
         _sleepTimer?.Dispose();
         _sleepTimer = null;
         SleepTimerRemaining = TimeSpan.Zero;
+        SleepTimerMinutes = 0;
+        SleepTimerEndOfChapter = false; // or a timed preset leaves two items ticked
     }
 }

@@ -1,0 +1,68 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using NullWave.Models;
+
+namespace NullWave.Services;
+
+/// <summary>
+/// Pure audio-settings logic, testable without VLC: the LibVLC start options built from preferences and the
+/// equalizer presets. Start options (ReplayGain, mono) apply when the engine starts; the equalizer and the output
+/// device apply live through <see cref="PlaybackService"/>.
+/// </summary>
+public static class AudioSettings
+{
+    public const int BandCount = 10; // VLC's equalizer: 60, 170, 310, 600 Hz, 1, 3, 6, 12, 14, 16 kHz
+    public const float MaxDb = 20f;
+
+    public static readonly string[] BandLabels = ["60", "170", "310", "600", "1k", "3k", "6k", "12k", "14k", "16k"];
+
+    /// <summary>Preset id → band gains in dB. NullWave's own values; "Custom" means the saved bands.</summary>
+    public static readonly IReadOnlyDictionary<string, float[]> Presets = new Dictionary<string, float[]>
+    {
+        ["Flat"]        = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        ["BassBoost"]   = [6, 5, 4, 2, 0, 0, 0, 0, 0, 0],
+        ["TrebleBoost"] = [0, 0, 0, 0, 0, 2, 4, 5, 6, 6],
+        ["Vocal"]       = [-2, -2, 0, 2, 4, 4, 3, 1, 0, -1],
+        ["Rock"]        = [4, 3, -1, -2, -1, 1, 3, 4, 4, 4],
+        ["Pop"]         = [-1, 1, 3, 4, 3, 0, -1, -1, -1, -1],
+        ["Dance"]       = [5, 4, 1, 0, 0, -1, -2, -2, 0, 0],
+        ["Classical"]   = [0, 0, 0, 0, 0, 0, -2, -3, -3, -4],
+        ["Loudness"]    = [5, 3, 0, 0, -1, 0, 1, 3, 4, 4],
+    };
+
+    public static readonly string[] ReplayGainModes = ["Off", "Track", "Album"];
+
+    /// <summary>The bands to use: the preset's, or the saved custom bands (padded/clamped to 10 values).</summary>
+    public static float[] BandsFor(string preset, IReadOnlyList<float>? custom) =>
+        Presets.TryGetValue(preset, out var bands)
+            ? (float[])bands.Clone()
+            : Enumerable.Range(0, BandCount).Select(i => Clamp(custom != null && i < custom.Count ? custom[i] : 0)).ToArray();
+
+    public static float Clamp(float db) => float.IsFinite(db) ? Math.Clamp(db, -MaxDb, MaxDb) : 0;
+
+    /// <summary>True when the next track continues the same album (live albums, DJ mixes): crossfading there
+    /// would cut into music that was meant to run on, so the tracks play back to back instead.</summary>
+    public static bool ContinuesAlbum(string? album, int trackNumber, string? nextAlbum, int nextTrackNumber) =>
+        !string.IsNullOrWhiteSpace(album) && trackNumber > 0
+        && string.Equals(album.Trim(), nextAlbum?.Trim(), StringComparison.OrdinalIgnoreCase)
+        && nextTrackNumber == trackNumber + 1;
+
+    /// <summary>LibVLC start options. DirectSound on Windows stays (picked for the two-player crossfade).</summary>
+    public static string[] EngineArgs(Preferences p, bool windows)
+    {
+        var args = new List<string>();
+        if (windows) args.Add("--aout=directsound");
+        args.Add("--no-video");
+        args.Add("--quiet");
+        var mode = p.ReplayGainMode?.ToLowerInvariant();
+        if (mode is "track" or "album")
+        {
+            args.Add($"--audio-replay-gain-mode={mode}");
+            args.Add("--audio-replay-gain-preamp=" + Math.Clamp(p.ReplayGainPreampDb, -6f, 6f).ToString(CultureInfo.InvariantCulture));
+        }
+        if (p.MonoAudio) args.Add("--audio-filter=mono");
+        return args.ToArray();
+    }
+}

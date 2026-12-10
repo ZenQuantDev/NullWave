@@ -54,6 +54,7 @@ public partial class PlayerViewModel : ViewModelBase, IDisposable
     private bool _sleepTimerEndOfChapter;
     private Playlist? _activePlaylist;
     private int _activePlaylistIndex = -1;
+    private bool _playingFromQueue;
     private float _volumeBeforeMute = 0.8f;
     private bool _isMuted;
     private ShuffleMode _shuffleMode = ShuffleMode.Off;
@@ -70,7 +71,7 @@ public partial class PlayerViewModel : ViewModelBase, IDisposable
 
     private static string L(string key) => LocalizationService.Instance[key];
 
-    private TimeSpan TrackDuration
+    internal TimeSpan TrackDuration
     {
         get
         {
@@ -84,7 +85,8 @@ public partial class PlayerViewModel : ViewModelBase, IDisposable
         }
     }
 
-    public bool SleepTimerEndOfChapter { get => _sleepTimerEndOfChapter; set { _sleepTimerEndOfChapter = value; OnPropertyChanged(); } }
+    public bool SleepTimerEndOfChapter { get => _sleepTimerEndOfChapter; set { _sleepTimerEndOfChapter = value; OnPropertyChanged(); OnPropertyChanged(nameof(IsSleepTimerSet)); } }
+    public bool IsSleepTimerSet => IsSleepTimerActive || SleepTimerEndOfChapter; // either one can be cancelled
     
     public float PlaybackRate
     {
@@ -420,8 +422,12 @@ public partial class PlayerViewModel : ViewModelBase, IDisposable
     public TimeSpan SleepTimerRemaining
     {
         get => _sleepTimerRemaining;
-        private set { _sleepTimerRemaining = value; OnPropertyChanged(); OnPropertyChanged(nameof(SleepTimerDisplay)); OnPropertyChanged(nameof(IsSleepTimerActive)); }
+        private set { _sleepTimerRemaining = value; OnPropertyChanged(); OnPropertyChanged(nameof(SleepTimerDisplay)); OnPropertyChanged(nameof(IsSleepTimerActive)); OnPropertyChanged(nameof(SleepTimerTitle)); OnPropertyChanged(nameof(IsSleepTimerSet)); }
     }
+    private int _sleepTimerMinutes;
+    /// <summary>The preset that is running (0 = none); the menu ticks it.</summary>
+    public int SleepTimerMinutes { get => _sleepTimerMinutes; private set { _sleepTimerMinutes = value; OnPropertyChanged(); } }
+    public string SleepTimerTitle => IsSleepTimerActive ? $"{L("MiniPlayer_Tooltip_SleepTimer")} · {SleepTimerDisplay}" : L("MiniPlayer_Tooltip_SleepTimer");
     public bool IsSleepTimerActive => _sleepTimerRemaining > TimeSpan.Zero;
     public string SleepTimerDisplay => IsSleepTimerActive ? $"{(int)_sleepTimerRemaining.TotalMinutes:D2}:{_sleepTimerRemaining.Seconds:D2}" : "";
 

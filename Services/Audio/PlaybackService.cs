@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
@@ -99,16 +101,89 @@ public class PlaybackService : IDisposable
     public TimeSpan Position => _ready ? TimeSpan.FromMilliseconds(PositionSource.Time) : TimeSpan.Zero;
     public TimeSpan Duration => _ready ? TimeSpan.FromMilliseconds(PositionSource.Length) : TimeSpan.Zero;
 
-    /// <summary>Cheap: no native code runs here. LibVLC starts in WarmUpAsync or on the first Play.</summary>
-    public PlaybackService() : this(null, null) { }
+    /// <summary>Cheap: no native code runs here. LibVLC starts in WarmUpAsync or on the first Play.
+    /// <paramref name="engineArgs"/> is read when the engine starts (ReplayGain, mono).</summary>
+    public PlaybackService(Func<string[]> engineArgs) : this(() => CreateNativeEngine(engineArgs()), null) { }
 
     internal PlaybackService(Func<NativeEngine>? engineFactory, Action<Action>? uiPost)
     {
-        _engineFactory = engineFactory ?? CreateNativeEngine;
+        _engineFactory = engineFactory ?? (() => CreateNativeEngine(AudioSettings.EngineArgs(new Preferences(), OperatingSystem.IsWindows())));
         _uiPost = uiPost ?? (action => Dispatcher.UIThread.Post(action));
     }
 
-    private static NativeEngine CreateNativeEngine()
+    // Live sound settings: kept here so they reach both players, and a player that starts later.
+    private (bool Enabled, float Preamp, float[] Bands) _equalizer = (false, 0, new float[AudioSettings.BandCount]);
+    private string _outputDevice = string.Empty;
+    private bool _equalizerSet;
+
+    /// <summary>Sets the equalizer on both players, so a crossfade keeps the sound. Off removes it.</summary>
+    public void ApplyEqualizer(bool enabled, float preamp, float[] bands)
+    {
+        _equalizer = (enabled, preamp, bands);
+        if (_ready) ApplyEqualizerNow();
+    }
+
+    private void ApplyEqualizerNow()
+    {
+        var (enabled, preamp, bands) = _equalizer;
+        try
+        {
+            // VLC 3 sets the player's whole audio-filter list to "equalizer" (or "" when unset), which drops the
+            // mono start filter; so never unset an equalizer we did not set.
+            if (!enabled)
+            {
+                if (!_equalizerSet) return;
+                _playerA.UnsetEqualizer();
+                _playerB.UnsetEqualizer();
+                _equalizerSet = false;
+                return;
+            }
+            _equalizerSet = true;
+            using var eq = new Equalizer();
+            eq.SetPreamp(AudioSettings.Clamp(preamp));
+            for (uint i = 0; i < Math.Min(eq.BandCount, (uint)bands.Length); i++) eq.SetAmp(AudioSettings.Clamp(bands[i]), i);
+            _playerA.SetEqualizer(eq); // VLC copies the values, so the native equalizer can be freed now
+            _playerB.SetEqualizer(eq);
+        }
+        catch (Exception ex) { Log.Warning(ex, "[PlaybackService] Equalizer could not be applied"); }
+    }
+
+    /// <summary>The audio outputs VLC sees, as (id, name). Empty until the engine is up.</summary>
+    public IReadOnlyList<(string Id, string Name)> OutputDevices()
+    {
+        if (!_ready) return Array.Empty<(string, string)>();
+        try
+        {
+            return _activePlayer.AudioOutputDeviceEnum
+                .Where(d => !string.IsNullOrEmpty(d.DeviceIdentifier))
+                .Select(d => (d.DeviceIdentifier, string.IsNullOrWhiteSpace(d.Description) ? d.DeviceIdentifier : d.Description))
+                .ToList();
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "[PlaybackService] Could not list audio outputs");
+            return Array.Empty<(string, string)>();
+        }
+    }
+
+    /// <summary>Plays through this device on both players; empty means the system default.</summary>
+    public void SetOutputDevice(string deviceId)
+    {
+        _outputDevice = deviceId ?? string.Empty;
+        if (_ready) ApplyOutputDeviceNow();
+    }
+
+    private void ApplyOutputDeviceNow()
+    {
+        try
+        {
+            _playerA.SetOutputDevice(_outputDevice);
+            _playerB.SetOutputDevice(_outputDevice);
+        }
+        catch (Exception ex) { Log.Warning(ex, "[PlaybackService] Audio output {Device} could not be set", _outputDevice); }
+    }
+
+    private static NativeEngine CreateNativeEngine(string[] args)
     {
         var stopwatch = Stopwatch.StartNew();
         var vlcDir = NullWave.Helpers.PlatformHelper.ResolveVlcDirectory();
@@ -127,9 +202,8 @@ public class PlaybackService : IDisposable
         MediaPlayer? b = null;
         try
         {
-            vlc = OperatingSystem.IsWindows()
-    ? new LibVLC("--aout=directsound", "--no-video", "--quiet")
-    : new LibVLC("--no-video", "--quiet");
+            vlc = new LibVLC(args);
+            Log.Debug("[PlaybackService] LibVLC options: {Args}", string.Join(' ', args));
             a = new MediaPlayer(vlc);
             b = new MediaPlayer(vlc);
             Log.Information("[PlaybackService] LibVLC ready in {Ms} ms", stopwatch.ElapsedMilliseconds);
@@ -238,6 +312,9 @@ public class PlaybackService : IDisposable
 
                     _pendingRate = null;
                 }
+
+                if (_equalizer.Enabled) ApplyEqualizerNow();
+                if (_outputDevice.Length > 0) ApplyOutputDeviceNow();
 
                 _ready = true;
                 return true;
@@ -426,6 +503,8 @@ public class PlaybackService : IDisposable
                 _currentMedia = CreateMedia(path);
                 if (isUrl) SetBuffering(true); else SetBuffering(false);
                 t.Step("newMedia");
+
+                if (Stale()) { SetBuffering(false); return; } // Stop was pressed while the media was prepared
 
                 _activePlayer.Media = _currentMedia;
                 _activePlayer.Volume = _targetVolume;
@@ -714,8 +793,8 @@ public class PlaybackService : IDisposable
             incoming.Play();
             incoming.Volume = incoming.Volume;
 
-            var fadeOutTask = FadeVolumeAsync(outgoing, outgoing.Volume / 100f, 0f, durationMs, ct);
-            var fadeInTask = FadeVolumeAsync(incoming, 0f, targetVolume, durationMs, ct);
+            var fadeOutTask = FadeVolumeAsync(outgoing, outgoing.Volume / 100f, 0f, durationMs, ct, equalPower: true);
+            var fadeInTask = FadeVolumeAsync(incoming, 0f, targetVolume, durationMs, ct, equalPower: true);
             await Task.WhenAll(fadeOutTask, fadeInTask);
 
             var promoted = false;
@@ -791,7 +870,7 @@ public class PlaybackService : IDisposable
         return generation;
     }
 
-    private async Task FadeVolumeAsync(MediaPlayer p, float start, float end, int durationMs, CancellationToken ct)
+    private async Task FadeVolumeAsync(MediaPlayer p, float start, float end, int durationMs, CancellationToken ct, bool equalPower = false)
     {
         int stepDelay = 32;
         int steps = durationMs / stepDelay;
@@ -801,7 +880,7 @@ public class PlaybackService : IDisposable
         {
             if (ct.IsCancellationRequested) return;
             float progress = (float)i / steps;
-            float ease = (float)Math.Pow(progress, 2);
+            float ease = FadeCurve.Ease(progress, end > start, equalPower);
             float current = start + (end - start) * ease;
             await Task.Delay(stepDelay, ct);
             if (ct.IsCancellationRequested) return;

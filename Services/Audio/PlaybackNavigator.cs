@@ -285,13 +285,33 @@ public partial class PlaybackNavigator : ObservableObject
 
     private Track? GetSmartRecommendation(Track current, IReadOnlyList<Track> queue)
     {
-        var historySet = _history.ToHashSet();
+        var scored = RankSimilar(current, queue, _history.ToHashSet());
+        var top = scored.Take(Math.Max(5, scored.Count / 10)).ToList();
+        return top.Any() ? top[_rng.Next(top.Count)] : null;
+    }
+
+    /// <summary>"Keep playing similar": the <paramref name="count"/> library tracks most like the current one,
+    /// leaving out <paramref name="alsoSkip"/> (already queued), recent plays last. Same scoring as Smart Shuffle.</summary>
+    public List<Track> GenerateSimilar(int count, IEnumerable<Guid> alsoSkip)
+    {
+        if (CurrentTrack is not { } current || count <= 0) return new List<Track>();
+        var recent = _history.ToHashSet();
+        // Just-played tracks go last instead of being dropped, so a small library never runs dry.
+        return RankSimilar(current, NavigationPool(), alsoSkip.ToHashSet())
+            .OrderBy(t => recent.Contains(t.Id)) // stable: keeps the similarity order
+            .Take(count)
+            .ToList();
+    }
+
+    /// <summary>Same artist +5, each shared tag +2, favourite +1, each recent skip −1; ties in random order.</summary>
+    private List<Track> RankSimilar(Track current, IReadOnlyList<Track> pool, HashSet<Guid> skip)
+    {
         var currentTags = current.Tags.ToHashSet();
 
-        var scored = queue
+        return pool
             .Where(t =>
                 t.Id != current.Id &&
-                !historySet.Contains(t.Id) &&
+                !skip.Contains(t.Id) &&
                 (SkipPenaltyCap <= 0 || EffectiveSkips(t) < SkipPenaltyCap))
             .Select(t =>
             {
@@ -307,10 +327,8 @@ public partial class PlaybackNavigator : ObservableObject
             })
             .OrderByDescending(x => x.Score)
             .ThenBy(_ => _rng.Next())
+            .Select(x => x.Track)
             .ToList();
-
-        var top = scored.Take(Math.Max(5, scored.Count / 10)).ToList();
-        return top.Any() ? top[_rng.Next(top.Count)].Track : null;
     }
 
     public Track? GetPreviousTrack(Track? currentTrack)
