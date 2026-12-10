@@ -100,7 +100,7 @@ function Prune-VlcPlugins {
             "libspdif_plugin.dll", "libddummy_plugin.dll" )
         "audio_filter" = @(
             "libaudio_format_plugin.dll", "libscaletempo_plugin.dll", "libscaletempo_pitch_plugin.dll",
-            "libequalizer_plugin.dll", "libgain_plugin.dll", "libnormvol_plugin.dll",
+            "libequalizer_plugin.dll", "libgain_plugin.dll", "libnormvol_plugin.dll", "libmono_plugin.dll",
             "libspeex_resampler_plugin.dll", "libugly_resampler_plugin.dll",
             "libtrivial_channel_mixer_plugin.dll", "libsimple_channel_mixer_plugin.dll" )
         "audio_mixer"  = @( "libfloat_mixer_plugin.dll", "libinteger_mixer_plugin.dll" )
@@ -127,6 +127,7 @@ function Prune-VlcPlugins {
         "plugins\demux\libes_plugin.dll", "plugins\demux\libmp4_plugin.dll", "plugins\demux\libadaptive_plugin.dll",
         "plugins\codec\libmpg123_plugin.dll", "plugins\codec\libavcodec_plugin.dll",
         "plugins\audio_filter\libaudio_format_plugin.dll",
+        "plugins\audio_filter\libequalizer_plugin.dll", "plugins\audio_filter\libmono_plugin.dll",
         "plugins\audio_output\libmmdevice_plugin.dll",
         "plugins\audio_mixer\libfloat_mixer_plugin.dll"
     )

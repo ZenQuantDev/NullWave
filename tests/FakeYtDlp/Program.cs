@@ -18,6 +18,16 @@ switch (mode)
         File.WriteAllText(fakeFile, "fake audio data");
         Console.WriteLine(fakeFile);
         break;
+    case "playlist": // the list itself, then a normal download for each track
+        if (Array.IndexOf(args, "--flat-playlist") >= 0)
+        {
+            Console.WriteLine("{\"id\":\"abcdefghijk\",\"title\":\"Listed Song\",\"artist\":\"Artist\"}");
+            break;
+        }
+        var listed = Path.Combine(outDir, "listed_track.mp3");
+        File.WriteAllText(listed, "fake audio data");
+        Console.WriteLine(listed);
+        break;
     case "error":
         Console.Error.WriteLine("ERROR: Video unavailable");
         Environment.Exit(1);

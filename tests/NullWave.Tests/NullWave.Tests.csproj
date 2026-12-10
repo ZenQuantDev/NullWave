@@ -45,5 +45,6 @@
     <ProjectReference Include="..\..\plugins\NullWave.Plugins.ListenBrainz\NullWave.Plugins.ListenBrainz.csproj" />
     <ProjectReference Include="..\..\plugins\NullWave.Plugins.MusicBrainz\NullWave.Plugins.MusicBrainz.csproj" />
     <ProjectReference Include="..\..\plugins\NullWave.Plugins.Deezer\NullWave.Plugins.Deezer.csproj" />
+    <ProjectReference Include="..\..\plugins\NullWave.Plugins.Lrclib\NullWave.Plugins.Lrclib.csproj" />
   </ItemGroup>
 </Project>

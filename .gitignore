@@ -471,3 +471,5 @@ scripts/publish-artifacts/
 .stfolder
 
 TestResults/
+
+.claude
