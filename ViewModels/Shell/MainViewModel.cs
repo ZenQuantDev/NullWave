@@ -439,6 +439,9 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             StartPluginDependentWork();
             Dispatcher.UIThread.Post(() => WallpaperService.Instance.ApplyFrom(_prefsService.Current)); // Auto: weather is available now
 
+            var failures = _discoveredPlugins!.Failures.ToList();
+            Dispatcher.UIThread.Post(() => Settings.ShowPluginProblems(failures));
+
             foreach (var refused in _discoveredPlugins!.UsesBuiltInName)
                 Dispatcher.UIThread.Post(() => ToastService.Instance.Show(
                     string.Format(LocalizationService.Instance["Plugin_Refused_BuiltInName"], refused.Name), ToastType.Warning, 10000));

@@ -183,7 +183,7 @@ Status 2026-12-11. Plugin authors: see [PLUGIN-AUTHORING-GUIDE.md](PLUGIN-AUTHOR
 | 1, 3, 3b | All | - |
 | 2 | Contracts API 1.1 | A Contracts changelog |
 | 4 | Lyrics, "keep playing similar" from the library | Playlist import and discovery: only the `ProviderKind` values exist, no interfaces |
-| 5 | Open plugins folder; safe update and uninstall; compatibility check before the prompt | Rows for plugins that did not load; zip install; load/unload without restart; Reload |
+| 5 | Open plugins folder; safe update and uninstall; compatibility check before the prompt; rows for plugins that did not load; zip install | Load/unload without restart; Reload |
 | 6 | Package signing and checks, safe unzip, install/uninstall, radio plugins in a child process, `tools/NullWave.StoreSign` | Index address, real key, download, store tab, updates, rollback protection |
 | 7 | Authoring guide | Template, testing package, NuGet (maintainer only) |
 

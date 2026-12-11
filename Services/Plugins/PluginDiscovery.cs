@@ -16,6 +16,9 @@ using Serilog;
 
 namespace NullWave.Services.Plugins;
 
+/// <summary>A plugin that was found and not loaded. Manifest is null when plugin.json could not be read.</summary>
+public sealed record PluginLoadFailure(string Name, string Dir, string Reason, string? Detail, PluginManifest? Manifest);
+
 public class PluginDiscovery
 {
     private readonly string[] _pluginRoots;
@@ -89,6 +92,15 @@ public class PluginDiscovery
     /// <summary>User plugins left out of the last discovery because they use a built-in plugin's id.</summary>
     public List<PluginManifest> UsesBuiltInName { get; } = new();
 
+    /// <summary>Plugins found but not loaded, with the reason: <c>Plugin_Problem_{Reason}</c> is its text.</summary>
+    public List<PluginLoadFailure> Failures { get; } = new();
+
+    private PluginLoadContext? Failed(string dir, PluginManifest? manifest, string reason, string? detail = null)
+    {
+        Failures.Add(new PluginLoadFailure(manifest?.Name is { Length: > 0 } name ? name : Path.GetFileName(dir), dir, reason, detail, manifest));
+        return null;
+    }
+
     /// <summary>The folder whose plugins may use the built-in ids.</summary>
     public string BuiltInRoot { get; init; } = NullWavePaths.BundledPluginsDir;
 
@@ -100,6 +112,7 @@ public class PluginDiscovery
     {
         NeedsApproval.Clear();
         UsesBuiltInName.Clear();
+        Failures.Clear();
         var loaded = new List<(PluginManifest, IPlugin)>();
         var seenIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var pluginDir in EnumeratePluginDirectories(_pluginRoots))
@@ -153,12 +166,14 @@ public class PluginDiscovery
         catch (JsonException ex)
         {
             Log.Warning(ex, "[PluginDiscovery] Invalid plugin.json in {Dir}", pluginDir);
+            Failed(pluginDir, null, "Manifest", ex.Message);
             return null;
         }
 
         if (manifest == null)
         {
             Log.Warning("[PluginDiscovery] plugin.json deserialized to null in {Dir}", pluginDir);
+            Failed(pluginDir, null, "Manifest");
             return null;
         }
 
@@ -168,6 +183,7 @@ public class PluginDiscovery
         {
             Log.Warning("[PluginDiscovery] Manifest validation failed for {PluginId}: {Error}",
                 manifest.Id, validationError);
+            Failed(pluginDir, manifest, "Manifest", validationError);
             return null;
         }
 
@@ -176,6 +192,7 @@ public class PluginDiscovery
         {
             Log.Warning("[PluginDiscovery] {PluginId} uses the id of a built-in plugin; not loaded", manifest.Id);
             UsesBuiltInName.Add(manifest);
+            Failed(pluginDir, manifest, "BuiltInName");
             return null;
         }
 
@@ -191,6 +208,7 @@ public class PluginDiscovery
         {
             Log.Warning("[PluginDiscovery] {PluginId} requires host {Min}, running {Current}; skipping",
                 manifest.Id, manifest.MinHostVersion, AppVersionInfo.Current);
+            Failed(pluginDir, manifest, "NewerApp", manifest.MinHostVersion);
             return null;
         }
 
@@ -198,6 +216,7 @@ public class PluginDiscovery
         {
             Log.Warning("[PluginDiscovery] {PluginId} targets plugin API {Api}, this NullWave offers {Host}; skipping",
                 manifest.Id, manifest.ApiVersion, ContractsInfo.ApiVersion);
+            Failed(pluginDir, manifest, "Api", manifest.ApiVersion);
             return null;
         }
 
@@ -207,6 +226,7 @@ public class PluginDiscovery
             Log.Warning("[PluginDiscovery] {PluginId} is new or changed since it was approved; not loaded until approved",
                 manifest.Id);
             NeedsApproval.Add((manifest, pluginDir));
+            Failed(pluginDir, manifest, "Approval");
             return null;
         }
 
@@ -223,6 +243,7 @@ public class PluginDiscovery
         if (!File.Exists(dllPath))
         {
             Log.Warning("[PluginDiscovery] DLL not found for {PluginId}: {Path}", manifest.Id, dllPath);
+            Failed(pluginDir, manifest, "FileMissing", $"{dllName}.dll");
             return null;
         }
 
@@ -239,6 +260,7 @@ public class PluginDiscovery
         if (!fullDllPath.StartsWith(dirPrefix, pathComparison))
         {
             Log.Warning("[PluginDiscovery] DLL path escapes plugin directory for {PluginId}", manifest.Id);
+            Failed(pluginDir, manifest, "Manifest", "entryPoint");
             return null;
         }
 
@@ -277,6 +299,7 @@ public class PluginDiscovery
                 Log.Warning("[PluginDiscovery] Plugin type {Type} not found in {PluginId}",
                     pluginTypeName, manifest.Id);
                 AbandonContext();
+                Failed(pluginDir, manifest, "Start", pluginTypeName);
                 return null;
             }
 
@@ -285,6 +308,7 @@ public class PluginDiscovery
                 Log.Warning("[PluginDiscovery] Type {Type} does not implement IPlugin in {PluginId}",
                     pluginTypeName, manifest.Id);
                 AbandonContext();
+                Failed(pluginDir, manifest, "Start", pluginTypeName);
                 return null;
             }
 
@@ -294,6 +318,7 @@ public class PluginDiscovery
                 Log.Warning("[PluginDiscovery] Failed to instantiate {Type} in {PluginId}",
                     pluginTypeName, manifest.Id);
                 AbandonContext();
+                Failed(pluginDir, manifest, "Start", pluginTypeName);
                 return null;
             }
 
@@ -302,6 +327,7 @@ public class PluginDiscovery
             {
                 Log.Warning("[PluginDiscovery] {PluginId} reports a different id in code than in plugin.json; not loaded", manifest.Id);
                 AbandonContext();
+                Failed(pluginDir, manifest, "IdMismatch", plugin.Id);
                 return null;
             }
 
@@ -343,6 +369,7 @@ public class PluginDiscovery
                 manifest.Name, _initTimeout.TotalSeconds);
             ObserveLateFailure(initTask);
             AbandonContext();
+            Failed(pluginDir, manifest, "TimedOut");
             return null;
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
@@ -351,6 +378,7 @@ public class PluginDiscovery
             Log.Warning("[PluginDiscovery] Plugin {Name} initialization timed out", manifest.Name);
             ObserveLateFailure(initTask);
             AbandonContext();
+            Failed(pluginDir, manifest, "TimedOut");
             return null;
         }
         catch (OperationCanceledException)
@@ -364,6 +392,7 @@ public class PluginDiscovery
             Log.Error(ex, "[PluginDiscovery] Failed to load {PluginId} from {Dir}", manifest.Id, pluginDir);
             ObserveLateFailure(initTask);
             AbandonContext();
+            Failed(pluginDir, manifest, "Start", ex.Message);
             return null;
         }
     }

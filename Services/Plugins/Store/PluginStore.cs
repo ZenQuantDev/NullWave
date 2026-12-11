@@ -172,7 +172,7 @@ public sealed class PluginStore(string userRoot, string bundledRoot, string publ
     }
 
     /// <summary>Unpacks with limits on file count and real (not declared) size; no entry may leave the target folder.</summary>
-    private static void Extract(byte[] package, string target)
+    internal static void Extract(byte[] package, string target)
     {
         try
         {

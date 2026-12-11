@@ -115,6 +115,9 @@ Another source of the same kind stays in use until you pick yours under **Settin
 
 ## 2. Where plugins live
 
+**Install from zip…** takes the same files zipped, with or without the folder around them. A plugin that is not
+loaded is listed under Integrations with the reason.
+
 User plugins: `<data folder>/plugins/<folder>/plugin.json`. **Open plugins folder** in Settings opens it.
 
 | Build | Data folder |

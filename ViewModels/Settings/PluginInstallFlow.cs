@@ -30,17 +30,52 @@ internal static class PluginInstallFlow
     }
 
     /// <summary>Startup: a plugin found in the plugins folder that is new or changed since approval.</summary>
-    public static async Task ReviewAsync(PreferencesService prefs, PluginManifest manifest, string dir)
+    public static async Task<bool> ReviewAsync(PreferencesService prefs, PluginManifest manifest, string dir)
     {
-        if (!await AskAsync(manifest)) return;
+        if (!await AskAsync(manifest)) return false;
         PluginTrust.Approve(prefs, manifest.Id, dir);
         ToastService.Instance.Show(F("Plugin_Trust_Approved", manifest.Name), ToastType.Success);
+        return true;
     }
 
     public static async Task InstallFromFolderAsync(PreferencesService prefs)
     {
-        var source = await DialogService.Instance.PickFolderAsync(L("Settings_Plugins_PickFolder"));
-        if (source == null) return;
+        if (await DialogService.Instance.PickFolderAsync(L("Settings_Plugins_PickFolder")) is { } source)
+            await InstallAsync(prefs, source);
+    }
+
+    public static async Task InstallFromZipAsync(PreferencesService prefs)
+    {
+        if (await DialogService.Instance.PickFileAsync(L("Settings_Plugins_PickZip"), "*.zip") is not { } zip) return;
+
+        var temp = Path.Combine(Path.GetTempPath(), "nullwave-plugin-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            await InstallAsync(prefs, Unpack(zip, temp));
+        }
+        catch (Exception ex) when (ex is StoreException or IOException or UnauthorizedAccessException)
+        {
+            ToastService.Instance.Show(F("Settings_Plugins_InstallFailed", ex.Message), ToastType.Error);
+        }
+        finally
+        {
+            try { if (Directory.Exists(temp)) Directory.Delete(temp, recursive: true); }
+            catch (Exception ex) { Log.Debug(ex, "[PluginTrust] Could not remove {Temp}", temp); }
+        }
+    }
+
+    /// <summary>Unpacks with the store's limits and returns the folder holding plugin.json: a zip of a folder
+    /// has it one level down.</summary>
+    internal static string Unpack(string zip, string target)
+    {
+        if (new FileInfo(zip).Length > PluginStore.MaxExtractedBytes) throw new StoreException("The package is too large.");
+        PluginStore.Extract(File.ReadAllBytes(zip), target);
+        return !File.Exists(Path.Combine(target, "plugin.json")) && Directory.GetDirectories(target) is [var only]
+            ? only : target;
+    }
+
+    private static async Task InstallAsync(PreferencesService prefs, string source)
+    {
 
         var manifest = PluginTrust.ReadManifest(source, out var error);
         if (manifest == null)

@@ -69,6 +69,9 @@
                             Content="{loc:Loc Settings_Plugins_InstallFromFolder}"
                             ToolTip.Tip="{loc:Loc Settings_Plugins_InstallFromFolder_Tip}"
                             Command="{Binding InstallPluginFromFolderCommand}"/>
+                    <Button Classes="ghost"
+                            Content="{loc:Loc Settings_Plugins_InstallFromZip}"
+                            Command="{Binding InstallPluginFromZipCommand}"/>
                 </StackPanel>
             </WrapPanel>
 
@@ -102,6 +105,34 @@
                                TextWrapping="Wrap"/>
                 </StackPanel>
             </Border>
+
+            <!-- Found but not running -->
+            <StackPanel Spacing="6" IsVisible="{Binding Hub.IsInstalledTab}">
+                <StackPanel Spacing="6" IsVisible="{Binding HasPluginProblems}">
+                    <TextBlock Classes="section-label" Text="{loc:Loc Settings_Plugins_NotLoaded}" Margin="0,4,0,0"/>
+                    <ItemsControl ItemsSource="{Binding PluginProblems}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:PluginProblemViewModel">
+                                <Border Classes="settings-card" Margin="0,0,0,6" Padding="16,12">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                                        <material:MaterialIcon Kind="AlertCircleOutline" Width="20" Height="20"
+                                                               Foreground="{StaticResource BrushStatusWarning}" VerticalAlignment="Top"/>
+                                        <StackPanel Grid.Column="1" Spacing="3">
+                                            <TextBlock Classes="setting-title" Text="{Binding Name}" TextWrapping="Wrap"/>
+                                            <TextBlock Classes="setting-desc" Text="{Binding Reason}" TextWrapping="Wrap"/>
+                                            <TextBlock Classes="setting-note" Text="{Binding Folder}" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                        <Button Grid.Column="2" Classes="secondary" VerticalAlignment="Center"
+                                                Content="{loc:Loc Settings_Plugins_Review}" IsVisible="{Binding CanReview}"
+                                                Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).ReviewPluginCommand}"
+                                                CommandParameter="{Binding}"/>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </StackPanel>
 
             <!-- INSTALLED plugins -->
             <Border Opacity="{Binding Hub.IsInstalledTab, Converter={StaticResource BoolToDouble}, ConverterParameter='0,1'}">

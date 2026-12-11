@@ -2,7 +2,7 @@
 
 - Updated: 11-Dec-2026
 - Branch: dev/v0.6.6. Pushed on 11-Dec up to `417c81a`; later commits are local
-- Local build/test: 1481/1481 green
+- Local build/test: 1483/1483 green
 - CI (run by hand on `417c81a`): Windows passed; Linux failed one control-channel test, fixed locally, not yet rerun
 
 ## Where v0.6.6 stands
@@ -48,7 +48,7 @@ The plugin store has no tab yet, so there is nothing to hide for it.
 1. Run the open hand tests with a fresh build.
 2. Push the local commits and rerun CI.
 3. Build the rest of the plans, in this order (small and unblocked first):
-   - plugin step 5: failed-plugin rows, zip install, then load/unload and Reload
+   - plugin step 5, what is left: load/unload one plugin without a restart, Reload
    - M3U import: drop the loose substring fallback; saved smart searches
    - playlist-import and discovery interfaces, plugin template and testing package
    - duplicate resolver (R4), queue pause/resume all and per-site limits (R14), factory reset

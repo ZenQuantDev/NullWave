@@ -205,6 +205,26 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     }
 
     [RelayCommand] private Task InstallPluginFromFolder() => PluginInstallFlow.InstallFromFolderAsync(_prefsService);
+    [RelayCommand] private Task InstallPluginFromZip() => PluginInstallFlow.InstallFromZipAsync(_prefsService);
+
+    public ObservableCollection<PluginProblemViewModel> PluginProblems { get; } = new();
+    public bool HasPluginProblems => PluginProblems.Count > 0;
+
+    public void ShowPluginProblems(IEnumerable<PluginLoadFailure> failures)
+    {
+        PluginProblems.Clear();
+        foreach (var f in failures) PluginProblems.Add(new PluginProblemViewModel(f));
+        OnPropertyChanged(nameof(HasPluginProblems));
+    }
+
+    [RelayCommand]
+    private async Task ReviewPlugin(PluginProblemViewModel? row)
+    {
+        if (row?.Failure is not { Manifest: { } manifest } failure
+            || !await PluginInstallFlow.ReviewAsync(_prefsService, manifest, failure.Dir)) return;
+        PluginProblems.Remove(row);
+        OnPropertyChanged(nameof(HasPluginProblems));
+    }
 
     [RelayCommand]
     private async Task UninstallPlugin(PluginRowViewModel? row)
