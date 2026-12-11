@@ -68,6 +68,8 @@ public partial class App : Application
             var mainWindow = new MainWindow();
             StartupTimeline.Mark("MainWindow constructed");
             desktop.MainWindow = mainWindow;
+            // Updates are written 2 s later; without this, quitting sooner lost them.
+            desktop.Exit += (_, _) => prefs.Save();
             GamepadRouter.Attach(desktop, mainWindow);
             mainWindow.Opened += (_, _) =>
             {
