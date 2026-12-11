@@ -31,16 +31,16 @@
                         Margin="0,0,20,0" ClipToBounds="True"
                         BorderBrush="{StaticResource BrushBorder}" BorderThickness="1">
                     <Panel>
-                        <Image attached:AsyncImage.SourcePath="{Binding Playlist.SelectedPlaylist.ArtPath}"
+                        <Image attached:AsyncImage.SourcePath="{Binding Playlist.SelectedPlaylist?.ArtPath}"
                                attached:AsyncImage.DecodeWidth="256"
                                Stretch="UniformToFill"
-                               IsVisible="{Binding Playlist.SelectedPlaylist.ArtPath, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                               IsVisible="{Binding Playlist.SelectedPlaylist?.ArtPath, Converter={x:Static ObjectConverters.IsNotNull}}"/>
                         <material:MaterialIcon Kind="Sparkles" Width="64" Height="64"
                                                Foreground="{StaticResource BrushAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"
                                                IsVisible="{Binding Playlist.IsSmartPlaylistActive}"/>
                         <material:MaterialIcon Kind="PlaylistMusic" Width="48" Height="48"
                                                Foreground="{StaticResource BrushAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                               IsVisible="{Binding Playlist.SelectedPlaylist.ArtPath, Converter={x:Static ObjectConverters.IsNull}}"/>
+                                               IsVisible="{Binding Playlist.SelectedPlaylist?.ArtPath, Converter={x:Static ObjectConverters.IsNull}}"/>
                         <StackPanel Orientation="Horizontal" Spacing="4"
                                     HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="6"
                                     IsVisible="{Binding !Playlist.IsSmartPlaylistActive}">
@@ -52,7 +52,7 @@
                             <Button Classes="icon-btn" Background="#88000000" ToolTip.Tip="{loc:Loc Playlist_Tooltip_ClearCover}"
                                     Command="{Binding ClearPlaylistCoverCommand}"
                                     CommandParameter="{Binding Playlist.SelectedPlaylist}"
-                                    IsVisible="{Binding Playlist.SelectedPlaylist.CustomArtPath, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                    IsVisible="{Binding Playlist.SelectedPlaylist?.CustomArtPath, Converter={x:Static ObjectConverters.IsNotNull}}">
                                 <material:MaterialIcon Kind="ImageOff" Width="16" Height="16" Foreground="White"/>
                             </Button>
                         </StackPanel>

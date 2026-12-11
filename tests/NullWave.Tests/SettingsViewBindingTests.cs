@@ -67,6 +67,35 @@ public sealed class SettingsViewBindingTests
         return new Window { Width = 1200, Height = 900, Content = view };
     });
 
+    // Dropdowns reload their lists on a language change and must not write a cleared choice back.
+    [Theory]
+    [MemberData(nameof(Tabs))]
+    public async Task Changing_language_changes_no_other_setting(string tab)
+    {
+        var changed = new List<string>();
+        await CollectBindingErrors(vm =>
+        {
+            var view = (Control)Activator.CreateInstance(typeof(App).Assembly.GetType("NullWave.Views.Settings." + tab)!)!;
+            view.DataContext = vm;
+            return new Window { Width = 1200, Height = 900, Content = view };
+        }, (prefs, window) =>
+        {
+            prefs.Changed += names => changed.AddRange(names.Where(n => n != nameof(Models.Preferences.Language)));
+            try
+            {
+                foreach (var language in new[] { "ru-RU", "en-US" })
+                {
+                    Services.LocalizationService.Instance.SetLanguage(language);
+                    Dispatcher.UIThread.RunJobs();
+                    window.UpdateLayout();
+                    Dispatcher.UIThread.RunJobs();
+                }
+            }
+            finally { Services.LocalizationService.Instance.SetLanguage("en-US"); }
+        });
+        Assert.Empty(changed);
+    }
+
     [Fact]
     public Task Onboarding_window_has_no_binding_errors() => AssertNoBindingErrors(vm => new OnboardingWindow(vm));
 
@@ -88,7 +117,8 @@ public sealed class SettingsViewBindingTests
         Assert.True(errors.Count == 0, string.Join(Environment.NewLine, errors));
     }
 
-    private static Task<List<string>> CollectBindingErrors(Func<SettingsViewModel, Window> createWindow) =>
+    private static Task<List<string>> CollectBindingErrors(Func<SettingsViewModel, Window> createWindow,
+        Action<PreferencesService, Window>? afterShow = null) =>
         Session.Dispatch(() =>
         {
             var events = new List<LogEvent>();
@@ -126,6 +156,7 @@ public sealed class SettingsViewBindingTests
                 Dispatcher.UIThread.RunJobs();
                 window.UpdateLayout();
                 Dispatcher.UIThread.RunJobs();
+                afterShow?.Invoke(prefs, window);
                 window.Close();
                 return events.Select(e => e.RenderMessage()).ToList();
             }

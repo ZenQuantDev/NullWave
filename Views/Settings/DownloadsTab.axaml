@@ -115,6 +115,7 @@
                                 </Button>
                             </StackPanel>
                             <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Advanced_Aria2_Desc}"/>
+                            <SelectableTextBlock Classes="setting-desc" Text="{Binding Aria2cStatus}" TextWrapping="Wrap"/>
                         </StackPanel>
                         <ToggleSwitch Grid.Column="1" IsChecked="{Binding UseAria2c}" VerticalAlignment="Center"/>
                     </Grid>

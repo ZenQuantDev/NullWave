@@ -367,7 +367,7 @@ public partial class SettingsViewModel
     [ObservableProperty]
     private string _devSelectedComposeMode = "lowlatency";
 
-    public string[] DevComposeOptions => new[] { "lowlatency", "direct", "winui" };
+    public string[] DevComposeOptions { get; } = new[] { "lowlatency", "direct", "winui" };
 
     public void IncrementRealizationCount()
     {

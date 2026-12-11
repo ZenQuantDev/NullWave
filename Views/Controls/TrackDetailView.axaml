@@ -250,7 +250,7 @@
                                                    FontSize="{DynamicResource FontSizeXs}"
                                                    FontWeight="Medium"
                                                    VerticalAlignment="Center"/>
-                                        <Button Width="14" Height="14"
+                                        <Button AutomationProperties.Name="{loc:Loc Accessible_RemoveTag}" Width="14" Height="14"
                                                 Padding="0"
                                                 Background="Transparent"
                                                 BorderThickness="0"
@@ -283,6 +283,7 @@
                                  Margin="0,0,8,0"/>
                         <Button Grid.Column="1"
                                 Classes="primary"
+                                AutomationProperties.Name="{loc:Loc Accessible_AddTag}"
                                 Command="{Binding Detail.AddTagCommand}"
                                 Padding="14,8">
                             <material:MaterialIcon Kind="Plus" Width="18" Height="18"/>

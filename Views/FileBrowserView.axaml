@@ -304,16 +304,16 @@
 
     <!-- Row 4: info strip -->
     <Border Grid.Row="4" Classes="chrome" BorderBrush="{StaticResource BrushBorder}" BorderThickness="0,1,0,0"
-            Padding="16,10" IsVisible="{Binding SelectedNode.IsAudio, FallbackValue=False}">
+            Padding="16,10" IsVisible="{Binding SelectedNode?.IsAudio, FallbackValue=False, TargetNullValue=False}">
       <StackPanel Spacing="2">
         <StackPanel Orientation="Horizontal" Spacing="8">
-          <TextBlock Text="{Binding SelectedNode.Title}" FontWeight="SemiBold"/>
-          <TextBlock Text="{Binding SelectedNode.Artist}" Foreground="{StaticResource BrushTextMuted}"/>
+          <TextBlock Text="{Binding SelectedNode?.Title}" FontWeight="SemiBold"/>
+          <TextBlock Text="{Binding SelectedNode?.Artist}" Foreground="{StaticResource BrushTextMuted}"/>
         </StackPanel>
-        <TextBlock Text="{Binding SelectedNode.Album}" Foreground="{StaticResource BrushTextMuted}"/>
-        <TextBlock Text="{Binding SelectedNode.Details}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
-        <TextBlock Text="{Binding SelectedNode.Path}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"
-                   TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding SelectedNode.Path}"/>
+        <TextBlock Text="{Binding SelectedNode?.Album}" Foreground="{StaticResource BrushTextMuted}"/>
+        <TextBlock Text="{Binding SelectedNode?.Details}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
+        <TextBlock Text="{Binding SelectedNode?.Path}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"
+                   TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding SelectedNode?.Path}"/>
       </StackPanel>
     </Border>
 

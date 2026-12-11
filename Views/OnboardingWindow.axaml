@@ -264,7 +264,7 @@
                                     <TextBlock Text="{Binding YtDlpStatus}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
                                 </StackPanel>
                                 <TextBlock Grid.Column="2" Classes="install-cmd" Text="{Binding #Root.YtDlpInstallCmd}" ToolTip.Tip="{Binding #Root.YtDlpInstallCmd}" MaxWidth="230"/>
-                                <Button Grid.Column="3" Classes="icon-btn" Width="26" Height="26" Click="OnCopyInstallCmd" Tag="{Binding #Root.YtDlpInstallCmd}">
+                                <Button Grid.Column="3" Classes="icon-btn" Width="26" Height="26" Click="OnCopyInstallCmd" AutomationProperties.Name="{loc:Loc Accessible_CopyCommand}" Tag="{Binding #Root.YtDlpInstallCmd}">
                                     <material:MaterialIcon Kind="ContentCopy" Width="13" Height="13"/>
                                 </Button>
                             </Grid>
@@ -277,7 +277,7 @@
                                     <TextBlock Text="{Binding VlcStatus}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
                                 </StackPanel>
                                 <TextBlock Grid.Column="2" Classes="install-cmd" Text="{Binding #Root.VlcInstallCmd}" ToolTip.Tip="{Binding #Root.VlcInstallCmd}" MaxWidth="230"/>
-                                <Button Grid.Column="3" Classes="icon-btn" Width="26" Height="26" Click="OnCopyInstallCmd" Tag="{Binding #Root.VlcInstallCmd}">
+                                <Button Grid.Column="3" Classes="icon-btn" Width="26" Height="26" Click="OnCopyInstallCmd" AutomationProperties.Name="{loc:Loc Accessible_CopyCommand}" Tag="{Binding #Root.VlcInstallCmd}">
                                     <material:MaterialIcon Kind="ContentCopy" Width="13" Height="13"/>
                                 </Button>
                             </Grid>
@@ -290,7 +290,7 @@
                                     <TextBlock Text="{Binding FfmpegStatus}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
                                 </StackPanel>
                                 <TextBlock Grid.Column="2" Classes="install-cmd" Text="{Binding #Root.FfmpegInstallCmd}" ToolTip.Tip="{Binding #Root.FfmpegInstallCmd}" MaxWidth="230"/>
-                                <Button Grid.Column="3" Classes="icon-btn" Width="26" Height="26" Click="OnCopyInstallCmd" Tag="{Binding #Root.FfmpegInstallCmd}">
+                                <Button Grid.Column="3" Classes="icon-btn" Width="26" Height="26" Click="OnCopyInstallCmd" AutomationProperties.Name="{loc:Loc Accessible_CopyCommand}" Tag="{Binding #Root.FfmpegInstallCmd}">
                                     <material:MaterialIcon Kind="ContentCopy" Width="13" Height="13"/>
                                 </Button>
                             </Grid>
@@ -303,7 +303,7 @@
                                     <TextBlock Text="{loc:Loc OnboardingV2_Runtime_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
                                 </StackPanel>
                                 <TextBlock Grid.Column="2" Classes="install-cmd" Text="{Binding #Root.JsRuntimeInstallCmd}" ToolTip.Tip="{Binding #Root.JsRuntimeInstallCmd}" MaxWidth="230"/>
-                                <Button Grid.Column="3" Classes="icon-btn" Width="26" Height="26" Click="OnCopyInstallCmd" Tag="{Binding #Root.JsRuntimeInstallCmd}">
+                                <Button Grid.Column="3" Classes="icon-btn" Width="26" Height="26" Click="OnCopyInstallCmd" AutomationProperties.Name="{loc:Loc Accessible_CopyCommand}" Tag="{Binding #Root.JsRuntimeInstallCmd}">
                                     <material:MaterialIcon Kind="ContentCopy" Width="13" Height="13"/>
                                 </Button>
                             </Grid>
@@ -316,7 +316,7 @@
                                     <TextBlock Text="{Binding AIStatusLabel}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
                                 </StackPanel>
                                 <TextBlock Grid.Column="2" Classes="install-cmd" Text="{Binding #Root.OllamaInstallCmd}" ToolTip.Tip="{Binding #Root.OllamaInstallCmd}" MaxWidth="230"/>
-                                <Button Grid.Column="3" Classes="icon-btn" Width="26" Height="26" Click="OnCopyInstallCmd" Tag="{Binding #Root.OllamaInstallCmd}">
+                                <Button Grid.Column="3" Classes="icon-btn" Width="26" Height="26" Click="OnCopyInstallCmd" AutomationProperties.Name="{loc:Loc Accessible_CopyCommand}" Tag="{Binding #Root.OllamaInstallCmd}">
                                     <material:MaterialIcon Kind="ContentCopy" Width="13" Height="13"/>
                                 </Button>
                             </Grid>
@@ -331,7 +331,7 @@
                                 <TextBlock Grid.Column="2" Classes="install-cmd"
                                            Text="{Binding PerformanceModel, StringFormat='ollama pull {0}'}"
                                            ToolTip.Tip="{Binding PerformanceModel, StringFormat='ollama pull {0}'}" MaxWidth="230"/>
-                                <Button Grid.Column="3" Classes="icon-btn" Width="26" Height="26" Click="OnCopyInstallCmd"
+                                <Button Grid.Column="3" Classes="icon-btn" Width="26" Height="26" Click="OnCopyInstallCmd" AutomationProperties.Name="{loc:Loc Accessible_CopyCommand}"
                                         Tag="{Binding PerformanceModel, StringFormat='ollama pull {0}'}">
                                     <material:MaterialIcon Kind="ContentCopy" Width="13" Height="13"/>
                                 </Button>
@@ -345,7 +345,7 @@
                                     <TextBlock Text="{loc:Loc OnboardingV2_Aria_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
                                 </StackPanel>
                                 <TextBlock Grid.Column="2" Classes="install-cmd" Text="{Binding #Root.Aria2InstallCmd}" ToolTip.Tip="{Binding #Root.Aria2InstallCmd}" MaxWidth="230"/>
-                                <Button Grid.Column="3" Classes="icon-btn" Width="26" Height="26" Click="OnCopyInstallCmd" Tag="{Binding #Root.Aria2InstallCmd}">
+                                <Button Grid.Column="3" Classes="icon-btn" Width="26" Height="26" Click="OnCopyInstallCmd" AutomationProperties.Name="{loc:Loc Accessible_CopyCommand}" Tag="{Binding #Root.Aria2InstallCmd}">
                                     <material:MaterialIcon Kind="ContentCopy" Width="13" Height="13"/>
                                 </Button>
                             </Grid>

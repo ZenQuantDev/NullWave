@@ -769,11 +769,10 @@
                                     <Border Classes="settings-card">
                                         <StackPanel Spacing="10">
                                             <TextBlock Text="{loc:Loc Profile_Account_DataLocation}" Classes="section-label" Margin="0"/>
-                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                                                <SelectableTextBlock Text="{Binding DataDirDisplay}" FontFamily="Consolas, monospace" TextWrapping="Wrap"
-                                                                     FontSize="{DynamicResource FontSizeSm}" Foreground="{StaticResource BrushTextPrimary}" VerticalAlignment="Center"/>
-                                                <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc Settings_Advanced_OpenData}" Command="{Binding OpenDataFolderCommand}"/>
-                                            </Grid>
+                                            <!-- The path gets the whole card width; beside the button it wrapped right after "C:". -->
+                                            <SelectableTextBlock Text="{Binding DataDirDisplay}" FontFamily="Consolas, monospace" TextWrapping="Wrap"
+                                                                 FontSize="{DynamicResource FontSizeSm}" Foreground="{StaticResource BrushTextPrimary}"/>
+                                            <Button Classes="secondary" HorizontalAlignment="Left" Content="{loc:Loc Settings_Advanced_OpenData}" Command="{Binding OpenDataFolderCommand}"/>
                                             <Border Classes="separator"/>
                                             <Button Classes="primary" HorizontalAlignment="Left" Click="OnExportProfileClicked">
                                                 <StackPanel Orientation="Horizontal" Spacing="8">

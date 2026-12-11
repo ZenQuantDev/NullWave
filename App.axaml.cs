@@ -19,6 +19,7 @@ public partial class App : Application
 {
     public override void Initialize()
     {
+        NullWave.Helpers.AccessibleNames.Register();
         AvaloniaXamlLoader.Load(this);
         
         // Removed AvaloniaLocator diagnostic block (API changed in this Avalonia version).

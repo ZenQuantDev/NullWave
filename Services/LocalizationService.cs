@@ -54,6 +54,7 @@ public class LocalizationService : INotifyPropertyChanged
 
         // Notify ALL indexer bindings. Avalonia re-evaluates [Key] paths on "Item[]" notification.
         // We also fire a named property so any binding to Version (if used) updates too.
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs("Item"));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs("Item[]"));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Version)));
     }

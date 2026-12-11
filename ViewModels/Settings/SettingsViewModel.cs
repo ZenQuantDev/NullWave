@@ -124,7 +124,9 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         // other computed label on the page.
         _localeHandler = (_, e) =>
         {
-            if (e.PropertyName is null or "Item[]") OnPropertyChanged((string?)null);
+            if (e.PropertyName is not (null or "Item[]")) return;
+            Hub.Refresh(PluginRows, new StaticPluginCatalog()); // chips and group headers hold their text
+            OnPropertyChanged((string?)null);
         };
         LocalizationService.Instance.PropertyChanged += _localeHandler;
     }
@@ -193,6 +195,12 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     public ObservableCollection<PluginRowViewModel> PluginRows { get; private set; } = new();
     public SourcesTabViewModel Sources { get; }
     public IntegrationsHubViewModel Hub { get; }
+
+    [RelayCommand] private void OpenPluginsFolder()
+    {
+        System.IO.Directory.CreateDirectory(NullWave.Helpers.NullWavePaths.PluginsDir);
+        ShellHelper.OpenFolder(NullWave.Helpers.NullWavePaths.PluginsDir);
+    }
 
     [RelayCommand] private Task InstallPluginFromFolder() => PluginInstallFlow.InstallFromFolderAsync(_prefsService);
 
@@ -281,22 +289,22 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     #endregion
 
     #region Dropdown Options
-    public string[] BrowserCookieOptions => new[] { "", "firefox", "chrome", "chromium", "brave", "vivaldi", "edge" };
-    public string[] ExportFormatOptions => new[] { "txt", "md", "json" };
-    public string[] AccentColorOptions => new[] { "Oxeye Daisy", "Purple", "Sky", "Green", "Amber", "Red", "Pink", "Orange", "Teal", "Lime", "Violet & Lime", "Navy & Gold", "Crimson & Ice", "Orchid & Mint", "Teal & Coral", "Magenta & Spring", "Amber & Indigo", "Cyan & Sunset", "Rose & Jade", "Azure & Peach" };
-    public string[] TrackRowStyleOptions => new[] { "Comfortable", "Compact", "Cozy" };
-    public string[] FontScaleOptions => new[] { "Small", "Medium", "Large" };
-    public string[] SidebarWidthOptions => new[] { "Narrow", "Normal", "Wide" };
-    public string[] AudioQualityOptions => new[] { "best", "320", "192", "128", "96" };
-    public string[] AudioFormatOptions => new[] { "mp3", "flac", "ogg", "m4a", "wav" };
-    public string[] AIModelOptions => AIModelCatalog.AllIds;
-    public string[] AIModelDisplayOptions => AIModelCatalog.All.Select(m => m.OllamaId).ToArray();
-    public string[] MoodRefreshOptions => new[] { "Never", "Every hour", "Every 3 hours", "Daily" };
-    public string[] AIConfidenceOptions => new[] { "50%", "60%", "70%", "80%", "90%" };
-    public int[] ConcurrentDownloadOptions => new[] { 1, 2, 3, 4, 5 };
-    public int[] SkipWindowOptions => new[] { 5, 10, 15, 20, 30 };
-    public int[] SkipPenaltyCapOptions => new[] { 2, 3, 5, 10 };
-    public int[] BackupRetentionOptions => new[] { 1, 3, 5, 7, 10 };
+    public string[] BrowserCookieOptions { get; } = new[] { "", "firefox", "chrome", "chromium", "brave", "vivaldi", "edge" };
+    public string[] ExportFormatOptions { get; } = new[] { "txt", "md", "json" };
+    public string[] AccentColorOptions { get; } = new[] { "Oxeye Daisy", "Purple", "Sky", "Green", "Amber", "Red", "Pink", "Orange", "Teal", "Lime", "Violet & Lime", "Navy & Gold", "Crimson & Ice", "Orchid & Mint", "Teal & Coral", "Magenta & Spring", "Amber & Indigo", "Cyan & Sunset", "Rose & Jade", "Azure & Peach" };
+    public string[] TrackRowStyleOptions { get; } = new[] { "Comfortable", "Compact", "Cozy" };
+    public string[] FontScaleOptions { get; } = new[] { "Small", "Medium", "Large" };
+    public string[] SidebarWidthOptions { get; } = new[] { "Narrow", "Normal", "Wide" };
+    public string[] AudioQualityOptions { get; } = new[] { "best", "320", "192", "128", "96" };
+    public string[] AudioFormatOptions { get; } = new[] { "mp3", "flac", "ogg", "m4a", "wav" };
+    public string[] AIModelOptions { get; } = AIModelCatalog.AllIds;
+    public string[] AIModelDisplayOptions { get; } = AIModelCatalog.All.Select(m => m.OllamaId).ToArray();
+    public string[] MoodRefreshOptions { get; } = new[] { "Never", "Every hour", "Every 3 hours", "Daily" };
+    public string[] AIConfidenceOptions { get; } = new[] { "50%", "60%", "70%", "80%", "90%" };
+    public int[] ConcurrentDownloadOptions { get; } = new[] { 1, 2, 3, 4, 5 };
+    public int[] SkipWindowOptions { get; } = new[] { 5, 10, 15, 20, 30 };
+    public int[] SkipPenaltyCapOptions { get; } = new[] { 2, 3, 5, 10 };
+    public int[] BackupRetentionOptions { get; } = new[] { 1, 3, 5, 7, 10 };
     #endregion
 
     #region Events

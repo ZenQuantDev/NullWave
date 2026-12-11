@@ -32,8 +32,8 @@
         <StackPanel Spacing="12">
 
             <!-- Header: Tabs + Search + Install -->
-            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6">
+            <WrapPanel>
+                <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,12,6">
                     <Button Classes="chip"
                             Content="{loc:Loc Settings_Plugins_Installed}"
                             Command="{Binding Hub.SetTabCommand}"
@@ -52,7 +52,7 @@
                         </attached:PseudoClass.Active>
                     </Button>
                 </StackPanel>
-                <TextBox Grid.Column="1"
+                <TextBox Width="260" Margin="0,0,12,6"
                          Text="{Binding Hub.Search, Mode=TwoWay}"
                          PlaceholderText="{loc:Loc Settings_Plugins_Search}"
                          VerticalAlignment="Center">
@@ -63,12 +63,14 @@
                                                Foreground="{StaticResource BrushTextMuted}"/>
                     </TextBox.InnerLeftContent>
                 </TextBox>
-                <Button Grid.Column="2" Classes="ghost"
-                        Content="{loc:Loc Settings_Plugins_InstallFromFolder}"
-                        ToolTip.Tip="{loc:Loc Settings_Plugins_InstallFromFolder_Tip}"
-                        Command="{Binding InstallPluginFromFolderCommand}"
-                        VerticalAlignment="Center"/>
-            </Grid>
+                <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,6">
+                    <Button Classes="ghost" Content="{loc:Loc Settings_Plugins_OpenFolder}" Command="{Binding OpenPluginsFolderCommand}"/>
+                    <Button Classes="ghost"
+                            Content="{loc:Loc Settings_Plugins_InstallFromFolder}"
+                            ToolTip.Tip="{loc:Loc Settings_Plugins_InstallFromFolder_Tip}"
+                            Command="{Binding InstallPluginFromFolderCommand}"/>
+                </StackPanel>
+            </WrapPanel>
 
             <!-- Category chips -->
             <ItemsControl ItemsSource="{Binding Hub.Categories}">

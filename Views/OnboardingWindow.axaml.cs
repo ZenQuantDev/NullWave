@@ -83,7 +83,8 @@ public partial class OnboardingWindow : Window
         OperatingSystem.IsWindows() ? "winget install --id Ollama.Ollama -e --silent --accept-package-agreements --accept-source-agreements" :
                                       "curl -fsSL https://ollama.com/install.sh | sh";
 
-    public string Aria2InstallCmd =>
+    public string Aria2InstallCmd => Aria2Command;
+    public static string Aria2Command =>
         OperatingSystem.IsWindows() ? "winget install --id aria2.aria2 -e --silent --accept-package-agreements --accept-source-agreements" :
         IsFedora                    ? "sudo dnf install -y aria2" :
                                       "sudo <pkg-mgr> install aria2";

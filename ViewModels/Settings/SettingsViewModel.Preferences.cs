@@ -51,6 +51,29 @@ public partial class SettingsViewModel
     public bool ScrobbleToLastFm { get => _prefsService.Current.ScrobbleToLastFm; set { _prefsService.Update(p => p.ScrobbleToLastFm = value); OnPropertyChanged(); } }
     public bool AutoCleanMetadata { get => _prefsService.Current.AutoCleanMetadata; set { _prefsService.Update(p => p.AutoCleanMetadata = value); OnPropertyChanged(); } }
     public bool PreventDuplicateDownloads { get => _prefsService.Current.PreventDuplicateDownloads; set { _prefsService.Update(p => p.PreventDuplicateDownloads = value); OnPropertyChanged(); } }
+    private bool? _aria2cFound;
+    private bool _checkingAria2c;
+    // shortcut: checked once per session; restart after installing aria2c.
+    public string Aria2cStatus
+    {
+        get
+        {
+            if (!_checkingAria2c) { _checkingAria2c = true; _ = CheckAria2cAsync(); }
+            return _aria2cFound switch
+            {
+                null => "",
+                true => LocalizationService.Instance["Settings_Aria2_Found"],
+                false => string.Format(LocalizationService.Instance["Settings_Aria2_Missing"], Views.OnboardingWindow.Aria2Command),
+            };
+        }
+    }
+
+    private async Task CheckAria2cAsync()
+    {
+        _aria2cFound = await ProcessRunner.CheckExistsAsync("aria2c", new[] { "--version" }, 2000);
+        OnPropertyChanged(nameof(Aria2cStatus));
+    }
+
     public bool UseAria2c { get => _prefsService.Current.UseAria2c; set { _prefsService.Update(p => p.UseAria2c = value); OnPropertyChanged(); } }
     public string YtDlpBrowserCookies { get => _prefsService.Current.YtDlpBrowserCookies; set { _prefsService.Update(p => p.YtDlpBrowserCookies = value); OnPropertyChanged(); } }
     // Unified proxy (D7): one setting for app HTTP and yt-dlp. The password is in the keystore, never in the URL box.
@@ -82,7 +105,7 @@ public partial class SettingsViewModel
             ProxyUrlError = error == null ? string.Empty : string.Format(L("Settings_Proxy_Invalid"), error);
             if (error != null) return; // keep the saved URL; the box keeps the text so it can be fixed
             var (bare, password) = ProxyCredentials.Split((value ?? string.Empty).Trim());
-            if (!string.IsNullOrEmpty(password) && password != ProxyCredentials.Mask) ProxyPassword = password;
+            if (!string.IsNullOrEmpty(password) && password != ProxyCredentials.Mask) ProxyPassword = Uri.UnescapeDataString(password);
             // A legacy password still in prefs (no OS store) stays unless a new one was typed.
             var url = ProxyCredentials.Join(bare, ProxyCredentials.Split(_prefsService.Current.ProxyUrl).Password);
             _prefsService.Update(p => p.ProxyUrl = url);
@@ -368,6 +391,7 @@ public partial class SettingsViewModel
         OnPropertyChanged(nameof(WallpaperPath));
         OnPropertyChanged(nameof(WallpaperOpacity));
         OnPropertyChanged(nameof(WallpaperBlur));
+        OnPropertyChanged(nameof(WallpaperSoftness));
         OnPropertyChanged(nameof(WallpaperFit));
         OnPropertyChanged(nameof(WallpaperSceneId));
         OnPropertyChanged(nameof(WallpaperBuiltInId));
