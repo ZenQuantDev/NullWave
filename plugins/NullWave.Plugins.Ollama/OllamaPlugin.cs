@@ -40,10 +40,22 @@ public sealed class OllamaPlugin : IMoodProvider
             return false;
         }
 
-        var up = await PingAsync(ct);
+        var up = await PingAtStartAsync(ct);
         State = up ? PluginState.Available : PluginState.Unavailable;
         if (!up) host.Log(LogLevel.Info, $"Ollama is not running at {Url}; AI features stay off until it is");
         return up;
+    }
+
+    // A running local server answers in milliseconds, but Windows takes 2 s to report a refused connection,
+    // and plugin start-up waits for the slowest plugin.
+    private async Task<bool> PingAtStartAsync(CancellationToken ct)
+    {
+        if (!Uri.TryCreate(Url, UriKind.Absolute, out var uri) || !uri.IsLoopback) return await PingAsync(ct);
+
+        using var quick = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        quick.CancelAfter(TimeSpan.FromMilliseconds(500));
+        try { return await PingAsync(quick.Token); }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested) { return false; }
     }
 
     // The address set in Settings wins; then OLLAMA_HOST; then the default local address.

@@ -113,6 +113,35 @@ public class PluginRootOrderTests : IDisposable
         discovery.UnloadAll();
     }
 
+    [Fact]
+    public async Task Plugins_start_at_the_same_time()
+    {
+        var root = Path.Combine(_root, "together");
+        var assemblyPath = typeof(MeetingPluginFixture).Assembly.Location;
+        var assemblyName = Path.GetFileName(assemblyPath);
+        foreach (var id in new[] { "meet.one", "meet.two" })
+        {
+            var dir = Path.Combine(root, id);
+            Directory.CreateDirectory(dir);
+            File.Copy(assemblyPath, Path.Combine(dir, assemblyName));
+            await File.WriteAllTextAsync(Path.Combine(dir, "plugin.json"),
+                CreateManifest(id, assemblyName, id, nameof(MeetingPluginFixture)));
+        }
+
+        // Each plugin waits for the other: started one after another, the first one would time out.
+        using var meeting = new CountdownEvent(2);
+        AppContext.SetData(MeetingPluginFixture.Key, meeting);
+        var discovery = new PluginDiscovery(root) { BuiltInRoot = root };
+        var plugins = await discovery.DiscoverAndLoadAsync(
+            manifest => new PluginHost(new NullWave.Services.PreferencesService(),
+                new NullWave.Services.Security.KeyStoreService(Path.Combine(_root, "keys.enc")), manifest),
+            enabledState: _ => true);
+
+        Assert.Equal(new[] { "meet.one", "meet.two" }, plugins.Select(p => p.Manifest.Id));
+        Assert.All(plugins, p => Assert.Equal(PluginState.Available, p.Plugin.State));
+        discovery.UnloadAll();
+    }
+
     private static string CreateManifest(string name, string assemblyFile,
         string id = "shared.plugin", string type = nameof(PluginRootPrecedenceFixture))
     {
@@ -143,6 +172,29 @@ public sealed class PluginRootPrecedenceFixture : IPlugin
 
     public Task<bool> InitializeAsync(IPluginHost host, CancellationToken ct = default)
         => Task.FromResult(true);
+
+    public Task ShutdownAsync(CancellationToken ct = default) => Task.CompletedTask;
+}
+
+/// <summary>Is ready only if another copy of itself is initializing at the same moment.</summary>
+public sealed class MeetingPluginFixture : IPlugin
+{
+    public const string Key = "nullwave.tests.meeting"; // AppContext data is shared across load contexts
+
+    public string Id => "meet";
+    public string Name => "Meeting fixture";
+    public string Description => "Plugin discovery test fixture";
+    public PluginState State { get; set; }
+    public bool IsEnabled { get; set; }
+
+    public Task<bool> InitializeAsync(IPluginHost host, CancellationToken ct = default)
+    {
+        var meeting = (CountdownEvent)AppContext.GetData(Key)!;
+        meeting.Signal();
+        var met = meeting.Wait(TimeSpan.FromSeconds(5), ct);
+        State = met ? PluginState.Available : PluginState.Error;
+        return Task.FromResult(met);
+    }
 
     public Task ShutdownAsync(CancellationToken ct = default) => Task.CompletedTask;
 }

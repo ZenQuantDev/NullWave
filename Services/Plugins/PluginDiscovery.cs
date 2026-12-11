@@ -23,6 +23,7 @@ public class PluginDiscovery
 {
     private readonly string[] _pluginRoots;
     private readonly Dictionary<string, AssemblyLoadContext> _contexts = new();
+    private readonly object _gate = new(); // folders load at the same time: guards _contexts and the result lists
     private readonly TimeSpan _initTimeout;
 
     /// <summary>
@@ -97,8 +98,20 @@ public class PluginDiscovery
 
     private PluginLoadContext? Failed(string dir, PluginManifest? manifest, string reason, string? detail = null)
     {
-        Failures.Add(new PluginLoadFailure(manifest?.Name is { Length: > 0 } name ? name : Path.GetFileName(dir), dir, reason, detail, manifest));
+        lock (_gate)
+            Failures.Add(new PluginLoadFailure(manifest?.Name is { Length: > 0 } name ? name : Path.GetFileName(dir), dir, reason, detail, manifest));
         return null;
+    }
+
+    /// <summary>The id a folder declares, or null. Only used to group folders that compete for one id.</summary>
+    private static string? PeekId(string dir)
+    {
+        try
+        {
+            var json = File.ReadAllText(Path.Combine(dir, "plugin.json"));
+            return JsonSerializer.Deserialize<PluginManifest>(json, ManifestJsonOptions)?.Id;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { return null; }
     }
 
     /// <summary>The folder whose plugins may use the built-in ids.</summary>
@@ -113,32 +126,44 @@ public class PluginDiscovery
         NeedsApproval.Clear();
         UsesBuiltInName.Clear();
         Failures.Clear();
-        var loaded = new List<(PluginManifest, IPlugin)>();
-        var seenIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var pluginDir in EnumeratePluginDirectories(_pluginRoots))
+        var dirs = EnumeratePluginDirectories(_pluginRoots).ToList();
+        var results = new (PluginManifest Manifest, IPlugin Plugin)?[dirs.Count];
+
+        // Plugins start at the same time, so start-up waits for the slowest one, not for all of them in turn.
+        // Folders that declare the same id still go one after another, in root order.
+        var groups = Enumerable.Range(0, dirs.Count)
+            .GroupBy(i => PeekId(dirs[i]) ?? dirs[i], StringComparer.OrdinalIgnoreCase);
+        await Task.WhenAll(groups.Select(group => Task.Run(async () =>
         {
-            if (ct.IsCancellationRequested)
-                break;
+            var seenIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var i in group)
+            {
+                if (ct.IsCancellationRequested)
+                    break;
 
-            try
-            {
-                var result = await LoadPluginFromDirectoryAsync(
-                    pluginDir, hostFactory, ct, enabledState, seenIds, isTrusted);
-                // Claimed only once it loads, so a copy that cannot load leaves the bundled one working.
-                if (result != null && seenIds.Add(result.Value.Manifest.Id))
-                    loaded.Add(result.Value);
+                try
+                {
+                    var result = await LoadPluginFromDirectoryAsync(
+                        dirs[i], hostFactory, ct, enabledState, seenIds, isTrusted);
+                    // Claimed only once it loads, so a copy that cannot load leaves the bundled one working.
+                    if (result != null && seenIds.Add(result.Value.Manifest.Id))
+                        results[i] = result;
+                }
+                catch (OperationCanceledException) when (ct.IsCancellationRequested)
+                {
+                    throw;
+                }
+                catch (Exception ex)
+                {
+                    Log.Error(ex, "[PluginDiscovery] Failed to load plugin from {Dir}", dirs[i]);
+                }
             }
-            catch (OperationCanceledException) when (ct.IsCancellationRequested)
-            {
-                throw;
-            }
-            catch (Exception ex)
-            {
-                Log.Error(ex, "[PluginDiscovery] Failed to load plugin from {Dir}", pluginDir);
-            }
-        }
+        })));
 
-        return loaded;
+        // Finish order is random; the user sees these lists in folder order.
+        Failures.Sort((a, b) => dirs.IndexOf(a.Dir).CompareTo(dirs.IndexOf(b.Dir)));
+        NeedsApproval.Sort((a, b) => dirs.IndexOf(a.Dir).CompareTo(dirs.IndexOf(b.Dir)));
+        return results.Where(r => r != null).Select(r => r!.Value).ToList();
     }
 
     private async Task<(PluginManifest Manifest, IPlugin Plugin)?> LoadPluginFromDirectoryAsync(
@@ -191,7 +216,7 @@ public class PluginDiscovery
         if (!builtIn && PluginTrust.BuiltInIds.Contains(manifest.Id))
         {
             Log.Warning("[PluginDiscovery] {PluginId} uses the id of a built-in plugin; not loaded", manifest.Id);
-            UsesBuiltInName.Add(manifest);
+            lock (_gate) UsesBuiltInName.Add(manifest);
             Failed(pluginDir, manifest, "BuiltInName");
             return null;
         }
@@ -225,7 +250,7 @@ public class PluginDiscovery
         {
             Log.Warning("[PluginDiscovery] {PluginId} is new or changed since it was approved; not loaded until approved",
                 manifest.Id);
-            NeedsApproval.Add((manifest, pluginDir));
+            lock (_gate) NeedsApproval.Add((manifest, pluginDir));
             Failed(pluginDir, manifest, "Approval");
             return null;
         }
@@ -266,16 +291,14 @@ public class PluginDiscovery
 
         // Load assembly in isolated context
         var context = new PluginLoadContext(dllPath);
-        _contexts[manifest.Id] = context;
+        lock (_gate) _contexts[manifest.Id] = context;
 
         IPlugin? plugin = null;
         void AbandonContext()
         {
-            if (_contexts.TryGetValue(manifest.Id, out var current) &&
-                ReferenceEquals(current, context))
-            {
-                _contexts.Remove(manifest.Id);
-            }
+            lock (_gate)
+                if (_contexts.TryGetValue(manifest.Id, out var current) && ReferenceEquals(current, context))
+                    _contexts.Remove(manifest.Id);
 
             try
             {
