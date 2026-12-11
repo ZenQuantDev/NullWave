@@ -53,10 +53,16 @@ public sealed class RadioStreamHealer
         return string.IsNullOrWhiteSpace(uuid) ? null : uuid;
     }
 
+    /// <summary>Stands for "the directory did not answer" (timeout, network error). The provider returns null only for a
+    /// station that really is not listed, so the two must not look alike: a timeout is not a dead station.</summary>
+    internal static readonly RadioStationInfo Unreachable = new("", "", null, null, null, null, null);
+
     /// <summary>Pure classification — unit-testable without a database or network.</summary>
     public static RadioHealPreview Classify(Track track, RadioStationInfo? station)
     {
         if (StationUuid(track) == null)
+            return new RadioHealPreview(track, null, RadioHealStatus.Skipped, null);
+        if (ReferenceEquals(station, Unreachable))
             return new RadioHealPreview(track, null, RadioHealStatus.Skipped, null);
         if (station == null)
             return new RadioHealPreview(track, null, RadioHealStatus.Dead, null);
@@ -82,7 +88,7 @@ public sealed class RadioStreamHealer
         {
             ct.ThrowIfCancellationRequested();
             var uuid = StationUuid(track)!;
-            var station = await ProviderCaller.CallAsync(provider, t => provider.GetStationAsync(uuid, t), ct: ct);
+            var station = await ProviderCaller.CallAsync<RadioStationInfo?>(provider, t => provider.GetStationAsync(uuid, t), Unreachable, ct: ct);
             results.Add(Classify(track, station));
         }
         return results;

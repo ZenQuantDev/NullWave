@@ -26,6 +26,14 @@ public class RadioStreamHealerTests
     }
 
     [Fact]
+    public void An_unreachable_directory_does_not_make_a_station_dead()
+    {
+        var preview = RadioStreamHealer.Classify(RadioTrack("http://a", "radiobrowser:abc"), RadioStreamHealer.Unreachable);
+
+        Assert.Equal(RadioHealStatus.Skipped, preview.Status);
+    }
+
+    [Fact]
     public void Missing_from_directory_is_dead()
     {
         var preview = RadioStreamHealer.Classify(
