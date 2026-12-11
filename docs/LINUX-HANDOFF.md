@@ -6,12 +6,12 @@ measurements are in [FEDORA-DEBUG-LOG.md](FEDORA-DEBUG-LOG.md); the original bri
 
 ## 1. Status in one minute
 
-- Branch `dev/v0.6.6`. Pushed up to `bbc5f7a`. Build 0 errors, `dotnet test tests/NullWave.Tests` 1534 of 1534.
-- **Not yet committed when this was written** (check `git status` and `git log` first; if `App.axaml.cs` and
-  `Services/Audio/PlaybackService.cs` show no changes, they were committed after this note):
-  1. the **output device fix** (`PlaybackService.EnsureOutputDevice`),
-  2. the **clean shutdown on SIGTERM/SIGHUP/SIGINT** (`App.RegisterTerminationSignals`),
-  3. the doc updates of 2026-12-12 (this file included).
+- Branch `dev/v0.6.6`. **Everything described here is committed and pushed** (the Linux work ends at `41dad9c`;
+  this note's own wording fix came after it, so check `git log` for anything newer). Build 0 errors,
+  `dotnet test tests/NullWave.Tests` 1534 of 1534.
+- The last two fixes, the **output device** (`PlaybackService.EnsureOutputDevice`) and the **clean shutdown on
+  SIGTERM/SIGHUP/SIGINT** (`App.RegisterTerminationSignals`), were measured on Linux only. On Windows they are
+  unverified: see sections 3 and 4.
 - Owner rules still apply: one commit per push, all tests green first, no push without being asked, never touch
   `~/NullWaveDev` or any real data, never read or print keys or `.env`.
 
@@ -30,8 +30,8 @@ measurements are in [FEDORA-DEBUG-LOG.md](FEDORA-DEBUG-LOG.md); the original bri
 | 9 | Audio did not start on a Fedora with only `vlc-libs` (LibVLCSharp wants `libvlc.so`, only the dev package ships it) | new `Services/Audio/LinuxLibVlcResolver.cs`, called from `CreateNativeEngine` | pushed |
 | 10 | AppImage had Velopack's placeholder icon and the Utility category | `build-release.ps1` (Linux pack step), new `packaging/linux/nullwave.{svg,png}` | pushed |
 | 11 | Start-up log said `VLC → not found` on Linux | `StartupDiagnosticsService.GetVlcVersionAsync`, `LinuxLibVlcResolver.LibraryVersion` | pushed |
-| 12 | **Saved audio output device ignored after a restart** | `PlaybackService.EnsureOutputDevice` | **uncommitted** |
-| 13 | **App died instantly on SIGTERM (logout, reboot, `systemctl stop`), losing settings from the last 2 s** | `App.axaml.cs` `RegisterTerminationSignals` | **uncommitted** |
+| 12 | **Saved audio output device ignored after a restart** | `PlaybackService.EnsureOutputDevice` | pushed (`41dad9c`) |
+| 13 | **App died instantly on SIGTERM (logout, reboot, `systemctl stop`), losing settings from the last 2 s** | `App.axaml.cs` `RegisterTerminationSignals` | pushed (`41dad9c`) |
 
 A Windows-side commit landed in between (`1366b1c`, "preamp slider stops at +8 dB, equalizer works with Mono").
 It builds on item 4; nothing conflicts.
@@ -89,7 +89,7 @@ the user's log was **not reproduced**; it runs off the UI thread anyway).
 
 | Priority | Item |
 |---|---|
-| 1 | Commit and push items 12 and 13 and these docs (one commit, tests green). |
+| 1 | Run the Windows checklist in section 4: items 1 to 4 and 12 (shared audio code) have not been tried on Windows. |
 | 2 | **Drag and drop onto the window, X11: inconclusive.** In an Ubuntu container with Xvfb and openbox, a GTK drop target received a dragged file, NullWave's window advertises XDND, but no drag event reached `MainWindow.OnGlobalDragOver` and nothing imported. Could be the virtual setup or a real gap. Try from a real file manager first. If it fails: Avalonia 12.1.4 `DataTransfer` on X11, `OnGlobalDragOver` calls `TryGetFiles()` and may need to accept by format instead of by data. |
 | 3 | Live device switch from the Settings dropdown while playing: not driven (the dev channel cannot click a ComboBox). The call is the same one used at start. |
 | 4 | Run the release workflow with `workflow_dispatch` to cover the arm64 runner and the real workflow; later test the update through a real tagged prerelease. |
