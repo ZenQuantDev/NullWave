@@ -359,6 +359,11 @@ public class KeyStoreService
         }
     }
 
+    public bool HasKeys
+    {
+        get { lock (_lock) return LoadLocked().Count > 0; }
+    }
+
     public string? GetKey(string name)
     {
         lock (_lock) return LoadLocked().TryGetValue(name, out var value) ? value : null;

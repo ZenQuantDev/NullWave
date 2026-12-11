@@ -575,7 +575,7 @@ The `v0.6.5` tag will be recreated after final verification.
 
 **Goal:** Highly requested features deferred to ensure a stable v0.6 launch.
 
-- ✅ **Synced Lyrics**: shipped in v0.6.6 (LRCLIB, lyrics panel).
+- ✅ **Synced Lyrics**: built in v0.6.6 (LRCLIB, lyrics panel), released in v0.7.0.
 - 📋 **Advanced Audio**: moved into v0.6.6, see [docs/AUDIO-ROADMAP.md](docs/AUDIO-ROADMAP.md).
 - ✅ **M3U Import/Export**: M3U/M3U8 import and export (shipped in beta.1).
 - ✅ **Smart Playlists**: SQL-driven dynamic playlists (forgotten, most played, recently added).

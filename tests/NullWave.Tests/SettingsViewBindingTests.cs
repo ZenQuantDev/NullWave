@@ -99,6 +99,17 @@ public sealed class SettingsViewBindingTests
     [Fact]
     public Task Onboarding_window_has_no_binding_errors() => AssertNoBindingErrors(vm => new OnboardingWindow(vm));
 
+    [Fact]
+    public Task Held_back_audio_sections_are_hidden() => CollectBindingErrors(
+        vm => new Window { Width = 900, Height = 700, Content = new NullWave.Views.Settings.AudioTab { DataContext = vm } },
+        (_, window) =>
+        {
+            Assert.False(NullWave.Helpers.DevMode.ShowV07Features);
+            var tab = (NullWave.Views.Settings.AudioTab)window.Content!;
+            Assert.False(tab.FindControl<ToggleSwitch>("EqualizerSwitch")!.IsEffectivelyVisible);
+            Assert.False(tab.FindControl<ComboBox>("AudioOutputBox")!.IsEffectivelyVisible);
+        });
+
     // Guards the guard: if the sink stopped capturing, every test above would pass vacuously.
     [Fact]
     public async Task Sink_captures_a_broken_binding()

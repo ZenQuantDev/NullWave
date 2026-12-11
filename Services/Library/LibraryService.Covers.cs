@@ -53,7 +53,7 @@ public partial class LibraryService
     public async Task ApplyEmbeddedCoverSettingAsync(Track t)
     {
         var size = _prefs?.Current.EmbeddedCoverSize ?? 0;
-        if (size == 0 || _metadata == null || string.IsNullOrEmpty(t.FilePath) || !File.Exists(t.FilePath)) return;
+        if (size == 0 || _metadata == null || string.IsNullOrEmpty(t.FilePath) || !File.Exists(t.FilePath) || !CanWriteTags(t.FilePath)) return;
         try
         {
             if (string.IsNullOrEmpty(t.AlbumArtPath) && await _metadata.ExtractAlbumArtAsync(t.FilePath) is { Length: > 0 } art)
@@ -62,15 +62,19 @@ public partial class LibraryService
                 Update(t);
             }
 
-            lock (_coverFileLock) // a playlist import and the player can both finish the same download
+            var path = t.FilePath;
+            await Task.Run(() =>
             {
-                byte[]? picture;
-                using (var file = TagLib.File.Create(t.FilePath))
-                    picture = file.Tag.Pictures.FirstOrDefault()?.Data?.Data;
-                if (picture == null) return;
-                var fitted = FitCover(picture, size);
-                if (!ReferenceEquals(fitted, picture)) MetadataService.EmbedCover(t.FilePath, fitted);
-            }
+                lock (_coverFileLock) // a playlist import and the player can both finish the same download
+                {
+                    byte[]? picture;
+                    using (var file = TagLib.File.Create(path))
+                        picture = file.Tag.Pictures.FirstOrDefault()?.Data?.Data;
+                    if (picture == null) return;
+                    var fitted = FitCover(picture, size);
+                    if (!ReferenceEquals(fitted, picture)) MetadataService.EmbedCover(path, fitted);
+                }
+            });
         }
         catch (Exception ex)
         {
@@ -199,9 +203,6 @@ public partial class LibraryService
     {
         if (_metadata == null || string.IsNullOrEmpty(t.FilePath) || !File.Exists(t.FilePath)) return;
         if (!CanWriteTags(t.FilePath)) { Log.Debug("[Covers] TagWriteMode denied cover write for {Path}", t.FilePath); return; }
-        // "None" writes no new cover and leaves the one already in the file; a reset still removes it.
-        var size = _prefs?.Current.EmbeddedCoverSize ?? 0;
-        if (jpeg != null && size < 0) return;
-        MetadataService.EmbedCover(t.FilePath, jpeg == null ? null : FitCover(jpeg, size));
+        MetadataService.EmbedCover(t.FilePath, jpeg == null ? null : FitCover(jpeg, _prefs?.Current.EmbeddedCoverSize ?? 0));
     }
 }

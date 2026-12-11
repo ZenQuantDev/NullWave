@@ -192,7 +192,7 @@ Open decisions (maintainer):
 - Do steps 5-7 still block v0.6.6?
 - Decided 11-Dec: a user plugin never replaces a built-in one, gets only its own keys, and its keys are deleted
   on uninstall.
-- Should store plugins get the proxy password? Today they do.
+- Should store plugins get the proxy password? They no longer do (11-Dec).
 - Install of unverified plugins (D13), store location, signing key custody, and whether the store stays radio-only
   until there is a sandbox.
 

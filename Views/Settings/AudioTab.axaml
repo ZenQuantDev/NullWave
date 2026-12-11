@@ -64,11 +64,10 @@
         </StackPanel>
       </Border>
 
-      <!-- Held back until v0.7.0: sound, levelling and output -->
-      <StackPanel IsVisible="{Binding ShowNewAudio}">
+      <!-- The next three sections are held back until v0.7.0 -->
       <!-- SOUND: equalizer, applied live to both players -->
-      <TextBlock Classes="section-label" Text="{loc:Loc Settings_Audio_Section_Sound}"/>
-      <Border Classes="settings-card">
+      <TextBlock IsVisible="{Binding ShowNewAudio}" Classes="section-label" Text="{loc:Loc Settings_Audio_Section_Sound}"/>
+      <Border IsVisible="{Binding ShowNewAudio}" Classes="settings-card">
         <StackPanel Spacing="14">
           <Grid ColumnDefinitions="*,Auto">
             <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
@@ -119,8 +118,8 @@
       </Border>
 
       <!-- VOLUME LEVELLING: VLC start options, so they apply at the next start -->
-      <TextBlock Classes="section-label" Text="{loc:Loc Settings_Audio_Section_Leveling}"/>
-      <Border Classes="settings-card">
+      <TextBlock IsVisible="{Binding ShowNewAudio}" Classes="section-label" Text="{loc:Loc Settings_Audio_Section_Leveling}"/>
+      <Border IsVisible="{Binding ShowNewAudio}" Classes="settings-card">
         <StackPanel Spacing="14">
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
             <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
@@ -142,8 +141,8 @@
       </Border>
 
       <!-- OUTPUT -->
-      <TextBlock Classes="section-label" Text="{loc:Loc Settings_Audio_Section_Output}"/>
-      <Border Classes="settings-card">
+      <TextBlock IsVisible="{Binding ShowNewAudio}" Classes="section-label" Text="{loc:Loc Settings_Audio_Section_Output}"/>
+      <Border IsVisible="{Binding ShowNewAudio}" Classes="settings-card">
         <StackPanel Spacing="16">
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
             <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
@@ -171,8 +170,6 @@
           </Grid>
         </StackPanel>
       </Border>
-
-      </StackPanel>
 
       <!-- SKIP PENALTY -->
       <TextBlock Classes="section-label" Text="{loc:Loc Settings_General_Section_SkipPenalty}"/>

@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using NullWave.Helpers;
 using NullWave.Models;
 using NullWave.Services;
@@ -51,6 +52,34 @@ public sealed class CustomCoverTests : IDisposable
         _library.Add(t);
         t.AlbumArtPath = auto;
         return t;
+    }
+
+    [Theory]
+    [InlineData(300, 300)]
+    [InlineData(-1, 0)]
+    public async Task A_downloaded_file_gets_the_chosen_cover_and_the_library_keeps_the_full_one(int size, int widthInFile)
+    {
+        var wav = Path.Combine(_work, "download.wav");
+        WriteSilentWav(wav);
+        Assert.True(MetadataService.EmbedCover(wav, LibraryService.EncodeCoverJpeg(Png(800, 800, SKColors.Red))));
+        using var prefs = new PreferencesService();
+        prefs.Update(p => { p.EmbeddedCoverSize = size; p.TagWriteMode = TagWriteMode.Always; });
+        var library = new LibraryService(_db, new MetadataService(
+            new ConfigService(new NullWave.Services.Security.KeyStoreService(Path.Combine(_work, "keys.enc"))),
+            new NullWave.Services.Integration.MetadataLookup(() => null)), prefs, startBackgroundWork: false);
+        var track = new Track { Title = "d", Artist = "A", FilePath = wav };
+
+        await library.ApplyEmbeddedCoverSettingAsync(track);
+
+        using (var file = TagLib.File.Create(wav))
+        {
+            var picture = file.Tag.Pictures.FirstOrDefault()?.Data.Data;
+            Assert.Equal(widthInFile, picture == null ? 0 : SKBitmap.Decode(picture).Width);
+        }
+        using var kept = SKBitmap.Decode(track.AlbumArtPath);
+        Assert.Equal(800, kept.Width);
+        prefs.Update(p => { p.EmbeddedCoverSize = 0; p.TagWriteMode = TagWriteMode.DownloadsOnly; });
+        File.Delete(track.AlbumArtPath!);
     }
 
     [Fact]

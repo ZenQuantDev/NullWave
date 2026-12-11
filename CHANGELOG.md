@@ -27,12 +27,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Redesigned Queue and Track details panels.
 - aria2c status with the install command; an "Open plugins folder" button; screen-reader names for icon-only buttons.
 
-### Built, held back for 0.7.0
-Visible in dev mode only (`--dev`):
-- Lyrics panel with synced lines (LRCLIB, off until switched on).
-- Audio: 10-band equalizer, ReplayGain, output device picker, mono.
-
 ### Changed
+- A plugin you installed yourself now has its own API keys; a key it saved before this change must be entered again.
 - Licence is now plain MIT; name/logo note and acceptable-use request moved to DISCLAIMER.md.
 - Space always plays/pauses in the main window, except while typing.
 - Settings regrouped (metadata and scrobbling card, downloads, maintenance).
