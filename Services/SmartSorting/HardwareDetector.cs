@@ -124,8 +124,8 @@ public class HardwareDetector
                 var parts = result.StandardOutput.Split(',');
                 if (parts.Length >= 2)
                 {
-                    info.GpuType = parts[0].Trim();
-                    info.HasNvidia = true;
+                    info.GpuType = info.GpuName = parts[0].Trim();
+                    info.HasNvidia = info.HasModernGpu = true;
                     if (long.TryParse(parts[1].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out long mb))
                         info.GpuVramGB = (long)Math.Round((double)mb / 1024.0);
                     return;
@@ -146,7 +146,7 @@ public class HardwareDetector
                     
                 if (!result.TimedOut && !result.Canceled && result.ExitCode == 0 && !string.IsNullOrWhiteSpace(result.StandardOutput))
                 {
-                    info.GpuType = "AMD Radeon";
+                    info.GpuType = info.GpuName = "AMD Radeon";
                     info.HasAmd = true;
                     info.GpuVramGB = 8; 
                 }

@@ -110,17 +110,23 @@
       <StackPanel Spacing="0">
         <TextBlock Classes="section-label" Text="{loc:Loc Settings_Appearance_EffectsTier_Title}" Margin="{StaticResource MarginSectionLabel}"/>
         <Border Classes="settings-card">
-          <Grid ColumnDefinitions="*,Auto">
-            <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
-              <TextBlock Classes="setting-title" Text="{Binding EffectsTierLabel}"/>
-              <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Appearance_EffectsTier_Desc}"/>
+          <StackPanel Spacing="10">
+            <StackPanel Spacing="3">
+              <TextBlock Classes="setting-title" Text="{Binding EffectsTierLabel}" TextWrapping="Wrap"/>
+              <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Appearance_EffectsTier_Desc}" TextWrapping="Wrap"/>
             </StackPanel>
-            <Button Grid.Column="1"
-                    Classes="chip"
-                    Content="{loc:Loc Settings_Appearance_EffectsTier_ForceStandard}"
-                    Command="{Binding ForceStandardEffectsTierCommand}"
-                    IsVisible="{Binding CanForceStandardTier}"/>
-          </Grid>
+            <WrapPanel ItemSpacing="8" LineSpacing="8">
+              <Button Classes="chip" Command="{Binding SetEffectsModeCommand}" CommandParameter="Auto" Content="{loc:Loc Settings_Appearance_EffectsTier_Auto}">
+                <attached:PseudoClass.Active><Binding Path="EffectsMode" Converter="{StaticResource StrEq}" ConverterParameter="Auto"/></attached:PseudoClass.Active>
+              </Button>
+              <Button Classes="chip" Command="{Binding SetEffectsModeCommand}" CommandParameter="Standard" Content="{loc:Loc Settings_Appearance_EffectsTier_Standard}">
+                <attached:PseudoClass.Active><Binding Path="EffectsMode" Converter="{StaticResource StrEq}" ConverterParameter="Standard"/></attached:PseudoClass.Active>
+              </Button>
+              <Button Classes="chip" Command="{Binding SetEffectsModeCommand}" CommandParameter="Minimal" Content="{loc:Loc Settings_Appearance_EffectsTier_Minimal}">
+                <attached:PseudoClass.Active><Binding Path="EffectsMode" Converter="{StaticResource StrEq}" ConverterParameter="Minimal"/></attached:PseudoClass.Active>
+              </Button>
+            </WrapPanel>
+          </StackPanel>
         </Border>
       </StackPanel>
 

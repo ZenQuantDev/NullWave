@@ -258,31 +258,31 @@ public partial class SettingsViewModel
     {
         get
         {
-            var gpuName = HardwareDetector.CachedOrNull()?.GpuName ?? "Unknown";
-            return CurrentEffectsTier == NullWave.Models.EffectsTier.Minimal
-                ? $"Minimal (on battery or low-end hardware: {gpuName})"
-                : $"Standard ({gpuName})";
+            var tier = LocalizationService.Instance[$"Settings_Appearance_EffectsTier_{CurrentEffectsTier}"];
+            var gpu = HardwareDetector.CachedOrNull()?.GpuName;
+            var label = gpu is null or "Unknown" ? tier : $"{tier} ({gpu})";
+            return EffectsTierResolver.Shared.IsOnBattery
+                ? $"{label} · {LocalizationService.Instance["Settings_Appearance_EffectsTier_OnBattery"]}"
+                : label;
         }
     }
 
-    public bool CanForceStandardTier => CurrentEffectsTier == NullWave.Models.EffectsTier.Minimal;
+    /// <summary>"Auto", "Standard" or "Minimal": what the user chose, not what auto resolved to.</summary>
+    public string EffectsMode => AutoEffectsTier ? "Auto" : EffectsTier;
 
     [RelayCommand]
-    private void ForceStandardEffectsTier()
+    private void SetEffectsMode(string mode)
     {
         _prefsService.Update(p =>
         {
-            p.AutoEffectsTier = false;
-            p.EffectsTier = "Standard";
+            p.AutoEffectsTier = mode == "Auto";
+            if (mode != "Auto") p.EffectsTier = mode;
         });
 
         OnPropertyChanged(nameof(AutoEffectsTier));
         OnPropertyChanged(nameof(EffectsTier));
-        EffectsTierResolver.Shared.NotifyPreferencesChanged();
-        OnPropertyChanged(nameof(CurrentEffectsTier));
-        OnPropertyChanged(nameof(EffectsTierLabel));
-        OnPropertyChanged(nameof(CanForceStandardTier));
-        ToastService.Instance.Show(LocalizationService.Instance["Toast_Effects_Standard"], ToastType.Success);
+        OnPropertyChanged(nameof(EffectsMode));
+        EffectsTierPreferencesChanged?.Invoke(); // re-applies the battery override and notifies the resolver
     }
 
     private void OnEffectsTierResolverPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -294,7 +294,6 @@ public partial class SettingsViewModel
         {
             OnPropertyChanged(nameof(CurrentEffectsTier));
             OnPropertyChanged(nameof(EffectsTierLabel));
-            OnPropertyChanged(nameof(CanForceStandardTier));
             
         }
 

@@ -47,6 +47,9 @@ public class EffectsTierResolver : INotifyPropertyChanged
         OnPropertyChanged(nameof(Current)); 
     }
 
+    /// <summary>True while automatic mode is holding Minimal because the machine runs on battery.</summary>
+    public bool IsOnBattery => _devOverride == null && _batteryOverride.HasValue && _prefs.Current.AutoEffectsTier;
+
     public void NotifyPreferencesChanged() => OnPropertyChanged(nameof(Current));
 
     public EffectsTier Current
