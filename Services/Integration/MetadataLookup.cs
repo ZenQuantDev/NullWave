@@ -20,7 +20,16 @@ public sealed class MetadataLookup
     public MetadataLookup(Func<IMetadataProvider?> provider) => _provider = provider;
 
     public MetadataLookup(ProviderRegistry registry)
-        : this(() => registry.GetActive<IMetadataProvider>(ProviderKind.Metadata)) { }
+        : this(() => Usable(registry)) { }
+
+    /// <summary>The user's choice, or the next working source while that one can do nothing (a refused key).</summary>
+    private static IMetadataProvider? Usable(ProviderRegistry registry)
+    {
+        var active = registry.GetActive<IMetadataProvider>(ProviderKind.Metadata);
+        if (active is not { Capabilities: MetadataCapabilities.None }) return active;
+        return registry.List(ProviderKind.Metadata).OfType<IMetadataProvider>()
+            .FirstOrDefault(p => p.IsEnabled && p.State == PluginState.Available && p.Capabilities != MetadataCapabilities.None);
+    }
 
     /// <summary>True when an enabled, configured metadata provider is active.</summary>
     public bool IsAvailable => _provider() != null;

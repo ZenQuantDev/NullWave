@@ -410,7 +410,7 @@ public class TrackDetailViewModel : ViewModelBase
         if (!ArtistInfoCache.TryGetValue(primaryArtist, out info))
         {
             info = await _metadata.GetArtistInfoAsync(primaryArtist);
-            ArtistInfoCache[primaryArtist] = info;
+            if (info != null) ArtistInfoCache[primaryArtist] = info; // a failure is asked again next time
         }
 
         if (_currentTrack == null || _currentTrack.Id != trackId) return;
@@ -456,7 +456,7 @@ public class TrackDetailViewModel : ViewModelBase
             // Last.fm returns this hash for artists with no photo. Log at Debug only
             // and fall back to album art - do NOT re-download the placeholder.
             Log.Debug("[TrackDetailViewModel] Artist image for {Artist}: placeholder/none - using album art", primaryArtist);
-            ArtistImagePathCache[primaryArtist] = null;
+            if (info != null) ArtistImagePathCache[primaryArtist] = null;
             ArtistImagePath = track.AlbumArtPath;
             return;
         }

@@ -212,22 +212,31 @@ public class RadioBrowserPlugin : IRadioProvider
             var servers = new[] {
                 "de1.api.radio-browser.info",
                 "de2.api.radio-browser.info",
-                "nl1.api.radio-browser.info",
-                "at1.api.radio-browser.info"
+                "fi1.api.radio-browser.info"
             };
 
 
-            foreach (var server in servers)
+            // All at once: one by one, two dead mirrors used up the whole start-up budget.
+            using var quick = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            quick.CancelAfter(TimeSpan.FromSeconds(4));
+            var probes = servers.Select(async server =>
             {
                 try
                 {
-                    using var quick = CancellationTokenSource.CreateLinkedTokenSource(ct);
-                    quick.CancelAfter(TimeSpan.FromSeconds(5));
                     using var response = await _host!.Http.GetAsync($"https://{server}/json/stats", quick.Token);
-                    if (response.IsSuccessStatusCode)
-                        return server;
+                    return response.IsSuccessStatusCode ? server : null;
                 }
-                catch { /* try next */ }
+                catch { return null; }
+            }).ToList();
+
+            while (probes.Count > 0)
+            {
+                var done = await Task.WhenAny(probes);
+                probes.Remove(done);
+                if (await done is not { } found) continue;
+                quick.Cancel();
+                await Task.WhenAll(probes); // they use the token being disposed
+                return found;
             }
         }
         catch (Exception ex)

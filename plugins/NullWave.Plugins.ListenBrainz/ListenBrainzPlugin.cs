@@ -20,6 +20,7 @@ public sealed class ListenBrainzPlugin : IScrobbleProvider
     private const string TokenPage = "https://listenbrainz.org/settings/";
     private IPluginHost? _host;
     private string _token = "";
+    private bool _unchecked; // the server could not be asked: keep the token, so listens reach the retry backlog
 
     public string Id => "listenbrainz";
     public string Name => "ListenBrainz";
@@ -29,13 +30,14 @@ public sealed class ListenBrainzPlugin : IScrobbleProvider
 
     public ProviderDescriptor Descriptor { get; } = new("listenbrainz", ProviderKind.Scrobble, "ListenBrainz", PluginId: "listenbrainz");
 
-    public bool IsConnected => State == PluginState.Available && AccountName != null;
+    public bool IsConnected => State == PluginState.Available && (AccountName != null || _unchecked);
     public string? AccountName { get; private set; }
 
     public async Task<bool> InitializeAsync(IPluginHost host, CancellationToken ct = default)
     {
         _host = host;
         AccountName = null;
+        _unchecked = false;
         if (!IsEnabled)
         {
             State = PluginState.Disabled;
@@ -51,8 +53,8 @@ public sealed class ListenBrainzPlugin : IScrobbleProvider
         }
 
         AccountName = await ValidateAsync(ct);
-        State = AccountName != null ? PluginState.Available : PluginState.Unavailable;
-        return AccountName != null;
+        State = AccountName != null || _unchecked ? PluginState.Available : PluginState.Unavailable;
+        return State == PluginState.Available;
     }
 
     public Task ShutdownAsync(CancellationToken ct = default)
@@ -71,6 +73,7 @@ public sealed class ListenBrainzPlugin : IScrobbleProvider
     public Task DisconnectAsync(CancellationToken ct = default)
     {
         AccountName = null;
+        _unchecked = false;
         _token = "";
         _host?.SetSetting("token", ""); // empty clears the stored token
         return Task.CompletedTask;
@@ -102,12 +105,14 @@ public sealed class ListenBrainzPlugin : IScrobbleProvider
         catch (HttpRequestException ex)
         {
             _host!.Log(LogLevel.Warning, $"Token check failed: {ex.Message}");
+            _unchecked = true;
             return null;
         }
         using var _ = response;
         if (!response.IsSuccessStatusCode && response.StatusCode != System.Net.HttpStatusCode.Unauthorized)
         {
             _host.Log(LogLevel.Warning, $"Token check failed with HTTP {(int)response.StatusCode}");
+            _unchecked = true;
             return null;
         }
         await using var stream = await response.Content.ReadAsStreamAsync(ct);
@@ -120,6 +125,7 @@ public sealed class ListenBrainzPlugin : IScrobbleProvider
         catch (JsonException)
         {
             _host.Log(LogLevel.Warning, "Token check got a page instead of an answer; try again later");
+            _unchecked = true;
             return null;
         }
         if (user == null) _host.Log(LogLevel.Warning, "ListenBrainz did not accept the user token");

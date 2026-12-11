@@ -231,6 +231,44 @@ public sealed class ScrobbleSiteTests : IDisposable
         }
     }
 
+    private sealed class RefusingServer : HttpMessageHandler
+    {
+        public int Calls;
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            Calls++;
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.Forbidden)
+                { Content = new StringContent("""{"error":10,"message":"Invalid API key"}""") });
+        }
+    }
+
+    [Fact]
+    public async Task Lookups_stop_after_five_refusals_in_a_row()
+    {
+        var site = new ScrobbleSite("https://libre.fm/2.0/", "https://libre.fm/api/auth/", "LibreFm:SessionKey", "LibreFm:Username",
+            FixedKey: "0123456789abcdef0123456789abcdef");
+        var manifest = new PluginManifest("librefm", "Libre.fm", "NullWave", "1.0.0", "d", new[] { ProviderKind.Scrobble }, false,
+            PluginAvailability.Installed)
+        {
+            Permissions = new PluginPermissions
+            {
+                Network = true,
+                ApiKeys = new[] { "LibreFm:SessionKey", "LibreFm:Username" },
+                AllowedDomains = new[] { "libre.fm" }
+            }
+        };
+        var server = new RefusingServer();
+        var plugin = new LastFmPlugin(site);
+        await plugin.InitializeAsync(new PluginHost(_prefs, new KeyStoreService(_keyFile), manifest, httpInner: server));
+
+        for (var i = 0; i < 20; i++) Assert.Null(await plugin.GetTrackInfoAsync("t", "a"));
+
+        Assert.Equal(5, server.Calls);
+        Assert.Equal(MetadataCapabilities.None, plugin.Capabilities); // lookups move to another source
+        await plugin.BeginConnectAsync();
+        Assert.Equal(6, server.Calls); // signing in is still tried
+    }
+
     [Fact]
     public async Task A_site_with_a_fixed_key_is_ready_without_user_keys_and_signs_in_on_its_own_server()
     {

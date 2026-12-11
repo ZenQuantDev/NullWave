@@ -116,7 +116,7 @@ public partial class PluginRowViewModel : ObservableObject, IDisposable
 
     public bool CanConnect => Scrobbler is { IsConnected: false } && EffectiveState == PluginState.Available && !IsConnectPending;
     public bool IsConnected => Scrobbler?.IsConnected == true;
-    public string? ConnectedText => Scrobbler is { IsConnected: true } s
+    public string? ConnectedText => Scrobbler is { IsConnected: true, AccountName: not null } s
         ? string.Format(LocalizationService.Instance["Settings_Plugins_ConnectedAs"], s.AccountName)
         : null;
 

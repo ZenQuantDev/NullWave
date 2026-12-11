@@ -107,7 +107,7 @@ public class ProviderRegistryTests
         public bool IsEnabled { get; set; } = true;
         public Task<bool> InitializeAsync(IPluginHost host, CancellationToken ct = default) => Task.FromResult(true);
         public Task ShutdownAsync(CancellationToken ct = default) => Task.CompletedTask;
-        public MetadataCapabilities Capabilities => MetadataCapabilities.TrackInfo;
+        public MetadataCapabilities Capabilities { get; set; } = MetadataCapabilities.TrackInfo;
         public Task<TrackMatch?> SearchTrackAsync(string title, string artist, CancellationToken ct = default) => Task.FromResult<TrackMatch?>(null);
         public Task<TrackDetails?> GetTrackInfoAsync(string title, string artist, CancellationToken ct = default) => Task.FromResult<TrackDetails?>(null);
         public Task<ArtistDetails?> GetArtistInfoAsync(string artist, CancellationToken ct = default) => Task.FromResult<ArtistDetails?>(null);
@@ -117,6 +117,25 @@ public class ProviderRegistryTests
         public Task<ScrobbleConnectResult> CompleteConnectAsync(string state, CancellationToken ct = default) => Task.FromResult(new ScrobbleConnectResult(false));
         public Task DisconnectAsync(CancellationToken ct = default) => Task.CompletedTask;
         public Task<bool> ScrobbleAsync(TrackInfo track, System.DateTime playedAtUtc, CancellationToken ct = default) => Task.FromResult(true);
+    }
+
+    [Fact]
+    public async Task Lookups_leave_a_source_that_can_do_nothing()
+    {
+        var prefs = new PreferencesService();
+        prefs.ResetToDefaults();
+        var registry = new ProviderRegistry(prefs);
+        var refused = new FakeMetadataScrobbler();
+        registry.Register(refused);
+        var lookup = new NullWave.Services.Integration.MetadataLookup(registry);
+
+        refused.Capabilities = MetadataCapabilities.None;
+        Assert.False(lookup.IsAvailable); // nothing else to ask
+        Assert.Null(await lookup.GetTrackInfoAsync("t", "a"));
+
+        refused.Capabilities = MetadataCapabilities.TrackInfo;
+        Assert.True(lookup.IsAvailable);
+        prefs.ResetToDefaults();
     }
 
     [Fact]

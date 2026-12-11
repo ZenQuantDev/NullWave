@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Net;
 using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text;
@@ -38,16 +39,21 @@ public sealed class LastFmPlugin : IMetadataProvider, IScrobbleProvider
 
     public ProviderDescriptor Descriptor { get; } = new("lastfm", ProviderKind.Metadata, "Last.fm", PluginId: "lastfm");
 
-    public MetadataCapabilities Capabilities =>
+    // None while the key is refused, so lookups move to another source (MetadataLookup).
+    public MetadataCapabilities Capabilities => Volatile.Read(ref _refusals) >= RefusalLimit ? MetadataCapabilities.None :
         MetadataCapabilities.Search | MetadataCapabilities.TrackInfo | MetadataCapabilities.ArtistInfo |
         MetadataCapabilities.Tags | MetadataCapabilities.Artwork;
 
     public bool IsConnected => State == PluginState.Available && _sessionKey.Length > 0 && _apiSecret.Length > 0;
     public string? AccountName { get; private set; }
 
+    private const int RefusalLimit = 5;
+    private int _refusals; // 401/403 answers in a row; at the limit, reads pause until the keys are saved again
+
     public Task<bool> InitializeAsync(IPluginHost host, CancellationToken ct = default)
     {
         _host = host;
+        _refusals = 0;
         if (!IsEnabled)
         {
             State = PluginState.Disabled;
@@ -184,14 +190,32 @@ public sealed class LastFmPlugin : IMetadataProvider, IScrobbleProvider
 
     private async Task<JsonDocument?> GetJsonAsync(string url, CancellationToken ct)
     {
+        // The state stays Available so scrobbling is not touched; only lookups stop.
+        // Signing in (auth.*) is still tried: the user asks for it, and the refusal may not apply to it.
+        if (Volatile.Read(ref _refusals) >= RefusalLimit && !url.Contains("method=auth.", StringComparison.Ordinal)) return null;
         using var response = await Http.GetAsync(url, ct);
         if (!response.IsSuccessStatusCode)
         {
             _host?.Log(LogLevel.Debug, $"Request failed with HTTP {(int)response.StatusCode}");
+            if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden
+                && Interlocked.Increment(ref _refusals) == RefusalLimit)
+                _host?.Log(LogLevel.Warning,
+                    $"Lookups paused: refused {RefusalLimit} times with HTTP {(int)response.StatusCode} ({await ErrorMessageAsync(response, ct)}). Check the API key in Settings, then save it again.");
             return null;
         }
+        Volatile.Write(ref _refusals, 0);
         await using var stream = await response.Content.ReadAsStreamAsync(ct);
         return await JsonDocument.ParseAsync(stream, cancellationToken: ct);
+    }
+
+    private static async Task<string> ErrorMessageAsync(HttpResponseMessage response, CancellationToken ct)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));
+            return doc.RootElement.TryGetProperty("message", out var m) ? m.GetString() ?? "no reason given" : "no reason given";
+        }
+        catch (JsonException) { return "no reason given"; }
     }
 
     /// <summary>Last.fm API signature: md5 over sorted key+value pairs (format/callback excluded) plus the secret.</summary>
