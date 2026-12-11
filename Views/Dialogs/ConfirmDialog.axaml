@@ -3,7 +3,7 @@
         xmlns:loc="using:NullWave.Helpers.Localization"
         x:Class="NullWave.Views.ConfirmDialog"
         Title="{loc:Loc Dialog_Confirm_Title}"
-        Width="340" Height="160"
+        Width="340" SizeToContent="Height" MinHeight="160" MaxHeight="560"
         WindowStartupLocation="CenterScreen"
         CanResize="False"
         Background="{StaticResource BrushBase}">
@@ -23,10 +23,12 @@
                     Classes="danger"
                     Padding="16,8"/>
         </StackPanel>
-        <TextBlock Name="MessageText"
-                   Foreground="{StaticResource BrushTextPrimary}"
-                   FontSize="{DynamicResource FontSizeBody}"
-                   TextWrapping="Wrap"
-                   VerticalAlignment="Center"/>
+        <!-- The window grows with the text; a fixed height cut off the plugin permission warning. -->
+        <ScrollViewer VerticalAlignment="Center">
+            <TextBlock Name="MessageText"
+                       Foreground="{StaticResource BrushTextPrimary}"
+                       FontSize="{DynamicResource FontSizeBody}"
+                       TextWrapping="Wrap"/>
+        </ScrollViewer>
     </DockPanel>
 </Window>

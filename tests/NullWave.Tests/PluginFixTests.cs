@@ -11,6 +11,7 @@ using NullWave.Services;
 using NullWave.Services.Plugins;
 using NullWave.Services.Security;
 using NullWave.ViewModels.Settings;
+using Avalonia.Controls;
 using Xunit;
 
 namespace NullWave.Tests;
@@ -185,5 +186,16 @@ public sealed class PluginFixTests : IDisposable
         Assert.True(watch.ElapsedMilliseconds < 1000);
         await Task.Delay(2500); // let it finish before the row is disposed
         return true;
+    }, CancellationToken.None);
+
+    [Fact]
+    public Task The_confirm_dialog_grows_to_show_the_whole_warning() => SettingsViewBindingTests.Session.Dispatch(() =>
+    {
+        var dialog = new NullWave.Views.ConfirmDialog("t", string.Join(Environment.NewLine, Enumerable.Repeat("A permission line", 12)));
+        dialog.Show();
+        var text = dialog.FindControl<Avalonia.Controls.TextBlock>("MessageText")!;
+        var scroll = (Avalonia.Controls.ScrollViewer)text.Parent!;
+        Assert.True(scroll.Viewport.Height >= text.Bounds.Height, $"{scroll.Viewport.Height} < {text.Bounds.Height}");
+        dialog.Close();
     }, CancellationToken.None);
 }
