@@ -4,6 +4,8 @@ using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
+using System.Security.Cryptography;
+using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using Avalonia;
@@ -25,7 +27,6 @@ namespace NullWave.ViewModels;
 
 public class TrackDetailViewModel : ViewModelBase
 {
-    private const string LastFmPlaceholderImageHash = "2a96cbd8b46e442fc41c2b86b821562f";
 
     // Per-artist memoization. Kills the 7-12s repeat log storms when you click
     // multiple tracks by the same artist in sequence, and prevents re-downloading
@@ -444,20 +445,17 @@ public class TrackDetailViewModel : ViewModelBase
         // Memoize: if we already know the path (or know there isn't one), apply immediately.
         if (ArtistImagePathCache.TryGetValue(primaryArtist, out var cachedPath))
         {
-            ArtistImagePath = cachedPath ?? track.AlbumArtPath;
+            ArtistImagePath = cachedPath;
             return;
         }
 
         var url = info?.ImageUrl;
-        bool isPlaceholder = string.IsNullOrEmpty(url) || url.Contains(LastFmPlaceholderImageHash);
-
-        if (isPlaceholder)
+        if (string.IsNullOrEmpty(url))
         {
-            // Last.fm returns this hash for artists with no photo. Log at Debug only
-            // and fall back to album art - do NOT re-download the placeholder.
-            Log.Debug("[TrackDetailViewModel] Artist image for {Artist}: placeholder/none - using album art", primaryArtist);
+            // The album cover is not a photo of the artist: show the person icon instead.
+            Log.Debug("[TrackDetailViewModel] No artist photo for {Artist}", primaryArtist);
             if (info != null) ArtistImagePathCache[primaryArtist] = null;
-            ArtistImagePath = track.AlbumArtPath;
+            ArtistImagePath = null;
             return;
         }
 
@@ -470,7 +468,9 @@ public class TrackDetailViewModel : ViewModelBase
                 var cacheDir = NullWavePaths.ArtCacheDir;
                 Directory.CreateDirectory(cacheDir);
                 var safeName = string.Join("_", primaryArtist.Split(Path.GetInvalidFileNameChars()));
-                var fileName = $"artist_{safeName}.jpg";
+                // The address is part of the name, so a corrected photo replaces a wrong one downloaded earlier.
+                var urlKey = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(url)))[..8];
+                var fileName = $"artist_{safeName}_{urlKey}.jpg";
                 var localPath = Path.Combine(cacheDir, fileName);
 
                 if (!File.Exists(localPath) || new FileInfo(localPath).Length == 0)
@@ -498,7 +498,7 @@ public class TrackDetailViewModel : ViewModelBase
                 await Dispatcher.UIThread.InvokeAsync(() =>
                 {
                     if (_currentTrack != null && _currentTrack.Id == trackId)
-                        ArtistImagePath = track.AlbumArtPath;
+                        ArtistImagePath = null;
                 });
             }
         });

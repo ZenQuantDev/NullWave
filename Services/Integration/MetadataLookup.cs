@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using NullWave.Helpers;
 using NullWave.Plugins.Contracts;
 using NullWave.Services.Plugins;
 
@@ -15,20 +17,30 @@ namespace NullWave.Services.Integration;
 public sealed class MetadataLookup
 {
     public const int MaxTags = 5;
+    private const string LastFmNoPhoto = "2a96cbd8b46e442fc41c2b86b821562f"; // Last.fm's grey star
     private readonly Func<IMetadataProvider?> _provider;
 
-    public MetadataLookup(Func<IMetadataProvider?> provider) => _provider = provider;
+    private readonly Func<IEnumerable<IMetadataProvider>> _others;
+
+    public MetadataLookup(Func<IMetadataProvider?> provider, Func<IEnumerable<IMetadataProvider>>? others = null)
+    {
+        _provider = provider;
+        _others = others ?? (() => []);
+    }
 
     public MetadataLookup(ProviderRegistry registry)
-        : this(() => Usable(registry)) { }
+        : this(() => Usable(registry), () => Working(registry)) { }
+
+    private static IEnumerable<IMetadataProvider> Working(ProviderRegistry registry) =>
+        registry.List(ProviderKind.Metadata).OfType<IMetadataProvider>()
+            .Where(p => p.IsEnabled && p.State == PluginState.Available);
 
     /// <summary>The user's choice, or the next working source while that one can do nothing (a refused key).</summary>
     private static IMetadataProvider? Usable(ProviderRegistry registry)
     {
         var active = registry.GetActive<IMetadataProvider>(ProviderKind.Metadata);
         if (active is not { Capabilities: MetadataCapabilities.None }) return active;
-        return registry.List(ProviderKind.Metadata).OfType<IMetadataProvider>()
-            .FirstOrDefault(p => p.IsEnabled && p.State == PluginState.Available && p.Capabilities != MetadataCapabilities.None);
+        return Working(registry).FirstOrDefault(p => p.Capabilities != MetadataCapabilities.None);
     }
 
     /// <summary>True when an enabled, configured metadata provider is active.</summary>
@@ -55,9 +67,35 @@ public sealed class MetadataLookup
         };
     }
 
+    /// <summary>
+    /// The active source first, then the other enabled ones for whatever it left empty (a photo, a bio, fans).
+    /// An answer about a differently named artist is dropped: search APIs return the closest hit, not "nothing".
+    /// </summary>
     public async Task<ArtistDetails?> GetArtistInfoAsync(string artist, CancellationToken ct = default)
     {
-        if (string.IsNullOrWhiteSpace(artist) || With(MetadataCapabilities.ArtistInfo) is not { } p) return null;
-        return await ProviderCaller.CallAsync(p, t => p.GetArtistInfoAsync(artist, t), ct: ct);
+        if (string.IsNullOrWhiteSpace(artist) || _provider() is not { } active) return null;
+        // Asked together, so the panel waits for the slowest source, not for all of them in turn.
+        var answers = await Task.WhenAll(_others().Prepend(active).Distinct()
+            .Where(p => p.Capabilities.HasFlag(MetadataCapabilities.ArtistInfo))
+            .Select(p => ProviderCaller.CallAsync(p, t => p.GetArtistInfoAsync(artist, t), ct: ct)));
+
+        var wanted = TrackNormalizer.NormalizeForCompare(artist); // "Beyonce" is "Beyoncé", "Елка" is "Ёлка"
+        ArtistDetails? merged = null;
+        foreach (var answer in answers)
+        {
+            var found = answer;
+            if (found == null || TrackNormalizer.NormalizeForCompare(found.Name) != wanted) continue;
+            if (found.ImageUrl is { } url && (url.Length == 0 || url.Contains(LastFmNoPhoto)))
+                found = found with { ImageUrl = null };
+
+            merged = merged == null ? found : merged with
+            {
+                Bio = string.IsNullOrWhiteSpace(merged.Bio) ? found.Bio : merged.Bio,
+                ImageUrl = merged.ImageUrl ?? found.ImageUrl,
+                Listeners = merged.Listeners ?? found.Listeners,
+                SimilarArtists = merged.SimilarArtists.Count > 0 ? merged.SimilarArtists : found.SimilarArtists
+            };
+        }
+        return merged;
     }
 }
