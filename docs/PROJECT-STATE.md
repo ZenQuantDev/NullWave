@@ -59,6 +59,8 @@ The plugin store has no tab yet, so there is nothing to hide for it.
 3. Smaller open points:
    - UI stalls, measured 11-Dec on the maintainer's PC (dev builds log every stall over 150 ms): about 0.3-0.5 s at
      first paint and 0.5 s at the first Settings open. None while plugins load; the old 2 s freeze did not reproduce
+   - headless UI tests are order-dependent: on Ubuntu CI one failed with a thread-ownership error and passed on rerun
+   - a written `keymap.json` replaces the default shortcuts, so new defaults (such as `Ctrl+K`) never reach it
    - plugins are registered only when all of them have started, so the slowest (about 1 s) delays every provider
    - the Last.fm backfill asks about the same untagged tracks again at every start
    - MusicBrainz often answers 503; each refused call logs a warning, which floods the log
