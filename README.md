@@ -57,7 +57,7 @@ NullWave lets you save, organize, download, and play music from YouTube, Last.fm
 - **Duplicate Import Guard**: YouTube tracking params (`&pp=`, `&si=`) are stripped on import; re-pasting an existing link shows an "already in your library" toast instead of downloading twice
 - Track detail panel with editable title, artist, notes, and tags
 - Playlist management and source filters (YouTube, Last.fm, SoundCloud, Local)
-- Plugin system with bundled providers for weather, radio, lyrics, metadata, scrobbling and local AI ([writing a plugin](docs/PLUGIN-AUTHORING-GUIDE.md)); user-installed plugins take precedence over bundled copies with the same ID. Install a plugin from its folder in Settings → Integrations (or uninstall one there); NullWave shows its declared permissions and asks before it runs, and asks again if its files change. Plugins execute in-process, so only install plugins you trust.
+- Plugin system with bundled providers for weather, radio, lyrics, metadata, scrobbling and local AI ([writing a plugin](docs/PLUGIN-AUTHORING-GUIDE.md)); a user-installed plugin cannot replace a bundled one. Install a plugin from its folder in Settings → Integrations (or uninstall one there); NullWave shows its declared permissions and asks before it runs, and asks again if its files change. Plugins execute in-process, so only install plugins you trust.
 - Searchable Radio Browser directory, curated offline stations, and repairable radio stream references
 
 ### 🎧 Player
@@ -211,7 +211,7 @@ In release builds, the data directory defaults to `%APPDATA%\NullWave` on Window
     Errors-DDMMYYYY.log         ← errors with source attribution
 ```
 
-Bundled plugins are shipped beside the application executable under `plugins/`. User-installed plugins live in `<data directory>/plugins/` and are checked first.
+Bundled plugins are shipped beside the application executable under `plugins/`. User-installed plugins live in `<data directory>/plugins/`; they cannot use a bundled plugin's ID.
 
 ## File Safety
 

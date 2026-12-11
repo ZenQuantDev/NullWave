@@ -8,6 +8,7 @@ using NullWave.Plugins.Contracts;
 using NullWave.Services;
 using NullWave.Services.Plugins;
 using NullWave.Services.Plugins.Store;
+using NullWave.Services.Security;
 using Serilog;
 
 namespace NullWave.ViewModels.Settings;
@@ -22,10 +23,8 @@ internal static class PluginInstallFlow
     public static async Task<bool> AskAsync(PluginManifest manifest)
     {
         if (DialogService.Instance.MainWindow == null) return false;
-        var builtIn = PluginTrust.FindUserPluginDir(manifest.Id, NullWavePaths.BundledPluginsDir) is { } dir
-            ? PluginTrust.ReadManifest(dir, out _)?.Name : null;
         var allowed = await DialogService.Instance.ShowDialogAsync<bool>(() => new Views.ConfirmDialog(
-            F("Plugin_Trust_Title", manifest.Name), PluginTrust.DescribePermissions(manifest, L, builtIn)));
+            F("Plugin_Trust_Title", manifest.Name), PluginTrust.DescribePermissions(manifest, L)));
         Log.Information("[PluginTrust] User {Result} plugin {Id}", allowed ? "allowed" : "declined", manifest.Id);
         return allowed;
     }
@@ -57,6 +56,12 @@ internal static class PluginInstallFlow
             return;
         }
 
+        if (PluginTrust.BuiltInIds.Contains(manifest.Id))
+        {
+            ToastService.Instance.Show(F("Plugin_Refused_BuiltInName", manifest.Name), ToastType.Error);
+            return;
+        }
+
         // Consent comes before anything is copied, so a declined plugin never lands in the plugins folder.
         if (!await AskAsync(manifest)) return;
 
@@ -73,8 +78,9 @@ internal static class PluginInstallFlow
         }
     }
 
-    public static async Task<bool> UninstallAsync(PreferencesService prefs, PluginManifest manifest)
+    public static async Task<bool> UninstallAsync(PreferencesService prefs, KeyStoreService keyStore, PluginManifest manifest)
     {
+        if (PluginTrust.BuiltInIds.Contains(manifest.Id)) return false;
         var dirs = PluginTrust.UserPluginDirs(manifest.Id, NullWavePaths.PluginsDir);
         if (dirs.Count == 0 || DialogService.Instance.MainWindow == null) return false;
 
@@ -86,6 +92,7 @@ internal static class PluginInstallFlow
         {
             foreach (var dir in dirs) PluginTrust.MarkForUninstall(dir);
             PluginTrust.Revoke(prefs, manifest.Id);
+            keyStore.DeleteKeys($"Plugin:{manifest.Id}:"); // its secret settings and its own API keys
             ToastService.Instance.Show(F("Settings_Plugins_Uninstalled", manifest.Name), ToastType.Success);
             return true;
         }

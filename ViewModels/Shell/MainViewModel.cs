@@ -439,6 +439,10 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             StartPluginDependentWork();
             Dispatcher.UIThread.Post(() => WallpaperService.Instance.ApplyFrom(_prefsService.Current)); // Auto: weather is available now
 
+            foreach (var refused in _discoveredPlugins!.UsesBuiltInName)
+                Dispatcher.UIThread.Post(() => ToastService.Instance.Show(
+                    string.Format(LocalizationService.Instance["Plugin_Refused_BuiltInName"], refused.Name), ToastType.Warning, 10000));
+
             // New or modified plugins were not loaded: ask the user, one at a time, before they ever run.
             foreach (var (manifest, dir) in _discoveredPlugins!.NeedsApproval.ToList())
                 await Dispatcher.UIThread.InvokeAsync(() => PluginInstallFlow.ReviewAsync(_prefsService, manifest, dir));

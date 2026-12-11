@@ -78,7 +78,8 @@ public partial class PluginRowViewModel : ObservableObject, IDisposable
 
     // Only plugins in the user plugins folder can be uninstalled; built-in and bundled ones ship with the app.
     private bool? _canUninstall;
-    public bool CanUninstall => _canUninstall ??= PluginTrust.FindUserPluginDir(Manifest.Id, NullWavePaths.PluginsDir) != null;
+    public bool CanUninstall => _canUninstall ??= !PluginTrust.BuiltInIds.Contains(Manifest.Id)
+        && PluginTrust.FindUserPluginDir(Manifest.Id, NullWavePaths.PluginsDir) != null;
 
     /// <summary>The settings declared in plugin.json, shown when the row is expanded.</summary>
     public IReadOnlyList<PluginSettingViewModel> Settings { get; }

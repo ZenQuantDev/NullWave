@@ -190,9 +190,8 @@ Status 2026-12-11. Plugin authors: see [PLUGIN-AUTHORING-GUIDE.md](PLUGIN-AUTHOR
 Open decisions (maintainer):
 
 - Do steps 5-7 still block v0.6.6?
-- May a user plugin replace a built-in one with the same id? Today it may and can read that id's saved keys; the
-  approval prompt now says so.
-- Delete a plugin's saved keys on uninstall? Today they stay.
+- Decided 11-Dec: a user plugin never replaces a built-in one, gets only its own keys, and its keys are deleted
+  on uninstall.
 - Should store plugins get the proxy password? Today they do.
 - Install of unverified plugins (D13), store location, signing key custody, and whether the store stays radio-only
   until there is a sandbox.

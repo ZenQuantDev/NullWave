@@ -109,6 +109,8 @@ public sealed class PluginStore(string userRoot, string bundledRoot, string publ
             if (manifest.Id != entry.Id || manifest.Version != entry.Version)
                 throw new StoreException("The package's plugin.json does not match the store entry.");
             RequireRadioOnly(manifest.Kinds);
+            if (PluginTrust.BuiltInIds.Contains(manifest.Id))
+                throw new StoreException($"'{manifest.Id}' is the name of a built-in plugin.");
             RequireCompatible(manifest.ApiVersion, manifest.MinHostVersion);
             var p = manifest.Permissions;
             if (p.ReadLibrary || p.WriteLibrary || p.ExecuteProcesses || p.AccessApiKeys)

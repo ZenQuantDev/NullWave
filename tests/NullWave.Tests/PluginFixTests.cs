@@ -113,12 +113,56 @@ public sealed class PluginFixTests : IDisposable
     }
 
     [Fact]
-    public void Consent_says_when_a_plugin_replaces_a_built_in_one()
+    public async Task A_user_plugin_cannot_use_a_built_in_name()
     {
-        var manifest = PluginTrust.ReadManifest(Make("a", "1.0.0"), out _)!;
+        var user = Path.Combine(_root, "user");
+        var dir = Make(Path.Combine("user", "a"), "1.0.0");
+        File.WriteAllText(Path.Combine(dir, "plugin.json"), Json("1.0.0").Replace("test.fix", "LastFM"));
+        var manifest = PluginTrust.ReadManifest(dir, out _)!;
+        var discovery = new PluginDiscovery(new[] { user });
 
-        Assert.Contains("Plugin_Trust_Replaces", PluginTrust.DescribePermissions(manifest, k => k + " {0}", "Last.fm"));
-        Assert.DoesNotContain("Plugin_Trust_Replaces", PluginTrust.DescribePermissions(manifest, k => k + " {0}"));
+        await discovery.DiscoverAndLoadAsync(_ => throw new InvalidOperationException(), isTrusted: (_, _) => true);
+
+        Assert.Equal("LastFM", Assert.Single(discovery.UsesBuiltInName).Id);
+        Assert.Empty(discovery.NeedsApproval);
+        Assert.Throws<InvalidOperationException>(() => PluginTrust.Install(dir, manifest, Path.Combine(_root, "dest")));
+    }
+
+    [Fact]
+    public void A_user_plugin_cannot_reach_other_keys_by_naming_them()
+    {
+        var store = new KeyStoreService(Path.Combine(_root, "keys.enc"), new byte[32]);
+        store.SaveKey("Identity:PrivateKey", "pairing-key");
+        store.SaveKey("LastFm", "mine");
+        var manifest = Manifest() with
+        {
+            Permissions = new PluginPermissions { AccessApiKeys = true, ApiKeys = new[] { "Identity:PrivateKey", "LastFm" } }
+        };
+        var host = new PluginHost(_prefs, store, manifest);
+
+        Assert.Null(host.GetApiKey("Identity:PrivateKey"));
+        Assert.Null(host.GetApiKey("LastFm"));
+        host.SetApiKey("LastFm", "theirs");
+
+        Assert.Equal("theirs", host.GetApiKey("LastFm"));
+        Assert.Equal("mine", store.GetKey("LastFm"));
+        store.DeleteKeys("Plugin:test.fix:");
+        Assert.Null(host.GetApiKey("LastFm"));
+        Assert.Equal("pairing-key", store.GetKey("Identity:PrivateKey"));
+    }
+
+    [Fact]
+    public void The_built_in_names_match_the_plugins_folder()
+    {
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (root != null && !Directory.Exists(Path.Combine(root.FullName, "plugins", "NullWave.Plugins.Contracts"))) root = root.Parent;
+        Assert.NotNull(root);
+        var ids = Directory.GetDirectories(Path.Combine(root!.FullName, "plugins"))
+            .Select(d => Path.Combine(d, "plugin.json")).Where(File.Exists)
+            .Select(f => JsonDocument.Parse(File.ReadAllText(f)).RootElement.GetProperty("id").GetString()!)
+            .Append("yt-dlp");
+
+        Assert.Equal(ids.Order(StringComparer.Ordinal), PluginTrust.BuiltInIds.Order(StringComparer.Ordinal));
     }
 
     private static PluginManifest Manifest(params PluginSettingField[] settings) =>

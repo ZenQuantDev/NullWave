@@ -207,7 +207,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private async Task UninstallPlugin(PluginRowViewModel? row)
     {
-        if (row?.Manifest is { } manifest && await PluginInstallFlow.UninstallAsync(_prefsService, manifest))
+        if (row?.Manifest is { } manifest && await PluginInstallFlow.UninstallAsync(_prefsService, _keyStore, manifest))
             row.IsPendingRemoval = true;
     }
 

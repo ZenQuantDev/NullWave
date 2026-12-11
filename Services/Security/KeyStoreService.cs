@@ -346,6 +346,19 @@ public class KeyStoreService
         }
     }
 
+    /// <summary>Removes every key whose name starts with <paramref name="prefix"/>.</summary>
+    public void DeleteKeys(string prefix)
+    {
+        lock (_lock)
+        {
+            var keys = new Dictionary<string, string>(LoadLocked());
+            var doomed = keys.Keys.Where(k => k.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)).ToList();
+            if (doomed.Count == 0) return;
+            doomed.ForEach(k => keys.Remove(k));
+            Persist(keys);
+        }
+    }
+
     public string? GetKey(string name)
     {
         lock (_lock) return LoadLocked().TryGetValue(name, out var value) ? value : null;

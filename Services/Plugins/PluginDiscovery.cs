@@ -86,6 +86,12 @@ public class PluginDiscovery
     /// <summary>Plugins skipped by the trust check in the last discovery: new, or changed since approval.</summary>
     public List<(PluginManifest Manifest, string Dir)> NeedsApproval { get; } = new();
 
+    /// <summary>User plugins left out of the last discovery because they use a built-in plugin's id.</summary>
+    public List<PluginManifest> UsesBuiltInName { get; } = new();
+
+    /// <summary>The folder whose plugins may use the built-in ids.</summary>
+    public string BuiltInRoot { get; init; } = NullWavePaths.BundledPluginsDir;
+
     public async Task<List<(PluginManifest Manifest, IPlugin Plugin)>> DiscoverAndLoadAsync(
         Func<PluginManifest, IPluginHost> hostFactory,
         CancellationToken ct = default,
@@ -93,6 +99,7 @@ public class PluginDiscovery
         Func<PluginManifest, string, bool>? isTrusted = null)
     {
         NeedsApproval.Clear();
+        UsesBuiltInName.Clear();
         var loaded = new List<(PluginManifest, IPlugin)>();
         var seenIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var pluginDir in EnumeratePluginDirectories(_pluginRoots))
@@ -161,6 +168,14 @@ public class PluginDiscovery
         {
             Log.Warning("[PluginDiscovery] Manifest validation failed for {PluginId}: {Error}",
                 manifest.Id, validationError);
+            return null;
+        }
+
+        var builtIn = PluginTrust.IsInside(pluginDir, BuiltInRoot);
+        if (!builtIn && PluginTrust.BuiltInIds.Contains(manifest.Id))
+        {
+            Log.Warning("[PluginDiscovery] {PluginId} uses the id of a built-in plugin; not loaded", manifest.Id);
+            UsesBuiltInName.Add(manifest);
             return null;
         }
 
@@ -282,6 +297,14 @@ public class PluginDiscovery
                 return null;
             }
 
+            // The registry goes by these ids, so a user plugin must not claim another one than it was approved as.
+            if (!builtIn && (plugin.Id != manifest.Id || (plugin as IProvider)?.Descriptor.Id is { } providerId && providerId != manifest.Id))
+            {
+                Log.Warning("[PluginDiscovery] {PluginId} reports a different id in code than in plugin.json; not loaded", manifest.Id);
+                AbandonContext();
+                return null;
+            }
+
             if (enabledState != null)
                 plugin.IsEnabled = enabledState(manifest);
 
@@ -399,6 +422,9 @@ public class PluginDiscovery
     {
         if (string.IsNullOrWhiteSpace(manifest.Id))
             return "Id is required";
+
+        if (manifest.Id.Contains(':'))
+            return "Id must not contain ':'"; // it separates the parts of a stored key's name
         
         if (string.IsNullOrWhiteSpace(manifest.Name))
             return "Name is required";

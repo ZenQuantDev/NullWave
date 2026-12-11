@@ -61,7 +61,7 @@ public class PluginRootOrderTests : IDisposable
     }
 
     [Fact]
-    public async Task User_plugin_with_same_id_overrides_bundled_plugin()
+    public async Task The_first_root_wins_when_two_plugins_share_an_id()
     {
         var user = Path.Combine(_root, "user");
         var bundled = Path.Combine(_root, "bundled");

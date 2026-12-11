@@ -23,6 +23,14 @@ public static class PluginTrust
     public const string UninstallMarker = ".nullwave-uninstall";
     private const string ConfigName = "PluginTrust";
 
+    /// <summary>Ids of the plugins that ship with NullWave. A user plugin can never take one of them.
+    /// A test keeps this in step with the plugins folder.</summary>
+    public static readonly IReadOnlySet<string> BuiltInIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+        "yt-dlp", "accuweather", "deezer", "jan", "koboldcpp", "lastfm", "librefm", "listenbrainz", "llamacpp",
+        "lmstudio", "lrclib", "metnorway", "musicbrainz", "ollama", "openmeteo", "openweather", "radiobrowser", "weatherapi",
+    };
+
     /// <summary>SHA-256 over every file's relative path and bytes (the uninstall marker excluded).</summary>
     public static string Fingerprint(string dir)
     {
@@ -72,7 +80,7 @@ public static class PluginTrust
     }
 
     /// <summary>The text shown before a plugin is allowed to run: who made it and what it declares.</summary>
-    public static string DescribePermissions(PluginManifest m, Func<string, string> loc, string? replaces = null)
+    public static string DescribePermissions(PluginManifest m, Func<string, string> loc)
     {
         string F(string key, params object[] args) => string.Format(System.Globalization.CultureInfo.CurrentCulture, loc(key), args);
         var p = m.Permissions;
@@ -83,8 +91,7 @@ public static class PluginTrust
         if (p.ReadLibrary) lines.Add(loc("Plugin_Trust_ReadLibrary"));
         if (p.WriteLibrary) lines.Add(loc("Plugin_Trust_WriteLibrary"));
         if (lines.Count == 0) lines.Add(loc("Plugin_Trust_NoPermissions"));
-        var warning = replaces == null ? "" : F("Plugin_Trust_Replaces", replaces) + "\n\n";
-        return F("Plugin_Trust_By", m.Name, m.Version, m.Author) + "\n\n" + warning +
+        return F("Plugin_Trust_By", m.Name, m.Version, m.Author) + "\n\n" +
                string.Join("\n", lines.Select(l => "• " + l)) + "\n\n" + loc("Plugin_Trust_Warning");
     }
 
@@ -112,6 +119,9 @@ public static class PluginTrust
     {
         if (manifest.Id.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || manifest.Id is "." or "..")
             throw new InvalidOperationException($"Plugin id '{manifest.Id}' is not a valid folder name.");
+
+        if (BuiltInIds.Contains(manifest.Id))
+            throw new InvalidOperationException($"'{manifest.Id}' is the name of a built-in plugin.");
 
         var dest = Path.Combine(userRoot, manifest.Id);
         if (string.Equals(Path.GetFullPath(sourceDir).TrimEnd('\\', '/'), Path.GetFullPath(dest), StringComparison.OrdinalIgnoreCase))

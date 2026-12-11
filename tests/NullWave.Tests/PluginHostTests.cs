@@ -65,7 +65,7 @@ public class PluginHostTests
     {
         var prefs = new PreferencesService();
         var keyStore = new KeyStoreService(Path.Combine(Path.GetTempPath(), "test-keys.enc"));
-        var manifest = CreateTestManifest(accessApiKeys: true);
+        var manifest = CreateTestManifest(accessApiKeys: true) with { Id = "lastfm" }; // named keys are for built-in plugins
         var host = new PluginHost(prefs, keyStore, manifest);
 
         keyStore.SaveKey("TestKey", "test-value");

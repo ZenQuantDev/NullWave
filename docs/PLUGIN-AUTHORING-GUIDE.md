@@ -127,14 +127,15 @@ User plugins: `<data folder>/plugins/<folder>/plugin.json`. **Open plugins folde
 You can also copy the build output there by hand: NullWave asks for approval at the next start. It asks
 again whenever any file in the folder changes.
 
-A user plugin with the same `id` as a built-in one replaces it, and can read the keys saved for it. The
-prompt says so. If your copy cannot load, the built-in one is used.
+Your `id` must not be one a built-in plugin uses (`lastfm`, `openweather`, `ollama`, `radiobrowser` and so on):
+such a plugin is not loaded. To use yours instead of a built-in one, switch the built-in one off. Keep `id`,
+`IPlugin.Id` and `Descriptor.Id` equal, or a user plugin is refused.
 
 ## 3. plugin.json
 
 | Field | Required | Meaning |
 |---|---|---|
-| `id` | yes | Unique, and a valid folder name. Keep it equal to `IPlugin.Id` and `Descriptor.Id`; nothing checks this for you. |
+| `id` | yes | Unique, a valid folder name, no `:`, not a built-in plugin's id. Equal to `IPlugin.Id` and `Descriptor.Id`. |
 | `name`, `version` | yes | Shown to the user. |
 | `author`, `description` | no | Fill them in: shown to the user and searched. |
 | `kinds` | yes | At least one of `Download`, `Metadata`, `Search`, `PlaylistImport`, `Radio`, `Mood`, `Weather`, `Scrobble`, `Lyrics`, `Discovery`. |
@@ -180,7 +181,8 @@ The exact methods are in
 
 - `Http`: the only network way that follows your `allowedDomains`, redirects included. Times out after 15 s.
 - `GetSetting<T>`, `SetSetting<T>`, `SettingChanged`.
-- `GetApiKey`, `SetApiKey`: need `accessApiKeys` and the name in `apiKeys`.
+- `GetApiKey`, `SetApiKey`: need `accessApiKeys` and the name in `apiKeys`. The keys are your plugin's own: you
+  cannot read the user's Last.fm or other keys, or another plugin's, by using their names.
 - `GetLibraryTracks()`: a read-only copy; needs `readLibrary`.
 - `Events`: `TrackStarted`, `TrackFinished`, `PlaybackPaused`, `PlaybackResumed`. Raised off the UI thread.
 - `DownloadToTempAsync` (100 MB limit), `ShowToast`, `ConfirmAsync`, `OpenUrl`, `Log`, `HostVersion`.
@@ -199,7 +201,7 @@ The exact methods are in
 ## 7. Updating and removing
 
 Installing a newer version marks the old folder; it is deleted at the next start. **Uninstall** on the row
-does the same. Saved settings and keys are kept.
+does the same and deletes your plugin's stored keys and secret settings. Updating keeps them. Other settings are kept.
 
 ## 8. The plugin store
 

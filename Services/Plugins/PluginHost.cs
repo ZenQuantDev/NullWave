@@ -36,6 +36,7 @@ public class PluginHost : IPluginHost
         _keyStore = keyStore;
         _manifest = manifest;
         _library = library;
+        _builtIn = PluginTrust.BuiltInIds.Contains(manifest.Id);
         _http = new Lazy<HttpClient>(() => PluginHttpHandler.CreateClient(manifest, HostVersion, httpInner));
     }
 
@@ -108,6 +109,12 @@ public class PluginHost : IPluginHost
         return true;
     }
 
+    private readonly bool _builtIn;
+
+    // Only a built-in plugin reaches the app's named keys. A user plugin gets its own space, whatever name it declares,
+    // so it cannot read another plugin's token or the pairing key.
+    private string KeyName(string keyName) => _builtIn ? keyName : $"Plugin:{_manifest.Id}:api:{keyName}";
+
     private bool MayUseKey(string keyName, string action)
     {
         if (_manifest.Permissions.AccessApiKeys &&
@@ -123,7 +130,7 @@ public class PluginHost : IPluginHost
     {
         if (!MayUseKey(keyName, "read")) return null;
 
-        var key = _keyStore.GetKey(keyName) ?? EnvironmentFallback(keyName);
+        var key = _keyStore.GetKey(KeyName(keyName)) ?? (_builtIn ? EnvironmentFallback(keyName) : null);
         Serilog.Log.Information("[PluginHost] Plugin {PluginId} accessed API key {Key}", _manifest.Id, keyName);
         return key;
     }
@@ -141,8 +148,8 @@ public class PluginHost : IPluginHost
     {
         if (!MayUseKey(keyName, "write")) return;
 
-        if (string.IsNullOrEmpty(value)) _keyStore.DeleteKey(keyName);
-        else _keyStore.SaveKey(keyName, value);
+        if (string.IsNullOrEmpty(value)) _keyStore.DeleteKey(KeyName(keyName));
+        else _keyStore.SaveKey(KeyName(keyName), value);
         Serilog.Log.Information("[PluginHost] Plugin {PluginId} {Action} API key {Key}",
             _manifest.Id, string.IsNullOrEmpty(value) ? "deleted" : "stored", keyName);
     }
