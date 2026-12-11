@@ -117,7 +117,6 @@ public sealed class PluginStore(string userRoot, string bundledRoot, string publ
             if (!await consent(manifest)) return null;
 
             File.WriteAllText(Path.Combine(staging, Marker), entry.Sha256);
-            foreach (var old in installed) PluginTrust.MarkForUninstall(old.Dir);
             var dest = PluginTrust.Install(staging, manifest, userRoot);
             Log.Information("[PluginStore] Installed {Id} {Version}", manifest.Id, manifest.Version);
             return dest;
@@ -153,7 +152,7 @@ public sealed class PluginStore(string userRoot, string bundledRoot, string publ
             throw new StoreException("Only radio plugins can be installed from the store for now.");
     }
 
-    private static void RequireCompatible(string? apiVersion, string? minHostVersion)
+    internal static void RequireCompatible(string? apiVersion, string? minHostVersion)
     {
         if (!ContractsInfo.IsCompatible(apiVersion))
             throw new StoreException($"The plugin needs plugin API {apiVersion}; this NullWave offers {ContractsInfo.ApiVersion}.");

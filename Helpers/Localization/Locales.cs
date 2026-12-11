@@ -458,6 +458,7 @@ public static partial class Locales
         ["Plugin_Trust_ReadLibrary"] = "Read your music library",
         ["Plugin_Trust_WriteLibrary"] = "Change your music library",
         ["Plugin_Trust_NoPermissions"] = "No special permissions declared",
+        ["Plugin_Trust_Replaces"] = "This replaces the built-in plugin {0} and can use the keys saved for it.",
         ["Plugin_Trust_Warning"] = "Plugins run inside NullWave with its full rights; declared permissions are not a sandbox. Only allow plugins you trust. If its files change later, NullWave asks again.",
         ["Plugin_Trust_Approved"] = "{0} is allowed. Restart NullWave to load it.",
         ["Settings_Plugins_OpenFolder"] = "Open plugins folder",

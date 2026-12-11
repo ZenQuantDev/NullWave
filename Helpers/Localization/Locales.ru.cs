@@ -438,6 +438,7 @@ public static partial class Locales
         ["Plugin_Trust_ReadLibrary"] = "Чтение вашей медиатеки",
         ["Plugin_Trust_WriteLibrary"] = "Изменение вашей медиатеки",
         ["Plugin_Trust_NoPermissions"] = "Особых разрешений не заявлено",
+        ["Plugin_Trust_Replaces"] = "Заменяет встроенный плагин {0} и может использовать сохранённые для него ключи.",
         ["Plugin_Trust_Warning"] = "Плагины работают внутри NullWave с её полными правами; заявленные разрешения — не песочница. Разрешайте только плагины, которым доверяете. Если его файлы изменятся, NullWave спросит снова.",
         ["Plugin_Trust_Approved"] = "Плагин {0} разрешён. Перезапустите NullWave, чтобы загрузить его.",
         ["Settings_Plugins_OpenFolder"] = "Открыть папку плагинов",

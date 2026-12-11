@@ -72,7 +72,7 @@ public static class PluginTrust
     }
 
     /// <summary>The text shown before a plugin is allowed to run: who made it and what it declares.</summary>
-    public static string DescribePermissions(PluginManifest m, Func<string, string> loc)
+    public static string DescribePermissions(PluginManifest m, Func<string, string> loc, string? replaces = null)
     {
         string F(string key, params object[] args) => string.Format(System.Globalization.CultureInfo.CurrentCulture, loc(key), args);
         var p = m.Permissions;
@@ -83,7 +83,8 @@ public static class PluginTrust
         if (p.ReadLibrary) lines.Add(loc("Plugin_Trust_ReadLibrary"));
         if (p.WriteLibrary) lines.Add(loc("Plugin_Trust_WriteLibrary"));
         if (lines.Count == 0) lines.Add(loc("Plugin_Trust_NoPermissions"));
-        return F("Plugin_Trust_By", m.Name, m.Version, m.Author) + "\n\n" +
+        var warning = replaces == null ? "" : F("Plugin_Trust_Replaces", replaces) + "\n\n";
+        return F("Plugin_Trust_By", m.Name, m.Version, m.Author) + "\n\n" + warning +
                string.Join("\n", lines.Select(l => "• " + l)) + "\n\n" + loc("Plugin_Trust_Warning");
     }
 
@@ -114,31 +115,55 @@ public static class PluginTrust
 
         var dest = Path.Combine(userRoot, manifest.Id);
         if (string.Equals(Path.GetFullPath(sourceDir).TrimEnd('\\', '/'), Path.GetFullPath(dest), StringComparison.OrdinalIgnoreCase))
-            return dest; // re-approving a plugin that already sits in place
+        {
+            // Re-approving a plugin that already sits in place.
+            File.Delete(Path.Combine(dest, UninstallMarker));
+            ReplaceOtherCopies(manifest.Id, userRoot, dest);
+            return dest;
+        }
 
+        // The old copy may be loaded (its DLLs locked): the new one goes beside it, the old goes at the next start.
         if (Directory.Exists(dest))
+            dest = Path.Combine(userRoot, $"{manifest.Id}-{manifest.Version}-{DateTime.UtcNow:yyyyMMddHHmmssfff}");
+
+        try
         {
-            // The old copy may be loaded (its DLLs locked): replace it at the next start instead.
-            File.WriteAllText(Path.Combine(dest, UninstallMarker), "replaced");
-            dest = Path.Combine(userRoot, $"{manifest.Id}-{manifest.Version}-{DateTime.UtcNow:yyyyMMddHHmmss}");
+            foreach (var file in Directory.EnumerateFiles(sourceDir, "*", SearchOption.AllDirectories)
+                         .Where(f => Path.GetFileName(f) != UninstallMarker))
+            {
+                var target = Path.Combine(dest, Path.GetRelativePath(sourceDir, file));
+                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                File.Copy(file, target, overwrite: true);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            if (Directory.Exists(dest)) Directory.Delete(dest, recursive: true);
+            throw;
         }
 
-        foreach (var file in Directory.EnumerateFiles(sourceDir, "*", SearchOption.AllDirectories))
-        {
-            var target = Path.Combine(dest, Path.GetRelativePath(sourceDir, file));
-            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-            File.Copy(file, target, overwrite: true);
-        }
+        ReplaceOtherCopies(manifest.Id, userRoot, dest);
         return dest;
     }
 
-    /// <summary>Finds the user-plugins folder whose manifest has this id (null for bundled or missing plugins).</summary>
-    public static string? FindUserPluginDir(string id, string userRoot)
+    private static void ReplaceOtherCopies(string id, string userRoot, string keep)
     {
-        if (!Directory.Exists(userRoot)) return null;
+        foreach (var other in UserPluginDirs(id, userRoot)
+                     .Where(d => !string.Equals(Path.GetFullPath(d), Path.GetFullPath(keep), StringComparison.OrdinalIgnoreCase)))
+            File.WriteAllText(Path.Combine(other, UninstallMarker), "replaced");
+    }
+
+    /// <summary>Finds the user-plugins folder whose manifest has this id (null for bundled or missing plugins).</summary>
+    public static string? FindUserPluginDir(string id, string userRoot) => UserPluginDirs(id, userRoot).FirstOrDefault();
+
+    /// <summary>Every folder holding this id, leftovers of hand updates included.</summary>
+    public static IReadOnlyList<string> UserPluginDirs(string id, string userRoot)
+    {
+        if (!Directory.Exists(userRoot)) return [];
         return Directory.GetDirectories(userRoot)
             .Where(d => !File.Exists(Path.Combine(d, UninstallMarker)))
-            .FirstOrDefault(d => string.Equals(ReadManifest(d, out _)?.Id, id, StringComparison.OrdinalIgnoreCase));
+            .Where(d => string.Equals(ReadManifest(d, out _)?.Id, id, StringComparison.OrdinalIgnoreCase))
+            .ToList();
     }
 
     /// <summary>Marks a plugin for removal. Its DLLs may be loaded now, so the folder goes at the next start.</summary>

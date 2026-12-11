@@ -104,7 +104,8 @@ public class PluginDiscovery
             {
                 var result = await LoadPluginFromDirectoryAsync(
                     pluginDir, hostFactory, ct, enabledState, seenIds, isTrusted);
-                if (result != null)
+                // Claimed only once it loads, so a copy that cannot load leaves the bundled one working.
+                if (result != null && seenIds.Add(result.Value.Manifest.Id))
                     loaded.Add(result.Value);
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -163,7 +164,7 @@ public class PluginDiscovery
             return null;
         }
 
-        if (!seenIds.Add(manifest.Id))
+        if (seenIds.Contains(manifest.Id))
         {
             Log.Information("[PluginDiscovery] {PluginId} already claimed by an earlier root; skipping {Dir}",
                 manifest.Id, pluginDir);
@@ -293,7 +294,8 @@ public class PluginDiscovery
             }
 
             var pluginHost = hostFactory(manifest);
-            initTask = plugin.InitializeAsync(pluginHost, timeoutCts.Token);
+            // Off this thread: a plugin that blocks before its first await must still hit the timeout.
+            initTask = Task.Run(() => plugin.InitializeAsync(pluginHost, timeoutCts.Token));
 
             var success = await initTask.WaitAsync(_initTimeout, ct);
             if (!success)
@@ -420,6 +422,10 @@ public class PluginDiscovery
 
         if (manifest.Permissions == null || manifest.Permissions.ApiKeys == null)
             return "Permissions and apiKeys must not be null";
+
+        if (manifest.Permissions.AllowedDomains == null || manifest.Settings == null ||
+            manifest.Settings.Any(field => field?.Options == null))
+            return "allowedDomains, settings and options must not be null";
 
         if (!string.IsNullOrWhiteSpace(manifest.MinHostVersion) &&
             !IsVersionRequirement(manifest.MinHostVersion))
