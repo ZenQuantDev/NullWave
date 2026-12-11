@@ -8,6 +8,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 > Draft: collected while v0.6.6 is in development; dates and wording are finalised at release.
 
 ### Added
+- Effects tier: Automatic / Standard / Minimal choice (before, Standard could not be undone).
+- Lyrics glide to the sung line and grow it smoothly; the queue shows where a dragged track will land (both off on the Minimal tier).
+- Track details: artist first, with photo and facts gathered from every enabled source; a differently named artist is ignored.
+- Quieter log: one warning when a service starts failing, longer pause, routine start-up lines moved to Debug.
 - Provider plugins: 12 bundled providers (weather, metadata, scrobbling, local AI) and a plugin host API (settings, HTTP rules, playback events).
 - Plugin store core: Ed25519-signed index and packages, store radio plugins in a separate process (not yet usable: no index published).
 - Keyboard: editable `keymap.json`, more shortcuts (seek, volume, sections, queue reorder, F1), switch for single-letter shortcuts, Help tab generated from the keymap with "← Left" style labels.

@@ -116,3 +116,18 @@ Still open:
 - Ctrl+K command palette
 - Notifications phase
 - Factory reset
+
+## Ideas for later (written down 2026-12-11, not started)
+
+- **Real app icon in place of the sidebar placeholder**, with variants that follow the look (dark, light, Oxeye Daisy and so on).
+  One change to the mark: 5 to 9 translucent wave lines behind it, running from the bottom left corner to the top right.
+  The number of lines depends on the look.
+- **Artist biography without Last.fm Pro**: a Wikipedia source matched through MusicBrainz, so a namesake is not shown.
+- **Pairing without copy and paste on desktops**: find devices on the local network, then compare the 6-digit code.
+  Needs a protocol change (the invite's secret token is what protects the code today). The QR code only helps a phone,
+  and there is no phone app.
+
+## Open after 2026-12-11 afternoon
+
+- Linux: equalizer and Mono drop the audio when toggled; the equalizer is about 12 dB quieter (cause known). See [FEDORA-DEBUG.md](FEDORA-DEBUG.md).
+- To do: remove the player's "Downloading" bar; accept Tailscale addresses for pairing; check the album-art background width.
