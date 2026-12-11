@@ -168,7 +168,7 @@ public sealed class OutOfProcessRadioProvider : IRadioProvider
                 {
                     settings,
                     proxyMode = prefs.ProxyMode,
-                    proxyUrl = string.IsNullOrWhiteSpace(prefs.ProxyUrl) ? "" : ProxyCredentials.Resolve(AppProxy.PasswordPref, prefs.ProxyUrl),
+                    proxyUrl = string.IsNullOrWhiteSpace(prefs.ProxyUrl) ? "" : ProxyCredentials.Split(prefs.ProxyUrl).Url, // never the password: store plugins get no secrets
                     proxyBypass = prefs.ProxyBypass,
                 }, ct);
                 State = result.GetProperty("ok").GetBoolean() ? PluginState.Available : PluginState.Unavailable;

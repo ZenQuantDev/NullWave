@@ -50,6 +50,7 @@ Visible in dev mode only (`--dev`):
 - A download that finishes without a file is tried once more.
 - Security: a `nullwave://` link can no longer be turned into a web address and downloaded.
 - Security: `--dev` is ignored next to a link; support bundles leave out your location; copied error details are redacted; remote images are limited to 10 MB.
+- Security: store plugins no longer receive the proxy password; a warning appears at start when saved secrets are not protected by the system key store.
 - A setting changed within 2 seconds of quitting is no longer lost.
 - The plugin approval window grows to show its whole text; the security warning was cut off.
 - Plugins: a failed update keeps the working copy; uninstall removes every old copy; a user copy that cannot load

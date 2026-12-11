@@ -458,6 +458,7 @@ public static partial class Locales
         ["Plugin_Trust_ReadLibrary"] = "Read your music library",
         ["Plugin_Trust_WriteLibrary"] = "Change your music library",
         ["Plugin_Trust_NoPermissions"] = "No special permissions declared",
+        ["Toast_WeakSecretStorage"] = "Some saved keys or passwords are not protected by your system's key store. Set the key store up, then enter them again.",
         ["Plugin_Refused_BuiltInName"] = "{0} was not loaded: it uses the name of a built-in plugin. Give it another id, and disable the built-in one if you want yours instead.",
         ["Plugin_Trust_Warning"] = "Plugins run inside NullWave with its full rights; declared permissions are not a sandbox. Only allow plugins you trust. If its files change later, NullWave asks again.",
         ["Plugin_Trust_Approved"] = "{0} is allowed. Restart NullWave to load it.",
