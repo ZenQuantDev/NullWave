@@ -182,8 +182,9 @@ public sealed class PluginFixTests : IDisposable
 
         var watch = Stopwatch.StartNew();
         row.Reinitialize();
+        await Task.Delay(100); // only comes back on time while the window thread stays free
 
-        Assert.True(watch.ElapsedMilliseconds < 1000);
+        Assert.True(watch.ElapsedMilliseconds < 1000, $"{watch.ElapsedMilliseconds} ms");
         await Task.Delay(2500); // let it finish before the row is disposed
         return true;
     }, CancellationToken.None);
@@ -195,6 +196,7 @@ public sealed class PluginFixTests : IDisposable
         dialog.Show();
         var text = dialog.FindControl<Avalonia.Controls.TextBlock>("MessageText")!;
         var scroll = (Avalonia.Controls.ScrollViewer)text.Parent!;
+        Assert.True(dialog.Bounds.Height > 160, $"{dialog.Bounds.Height}");
         Assert.True(scroll.Viewport.Height >= text.Bounds.Height, $"{scroll.Viewport.Height} < {text.Bounds.Height}");
         dialog.Close();
     }, CancellationToken.None);
