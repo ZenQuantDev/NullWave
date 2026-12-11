@@ -1,9 +1,8 @@
 # NullWave Project State
 
-- Updated: 11-Dec-2026
-- Branch: dev/v0.6.6. Pushed on 11-Dec up to `c9b35d7`; later commits are local
-- Local build/test: 1487/1487 green
-- CI (run by hand on `c9b35d7`): Windows and Linux passed
+- Updated: 11-Dec-2026 (evening)
+- Branch: dev/v0.6.6. Pushed up to `3a96a22` (CI green on Windows and Linux). The work listed under "Done on 11-Dec, evening" is **not committed yet**
+- Local build/test: 1508/1508 green
 
 ## Where v0.6.6 stands
 
@@ -62,8 +61,6 @@ The plugin store has no tab yet, so there is nothing to hide for it.
    - headless UI tests are order-dependent: on Ubuntu CI one failed with a thread-ownership error and passed on rerun
    - a written `keymap.json` replaces the default shortcuts, so new defaults (such as `Ctrl+K`) never reach it
    - plugins are registered only when all of them have started, so the slowest (about 1 s) delays every provider
-   - the Last.fm backfill asks about the same untagged tracks again at every start
-   - MusicBrainz often answers 503; each refused call logs a warning, which floods the log
    - track links (`nullwave://.../track/...`) can be copied but no device can open them: build or remove
    - MusicBrainz: a 503 without `Retry-After` still pauses lookups for 15 minutes (not checked whether it sends one)
    - unverified *store* installs (D13): decide together with the store. Folder and zip installs already leave the
@@ -127,7 +124,28 @@ Still open:
   Needs a protocol change (the invite's secret token is what protects the code today). The QR code only helps a phone,
   and there is no phone app.
 
-## Open after 2026-12-11 afternoon
+## Done on 11-Dec, evening (uncommitted, 1508 tests)
 
-- Linux: equalizer and Mono drop the audio when toggled; the equalizer is about 12 dB quieter (cause known). See [FEDORA-DEBUG.md](FEDORA-DEBUG.md).
-- To do: remove the player's "Downloading" bar; accept Tailscale addresses for pairing; check the album-art background width.
+- Artist panel: all sources asked at once, filled in as they answer; an incomplete answer (and "no photo") is remembered
+  for 10 minutes, a complete one for the session.
+- The player's "Downloading" bar and the state behind it (`IsDownloading`, `DownloadProgress`, `StatusText`) are removed,
+  with eight unused status texts.
+- Pairing over Tailscale and other VPNs (100.64.0.0/10): an invite carries up to four addresses, tried in turn
+  (4 s each, the last one 15 s). The code is only sent after the pinned handshake. The host logs why it refused a
+  connection when no invite is open.
+- Tag backfill: tracks no source knew wait a week (`enrich-tried.json`); a manual run asks again.
+- nvidia-smi with several GPUs reads the first line; a failed M3U import or radio lookup shows a message; a second click on
+  Download for a running download says so.
+- New tests: 30 s floor for a 1 s `Retry-After`, Auto effects tier after a manual choice, artist merge and partial answers,
+  nvidia-smi parsing, VPN address range, wrong-key address skipped, caches, backfill pause.
+- Reviews (ponytail-review, ponytail-audit): no bug that must be fixed. Not read: the audio engine (the Fedora session
+  edits it), the database layer, KeyStore, yt-dlp argument building and most views.
+
+## Open after 2026-12-11 evening
+
+- Linux: equalizer and Mono drop the audio when toggled; the equalizer is about 12 dB quieter (cause known). The Fedora
+  session works on it. See [FEDORA-DEBUG.md](FEDORA-DEBUG.md).
+- "Roses" stays at 0:00 after an import: not reproduced, no log of it. Needs a fresh log from a failing import.
+- Check the album-art background width (it stops short of the right edge); the maintainer has not said if that is intended.
+- Pairing is not tested between two real machines yet: LAN first, then Tailscale.
+- Artist biography without Last.fm Pro, app icon, release.yml gate: see "Smaller open points" and "Ideas for later".

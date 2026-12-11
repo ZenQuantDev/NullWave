@@ -28,11 +28,21 @@ namespace NullWave.ViewModels;
 public class TrackDetailViewModel : ViewModelBase
 {
 
-    // Per-artist memoization. Kills the 7-12s repeat log storms when you click
-    // multiple tracks by the same artist in sequence, and prevents re-downloading
-    // the Last.fm default placeholder avatar (the "no artist image" image).
-    private static readonly ConcurrentDictionary<string, ArtistDetails?> ArtistInfoCache = new();
-    private static readonly ConcurrentDictionary<string, string?> ArtistImagePathCache = new();
+    // Per-artist memoization: clicking several tracks of one artist asks the sources once. Only a complete answer
+    // (bio and photo) is kept for the session; a partial one, or "no photo", expires so a one-off outage heals.
+    private static readonly TimeSpan PartialLifetime = TimeSpan.FromMinutes(10);
+    internal static readonly ConcurrentDictionary<string, (ArtistDetails? Info, DateTime Expires)> ArtistInfoCache = new();
+    internal static readonly ConcurrentDictionary<string, (string? Path, DateTime Expires)> ArtistImagePathCache = new();
+
+    internal static void CacheInfo(string artist, ArtistDetails? info)
+    {
+        if (info == null) return; // a failure is asked again next time
+        var complete = !string.IsNullOrWhiteSpace(info.Bio) && info.ImageUrl != null;
+        ArtistInfoCache[artist] = (info, complete ? DateTime.MaxValue : DateTime.UtcNow + PartialLifetime);
+    }
+
+    internal static void CacheImage(string artist, string? path) =>
+        ArtistImagePathCache[artist] = (path, path != null ? DateTime.MaxValue : DateTime.UtcNow + PartialLifetime);
 
     private readonly LibraryService _library;
     private readonly MetadataLookup _metadata;
@@ -406,22 +416,33 @@ public class TrackDetailViewModel : ViewModelBase
 
         var primaryArtist = NullWave.Helpers.TrackNormalizer.SplitArtistCredits(track.Artist).FirstOrDefault() ?? track.Artist ?? "Unknown";
 
-        // Memoize: skip the Last.fm round-trip entirely for artists we've already resolved.
-        ArtistDetails? info = null;
-        if (!ArtistInfoCache.TryGetValue(primaryArtist, out info))
+        // Each fact on its own: a source may have fans or similar artists but no biography.
+        var imageStarted = false;
+        void Show(ArtistDetails? d, bool final)
         {
-            info = await _metadata.GetArtistInfoAsync(primaryArtist);
-            if (info != null) ArtistInfoCache[primaryArtist] = info; // a failure is asked again next time
+            if (_currentTrack == null || _currentTrack.Id != trackId) return;
+            ArtistBio = string.IsNullOrWhiteSpace(d?.Bio) ? null : d.Bio;
+            ArtistListeners = d?.Listeners?.ToString("N0", System.Globalization.CultureInfo.CurrentCulture);
+            SimilarArtists.Clear();
+            foreach (var sim in d?.SimilarArtists ?? []) SimilarArtists.Add(sim);
+            HasSimilarArtists = SimilarArtists.Count > 0;
+            // The photo is looked up once: at the first answer that has one, or at the last. A partial answer without
+            // one must not be taken for "this artist has no photo".
+            if (!imageStarted && (final || d?.ImageUrl != null))
+            {
+                imageStarted = true;
+                ResolveArtistImageAsync(d, primaryArtist, track, trackId);
+            }
+            if (final || !string.IsNullOrWhiteSpace(d?.Bio)) IsLoadingArtistInfo = false;
         }
 
-        if (_currentTrack == null || _currentTrack.Id != trackId) return;
-
-        // Each fact on its own: a source may have fans or similar artists but no biography.
-        ArtistBio = string.IsNullOrWhiteSpace(info?.Bio) ? null : info.Bio;
-        ArtistListeners = info?.Listeners?.ToString("N0", System.Globalization.CultureInfo.CurrentCulture);
-        SimilarArtists.Clear();
-        foreach (var sim in info?.SimilarArtists ?? []) SimilarArtists.Add(sim);
-        HasSimilarArtists = SimilarArtists.Count > 0;
+        if (!ArtistInfoCache.TryGetValue(primaryArtist, out var cached) || cached.Expires < DateTime.UtcNow)
+        {
+            var info = await _metadata.GetArtistInfoAsync(primaryArtist, onPartial: d => Show(d, false));
+            CacheInfo(primaryArtist, info);
+            Show(info, true);
+        }
+        else Show(cached.Info, true);
 
         var target = NullWave.Helpers.TrackNormalizer.NormalizeArtistKey(primaryArtist);
         var count = await Task.Run(() => _library.GetAll() // full library scan, off the UI thread
@@ -429,9 +450,6 @@ public class TrackDetailViewModel : ViewModelBase
                 .Any(name => NullWave.Helpers.TrackNormalizer.NormalizeArtistKey(name) == target)));
         if (_currentTrack == null || _currentTrack.Id != trackId) return;
         LibraryArtistTrackCount = count;
-
-        ResolveArtistImageAsync(info, primaryArtist, track, trackId);
-        IsLoadingArtistInfo = false;
     }
 
     private void ResolveArtistImageAsync(ArtistDetails? info, string primaryArtist, Track track, Guid trackId)
@@ -443,9 +461,9 @@ public class TrackDetailViewModel : ViewModelBase
         }
 
         // Memoize: if we already know the path (or know there isn't one), apply immediately.
-        if (ArtistImagePathCache.TryGetValue(primaryArtist, out var cachedPath))
+        if (ArtistImagePathCache.TryGetValue(primaryArtist, out var cachedImage) && cachedImage.Expires >= DateTime.UtcNow)
         {
-            ArtistImagePath = cachedPath;
+            ArtistImagePath = cachedImage.Path;
             return;
         }
 
@@ -454,7 +472,7 @@ public class TrackDetailViewModel : ViewModelBase
         {
             // The album cover is not a photo of the artist: show the person icon instead.
             Log.Debug("[TrackDetailViewModel] No artist photo for {Artist}", primaryArtist);
-            if (info != null) ArtistImagePathCache[primaryArtist] = null;
+            if (info != null) CacheImage(primaryArtist, null);
             ArtistImagePath = null;
             return;
         }
@@ -481,7 +499,7 @@ public class TrackDetailViewModel : ViewModelBase
                     Log.Information("[TrackDetailViewModel] Downloaded artist image for {Artist} ({Bytes} bytes)", primaryArtist, bytes.Length);
                 }
 
-                ArtistImagePathCache[primaryArtist] = localPath;
+                CacheImage(primaryArtist, localPath);
 
                 await Dispatcher.UIThread.InvokeAsync(() =>
                 {
@@ -492,8 +510,7 @@ public class TrackDetailViewModel : ViewModelBase
             catch (Exception ex)
             {
                 Log.Warning(ex, "[TrackDetailViewModel] Failed to download artist image for {Artist}", primaryArtist);
-                // Cache the failure so we don't retry the same broken URL.
-                ArtistImagePathCache[primaryArtist] = null;
+                CacheImage(primaryArtist, null); // not retried for a while
                 
                 await Dispatcher.UIThread.InvokeAsync(() =>
                 {

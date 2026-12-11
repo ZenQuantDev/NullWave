@@ -3,6 +3,13 @@
 Snapshot: 6-Dec-2026, branch `dev/v0.6.6`. Read-only audit of the code plus web research. Items marked
 **(unverified)** were not confirmed against a primary source or by running code.
 
+> **Update 11-Dec-2026.** Section 1 describes the code of 6-Dec. Since then device pairing was built
+> (`Services/P2P/`: `PeerNode`, `PeerProtocol`, `PairingInvite`): TLS 1.3 with pinned public-key hashes, a one-time
+> token in a 5-minute invite, a 6-digit code on both screens, an Allow prompt on the host, throttling after 5 failures,
+> port 53318. Only names and signed profile cards are exchanged; track sharing is not built. Invites accept local,
+> link-local and 100.64.0.0/10 (Tailscale) addresses and carry up to four, tried in turn. Not yet tested between two
+> real machines. Plans for what comes next are in [PROJECT-STATE.md](PROJECT-STATE.md).
+
 ## 1. What exists today
 
 Bottom line: NullWave has **no networking P2P code at all**. There is no listener, socket, discovery, transport,

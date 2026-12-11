@@ -147,7 +147,12 @@ public sealed class PeerNode : IDisposable
         var endpoint = LocalEndpoint ?? throw new InvalidOperationException("The listener is off.");
         var host = endpoint.Address.Equals(IPAddress.Any) ? LanAddress() : endpoint.Address;
         var token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(16)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
-        var invite = new PairingInvite(host, endpoint.Port, _identity.PublicKeyHash, token, _clock.GetUtcNow() + InviteLifetime);
+        // Behind a VPN (Tailscale) the LAN address is of no use to a guest on another network: offer the VPN one as well.
+        var others = endpoint.Address.Equals(IPAddress.Any) ? VpnAddresses(host) : Array.Empty<IPAddress>();
+        var invite = new PairingInvite(host, endpoint.Port, _identity.PublicKeyHash, token, _clock.GetUtcNow() + InviteLifetime)
+        {
+            OtherHosts = others
+        };
         lock (_gate) _invite = invite;
         return invite;
     }
@@ -161,6 +166,23 @@ public sealed class PeerNode : IDisposable
             .SelectMany(p => p.UnicastAddresses.Select(a => a.Address))
             .FirstOrDefault(PairingInvite.IsLocalAddress)
         ?? throw new InvalidOperationException("No local network address found.");
+
+    private static IPAddress[] VpnAddresses(IPAddress primary)
+    {
+        try
+        {
+            return NetworkInterface.GetAllNetworkInterfaces()
+                .Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback)
+                .SelectMany(n => n.GetIPProperties().UnicastAddresses.Select(a => a.Address))
+                .Where(a => PairingInvite.IsVpnAddress(a) && !a.Equals(primary))
+                .Distinct().Take(2).ToArray();
+        }
+        catch (Exception ex) when (ex is NetworkInformationException or PlatformNotSupportedException or InvalidOperationException)
+        {
+            Log.Debug(ex, "[P2P] Could not list VPN addresses"); // the LAN address still works
+            return [];
+        }
+    }
 
     private bool InviteActive
     {
@@ -244,7 +266,12 @@ public sealed class PeerNode : IDisposable
                 AllowTlsResume = false,
                 // Chain errors are ignored on purpose: only the key hash counts. Unknown keys get in only while an invite is open.
                 RemoteCertificateValidationCallback = (_, cert, _, _) =>
-                    (peer = KeyHashOf(cert)) != null && (IsPaired(peer) || InviteActive),
+                {
+                    if ((peer = KeyHashOf(cert)) == null) return false; // no certificate: not a NullWave
+                    if (IsPaired(peer) || InviteActive) return true;
+                    Log.Information("[P2P] Connection refused: no pairing invite is open");
+                    return false;
+                },
             }, cts.Token);
             if (peer == null || ssl.SslProtocol != SslProtocols.Tls13) throw new AuthenticationException("Peer not accepted.");
 
@@ -317,11 +344,12 @@ public sealed class PeerNode : IDisposable
     // ---- Client ----
 
     /// <summary>Connects, accepting only a server whose public key hashes to <paramref name="expectedKeyHash"/>.</summary>
-    public async Task<PeerSession> ConnectAsync(IPAddress host, int port, string expectedKeyHash, CancellationToken ct = default)
+    public async Task<PeerSession> ConnectAsync(IPAddress host, int port, string expectedKeyHash, CancellationToken ct = default,
+        TimeSpan? timeout = null)
     {
         EnsureTls13Supported();
         var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        cts.CancelAfter(Timeout);
+        cts.CancelAfter(timeout ?? Timeout);
         var client = new TcpClient(host.AddressFamily);
         SslStream? ssl = null;
         try
@@ -351,6 +379,28 @@ public sealed class PeerNode : IDisposable
     }
 
     /// <summary>
+    /// Tries each address of the invite in turn, the last one with the full timeout. An address that does not answer, or
+    /// answers with another key (someone else's device at the same LAN number), is skipped; the token is only sent after
+    /// the pinned handshake, so a wrong device never sees it.
+    /// </summary>
+    private async Task<PeerSession> ConnectToInviteAsync(PairingInvite invite, CancellationToken ct)
+    {
+        var hosts = invite.AllHosts.ToList();
+        for (var i = 0; i < hosts.Count - 1; i++)
+        {
+            try { return await ConnectAsync(hosts[i], invite.Port, invite.KeyHash, ct, FirstAddressTimeout); }
+            catch (Exception ex) when (!ct.IsCancellationRequested
+                && ex is SocketException or IOException or AuthenticationException or OperationCanceledException)
+            {
+                Log.Debug("[P2P] Invite address {Index} did not work: {Error}", i, ex.GetType().Name);
+            }
+        }
+        return await ConnectAsync(hosts[^1], invite.Port, invite.KeyHash, ct);
+    }
+
+    private static readonly TimeSpan FirstAddressTimeout = TimeSpan.FromSeconds(4);
+
+    /// <summary>
     /// Joins from an invite: pinned connect, <paramref name="showCode"/> gets the pairing code, token, wait for the host user
     /// to allow it, remember the host, then fetch its signed profile.
     /// </summary>
@@ -360,7 +410,7 @@ public sealed class PeerNode : IDisposable
         if (_clock.GetUtcNow() >= invite.Expires) throw new PeerException("The invite has expired.");
         if (invite.KeyHash == _identity.PublicKeyHash) throw new PeerException("This is your own invite.");
 
-        await using var session = await ConnectAsync(invite.Host, invite.Port, invite.KeyHash, ct);
+        await using var session = await ConnectToInviteAsync(invite, ct);
         showCode?.Invoke(PeerProtocol.PairingCode(invite.KeyHash, _identity.PublicKeyHash, invite.Token));
         session.ExtendTimeout(ConfirmTimeout + Timeout + Timeout); // outlasts the host's wait, so its answer arrives
         var paired = await session.RequestAsync(new(PeerProtocol.Pair, Name: _name, Token: invite.Token), PeerProtocol.Paired);

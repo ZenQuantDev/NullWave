@@ -327,6 +327,65 @@ public sealed class P2PTests : IDisposable
         Assert.Equal(IPAddress.Any, PeerNode.BindAddress(devMode: true, null));
     }
 
+    [Theory]
+    [InlineData("100.63.255.255", false)]
+    [InlineData("100.64.0.0", true)]
+    [InlineData("100.101.102.103", true)]
+    [InlineData("100.127.255.255", true)]
+    [InlineData("100.128.0.0", false)]
+    [InlineData("8.8.8.8", false)]
+    public void Vpn_addresses_are_100_64_slash_10_only(string ip, bool expected) =>
+        Assert.Equal(expected, PairingInvite.IsLocalAddress(IPAddress.Parse(ip)));
+
+    [Fact]
+    public void An_invite_can_carry_a_second_address_but_never_a_public_one()
+    {
+        var invite = new PairingInvite(IPAddress.Parse("192.168.1.20"), 53318, new string('a', 64), new string('t', 22),
+            DateTimeOffset.FromUnixTimeSeconds(1_800_000_000)) { OtherHosts = [IPAddress.Parse("100.101.102.103")] };
+        var text = invite.ToString();
+
+        Assert.Contains("h=192.168.1.20,100.101.102.103&", text);
+        Assert.True(PairingInvite.TryParse(text, out var parsed));
+        Assert.Equal(IPAddress.Parse("192.168.1.20"), parsed!.Host);
+        Assert.Equal([IPAddress.Parse("100.101.102.103")], parsed.OtherHosts);
+        Assert.False(PairingInvite.TryParse(text.Replace("100.101.102.103", "8.8.8.8"), out _));
+    }
+
+    [Fact]
+    public async Task Join_moves_on_to_the_next_address_when_the_first_does_not_answer()
+    {
+        var host = NewPeer("host", listen: true);
+        var guest = NewPeer("guest");
+        _confirm = _ => Task.FromResult(true);
+        var invite = host.Node.CreateInvite();
+        // 127.0.0.2 has nothing listening: refused at once, then the real address is tried.
+        var twoAddresses = invite with { Host = IPAddress.Parse("127.0.0.2"), OtherHosts = [invite.Host] };
+
+        var (device, _) = await guest.Node.JoinAsync(twoAddresses);
+
+        Assert.Equal("host", device.Name);
+    }
+
+    [Fact]
+    public async Task Join_skips_an_address_that_answers_with_another_key_and_never_sends_it_the_token()
+    {
+        var stranger = NewPeer("stranger", listen: true); // someone else's device on the same address as the invite's first host
+        var port = stranger.Node.LocalEndpoint!.Port;
+        var host = NewPeer("host");
+        host.Node.Start(IPAddress.Parse("127.0.0.2"), port);
+        var asked = new List<string>();
+        _confirm = r => { asked.Add(r.Name); return Task.FromResult(true); };
+        var real = host.Node.CreateInvite();
+        var invite = real with { Host = IPAddress.Loopback, OtherHosts = [real.Host] };
+
+        var (device, _) = await guest().Node.JoinAsync(invite);
+
+        Assert.Equal("host", device.Name);
+        Assert.Empty(stranger.Prefs.Current.PairedDevices);
+        Assert.Single(asked); // only the real host was ever asked
+        Peer guest() => NewPeer("guest");
+    }
+
     [Fact]
     public void Invite_round_trips_and_rejects_bad_input()
     {

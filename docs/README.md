@@ -13,6 +13,22 @@ Use this index to find the operator, contributor, and troubleshooting informatio
 - [V0.6.6-TRACKER.md](V0.6.6-TRACKER.md) - verified stage of the first-wave v0.6.6 items.
 - [PLUGIN-AUTHORING-GUIDE.md](PLUGIN-AUTHORING-GUIDE.md) - how to write a plugin.
 - [PLUGIN-IMPLEMENTATION-GUIDE.md](PLUGIN-IMPLEMENTATION-GUIDE.md) - how the plugin plan is built, step by step.
+- [PLUGIN-PROVIDERS-GUIDE.md](PLUGIN-PROVIDERS-GUIDE.md) - the bundled provider plugins and how they are routed.
+- [PLUGIN-STORE.md](PLUGIN-STORE.md) - the plugin store: signed index and packages.
+- [P2P-RESEARCH.md](P2P-RESEARCH.md) - device pairing research (6-Dec snapshot, with an update on what was built).
+- [DEV-CONTROL.md](DEV-CONTROL.md) - driving a dev build through the MCP channel.
+- [FEDORA-DEBUG.md](FEDORA-DEBUG.md) - brief for debugging the audio on the Linux laptop.
+- [V0.6.6-MANUAL-TESTS.md](V0.6.6-MANUAL-TESTS.md) - hand tests to run before the release.
+
+### Plans
+
+[PLUGIN-ROADMAP.md](PLUGIN-ROADMAP.md), [WALLPAPER-ROADMAP.md](WALLPAPER-ROADMAP.md), [AUDIO-ROADMAP.md](AUDIO-ROADMAP.md),
+[SETTINGS-CLEANUP-PLAN.md](SETTINGS-CLEANUP-PLAN.md), [OPEN-QUESTIONS.md](OPEN-QUESTIONS.md), [MASTER-GUIDE.md](MASTER-GUIDE.md).
+
+### History and research
+
+[OVERNIGHT-LOG.md](OVERNIGHT-LOG.md) and [UI-FIXES-v0.6.6.md](UI-FIXES-v0.6.6.md) record finished sessions; `research/` holds the
+background studies behind the plans; `archive/` holds ideas that were set aside. [TEST-LINKS.md](TEST-LINKS.md) lists links for hand tests.
 
 ## Reading order
 

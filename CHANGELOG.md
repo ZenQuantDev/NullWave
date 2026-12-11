@@ -16,7 +16,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Plugin store core: Ed25519-signed index and packages, store radio plugins in a separate process (not yet usable: no index published).
 - Keyboard: editable `keymap.json`, more shortcuts (seek, volume, sections, queue reorder, F1), switch for single-letter shortcuts, Help tab generated from the keymap with "← Left" style labels.
 - One proxy setting (Off / System / Custom) for all app traffic and yt-dlp, with a Test connection button.
-- Device pairing on the local network (TLS 1.3, pinned keys, QR invite) and signed profile cards.
+- Device pairing on the local network or over Tailscale and other VPNs (TLS 1.3, pinned keys, QR invite) and signed profile cards. An invite carries the LAN address and the VPN address; the app tries them in turn and never sends the invite code to a device with another key.
 - Listening streaks (04:00 day, 10 minutes of real listening), shown in the Profile and as a hover fire icon by the avatar.
 - Wallpaper rotation (1/5/15/60 minutes or on track change) with attribution for the bundled paintings.
 - Gamepad support (off by default), with a button legend that shows while a controller is used; B closes Settings, Profile and dialogs; LB/RB switch tabs.
@@ -40,6 +40,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - A plugin you installed yourself now has its own API keys; a key it saved before this change must be entered again.
 - Licence is now plain MIT; name/logo note and acceptable-use request moved to DISCLAIMER.md.
 - Space always plays/pauses in the main window, except while typing.
+- The "Downloading" bar next to the player is gone; downloads are shown in the download list and by toasts.
 - Settings regrouped (metadata and scrobbling card, downloads, maintenance).
 - One sharing place: device pairing moved into Profile next to the profile code; one box takes a friend's code or a device invite. Settings keeps the privacy notes.
 - QR codes in NullWave style (round dots, theme accent, wave badge).
@@ -49,6 +50,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - One text style for setting titles, descriptions and notes across all Settings pages; every section heading in capitals.
 
 ### Fixed
+- The artist panel shows the first source's answer at once and fills in the rest as they arrive, instead of waiting for the slowest.
+- An incomplete artist answer (no photo, or no biography) is remembered for 10 minutes, not for the whole session, so a one-off outage heals.
+- With two NVIDIA GPUs the second no longer gets glued onto the first one's name.
+- A failed M3U import or radio stream lookup shows a message; clicking Download on a track that is already downloading says so.
+- **Tag backfill asked about the same unknown tracks at every start**: tracks no source had tags for are now left alone for a week (a manual run still asks again). The file `enrich-tried.json` in the data folder holds the list.
 - With "accent follows music" on, the saved colour no longer flashes between two tracks.
 - Developer tab no longer opens VLC's help window and finds VLC, FFmpeg and Ollama (and tells "installed" from "running").
 - Changing or resetting a cover and the maintenance title clean-up and file sync no longer fail with a thread error.

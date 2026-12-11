@@ -117,7 +117,6 @@ public partial class PlayerViewModel
                 _playback.Play(track.Url);
                 t.Step("playRadio");
                 _trackStartTime = DateTime.UtcNow;
-                StatusText = CurrentTrackDisplay;
                 NullActionLogger.TrackPlayed(track.Id.ToString(), track.Title, track.Artist, nameof(PlayerViewModel));
                 return;
             }
@@ -141,7 +140,6 @@ public partial class PlayerViewModel
                 else { _audiobookSaveTimer?.Dispose(); _audiobookSaveTimer = null; }
                 
                 _trackStartTime = DateTime.UtcNow;
-                StatusText = CurrentTrackDisplay;
                 NullActionLogger.TrackPlayed(track.Id.ToString(), track.Title, track.Artist, nameof(PlayerViewModel));
                 return;
             }
@@ -162,8 +160,6 @@ public partial class PlayerViewModel
                 _playback.Stop();
                 t.Step("stop");
                 Position = 0;
-                IsDownloading = true;
-                StatusText = L("Player_Status_DownloadingBeforePlayback");
                 t.Step("state");
                 NullActionLogger.ImportStarted(track.Url, nameof(PlayerViewModel));
                 t.Step("log");
@@ -176,7 +172,6 @@ public partial class PlayerViewModel
             Log.Warning("[PlayerViewModel] PlayTrack failed: FilePath='{FilePath}', Exists={Exists}, Url='{Url}'", track.FilePath, File.Exists(track.FilePath), track.Url);
             _playback.Stop();
             Position = 0;
-            StatusText = L("Player_Status_NoPlayableSource");
         }
         finally
         {
@@ -320,7 +315,6 @@ public partial class PlayerViewModel
         var duration = _playback.Duration.TotalSeconds;
         if (duration > 0 && Position * duration > 3.0) { SeekTo(0f); return; }
         _download.CancelCurrentDownload();
-        IsDownloading = false;
         if (_currentTrack?.MediaType == MediaType.Audiobook)
         {
             var prevChapter = _navigator.GetPreviousChapter(_currentTrack);
@@ -355,12 +349,10 @@ public partial class PlayerViewModel
         _lastNavigationTime = DateTime.UtcNow;
         RecordSkipIfEarly();
         _download.CancelCurrentDownload();
-        IsDownloading = false;
         if (_currentTrack?.MediaType == MediaType.Audiobook)
         {
             var nextChapter = _navigator.GetNextChapter(_currentTrack);
             if (nextChapter != null) { PlayTrack(nextChapter); return; }
-            StatusText = "End of Audiobook";
             return;
         }
         var head = _library.GetQueue();
@@ -394,13 +386,12 @@ public partial class PlayerViewModel
                 }
             }
             if (pick != null) { PlayTrack(pick); RefillAutoQueue(); return; }
-            StatusText = $"End of '{_activePlaylist.Name}'.";
             return;
         }
         var queuedAuto = _library.DequeueNext();
         if (queuedAuto != null) { PlayQueued(queuedAuto); RefillAutoQueue(); return; }
         var next = _navigator.GetNextTrack(_currentTrack);
-        if (next != null) PlayTrack(next); else StatusText = L("Player_Status_EndOfLibrary");
+        if (next != null) PlayTrack(next);
     }
 
     private void PlayQueued(Track track)
@@ -563,7 +554,6 @@ public partial class PlayerViewModel
                 if (hadPlaylist) RebuildAutoQueue(); // also drops the entries of a playlist just left
                 else if (nextFromQueue) RefillAutoQueue();
                 AlbumArtPath = next.AlbumArtPath;
-                StatusText = CurrentTrackDisplay;
                 Log.Information("Starting crossfade transition to {NextTitle}", next.Title);
                 var sessionId = _playSessionId;
                 var crossfadeTask = _playback.CrossfadeToAsync(next.FilePath, _settings.CrossfadeDurationSeconds * 1000, _volume);

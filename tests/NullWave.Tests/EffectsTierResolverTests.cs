@@ -15,6 +15,22 @@ public class EffectsTierResolverTests
     }
 
     [Fact]
+    public void Going_back_to_automatic_follows_the_hardware_and_the_battery_again()
+    {
+        using var prefs = NewPrefs(auto: false, manual: "Standard");
+        var resolver = new EffectsTierResolver(prefs, () => new HardwareInfo(), post: a => a()); // no discrete or modern GPU
+
+        Assert.Equal(EffectsTier.Standard, resolver.Current); // the user's choice
+        prefs.Current.AutoEffectsTier = true;
+        Assert.Equal(EffectsTier.Minimal, resolver.Current); // back to what the hardware says
+
+        resolver.SetBatteryOverride(EffectsTier.Minimal);
+        Assert.True(resolver.IsOnBattery);
+        prefs.Current.AutoEffectsTier = false;
+        Assert.False(resolver.IsOnBattery); // a manual choice is not "held by the battery"
+    }
+
+    [Fact]
     public void Auto_tier_is_Minimal_while_detection_is_pending()
     {
         using var prefs = NewPrefs();

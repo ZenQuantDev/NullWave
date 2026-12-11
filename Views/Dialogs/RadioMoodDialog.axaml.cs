@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Avalonia.Controls;
@@ -23,7 +24,9 @@ public partial class RadioMoodDialog : Window
     private async void OnFindClicked(object? sender, RoutedEventArgs e)
     {
         if ((sender as Button)?.Tag is not RadioChannel ch) return;
-        var resolved = await RadioStreamResolver.ResolveAsync(ch.Name);
+        string? resolved = null;
+        try { resolved = await RadioStreamResolver.ResolveAsync(ch.Name); }
+        catch (Exception ex) { Serilog.Log.Warning(ex, "[RadioMoodDialog] Stream lookup failed for {Name}", ch.Name); }
         if (resolved != null) ch.StreamUrl = resolved;
         else ToastService.Instance.Show(
             string.Format(LocalizationService.Instance["Radio_Resolved_Failed"], ch.Name), ToastType.Warning);

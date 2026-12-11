@@ -177,11 +177,6 @@
         <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Spacing="6"
                     Classes="idle-gate"
                     IsEnabled="{Binding Player.CurrentTrack, Converter={x:Static ObjectConverters.IsNotNull}}">
-            <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding Player.IsDownloading}" VerticalAlignment="Center">
-                <TextBlock Text="{loc:Loc MiniPlayer_Downloading}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" VerticalAlignment="Center"/>
-                <ProgressBar Value="{Binding Player.DownloadProgress}" Maximum="1" Width="60" Height="2" VerticalAlignment="Center"/>
-            </StackPanel>
-            
             <Button Classes="player-btn" MinWidth="32" Padding="6,0" ToolTip.Tip="{loc:Loc MiniPlayer_Tooltip_Speed}" IsVisible="{Binding Player.IsAudiobook}">
                 <TextBlock Text="{Binding Player.PlaybackRateDisplay}" FontSize="{DynamicResource FontSizeXs}" FontWeight="SemiBold" Foreground="{StaticResource BrushPlayerIcon}" Classes.rate-on="{Binding Player.IsRateAdjusted}" VerticalAlignment="Center"/>
                 <Button.Flyout>

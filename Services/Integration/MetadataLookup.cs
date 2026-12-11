@@ -69,25 +69,46 @@ public sealed class MetadataLookup
 
     /// <summary>
     /// The active source first, then the other enabled ones for whatever it left empty (a photo, a bio, fans).
-    /// An answer about a differently named artist is dropped: search APIs return the closest hit, not "nothing".
+    /// Sources are asked together; <paramref name="onPartial"/> gets the merged answer each time one more source has
+    /// answered, so a slow source never holds back the rest. An answer about a differently named artist is dropped:
+    /// search APIs return the closest hit, not "nothing".
     /// </summary>
-    public async Task<ArtistDetails?> GetArtistInfoAsync(string artist, CancellationToken ct = default)
+    public async Task<ArtistDetails?> GetArtistInfoAsync(string artist, CancellationToken ct = default, Action<ArtistDetails>? onPartial = null)
     {
         if (string.IsNullOrWhiteSpace(artist) || _provider() is not { } active) return null;
-        // Asked together, so the panel waits for the slowest source, not for all of them in turn.
-        var answers = await Task.WhenAll(_others().Prepend(active).Distinct()
-            .Where(p => p.Capabilities.HasFlag(MetadataCapabilities.ArtistInfo))
-            .Select(p => ProviderCaller.CallAsync(p, t => p.GetArtistInfoAsync(artist, t), ct: ct)));
-
         var wanted = TrackNormalizer.NormalizeForCompare(artist); // "Beyonce" is "Beyoncé", "Елка" is "Ёлка"
-        ArtistDetails? merged = null;
-        foreach (var answer in answers)
-        {
-            var found = answer;
-            if (found == null || TrackNormalizer.NormalizeForCompare(found.Name) != wanted) continue;
-            if (found.ImageUrl is { } url && (url.Length == 0 || url.Contains(LastFmNoPhoto)))
-                found = found with { ImageUrl = null };
 
+        var running = _others().Prepend(active).Distinct()
+            .Where(p => p.Capabilities.HasFlag(MetadataCapabilities.ArtistInfo))
+            .Select((p, i) => (Index: i, Task: ProviderCaller.CallAsync(p, t => p.GetArtistInfoAsync(artist, t), ct: ct)))
+            .ToList();
+        var results = new ArtistDetails?[running.Count]; // kept in priority order: the active source wins a tie
+        ArtistDetails? merged = null;
+        while (running.Count > 0)
+        {
+            var done = await Task.WhenAny(running.Select(r => r.Task));
+            var at = running.FindIndex(r => r.Task == done);
+            results[running[at].Index] = Accept(await done, wanted);
+            running.RemoveAt(at);
+
+            merged = Merge(results);
+            if (merged != null && running.Count > 0) onPartial?.Invoke(merged);
+        }
+        return merged;
+    }
+
+    private static ArtistDetails? Accept(ArtistDetails? found, string wanted)
+    {
+        if (found == null || TrackNormalizer.NormalizeForCompare(found.Name) != wanted) return null;
+        return found.ImageUrl is { } url && (url.Length == 0 || url.Contains(LastFmNoPhoto)) ? found with { ImageUrl = null } : found;
+    }
+
+    private static ArtistDetails? Merge(ArtistDetails?[] inPriorityOrder)
+    {
+        ArtistDetails? merged = null;
+        foreach (var found in inPriorityOrder)
+        {
+            if (found == null) continue;
             merged = merged == null ? found : merged with
             {
                 Bio = string.IsNullOrWhiteSpace(merged.Bio) ? found.Bio : merged.Bio,

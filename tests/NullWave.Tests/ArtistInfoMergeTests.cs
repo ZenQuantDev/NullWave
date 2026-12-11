@@ -8,7 +8,7 @@ namespace NullWave.Tests;
 
 public class ArtistInfoMergeTests
 {
-    private sealed class Source(string id, ArtistDetails? answer) : IMetadataProvider
+    private sealed class Source(string id, ArtistDetails? answer, TaskCompletionSource<ArtistDetails?>? hold = null) : IMetadataProvider
     {
         public ProviderDescriptor Descriptor { get; } = new(id, ProviderKind.Metadata, id);
         public string Id => id;
@@ -21,7 +21,7 @@ public class ArtistInfoMergeTests
         public Task ShutdownAsync(CancellationToken ct = default) => Task.CompletedTask;
         public Task<TrackMatch?> SearchTrackAsync(string title, string artist, CancellationToken ct = default) => Task.FromResult<TrackMatch?>(null);
         public Task<TrackDetails?> GetTrackInfoAsync(string title, string artist, CancellationToken ct = default) => Task.FromResult<TrackDetails?>(null);
-        public Task<ArtistDetails?> GetArtistInfoAsync(string artist, CancellationToken ct = default) => Task.FromResult(answer);
+        public Task<ArtistDetails?> GetArtistInfoAsync(string artist, CancellationToken ct = default) => hold?.Task ?? Task.FromResult(answer);
     }
 
     [Fact]
@@ -38,5 +38,35 @@ public class ArtistInfoMergeTests
         Assert.Equal("UK rock band", info.Bio);
         Assert.Equal("https://example.test/muse.jpg", info.ImageUrl);
         Assert.Equal(5, info.Listeners);
+    }
+
+    [Theory]
+    [InlineData("Beyonce", "Beyoncé")]
+    [InlineData("Елка", "Ёлка")]
+    public async Task Accents_do_not_hide_the_same_artist(string asked, string answered)
+    {
+        var source = new Source("a", new ArtistDetails(answered) { Bio = "bio" });
+        var info = await new MetadataLookup(() => source).GetArtistInfoAsync(asked);
+
+        Assert.Equal("bio", info?.Bio);
+    }
+
+    [Fact]
+    public async Task A_slow_source_does_not_hold_back_the_first_answer()
+    {
+        var fast = new Source("a", new ArtistDetails("Muse") { Bio = "UK rock band" });
+        var hold = new TaskCompletionSource<ArtistDetails?>();
+        var slow = new Source("b", null, hold);
+        var seen = new TaskCompletionSource<ArtistDetails>();
+        var lookup = new MetadataLookup(() => fast, () => [fast, slow]);
+
+        var final = lookup.GetArtistInfoAsync("Muse", onPartial: d => seen.TrySetResult(d));
+
+        Assert.Same(seen.Task, await Task.WhenAny(seen.Task, Task.Delay(3000))); // reported while "b" is still silent
+        Assert.False(final.IsCompleted);
+        Assert.Equal("UK rock band", seen.Task.Result.Bio);
+
+        hold.SetResult(new ArtistDetails("Muse") { ImageUrl = "https://example.test/muse.jpg" });
+        Assert.Equal("https://example.test/muse.jpg", (await final)?.ImageUrl);
     }
 }

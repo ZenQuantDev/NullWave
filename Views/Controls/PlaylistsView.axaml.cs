@@ -88,16 +88,24 @@ public partial class PlaylistsView : DockPanel
         var files = await window.StorageProvider.OpenFilesAsync(dialog);
         if (files.Count == 0) return;
 
-        var m3uPath = files[0].Path.LocalPath;
-        var importer = new M3uImporter(vm.LibraryService);
-        var importVm = new ViewModels.Dialogs.M3uImportDialogViewModel(importer, m3uPath);
-        var importDialog = new Views.Dialogs.M3uImportDialog { DataContext = importVm };
-        importVm.CloseRequested += () => importDialog.Close();
-        await importDialog.ShowDialog(window);
-        // WIRE FIX: Pass the result to PlaylistViewModel to handle the DB insertion
-        if (importVm.DialogResult != null)
+        try
         {
-            await vm.Playlist.ImportM3uPlaylistAsync(importVm.DialogResult.Preview, importVm.DialogResult.PlaylistName);
+            var m3uPath = files[0].Path.LocalPath;
+            var importer = new M3uImporter(vm.LibraryService);
+            var importVm = new ViewModels.Dialogs.M3uImportDialogViewModel(importer, m3uPath);
+            var importDialog = new Views.Dialogs.M3uImportDialog { DataContext = importVm };
+            importVm.CloseRequested += () => importDialog.Close();
+            await importDialog.ShowDialog(window);
+            // WIRE FIX: Pass the result to PlaylistViewModel to handle the DB insertion
+            if (importVm.DialogResult != null)
+            {
+                await vm.Playlist.ImportM3uPlaylistAsync(importVm.DialogResult.Preview, importVm.DialogResult.PlaylistName);
+            }
+        }
+        catch (Exception ex)
+        {
+            Serilog.Log.Warning(ex, "[PlaylistsView] M3U import failed");
+            ToastService.Instance.Show(LocalizationService.Instance["Toast_M3uImport_Failed"], ToastType.Error);
         }
     }
 

@@ -18,8 +18,11 @@ public partial class PlayerViewModel
         DownloadTrackCommand = new RelayCommand<Track>(async t =>
         {
             if (t?.Url == null) return;
-            IsDownloading = true;
-            StatusText = L("Player_Status_StartingDownload");
+            if (_download.IsDownloading(t.Url))
+            {
+                ToastService.Instance.Show(LocalizationService.Instance["Toast_Download_Still"], ToastType.Info, scope: "download");
+                return;
+            }
             NullActionLogger.ImportStarted(t.Url, nameof(PlayerViewModel));
             await _download.DownloadAsync(t.Id.ToString(), t.Url, _settings.AudioFormat, _settings.AudioQuality);
         });

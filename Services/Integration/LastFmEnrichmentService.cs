@@ -2,11 +2,14 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
 using System.Linq;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Threading;
+using NullWave.Helpers;
 using NullWave.Models;
 using NullWave.Plugins.Contracts;
 using NullWave.Services;
@@ -34,12 +37,34 @@ public partial class LastFmEnrichmentService
 
     public event Action? BackfillCompleted;
 
-    public LastFmEnrichmentService(MetadataLookup metadata, LibraryService library, LocalAIService localAi, PreferencesService prefsService)
+    // Tracks no source knew are not asked again at every start, only after a week (or on a manual run).
+    private static readonly TimeSpan RetryAfter = TimeSpan.FromDays(7);
+    private readonly string _triedFile;
+
+    private Dictionary<Guid, DateTime> LoadTried()
+    {
+        try { return JsonSerializer.Deserialize<Dictionary<Guid, DateTime>>(File.ReadAllText(_triedFile)) ?? new(); }
+        catch { return new(); } // missing or damaged: everything is asked again, which only costs time
+    }
+
+    internal void RememberTried(IEnumerable<Track> tracks)
+    {
+        var tried = LoadTried();
+        var now = DateTime.UtcNow;
+        foreach (var old in tried.Where(p => now - p.Value >= RetryAfter).Select(p => p.Key).ToList()) tried.Remove(old);
+        foreach (var track in tracks) tried[track.Id] = now;
+        try { File.WriteAllText(_triedFile, JsonSerializer.Serialize(tried)); }
+        catch (IOException ex) { Log.Debug(ex, "[LastFmEnrichment] Could not save the list of tracks nobody knew"); }
+    }
+
+    public LastFmEnrichmentService(MetadataLookup metadata, LibraryService library, LocalAIService localAi, PreferencesService prefsService,
+        string? triedFile = null)
     {
         _metadata = metadata;
         _library = library;
         _localAi = localAi;
         _prefsService = prefsService;
+        _triedFile = triedFile ?? Path.Combine(NullWavePaths.DataDir, "enrich-tried.json");
     }
 
     public void EnrichAsync(Track track, CancellationToken ct = default)
@@ -76,8 +101,10 @@ public partial class LastFmEnrichmentService
             return;
         }
 
+        var tried = manual ? new() : LoadTried();
         var untagged = _library.GetAll()
-            .Where(t => t.Tags.Count == 0 && !string.IsNullOrWhiteSpace(t.Title) && t.Title != t.Url)
+            .Where(t => t.Tags.Count == 0 && !string.IsNullOrWhiteSpace(t.Title) && t.Title != t.Url
+                && !(tried.TryGetValue(t.Id, out var at) && DateTime.UtcNow - at < RetryAfter))
             .ToList();
 
         if (untagged.Count == 0)
@@ -157,6 +184,9 @@ public partial class LastFmEnrichmentService
                 {
                     Log.Information("[LastFmEnrichment] Skipping AI fallback for {Count} tracks to preserve battery life.", failedList.Count);
                 }
+
+                // Only when something was found: otherwise the source may simply have been down.
+                if (enrichedCount > 0) RememberTried(failedTracks.Where(t => t.Tags.Count == 0));
 
                 timer.Stop();
                 Log.Information("[LastFmEnrichment] Batch backfill complete in {ElapsedMs}ms.", timer.ElapsedMilliseconds);

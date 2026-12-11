@@ -109,6 +109,16 @@ public class HardwareDetector
         catch { }
     }
 
+    /// <summary>The first GPU of "name, memory" lines from nvidia-smi (a second GPU used to be glued onto the first).</summary>
+    internal static (string Name, long? MemoryMb)? ParseNvidiaSmi(string output)
+    {
+        var line = output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).FirstOrDefault();
+        var comma = line?.LastIndexOf(',') ?? -1;
+        if (line == null || comma <= 0) return null;
+        long? mb = long.TryParse(line[(comma + 1)..].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var v) ? v : null;
+        return (line[..comma].Trim(), mb);
+    }
+
     private async Task GetGpuInfoAsync(HardwareInfo info, CancellationToken ct)
     {
         // 1. Try NVIDIA
@@ -121,13 +131,11 @@ public class HardwareDetector
                 
             if (!result.TimedOut && !result.Canceled && result.ExitCode == 0 && !string.IsNullOrWhiteSpace(result.StandardOutput))
             {
-                var parts = result.StandardOutput.Split(',');
-                if (parts.Length >= 2)
+                if (ParseNvidiaSmi(result.StandardOutput) is { } gpu)
                 {
-                    info.GpuType = info.GpuName = parts[0].Trim();
+                    info.GpuType = info.GpuName = gpu.Name;
                     info.HasNvidia = info.HasModernGpu = true;
-                    if (long.TryParse(parts[1].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out long mb))
-                        info.GpuVramGB = (long)Math.Round((double)mb / 1024.0);
+                    if (gpu.MemoryMb is { } mb) info.GpuVramGB = (long)Math.Round(mb / 1024.0);
                     return;
                 }
             }

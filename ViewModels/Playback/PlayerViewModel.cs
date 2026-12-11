@@ -36,9 +36,6 @@ public partial class PlayerViewModel : ViewModelBase, IDisposable
     private PlaybackState _state = PlaybackState.Stopped;
     private float _position;
     private float _volume = 0.8f;
-    private bool _isDownloading;
-    private float _downloadProgress;
-    private string _statusText = LocalizationService.Instance["Player_Status_NoTrack"];
     private DateTime _trackStartTime = DateTime.MinValue;
     private bool _isCrossfading;
     private bool _isBuffering;
@@ -116,7 +113,6 @@ public partial class PlayerViewModel : ViewModelBase, IDisposable
         _playback.BufferingChanged += OnBufferingChanged;
         _playback.PlaybackFailed += OnPlaybackFailed;
         
-        _download.ProgressChanged += OnDownloadProgressChanged;
         _download.DownloadCompleted += OnDownloadCompleted;
         _download.DownloadFailed += OnDownloadFailed;
         
@@ -136,7 +132,6 @@ public partial class PlayerViewModel : ViewModelBase, IDisposable
         _playback.BufferingChanged -= OnBufferingChanged;
         _playback.PlaybackFailed -= OnPlaybackFailed;
         
-        _download.ProgressChanged -= OnDownloadProgressChanged;
         _download.DownloadCompleted -= OnDownloadCompleted;
         _download.DownloadFailed -= OnDownloadFailed;
 
@@ -186,12 +181,8 @@ public partial class PlayerViewModel : ViewModelBase, IDisposable
     private void OnStreamFailed(string reason) 
         => Dispatcher.UIThread.Post(() => { 
             if (_currentTrack?.MediaType != MediaType.Radio) return; 
-            StatusText = $"{_currentTrack.Title} - stream unavailable"; 
             ToastService.Instance.Show(string.Format(LocalizationService.Instance["Toast_Radio_Unreachable"], _currentTrack.Title), ToastType.Warning, scope: "radio"); 
         });
-
-    private void OnDownloadProgressChanged(object? sender, float pct) 
-        => Dispatcher.UIThread.Post(() => { DownloadProgress = pct; StatusText = string.Format(L("Player_Status_DownloadingPct"), pct); });
 
     private void OnDownloadCompleted(string trackId, string filePath, bool isInteractive)
     {
@@ -199,8 +190,6 @@ public partial class PlayerViewModel : ViewModelBase, IDisposable
 
         Dispatcher.UIThread.Post(() =>
         {
-            IsDownloading = false;
-            StatusText = L("Player_Status_DownloadComplete");
             NullActionLogger.ImportCompleted(filePath, trackId, 0, nameof(PlayerViewModel));
         });
 
@@ -238,7 +227,6 @@ public partial class PlayerViewModel : ViewModelBase, IDisposable
         catch (Exception ex)
         {
             Log.Error(ex, "[PlayerViewModel] Download completion failed for {Path}", filePath);
-            Dispatcher.UIThread.Post(() => IsDownloading = false);
         }
     }
 
@@ -301,8 +289,6 @@ public partial class PlayerViewModel : ViewModelBase, IDisposable
             return; 
             
         Dispatcher.UIThread.Post(() => { 
-            IsDownloading = false; 
-            StatusText = string.Format(L("Player_Status_DownloadFailed"), error ?? L("Player_Status_UnknownError")); 
             NullActionLogger.Error(nameof(PlayerViewModel), $"Download failed: {error ?? "Unknown error"}", $"trackId={trackId}"); 
             
             if (Guid.TryParse(trackId, out var id)) { 
@@ -378,9 +364,6 @@ public partial class PlayerViewModel : ViewModelBase, IDisposable
     
     // Raising the volume (slider, mouse wheel) while muted is an unmute; otherwise sound plays under a "muted" icon.
     public float Volume { get => _volume; set { _volume = value; if (value > 0) _isMuted = false; _playback.Volume = value; OnPropertyChanged(); OnPropertyChanged(nameof(VolumeIconKind)); } }
-    public bool IsDownloading { get => _isDownloading; private set { _isDownloading = value; OnPropertyChanged(); } }
-    public float DownloadProgress { get => _downloadProgress; private set { _downloadProgress = value; OnPropertyChanged(); } }
-    public string StatusText { get => _statusText; private set { _statusText = value; OnPropertyChanged(); } }
     
     private bool _showAlreadyPlayingToast;
     public bool ShowAlreadyPlayingToast { get => _showAlreadyPlayingToast; private set { _showAlreadyPlayingToast = value; OnPropertyChanged(); } }
@@ -441,15 +424,13 @@ public partial class PlayerViewModel : ViewModelBase, IDisposable
             if (_currentTrack?.MediaType != MediaType.Radio) return;
             NowPlayingTitle = title ?? string.Empty;
             NowPlayingArtist = artist ?? string.Empty;
-            if (HasNowPlaying) StatusText = NowPlayingDisplay;
         });
 
     private void OnPlaybackFailed(Track track)
     => Dispatcher.UIThread.Post(() =>
     {
         if (track.MediaType == MediaType.Radio) return; // radio already handled by OnStreamFailed
-        StatusText = string.Format(L("Player_PlaybackFailed"), track.Title);
-        ToastService.Instance.Show(StatusText, ToastType.Error, durationMs: 5000, scope: "playback-fail");
+        ToastService.Instance.Show(string.Format(L("Player_PlaybackFailed"), track.Title), ToastType.Error, durationMs: 5000, scope: "playback-fail");
         // Intentionally do NOT advance: the engine left us Stopped, and StartTrack
         // refused the unreadable file, so there is no EndReached to chase.
     });
