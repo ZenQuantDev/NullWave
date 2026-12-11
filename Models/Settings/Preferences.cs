@@ -109,6 +109,8 @@ public class Preferences
     public bool ControllerEnabled { get; set; } = false;
     public DownloaderConsent? DownloaderConsent { get; set; }
     public bool? PackageManagerInstallConsent { get; set; }
+    /// <summary>Cover inside audio files: 0 = as it comes, -1 = none, otherwise the widest it may be, in pixels.</summary>
+    public int EmbeddedCoverSize { get; set; } = 0;
     public TagWriteMode TagWriteMode { get; set; } = TagWriteMode.DownloadsOnly;
     public string ImportMode { get; set; } = "Ask";
     public List<string> PinnedFolders { get; set; } = new();

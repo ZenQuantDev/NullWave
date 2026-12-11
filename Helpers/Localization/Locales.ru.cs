@@ -1426,6 +1426,10 @@ public static partial class Locales
 
         ["Settings_Downloads_TagWriteMode_Title"] = "Записывать метаданные в файлы",
         ["Settings_Downloads_TagWriteMode_Desc"] = "Только загрузки: лишь файлы, скачанные NullWave. Всегда: включая импортированную музыку. Никогда: только в базе данных.",
+        ["Settings_Downloads_Cover_Title"] = "Обложка внутри аудиофайлов",
+        ["Settings_Downloads_Cover_Desc"] = "Картинка внутри самого файла: для новых загрузок и при смене обложки. Обложки в библиотеке не меняются. Формат «best» не сохраняет обложку.",
+        ["Settings_Downloads_Cover_Original"] = "Оригинал",
+        ["Settings_Downloads_Cover_None"] = "Без обложки",
         ["Settings_Downloads_TagWriteMode_Never"] = "Никогда",
         ["Settings_Downloads_TagWriteMode_DownloadsOnly"] = "Только загрузки",
         ["Settings_Downloads_TagWriteMode_Always"] = "Всегда",

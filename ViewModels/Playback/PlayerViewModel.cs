@@ -222,7 +222,8 @@ public partial class PlayerViewModel : ViewModelBase, IDisposable
             if (track == null) return;
             
             // TagLib write + rename + DB update off the UI thread.
-            await Task.Run(() => _library.NormalizeLocalFile(track));   
+            await Task.Run(() => _library.NormalizeLocalFile(track));
+            await Task.Run(() => _library.ApplyEmbeddedCoverSettingAsync(track));
             
             Dispatcher.UIThread.Post(() =>
             {

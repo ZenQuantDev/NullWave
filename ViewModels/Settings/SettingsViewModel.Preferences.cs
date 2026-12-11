@@ -180,6 +180,23 @@ public partial class SettingsViewModel
     // Audio
     public string AudioQuality { get => _prefsService.Current.AudioQuality; set { _prefsService.Update(p => p.AudioQuality = value); OnPropertyChanged(); } }
     public string AudioFormat { get => _prefsService.Current.AudioFormat; set { _prefsService.Update(p => p.AudioFormat = value); OnPropertyChanged(); } }
+    public IReadOnlyList<SettingOption> EmbeddedCoverOptions =>
+    [
+        new("0", L("Settings_Downloads_Cover_Original")), new("1200", "1200 px"), new("600", "600 px"), new("300", "300 px"),
+        new("-1", L("Settings_Downloads_Cover_None")),
+    ];
+
+    public SettingOption? SelectedEmbeddedCover
+    {
+        get => EmbeddedCoverOptions.FirstOrDefault(o => o.Key == _prefsService.Current.EmbeddedCoverSize.ToString());
+        set
+        {
+            if (value is null || !int.TryParse(value.Key, out var size)) return;
+            _prefsService.Update(p => p.EmbeddedCoverSize = size);
+            OnPropertyChanged();
+        }
+    }
+
     public bool FadeOnPauseEnabled { get => _prefsService.Current.FadeOnPauseEnabled; set { _prefsService.Update(p => p.FadeOnPauseEnabled = value); OnPropertyChanged(); } }
     
     public int FadeOnPauseDurationMs

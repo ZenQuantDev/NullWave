@@ -1121,6 +1121,7 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
                                 ThumbnailCropper.TrimLetterboxInPlace(dbTrack.AlbumArtPath);
                             
                             _libraryService.Update(dbTrack);
+                            await _libraryService.ApplyEmbeddedCoverSettingAsync(dbTrack);
 
                             Log.Debug("[DownloadService] Track ready: '{Title}' by '{Artist}' → {Path}", dbTrack.Title, dbTrack.Artist, finalFilePath);
                             onTrackReady?.Invoke(dbTrack);

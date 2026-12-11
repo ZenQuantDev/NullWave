@@ -64,6 +64,15 @@
                         <ComboBox Grid.Column="1" ItemsSource="{Binding AudioQualityOptions}" SelectedItem="{Binding AudioQuality, Mode=TwoWay}" MinWidth="130" VerticalAlignment="Center"/>
                     </Grid>
                     <Border Height="1" Background="{StaticResource BrushBorder}" Margin="{StaticResource MarginSm}"/>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
+                            <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Downloads_Cover_Title}"/>
+                            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Downloads_Cover_Desc}" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <ComboBox Grid.Column="1" ItemsSource="{Binding EmbeddedCoverOptions}" SelectedItem="{Binding SelectedEmbeddedCover, Mode=TwoWay}" MinWidth="130" VerticalAlignment="Center"
+                                  AutomationProperties.Name="{loc:Loc Settings_Downloads_Cover_Title}"/>
+                    </Grid>
+                    <Border Height="1" Background="{StaticResource BrushBorder}" Margin="{StaticResource MarginSm}"/>
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
                             <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Advanced_BlockDup_Title}"/>

@@ -1448,6 +1448,10 @@ public static partial class Locales
 
         ["Settings_Downloads_TagWriteMode_Title"] = "Write Metadata Tags to Files",
         ["Settings_Downloads_TagWriteMode_Desc"] = "Downloads Only: only files NullWave downloaded. Always: includes your imported music. Never: database only.",
+        ["Settings_Downloads_Cover_Title"] = "Cover inside audio files",
+        ["Settings_Downloads_Cover_Desc"] = "The picture saved in the file itself, for new downloads and when you change a cover. Covers in your library stay as they are. The \"best\" format saves none.",
+        ["Settings_Downloads_Cover_Original"] = "Original",
+        ["Settings_Downloads_Cover_None"] = "None",
         ["Settings_Downloads_TagWriteMode_Never"] = "Never",
         ["Settings_Downloads_TagWriteMode_DownloadsOnly"] = "Downloads only",
         ["Settings_Downloads_TagWriteMode_Always"] = "Always",

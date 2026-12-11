@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using NullWave.Helpers;
 using NullWave.Models;
 using Serilog;
@@ -23,11 +24,58 @@ public partial class LibraryService
     {
         using var src = SKBitmap.Decode(imagePath)
             ?? throw new InvalidDataException($"Not a readable image: {Path.GetFileName(imagePath)}");
-        using var scaled = src.Width > MaxCoverWidth
-            ? src.Resize(new SKImageInfo(MaxCoverWidth, Math.Max(1, src.Height * MaxCoverWidth / src.Width)), SKSamplingOptions.Default)
+        return ToJpeg(src, MaxCoverWidth);
+    }
+
+    private static byte[] ToJpeg(SKBitmap src, int maxWidth)
+    {
+        using var scaled = src.Width > maxWidth
+            ? src.Resize(new SKImageInfo(maxWidth, Math.Max(1, src.Height * maxWidth / src.Width)), SKSamplingOptions.Default)
             : null;
         using var data = (scaled ?? src).Encode(SKEncodedImageFormat.Jpeg, 90);
         return data.ToArray();
+    }
+
+    /// <summary>The picture to put inside a file for the "Cover inside audio files" setting; null = none.
+    /// Returns <paramref name="picture"/> itself when there is nothing to change.</summary>
+    internal static byte[]? FitCover(byte[] picture, int size)
+    {
+        if (size < 0) return null;
+        if (size == 0) return picture;
+        using var src = SKBitmap.Decode(picture);
+        return src == null || src.Width <= size ? picture : ToJpeg(src, size);
+    }
+
+    private readonly object _coverFileLock = new();
+
+    /// <summary>Applies the setting to a file that was just downloaded. The library cover is read from the file
+    /// first when the track has none yet, so it stays as it was.</summary>
+    public async Task ApplyEmbeddedCoverSettingAsync(Track t)
+    {
+        var size = _prefs?.Current.EmbeddedCoverSize ?? 0;
+        if (size == 0 || _metadata == null || string.IsNullOrEmpty(t.FilePath) || !File.Exists(t.FilePath)) return;
+        try
+        {
+            if (string.IsNullOrEmpty(t.AlbumArtPath) && await _metadata.ExtractAlbumArtAsync(t.FilePath) is { Length: > 0 } art)
+            {
+                t.AlbumArtPath = art;
+                Update(t);
+            }
+
+            lock (_coverFileLock) // a playlist import and the player can both finish the same download
+            {
+                byte[]? picture;
+                using (var file = TagLib.File.Create(t.FilePath))
+                    picture = file.Tag.Pictures.FirstOrDefault()?.Data?.Data;
+                if (picture == null) return;
+                var fitted = FitCover(picture, size);
+                if (!ReferenceEquals(fitted, picture)) MetadataService.EmbedCover(t.FilePath, fitted);
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "[Covers] Could not apply the cover size to {Path}", t.FilePath);
+        }
     }
 
     /// <summary>Gives every track the image at <paramref name="imagePath"/>. Throws if the image cannot be read.</summary>
@@ -151,6 +199,9 @@ public partial class LibraryService
     {
         if (_metadata == null || string.IsNullOrEmpty(t.FilePath) || !File.Exists(t.FilePath)) return;
         if (!CanWriteTags(t.FilePath)) { Log.Debug("[Covers] TagWriteMode denied cover write for {Path}", t.FilePath); return; }
-        MetadataService.EmbedCover(t.FilePath, jpeg);
+        // "None" writes no new cover and leaves the one already in the file; a reset still removes it.
+        var size = _prefs?.Current.EmbeddedCoverSize ?? 0;
+        if (jpeg != null && size < 0) return;
+        MetadataService.EmbedCover(t.FilePath, jpeg == null ? null : FitCover(jpeg, size));
     }
 }
