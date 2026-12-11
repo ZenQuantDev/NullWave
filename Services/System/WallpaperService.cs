@@ -383,7 +383,7 @@ public partial class WallpaperService : ObservableObject
             return;
         }
 
-        var generation = ++_decodeGeneration;
+        var generation = ++_decodeGeneration; // also before the skip: a decode still running is now stale
         var key = sourceKey;
         var width = DecodeWidthForBlur(EffectiveBlur, _targetWidth);
         if (Image != null && WallpaperGuard.ShouldSkipDecode(_lastDecodedPath, _lastDecodedWidth, key, width))

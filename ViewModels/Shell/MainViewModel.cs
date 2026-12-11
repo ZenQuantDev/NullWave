@@ -360,6 +360,9 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             if (e.PropertyName == nameof(PlayerViewModel.Position)) Lyrics.SetPosition(Player.TrackDuration * Player.Position);
             if (e.PropertyName == nameof(PlayerViewModel.State) && Player.State == PlaybackState.Stopped && _prefsService.Current.AccentFollowsMusic)
                 RestoreSavedAccent();
+            // Changing tracks stops the old one first, after the new cover is already set.
+            if (e.PropertyName == nameof(PlayerViewModel.State) && Player.State == PlaybackState.Playing)
+                UpdateMusicAccent();
             if (e.PropertyName == nameof(PlayerViewModel.CurrentTrack) && !ReferenceEquals(Player.CurrentTrack, current))
             {
                 if (current != null) hub.RaiseTrackFinished(current.ToInfo());
@@ -434,6 +437,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
                 _pluginHosts.For(_plugins.GetManifest(plugin) ?? BuiltInPluginManifest.FromBuiltIn(plugin)));
             StartupTimeline.Mark("Plugins initialized");
             StartPluginDependentWork();
+            Dispatcher.UIThread.Post(() => WallpaperService.Instance.ApplyFrom(_prefsService.Current)); // Auto: weather is available now
 
             // New or modified plugins were not loaded: ask the user, one at a time, before they ever run.
             foreach (var (manifest, dir) in _discoveredPlugins!.NeedsApproval.ToList())

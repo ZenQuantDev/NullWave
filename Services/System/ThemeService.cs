@@ -134,6 +134,7 @@ public partial class ThemeService : ObservableObject
     // The old guard compared the requested name, which the string overload sets
     // before delegating - so it was always "equal" and swallowed every click.
     private string _lastAccentName = "Oxeye Daisy";
+    private AccentDef? _currentAccent; // what is on screen: the saved accent or the music tint
     private string _appliedAccentName = string.Empty;
     private string _appliedAccentMode = string.Empty;
     private bool _paletteWasRewritten;
@@ -157,7 +158,7 @@ public partial class ThemeService : ObservableObject
                 // only OS-driven flips under System mode are genuinely external.
                 if (!string.Equals(_currentMode, "System", StringComparison.OrdinalIgnoreCase)) return;
                 UpdateThemeDependentArt();
-                ApplyAccent(_lastAccentName);
+                ApplyAccentCore(_currentAccent ?? Lookup(_lastAccentName));
             };
         ApplyAll(prefs);
     }
@@ -212,6 +213,7 @@ public partial class ThemeService : ObservableObject
 
     private void ApplyAccentCore(AccentDef def)
     {
+        _currentAccent = def;
         var primary   = Color.Parse(def.Primary);
         var secondary = Color.Parse(def.Secondary);
 
@@ -412,7 +414,7 @@ public partial class ThemeService : ObservableObject
 
             _paletteWasRewritten = true;
             UpdateThemeDependentArt();
-            ApplyAccent(_lastAccentName); // re-mix accent tints for the new mode (also re-resolves profile frame)
+            ApplyAccentCore(_currentAccent ?? Lookup(_lastAccentName)); // re-mix accent tints for the new mode (also re-resolves profile frame)
         }
         Log.Information("[ThemeService] Theme mode applied: {Mode}", mode);
     }

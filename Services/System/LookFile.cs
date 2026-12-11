@@ -36,7 +36,12 @@ public static class LookFile
     /// <summary>Largest file read: a 5 MB image as base64 plus the settings.</summary>
     public const long MaxFileBytes = MaxImageBytes / 3 * 4 + 64 * 1024;
 
-    private static readonly JsonSerializerOptions Json = new() { WriteIndented = true, PropertyNameCaseInsensitive = true };
+    private static readonly JsonSerializerOptions Json = new()
+    {
+        WriteIndented = true, PropertyNameCaseInsensitive = true,
+        // The default writes every '+' of the base64 image as six characters, which pushed a 5 MB image over MaxFileBytes.
+        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+    };
 
     /// <summary>The look of these preferences as file text. <paramref name="image"/> is the custom image's bytes,
     /// or null to leave it out (then a Custom style is saved as None).</summary>

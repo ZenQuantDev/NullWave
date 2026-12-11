@@ -82,7 +82,7 @@ public partial class SettingsViewModel
     // Rotation changes the painting behind the page's back; selection changes land here too.
     private void OnWallpaperServicePropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is not (nameof(WallpaperService.BuiltInId) or nameof(WallpaperService.Style))) return;
+        if (e.PropertyName is not (nameof(WallpaperService.BuiltInId) or nameof(WallpaperService.Style) or nameof(WallpaperService.SceneId))) return;
         OnPropertyChanged(nameof(WallpaperBuiltInId));
         OnPropertyChanged(nameof(WallpaperSelectionKey));
         OnPropertyChanged(nameof(WallpaperStatusLabel));
@@ -150,7 +150,12 @@ public partial class SettingsViewModel
         WallpaperStyle,
         ActiveWallpaperOledSafe);
 
-    [RelayCommand] private void SetWallpaperStyle(string style) => WallpaperStyle = style;
+    [RelayCommand]
+    private async Task SetWallpaperStyle(string style)
+    {
+        if (style == "Custom" && !System.IO.File.Exists(WallpaperPath)) await SelectWallpaperAsync();
+        else WallpaperStyle = style;
+    }
     [RelayCommand] private void SetWallpaperFit(string fit) => WallpaperFit = fit;
 
     [RelayCommand]

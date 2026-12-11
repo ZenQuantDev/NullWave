@@ -14,6 +14,18 @@ public class LookFileTests
         LookFile.Parse(json, NoUnlocks, out dropped)!;
 
     [Fact]
+    public void A_picture_of_the_largest_size_still_fits_in_a_readable_file()
+    {
+        var image = new byte[LookFile.MaxImageBytes];
+        new Random(1).NextBytes(image);
+
+        var json = LookFile.Export(new Preferences { WallpaperStyle = "Custom" }, image);
+
+        Assert.True(System.Text.Encoding.UTF8.GetByteCount(json) <= LookFile.MaxFileBytes);
+        Assert.Equal("Custom", Read(json, out _).WallpaperStyle);
+    }
+
+    [Fact]
     public void Round_trip_keeps_every_setting()
     {
         var p = new Preferences
