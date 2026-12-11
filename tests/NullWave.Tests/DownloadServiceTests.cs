@@ -332,6 +332,34 @@ public class DownloadServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task A_download_that_leaves_no_file_is_tried_once_more()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), $"nw-retry-{Guid.NewGuid():N}");
+        var previous = _prefs.Current.DownloadDirectory;
+        var previousOut = Environment.GetEnvironmentVariable("FAKE_YTDLP_OUTDIR");
+        Directory.CreateDirectory(folder);
+        using var db = new DatabaseService();
+        using var library = new LibraryService(db, null, null, startBackgroundWork: false);
+        var service = new DownloadService(library, _prefs, null!);
+        string? completed = null;
+        service.DownloadCompleted += (_, path, _) => completed = path;
+        Environment.SetEnvironmentVariable("FAKE_YTDLP_MODE", "no_output_once");
+        Environment.SetEnvironmentVariable("FAKE_YTDLP_OUTDIR", folder);
+        try
+        {
+            _prefs.Update(p => p.DownloadDirectory = folder);
+            await service.DownloadAsync("22222222-bbbb", "https://www.youtube.com/watch?v=GUESS2", isInteractive: false);
+            Assert.Equal(Path.Combine(folder, "late_track.mp3"), completed);
+        }
+        finally
+        {
+            _prefs.Update(p => p.DownloadDirectory = previous);
+            Environment.SetEnvironmentVariable("FAKE_YTDLP_OUTDIR", previousOut);
+            Directory.Delete(folder, true);
+        }
+    }
+
+    [Fact]
     public async Task Guess_in_a_user_folder_never_picks_the_users_own_song()
     {
         var chosen = Path.Combine(Path.GetTempPath(), $"nw-guess-{Guid.NewGuid():N}");

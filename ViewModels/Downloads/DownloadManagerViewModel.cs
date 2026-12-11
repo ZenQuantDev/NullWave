@@ -15,16 +15,12 @@ public partial class DownloadManagerViewModel : ObservableObject
     // For simplicity, we'll bind directly to the ActiveJobs collection.
     
     public ObservableCollection<DownloadJob> Jobs { get; } = new();
-    public ICommand RetryCommand { get; }
     public ICommand ClearCompletedCommand { get; }
     
     public bool HasJobs => Jobs.Count > 0;
 
     public DownloadManagerViewModel()
     {
-        RetryCommand = new RelayCommand<DownloadJob>(
-    job => job?.RetryAction?.Invoke(),
-    job => job is { IsFailed: true });
         ClearCompletedCommand = new RelayCommand(() =>
         {
             for (int i = Jobs.Count - 1; i >= 0; i--)

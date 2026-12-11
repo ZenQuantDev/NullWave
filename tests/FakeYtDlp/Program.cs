@@ -36,6 +36,13 @@ switch (mode)
         Console.Error.WriteLine("Hanging forever...");
         Thread.Sleep(Timeout.Infinite);
         break;
+    case "no_output_once": // succeeds without a file the first time
+        var marker = Path.Combine(outDir, "first_run");
+        if (!File.Exists(marker)) { File.WriteAllText(marker, ""); break; }
+        var late = Path.Combine(outDir, "late_track.mp3");
+        File.WriteAllText(late, "fake audio data");
+        Console.WriteLine(late);
+        break;
     case "no_output":
         Environment.Exit(0);
         break;

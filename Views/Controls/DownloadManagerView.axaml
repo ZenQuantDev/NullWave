@@ -57,7 +57,7 @@
                                         <TextBlock Text="{Binding Artist}" Foreground="{DynamicResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}" TextTrimming="CharacterEllipsis"/>
                                     </StackPanel>
                                     <Button Grid.Column="1" Classes="icon-btn sm" IsVisible="{Binding IsFailed}"
-                                        Command="{Binding $parent[UserControl].DataContext.RetryCommand}" CommandParameter="{Binding}">
+                                        Command="{Binding RetryCommand}" AutomationProperties.Name="{loc:Loc Accessible_Retry}">
                                         <material:MaterialIcon Kind="Refresh" Width="14" Height="14" Foreground="{DynamicResource BrushAccent}"/>
                                     </Button>
                                 </Grid>

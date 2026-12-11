@@ -61,7 +61,7 @@ internal static class ProxyCredentials
         }
         try
         {
-            keyStore.SaveKey(KeyName(name), password);
+            keyStore.SaveKey(KeyName(name), Uri.UnescapeDataString(password)); // stored as typed, escaped at use
         }
         catch (Exception ex)
         {
@@ -81,7 +81,7 @@ internal static class ProxyCredentials
         if (password == Mask) return Join(bare, Split(current ?? string.Empty).Password);
         try
         {
-            if (!string.IsNullOrEmpty(password)) keyStore.SaveKey(KeyName(prefName), password);
+            if (!string.IsNullOrEmpty(password)) keyStore.SaveKey(KeyName(prefName), Uri.UnescapeDataString(password));
             else keyStore.DeleteKey(KeyName(prefName));
         }
         catch (Exception ex)
@@ -103,7 +103,9 @@ internal static class ProxyCredentials
     public static string Resolve(string prefName, string? stored)
     {
         var url = (stored ?? string.Empty).Trim();
-        return url.Length == 0 ? url : Join(url, _lookup?.Invoke(KeyName(prefName)));
+        // A '#', '/' or '?' in a password would otherwise end the address early.
+        var secret = _lookup?.Invoke(KeyName(prefName));
+        return url.Length == 0 ? url : Join(url, string.IsNullOrEmpty(secret) ? secret : Uri.EscapeDataString(secret));
     }
 
     public static bool HasPassword(string url) => Split(url).Password != null;

@@ -206,6 +206,8 @@ public static partial class Locales
         ["Settings_Advanced_Backup_Button"] = "Backup",
         ["Settings_Advanced_BlockDup_Title"] = "Block Duplicate Downloads",
         ["Settings_Advanced_BlockDup_Desc"] = "Quickly scan the database to skip incoming tracks that already exist in the library.",
+        ["Settings_Aria2_Found"] = "aria2c is installed.",
+        ["Settings_Aria2_Missing"] = "aria2c is not installed. To install it: {0}",
         ["Settings_Advanced_Aria2_Title"] = "Use aria2c for downloads",
         ["Settings_Advanced_Aria2_Tooltip"] = "Delegates the download itself to aria2c, opening 16 concurrent connections per track for much faster transfers.",
         ["Settings_Advanced_Aria2_Desc"] = "Multi-connection downloads via aria2c (falls back silently if not installed)",
@@ -458,6 +460,7 @@ public static partial class Locales
         ["Plugin_Trust_NoPermissions"] = "No special permissions declared",
         ["Plugin_Trust_Warning"] = "Plugins run inside NullWave with its full rights; declared permissions are not a sandbox. Only allow plugins you trust. If its files change later, NullWave asks again.",
         ["Plugin_Trust_Approved"] = "{0} is allowed. Restart NullWave to load it.",
+        ["Settings_Plugins_OpenFolder"] = "Open plugins folder",
         ["Settings_Plugins_InstallFromFolder"] = "Install from folder…",
         ["Settings_Plugins_InstallFromFolder_Tip"] = "Pick a plugin folder that contains plugin.json. You see its permissions before anything is copied.",
         ["Settings_Plugins_PickFolder"] = "Choose a plugin folder (with plugin.json)",
@@ -934,6 +937,11 @@ public static partial class Locales
         ["Toast_HideDetails"] = "Hide details",
 
         // Queue View
+        ["Accessible_Retry"] = "Retry download",
+        ["Accessible_RemoveTag"] = "Remove tag",
+        ["Accessible_AddTag"] = "Add tag",
+        ["Accessible_CloseQueue"] = "Close queue",
+        ["Accessible_CopyCommand"] = "Copy command",
         ["Queue_Title"] = "Queue",
         ["Queue_Button_Clear"] = "Clear",
         ["Queue_Empty"] = "Queue is empty",

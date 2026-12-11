@@ -682,6 +682,16 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
                 result = await run();
             }
 
+            // Seen once: exit 0, a path printed, no file; the same video worked on the next try.
+            if (result.ExitCode == 0 && !result.Canceled && !result.TimedOut && !File.Exists(outputFilePath)
+                && FindMostRecentUnlinkedDownload(title, videoId, trackHash) == null)
+            {
+                Log.Warning("[DownloadService] No file after yt-dlp succeeded, trying once more. Printed: {Path}. stderr: {Err}",
+                    outputFilePath, string.Join(" | ", recentStdErr));
+                outputFilePath = null;
+                result = await run();
+            }
+
             if (result.Canceled || result.TimedOut)
             {
                 Log.Warning("Download cancelled or timed out: {TrackId}", trackId);
@@ -874,6 +884,7 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
             var tracks = new List<(string Title, string Artist, string Url, string VideoId)>();
             string[] lines = metadataOutput.Split(new[] { '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries);
 
+            var libraryArtists = TrackNormalizer.ArtistKeys(_libraryService.GetAll().Select(t => t.Artist));
             foreach (var line in lines)
             {
                 try
@@ -927,12 +938,8 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
                     string cleanTitle = rawTitle;
                     if (string.IsNullOrWhiteSpace(artist) || artist.Equals("Unknown Artist", StringComparison.OrdinalIgnoreCase))
                     {
-                        var parsed = NullWave.Helpers.TrackNormalizer.TrySplit(rawTitle);
-                        if (parsed != null)
-                        {
-                            artist     = parsed.Value.Artist;
-                            cleanTitle = parsed.Value.Title;
-                        }
+                        if (TrackNormalizer.TrySplit(rawTitle) != null)
+                            (artist, cleanTitle) = TrackNormalizer.ResolveArtistTitle(rawTitle, null, libraryArtists);
                     }
 
                     var trackUrl = $"https://www.youtube.com/watch?v={videoId}";
@@ -977,7 +984,7 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
 
                 // --- PATCH 1: Clean metadata BEFORE duplicate check ---
                 if (_prefsService.Current.AutoCleanMetadata)
-                    (newTrack.Artist, newTrack.Title) = TrackNormalizer.ResolveArtistTitle(newTrack.Title, newTrack.Artist);
+                    (newTrack.Artist, newTrack.Title) = TrackNormalizer.ResolveArtistTitle(newTrack.Title, newTrack.Artist, libraryArtists);
 
                 if (_prefsService.Current.PreventDuplicateDownloads && _libraryService.IsDuplicate(newTrack))
                 {

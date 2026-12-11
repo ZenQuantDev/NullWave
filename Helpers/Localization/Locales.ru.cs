@@ -186,6 +186,8 @@ public static partial class Locales
         ["Settings_Advanced_Backup_Button"] = "Резервная копия",
         ["Settings_Advanced_BlockDup_Title"] = "Блокировать дубликаты загрузок",
         ["Settings_Advanced_BlockDup_Desc"] = "Быстро сканировать базу данных для пропуска входящих треков, которые уже есть в библиотеке.",
+        ["Settings_Aria2_Found"] = "aria2c установлен.",
+        ["Settings_Aria2_Missing"] = "aria2c не установлен. Установить: {0}",
         ["Settings_Advanced_Aria2_Title"] = "Использовать aria2c для загрузок",
         ["Settings_Advanced_Aria2_Tooltip"] = "Делегирует загрузку aria2c, открывая 16 параллельных соединений на трек для ускорения скачивания.",
         ["Settings_Advanced_Aria2_Desc"] = "Многопоточная загрузка через aria2c (автоматический возврат к стандартному режиму, если не установлено)",
@@ -438,6 +440,7 @@ public static partial class Locales
         ["Plugin_Trust_NoPermissions"] = "Особых разрешений не заявлено",
         ["Plugin_Trust_Warning"] = "Плагины работают внутри NullWave с её полными правами; заявленные разрешения — не песочница. Разрешайте только плагины, которым доверяете. Если его файлы изменятся, NullWave спросит снова.",
         ["Plugin_Trust_Approved"] = "Плагин {0} разрешён. Перезапустите NullWave, чтобы загрузить его.",
+        ["Settings_Plugins_OpenFolder"] = "Открыть папку плагинов",
         ["Settings_Plugins_InstallFromFolder"] = "Установить из папки…",
         ["Settings_Plugins_InstallFromFolder_Tip"] = "Выберите папку плагина с файлом plugin.json. Вы увидите его разрешения до того, как что-либо будет скопировано.",
         ["Settings_Plugins_PickFolder"] = "Выберите папку плагина (с plugin.json)",
@@ -914,6 +917,11 @@ public static partial class Locales
         ["Toast_HideDetails"] = "Скрыть детали",
 
                 // Queue View
+        ["Accessible_Retry"] = "Повторить загрузку",
+        ["Accessible_RemoveTag"] = "Убрать тег",
+        ["Accessible_AddTag"] = "Добавить тег",
+        ["Accessible_CloseQueue"] = "Закрыть очередь",
+        ["Accessible_CopyCommand"] = "Копировать команду",
         ["Queue_Title"] = "Очередь",
         ["Queue_Button_Clear"] = "Очистить",
         ["Queue_Empty"] = "Очередь пуста",

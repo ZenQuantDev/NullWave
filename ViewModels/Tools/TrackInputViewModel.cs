@@ -520,7 +520,8 @@ public class TrackInputViewModel : ViewModelBase
             {
                 if (!string.IsNullOrWhiteSpace(title))
                 {
-                    var (cleanArtist, cleanTitle) = NullWave.Helpers.TrackNormalizer.ResolveArtistTitle(title, artist);
+                    var (cleanArtist, cleanTitle) = NullWave.Helpers.TrackNormalizer.ResolveArtistTitle(title, artist,
+                        NullWave.Helpers.TrackNormalizer.ArtistKeys(_library.GetAll().Select(t => t.Artist)));
                     if (NullWave.Helpers.TrackNormalizer.IsPlaceholderTitle(existing.Title))  existing.Title  = cleanTitle;
                     if (NullWave.Helpers.TrackNormalizer.IsPlaceholderArtist(existing.Artist) &&
                         !string.IsNullOrWhiteSpace(cleanArtist))              existing.Artist = cleanArtist;
