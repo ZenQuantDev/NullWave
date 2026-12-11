@@ -1,13 +1,15 @@
 # NullWave Project State
 
 - Updated: 11-Dec-2026
-- Branch: dev/v0.6.6. Pushed on 11-Dec up to `ffe7307`; later commits are local
-- Local build/test: 1470/1470 green
-- CI (run by hand on `ffe7307`): Windows passed, smoke test included; Linux failed one test, fixed since, not yet rerun
+- Branch: dev/v0.6.6. Pushed on 11-Dec up to `417c81a`; later commits are local
+- Local build/test: 1477/1477 green
+- CI (run by hand on `417c81a`): Windows passed; Linux failed one control-channel test, fixed locally, not yet rerun
 
 ## Where v0.6.6 stands
 
-v0.6.6 carries all three plans: plugins, wallpaper and audio. R3-R14 stay in v0.7.0.
+Maintainer, 11-Dec: v0.6.6 builds everything planned in the docs, R3-R14 included. The features listed under
+"Held back" are built in v0.6.6 and released in v0.7.0. Where older documents give a feature a v0.7 target, this
+replaces it.
 
 | State | Item |
 | --- | --- |
@@ -45,18 +47,32 @@ The plugin store has no tab yet, so there is nothing to hide for it.
 
 1. Run the open hand tests with a fresh build.
 2. Push the local commits and rerun CI.
-3. Finish v0.6.6 code:
-   - plugin step 5: failed-plugin rows, zip install, load/unload one plugin, Reload
+3. Build the rest of the plans, in this order (small and unblocked first):
+   - plugin step 5: failed-plugin rows, zip install, then load/unload and Reload
+   - M3U import: drop the loose substring fallback; saved smart searches
+   - playlist-import and discovery interfaces, plugin template and testing package
+   - duplicate resolver (R4), queue pause/resume all and per-site limits (R14), factory reset
+   - notifications, then streak reminder and badges
+   - Ctrl+K search (R6), then the keymap editor (R5)
+   - wallpaper W9-W14, then track editor (R3) and in-place file organising
+   - playlist share and LAN sync, then phone sync (R8)
+   - needs the maintainer first: plugin store (index, key, NuGet), image catalog, internet sync (R7),
+     translations (R12), logo (R13), macOS, code signing, website
+4. Smaller open points:
    - retry MusicBrainz sooner than the 15-minute pause after a 503; honour `Retry-After`
    - unverified plugin install with a warning (D13): not built unattended, it loosens a security check
    - the two `Release` runs for the v0.6.5 tag failed on 6-Dec: find out why before the next tag
-   - thumbnail format and size settings: first say which thumbnail (the saved cover, or the one in the audio file)
    - keep the CI smoke step non-blocking until it has passed a few times
-4. Plugin steps 6 and 7. Needs the maintainer: index repository, signing key, NuGet account.
 5. Release checks: gamepad on a real pad, Fedora run, pairing between two PCs, clean-machine install,
    `release.yml` smoke run, upstream SDL licence texts, release name.
 
 ## Known issues
+
+Security, left open on purpose (11-Dec audit):
+
+- An authenticated geo proxy password is on the yt-dlp command line (yt-dlp has no variable for it). Fix when
+  needed: pass the options on stdin with `--config-locations -`.
+- Plugins run inside the app with its rights; there is no sandbox.
 
 Fixed on 11-Dec (smoke run: 78 steps, 0 failures, no binding warnings):
 
