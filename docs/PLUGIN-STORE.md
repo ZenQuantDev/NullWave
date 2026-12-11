@@ -57,8 +57,7 @@ a bad or over-long message, or a crash ends the child; the next call starts a ne
 the folder's fingerprint, so the plugin needs approval again.
 
 **This is not a sandbox.** The child has the user's rights: it can read files and open its own sockets.
-`allowedDomains` limits only `host.Http`, and an HTTP redirect from an allowed host is followed without a second
-check (the same is true in-process). What the child gets: crash, hang and memory isolation, no `NULLWAVE_*`
+`allowedDomains` limits only `host.Http` (every redirect step is checked, here and in-process). What the child gets: crash, hang and memory isolation, no `NULLWAVE_*`
 environment variables, no library, keys, toasts or dialogs, and only `http`/`https` stream and logo URLs are
 accepted from it. It receives the proxy setting, including the proxy password.
 

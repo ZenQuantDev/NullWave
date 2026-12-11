@@ -1,9 +1,9 @@
 # NullWave Project State
 
 - Updated: 11-Dec-2026
-- Branch: dev/v0.6.6, committed by topic on 10-Dec, not pushed
-- Local build/test: 1459/1459 green; the 11-Dec fixes are not committed yet (see [OVERNIGHT-LOG.md](OVERNIGHT-LOG.md))
-- Smoke test on real dev data: 78 steps; the only failures are MusicBrainz refusing requests (503)
+- Branch: dev/v0.6.6. Pushed on 11-Dec up to `ffe7307`; later commits are local
+- Local build/test: 1470/1470 green
+- CI (run by hand on `ffe7307`): Windows passed, smoke test included; Linux failed one test, fixed since, not yet rerun
 
 ## Where v0.6.6 stands
 
@@ -11,7 +11,7 @@ v0.6.6 carries all three plans: plugins, wallpaper and audio. R3-R14 stay in v0.
 
 | State | Item |
 | --- | --- |
-| ✅ | Plugin steps 1-4 and 3b (12 bundled providers, host API, lyrics, playlist import and discovery kinds) |
+| ✅ | Plugin steps 1-4 and 3b (12 bundled providers, host API, lyrics) |
 | ✅ | Wallpaper W1-W8 (album art, accent from music, recent images, high contrast, auto, readability, looks) |
 | ✅ | Audio: equal-power crossfade, 10-band equalizer, ReplayGain, output device, mono |
 | ✅ | Keyboard, gamepad, media keys, proxy, pairing, streaks, queue and details redesign, lyrics panel |
@@ -20,7 +20,8 @@ v0.6.6 carries all three plans: plugins, wallpaper and audio. R3-R14 stay in v0.
 | ✅ | 10-Dec review fixes: a locked image no longer breaks look export, look import lists only what it applies, Reset appearance turns off accent-from-music and weather scenes |
 | 🟡 | Hand tests: most boxes ticked. Open: see below |
 | ✅ | Thread error on cover change/reset, title clean-up and file sync; ListenBrainz load failure |
-| 📋 | Plugin steps 5, 6, 7 |
+| ✅ | Plugin install, update, uninstall, loading and approval-prompt fixes; [authoring guide](PLUGIN-AUTHORING-GUIDE.md) |
+| 📋 | Plugin steps 5, 6, 7, and playlist import and discovery interfaces (table in [PLUGIN-ROADMAP.md](PLUGIN-ROADMAP.md) §4) |
 | ❓ | Loudness scanner and near-gapless: not built; decide to do or move to v0.7 |
 
 ## Hand tests still open (docs/V0.6.6-MANUAL-TESTS.md)
@@ -34,12 +35,14 @@ v0.6.6 carries all three plans: plugins, wallpaper and audio. R3-R14 stay in v0.
 ## Next actions
 
 1. Run the open hand tests with a fresh build.
-2. Decide about the Last.fm key (below), then commit the 11-Dec fixes.
+2. Push the local commits and rerun CI.
 3. Finish v0.6.6 code:
    - plugin step 5: failed-plugin rows, zip install, load/unload one plugin, Reload
+   - retry MusicBrainz sooner than the 15-minute pause after a 503; honour `Retry-After`
    - unverified plugin install with a warning (D13): not built unattended, it loosens a security check
+   - the two `Release` runs for the v0.6.5 tag failed on 6-Dec: find out why before the next tag
    - thumbnail format and size settings: first say which thumbnail (the saved cover, or the one in the audio file)
-   - watch the new smoke step in CI once (added as non-blocking)
+   - keep the CI smoke step non-blocking until it has passed a few times
 4. Plugin steps 6 and 7. Needs the maintainer: index repository, signing key, NuGet account.
 5. Release checks: gamepad on a real pad, Fedora run, pairing between two PCs, clean-machine install,
    `release.yml` smoke run, upstream SDL licence texts, release name.
@@ -65,8 +68,9 @@ Still open:
   row. Cause unknown; it uses the shared art cache folder.
 - MusicBrainz answered 503 on every launch late on 11-Dec, even with a 4-track library; cause not found (perhaps
   this connection was limited after many launches). While paused (15 minutes) its details and covers fail. Try again
-  from a cold start.
-- `SpaceKeyTests` failed once in about 20 full runs; cause unknown.
+  from a cold start. Signing in would not help: MusicBrainz documents no higher limit for signed-in reads.
+- `SpaceKeyTests` and `PluginManagerInitializationTests` (a 300 ms limit) each failed once in a few full runs on
+  11-Dec and passed on rerun.
 - With 10,000 tracks start-up stays at about 2 s and paging under 0.2 s. Scrolling was not measured.
 
 ## Known deferred items

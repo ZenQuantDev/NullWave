@@ -174,7 +174,26 @@ Tests covering it today: `PluginDiscoveryTests`, `PluginHostTests`, `PluginManag
 Each step ships on its own, keeps the app working, and lands with its tests and docs. "Done when"
 is the acceptance check. Sizes: S ≈ an evening, M ≈ a weekend, L ≈ a week+.
 
-Status 2026-12-10: steps 1-4 are done (and 3b, more providers). Steps 5-7 are open; see [PROJECT-STATE.md](PROJECT-STATE.md).
+Status 2026-12-11. Plugin authors: see [PLUGIN-AUTHORING-GUIDE.md](PLUGIN-AUTHORING-GUIDE.md).
+
+| Step | Done | Next |
+|---|---|---|
+| 1, 3, 3b | All | - |
+| 2 | Contracts API 1.1 | A Contracts changelog |
+| 4 | Lyrics, "keep playing similar" from the library | Playlist import and discovery: only the `ProviderKind` values exist, no interfaces |
+| 5 | Open plugins folder; safe update and uninstall; compatibility check before the prompt | Rows for plugins that did not load; zip install; load/unload without restart; Reload |
+| 6 | Package signing and checks, safe unzip, install/uninstall, radio plugins in a child process, `tools/NullWave.StoreSign` | Index address, real key, download, store tab, updates, rollback protection |
+| 7 | Authoring guide | Template, testing package, NuGet (maintainer only) |
+
+Open decisions (maintainer):
+
+- Do steps 5-7 still block v0.6.6?
+- May a user plugin replace a built-in one with the same id? Today it may and can read that id's saved keys; the
+  approval prompt now says so.
+- Delete a plugin's saved keys on uninstall? Today they stay.
+- Should store plugins get the proxy password? Today they do.
+- Install of unverified plugins (D13), store location, signing key custody, and whether the store stays radio-only
+  until there is a sandbox.
 
 ### Step 1 — Debt (S)
 
