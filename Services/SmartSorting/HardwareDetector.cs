@@ -227,7 +227,45 @@ public class HardwareDetector
         if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
         {
             DetectLinuxGpuVendors(info);
+            if (info.GpuName == "Unknown")
+            {
+                try
+                {
+                    var result = await ProcessRunner.RunAsync("lspci", new[] { "-mm" }, TimeSpan.FromSeconds(3), ct);
+                    if (!result.TimedOut && !result.Canceled && result.ExitCode == 0)
+                        info.GpuName = ParseLspciGpuName(result.StandardOutput) ?? info.GpuName;
+                }
+                catch { /* lspci not installed: the vendor check above still holds */ }
+            }
         }
+    }
+
+    /// <summary>The first graphics controller in <c>lspci -mm</c> output, as its marketing name where the line has one
+    /// in brackets ("11th Gen Core Processor GT2 [Iris Xe Graphics]" gives "Iris Xe Graphics").</summary>
+    internal static string? ParseLspciGpuName(string? output)
+    {
+        if (string.IsNullOrWhiteSpace(output)) return null;
+        foreach (var line in output.Split('\n'))
+        {
+            var fields = System.Text.RegularExpressions.Regex.Matches(line, "\"([^\"]*)\"");
+            if (fields.Count < 3) continue;
+            var cls = fields[0].Groups[1].Value;
+            if (!cls.Contains("VGA", StringComparison.OrdinalIgnoreCase)
+                && !cls.Contains("3D controller", StringComparison.OrdinalIgnoreCase)
+                && !cls.Contains("Display controller", StringComparison.OrdinalIgnoreCase)) continue;
+            var vendor = fields[1].Groups[1].Value;
+            var device = fields[2].Groups[1].Value;
+            var open = device.LastIndexOf('[');
+            var close = device.LastIndexOf(']');
+            var name = open >= 0 && close > open ? device[(open + 1)..close] : device;
+            if (string.IsNullOrWhiteSpace(name)) continue;
+            var brand = vendor.Contains("Intel", StringComparison.OrdinalIgnoreCase) ? "Intel"
+                : vendor.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase) ? "NVIDIA"
+                : vendor.Contains("AMD", StringComparison.OrdinalIgnoreCase) || vendor.Contains("ATI", StringComparison.OrdinalIgnoreCase) ? "AMD"
+                : null;
+            return brand != null && !name.StartsWith(brand, StringComparison.OrdinalIgnoreCase) ? brand + " " + name.Trim() : name.Trim();
+        }
+        return null;
     }
 
     private static Task<HardwareInfo>? _cachedInfoTask;
