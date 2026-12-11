@@ -684,7 +684,7 @@
                                                 </StackPanel>
                                             </Border>
                                             <TextBlock Classes="setting-desc" TextAlignment="Center" Text="{loc:Loc Profile_Pass_Desc}"/>
-                                            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                                            <WrapPanel ItemSpacing="8" LineSpacing="8" ItemsAlignment="Center" HorizontalAlignment="Center">
                                                 <Button Classes="secondary" HorizontalContentAlignment="Center"
                                                         Command="{Binding CopyShareStringCommand}">
                                                     <StackPanel Orientation="Horizontal" Spacing="6">
@@ -699,7 +699,7 @@
                                                         <TextBlock Text="{loc:Loc Profile_Pass_SaveImage}"/>
                                                     </StackPanel>
                                                 </Button>
-                                            </StackPanel>
+                                            </WrapPanel>
                                         </StackPanel>
                                     </Border>
 
