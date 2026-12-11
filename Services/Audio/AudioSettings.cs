@@ -51,7 +51,8 @@ public static class AudioSettings
 
     /// <summary>The audio settings in force: all defaults while the new audio features are held back, so a value
     /// saved by a dev build does not keep playing with no control to switch it off.</summary>
-    public static Preferences Effective(Preferences saved) => NullWave.Helpers.DevMode.ShowV07Features ? saved : new Preferences();
+    public static Preferences Effective(Preferences saved) =>
+        NullWave.Helpers.DevMode.ShowV07Features ? saved : new Preferences { ReplayGainMode = "Off" };
 
     /// <summary>LibVLC start options. DirectSound on Windows stays (picked for the two-player crossfade).</summary>
     public static string[] EngineArgs(Preferences p, bool windows)
@@ -64,6 +65,7 @@ public static class AudioSettings
         if (mode is "track" or "album")
         {
             args.Add($"--audio-replay-gain-mode={mode}");
+            args.Add("--audio-replay-gain-default=0"); // VLC's own -7 dB would quieten every untagged download
             args.Add("--audio-replay-gain-preamp=" + Math.Clamp(p.ReplayGainPreampDb, -6f, 6f).ToString(CultureInfo.InvariantCulture));
         }
         if (p.MonoAudio) args.Add("--audio-filter=mono");

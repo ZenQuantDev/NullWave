@@ -105,9 +105,9 @@ Each step lands with tests, docs (CHANGELOG, this file, README features) and EN/
   - The equalizer is applied live on both players and kept for a player that starts later.
   - Settings → Audio → Sound has the controls.
   - The optional EQ button in the full player is not built.
-- **Step 3, phase 1, is done.** The default is **Off**, not Track: VLC plays untagged files at −7 dB, which would quieten most downloads.
+- **Step 3, phase 1, is done.** The default is **Track**. VLC would play untagged files at −7 dB, so their gain is set to 0 dB. While audio settings are held back, ReplayGain stays off.
   - It is a start option, so changes apply at the next app start, and the setting says so.
-  - `ReplayGainFallbackDb` is not added; VLC's own −7 dB default is used.
+  - `ReplayGainFallbackDb` is not added; untagged files play unchanged.
   - Phase 2 (the loudness scanner) slipped.
 - **Step 4 is mostly done.**
   - Devices are listed with a refresh button, and the device applies live on both players.

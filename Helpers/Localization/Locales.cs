@@ -162,7 +162,7 @@ public static partial class Locales
         ["Settings_Audio_Eq_MonoNote"] = "Off while Mono audio is on: the player cannot use both at once.",
         ["Settings_Audio_Section_Leveling"] = "VOLUME LEVELLING",
         ["Settings_Audio_Rg_Title"] = "ReplayGain",
-        ["Settings_Audio_Rg_Desc"] = "Plays tracks at a similar loudness using the ReplayGain tags in the file. Files without tags are played 7 dB quieter, about the level of tagged ones.",
+        ["Settings_Audio_Rg_Desc"] = "Plays tracks at a similar loudness using the ReplayGain tags in the file. Files without tags keep their own volume.",
         ["Settings_Audio_Rg_Off"] = "Off",
         ["Settings_Audio_Rg_Track"] = "Per track",
         ["Settings_Audio_Rg_Album"] = "Per album",

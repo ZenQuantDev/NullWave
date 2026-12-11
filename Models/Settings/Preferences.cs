@@ -53,7 +53,7 @@ public class Preferences
     public string EqualizerPreset { get; set; } = "Flat"; // an AudioSettings.Presets key, or "Custom"
     public float EqualizerPreamp { get; set; } = 0f;      // dB, -20..20
     public List<float> EqualizerBands { get; set; } = new(); // "Custom" bands in dB; empty = flat
-    public string ReplayGainMode { get; set; } = "Off";    // Off | Track | Album; applies when the engine starts. Off: VLC gives untagged files -7 dB, which would quieten most downloads
+    public string ReplayGainMode { get; set; } = "Track";  // Off | Track | Album; applies when the engine starts
     public float ReplayGainPreampDb { get; set; } = 0f;    // -6..6
     public bool MonoAudio { get; set; } = false;           // applies when the engine starts
     public string AudioOutputDevice { get; set; } = string.Empty; // empty = system default

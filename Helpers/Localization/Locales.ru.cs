@@ -142,7 +142,7 @@ public static partial class Locales
         ["Settings_Audio_Eq_MonoNote"] = "Выключен, пока включено моно: плеер не может использовать их одновременно.",
         ["Settings_Audio_Section_Leveling"] = "ВЫРАВНИВАНИЕ ГРОМКОСТИ",
         ["Settings_Audio_Rg_Title"] = "ReplayGain",
-        ["Settings_Audio_Rg_Desc"] = "Воспроизводит треки с похожей громкостью по тегам ReplayGain в файле. Файлы без тегов звучат на 7 дБ тише, примерно как файлы с тегами.",
+        ["Settings_Audio_Rg_Desc"] = "Воспроизводит треки с похожей громкостью по тегам ReplayGain в файле. Файлы без тегов звучат с обычной громкостью.",
         ["Settings_Audio_Rg_Off"] = "Выкл.",
         ["Settings_Audio_Rg_Track"] = "По треку",
         ["Settings_Audio_Rg_Album"] = "По альбому",
