@@ -53,6 +53,30 @@ internal static class LinuxLibVlcResolver
         }
     }
 
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate IntPtr GetVersionFn();
+
+    /// <summary>The version string libvlc reports about itself (e.g. "3.0.24 Vetinari"), or null if it cannot be loaded.</summary>
+    internal static string? LibraryVersion()
+    {
+        if (!OperatingSystem.IsLinux()) return null;
+        foreach (var candidate in Candidates("libvlc"))
+        {
+            if (!NativeLibrary.TryLoad(candidate, out var handle)) continue;
+            try
+            {
+                if (!NativeLibrary.TryGetExport(handle, "libvlc_get_version", out var fn)) continue;
+                var text = Marshal.GetDelegateForFunctionPointer<GetVersionFn>(fn)();
+                return text == IntPtr.Zero ? null : Marshal.PtrToStringUTF8(text);
+            }
+            catch (Exception ex) when (ex is MarshalDirectiveException or ArgumentException or DllNotFoundException)
+            {
+                Log.Debug(ex, "[PlaybackService] Could not read the libvlc version");
+            }
+        }
+        return null;
+    }
+
     private static IntPtr Resolve(string libraryName, Assembly assembly, DllImportSearchPath? searchPath)
     {
         foreach (var candidate in Candidates(libraryName))

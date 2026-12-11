@@ -134,6 +134,7 @@ public class StartupDiagnosticsService
             }
         }
 
-        return await ToolVersionProbe.GetVersionAsync("vlc");
+        // On Linux the app uses libvlc, not the vlc program, so ask the library first.
+        return NullWave.Services.LinuxLibVlcResolver.LibraryVersion() ?? await ToolVersionProbe.GetVersionAsync("vlc");
     }
 }
