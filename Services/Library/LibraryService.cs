@@ -34,6 +34,8 @@ public partial class LibraryService : IDisposable
 
     public event EventHandler? LibraryChanged;
     public event EventHandler<Guid>? TrackRemovedFromLibrary;
+    /// <summary>A duplicate (first) is about to be removed in favour of the kept track (second).</summary>
+    public event Action<Guid, Track>? TrackMerged;
     public void BackupDatabase(string path) => _db.BackupToPath(path);
     public event EventHandler? QueueChanged;
     public int StateVersion { get; private set; } = 0;

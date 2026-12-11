@@ -188,6 +188,8 @@ public partial class MainViewModel
             libraryVm.GetPlaylistMemberships = _playlists.GetPlaylistIdsContaining;
             libraryVm.RestorePlaylistMemberships = (track, ids) => { _playlists.AddTrackToPlaylists(track, ids); Playlist.Refresh(); };
         }
+        // Posted like the removal below, so it runs first.
+        _library.TrackMerged += (oldId, kept) => Dispatcher.UIThread.Post(() => _playlists.ReplaceTrack(oldId, kept));
         _library.TrackRemovedFromLibrary += (_, id) => Dispatcher.UIThread.Post(() =>
         {
             if (_playlists.RemoveTrackFromAllPlaylists(id)) Playlist.Refresh();

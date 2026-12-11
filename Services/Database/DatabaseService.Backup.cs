@@ -55,6 +55,31 @@ public partial class DatabaseService
         }
     }
 
+    /// <summary>Writes what is still in the -wal file into the database, so the .db alone is complete.</summary>
+    internal static void MergeWal(string dbPath)
+    {
+        if (!File.Exists(dbPath + "-wal")) return;
+        try
+        {
+            using (var conn = new SQLiteConnection(dbPath))
+                conn.ExecuteScalar<string>("PRAGMA journal_mode=DELETE;");
+            File.Delete(dbPath + "-shm");
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "[DatabaseService] Could not merge the journal of {Path}", dbPath);
+        }
+    }
+
+    /// <summary>Copies a backup next to the database, to be swapped in at the next start.</summary>
+    internal static void StageRestore(string backupFile, string stagedPath)
+    {
+        File.Delete(stagedPath + "-wal");
+        File.Copy(backupFile, stagedPath, overwrite: true);
+        if (File.Exists(backupFile + "-wal")) File.Copy(backupFile + "-wal", stagedPath + "-wal");
+        MergeWal(stagedPath);
+    }
+
     private static void MoveIfExists(string from, string to)
     {
         if (File.Exists(from)) File.Move(from, to, overwrite: true);
@@ -123,7 +148,7 @@ public partial class DatabaseService
 
             File.Copy(dbPath, backupPath, overwrite: false);
             if (File.Exists(dbPath + "-wal")) File.Copy(dbPath + "-wal", backupPath + "-wal", overwrite: false);
-            if (File.Exists(dbPath + "-shm")) File.Copy(dbPath + "-shm", backupPath + "-shm", overwrite: false);
+            MergeWal(backupPath);
 
             Log.Information("[DatabaseService] Created rolling backup: {BackupFile}", backupFileName);
             PruneOldBackups(backupDir, retention);

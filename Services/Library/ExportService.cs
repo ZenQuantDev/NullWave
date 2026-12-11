@@ -134,7 +134,7 @@ public class ExportService
                 string? m3uPath = null;
                 if (exportedTracks.Count > 0)
                 {
-                    m3uPath = Path.Combine(destDir, "playlist.m3u8");
+                    m3uPath = FileNamer.FreePath(destDir, "playlist.m3u8");
                     var result = M3uWriter.Build(exportedTracks, m3uPath,
                         new M3uWriteOptions(RelativePaths: true, PlaylistName: "Exported Playlist"));
                     M3uWriter.WriteFile(m3uPath, result.Text);

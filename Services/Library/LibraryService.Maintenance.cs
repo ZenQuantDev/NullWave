@@ -358,8 +358,13 @@ public partial class LibraryService
     public int ReimportAssets(string dir)
     {
         if (!Directory.Exists(dir)) return 0;
-        var files = Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories).Where(AudioFiles.IsAudio).ToList();
-        var candidates = GetAll().Where(t => string.IsNullOrEmpty(t.FilePath) || !File.Exists(t.FilePath)).ToList();
+        var all = GetAll();
+        var linked = all.Where(t => !string.IsNullOrEmpty(t.FilePath)).Select(t => t.FilePath!).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var files = Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories).Where(AudioFiles.IsAudio)
+            .Where(f => !linked.Contains(f)).ToList(); // a file belongs to one track
+        // A missing folder usually means an unplugged drive: that path is right, leave it.
+        var candidates = all.Where(t => string.IsNullOrEmpty(t.FilePath)
+            || (!File.Exists(t.FilePath) && Directory.Exists(Path.GetDirectoryName(t.FilePath)))).ToList();
 
         var matchedIds = new HashSet<Guid>(); var matchedFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase); var toUpdate = new List<Track>();
         foreach (var f in files)
@@ -425,6 +430,7 @@ public partial class LibraryService
     public int ForceCleanTitles()
     {
         int cleaned = 0; var toUpdate = new List<Track>();
+        var cleanedBefore = GetAll().Where(t => t.TitleForceCleaned).Select(t => t.Id).ToHashSet();
         foreach (var t in GetAll())
         {
             if (t.TitleForceCleaned && !TrackNormalizer.HasExoticSeparator(t.Title)) continue;
@@ -449,7 +455,7 @@ public partial class LibraryService
             if (albums.Count == 0) continue;
             foreach (var t in group)
             {
-                if (TrackNormalizer.StripAlbumSuffix(t.Title, albums) is not { } split) continue;
+                if (cleanedBefore.Contains(t.Id) || TrackNormalizer.StripAlbumSuffix(t.Title, albums) is not { } split) continue;
                 t.Title = split.Title;
                 if (string.IsNullOrWhiteSpace(t.Album)) t.Album = split.Album;
                 if (!toUpdate.Contains(t)) toUpdate.Add(t);
@@ -560,6 +566,11 @@ public partial class LibraryService
             .Where(g => g.Key != $"ta:|" && g.Count() > 1)
             .ToList();
 
+        // Live and studio versions share a name; lengths more than 10 s apart are not the same recording.
+        static bool SameRecording(Track a, Track b) =>
+            a.Duration == TimeSpan.Zero || b.Duration == TimeSpan.Zero || (a.Duration - b.Duration).Duration() <= TimeSpan.FromSeconds(10);
+        var found = 0;
+
         int removed = 0;
 
         foreach (var group in groups)
@@ -572,18 +583,26 @@ public partial class LibraryService
                 .ToList();
 
             var keeper = ordered[0];
+            var dups = ordered.Skip(1).Where(d => SameRecording(keeper, d)).ToList();
+            if (dups.Count == 0) continue;
+            found++;
+            if (dryRun) continue;
 
-            foreach (var dup in ordered.Skip(1))
+            foreach (var dup in dups)
             {
-                if (!dryRun)
-                {
-                    Remove(dup.Id); 
-                    removed++;
-                }
+                keeper.PlayCount += dup.PlayCount;
+                keeper.IsFavorite |= dup.IsFavorite;
+                if (dup.LastPlayed > keeper.LastPlayed || keeper.LastPlayed == null) keeper.LastPlayed = dup.LastPlayed;
+                if (keeper.Tags.Count == 0) foreach (var tag in dup.Tags) keeper.Tags.Add(tag);
+                TrackMerged?.Invoke(dup.Id, keeper); // before Remove, which drops the entry from its playlists
+                Remove(dup.Id);
+                removed++;
             }
+            _db.Update(keeper);
+            StateVersion++;
         }
 
-        return (scannedCount, groups.Count, removed);
+        return (scannedCount, found, removed);
     }
 
     public (long BeforeKB, long AfterKB) VacuumDatabase()

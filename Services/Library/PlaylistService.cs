@@ -250,6 +250,20 @@ public class PlaylistService
         foreach (var id in playlistIds) AddTrack(id, track);
     }
 
+    /// <summary>Puts <paramref name="kept"/> where a merged duplicate was, unless the playlist already has it.</summary>
+    public void ReplaceTrack(Guid oldId, Track kept)
+    {
+        foreach (var playlist in _playlists)
+        {
+            if (playlist.Tracks.FirstOrDefault(t => t.Id == oldId) is not { } old) continue;
+            if (playlist.Tracks.Any(t => t.Id == kept.Id)) continue;
+            playlist.Tracks[playlist.Tracks.IndexOf(old)] = kept;
+            if (playlist.TrackDateAdded.TryGetValue(oldId, out var added)) playlist.TrackDateAdded[kept.Id] = added;
+            playlist.TrackDateAdded.Remove(oldId);
+            _db.SavePlaylist(playlist);
+        }
+    }
+
     public bool RemoveTrackFromAllPlaylists(Guid trackId)
     {
         var removed = false;

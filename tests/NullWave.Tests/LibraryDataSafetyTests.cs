@@ -1,0 +1,147 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using NullWave.Helpers;
+using NullWave.Models;
+using NullWave.Services;
+using SQLite;
+using Xunit;
+
+namespace NullWave.Tests;
+
+[Collection("Database")]
+public sealed class LibraryDataSafetyTests : IDisposable
+{
+    private readonly string _dir = Directory.CreateTempSubdirectory("nw-lib-").FullName;
+    private readonly DatabaseService _db;
+    private readonly LibraryService _library;
+    private readonly PlaylistService _playlists;
+
+    public LibraryDataSafetyTests()
+    {
+        _db = new DatabaseService();
+        foreach (var track in _db.LoadAll()) _db.Delete(track.Id);
+        _library = new LibraryService(_db, null, null, startBackgroundWork: false);
+        _playlists = new PlaylistService(_db, _library);
+    }
+
+    public void Dispose()
+    {
+        foreach (var playlist in _playlists.GetAll().ToList()) _playlists.Remove(playlist.Id);
+        _library.Dispose();
+        foreach (var track in _db.LoadAll()) _db.Delete(track.Id);
+        _db.Dispose();
+        try { Directory.Delete(_dir, true); } catch { }
+    }
+
+    private string Audio(string name)
+    {
+        var path = Path.Combine(_dir, name);
+        File.WriteAllText(path, "audio");
+        return path;
+    }
+
+    private Track Add(string title, string? file = null, string artist = "Artist", int seconds = 100, string? url = null)
+    {
+        var track = new Track { Title = title, Artist = artist, FilePath = file, Url = url ?? $"https://example.com/{Guid.NewGuid():N}", Duration = TimeSpan.FromSeconds(seconds) };
+        Assert.True(_library.Add(track));
+        return track;
+    }
+
+    [Fact]
+    public void Removing_a_duplicate_keeps_its_playlist_place_and_stats_and_spares_other_recordings()
+    {
+        var kept = Add("Song", Audio("a.m4a"));
+        var copy = Add("Song (copy)");
+        var live = Add("Song (long)", seconds: 400);
+        copy.Title = live.Title = "Song"; // Add() refuses an obvious duplicate, so rename afterwards
+        copy.PlayCount = 3; copy.IsFavorite = true; kept.PlayCount = 2;
+        var playlist = _playlists.Create("Mix");
+        _playlists.AddTrack(playlist.Id, copy);
+        _library.TrackMerged += _playlists.ReplaceTrack;
+        _library.TrackRemovedFromLibrary += (_, id) => _playlists.RemoveTrackFromAllPlaylists(id);
+
+        var (_, _, removed) = _library.RemoveDuplicates(dryRun: false);
+
+        Assert.Equal(1, removed);
+        Assert.Equal(new[] { kept.Id, live.Id }.OrderBy(i => i), _library.GetAll().Select(t => t.Id).OrderBy(i => i));
+        Assert.Equal(5, kept.PlayCount);
+        Assert.True(kept.IsFavorite);
+        Assert.Equal(kept.Id, Assert.Single(_playlists.GetAll().Single().Tracks).Id);
+    }
+
+    [Fact]
+    public void Reimport_takes_no_linked_file_and_leaves_unplugged_tracks_alone()
+    {
+        var file = Audio("The Night We Met.m4a");
+        var owner = Add("The Night We Met", file);
+        var lost = Add("The Night", artist: "Other", seconds: 250);
+        lost.FilePath = Path.Combine(_dir, "gone.m4a"); // was there once
+        var unplugged = Path.Combine(_dir, "no-such-drive", "away.m4a");
+        var away = Add("Away");
+        away.FilePath = unplugged;
+        Audio("away.m4a"); // same name, but the track's own folder is not there
+
+        Assert.Equal(0, _library.ReimportAssets(_dir));
+        Assert.Equal(file, owner.FilePath);
+        Assert.NotEqual(file, lost.FilePath);
+        Assert.Equal(unplugged, away.FilePath);
+    }
+
+    [Fact]
+    public void Force_clean_does_not_cut_again_on_a_second_run()
+    {
+        foreach (var name in new[] { "One", "Two", "Three" })
+            Add($"{name} - Disc A - Big Collection", Audio(name + ".m4a"), "C418");
+
+        _library.ForceCleanTitles();
+        var after = _library.GetAll().Select(t => t.Title).OrderBy(t => t).ToArray();
+
+        Assert.Equal(0, _library.ForceCleanTitles());
+        Assert.Equal(after, _library.GetAll().Select(t => t.Title).OrderBy(t => t));
+    }
+
+    [Fact]
+    public void M3u_import_prefers_the_exact_name()
+    {
+        Add("Love of My Life", artist: "Queen");
+        var love = Add("Love", artist: "Queen");
+        var m3u = Path.Combine(_dir, "list.m3u8");
+        File.WriteAllText(m3u, "#EXTM3U\n#EXTINF:100,Queen - Love\nmissing.mp3\n");
+
+        Assert.Equal(love.Id, Assert.Single(new M3uImporter(_library).Preview(m3u).Matches).MatchedTrack!.Id);
+    }
+
+    [Fact]
+    public async Task Export_keeps_a_playlist_file_that_is_already_there()
+    {
+        var dest = Directory.CreateDirectory(Path.Combine(_dir, "out")).FullName;
+        var mine = Path.Combine(dest, "playlist.m3u8");
+        File.WriteAllText(mine, "mine");
+
+        var result = await new ExportService().ExportToFolderAsync([Add("Song", Audio("s.m4a"))], dest);
+
+        Assert.Equal("mine", File.ReadAllText(mine));
+        Assert.NotEqual(mine, result.PlaylistPath);
+    }
+
+    // In UTC (as on CI) the conversion changes nothing, so this only catches the skip elsewhere.
+    [Fact]
+    public void An_old_database_gets_its_data_migrations_before_version_11()
+    {
+        var track = Add("Played");
+        var local = new DateTime(2024, 3, 1, 12, 0, 0, DateTimeKind.Unspecified);
+        track.LastPlayed = local;
+        _db.Update(track);
+        using (var raw = new SQLiteConnection(NullWavePaths.DatabasePath))
+            raw.Execute("PRAGMA user_version = 9;");
+
+        using var reopened = new DatabaseService();
+
+        using var check = new SQLiteConnection(NullWavePaths.DatabasePath);
+        Assert.Equal(11, check.ExecuteScalar<int>("PRAGMA user_version;"));
+        Assert.Equal(TimeZoneInfo.ConvertTimeToUtc(local, TimeZoneInfo.Local).Ticks,
+            reopened.LoadAll().Single(t => t.Id == track.Id).LastPlayed!.Value.Ticks);
+    }
+}

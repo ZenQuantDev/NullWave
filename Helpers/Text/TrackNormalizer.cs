@@ -44,7 +44,7 @@ public static partial class TrackNormalizer
     [GeneratedRegex(@"[\(\[](.*?)[\)\]]", RegexOptions.Compiled)]
     private static partial Regex BracketContentRegex();
 
-    [GeneratedRegex(@"\b(?:remix|mix|edit|live|remaster(?:ed)?|version|acoustic|instrumental|demo|mono|stereo|bonus|cover|extended|reprise|session|\d{4})\b", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"\b(?:remix|mix|edit|live|remaster(?:ed)?|version|slowed|sped|reverb|part|pt|acoustic|instrumental|demo|mono|stereo|bonus|cover|extended|reprise|session|\d{4})\b", RegexOptions.IgnoreCase)]
     private static partial Regex VersionTagRegex();
 
     [GeneratedRegex(@"\s+", RegexOptions.Compiled)]
@@ -52,6 +52,10 @@ public static partial class TrackNormalizer
 
     [GeneratedRegex(@"[\s\-\|,•·]+$", RegexOptions.Compiled)]
     private static partial Regex TrailingPunctuationRegex();
+
+    // Emoji and music notes an uploader tacks on the end ("Adele 🎵"). Letters outside the BMP are not in this range.
+    [GeneratedRegex(@"(?:\s*(?:[\uD83C-\uD83E][\uDC00-\uDFFF]|[♪♫♥\uFE0F\u200D]))+\s*$")]
+    private static partial Regex TrailingEmojiRegex();
 
     // --- Constants ---
     
@@ -165,13 +169,22 @@ public static partial class TrackNormalizer
         return ArtistSeparatorRegex().Replace(collapsed, " & ").ToLowerInvariant();
     }
 
-    /// <summary>Strips diacritics and non-alphanumeric chars for fuzzy comparison.</summary>
+    /// <summary>Strips accents on Latin letters (é→e) and ё, then non-alphanumeric chars, for fuzzy comparison.
+    /// Marks that make a different letter (й, ば) stay; a name made of symbols only is compared as it is.</summary>
     public static string NormalizeForCompare(string s)
     {
         if (string.IsNullOrEmpty(s)) return string.Empty;
         var decomposed = s.Normalize(NormalizationForm.FormD);
-        var stripped = new string(decomposed.Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark).ToArray());
-        return new string(stripped.ToLowerInvariant().Where(char.IsLetterOrDigit).ToArray());
+        var kept = new StringBuilder(decomposed.Length);
+        var letter = '\0';
+        foreach (var c in decomposed)
+        {
+            if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark) { letter = c; kept.Append(c); }
+            else if (!(letter < '\u0300' || (letter is 'е' or 'Е' && c == '\u0308'))) kept.Append(c);
+        }
+        var folded = kept.ToString().Normalize(NormalizationForm.FormC).ToLowerInvariant();
+        var plain = new string(folded.Where(char.IsLetterOrDigit).ToArray());
+        return plain.Length > 0 ? plain : folded.Trim();
     }
 
 
@@ -281,6 +294,7 @@ public static partial class TrackNormalizer
         input = BracketGarbageRegex().Replace(input, "");
         input = LooseGarbageRegex().Replace(input, "");
         input = WhitespaceRegex().Replace(input, " ");
+        input = TrailingEmojiRegex().Replace(input, "");
         input = TrailingPunctuationRegex().Replace(input, "");
         input = TrailingFeatureRegex().Replace(input, "");
         return input.Trim();
@@ -392,10 +406,22 @@ public static partial class TrackNormalizer
         return (cleanArtist, cleanTitle);
     }
 
-    /// <summary>Central fallback: tries to split, otherwise uses the known artist and cleans the title.</summary>
-    public static (string Artist, string Title) ResolveArtistTitle(string rawTitle, string? knownArtist)
+    public static HashSet<string> ArtistKeys(IEnumerable<string?> artists) =>
+        artists.Where(a => !IsPlaceholderArtist(a)).Select(a => NormalizeForCompare(CleanArtist(a!))).ToHashSet();
+
+    /// <summary>Central fallback: tries to split, otherwise uses the known artist and cleans the title.
+    /// <paramref name="libraryArtists"/> (from <see cref="ArtistKeys"/>) catches "Song - Artist" lyrics uploads.</summary>
+    public static (string Artist, string Title) ResolveArtistTitle(string rawTitle, string? knownArtist,
+        IReadOnlySet<string>? libraryArtists = null)
     {
-        if (SplitWithKnownArtist(rawTitle, knownArtist) is { } s) return s;
+        if (SplitWithKnownArtist(rawTitle, knownArtist) is { } s)
+        {
+            // shortcut: swapped only for lyrics uploads whose right side is an artist already in the library and
+            // whose left side is not. The first song of a new artist keeps the order; yt-dlp offers nothing better.
+            var reversed = libraryArtists != null && rawTitle.Contains("lyric", StringComparison.OrdinalIgnoreCase)
+                && libraryArtists.Contains(NormalizeForCompare(s.Title)) && !libraryArtists.Contains(NormalizeForCompare(s.Artist));
+            return reversed ? (s.Title, s.Artist) : s;
+        }
         var artist = IsPlaceholderArtist(knownArtist) ? "Unknown" : CleanArtist(knownArtist!);
         var t = CleanTitle(rawTitle);
         return (artist, string.IsNullOrWhiteSpace(t) ? rawTitle.Trim() : t);

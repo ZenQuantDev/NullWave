@@ -156,7 +156,7 @@ public partial class MainViewModel
 
             string targetPath = NullWavePaths.DatabasePath;
             string tempPath = targetPath + ".restoring";
-            File.Copy(selectedFile, tempPath, overwrite: true);
+            DatabaseService.StageRestore(selectedFile, tempPath);
             return () => ToastService.Instance.Show(LocalizationService.Instance["Settings_Maintenance_Status_RestoreStaged"], ToastType.Success, 10000, scope: "maintenance");
         });
 

@@ -59,7 +59,6 @@ public partial class DatabaseService
                     _db.Execute("PRAGMA user_version = 8;");
                 }
 
-                Step(11, "ALTER TABLE Tracks ADD COLUMN IsOffline INTEGER DEFAULT 0;");
 
                 Log.Information("[DatabaseService] Schema is at version {Version}", v);
             }
@@ -116,6 +115,18 @@ public partial class DatabaseService
             {
                 Log.Error(ex, "[DatabaseService] Data migration failed and was rolled back");
             }
+
+            // Last: it moves user_version past 9 and 10, which would then be skipped.
+            try
+            {
+                if (_db.ExecuteScalar<int>("PRAGMA user_version;") == 10)
+                {
+                    try { _db.Execute("ALTER TABLE Tracks ADD COLUMN IsOffline INTEGER DEFAULT 0;"); }
+                    catch (SQLite.SQLiteException ex) when (ex.Message.Contains("duplicate column", StringComparison.OrdinalIgnoreCase)) { }
+                    _db.Execute("PRAGMA user_version = 11;");
+                }
+            }
+            catch (Exception ex) { Log.Warning(ex, "[DatabaseService] Schema migration 11 failed"); }
         }
     }
 

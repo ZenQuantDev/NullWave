@@ -94,6 +94,12 @@ public class M3uImporter
             var artistNorm = entry.Artist != null ? TrackNormalizer.NormalizeForCompare(entry.Artist) : "";
             if (titleNorm.Length > 0 && artistNorm.Length > 0)
             {
+                // Exact names first: "Love" must not take "Love of My Life".
+                foreach (var (title, artist, track) in _byText)
+                {
+                    if (title == titleNorm && artist == artistNorm)
+                        return new M3uImportMatch(entry, track, M3uMatchType.ArtistTitleMatch);
+                }
                 foreach (var (title, artist, track) in _byText)
                 {
                     if (title.Contains(titleNorm, StringComparison.Ordinal) && artist.Contains(artistNorm, StringComparison.Ordinal))
