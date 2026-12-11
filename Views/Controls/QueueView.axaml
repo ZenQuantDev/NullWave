@@ -12,6 +12,38 @@
 
     <UserControl.Styles>
         <!-- Handle and remove show on hover or keyboard focus, so titles get the room. -->
+        <!-- Drag and drop: the dragged row fades, a line shows where it lands, and it settles in after the drop. -->
+        <Style Selector="Grid.draggable-row Border.drop-line">
+            <Setter Property="Opacity" Value="0"/>
+            <Setter Property="RenderTransform" Value="scaleX(0.4)"/>
+        </Style>
+        <Style Selector="Grid.draggable-row.drop-above Border.drop-line.above, Grid.draggable-row.drop-below Border.drop-line.below">
+            <Setter Property="Opacity" Value="1"/>
+            <Setter Property="RenderTransform" Value="scaleX(1)"/>
+        </Style>
+        <Style Selector="Grid.draggable-row.dragging"><Setter Property="Opacity" Value="0.35"/></Style>
+        <!-- Off on the Minimal effects tier (see QueueView.axaml.cs). -->
+        <Style Selector="ListBox.motion Grid.draggable-row Border.drop-line">
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.15"/>
+                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.2" Easing="CubicEaseOut"/>
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="ListBox.motion Grid.draggable-row">
+            <Setter Property="Transitions">
+                <Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.15"/></Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="ListBox.motion Grid.draggable-row.landed">
+            <Style.Animations>
+                <Animation Duration="0:0:0.35" Easing="CubicEaseOut">
+                    <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0.2"/><Setter Property="TranslateTransform.Y" Value="-8"/></KeyFrame>
+                    <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1"/><Setter Property="TranslateTransform.Y" Value="0"/></KeyFrame>
+                </Animation>
+            </Style.Animations>
+        </Style>
         <Style Selector="Grid.draggable-row :is(Control).row-action"><Setter Property="Opacity" Value="0"/></Style>
         <Style Selector="Grid.draggable-row:pointerover :is(Control).row-action, Grid.draggable-row:focus-within :is(Control).row-action"><Setter Property="Opacity" Value="1"/></Style>
     </UserControl.Styles>
@@ -102,8 +134,10 @@
                                   DoubleTapped="OnTrackDoubleTapped"
                                   DragDrop.AllowDrop="True"
                                   DragDrop.DragEnter="OnQueueItemDragEnter"
-                                  DragDrop.DragLeave="OnQueueItemDragLeave"
                                   DragDrop.Drop="OnQueueItemDrop">
+
+                                <Border Classes="drop-line above" Grid.ColumnSpan="4" Height="2" CornerRadius="1" Margin="0,-3,0,0" VerticalAlignment="Top" Background="{DynamicResource BrushAccent}" IsHitTestVisible="False"/>
+                                <Border Classes="drop-line below" Grid.ColumnSpan="4" Height="2" CornerRadius="1" Margin="0,0,0,-3" VerticalAlignment="Bottom" Background="{DynamicResource BrushAccent}" IsHitTestVisible="False"/>
 
                                 <!-- Album Art -->
                                 <Border Grid.Column="0"

@@ -1,5 +1,7 @@
 using System.ComponentModel;
 using Avalonia;
+using Avalonia.Animation;
+using Avalonia.Animation.Easings;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
@@ -29,6 +31,7 @@ public partial class LyricsView : UserControl
 
     private void PauseFollowing()
     {
+        LinesScroll.Transitions = null; // the wheel and the scroll bar move at once
         if (_lyrics is { IsSynced: true }) _lyrics.IsFollowing = false;
     }
 
@@ -69,10 +72,19 @@ public partial class LyricsView : UserControl
     // Keeps the sung line in view: scroll so it sits about a third from the top.
     private void OnLyricsChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(LyricsViewModel.State)) LinesScroll.Offset = default;
+        if (e.PropertyName == nameof(LyricsViewModel.State))
+        {
+            LinesScroll.Transitions = null;
+            LinesScroll.Offset = default;
+        }
         if (e.PropertyName is not (nameof(LyricsViewModel.CurrentIndex) or nameof(LyricsViewModel.IsFollowing))) return;
         if (_lyrics is not { IsFollowing: true, CurrentIndex: >= 0 } lyrics) return;
         if (LinesList.ContainerFromIndex(lyrics.CurrentIndex) is not Control line) return;
+        var motion = EffectsTierResolver.Shared.Current != EffectsTier.Minimal;
+        LinesList.Classes.Set("motion", motion);
+        LinesScroll.Transitions = motion
+            ? [new VectorTransition { Property = ScrollViewer.OffsetProperty, Duration = System.TimeSpan.FromMilliseconds(450), Easing = new CubicEaseOut() }]
+            : null;
         var top = line.TranslatePoint(default, LinesList)?.Y ?? 0;
         LinesScroll.Offset = new Vector(0, System.Math.Max(0, top - LinesScroll.Viewport.Height / 3));
     }

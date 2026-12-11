@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using NullWave.Helpers;
 using NullWave.Models;
 using NullWave.Services;
@@ -15,6 +16,8 @@ public partial class QueueView : UserControl
 {
     private static readonly DataFormat<QueueEntry> QueueEntryFormat =
         DataFormat.CreateInProcessFormat<QueueEntry>("QueueEntry");
+
+    private Control? _dropRow;
 
     public QueueView()
     {
@@ -91,25 +94,40 @@ public partial class QueueView : UserControl
     {
         // The handle lies over the art, so right clicks and double clicks must pass through to the row.
         if (e.ClickCount > 1 || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
-        if (sender is Control control && control.Tag is QueueEntry entry)
+        if (sender is Control { Parent: Control row, Tag: QueueEntry entry })
         {
             var dataTransfer = new DataTransfer();
             dataTransfer.Add(DataTransferItem.Create(QueueEntryFormat, entry));
 
-            await DragDrop.DoDragDropAsync(e, dataTransfer, DragDropEffects.Move);
+            QueueTrackList.Classes.Set("motion", EffectsTierResolver.Shared.Current != EffectsTier.Minimal);
+            row.Classes.Add("dragging");
+            try { await DragDrop.DoDragDropAsync(e, dataTransfer, DragDropEffects.Move); }
+            finally
+            {
+                row.Classes.Remove("dragging");
+                MarkDropRow(null, false);
+            }
         }
     }
 
     private void OnQueueItemDragEnter(object? sender, DragEventArgs e)
     {
-        e.DragEffects = e.DataTransfer.Contains(QueueEntryFormat)
-            ? DragDropEffects.Move
-            : DragDropEffects.None;
+        var entry = e.DataTransfer.TryGetValue(QueueEntryFormat);
+        e.DragEffects = entry != null ? DragDropEffects.Move : DragDropEffects.None;
+        if (entry == null || sender is not Control { Tag: QueueEntry target } row || DataContext is not MainViewModel vm) return;
+        var from = vm.Queue.Tracks.IndexOf(entry);
+        var to = vm.Queue.Tracks.IndexOf(target);
+        // Moving down lands after the row under the pointer, moving up lands before it.
+        MarkDropRow(from == to ? null : row, from < to);
     }
 
-    private void OnQueueItemDragLeave(object? sender, DragEventArgs e)
+    // Cleared on entering another row, not on DragLeave: that also fires between a row's own children.
+    private void MarkDropRow(Control? row, bool below)
     {
-        e.DragEffects = DragDropEffects.None;
+        _dropRow?.Classes.Remove("drop-above");
+        _dropRow?.Classes.Remove("drop-below");
+        _dropRow = row;
+        row?.Classes.Add(below ? "drop-below" : "drop-above");
     }
 
     private void OnQueueItemDrop(object? sender, DragEventArgs e)
@@ -121,5 +139,14 @@ public partial class QueueView : UserControl
         var current = vm.Queue.Tracks;
         var newIndex = current.IndexOf(targetEntry);
         vm.Queue.MoveTrackTo(entry, newIndex);
+        MarkDropRow(null, false);
+
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (QueueTrackList.ContainerFromItem(entry)?.GetVisualDescendants().OfType<Grid>()
+                    .FirstOrDefault(g => g.Classes.Contains("draggable-row")) is not { } moved) return;
+            moved.Classes.Remove("landed");
+            moved.Classes.Add("landed"); // adding the class again replays the animation
+        }, DispatcherPriority.Background);
     }
 }
