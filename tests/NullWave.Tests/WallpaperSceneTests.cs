@@ -10,6 +10,7 @@ using Xunit;
 
 namespace NullWave.Tests;
 
+[Collection("Database")] // changes the shared language
 public class WallpaperSceneRegistryTests
 {
     [Fact]
@@ -55,6 +56,7 @@ public class WallpaperSceneRegistryTests
         var originalLanguage = LocalizationService.Instance.CurrentLanguage;
         var nameChanged = false;
         var descriptionChanged = false;
+        LocalizationService.Instance.SetLanguage("en-US"); // setting the current language again notifies nothing
         scene.PropertyChanged += (_, args) =>
         {
             nameChanged |= args.PropertyName == nameof(scene.Name);
