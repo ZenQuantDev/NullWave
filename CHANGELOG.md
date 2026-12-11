@@ -50,11 +50,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - One text style for setting titles, descriptions and notes across all Settings pages; every section heading in capitals.
 
 ### Fixed
-- The artist panel shows the first source's answer at once and fills in the rest as they arrive, instead of waiting for the slowest.
-- An incomplete artist answer (no photo, or no biography) is remembered for 10 minutes, not for the whole session, so a one-off outage heals.
-- With two NVIDIA GPUs the second no longer gets glued onto the first one's name.
-- A failed M3U import or radio stream lookup shows a message; clicking Download on a track that is already downloading says so.
-- **Tag backfill asked about the same unknown tracks at every start**: tracks no source had tags for are now left alone for a week (a manual run still asks again). The file `enrich-tried.json` in the data folder holds the list.
+- Equalizer: a flat equalizer played about 12 dB quieter than off; it now keeps the level, and the preamp you see is unchanged.
+- Equalizer: switching it on or off no longer cuts about half a second of sound on Linux; it stays loaded and only changes its values.
+- Mono audio now works (the old start option never produced mono): it applies at once, on both players and across tracks and crossfades. A live switch still has a short pause while the player restarts its output.
+- Linux: the OS secret store was never detected (`secret-tool` has no `--version`), so keys and the pairing identity used the weaker fallback; it is now found and used.
+- Radio: a directory timeout no longer marks a station as dead; only "not listed" does.
+- Local files: tags are read once while the file is unchanged, not three times per import or rescan.
+- Linux: the effects label and log show the graphics card name.
 - With "accent follows music" on, the saved colour no longer flashes between two tracks.
 - Developer tab no longer opens VLC's help window and finds VLC, FFmpeg and Ollama (and tells "installed" from "running").
 - Changing or resetting a cover and the maintenance title clean-up and file sync no longer fail with a thread error.

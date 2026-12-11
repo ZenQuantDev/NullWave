@@ -117,7 +117,8 @@ Each step lands with tests, docs (CHANGELOG, this file, README features) and EN/
   - The smart crossfade rule is `AudioSettings.ContinuesAlbum`: no crossfade into the next track of the same album. Audiobooks and radio were already skipped.
   - Near-gapless preload is not done.
 - **Step 6 is half done.**
-  - Mono is a start option, and `libmono_plugin.dll` is whitelisted and must survive pruning.
+  - Mono is set live through the player's stereo mode (libvlc channel 7), checked on every position update. The `mono` audio filter was dropped: VLC 3 never loads it inside a media player (found on Fedora, 2026-12-11), so `libmono_plugin.dll` is no longer needed.
+  - The equalizer stays loaded and neutral when off (flat, VLC's +12 dB preamp), because changing the audio-filter list restarts the output and cuts about half a second. The preamp sent to VLC is the shown preamp plus 12 dB.
   - **Balance is dropped.** VLC 3 has no balance filter. Faking one with `remap`/stereo-widen would change the sound rather than pan it, so we don't ship a slider that misbehaves.
 
 ### Step 1 — Clean base (S): A4

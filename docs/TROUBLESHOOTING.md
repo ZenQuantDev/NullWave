@@ -14,7 +14,19 @@ names). The fix is permissions/decryption on the file itself, not a NullWave set
 Imported Radio Browser stations self-heal: on failure the current URL is re-resolved from the
 station's `radiobrowser:<uuid>` tag and playback retries, click-free. Use **Maintenance → repair
 radio streams** to preview and fix all stations in bulk. Stations gone from the directory are tagged
-`radio:dead` and never deleted. Auto-repair is a persisted preference.
+`radio:dead` and never deleted; a directory that times out or errors is skipped, not counted as dead. Auto-repair is a persisted preference.
+
+## Linux: keys or the pairing identity are not kept between runs
+
+NullWave stores its master key in the desktop keyring through `secret-tool` (package `libsecret-tools` or `libsecret`).
+Check it with `secret-tool lookup application dev.nullwave.keystore purpose availability-probe`: it must print nothing and
+exit 1 (not found); an error text means no keyring is running. Without one, keys stay in memory for the session and the
+log says "No OS secret store". Since 2026-12-11 the check no longer uses `--version` (which `secret-tool` does not have).
+
+## Linux: yt-dlp is "not found" although the command exists
+
+Run `yt-dlp --version` in a terminal. A leftover launcher in `~/.local/bin` whose Python module was removed fails with
+`ModuleNotFoundError`, and NullWave then reports it as missing. `python3 -m pip install --user yt-dlp` repairs it.
 
 ## Local `.webm` / `.mka` don't play in a release build
 
