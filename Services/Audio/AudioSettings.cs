@@ -49,6 +49,10 @@ public static class AudioSettings
         && string.Equals(album.Trim(), nextAlbum?.Trim(), StringComparison.OrdinalIgnoreCase)
         && nextTrackNumber == trackNumber + 1;
 
+    /// <summary>The audio settings in force: all defaults while the new audio features are held back, so a value
+    /// saved by a dev build does not keep playing with no control to switch it off.</summary>
+    public static Preferences Effective(Preferences saved) => NullWave.Helpers.DevMode.ShowV07Features ? saved : new Preferences();
+
     /// <summary>LibVLC start options. DirectSound on Windows stays (picked for the two-player crossfade).</summary>
     public static string[] EngineArgs(Preferences p, bool windows)
     {

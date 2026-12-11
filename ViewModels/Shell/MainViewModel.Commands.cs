@@ -92,7 +92,7 @@ public partial class MainViewModel
         });
 
         ToggleQueueCommand = new RelayCommand(() => { Queue.IsOpen = !Queue.IsOpen; LogNav("Queue"); });
-        ToggleLyricsCommand = new RelayCommand(() => { Lyrics.IsOpen = !Lyrics.IsOpen; LogNav("Lyrics"); });
+        ToggleLyricsCommand = new RelayCommand(() => { if (!DevMode.ShowV07Features) return; Lyrics.IsOpen = !Lyrics.IsOpen; LogNav("Lyrics"); });
         OpenLyricsSourcesCommand = new RelayCommand(() => { Settings.CurrentSettingsPage = "Integrations"; OpenSettings(); });
     }
 

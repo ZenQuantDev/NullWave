@@ -316,7 +316,7 @@ public partial class MainViewModel
     /// <summary>Equalizer and output device apply while playing; the engine keeps them for when it starts.</summary>
     private void ApplyLiveAudioSettings()
     {
-        var p = _prefsService.Current;
+        var p = AudioSettings.Effective(_prefsService.Current);
         _playbackService.ApplyEqualizer(p.EqualizerEnabled && !p.MonoAudio, p.EqualizerPreamp, // VLC 3 cannot run both filters
              AudioSettings.BandsFor(p.EqualizerPreset, p.EqualizerBands));
         _playbackService.SetOutputDevice(p.AudioOutputDevice);

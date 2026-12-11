@@ -64,6 +64,8 @@
         </StackPanel>
       </Border>
 
+      <!-- Held back until v0.7.0: sound, levelling and output -->
+      <StackPanel IsVisible="{Binding ShowNewAudio}">
       <!-- SOUND: equalizer, applied live to both players -->
       <TextBlock Classes="section-label" Text="{loc:Loc Settings_Audio_Section_Sound}"/>
       <Border Classes="settings-card">
@@ -169,6 +171,8 @@
           </Grid>
         </StackPanel>
       </Border>
+
+      </StackPanel>
 
       <!-- SKIP PENALTY -->
       <TextBlock Classes="section-label" Text="{loc:Loc Settings_General_Section_SkipPenalty}"/>

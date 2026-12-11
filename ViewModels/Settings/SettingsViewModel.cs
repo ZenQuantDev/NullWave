@@ -108,6 +108,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         foreach (var plugin in _plugins.Plugins)
         {
             var manifest = _plugins.GetManifest(plugin);
+            if (DevMode.IsHidden(manifest)) continue;
             PluginRows.Add(new PluginRowViewModel(
                 plugin,
                 enabled => PersistPluginEnabled(plugin, manifest, enabled),
@@ -155,6 +156,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         Avalonia.Threading.Dispatcher.UIThread.Post(() =>
         {
             var id = manifest?.Id ?? plugin.Id;
+            if (DevMode.IsHidden(manifest)) return;
             if (PluginRows.Any(r => string.Equals(r.Manifest.Id, id, StringComparison.OrdinalIgnoreCase))) return;
 
             var row = new PluginRowViewModel(

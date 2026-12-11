@@ -20,12 +20,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - YouTube Mix import asks how many tracks to take (25, 50, 100, 200 or All; was always 50).
 - Pairing asks the host to Allow and shows the same 6-digit code on both screens.
 - Developer tools: control channel, start-up flags and an MCP server (dev builds only), with a one-command smoke test of every screen.
-- Lyrics panel with synced lines (LRCLIB, off until switched on).
-- Audio: 10-band equalizer, ReplayGain, output device picker, mono, equal-power crossfade.
+- Audio: equal-power crossfade.
 - Wallpapers: album art as background, accent colour from the music, recent images, auto mode, readability guard, high-contrast support, shareable looks.
 - "Keep playing similar" in the queue.
 - Redesigned Queue and Track details panels.
 - aria2c status with the install command; an "Open plugins folder" button; screen-reader names for icon-only buttons.
+
+### Built, held back for 0.7.0
+Visible in dev mode only (`--dev`):
+- Lyrics panel with synced lines (LRCLIB, off until switched on).
+- Audio: 10-band equalizer, ReplayGain, output device picker, mono.
 
 ### Changed
 - Licence is now plain MIT; name/logo note and acceptable-use request moved to DISCLAIMER.md.

@@ -32,6 +32,15 @@ v0.6.6 carries all three plans: plugins, wallpaper and audio. R3-R14 stay in v0.
 - All 8 items under "Audit fixes"
 - All items under "10-Dec fixes"
 
+## Held back until v0.7.0
+
+Shown in dev mode only (`DevMode.ShowV07Features`); settings saved by a dev build have no effect otherwise.
+
+- Lyrics: the player button, the panel and the LRCLIB plugin row.
+- Audio: equalizer, ReplayGain, output device and mono (Settings → Audio).
+
+The plugin store has no tab yet, so there is nothing to hide for it.
+
 ## Next actions
 
 1. Run the open hand tests with a fresh build.

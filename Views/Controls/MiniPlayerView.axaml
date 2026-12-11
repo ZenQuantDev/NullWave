@@ -1,4 +1,5 @@
 <Border xmlns="https://github.com/avaloniaui"
+             xmlns:helpers="using:NullWave.Helpers"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:NullWave.ViewModels"
         xmlns:converters="using:NullWave.Helpers.Converters"
@@ -229,7 +230,7 @@
             <Button Classes="player-btn" Classes.active="{Binding Detail.IsOpen}" Command="{Binding ToggleDetailCommand}" VerticalAlignment="Center" ToolTip.Tip="{loc:Loc MiniPlayer_Tooltip_Details}">
                 <material:MaterialIcon Kind="InformationOutline" Width="20" Height="20"/>
             </Button>
-            <Button Classes="player-btn" Classes.active="{Binding Lyrics.IsOpen}" Command="{Binding ToggleLyricsCommand}" VerticalAlignment="Center" ToolTip.Tip="{loc:Loc MiniPlayer_Tooltip_Lyrics}" AutomationProperties.Name="{loc:Loc MiniPlayer_Tooltip_Lyrics}">
+            <Button Classes="player-btn" Classes.active="{Binding Lyrics.IsOpen}" Command="{Binding ToggleLyricsCommand}" VerticalAlignment="Center" IsVisible="{x:Static helpers:DevMode.ShowV07Features}" ToolTip.Tip="{loc:Loc MiniPlayer_Tooltip_Lyrics}" AutomationProperties.Name="{loc:Loc MiniPlayer_Tooltip_Lyrics}">
                 <material:MaterialIcon Kind="CommentQuoteOutline" Width="20" Height="20"/>
             </Button>
             <Button Classes="player-btn" Classes.active="{Binding Queue.IsOpen}" Command="{Binding ToggleQueueCommand}" VerticalAlignment="Center" ToolTip.Tip="{loc:Loc MiniPlayer_Tooltip_Queue}">

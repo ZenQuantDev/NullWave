@@ -11,6 +11,15 @@ public static class DevMode
         Environment.GetEnvironmentVariable("NULLWAVE_DEV") == "1" ||
         Environment.GetCommandLineArgs().Contains("--dev");
 
+    /// <summary>Held back until v0.7.0 and visible in dev mode only: the lyrics view and lyrics plugin, equalizer,
+    /// ReplayGain, output device and mono. Settable for tests.</summary>
+    public static bool ShowV07Features { get; set; } = IsEnabled;
+
+    /// <summary>True for a plugin that only serves a held-back feature, so it gets no row.</summary>
+    public static bool IsHidden(NullWave.Plugins.Contracts.PluginManifest? manifest) =>
+        !ShowV07Features && manifest is { Kinds.Length: > 0 }
+        && manifest.Kinds.All(k => k == NullWave.Plugins.Contracts.ProviderKind.Lyrics);
+
     /// <summary>True when NULLWAVE_HOME points at a folder that is not one of the real data folders.</summary>
     public static bool IsScratchHome => IsScratchHomePath(Environment.GetEnvironmentVariable("NULLWAVE_HOME"));
 

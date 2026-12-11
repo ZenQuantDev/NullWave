@@ -42,7 +42,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     private readonly ExportService _export = new();
 
     // Cheap: LibVLC starts later, reading the start options (ReplayGain, mono) from preferences at that moment.
-    private readonly PlaybackService _playbackService = new(() => AudioSettings.EngineArgs(PreferencesService.Shared.Current, OperatingSystem.IsWindows()));
+    private readonly PlaybackService _playbackService = new(() => AudioSettings.EngineArgs(AudioSettings.Effective(PreferencesService.Shared.Current), OperatingSystem.IsWindows()));
 
     private DownloadService _downloadService = null!;
     private SpotifyBridgeService _spotifyBridge = null!;
