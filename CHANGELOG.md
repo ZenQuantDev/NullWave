@@ -53,6 +53,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Linux: audio now starts with only the normal VLC package installed (Fedora `vlc-libs`, Debian/Ubuntu `libvlc5`). It used to need the development package or hand-made symlinks to find `libvlc`.
 - Linux AppImage: it now has the NullWave icon and sits under Audio & Video in the application menu (it had Velopack's placeholder icon, filed under Utility).
 - Linux: the start-up log reports the libvlc version instead of "VLC → not found" when only the library is installed.
+- The chosen audio output device is used again after a restart (VLC forgot a device set before the first track; it played on the system default). It is also kept for every following track.
+- Linux/macOS: logout, reboot, `systemctl stop` and Ctrl+C (SIGTERM, SIGHUP, SIGINT) now close the app like the window does. Before, the process ended at once: no plugin shutdown, and settings changed in the last 2 seconds were lost.
 - The artist panel shows the first source's answer at once and fills in the rest as they arrive, instead of waiting for the slowest.
 - An incomplete artist answer (no photo, or no biography) is remembered for 10 minutes, not for the whole session, so a one-off outage heals.
 - With two NVIDIA GPUs the second no longer gets glued onto the first one's name.

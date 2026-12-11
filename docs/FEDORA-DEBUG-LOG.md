@@ -1,7 +1,7 @@
 # Fedora debugging log (2026-12-11)
 
 Work done from `docs/FEDORA-DEBUG.md` on the Fedora laptop. Branch `dev/v0.6.6`, starting at `3a96a22`.
-**Nothing is committed.** Machine: Fedora 45, Wayland, .NET 10.0.15, system VLC 3.0.24, PipeWire 1.6.12 with its
+Pushed in several commits (last `bbc5f7a`); the output-device and shutdown-signal fixes of the final section were still uncommitted when this was written. Overview for the Windows session: [LINUX-HANDOFF.md](LINUX-HANDOFF.md). Machine: Fedora 45, Wayland, .NET 10.0.15, system VLC 3.0.24, PipeWire 1.6.12 with its
 PulseAudio server, Intel Iris Xe.
 
 ## Summary
@@ -18,7 +18,8 @@ PulseAudio server, Intel Iris Xe.
 | `gpu=Unknown` on Linux | Found, **fixed** |
 | UI stalls (Profile 910 ms, Settings 981 ms) | Reproduced, **not fixed** (no cause found) |
 | Slow stop leaving a radio stream | **Not reproduced** |
-| Final state | Build 0 errors, 1510 of 1510 tests pass |
+| Final state | Build 0 errors, 1534 of 1534 tests pass (after the later passes below) |
+| Later passes (below) | libvlc lookup without symlinks, AppImage icon/category, output device, SIGTERM shutdown: all **fixed**; drag and drop **inconclusive** |
 
 ## How it was measured
 
@@ -204,3 +205,19 @@ key into the keyring on real keys; sound quality by ear.
   on" note and its two strings are removed, and `ApplyLiveAudioSettings` no longer turns the equalizer off for Mono.
 - **Not changed, still open:** the slow stop when leaving a radio stream (not reproduced) and the clean app exit during
   the `cvlc` stream test (no cause found).
+
+## Leftovers pass (after the Linux packaging work)
+
+| Item | Result |
+|---|---|
+| Slow stop leaving a radio stream | **Not reproduced.** Local endless stream and the real KEXP stream: the next track starts about 30 ms after the command, three rounds. `StartTrack` already runs off the UI thread. No code change. |
+| Unexplained clean exit | Explained in the old log: no `AppExit` line, so it was an outside stop signal (most likely my own `kill` in a test script), not an app fault. |
+| Downloads | Works. A YouTube clip downloaded through yt-dlp in about 5 s with metadata and played. (The consent had been accepted in the scratch home.) |
+| ReplayGain | Works. A tone tagged -6 dB plays 5.3 dB quieter in Track mode than in Off mode. |
+| X11 | Works. Pure X11 (Xvfb in an Ubuntu 24.04 container, no Wayland): starts and renders the library correctly. |
+| **Output device** | **Bug, fixed.** A saved device was applied at engine start, but VLC 3 forgets a device set before the first track (the player reports no device once it plays), so audio stayed on the system default after every restart. `EnsureOutputDevice` checks the device while a player plays and sets it again (at most 3 tries per playback start, so a device that is gone cannot cause a loop). Measured with a temporary virtual sink: before, the stream was on the speakers; after, on the chosen sink at the normal level, and it stays there for the next track. A missing device plays on the default with no errors. |
+| **SIGTERM / close** | **Bug, fixed.** A plain SIGTERM ended the process at once (exit code 143): no plugin shutdown, no AppExit, and settings changed in the last 2 s were lost (preferences are saved on a 2 s delay and on normal exit). `App.RegisterTerminationSignals` turns SIGTERM, SIGHUP and SIGINT into a normal shutdown, with an 8 s fallback exit. Checked with `dotnet run --dev`: exit code 0, shutdown lines in the log, and a setting changed just before the signal was saved. This also explains the instance that vanished without a shutdown log. |
+| Non-dev build | `dotnet run` without `--dev` starts, has no dev channel, registers MPRIS, finds libvlc, and the updater reports "not installed" (release check against GitHub). Idle for two minutes without exiting. |
+| Drag and drop | **Inconclusive.** Pure X11 (Xvfb + openbox in an Ubuntu container, GTK drag source driven with xdotool): a GTK target window receives the file, so the harness works; the NullWave window advertises XDND, but no drag event reached NullWave's drag handlers (temporary logging, reverted) and nothing was imported. Could be the virtual setup or a real X11 gap; needs a manual try from the file manager on the desktop. |
+
+Side effect to know about: switching a VLC stream to another sink makes PipeWire remember that target for VLC streams, so a test sink must be reset by playing once on the real output before it is removed. This was done; the only trace left is WirePlumber's per-sink volume line for the removed test sink.

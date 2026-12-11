@@ -170,6 +170,32 @@ public class PlaybackService : IDisposable
         Task.Run(() => { try { ApplyMono(player); } finally { Volatile.Write(ref _monoBusy, 0); } });
     }
 
+    private int _deviceBusy;
+    private int _deviceTries;   // at most 3 attempts per playback start: a device that is gone never matches
+
+    /// <summary>A device chosen before a player has an audio output is forgotten when VLC creates that output (the player
+    /// reports no device and plays on the system default). So, like Mono, the chosen device is checked while a player
+    /// plays and set again when it differs. Runs on the thread pool, one at a time.</summary>
+    private void EnsureOutputDevice(MediaPlayer player)
+    {
+        if (_outputDevice.Length == 0 || Volatile.Read(ref _deviceTries) >= 3) return;
+        if (Interlocked.CompareExchange(ref _deviceBusy, 1, 0) != 0) return;
+        Task.Run(() =>
+        {
+            try
+            {
+                var wanted = _outputDevice;
+                if (wanted.Length > 0 && player.OutputDevice != wanted)
+                {
+                    Interlocked.Increment(ref _deviceTries);
+                    player.SetOutputDevice(wanted);
+                }
+            }
+            catch (Exception ex) { Log.Warning(ex, "[PlaybackService] Audio output {Device} could not be set", _outputDevice); }
+            finally { Volatile.Write(ref _deviceBusy, 0); }
+        });
+    }
+
     private void ApplyMono(MediaPlayer player)
     {
         try
@@ -394,6 +420,7 @@ public class PlaybackService : IDisposable
     private void OnPositionChanged(MediaPlayer player, MediaPlayerPositionChangedEventArgs e)
     {
         EnsureMono(player);
+        EnsureOutputDevice(player);
         // During a fade only the incoming player's position is meaningful to the UI;
         // forwarding the outgoing player's fraction too makes the seekbar oscillate.
         if (_isCrossfading)
@@ -409,7 +436,9 @@ public class PlaybackService : IDisposable
 
     private void OnPlaying(MediaPlayer player, EventArgs e)
     {
+        Volatile.Write(ref _deviceTries, 0);
         EnsureMono(player);
+        EnsureOutputDevice(player);
         bool isActive = ReferenceEquals(player, _activePlayer);
         _uiPost(() =>
         {

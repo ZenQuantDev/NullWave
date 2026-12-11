@@ -12,6 +12,8 @@ using NullWave.Services;
 using Serilog;
 using System.Net.Http;
 using System.Net.Sockets;
+using System.Linq;
+using System.Runtime.InteropServices;
 
 namespace NullWave;
 
@@ -38,6 +40,28 @@ public partial class App : Application
         RegisterAntiCrashSystem();
         
         StartupTimeline.Mark("App initialized");
+    }
+
+    private static PosixSignalRegistration[]? _signals;
+
+    /// <summary>Logout, reboot, <c>systemctl stop</c> and Ctrl+C send SIGTERM, SIGHUP or SIGINT. Without a handler the
+    /// process ends at once: no plugin shutdown, no journal flush, and settings changed in the last 2 s are lost. This
+    /// closes the app the same way as the window does. If that stalls, the process still ends after 8 s.</summary>
+    private static void RegisterTerminationSignals(IClassicDesktopStyleApplicationLifetime desktop)
+    {
+        if (OperatingSystem.IsWindows() || _signals != null) return;
+        void OnSignal(PosixSignalContext context)
+        {
+            context.Cancel = true; // the app exits itself, after a normal shutdown
+            Log.Information("[App] {Signal} received, shutting down", context.Signal);
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => desktop.TryShutdown());
+            _ = Task.Delay(TimeSpan.FromSeconds(8)).ContinueWith(_ => Environment.Exit(128 + context.Signal switch
+            {
+                PosixSignal.SIGHUP => 1, PosixSignal.SIGINT => 2, _ => 15,
+            }));
+        }
+        _signals = new[] { PosixSignal.SIGTERM, PosixSignal.SIGHUP, PosixSignal.SIGINT }
+            .Select(signal => PosixSignalRegistration.Create(signal, OnSignal)).ToArray();
     }
 
     public override void OnFrameworkInitializationCompleted()
@@ -70,6 +94,7 @@ public partial class App : Application
             desktop.MainWindow = mainWindow;
             // Updates are written 2 s later; without this, quitting sooner lost them.
             desktop.Exit += (_, _) => prefs.Save();
+            RegisterTerminationSignals(desktop);
             GamepadRouter.Attach(desktop, mainWindow);
             mainWindow.Opened += (_, _) =>
             {

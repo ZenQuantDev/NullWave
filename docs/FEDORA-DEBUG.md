@@ -1,5 +1,7 @@
 # Fedora debugging brief (written 2026-12-11)
 
+> Overview of everything done afterwards (packaging, output device, shutdown signals, what is left): [LINUX-HANDOFF.md](LINUX-HANDOFF.md).
+>
 > Done: the results, measurements and fixes are in [FEDORA-DEBUG-LOG.md](FEDORA-DEBUG-LOG.md). The hypotheses below for bugs 1 and 3 were tested; the cause was an output restart, not a stall until a seek.
 
 For a Claude Code session on the Fedora laptop. It is self-contained: read it first, then `docs/INSTALL.md`

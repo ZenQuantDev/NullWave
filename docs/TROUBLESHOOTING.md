@@ -23,6 +23,20 @@ Check it with `secret-tool lookup application dev.nullwave.keystore purpose avai
 exit 1 (not found); an error text means no keyring is running. Without one, keys stay in memory for the session and the
 log says "No OS secret store". Since 2026-12-11 the check no longer uses `--version` (which `secret-tool` does not have).
 
+## Linux: the AppImage does not start, or "audio engine unavailable"
+
+- `dlopen(): error loading libfuse.so.2`: AppImages need FUSE 2. Fedora: `sudo dnf install fuse-libs`; Ubuntu 22.04+:
+  `sudo apt install libfuse2`. Without it, run `./NullWave-*.AppImage --appimage-extract-and-run`.
+- "Audio engine unavailable ... Install VLC": install the ordinary VLC library (`sudo dnf install vlc-libs`,
+  `sudo apt install libvlc5 vlc-plugin-base`). No symlinks are needed since v0.6.6; NullWave looks for `libvlc.so.5` in
+  `/usr/lib64`, `/usr/lib/x86_64-linux-gnu` and similar folders. The start-up log line `[STARTUP] VLC` shows the version found.
+
+## Linux: sound plays on the wrong output device
+
+Choose the device in Settings, Audio, Output. Before v0.6.6 a saved device was forgotten after a restart (VLC drops a
+device set before the first track); that is fixed. If PipeWire still sends VLC streams to a device you removed or
+renamed, play something once on the output you want; the system remembers the last target per application.
+
 ## Linux: yt-dlp is "not found" although the command exists
 
 Run `yt-dlp --version` in a terminal. A leftover launcher in `~/.local/bin` whose Python module was removed fails with

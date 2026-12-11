@@ -17,7 +17,9 @@ Use this index to find the operator, contributor, and troubleshooting informatio
 - [PLUGIN-STORE.md](PLUGIN-STORE.md) - the plugin store: signed index and packages.
 - [P2P-RESEARCH.md](P2P-RESEARCH.md) - device pairing research (6-Dec snapshot, with an update on what was built).
 - [DEV-CONTROL.md](DEV-CONTROL.md) - driving a dev build through the MCP channel.
-- [FEDORA-DEBUG.md](FEDORA-DEBUG.md) - brief for debugging the audio on the Linux laptop.
+- [LINUX-HANDOFF.md](LINUX-HANDOFF.md) - **start here for the Linux work**: what was done on Fedora, what it means for Windows, what to check, what is left.
+- [FEDORA-DEBUG-LOG.md](FEDORA-DEBUG-LOG.md) - measurements and results of the Fedora session.
+- [FEDORA-DEBUG.md](FEDORA-DEBUG.md) - the original brief for debugging the audio on the Linux laptop.
 - [V0.6.6-MANUAL-TESTS.md](V0.6.6-MANUAL-TESTS.md) - hand tests to run before the release.
 
 ### Plans

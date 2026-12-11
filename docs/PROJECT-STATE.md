@@ -1,8 +1,8 @@
 # NullWave Project State
 
-- Updated: 11-Dec-2026 (evening)
+- Updated: 12-Dec-2026 (Linux packaging and Fedora follow-up; see [LINUX-HANDOFF.md](LINUX-HANDOFF.md))
 - Branch: dev/v0.6.6, pushed with the Fedora audio work merged in (CI result: check the Actions tab)
-- Local build/test: 1530/1530 green
+- Local build/test: 1534/1534 green
 
 ## Where v0.6.6 stands
 
@@ -126,7 +126,9 @@ Still open:
 
 ## Done on 11-Dec, evening (uncommitted, 1508 tests)
 
-- Still open on Linux: a live Mono switch still pauses about 0.9 s; radio playback, downloads (the Downloader Terms dialog must be accepted by the user), output switching (one sound card here), drag and drop, X11 and pairing with the Windows PC were not tested.
+> The Linux items below are explained in [LINUX-HANDOFF.md](LINUX-HANDOFF.md) (what changed, what it means for Windows, the checklist). The output-device fix and the shutdown-signal handler were uncommitted when it was written.
+
+- Still open on Linux: a live Mono switch still pauses about 0.9 s. Checked on Fedora since: radio streams (local and KEXP; leaving them takes about 30 ms, so the slow stop was not reproduced), downloads (a YouTube clip downloaded and played), ReplayGain (Track mode plays about 5 dB quieter for a -6 dB tag), output device (a saved device was ignored until the fix above), a pure X11 session (Xvfb in an Ubuntu container, renders correctly). The app used to ignore SIGTERM/SIGHUP/SIGINT (it died at once, unsaved settings lost); that is fixed. This also explains the one vanished instance in the old log. Drag and drop onto the window is unverified: in a pure X11 session (Xvfb + openbox, Ubuntu container) a GTK test target receives a dragged file, but no drag event reaches NullWave's handlers; try it by hand from the file manager. Not tested: the tray icon (the app has none), pairing with the Windows PC, a non-dev build, sound quality by ear.
 - Linux packaging (AppImage): `build-release.ps1 -Rid linux-x64` and `-Rid linux-arm64` run end to end on Fedora 45 (PowerShell 7.7 from the tarball, `vpk` 1.2.161); the checksums verify. Fixed: `libvlc.so.5` is found without symlinks (`LinuxLibVlcResolver`), the AppImage has a real icon and menu category (`packaging/linux/`), and the start-up log shows the libvlc version. Checked: the x64 AppImage starts and plays on Fedora with no symlinks and on Ubuntu 24.04 (container, only `libvlc5`); the Velopack self-update (0.6.6 to a scratch 0.6.7, replaced the AppImage and relaunched) works. Not tested: running the arm64 build (no qemu or ARM machine here), the update through the real GitHub feed, and the GitHub workflow itself.
 - Opening Profile or Settings the first time takes 0.3 to 0.5 s in a dev build (XAML load and JIT); the second open takes about 0.1 s and Linux release builds are ReadyToRun, so this is not a bug.
 - "Roses" stays at 0:00 after an import: not reproduced, no log of it. Needs a fresh log from a failing import.
