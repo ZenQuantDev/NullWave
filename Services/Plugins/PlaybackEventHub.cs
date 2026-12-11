@@ -1,4 +1,5 @@
 using System;
+using System.Reflection;
 using System.Threading.Tasks;
 using NullWave.Plugins.Contracts;
 using Serilog;
@@ -22,6 +23,23 @@ public sealed class PlaybackEventHub : IPlaybackEvents
     public void RaiseTrackFinished(TrackInfo track) => Raise(TrackFinished, track, nameof(TrackFinished));
     public void RaisePaused(TrackInfo track) => Raise(PlaybackPaused, track, nameof(PlaybackPaused));
     public void RaiseResumed(TrackInfo track) => Raise(PlaybackResumed, track, nameof(PlaybackResumed));
+
+    /// <summary>Detaches the handlers of an unloaded plugin, whether or not it did so itself.</summary>
+    public void Drop(Assembly plugin)
+    {
+        TrackStarted = Without(TrackStarted, plugin);
+        TrackFinished = Without(TrackFinished, plugin);
+        PlaybackPaused = Without(PlaybackPaused, plugin);
+        PlaybackResumed = Without(PlaybackResumed, plugin);
+    }
+
+    private static Action<TrackInfo>? Without(Action<TrackInfo>? handlers, Assembly plugin)
+    {
+        foreach (var handler in handlers?.GetInvocationList() ?? [])
+            if (handler.Method.DeclaringType?.Assembly == plugin)
+                handlers -= (Action<TrackInfo>)handler;
+        return handlers;
+    }
 
     /// <summary>Returns once every handler has run (tests await it; the app does not).</summary>
     internal static Task Raise(Action<TrackInfo>? handlers, TrackInfo track, string name)

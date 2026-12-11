@@ -118,6 +118,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         foreach (var row in PluginRows) row.PropertyChanged += OnPluginRowChanged;
         Hub = new IntegrationsHubViewModel(PluginRows, new StaticPluginCatalog());
         _plugins.PluginRegistered += OnPluginRegistered;
+        _plugins.PluginRemoved += OnPluginRemoved;
         LogViewer = new LogViewerViewModel(_prefsService.Current.VerboseLogging, BuildSettingsSummary);
 
         // SettingsViewModel is ObservableObject (not ViewModelBase), so it needs its own
@@ -204,8 +205,34 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         ShellHelper.OpenFolder(NullWave.Helpers.NullWavePaths.PluginsDir);
     }
 
-    [RelayCommand] private Task InstallPluginFromFolder() => PluginInstallFlow.InstallFromFolderAsync(_prefsService);
-    [RelayCommand] private Task InstallPluginFromZip() => PluginInstallFlow.InstallFromZipAsync(_prefsService);
+    [RelayCommand] private Task InstallPluginFromFolder() => ChangePlugins(r => PluginInstallFlow.InstallFromFolderAsync(_prefsService, r));
+    [RelayCommand] private Task InstallPluginFromZip() => ChangePlugins(r => PluginInstallFlow.InstallFromZipAsync(_prefsService, r));
+
+    /// <summary>Set once the window's plugin services exist.</summary>
+    public PluginRuntime? PluginRuntime { get; set; }
+
+    // Every install, approval, reload and uninstall can change what did not load.
+    private async Task ChangePlugins(Func<PluginRuntime, Task> change)
+    {
+        if (PluginRuntime is not { } runtime) return;
+        await change(runtime);
+        ShowPluginProblems(runtime.Discovery.Failures);
+    }
+
+    [RelayCommand]
+    private Task ReloadPlugin(PluginRowViewModel? row) => row?.Manifest is { } manifest
+        ? ChangePlugins(r => PluginInstallFlow.ReloadAsync(_prefsService, r, manifest))
+        : Task.CompletedTask;
+
+    private void OnPluginRemoved(IPlugin plugin) => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+    {
+        if (PluginRows.FirstOrDefault(r => string.Equals(r.Manifest.Id, plugin.Id, StringComparison.OrdinalIgnoreCase)) is not { } row) return;
+        row.PropertyChanged -= OnPluginRowChanged;
+        PluginRows.Remove(row);
+        row.Dispose();
+        Hub.Refresh(PluginRows, new StaticPluginCatalog());
+        RaisePluginGates();
+    });
 
     public ObservableCollection<PluginProblemViewModel> PluginProblems { get; } = new();
     public bool HasPluginProblems => PluginProblems.Count > 0;
@@ -217,26 +244,17 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(HasPluginProblems));
     }
 
-    public void RemovePluginProblem(string dir)
-    {
-        if (PluginProblems.FirstOrDefault(p => p.Folder == dir) is not { } row) return;
-        PluginProblems.Remove(row);
-        OnPropertyChanged(nameof(HasPluginProblems));
-    }
-
     [RelayCommand]
-    private async Task ReviewPlugin(PluginProblemViewModel? row)
-    {
-        if (row?.Failure is not { Manifest: { } manifest } failure
-    || !await PluginInstallFlow.ReviewAsync(_prefsService, manifest, failure.Dir)) return;
-        RemovePluginProblem(failure.Dir);
-    }
+    private Task ReviewPlugin(PluginProblemViewModel? row) => row?.Failure is { Manifest: { } manifest } failure
+        ? ChangePlugins(r => PluginInstallFlow.ReviewAsync(_prefsService, r, manifest, failure.Dir))
+        : Task.CompletedTask;
 
     [RelayCommand]
     private async Task UninstallPlugin(PluginRowViewModel? row)
     {
-        if (row?.Manifest is { } manifest && await PluginInstallFlow.UninstallAsync(_prefsService, _keyStore, manifest))
-            row.IsPendingRemoval = true;
+        if (PluginRuntime is { } runtime && row?.Manifest is { } manifest
+            && await PluginInstallFlow.UninstallAsync(_prefsService, _keyStore, runtime, manifest))
+            ShowPluginProblems(runtime.Discovery.Failures);
     }
 
     private bool _isSettingsSidebarCollapsed;
@@ -432,6 +450,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     {
         if (_localeHandler != null) LocalizationService.Instance.PropertyChanged -= _localeHandler;
         _plugins.PluginRegistered -= OnPluginRegistered;
+        _plugins.PluginRemoved -= OnPluginRemoved;
         EffectsTierResolver.Shared.PropertyChanged -= OnEffectsTierResolverPropertyChanged;
         WallpaperService.Instance.PropertyChanged -= OnWallpaperServicePropertyChanged;
         StopHealthCheck();

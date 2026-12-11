@@ -23,6 +23,9 @@ public sealed class PluginHostFactory
         _library = library;
     }
 
+    /// <summary>The next load gets a fresh host: its manifest may have changed.</summary>
+    public void Forget(string id) => _hosts.TryRemove(id, out _);
+
     public PluginHost For(PluginManifest manifest) =>
         _hosts.GetOrAdd(manifest.Id, _ => new PluginHost(_prefs, _keyStore, manifest, _library));
 }

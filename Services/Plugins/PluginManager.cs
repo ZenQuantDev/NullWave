@@ -47,6 +47,24 @@ public class PluginManager
         PluginRegistered?.Invoke(plugin, manifest);
     }
 
+    public event Action<IPlugin>? PluginRemoved;
+
+    /// <summary>Shuts one plugin down and forgets it.</summary>
+    public async Task RemoveAsync(IPlugin plugin)
+    {
+        try
+        {
+            await Task.Run(() => plugin.ShutdownAsync(CancellationToken.None)).WaitAsync(DefaultInitTimeout);
+        }
+        catch (Exception ex)
+        {
+            _logger.Warning(ex, "Error shutting down plugin: {PluginName}", plugin.Name);
+        }
+        _plugins.Remove(plugin);
+        _manifests.Remove(plugin.Id);
+        PluginRemoved?.Invoke(plugin);
+    }
+
     /// <summary>The discovery manifest for an external plugin, or null for built-ins.</summary>
     public PluginManifest? GetManifest(IPlugin plugin) =>
         _manifests.TryGetValue(plugin.Id, out var manifest) ? manifest : null;

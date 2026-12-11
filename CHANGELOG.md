@@ -24,6 +24,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Wallpapers: album art as background, accent colour from the music, recent images, auto mode, readability guard, high-contrast support, shareable looks.
 - "Keep playing similar" in the queue.
 - Plugins that did not load are listed with the reason, and an unapproved one can be reviewed there; install from a zip.
+- Installing, approving and removing a plugin takes effect at once; a Reload button on your own plugins.
 - "Cover inside audio files" setting: original, 1200, 600, 300 px or none.
 - Redesigned Queue and Track details panels.
 - aria2c status with the install command; an "Open plugins folder" button; screen-reader names for icon-only buttons.

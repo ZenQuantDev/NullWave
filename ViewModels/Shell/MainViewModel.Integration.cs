@@ -97,6 +97,9 @@ public partial class MainViewModel
 
         _pluginHosts = new PluginHostFactory(_prefsService, _keyStore, _library);
         Settings = new SettingsViewModel(_keyStore, _secureDelete, _prefsService, _localAI, _plugins, _providerRegistry, _pluginHosts);
+        Settings.PluginRuntime = _pluginRuntime = new PluginRuntime(_plugins, _providerRegistry, _discoveredPlugins, _pluginHosts,
+            manifest => PluginEnabledState.Resolve(_prefsService.Current, manifest.Id, manifest.EnabledByDefault),
+            (manifest, dir) => PluginTrust.IsTrusted(_prefsService.Current, manifest, dir));
         Settings.ListAudioOutputs = _playbackService.OutputDevices;
         Settings.ClearYtDlpCacheRequested += OnClearYtDlpCacheRequested;
         Settings.DevEffectsTierOverrideChanged += tier => _effectsTier.SetDevOverride(tier);

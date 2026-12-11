@@ -68,6 +68,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     private FileBrowserService _fileBrowserService = null!; 
     public ProviderRegistry ProviderRegistry => _providerRegistry;
     private PluginDiscovery? _discoveredPlugins;
+    private PluginRuntime? _pluginRuntime;
 
     // --- UI State Properties ---
     private bool _isMenuBarVisible;
@@ -447,8 +448,11 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             var failures = _discoveredPlugins!.Failures.ToList();
             Dispatcher.UIThread.Post(() => Settings.ShowPluginProblems(failures)); // shown while the prompts wait
             foreach (var (manifest, dir) in _discoveredPlugins!.NeedsApproval.ToList())
-                if (await Dispatcher.UIThread.InvokeAsync(() => PluginInstallFlow.ReviewAsync(_prefsService, manifest, dir)))
-                    Dispatcher.UIThread.Post(() => Settings.RemovePluginProblem(dir));
+                await Dispatcher.UIThread.InvokeAsync(async () =>
+                {
+                    if (await PluginInstallFlow.ReviewAsync(_prefsService, _pluginRuntime!, manifest, dir))
+                        Settings.ShowPluginProblems(_discoveredPlugins!.Failures);
+                });
             StartupTimeline.LogSummary();
         }
         catch (Exception ex)

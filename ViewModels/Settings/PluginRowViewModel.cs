@@ -90,8 +90,6 @@ public partial class PluginRowViewModel : ObservableObject, IDisposable
     [ObservableProperty] private bool _isSettingsOpen;
     [RelayCommand] private void ToggleSettings() => IsSettingsOpen = !IsSettingsOpen;
 
-    [ObservableProperty] private bool _isPendingRemoval;
-
     // A changed setting (a key, an address) takes effect at once: the plugin reads its settings on initialize.
     private readonly AsyncLocal<bool> _initializing = new(); // true only inside the plugin's own InitializeAsync
 

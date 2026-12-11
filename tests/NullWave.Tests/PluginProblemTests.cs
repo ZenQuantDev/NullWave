@@ -3,6 +3,8 @@ using System.IO;
 using System.IO.Compression;
 using System.Linq;
 using System.Threading.Tasks;
+using NullWave.Services;
+using NullWave.Services.Security;
 using NullWave.Services.Plugins;
 using NullWave.ViewModels;
 using NullWave.ViewModels.Settings;
@@ -15,7 +17,10 @@ public sealed class PluginProblemTests : IDisposable
     private readonly string _root = Path.Combine(Path.GetTempPath(), $"nw-problems-{Guid.NewGuid():N}");
 
     public PluginProblemTests() => Directory.CreateDirectory(_root);
-    public void Dispose() => Directory.Delete(_root, recursive: true);
+    public void Dispose()
+    {
+        try { Directory.Delete(_root, recursive: true); } catch { } // Windows holds a loaded DLL until it is collected
+    }
 
     private void Make(string folder, string json)
     {
@@ -35,6 +40,41 @@ public sealed class PluginProblemTests : IDisposable
         Assert.Equal(new[] { "Manifest", "FileMissing" }, discovery.Failures.Select(f => f.Reason));
         Assert.Equal("a-broken", discovery.Failures[0].Name);
         Assert.Contains("Missing.dll", new PluginProblemViewModel(discovery.Failures[1]).Reason);
+    }
+
+    [Fact]
+    public async Task A_plugin_can_be_unloaded_and_loaded_again_while_running()
+    {
+        var dir = Path.Combine(_root, "shared");
+        Directory.CreateDirectory(dir);
+        var assembly = typeof(PluginRootPrecedenceFixture).Assembly.Location;
+        File.Copy(assembly, Path.Combine(dir, Path.GetFileName(assembly)));
+        Make("shared", """{ "id": "shared.plugin", "name": "Shared", "version": "1.0.0", "author": "T", "description": "d", "kinds": ["Radio"], "entryPoint": "NullWave.Tests.PluginRootPrecedenceFixture, NullWave.Tests" }""");
+        using var prefs = new PreferencesService();
+        var manager = new PluginManager();
+        var runtime = new PluginRuntime(manager, new ProviderRegistry(prefs), new PluginDiscovery(new[] { _root }),
+            new PluginHostFactory(prefs, new KeyStoreService(Path.Combine(_root, "keys.enc")), null!),
+            _ => true, (_, _) => true);
+
+        Assert.True(await runtime.LoadAsync(dir));
+        var first = manager.GetById("shared.plugin");
+        await runtime.UnloadAsync("shared.plugin");
+        Assert.Null(manager.GetById("shared.plugin"));
+        Assert.True(await runtime.LoadAsync(dir));
+        Assert.NotSame(first, manager.GetById("shared.plugin"));
+    }
+
+    [Fact]
+    public void An_unloaded_plugins_event_handlers_are_detached()
+    {
+        var hub = new PlaybackEventHub();
+        var calls = 0;
+        hub.TrackStarted += _ => calls++;
+
+        hub.Drop(typeof(PluginProblemTests).Assembly);
+        hub.RaiseTrackStarted(null!);
+
+        Assert.Equal(0, calls);
     }
 
     [Fact]

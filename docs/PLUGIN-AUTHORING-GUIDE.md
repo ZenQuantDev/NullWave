@@ -110,7 +110,8 @@ dotnet publish -c Release -o out
 ```
 
 Then in NullWave: **Settings → Integrations → Install from folder…**, pick `out/`, read the permission
-prompt, allow it, and **restart NullWave**. The plugin's row appears under Integrations.
+prompt and allow it. The plugin's row appears under Integrations and it runs straight away. After a change,
+install it again (or edit the files in the plugins folder and press **Reload** on the row).
 Another source of the same kind stays in use until you pick yours under **Settings → General → Provider routing**.
 
 ## 2. Where plugins live

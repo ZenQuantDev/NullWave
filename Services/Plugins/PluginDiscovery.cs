@@ -505,6 +505,32 @@ public class PluginDiscovery
                    part, NumberStyles.None, CultureInfo.InvariantCulture, out _));
     }
 
+    /// <summary>Loads one folder while the app runs, with the same checks as at start.</summary>
+    public async Task<(PluginManifest Manifest, IPlugin Plugin)?> LoadOneAsync(string dir,
+        Func<PluginManifest, IPluginHost> hostFactory, Func<PluginManifest, bool>? enabledState,
+        Func<PluginManifest, string, bool>? isTrusted)
+    {
+        Failures.RemoveAll(f => f.Dir == dir);
+        NeedsApproval.RemoveAll(n => n.Dir == dir);
+        try
+        {
+            return await LoadPluginFromDirectoryAsync(dir, hostFactory, CancellationToken.None, enabledState,
+                new HashSet<string>(), isTrusted);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "[PluginDiscovery] Failed to load plugin from {Dir}", dir);
+            Failed(dir, null, "Start", ex.Message);
+            return null;
+        }
+    }
+
+    /// <summary>Releases one plugin's code. The memory goes once nothing refers to it.</summary>
+    public void Unload(string id)
+    {
+        if (_contexts.Remove(id, out var context)) context.Unload();
+    }
+
     public void UnloadAll()
     {
         foreach (var (pluginId, context) in _contexts.ToArray())

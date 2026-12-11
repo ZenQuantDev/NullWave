@@ -31,28 +31,50 @@ internal static class PluginInstallFlow
     }
 
     /// <summary>Startup: a plugin found in the plugins folder that is new or changed since approval.</summary>
-    public static async Task<bool> ReviewAsync(PreferencesService prefs, PluginManifest manifest, string dir)
+    public static async Task<bool> ReviewAsync(PreferencesService prefs, PluginRuntime runtime, PluginManifest manifest, string dir)
     {
         if (!await AskAsync(manifest)) return false;
         PluginTrust.Approve(prefs, manifest.Id, dir);
-        ToastService.Instance.Show(F("Plugin_Trust_Approved", manifest.Name), ToastType.Success);
+        await StartAsync(runtime, manifest, dir);
         return true;
     }
 
-    public static async Task InstallFromFolderAsync(PreferencesService prefs)
+    private static async Task StartAsync(PluginRuntime runtime, PluginManifest manifest, string dir)
     {
-        if (await DialogService.Instance.PickFolderAsync(L("Settings_Plugins_PickFolder")) is { } source)
-            await InstallAsync(prefs, source);
+        await runtime.UnloadAsync(manifest.Id); // an older version may be running
+        if (await runtime.LoadAsync(dir))
+            ToastService.Instance.Show(F("Plugin_Started", manifest.Name), ToastType.Success);
+        else
+            ToastService.Instance.Show(F("Plugin_NotStarted", manifest.Name), ToastType.Warning);
     }
 
-    public static async Task InstallFromZipAsync(PreferencesService prefs)
+    /// <summary>Stops the plugin and loads its folder again; changed files are approved again first.</summary>
+    public static async Task ReloadAsync(PreferencesService prefs, PluginRuntime runtime, PluginManifest manifest)
+    {
+        if (PluginTrust.FindUserPluginDir(manifest.Id, NullWavePaths.PluginsDir) is not { } dir) return;
+        if (PluginTrust.IsTrusted(prefs.Current, manifest, dir))
+        {
+            await StartAsync(runtime, PluginTrust.ReadManifest(dir, out _) ?? manifest, dir);
+            return;
+        }
+        await runtime.UnloadAsync(manifest.Id); // changed code does not keep running
+        await ReviewAsync(prefs, runtime, PluginTrust.ReadManifest(dir, out _) ?? manifest, dir);
+    }
+
+    public static async Task InstallFromFolderAsync(PreferencesService prefs, PluginRuntime runtime)
+    {
+        if (await DialogService.Instance.PickFolderAsync(L("Settings_Plugins_PickFolder")) is { } source)
+            await InstallAsync(prefs, runtime, source);
+    }
+
+    public static async Task InstallFromZipAsync(PreferencesService prefs, PluginRuntime runtime)
     {
         if (await DialogService.Instance.PickFileAsync(L("Settings_Plugins_PickZip"), "*.zip") is not { } zip) return;
 
         var temp = Path.Combine(Path.GetTempPath(), "nullwave-plugin-" + Guid.NewGuid().ToString("N"));
         try
         {
-            await InstallAsync(prefs, Unpack(zip, temp));
+            await InstallAsync(prefs, runtime, Unpack(zip, temp));
         }
         catch (Exception ex) when (ex is StoreException or IOException or UnauthorizedAccessException)
         {
@@ -76,7 +98,7 @@ internal static class PluginInstallFlow
             ? only : target;
     }
 
-    private static async Task InstallAsync(PreferencesService prefs, string source)
+    private static async Task InstallAsync(PreferencesService prefs, PluginRuntime runtime, string source)
     {
 
         var manifest = PluginTrust.ReadManifest(source, out var error);
@@ -106,7 +128,7 @@ internal static class PluginInstallFlow
         {
             var dest = PluginTrust.Install(source, manifest, NullWavePaths.PluginsDir);
             PluginTrust.Approve(prefs, manifest.Id, dest);
-            ToastService.Instance.Show(F("Plugin_Trust_Approved", manifest.Name), ToastType.Success);
+            await StartAsync(runtime, manifest, dest);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
@@ -115,7 +137,7 @@ internal static class PluginInstallFlow
         }
     }
 
-    public static async Task<bool> UninstallAsync(PreferencesService prefs, KeyStoreService keyStore, PluginManifest manifest)
+    public static async Task<bool> UninstallAsync(PreferencesService prefs, KeyStoreService keyStore, PluginRuntime runtime, PluginManifest manifest)
     {
         if (PluginTrust.BuiltInIds.Contains(manifest.Id)) return false;
         var dirs = PluginTrust.UserPluginDirs(manifest.Id, NullWavePaths.PluginsDir);
@@ -127,6 +149,7 @@ internal static class PluginInstallFlow
 
         try
         {
+            await runtime.UnloadAsync(manifest.Id); // before its keys go, so it cannot save them again
             foreach (var dir in dirs) PluginTrust.MarkForUninstall(dir);
             PluginTrust.Revoke(prefs, manifest.Id);
             keyStore.DeleteKeys($"Plugin:{manifest.Id}:"); // its secret settings and its own API keys

@@ -225,16 +225,19 @@
                                                 IsVisible="{Binding IsConnected}"
                                                 Command="{Binding DisconnectCommand}"/>
                                         <Button Classes="ghost"
+                                                Content="{loc:Loc Settings_Plugins_Reload}"
+                                                Padding="8,2"
+                                                FontSize="{DynamicResource FontSizeXs}"
+                                                IsVisible="{Binding CanUninstall}"
+                                                Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).ReloadPluginCommand}"
+                                                CommandParameter="{Binding}"/>
+                                        <Button Classes="ghost"
                                                 Content="{loc:Loc Settings_Plugins_Uninstall}"
                                                 Padding="8,2"
                                                 FontSize="{DynamicResource FontSizeXs}"
                                                 IsVisible="{Binding CanUninstall}"
-                                                IsEnabled="{Binding !IsPendingRemoval}"
                                                 Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).UninstallPluginCommand}"
                                                 CommandParameter="{Binding}"/>
-                                        <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Plugins_RemovedOnRestart}"
-                                                   IsVisible="{Binding IsPendingRemoval}"
-                                                   VerticalAlignment="Center"/>
                                     </StackPanel>
 
                                     <!-- Settings declared in plugin.json, one control per kind -->
