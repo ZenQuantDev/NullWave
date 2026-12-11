@@ -11,6 +11,28 @@ namespace NullWave.Tests;
 [SupportedOSPlatform("linux")]
 public sealed class SecretServiceProtectorTests
 {
+    [Theory]
+    [InlineData(0, "", false, true)]            // found
+    [InlineData(1, "", false, true)]            // keyring reached, nothing stored: the normal answer to the probe
+    [InlineData(1, "Cannot autolaunch D-Bus", false, false)]
+    [InlineData(2, "usage: secret-tool", false, false)]
+    [InlineData(-1, "", true, false)]           // timed out
+    [InlineData(-1, "No such file", false, false)] // secret-tool not installed
+    public void Availability_is_judged_by_a_lookup_that_finds_nothing_not_by_a_version_flag(int exit, string error, bool timedOut, bool available)
+    {
+        string[]? sent = null;
+        var protector = new SecretServiceProtector((args, _, _) =>
+        {
+            sent = args.ToArray();
+            return new ProcessResult(exit, string.Empty, error, timedOut, false);
+        });
+
+        if (!OperatingSystem.IsLinux()) return; // the check only runs on Linux
+        Assert.Equal(available, protector.IsAvailable);
+        Assert.Equal("lookup", sent![0]);
+        Assert.DoesNotContain("--version", sent);
+    }
+
     [Fact]
     public void Lookup_timeout_is_reported_as_locked_or_unavailable()
     {

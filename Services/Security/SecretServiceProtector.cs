@@ -40,8 +40,11 @@ internal sealed class SecretServiceProtector : ISecretProtector
 
             try
             {
-                var result = _commandRunner(new[] { "--version" }, null, TimeSpan.FromSeconds(2));
-                _isAvailable = result.ExitCode == 0 && !result.TimedOut && !result.Canceled;
+                // secret-tool has no --version (it prints its usage and exits 2), so ask the keyring for a value that
+                // does not exist: exit 1 with no error text means "reached the keyring, nothing stored".
+                var result = _commandRunner(new[] { "lookup", AttrApp, SchemaName, AttrPurpose, "availability-probe" }, null, TimeSpan.FromSeconds(5));
+                _isAvailable = !result.TimedOut && !result.Canceled
+                    && (result.ExitCode == 0 || (result.ExitCode == 1 && string.IsNullOrWhiteSpace(result.StandardError)));
                 if (!_isAvailable.Value)
                     Log.Warning("[SecretService] secret-tool availability check failed (exit {ExitCode}, timed out: {TimedOut})",
                         result.ExitCode, result.TimedOut);
