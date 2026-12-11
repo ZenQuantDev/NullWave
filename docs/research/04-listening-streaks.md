@@ -231,7 +231,7 @@ Unit tests can target a pure `DayKey` / `ComputeStreak` helper modelled on `List
 
 ## 10. Sources
 
-Code (all paths under `C:/Users/Alex/Desktop/VS Code Projects/NullWave/`):
+Code (all paths under the repository root):
 
 - `Helpers/Time/ListeningStreaks.cs`
 - `Helpers/Time/UtcTime.cs`
