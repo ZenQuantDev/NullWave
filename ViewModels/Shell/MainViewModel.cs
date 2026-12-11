@@ -360,7 +360,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             if (e.PropertyName == nameof(PlayerViewModel.CurrentTrack)) Lyrics.SetTrack(Player.CurrentTrack);
             if (e.PropertyName == nameof(PlayerViewModel.Position)) Lyrics.SetPosition(Player.TrackDuration * Player.Position);
             if (e.PropertyName == nameof(PlayerViewModel.State) && Player.State == PlaybackState.Stopped && _prefsService.Current.AccentFollowsMusic)
-                RestoreSavedAccent();
+                RestoreSavedAccentIfStillStopped();
             // Changing tracks stops the old one first, after the new cover is already set.
             if (e.PropertyName == nameof(PlayerViewModel.State) && Player.State == PlaybackState.Playing)
                 UpdateMusicAccent();

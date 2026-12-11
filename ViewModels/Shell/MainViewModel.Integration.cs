@@ -49,7 +49,7 @@ public partial class MainViewModel
         _effectsTier = EffectsTierResolver.Shared;
         _effectsTier.PropertyChanged += OnEffectsTierPropertyChanged;
 
-        WallpaperService.Instance.MinimalTier = CurrentEffectsTier == EffectsTier.Minimal;
+        WallpaperService.Instance.MinimalTier = ThemeService.Instance.MinimalTier = CurrentEffectsTier == EffectsTier.Minimal;
         WatchHighContrast();
         _isSidebarCollapsed = _prefsService.Current.SidebarCollapsed;
         ThemeService.Instance.PropertyChanged += OnThemeServicePropertyChanged;
@@ -151,7 +151,7 @@ public partial class MainViewModel
         {
             OnPropertyChanged(nameof(CurrentEffectsTier));
             OnPropertyChanged(nameof(CanAnimateSeekWave));
-            WallpaperService.Instance.MinimalTier = CurrentEffectsTier == EffectsTier.Minimal;
+            WallpaperService.Instance.MinimalTier = ThemeService.Instance.MinimalTier = CurrentEffectsTier == EffectsTier.Minimal;
         });
     }
 
@@ -301,6 +301,12 @@ public partial class MainViewModel
             });
         });
     }
+
+    /// <summary>A change of track passes through Stopped; restoring at once flashed the saved accent between covers.</summary>
+    private void RestoreSavedAccentIfStillStopped() => Avalonia.Threading.DispatcherTimer.RunOnce(() =>
+    {
+        if (Player.State == PlaybackState.Stopped && _prefsService.Current.AccentFollowsMusic) RestoreSavedAccent();
+    }, TimeSpan.FromMilliseconds(600));
 
     private void RestoreSavedAccent()
     {

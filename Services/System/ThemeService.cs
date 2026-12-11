@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using Avalonia;
 using Avalonia.Media;
 using Avalonia.Threading;
@@ -221,6 +222,9 @@ public partial class ThemeService : ObservableObject
         bool light = theme == Avalonia.Styling.ThemeVariant.Light;
         var modeKey = AccentModeKey(light);
 
+        // A change of theme or mode is drawn at once; only a new accent on the same palette fades.
+        var fade = !_paletteWasRewritten && _appliedAccentMode == modeKey;
+
         // Skip only TRUE no-ops: same accent already written for the same mode.
         if (!ThemeGuard.ShouldRemixAccent(_appliedAccentName, _appliedAccentMode, def.Name, modeKey, _paletteWasRewritten)) return;
         _appliedAccentName = def.Name;
@@ -228,17 +232,7 @@ public partial class ThemeService : ObservableObject
         _paletteWasRewritten = false;
 
         var kind = light ? ThemeKind.Light : _currentMode == "TrueBlack" ? ThemeKind.TrueBlack : ThemeKind.Dark;
-        var palette = AccentPalette.Compute(primary, secondary, kind);
-
-        SetColor("ColorAccent", palette.Accent);
-        SetColor("ColorAccentHover", palette.AccentHover);
-        SetColor("ColorAccentDim", palette.AccentDim);
-        SetColor("ColorAccentGlow", palette.AccentGlow);
-        SetColor("ColorAccent2", palette.Accent2);
-        SetColor("ColorAccent2Dim", palette.Accent2Dim);
-        SetColor("ColorAccent2Glow", palette.Accent2Glow);
-        SetColor("ColorTextOnAccent", palette.TextOnAccent);
-        AdoptFluentSlider(primary, secondary);
+        ShowAccent(primary, secondary, kind, fade);
 
         // FIX (profile frame stale brush): Ring/Glow capture a brush reference; re-resolve
         // it after every remix so frames never keep a pre-flip brush instance.
@@ -247,24 +241,76 @@ public partial class ThemeService : ObservableObject
         Log.Debug("[ThemeService] Accent applied: {Accent} ({Mode})", def.Name, modeKey);
     }
 
-    private static void AdoptFluentSlider(Color primary, Color secondary)
-    {
-        if (Application.Current == null) return;
-        var res = Application.Current.Resources;
-        var light = AccentPalette.Mix(primary, Colors.White, 0.25);
+    private static readonly TimeSpan FadeTime = TimeSpan.FromMilliseconds(350);
+    private (Color Primary, Color Secondary)? _shown; // what the resources hold now
+    private DispatcherTimer? _fade;
 
-        res["SliderTrackValueFill"] = new LinearGradientBrush
+    /// <summary>Low-effects tier: accent changes are drawn at once.</summary>
+    public bool MinimalTier { get; set; }
+
+    private void ShowAccent(Color primary, Color secondary, ThemeKind kind, bool fade)
+    {
+        _fade?.Stop();
+        _fade = null;
+        if (!fade || MinimalTier || _shown is not { } from || Application.Current == null || !Dispatcher.UIThread.CheckAccess())
         {
-            StartPoint = new RelativePoint(0, 0.5, RelativeUnit.Relative),
-            EndPoint   = new RelativePoint(1, 0.5, RelativeUnit.Relative),
-            GradientStops = new GradientStops { new GradientStop(primary, 0), new GradientStop(secondary, 1) }
+            WriteAccent(primary, secondary, kind);
+            return;
+        }
+
+        // Starts from the colors on screen, so a change during a fade does not jump.
+        var clock = Stopwatch.StartNew();
+        var spent = TimeSpan.Zero;
+        var frames = 0;
+        _fade = new DispatcherTimer(TimeSpan.FromMilliseconds(30), DispatcherPriority.Render, (_, _) =>
+        {
+            var t = Math.Min(1, clock.Elapsed / FadeTime);
+            var eased = t * t * (3 - 2 * t);
+            var started = clock.Elapsed;
+            WriteAccent(AccentPalette.Mix(from.Primary, primary, eased), AccentPalette.Mix(from.Secondary, secondary, eased), kind);
+            spent += clock.Elapsed - started;
+            frames++;
+            if (t < 1) return;
+            _fade?.Stop();
+            _fade = null;
+            Log.Debug("[ThemeService] Accent fade: {Frames} frames, {Ms:F1} ms each", frames, spent.TotalMilliseconds / frames);
+        });
+        _fade.Start();
+    }
+
+    private void WriteAccent(Color primary, Color secondary, ThemeKind kind)
+    {
+        _shown = (primary, secondary);
+        var palette = AccentPalette.Compute(primary, secondary, kind);
+
+        if (Application.Current?.Resources is not Avalonia.Controls.ResourceDictionary res) return;
+        var light = AccentPalette.Mix(primary, Colors.White, 0.25);
+        var groove = res.TryGetValue("ColorSliderGroove", out var b) && b is Color c ? c : Color.Parse("#2E3D5C");
+        var values = new Dictionary<object, object?>
+        {
+            ["ColorAccent"] = palette.Accent,
+            ["ColorAccentHover"] = palette.AccentHover,
+            ["ColorAccentDim"] = palette.AccentDim,
+            ["ColorAccentGlow"] = palette.AccentGlow,
+            ["ColorAccent2"] = palette.Accent2,
+            ["ColorAccent2Dim"] = palette.Accent2Dim,
+            ["ColorAccent2Glow"] = palette.Accent2Glow,
+            ["ColorTextOnAccent"] = palette.TextOnAccent,
+            ["SliderTrackValueFill"] = new LinearGradientBrush
+            {
+                StartPoint = new RelativePoint(0, 0.5, RelativeUnit.Relative),
+                EndPoint   = new RelativePoint(1, 0.5, RelativeUnit.Relative),
+                GradientStops = new GradientStops { new GradientStop(primary, 0), new GradientStop(secondary, 1) }
+            },
+            ["SliderTrackValueFillPointerOver"] = new SolidColorBrush(light),
+            ["SliderTrackValueFillPressed"] = new SolidColorBrush(light),
+            ["SliderThumbBackground"] = new SolidColorBrush(primary),
+            ["SliderThumbBackgroundPointerOver"] = new SolidColorBrush(light),
+            ["SliderThumbBackgroundPressed"] = new SolidColorBrush(light),
+            ["SliderTrackFill"] = new SolidColorBrush(groove),
         };
-        res["SliderTrackValueFillPointerOver"] = new SolidColorBrush(light);
-        res["SliderTrackValueFillPressed"] = new SolidColorBrush(light);
-        res["SliderThumbBackground"] = new SolidColorBrush(primary);
-        res["SliderThumbBackgroundPointerOver"] = new SolidColorBrush(light);
-        res["SliderThumbBackgroundPressed"] = new SolidColorBrush(light);
-        res["SliderTrackFill"] = new SolidColorBrush(Application.Current.Resources.TryGetValue("ColorSliderGroove", out var b) && b is Color c ? c : Color.Parse("#2E3D5C"));
+        // One change notification: setting 15 keys one by one repaints the window 15 times.
+        RunOnUi(() => res.SetItems(values));
     }
 
     private static readonly (string Key, double Base)[] FontScaleTable =
