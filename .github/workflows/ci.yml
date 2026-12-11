@@ -36,6 +36,12 @@ jobs:
       - name: Test
         run: dotnet test --no-build --verbosity normal --logger trx --results-directory TestResults --filter "Category!=NeedsVlc"
 
+      # Opens every page and settings tab on an empty library. Non-blocking until it has passed on a runner.
+      - name: Smoke test
+        if: runner.os == 'Windows'
+        continue-on-error: true
+        run: dotnet run --project tools/NullWave.DevMcp -- --smoke --scratch
+
       - name: Upload test results
         uses: actions/upload-artifact@v7
         if: always()
