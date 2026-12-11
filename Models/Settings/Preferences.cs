@@ -55,7 +55,7 @@ public class Preferences
     public List<float> EqualizerBands { get; set; } = new(); // "Custom" bands in dB; empty = flat
     public string ReplayGainMode { get; set; } = "Track";  // Off | Track | Album; applies when the engine starts
     public float ReplayGainPreampDb { get; set; } = 0f;    // -6..6
-    public bool MonoAudio { get; set; } = false;           // applies when the engine starts
+    public bool MonoAudio { get; set; } = false;
     public string AudioOutputDevice { get; set; } = string.Empty; // empty = system default
     public bool UseAria2c { get; set; } = false;
     public bool VerboseLogging { get; set; } = false;

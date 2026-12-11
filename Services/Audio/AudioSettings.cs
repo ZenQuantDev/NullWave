@@ -8,7 +8,7 @@ namespace NullWave.Services;
 
 /// <summary>
 /// Pure audio-settings logic, testable without VLC: the LibVLC start options built from preferences and the
-/// equalizer presets. Start options (ReplayGain, mono) apply when the engine starts; the equalizer and the output
+/// equalizer presets. Start options (ReplayGain) apply when the engine starts; the equalizer and the output
 /// device apply live through <see cref="PlaybackService"/>.
 /// </summary>
 public static class AudioSettings
@@ -40,6 +40,12 @@ public static class AudioSettings
             ? (float[])bands.Clone()
             : Enumerable.Range(0, BandCount).Select(i => Clamp(custom != null && i < custom.Count ? custom[i] : 0)).ToArray();
 
+    /// <summary>VLC's equalizer module outputs preamp x (0.25 x input + bands): the 0.25 is -12 dB, which the module's own
+    /// default preamp of +12 dB makes up for. A native equalizer starts at 0 dB, so a flat one plays 12 dB quieter.
+    /// The preamp the user sees (0 = unchanged) is therefore sent to VLC raised by 12 dB, capped at +20.</summary>
+    public const float VlcPreampOffsetDb = 12f;
+    public static float VlcPreamp(float userDb) => Math.Min(MaxDb, VlcPreampOffsetDb + Clamp(userDb));
+
     public static float Clamp(float db) => float.IsFinite(db) ? Math.Clamp(db, -MaxDb, MaxDb) : 0;
 
     /// <summary>True when the next track continues the same album (live albums, DJ mixes): crossfading there
@@ -68,7 +74,6 @@ public static class AudioSettings
             args.Add("--audio-replay-gain-default=0"); // VLC's own -7 dB would quieten every untagged download
             args.Add("--audio-replay-gain-preamp=" + Math.Clamp(p.ReplayGainPreampDb, -6f, 6f).ToString(CultureInfo.InvariantCulture));
         }
-        if (p.MonoAudio) args.Add("--audio-filter=mono");
         return args.ToArray();
     }
 }

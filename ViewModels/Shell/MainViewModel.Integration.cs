@@ -332,8 +332,10 @@ public partial class MainViewModel
     {
         var p = AudioSettings.Effective(_prefsService.Current);
         _playbackService.ApplyEqualizer(p.EqualizerEnabled && !p.MonoAudio, p.EqualizerPreamp, // VLC 3 cannot run both filters
-             AudioSettings.BandsFor(p.EqualizerPreset, p.EqualizerBands));
+             AudioSettings.BandsFor(p.EqualizerPreset, p.EqualizerBands),
+             leaveFilters: !NullWave.Helpers.DevMode.ShowV07Features);
         _playbackService.SetOutputDevice(p.AudioOutputDevice);
+        _playbackService.SetMono(p.MonoAudio);
     }
 
     private void WireCoreEvents()

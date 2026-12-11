@@ -17,13 +17,24 @@ public class AudioSettingsTests
     }
 
     [Fact]
-    public void ReplayGain_and_mono_become_start_options()
+    public void ReplayGain_becomes_start_options_and_mono_does_not()
     {
         var args = AudioSettings.EngineArgs(new Preferences { ReplayGainMode = "Album", ReplayGainPreampDb = 9.5f, MonoAudio = true }, windows: false);
         Assert.Contains("--audio-replay-gain-mode=album", args);
         Assert.Contains("--audio-replay-gain-preamp=6", args); // clamped to +6
-        Assert.Contains("--audio-filter=mono", args);
+        Assert.DoesNotContain(args, a => a.Contains("mono")); // mono is set on the players: the audio filter never loaded
     }
+
+    [Theory]
+    [InlineData(0f, 12f)]      // the shown 0 dB is VLC's +12 dB: a flat equalizer keeps the level
+    [InlineData(-6f, 6f)]
+    [InlineData(5f, 17f)]
+    [InlineData(10f, 20f)]     // capped at +20 dB
+    [InlineData(99f, 20f)]
+    [InlineData(-99f, -8f)]    // the user value is clamped to -20 first
+    [InlineData(float.NaN, 12f)]
+    public void Vlc_preamp_adds_the_twelve_decibels_the_equalizer_takes_off(float user, float expected) =>
+        Assert.Equal(expected, AudioSettings.VlcPreamp(user));
 
     [Fact]
     public void Presets_have_ten_bands_and_custom_bands_are_padded_and_clamped()

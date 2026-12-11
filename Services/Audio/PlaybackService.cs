@@ -113,13 +113,16 @@ public class PlaybackService : IDisposable
 
     // Live sound settings: kept here so they reach both players, and a player that starts later.
     private (bool Enabled, float Preamp, float[] Bands) _equalizer = (false, 0, new float[AudioSettings.BandCount]);
+    private bool _leaveFilters;
     private string _outputDevice = string.Empty;
     private bool _equalizerSet;
 
-    /// <summary>Sets the equalizer on both players, so a crossfade keeps the sound. Off removes it.</summary>
-    public void ApplyEqualizer(bool enabled, float preamp, float[] bands)
+    /// <summary>Sets the equalizer on both players, so a crossfade keeps the sound. Off makes it neutral (see below).
+    /// <paramref name="leaveFilters"/>: while the sound features are held back no equalizer is installed unless asked for.</summary>
+    public void ApplyEqualizer(bool enabled, float preamp, float[] bands, bool leaveFilters = false)
     {
         _equalizer = (enabled, preamp, bands);
+        _leaveFilters = leaveFilters;
         if (_ready) ApplyEqualizerNow();
     }
 
@@ -128,24 +131,53 @@ public class PlaybackService : IDisposable
         var (enabled, preamp, bands) = _equalizer;
         try
         {
-            // VLC 3 sets the player's whole audio-filter list to "equalizer" (or "" when unset), which drops the
-            // mono start filter; so never unset an equalizer we did not set.
-            if (!enabled)
-            {
-                if (!_equalizerSet) return;
-                _playerA.UnsetEqualizer();
-                _playerB.UnsetEqualizer();
-                _equalizerSet = false;
-                return;
-            }
+            // VLC 3 sets the player's whole audio-filter list when an equalizer is set or unset, and every change of
+            // that list restarts the audio output (on Linux about 0.5 s of silence, and the music in it is lost).
+            // New bands or preamp on an equalizer that is already there do not restart it. So the equalizer is
+            // installed once and "off" means flat at VLC's neutral preamp, never removed.
+            if (!enabled && _leaveFilters && !_equalizerSet) return;
             _equalizerSet = true;
             using var eq = new Equalizer();
-            eq.SetPreamp(AudioSettings.Clamp(preamp));
-            for (uint i = 0; i < Math.Min(eq.BandCount, (uint)bands.Length); i++) eq.SetAmp(AudioSettings.Clamp(bands[i]), i);
+            eq.SetPreamp(AudioSettings.VlcPreamp(enabled ? preamp : 0));
+            for (uint i = 0; i < Math.Min(eq.BandCount, (uint)bands.Length); i++) eq.SetAmp(enabled ? AudioSettings.Clamp(bands[i]) : 0, i);
             _playerA.SetEqualizer(eq); // VLC copies the values, so the native equalizer can be freed now
             _playerB.SetEqualizer(eq);
         }
         catch (Exception ex) { Log.Warning(ex, "[PlaybackService] Equalizer could not be applied"); }
+    }
+
+    private const AudioOutputChannel MonoChannel = (AudioOutputChannel)7; // libvlc's "mono"; LibVLCSharp has no name for it
+    private bool _mono;
+    private int _monoBusy;
+
+    /// <summary>Plays both channels in each ear, on both players. Done through the player's stereo mode, not the
+    /// <c>mono</c> audio filter: VLC 3 never loads that filter in a media player, and any filter-list change would also
+    /// drop the equalizer. Changing it restarts VLC's audio output (about half a second of silence).</summary>
+    public void SetMono(bool mono)
+    {
+        _mono = mono;
+        if (!_ready) return;
+        ApplyMono(_playerA);
+        ApplyMono(_playerB);
+    }
+
+    /// <summary>VLC may create a new audio output for a new track and a player has none before it plays, which resets the
+    /// stereo mode; so every player is checked while it plays. Called from VLC's event threads, where libvlc must not
+    /// be called: the work runs on the thread pool, one at a time.</summary>
+    private void EnsureMono(MediaPlayer player)
+    {
+        if (Interlocked.CompareExchange(ref _monoBusy, 1, 0) != 0) return;
+        Task.Run(() => { try { ApplyMono(player); } finally { Volatile.Write(ref _monoBusy, 0); } });
+    }
+
+    private void ApplyMono(MediaPlayer player)
+    {
+        try
+        {
+            if ((player.Channel == MonoChannel) == _mono) return;
+            player.SetChannel(_mono ? MonoChannel : AudioOutputChannel.Stereo); // fails while the player has no output: tried again on the next position update
+        }
+        catch (Exception ex) { Log.Warning(ex, "[PlaybackService] Mono could not be applied"); }
     }
 
     /// <summary>The audio outputs VLC sees, as (id, name). Empty until the engine is up.</summary>
@@ -313,7 +345,7 @@ public class PlaybackService : IDisposable
                     _pendingRate = null;
                 }
 
-                if (_equalizer.Enabled) ApplyEqualizerNow();
+                ApplyEqualizerNow();
                 if (_outputDevice.Length > 0) ApplyOutputDeviceNow();
 
                 _ready = true;
@@ -360,6 +392,7 @@ public class PlaybackService : IDisposable
 
     private void OnPositionChanged(MediaPlayer player, MediaPlayerPositionChangedEventArgs e)
     {
+        EnsureMono(player);
         // During a fade only the incoming player's position is meaningful to the UI;
         // forwarding the outgoing player's fraction too makes the seekbar oscillate.
         if (_isCrossfading)
@@ -375,6 +408,7 @@ public class PlaybackService : IDisposable
 
     private void OnPlaying(MediaPlayer player, EventArgs e)
     {
+        EnsureMono(player);
         bool isActive = ReferenceEquals(player, _activePlayer);
         _uiPost(() =>
         {
