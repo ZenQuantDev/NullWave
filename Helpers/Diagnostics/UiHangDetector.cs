@@ -25,14 +25,18 @@ public class UiHangDetector : IDisposable
                 {
                     if (Interlocked.Exchange(ref _pending, 1) == 0)
                     {
+                        var sent = Stopwatch.GetTimestamp();
                         Dispatcher.UIThread.Post(() => 
                         { 
+                            var waited = Stopwatch.GetElapsedTime(sent).TotalMilliseconds;
+                            if (DevMode.IsEnabled && waited > 150)
+                                Log.Information("[UiHangDetector] UI thread was busy for {Ms:F0} ms", waited);
                             Interlocked.Exchange(ref _lastPong, Stopwatch.GetTimestamp()); 
                             Volatile.Write(ref _pending, 0); 
                         });
                     }
                     
-                    await Task.Delay(500, ct);
+                    await Task.Delay(DevMode.IsEnabled ? 50 : 500, ct); // dev: short stalls show up too
                     
                     var ms = (long)Stopwatch.GetElapsedTime(Interlocked.Read(ref _lastPong)).TotalMilliseconds;
                     if (ms > 2000 && !_reported) 
