@@ -24,6 +24,17 @@ public class DiagnosticsRedactorTests
     }
 
     [Fact]
+    public void RedactPreferencesJson_leaves_out_the_location()
+    {
+        var json = System.Text.Json.JsonSerializer.Serialize(new NullWave.Models.Preferences { Latitude = 41.7151, Longitude = 44.8271 });
+
+        var redacted = DiagnosticsRedactor.RedactPreferencesJson(json);
+
+        Assert.DoesNotContain("41.7151", redacted);
+        Assert.DoesNotContain("44.8271", redacted);
+    }
+
+    [Fact]
     public void RedactPreferencesJson_masks_secrets_and_paths()
     {
         var json = """
