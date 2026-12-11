@@ -25,6 +25,7 @@ public sealed class CircuitBreaker
     private readonly TimeProvider _timeProvider;
     private int _failureCount;
     private DateTimeOffset _openedAt;
+    private TimeSpan _openFor; // this opening's pause: the server's Retry-After when it is shorter
     private CircuitState _state;
     private bool _halfOpenProbeInFlight;
 
@@ -56,7 +57,7 @@ public sealed class CircuitBreaker
             {
                 UpdateStateForElapsedTime();
                 if (_state != CircuitState.Open) return null;
-                var remaining = _openDuration - (_timeProvider.GetUtcNow() - _openedAt);
+                var remaining = _openFor - (_timeProvider.GetUtcNow() - _openedAt);
                 return remaining > TimeSpan.Zero ? remaining : TimeSpan.Zero;
             }
         }
@@ -118,8 +119,11 @@ public sealed class CircuitBreaker
             if (IsTransientStatusCode(response.StatusCode))
             {
                 var statusCode = response.StatusCode;
+                var retryAfter = response.Headers.RetryAfter?.Delta;
                 response.Dispose();
-                throw new HttpRequestException($"Transient HTTP status {(int)statusCode}.", null, statusCode);
+                var failure = new HttpRequestException($"Transient HTTP status {(int)statusCode}.", null, statusCode);
+                if (retryAfter is { } delay) failure.Data["RetryAfter"] = delay;
+                throw failure;
             }
             return response;
         }, cancellationToken);
@@ -143,7 +147,7 @@ public sealed class CircuitBreaker
 
     private void UpdateStateForElapsedTime()
     {
-        if (_state != CircuitState.Open || _timeProvider.GetUtcNow() - _openedAt < _openDuration) return;
+        if (_state != CircuitState.Open || _timeProvider.GetUtcNow() - _openedAt < _openFor) return;
         _state = CircuitState.HalfOpen;
         _halfOpenProbeInFlight = false;
         Log.Information("[CircuitBreaker:{Name}] Cooldown elapsed; allowing one probe", Name);
@@ -173,8 +177,10 @@ public sealed class CircuitBreaker
             {
                 _state = CircuitState.Open;
                 _openedAt = _timeProvider.GetUtcNow();
+                _openFor = exception.Data["RetryAfter"] is TimeSpan asked && asked > TimeSpan.Zero && asked < _openDuration
+                    ? asked : _openDuration;
                 _halfOpenProbeInFlight = false;
-                Log.Error("[CircuitBreaker:{Name}] Circuit opened for {Duration}", Name, _openDuration);
+                Log.Error("[CircuitBreaker:{Name}] Circuit opened for {Duration}", Name, _openFor);
             }
         }
     }

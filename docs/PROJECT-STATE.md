@@ -2,7 +2,7 @@
 
 - Updated: 11-Dec-2026
 - Branch: dev/v0.6.6. Pushed on 11-Dec up to `417c81a`; later commits are local
-- Local build/test: 1483/1483 green
+- Local build/test: 1484/1484 green
 - CI (run by hand on `417c81a`): Windows passed; Linux failed one control-channel test, fixed locally, not yet rerun
 
 ## Where v0.6.6 stands
@@ -59,7 +59,6 @@ The plugin store has no tab yet, so there is nothing to hide for it.
    - needs the maintainer first: plugin store (index, key, NuGet), image catalog, internet sync (R7),
      translations (R12), logo (R13), macOS, code signing, website
 4. Smaller open points:
-   - retry MusicBrainz sooner than the 15-minute pause after a 503; honour `Retry-After`
    - unverified plugin install with a warning (D13): not built unattended, it loosens a security check
    - the two `Release` runs for the v0.6.5 tag failed on 6-Dec: find out why before the next tag
    - keep the CI smoke step non-blocking until it has passed a few times

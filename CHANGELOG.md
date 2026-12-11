@@ -46,6 +46,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - ListenBrainz still loads when the service answers with an error page.
 - Last.fm lookups stop after repeated refusals and the log says why.
 - A download that finishes without a file is tried once more.
+- A service that says when to come back (`Retry-After`) is no longer paused for the full 15 minutes.
 - Playlist import no longer matches a song to one whose title only contains it ("Love" to "Love of My Life").
 - Security: a `nullwave://` link can no longer be turned into a web address and downloaded.
 - Security: `--dev` is ignored next to a link; support bundles leave out your location; copied error details are redacted; remote images are limited to 10 MB.

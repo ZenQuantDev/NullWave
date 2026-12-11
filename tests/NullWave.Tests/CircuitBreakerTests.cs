@@ -12,6 +12,24 @@ namespace NullWave.Tests;
 public class CircuitBreakerTests
 {
     [Fact]
+    public async Task A_shorter_Retry_After_shortens_the_pause()
+    {
+        var clock = new FakeTimeProvider();
+        var breaker = new CircuitBreaker("retry-after", failureThreshold: 1, timeProvider: clock);
+
+        await breaker.ExecuteHttpAsync(() =>
+        {
+            var response = new System.Net.Http.HttpResponseMessage(System.Net.HttpStatusCode.ServiceUnavailable);
+            response.Headers.RetryAfter = new(System.TimeSpan.FromSeconds(30));
+            return Task.FromResult(response);
+        });
+
+        Assert.Equal(System.TimeSpan.FromSeconds(30), breaker.RetryAfter);
+        clock.Advance(System.TimeSpan.FromSeconds(31));
+        Assert.Equal(CircuitState.HalfOpen, breaker.State);
+    }
+
+    [Fact]
     public async Task Opens_after_threshold_and_skips_requests_until_cooldown()
     {
         var clock = new FakeTimeProvider();
