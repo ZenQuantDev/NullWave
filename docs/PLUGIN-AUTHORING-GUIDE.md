@@ -204,8 +204,9 @@ The exact methods are in
 
 ## 7. Updating and removing
 
-Installing a newer version marks the old folder; it is deleted at the next start. **Uninstall** on the row
-does the same and deletes your plugin's stored keys and secret settings. Updating keeps them. Other settings are kept.
+Installing a newer version starts it at once and marks the old folder; it is deleted at the next start. **Uninstall**
+on the row stops the plugin at once, marks its folder the same way and deletes your plugin's stored keys and secret
+settings. Updating keeps them. Other settings are kept.
 
 ## 8. The plugin store
 

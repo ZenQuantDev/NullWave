@@ -41,8 +41,7 @@ internal static class PluginInstallFlow
 
     private static async Task StartAsync(PluginRuntime runtime, PluginManifest manifest, string dir)
     {
-        await runtime.UnloadAsync(manifest.Id); // an older version may be running
-        if (await runtime.LoadAsync(dir))
+        if (await runtime.ReplaceAsync(manifest.Id, dir))
             ToastService.Instance.Show(F("Plugin_Started", manifest.Name), ToastType.Success);
         else
             ToastService.Instance.Show(F("Plugin_NotStarted", manifest.Name), ToastType.Warning);
@@ -57,7 +56,7 @@ internal static class PluginInstallFlow
             await StartAsync(runtime, PluginTrust.ReadManifest(dir, out _) ?? manifest, dir);
             return;
         }
-        await runtime.UnloadAsync(manifest.Id); // changed code does not keep running
+        // A "No" leaves the approved copy running; a "Yes" swaps it.
         await ReviewAsync(prefs, runtime, PluginTrust.ReadManifest(dir, out _) ?? manifest, dir);
     }
 

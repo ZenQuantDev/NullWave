@@ -19,10 +19,10 @@ public sealed class PlaybackEventHub : IPlaybackEvents
     public event Action<TrackInfo>? PlaybackPaused;
     public event Action<TrackInfo>? PlaybackResumed;
 
-    public void RaiseTrackStarted(TrackInfo track) => Raise(TrackStarted, track, nameof(TrackStarted));
-    public void RaiseTrackFinished(TrackInfo track) => Raise(TrackFinished, track, nameof(TrackFinished));
-    public void RaisePaused(TrackInfo track) => Raise(PlaybackPaused, track, nameof(PlaybackPaused));
-    public void RaiseResumed(TrackInfo track) => Raise(PlaybackResumed, track, nameof(PlaybackResumed));
+    public Task RaiseTrackStarted(TrackInfo track) => Raise(TrackStarted, track, nameof(TrackStarted));
+    public Task RaiseTrackFinished(TrackInfo track) => Raise(TrackFinished, track, nameof(TrackFinished));
+    public Task RaisePaused(TrackInfo track) => Raise(PlaybackPaused, track, nameof(PlaybackPaused));
+    public Task RaiseResumed(TrackInfo track) => Raise(PlaybackResumed, track, nameof(PlaybackResumed));
 
     /// <summary>Detaches the handlers of an unloaded plugin, whether or not it did so itself.</summary>
     public void Drop(Assembly plugin)

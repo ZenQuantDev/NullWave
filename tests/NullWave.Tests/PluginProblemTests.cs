@@ -65,14 +65,14 @@ public sealed class PluginProblemTests : IDisposable
     }
 
     [Fact]
-    public void An_unloaded_plugins_event_handlers_are_detached()
+    public async Task An_unloaded_plugins_event_handlers_are_detached()
     {
         var hub = new PlaybackEventHub();
         var calls = 0;
         hub.TrackStarted += _ => calls++;
 
         hub.Drop(typeof(PluginProblemTests).Assembly);
-        hub.RaiseTrackStarted(null!);
+        await hub.RaiseTrackStarted(null!);
 
         Assert.Equal(0, calls);
     }
