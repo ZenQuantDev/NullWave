@@ -109,14 +109,14 @@ public class KeymapTests
             "PlayPause": ["NotAKey"],
             "Mute": "M",
             "DoTheDishes": ["Ctrl+D"],
-            "3": ["Ctrl+K"],
+            "3": ["Ctrl+J"],
           }
         }
         """);
         Assert.Equal(KeyAction.PlayPause, At(km, Key.Space));
         Assert.Equal(KeyAction.Mute, At(km, Key.M));
         Assert.Null(At(km, Key.D, KeyModifiers.Control));
-        Assert.Null(At(km, Key.K, KeyModifiers.Control));
+        Assert.Null(At(km, Key.J, KeyModifiers.Control));
         Assert.Equal(4, km.Warnings.Count);
         Assert.Contains(km.Warnings, w => w.Contains("DoTheDishes"));
     }

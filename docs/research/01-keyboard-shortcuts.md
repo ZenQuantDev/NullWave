@@ -173,6 +173,7 @@ keys are fine. Adding a disable switch for single-letter keys (with the user's c
   Recommendation: `F1` (no conflict in NullWave), and the cheat sheet is generated from the same keymap table, so it
   cannot drift.
 - Command palette: `Ctrl+Shift+P` is the VS Code choice on Windows and Linux (sourced). Sublime and Raycast were not checked.
+  Decided (2026-12-11): NullWave uses `Ctrl+K` for search; the R6 palette takes the same key.
 
 ## 4. Proposed keymap
 
@@ -192,6 +193,7 @@ Defaults for a fresh install. Column "Status" marks whether the key exists today
 | Mute | `M` | exists | Universal. | Printable. On by default (D1); the global single-letter switch turns it off (WCAG 2.1.4). |
 | Search focus | `Ctrl+L` | exists | Keep. Spotify uses it on Windows. | None. |
 | Search focus (alias) | `Ctrl+F` | new | Common across apps. | None found. |
+| Search focus (main key) | `Ctrl+K` | built | Asked for by the maintainer, 2026-12-11. | None found. |
 | Clear search / leave search | `Esc` | exists | Keep. | Currently only when search has focus. |
 | Library tab | `Ctrl+1` | new | Editor-style tab switch. | Tab list to be confirmed in code **(unverified)**. |
 | Queue view | `Ctrl+2` | new | As above. | As above. |
@@ -209,7 +211,7 @@ Defaults for a fresh install. Column "Status" marks whether the key exists today
 | Focus next panel | `F6` / `Shift+F6` | new | Windows pane-cycle convention. | Verify focus order. |
 | Fullscreen | `F11` | exists | Keep. | None. |
 | Perf overlay | `F3` | exists | Keep. | Developer only. Consider hiding behind Dev tab. |
-| Command palette | `Ctrl+Shift+P` | new | VS Code convention. Lists every action. | Browser private window uses the same keys (not an issue inside the app). |
+| Command palette | `Ctrl+K` | R6, v0.7.0 | The maintainer's choice. Until then `Ctrl+K` focuses the search box. | None found. |
 | Shortcut cheat sheet | `F1` | new | Windows help convention. Generated from keymap. | None found. |
 | Hardware play / next / prev | media keys | new (SMTC / MPRIS) | Expected by users. | Needs SMTC (Windows) and MPRIS (Linux). Not remappable in-app. |
 | Global hotkeys | none | none | Avoid stealing OS and app keys. | Opt-in only, if ever. |

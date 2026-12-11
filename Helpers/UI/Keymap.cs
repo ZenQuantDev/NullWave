@@ -47,7 +47,7 @@ public sealed class Keymap
         new(KeyAction.VolumeUp, KeyScope.Main, false, ["Ctrl+Up"]),
         new(KeyAction.VolumeDown, KeyScope.Main, false, ["Ctrl+Down"]),
         new(KeyAction.Mute, KeyScope.Main, false, ["M"]),
-        new(KeyAction.FocusSearch, KeyScope.Main, true, ["Ctrl+L", "Ctrl+F"]),
+        new(KeyAction.FocusSearch, KeyScope.Main, true, ["Ctrl+K", "Ctrl+L", "Ctrl+F"]),
         new(KeyAction.ClearSearch, KeyScope.Main, true, ["Escape"]),
         new(KeyAction.ToggleSidebar, KeyScope.Main, true, ["Ctrl+B"]),
         new(KeyAction.ToggleMenuBar, KeyScope.Main, true, ["LeftAlt", "RightAlt", "F10", "Alt+F10"]),
