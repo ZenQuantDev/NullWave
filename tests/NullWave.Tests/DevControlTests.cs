@@ -142,7 +142,7 @@ public class DevControlTests
     [Fact]
     public void Screenshot_paths_are_limited_to_data_and_temp_dirs()
     {
-        var outside = Path.Combine(Path.GetPathRoot(Environment.SystemDirectory)!, "Windows", "x.png");
+        var outside = Path.Combine(Path.GetPathRoot(Path.GetTempPath())!, "Windows", "x.png"); // SystemDirectory is empty on Linux
         Assert.Throws<DevCommandException>(() => DevControlCommands.ResolveScreenshotPath(outside, restrict: true));
         Assert.Throws<DevCommandException>(() => DevControlCommands.ResolveScreenshotPath(Path.Combine(Path.GetTempPath(), "x.bmp"), restrict: true));
         Assert.Equal(outside, DevControlCommands.ResolveScreenshotPath(outside, restrict: false));
