@@ -60,7 +60,8 @@ The plugin store has no tab yet, so there is nothing to hide for it.
    - the window freezes for about 2 s while plugins initialize at start (`UiHangDetector` warning in most runs,
      on SSD and USB stick alike; seen before plugin load/unload was added): find what runs on the window thread
    - MusicBrainz: a 503 without `Retry-After` still pauses lookups for 15 minutes (not checked whether it sends one)
-   - unverified plugin install with a warning (D13): not built unattended, it loosens a security check
+   - unverified *store* installs (D13): decide together with the store. Folder and zip installs already leave the
+     choice to the user, behind the permission warning
    - the two `Release` runs for the v0.6.5 tag failed on 6-Dec: find out why before the next tag
    - keep the CI smoke step non-blocking until it has passed a few times
 4. Release checks: gamepad on a real pad, Fedora run, pairing between two PCs, clean-machine install,
