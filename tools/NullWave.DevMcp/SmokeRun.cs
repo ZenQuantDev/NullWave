@@ -68,9 +68,11 @@ public static class SmokeRun
                 await Do($"{lang}: close profile", () => Call("window", new { window = "ProfileWindow", state = "close" }), shot: false);
             }
 
-            await Do("playback: a library track plays", async () =>
+            // An empty library (a --scratch run, as in CI) has nothing to play.
+            var library = (await Call("list_tracks", new { limit = 200 })).GetProperty("tracks");
+            if (library.GetArrayLength() > 0) await Do("playback: a library track plays", async () =>
             {
-                var tracks = (await Call("list_tracks", new { limit = 200 })).GetProperty("tracks").EnumerateArray();
+                var tracks = library.EnumerateArray();
                 var track = tracks.FirstOrDefault(t => t.GetProperty("duration").GetDouble() > 30);
                 if (track.ValueKind == JsonValueKind.Undefined) throw new DevControlException("no track longer than 30 s");
                 await Call("play", new { id = track.GetProperty("id").GetString() });
