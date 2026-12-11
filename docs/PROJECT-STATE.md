@@ -2,7 +2,7 @@
 
 - Updated: 11-Dec-2026
 - Branch: dev/v0.6.6. Pushed on 11-Dec up to `417c81a`; later commits are local
-- Local build/test: 1477/1477 green
+- Local build/test: 1481/1481 green
 - CI (run by hand on `417c81a`): Windows passed; Linux failed one control-channel test, fixed locally, not yet rerun
 
 ## Where v0.6.6 stands
