@@ -217,13 +217,19 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(HasPluginProblems));
     }
 
+    public void RemovePluginProblem(string dir)
+    {
+        if (PluginProblems.FirstOrDefault(p => p.Folder == dir) is not { } row) return;
+        PluginProblems.Remove(row);
+        OnPropertyChanged(nameof(HasPluginProblems));
+    }
+
     [RelayCommand]
     private async Task ReviewPlugin(PluginProblemViewModel? row)
     {
         if (row?.Failure is not { Manifest: { } manifest } failure
-            || !await PluginInstallFlow.ReviewAsync(_prefsService, manifest, failure.Dir)) return;
-        PluginProblems.Remove(row);
-        OnPropertyChanged(nameof(HasPluginProblems));
+    || !await PluginInstallFlow.ReviewAsync(_prefsService, manifest, failure.Dir)) return;
+        RemovePluginProblem(failure.Dir);
     }
 
     [RelayCommand]

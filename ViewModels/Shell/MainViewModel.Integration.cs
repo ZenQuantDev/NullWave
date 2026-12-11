@@ -32,7 +32,7 @@ public partial class MainViewModel
         _prefsService = PreferencesService.Shared;
         ProxyCredentials.Initialize(_keyStore, _prefsService);
         // Old secrets move into the OS store when there is one (above and in KeyStoreService); otherwise say so.
-        if ((_keyStore.HasKeys && _keyStore.UsesWeakerFallback) || ProxyCredentials.HasPassword(_prefsService.Current.ProxyUrl)
+        if ((_keyStore.HasUserKeys && _keyStore.UsesWeakerFallback) || ProxyCredentials.HasPassword(_prefsService.Current.ProxyUrl)
             || ProxyCredentials.HasPassword(_prefsService.Current.YtDlpGeoProxy))
             Avalonia.Threading.Dispatcher.UIThread.Post(() => ToastService.Instance.Show(
                 LocalizationService.Instance["Toast_WeakSecretStorage"], ToastType.Warning, 10000));

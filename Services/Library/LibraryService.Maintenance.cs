@@ -297,7 +297,9 @@ public partial class LibraryService
     public async Task RefreshAlbumArtAsync(Track t)
     {
         if (_metadata == null || string.IsNullOrEmpty(t.FilePath) || NullWavePaths.IsCustomArt(t.AlbumArtPath)) return;
-        t.AlbumArtPath = await _metadata.ExtractAlbumArtAsync(t.FilePath!);
+        // A file without a picture ("Cover inside audio files": None) keeps the library cover.
+        if (await _metadata.ExtractAlbumArtAsync(t.FilePath!) is not { } art) return;
+        t.AlbumArtPath = art;
         _db.Update(t);
         StateVersion++;
         OnLibraryChanged();

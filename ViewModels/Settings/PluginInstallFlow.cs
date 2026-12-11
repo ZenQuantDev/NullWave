@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using NullWave.Helpers;
 using NullWave.Models;
@@ -70,7 +71,8 @@ internal static class PluginInstallFlow
     {
         if (new FileInfo(zip).Length > PluginStore.MaxExtractedBytes) throw new StoreException("The package is too large.");
         PluginStore.Extract(File.ReadAllBytes(zip), target);
-        return !File.Exists(Path.Combine(target, "plugin.json")) && Directory.GetDirectories(target) is [var only]
+        return !File.Exists(Path.Combine(target, "plugin.json"))
+            && Directory.GetDirectories(target).Where(d => File.Exists(Path.Combine(d, "plugin.json"))).ToArray() is [var only]
             ? only : target;
     }
 

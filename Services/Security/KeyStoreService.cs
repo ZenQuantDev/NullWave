@@ -359,9 +359,10 @@ public class KeyStoreService
         }
     }
 
-    public bool HasKeys
+    /// <summary>True when a key or password the user entered is stored (the app makes its pairing key itself).</summary>
+    public bool HasUserKeys
     {
-        get { lock (_lock) return LoadLocked().Count > 0; }
+        get { lock (_lock) return LoadLocked().Keys.Any(k => !k.StartsWith("Identity:", StringComparison.Ordinal)); }
     }
 
     public string? GetKey(string name)

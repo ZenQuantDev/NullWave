@@ -1115,7 +1115,7 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
                                 }
                             }
 
-                            dbTrack.AlbumArtPath = await _albumArtService.GetArtPathAsync(dbTrack);
+                            if (await _albumArtService.GetArtPathAsync(dbTrack) is { Length: > 0 } art) dbTrack.AlbumArtPath = art; // "" must not wipe a saved cover
                             
                             if (!string.IsNullOrEmpty(dbTrack.AlbumArtPath) && File.Exists(dbTrack.AlbumArtPath))
                                 ThumbnailCropper.TrimLetterboxInPlace(dbTrack.AlbumArtPath);

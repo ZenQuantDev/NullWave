@@ -41,6 +41,8 @@ public sealed class PluginProblemTests : IDisposable
     public void A_zipped_folder_is_unpacked_to_where_plugin_json_is()
     {
         Make(Path.Combine("source", "MyPlugin"), "{}");
+        Directory.CreateDirectory(Path.Combine(_root, "source", "__MACOSX"));
+        File.WriteAllText(Path.Combine(_root, "source", "__MACOSX", "junk"), "x");
         var zip = Path.Combine(_root, "p.zip");
         ZipFile.CreateFromDirectory(Path.Combine(_root, "source"), zip);
 
