@@ -14,7 +14,8 @@ public static class ThumbnailDownloader
 {
     private static readonly HttpClient Http = new()
     {
-        Timeout = TimeSpan.FromSeconds(8)
+        Timeout = TimeSpan.FromSeconds(8),
+        MaxResponseContentBufferSize = 10 * 1024 * 1024 // a cover is far smaller
     };
     
     // Remembers URLs that returned 404 so we don't probe them again.
@@ -74,7 +75,7 @@ public static class ThumbnailDownloader
         try
         {
             var ext = Path.GetExtension(url.Split('?')[0]);
-            if (string.IsNullOrEmpty(ext)) ext = ".jpg";
+            if (ext.ToLowerInvariant() is not (".jpg" or ".jpeg" or ".png" or ".webp")) ext = ".jpg";
 
             var artPath = Path.Combine(NullWavePaths.ArtCacheDir, $"{cacheKey}{ext}");
             if (File.Exists(artPath)) return artPath;

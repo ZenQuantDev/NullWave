@@ -59,12 +59,7 @@ public partial class SettingsViewModel
     public event Action? TogglePerfOverlayRequested;
     public event Action? RefetchYouTubeThumbsRequested;
 
-    private static bool CheckDevAccess()
-    {
-        if (Environment.GetEnvironmentVariable("NULLWAVE_DEV") == "1") return true;
-        if (Environment.GetCommandLineArgs().Any(a => a == "--dev")) return true;
-        return false;
-    }
+    private static bool CheckDevAccess() => NullWave.Helpers.DevMode.IsEnabled;
 
     #region DevTools Commands
 

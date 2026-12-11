@@ -27,6 +27,7 @@ public static class SourceDetector
     public static string NormalizeUrl(string? input, bool keepListParam = false)
     {
         var text = (input ?? "").Trim();
+        if (ShareLink.IsNullWaveLink(text)) return text; // no markdown unwrapping
         var md = MarkdownLink.Match(text);
         if (md.Success) text = md.Groups[1].Value;
         

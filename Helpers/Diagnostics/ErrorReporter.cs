@@ -35,7 +35,7 @@ public static class ErrorReporter
         Log.Error(ex, "[ErrorReporter] {UserMessage} (scope={Scope})", userMessage, scope ?? "general");
 
         // 2. Capture the full exception text for clipboard
-        var details = ex.ToString();
+        var details = Diagnostics.DiagnosticsRedactor.RedactText(ex.ToString());
 
         // 3. Show toast with "Copy Details" action
         void ShowToast()

@@ -288,6 +288,14 @@ public class TrackInputViewModel : ViewModelBase
             return;
         }
 
+        if (ShareLink.IsNullWaveLink(url))
+        {
+            ToastService.Instance.Show(LocalizationService.Instance["Toast_TrackLink_Unsupported"], type: ToastType.Info, durationMs: 6000);
+            ClearInputs();
+            IsUrlInputVisible = false;
+            return;
+        }
+
         if (IsYouTubePlaylist(url) || (SelectedSource == TrackSource.Bandcamp && url.Contains("/album/", StringComparison.OrdinalIgnoreCase)))
         {
             PlaylistImportRequested?.Invoke(url, null);

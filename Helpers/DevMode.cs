@@ -9,7 +9,10 @@ public static class DevMode
 {
     public static bool IsEnabled =>
         Environment.GetEnvironmentVariable("NULLWAVE_DEV") == "1" ||
-        Environment.GetCommandLineArgs().Contains("--dev");
+        HasDevFlag(Environment.GetCommandLineArgs().Skip(1).ToArray());
+
+    /// <summary>A nullwave: link can smuggle extra arguments, so the flag does not count next to one.</summary>
+    public static bool HasDevFlag(string[] args) => UriSchemeRegistrar.SanitizeArgs(args).Contains("--dev");
 
     /// <summary>Held back until v0.7.0 and visible in dev mode only: the lyrics view and lyrics plugin, equalizer,
     /// ReplayGain, output device and mono. Settable for tests.</summary>

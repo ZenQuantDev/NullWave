@@ -475,7 +475,7 @@ public class TrackDetailViewModel : ViewModelBase
 
                 if (!File.Exists(localPath) || new FileInfo(localPath).Length == 0)
                 {
-                    using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(8) };
+                    using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(8), MaxResponseContentBufferSize = 10 * 1024 * 1024 };
                     var bytes = await http.GetByteArrayAsync(url);
                     await File.WriteAllBytesAsync(localPath, bytes);
                     Log.Information("[TrackDetailViewModel] Downloaded artist image for {Artist} ({Bytes} bytes)", primaryArtist, bytes.Length);

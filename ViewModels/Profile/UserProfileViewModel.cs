@@ -354,10 +354,5 @@ public partial class UserProfileViewModel : ViewModelBase, IDisposable
         _statsTimer?.Stop();
     }
 
-    private static bool CheckDevAccess()
-{
-    if (Environment.GetEnvironmentVariable("NULLWAVE_DEV") == "1") return true;
-    if (Environment.GetCommandLineArgs().Any(a => a == "--dev")) return true;
-    return false;
-}
+    private static bool CheckDevAccess() => NullWave.Helpers.DevMode.IsEnabled;
 }

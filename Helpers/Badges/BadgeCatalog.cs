@@ -47,8 +47,7 @@ public static class BadgeCatalog
             }
 
             // Dev-mode override: check for user-side override file
-            if (Environment.GetEnvironmentVariable("NULLWAVE_DEV") == "1" || 
-                Environment.GetCommandLineArgs().Any(a => a == "--dev"))
+            if (NullWave.Helpers.DevMode.IsEnabled)
             {
                 var overridePath = Path.Combine(NullWavePaths.DataDir, "badges-override.json");
                 if (File.Exists(overridePath))

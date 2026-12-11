@@ -84,5 +84,9 @@ public static class ShareLink
         return false;
     }
 
+    /// <summary>Any nullwave: link. A web page can open one, so it is never treated as an address to fetch.</summary>
+    public static bool IsNullWaveLink(string? input) =>
+        (input ?? "").Trim().TrimStart('<', '"', '\'').StartsWith(Scheme + ":", StringComparison.OrdinalIgnoreCase);
+
     public static bool IsProfileLink(string? input) => TryParseProfile(input, out _);
 }

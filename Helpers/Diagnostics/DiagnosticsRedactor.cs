@@ -165,6 +165,10 @@ public static class DiagnosticsRedactor
 
                 break;
 
+            case JsonValueKind.Number when propertyName is "Latitude" or "Longitude":
+                writer.WriteStringValue("[REDACTED]");
+                break;
+
             default:
                 element.WriteTo(writer);
                 break;

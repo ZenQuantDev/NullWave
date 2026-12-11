@@ -48,6 +48,8 @@ Visible in dev mode only (`--dev`):
 - ListenBrainz still loads when the service answers with an error page.
 - Last.fm lookups stop after repeated refusals and the log says why.
 - A download that finishes without a file is tried once more.
+- Security: a `nullwave://` link can no longer be turned into a web address and downloaded.
+- Security: `--dev` is ignored next to a link; support bundles leave out your location; copied error details are redacted; remote images are limited to 10 MB.
 - A setting changed within 2 seconds of quitting is no longer lost.
 - The plugin approval window grows to show its whole text; the security warning was cut off.
 - Plugins: a failed update keeps the working copy; uninstall removes every old copy; a user copy that cannot load
