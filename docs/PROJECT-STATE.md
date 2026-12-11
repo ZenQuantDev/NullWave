@@ -75,6 +75,8 @@ Still open:
 
 ## Known deferred items
 
+- A plugin that blocks inside a search or lookup (not at start) can still hold the window: `ProviderCaller` calls
+  it directly. The timeout only works once the plugin's method has returned its task.
 - Sidebar section customization
 - True two-layer filter crossfade
 - MotionScale preference

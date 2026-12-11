@@ -44,6 +44,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - ListenBrainz still loads when the service answers with an error page.
 - Last.fm lookups stop after repeated refusals and the log says why.
 - A download that finishes without a file is tried once more.
+- A setting changed within 2 seconds of quitting is no longer lost.
+- The plugin approval window grows to show its whole text; the security warning was cut off.
+- Plugins: a failed update keeps the working copy; uninstall removes every old copy; a user copy that cannot load
+  no longer disables the bundled plugin; a plugin that is slow or saves while starting no longer freezes or loops;
+  spaces typed into a key box no longer delete the key; an incompatible folder is refused before the approval prompt.
 - Changing the language now updates all text at once; before, much of it stayed in the old language until a restart.
 - Changing the language no longer overwrites dropdown settings (audio format and quality, AI models, compose mode).
 - When Last.fm refuses the key, tags and artist info come from the next free source.

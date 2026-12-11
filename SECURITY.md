@@ -1,8 +1,9 @@
 ## Plugins
 
-The app loads bundled Radio Browser and OpenWeather plugins from the application directory
+The app loads its bundled provider plugins from the application directory
 and checks the user's `<data directory>/plugins/` folder first. A user-installed plugin with
-the same manifest ID takes precedence over the bundled copy.
+the same manifest ID takes precedence over the bundled copy and can read the keys saved for it; the approval
+prompt says so.
 
 Plugins are loaded in separate collectible `AssemblyLoadContext` instances, but this is
 **not a security sandbox**. Plugin code runs in-process and can use the same OS identity and

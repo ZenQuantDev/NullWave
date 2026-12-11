@@ -16,6 +16,8 @@ Legend: ✅ NullWave has it · 🟡 partial · ❌ missing · ➕ NullWave goes 
 
 ## 1. Where NullWave stands (v0.6.5)
 
+*History: this is the state before the v0.6.6 work. For today, see the status table in §4.*
+
 | Area | State |
 |---|---|
 | Contracts SDK | `NullWave.Plugins.Contracts`: `IPlugin`, `IPluginHost`, `IRadioProvider`, `PluginManifest`, `ProviderKind` |
@@ -268,7 +270,7 @@ missing permission), and the Radio Browser plugin uses `host.Http`.
 ### Step 6 — Store, part 1 (L)
 
 - New repo `ZenQuantDev/NullWave-plugins`: `plugins.json` entries `{ id, name, author,
-  description, kinds, version, apiVersion, sourceRepo, sourceCommit, downloadUrl, sha256,
+  description, kinds, version, apiVersion, repoUrl, sourceCommit, downloadUrl, sha256,
   signature }`.
 - Registry CI builds each plugin **from the pinned source commit**, zips it, computes SHA-256 and
   signs the zip (Ed25519; private key in CI secrets, public key compiled into the app).

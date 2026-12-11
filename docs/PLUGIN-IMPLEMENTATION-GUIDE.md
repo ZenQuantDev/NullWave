@@ -1,5 +1,8 @@
 # Plugin system: implementation guide (v0.6.6)
 
+> **Writing a plugin?** Use [PLUGIN-AUTHORING-GUIDE.md](PLUGIN-AUTHORING-GUIDE.md). This file is the original build
+> plan: where its API tables differ from the code, the code and the authoring guide are right.
+
 The working guide for the plugin plan in [PLUGIN-ROADMAP.md](PLUGIN-ROADMAP.md) §4. The roadmap says
 *what* and *why*; this file says *how*, in the order it is built, with the decisions taken on
 2026-12-06. Progress per step is tracked in [V0.6.6-TRACKER.md](V0.6.6-TRACKER.md).
@@ -149,12 +152,12 @@ MusicBrainz and Deezer as bundled plugins. Research, design and mapping tables: 
 
 - `PluginStoreService`: fetches `plugins.json` from the registry URL (opt-in on first visit; host added to
   `NetworkHosts` + PRIVACY.md), caches it, exposes entries (`id, name, author, description, kinds, version,
-  apiVersion, sourceRepo, sourceCommit, downloadUrl, sha256, signature`).
+  apiVersion, repoUrl, sourceCommit, downloadUrl, sha256, signature`).
 - Install: download → SHA-256 must match → Ed25519 signature over the SHA-256 must verify against the public key
   compiled into the app → permission prompt → install → approve. Any mismatch is refused with a clear message.
 - Updates: on startup (setting, default on) for store-installed plugins; more permissions → ask again.
-- `tools/plugin-registry/` (in this repo, for the owner): `sign-plugin.ps1` (zip, hash, sign with a PEM key)
-  and a sample GitHub Actions workflow for the registry repo that builds each entry from its pinned commit.
+- As built: `tools/NullWave.StoreSign` signs packages (see [PLUGIN-STORE.md](PLUGIN-STORE.md)). Not written yet:
+  a sample GitHub Actions workflow for the registry repo that builds each entry from its pinned commit.
 
 ## 7. Step 7 — Developer experience
 
