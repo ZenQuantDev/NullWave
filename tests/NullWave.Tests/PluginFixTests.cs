@@ -1,0 +1,189 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
+using NullWave.Plugins.Contracts;
+using NullWave.Services;
+using NullWave.Services.Plugins;
+using NullWave.Services.Security;
+using NullWave.ViewModels.Settings;
+using Xunit;
+
+namespace NullWave.Tests;
+
+[Collection("Database")] // PreferencesService writes prefs.json in the shared test data dir
+public sealed class PluginFixTests : IDisposable
+{
+    private readonly string _root = Path.Combine(Path.GetTempPath(), $"nw-plugfix-{Guid.NewGuid():N}");
+    private readonly PreferencesService _prefs = new();
+
+    public PluginFixTests()
+    {
+        Directory.CreateDirectory(_root);
+        _prefs.ResetToDefaults();
+    }
+
+    public void Dispose()
+    {
+        _prefs.ResetToDefaults();
+        if (Directory.Exists(_root)) Directory.Delete(_root, recursive: true);
+    }
+
+    private static string Json(string version) => $$"""
+        { "id": "test.fix", "name": "Fix", "version": "{{version}}", "author": "T", "description": "d",
+          "kinds": ["Radio"], "entryPoint": "Test.Plugin, Missing" }
+        """;
+
+    private string Make(string folder, string version)
+    {
+        var dir = Path.Combine(_root, folder);
+        Directory.CreateDirectory(dir);
+        File.WriteAllText(Path.Combine(dir, "plugin.json"), Json(version));
+        return dir;
+    }
+
+    private static bool Marked(string dir) => File.Exists(Path.Combine(dir, PluginTrust.UninstallMarker));
+
+    [Fact]
+    public void An_update_marks_every_older_copy_and_installing_in_place_unmarks()
+    {
+        var users = Path.Combine(_root, "users");
+        var first = PluginTrust.Install(Make("src1", "1.0.0"), PluginTrust.ReadManifest(Path.Combine(_root, "src1"), out _)!, users);
+        var second = PluginTrust.Install(Make("src2", "1.1.0"), PluginTrust.ReadManifest(Path.Combine(_root, "src2"), out _)!, users);
+        Assert.True(Marked(first));
+        Assert.False(Marked(second));
+
+        PluginTrust.MarkForUninstall(first);
+        File.Delete(Path.Combine(second, PluginTrust.UninstallMarker));
+        PluginTrust.Install(first, PluginTrust.ReadManifest(first, out _)!, users);
+
+        Assert.False(Marked(first));
+        Assert.True(Marked(second));
+        Assert.Equal(first, Assert.Single(PluginTrust.UserPluginDirs("test.fix", users)));
+    }
+
+    [Fact]
+    public void A_failed_update_keeps_the_working_copy()
+    {
+        if (!OperatingSystem.IsWindows()) return; // relies on a Windows file lock to break the copy
+        var users = Path.Combine(_root, "users");
+        var first = PluginTrust.Install(Make("src1", "1.0.0"), PluginTrust.ReadManifest(Path.Combine(_root, "src1"), out _)!, users);
+        var source = Make("src2", "1.1.0");
+        var manifest = PluginTrust.ReadManifest(source, out _)!;
+        var locked = Path.Combine(source, "zz.dll");
+        File.WriteAllText(locked, "x");
+
+        using (new FileStream(locked, FileMode.Open, FileAccess.Read, FileShare.None))
+            Assert.Throws<IOException>(() => PluginTrust.Install(source, manifest, users));
+
+        Assert.False(Marked(first));
+        Assert.Equal(first, Assert.Single(Directory.GetDirectories(users))); // no half-copied folder left
+    }
+
+    [Fact]
+    public async Task A_user_copy_that_is_not_approved_does_not_hide_the_next_root()
+    {
+        var user = Path.Combine(_root, "user");
+        var bundled = Path.Combine(_root, "bundled");
+        Make(Path.Combine("user", "a"), "2.0.0");
+        Make(Path.Combine("bundled", "a"), "1.0.0");
+        var asked = new List<string>();
+
+        await new PluginDiscovery(new[] { user, bundled }).DiscoverAndLoadAsync(
+            _ => throw new InvalidOperationException(), isTrusted: (m, _) => { asked.Add(m.Version); return false; });
+
+        Assert.Equal(new[] { "2.0.0", "1.0.0" }, asked);
+    }
+
+    [Theory]
+    [InlineData("\"permissions\": { \"network\": true, \"allowedDomains\": null }")]
+    [InlineData("\"settings\": null")]
+    [InlineData("\"settings\": [ { \"key\": \"a\", \"kind\": \"Select\", \"label\": \"A\", \"options\": null } ]")]
+    public void A_manifest_with_a_null_list_is_refused(string extra)
+    {
+        var manifest = JsonSerializer.Deserialize<PluginManifest>(
+            Json("1.0.0").TrimEnd().TrimEnd('}') + ", " + extra + " }", PluginDiscovery.ManifestJsonOptions)!;
+
+        Assert.NotNull(PluginDiscovery.ValidateManifest(manifest));
+    }
+
+    [Fact]
+    public void Consent_says_when_a_plugin_replaces_a_built_in_one()
+    {
+        var manifest = PluginTrust.ReadManifest(Make("a", "1.0.0"), out _)!;
+
+        Assert.Contains("Plugin_Trust_Replaces", PluginTrust.DescribePermissions(manifest, k => k + " {0}", "Last.fm"));
+        Assert.DoesNotContain("Plugin_Trust_Replaces", PluginTrust.DescribePermissions(manifest, k => k + " {0}"));
+    }
+
+    private static PluginManifest Manifest(params PluginSettingField[] settings) =>
+        new("test.fix", "Fix", "T", "1.0.0", "d", new[] { ProviderKind.Radio }, false, PluginAvailability.Installed)
+        { Settings = settings };
+
+    private PluginHost Host(PluginManifest manifest) =>
+        new(_prefs, new KeyStoreService(Path.Combine(_root, "keys.enc")), manifest);
+
+    [Fact]
+    public void Spaces_in_a_secret_box_keep_the_stored_secret()
+    {
+        var field = new PluginSettingField("token", PluginSettingKind.Secret, "Token");
+        var host = Host(Manifest(field));
+        host.SetSetting("token", "abc");
+
+        new PluginSettingViewModel(field, host).Text = "   ";
+
+        Assert.Equal("abc", host.GetSetting<string>("token"));
+    }
+
+    private sealed class TestPlugin(Action<IPluginHost, int> onInit) : IPlugin
+    {
+        public int Inits;
+        public string Id => "test.fix";
+        public string Name => "Fix";
+        public string Description => "d";
+        public PluginState State { get; set; } = PluginState.Available;
+        public bool IsEnabled { get; set; } = true;
+        public IPluginHost? Host;
+
+        public Task<bool> InitializeAsync(IPluginHost host, CancellationToken ct = default)
+        {
+            onInit(host, Interlocked.Increment(ref Inits));
+            return Task.FromResult(true);
+        }
+
+        public Task ShutdownAsync(CancellationToken ct = default) => Task.CompletedTask;
+    }
+
+    [Fact]
+    public Task Saving_a_setting_while_initializing_does_not_start_it_again() => SettingsViewBindingTests.Session.Dispatch(async () =>
+    {
+        var plugin = new TestPlugin((host, run) => { if (run < 5) host.SetSetting("lastRun", run.ToString()); });
+        var manifest = Manifest();
+        using var row = new PluginRowViewModel(plugin, _ => { }, manifest, Host(manifest));
+
+        row.Reinitialize();
+        await Task.Delay(500);
+
+        Assert.Equal(1, plugin.Inits);
+        return true;
+    }, CancellationToken.None);
+
+    [Fact]
+    public Task A_blocking_initialize_does_not_hold_the_window() => SettingsViewBindingTests.Session.Dispatch(async () =>
+    {
+        var plugin = new TestPlugin((_, _) => Thread.Sleep(2000));
+        var manifest = Manifest();
+        using var row = new PluginRowViewModel(plugin, _ => { }, manifest, Host(manifest));
+
+        var watch = Stopwatch.StartNew();
+        row.Reinitialize();
+
+        Assert.True(watch.ElapsedMilliseconds < 1000);
+        await Task.Delay(2500); // let it finish before the row is disposed
+        return true;
+    }, CancellationToken.None);
+}

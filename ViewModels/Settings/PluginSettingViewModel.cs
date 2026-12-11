@@ -68,7 +68,7 @@ public sealed partial class PluginSettingViewModel : ObservableObject
     {
         if (_loading) return;
         // A blank secret box means "unchanged": the stored secret is never shown, so it is always blank.
-        if (IsSecret && string.IsNullOrEmpty(value)) return;
+        if (IsSecret && string.IsNullOrWhiteSpace(value)) return;
         _host.SetSetting(Field.Key, value);
         Reload();
     }

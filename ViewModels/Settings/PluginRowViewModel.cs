@@ -78,8 +78,7 @@ public partial class PluginRowViewModel : ObservableObject, IDisposable
 
     // Only plugins in the user plugins folder can be uninstalled; built-in and bundled ones ship with the app.
     private bool? _canUninstall;
-    public bool CanUninstall => _canUninstall ??= !Manifest.BuiltIn
-        && PluginTrust.FindUserPluginDir(Manifest.Id, NullWavePaths.PluginsDir) != null;
+    public bool CanUninstall => _canUninstall ??= PluginTrust.FindUserPluginDir(Manifest.Id, NullWavePaths.PluginsDir) != null;
 
     /// <summary>The settings declared in plugin.json, shown when the row is expanded.</summary>
     public IReadOnlyList<PluginSettingViewModel> Settings { get; }
@@ -93,8 +92,11 @@ public partial class PluginRowViewModel : ObservableObject, IDisposable
     [ObservableProperty] private bool _isPendingRemoval;
 
     // A changed setting (a key, an address) takes effect at once: the plugin reads its settings on initialize.
+    private readonly AsyncLocal<bool> _initializing = new(); // true only inside the plugin's own InitializeAsync
+
     private void OnSettingChanged(string key)
     {
+        if (_initializing.Value) return; // a plugin saving while it starts must not start again
         if (_plugin.IsEnabled) Dispatcher.UIThread.Post(Reinitialize);
     }
 
@@ -277,7 +279,11 @@ public partial class PluginRowViewModel : ObservableObject, IDisposable
         {
             var wasEnabled = _plugin.IsEnabled;
 
-            await _plugin.InitializeAsync(_host, ct);
+            await Task.Run(() =>
+            {
+                _initializing.Value = true;
+                return _plugin.InitializeAsync(_host, ct);
+            }, ct).WaitAsync(PluginManager.DefaultInitTimeout, ct);
 
             if (ct.IsCancellationRequested) return;
 
@@ -308,6 +314,8 @@ public partial class PluginRowViewModel : ObservableObject, IDisposable
         }
         catch (Exception ex)
         {
+            _plugin.State = PluginState.Error;
+            await Dispatcher.UIThread.InvokeAsync(() => State = PluginState.Error);
             Log.Error(ex, "[PluginRowViewModel] Initialization failed for {Name}", Name);
         }
         finally

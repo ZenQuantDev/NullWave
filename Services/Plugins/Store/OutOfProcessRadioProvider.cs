@@ -61,6 +61,12 @@ public sealed class OutOfProcessRadioProvider : IRadioProvider
     public async Task<bool> InitializeAsync(IPluginHost host, CancellationToken ct = default)
     {
         _host = host;
+        if (!IsEnabled)
+        {
+            await ShutdownAsync(ct);
+            State = PluginState.Disabled;
+            return false;
+        }
         if (_child is { } old) Kill(old);
         await EnsureChildAsync(ct);
         return State == PluginState.Available;
@@ -171,7 +177,7 @@ public sealed class OutOfProcessRadioProvider : IRadioProvider
             catch
             {
                 Kill(child);
-                State = PluginState.Error;
+                if (!ct.IsCancellationRequested) State = PluginState.Error; // a cancelled start is not a failure
                 throw;
             }
         }
