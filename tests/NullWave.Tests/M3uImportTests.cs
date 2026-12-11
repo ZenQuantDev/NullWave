@@ -105,14 +105,16 @@ public sealed class M3uImporterTests : IDisposable
             "https://youtu.be/abc123?si=tracking",        // same video, other URL form -> url match
             "#EXTINF:0,Daft Punk - One More Time",
             "missing/one-more-time.mp3",                   // no file -> artist/title match
+            "#EXTINF:0,Daft Punk - One More",              // part of a title is not a match
+            "missing/one-more.mp3",
             "#EXTINF:0,Nobody - Nothing",
             "missing/nothing.mp3"));                       // no match at all
 
         var preview = new M3uImporter(_library).Preview(m3u);
 
-        Assert.Equal(4, preview.TotalEntries);
+        Assert.Equal(5, preview.TotalEntries);
         Assert.Equal(3, preview.MatchedCount);
-        Assert.Equal(1, preview.MissingCount);
+        Assert.Equal(2, preview.MissingCount);
         Assert.Equal((M3uMatchType.PathMatch, local.Id), (preview.Matches[0].MatchType, preview.Matches[0].MatchedTrack!.Id));
         Assert.Equal((M3uMatchType.UrlMatch, video.Id), (preview.Matches[1].MatchType, preview.Matches[1].MatchedTrack!.Id));
         Assert.Equal((M3uMatchType.ArtistTitleMatch, fuzzy.Id), (preview.Matches[2].MatchType, preview.Matches[2].MatchedTrack!.Id));

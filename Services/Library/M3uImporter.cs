@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using NullWave.Helpers;
 using NullWave.Models;
@@ -66,7 +67,7 @@ public class M3uImporter
     {
         private readonly Dictionary<string, Track> _byPath = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, Track> _byUrl = new(StringComparer.OrdinalIgnoreCase);
-        private readonly List<(string Title, string Artist, Track Track)> _byText = new();
+        private readonly List<(string Title, string Plain, string Artist, Track Track)> _byText = new();
 
         public LibraryIndex(IReadOnlyList<Track> tracks)
         {
@@ -76,7 +77,7 @@ public class M3uImporter
                     _byPath.TryAdd(path, t);
                 if (!string.IsNullOrEmpty(t.Url))
                     _byUrl.TryAdd(NormalizeUrl(t.Url), t);
-                _byText.Add((TrackNormalizer.NormalizeForCompare(t.Title), TrackNormalizer.NormalizeForCompare(t.Artist), t));
+                _byText.Add((TrackNormalizer.NormalizeForCompare(t.Title), PlainTitle(t.Title), TrackNormalizer.NormalizeForCompare(t.Artist), t));
             }
         }
 
@@ -94,21 +95,26 @@ public class M3uImporter
             var artistNorm = entry.Artist != null ? TrackNormalizer.NormalizeForCompare(entry.Artist) : "";
             if (titleNorm.Length > 0 && artistNorm.Length > 0)
             {
-                // Exact names first: "Love" must not take "Love of My Life".
-                foreach (var (title, artist, track) in _byText)
+                // Whole names only: "Love" must not take "Love of My Life".
+                foreach (var (title, _, artist, track) in _byText)
                 {
                     if (title == titleNorm && artist == artistNorm)
                         return new M3uImportMatch(entry, track, M3uMatchType.ArtistTitleMatch);
                 }
-                foreach (var (title, artist, track) in _byText)
+                // Then without "(Radio Edit)", "[Official Video]" and the like on either side.
+                var plain = PlainTitle(entry.Title!);
+                foreach (var (_, title, artist, track) in _byText)
                 {
-                    if (title.Contains(titleNorm, StringComparison.Ordinal) && artist.Contains(artistNorm, StringComparison.Ordinal))
+                    if (plain.Length > 0 && title == plain && artist.Contains(artistNorm, StringComparison.Ordinal))
                         return new M3uImportMatch(entry, track, M3uMatchType.ArtistTitleMatch);
                 }
             }
 
             return new M3uImportMatch(entry, null, M3uMatchType.NotFound);
         }
+
+        private static string PlainTitle(string? title) =>
+            TrackNormalizer.NormalizeForCompare(Regex.Replace(title ?? "", @"\s*[\(\[][^\(\)\[\]]*[\)\]]", ""));
 
         private static string? TryGetFullPath(string path)
         {
