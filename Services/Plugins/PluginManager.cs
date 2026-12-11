@@ -41,7 +41,7 @@ public class PluginManager
 
         _plugins.Add(plugin);
         if (manifest != null) _manifests[plugin.Id] = manifest;
-        _logger.Information("Registered plugin: {PluginName} ({PluginType})",
+        _logger.Debug("Registered plugin: {PluginName} ({PluginType})",
             plugin.Name, typeof(T).Name);
 
         PluginRegistered?.Invoke(plugin, manifest);

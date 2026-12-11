@@ -50,7 +50,7 @@ public sealed class ProviderRegistry
                 _activeByKind[kind] = id;
             }
         }
-        _logger.Information("Registered provider: {Id} (kinds={Kinds}, name={Name})",
+        _logger.Debug("Registered provider: {Id} (kinds={Kinds}, name={Name})",
             id, string.Join(",", kinds), provider.Descriptor.DisplayName);
 
         // Handle pairing locks: if this provider forces a paired provider, activate it.

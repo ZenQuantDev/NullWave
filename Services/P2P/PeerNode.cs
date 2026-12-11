@@ -264,6 +264,7 @@ public sealed class PeerNode : IDisposable
                     pending = PeerProtocol.ReadAsync(ssl, cts.Token);
                     if (!await ConfirmAsync(PeerProtocol.CleanName(request.Name), code, cts, pending))
                     {
+                        Log.Information("[P2P] Pairing request was declined or not answered");
                         await PeerProtocol.WriteAsync(ssl, new(PeerProtocol.Declined), cts.Token);
                         return;
                     }
@@ -278,6 +279,7 @@ public sealed class PeerNode : IDisposable
                 else
                 {
                     RecordFailure(ip);
+                    if (request.Type == PeerProtocol.Pair) Log.Information("[P2P] Pairing refused: the invite is used, expired or wrong");
                     await PeerProtocol.WriteAsync(ssl, new(PeerProtocol.Error), cts.Token);
                     return;
                 }

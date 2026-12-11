@@ -129,6 +129,8 @@ public sealed class CircuitBreaker
         }, cancellationToken);
     }
 
+    private static readonly TimeSpan MinPause = TimeSpan.FromSeconds(30);
+
     private bool TryBeginRequest(out bool isHalfOpenProbe)
     {
         lock (_gate)
@@ -150,14 +152,14 @@ public sealed class CircuitBreaker
         if (_state != CircuitState.Open || _timeProvider.GetUtcNow() - _openedAt < _openFor) return;
         _state = CircuitState.HalfOpen;
         _halfOpenProbeInFlight = false;
-        Log.Information("[CircuitBreaker:{Name}] Cooldown elapsed; allowing one probe", Name);
+        Log.Debug("[CircuitBreaker:{Name}] Cooldown elapsed; allowing one probe", Name);
     }
 
     private void RecordSuccess()
     {
         lock (_gate)
         {
-            if (_state != CircuitState.Closed || _failureCount != 0)
+            if (_state != CircuitState.Closed)
                 Log.Information("[CircuitBreaker:{Name}] Request succeeded; circuit closed", Name);
             _state = CircuitState.Closed;
             _failureCount = 0;
@@ -170,17 +172,24 @@ public sealed class CircuitBreaker
         lock (_gate)
         {
             _failureCount++;
-            Log.Warning(exception, "[CircuitBreaker:{Name}] Transient request failure {Count}/{Threshold}",
-                Name, _failureCount, _failureThreshold);
+            // Only the first run of failures is news; while a service stays down, probes are Debug.
+            // No stack trace: it only shows this class.
+            var wasClosed = _state == CircuitState.Closed;
+            Log.Write(wasClosed ? Serilog.Events.LogEventLevel.Warning : Serilog.Events.LogEventLevel.Debug,
+                "[CircuitBreaker:{Name}] Request failed {Count}/{Threshold}: {Error}",
+                Name, _failureCount, _failureThreshold, exception.Message);
 
             if (_state == CircuitState.HalfOpen || _failureCount >= _failureThreshold)
             {
                 _state = CircuitState.Open;
                 _openedAt = _timeProvider.GetUtcNow();
+                // A server may ask for a second (MusicBrainz does) and then refuse again: wait at least MinPause.
+                var floor = _openDuration < MinPause ? _openDuration : MinPause;
                 _openFor = exception.Data["RetryAfter"] is TimeSpan asked && asked > TimeSpan.Zero && asked < _openDuration
-                    ? asked : _openDuration;
+                    ? (asked > floor ? asked : floor) : _openDuration;
                 _halfOpenProbeInFlight = false;
-                Log.Error("[CircuitBreaker:{Name}] Circuit opened for {Duration}", Name, _openFor);
+                Log.Write(wasClosed ? Serilog.Events.LogEventLevel.Warning : Serilog.Events.LogEventLevel.Debug,
+                    "[CircuitBreaker:{Name}] Paused for {Duration}", Name, _openFor);
             }
         }
     }

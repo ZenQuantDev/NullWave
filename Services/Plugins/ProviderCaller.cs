@@ -52,6 +52,11 @@ public static class ProviderCaller
                 provider.Id, effectiveTimeout.TotalSeconds);
             return fallback;
         }
+        catch (RequestsPausedException ex)
+        {
+            Log.Debug("[ProviderCaller] Provider {Id} skipped: {Message}", provider.Id, ex.Message);
+            return fallback;
+        }
         catch (System.Net.Http.HttpRequestException ex)
         {
             Log.Warning("[ProviderCaller] Provider {Id} failed: {Message}", provider.Id, ex.Message);

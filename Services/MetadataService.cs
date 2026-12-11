@@ -133,7 +133,7 @@ public class MetadataService
                 if (string.IsNullOrWhiteSpace(artist))
                     artist = "Unknown";
 
-                Log.Information("Local file tags read: {Title} by {Artist}", title, artist);
+                Log.Debug("Local file tags read: {Title} by {Artist}", title, artist);
                 return (title, artist, duration);
             }
         }

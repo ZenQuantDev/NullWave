@@ -88,6 +88,9 @@ public sealed class PluginHttpHandler : DelegatingHandler
 
         var breaker = CircuitBreakerRegistry.Get($"plugin:{_manifest.Id}:{uri.Host}");
         return await breaker.ExecuteHttpAsync(() => base.SendAsync(request, ct), ct)
-               ?? throw new HttpRequestException($"{uri.Host} is failing or rate-limiting; NullWave paused requests to it for a while.");
+               ?? throw new RequestsPausedException($"{uri.Host} is failing or rate-limiting; NullWave paused requests to it for a while.");
     }
 }
+
+/// <summary>Not a new failure: the circuit breaker is holding requests back, and has logged why.</summary>
+public sealed class RequestsPausedException(string message) : System.Net.Http.HttpRequestException(message);

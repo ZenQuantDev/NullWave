@@ -430,7 +430,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
                 if (plugin is IProvider provider)
                     _providerRegistry.Register(provider);
 
-                Log.Information("[MainViewModel] Registered external plugin: {Name} v{Version}",
+                Log.Debug("[MainViewModel] Registered external plugin: {Name} v{Version}",
                     manifest.Name, manifest.Version);
             }
 

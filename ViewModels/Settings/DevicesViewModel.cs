@@ -171,7 +171,13 @@ public partial class DevicesViewModel : ObservableObject, IDisposable
         }
         catch (Exception ex)
         {
-            Log.Warning("[Devices] Pairing failed: {Error}", ex.GetType().Name);
+            // PeerException texts are fixed strings and a socket error is a code; neither carries the invite.
+            Log.Warning("[Devices] Pairing failed: {Error}", ex switch
+            {
+                PeerException => ex.Message,
+                System.Net.Sockets.SocketException s => $"SocketException {s.SocketErrorCode}",
+                _ => ex.GetType().Name
+            });
             Status = L("Settings_Devices_JoinFailed", ex.Message);
         }
         finally { PairPrompt = string.Empty; }

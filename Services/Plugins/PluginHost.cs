@@ -134,7 +134,9 @@ public class PluginHost : IPluginHost
         if (!MayUseKey(keyName, "read")) return null;
 
         var key = _keyStore.GetKey(KeyName(keyName)) ?? (_builtIn ? EnvironmentFallback(keyName) : null);
-        Serilog.Log.Information("[PluginHost] Plugin {PluginId} accessed API key {Key}", _manifest.Id, keyName);
+        // Built-in plugins read their own keys at every start; a third-party one doing it stays in the log.
+        Serilog.Log.Write(_builtIn ? Serilog.Events.LogEventLevel.Debug : Serilog.Events.LogEventLevel.Information,
+            "[PluginHost] Plugin {PluginId} accessed API key {Key}", _manifest.Id, keyName);
         return key;
     }
 
