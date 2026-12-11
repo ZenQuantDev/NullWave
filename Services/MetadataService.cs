@@ -89,6 +89,7 @@ public class MetadataService
 
     public (string Title, string Artist, TimeSpan Duration) FetchFromLocalFile(string filePath)
     {
+        if (LocalTagCache.TryGet(filePath, out var cached)) return cached;
         TagLib.File? file = null;
         
         // Retry loop to handle file locks from yt-dlp or LibVLC
@@ -134,6 +135,7 @@ public class MetadataService
                     artist = "Unknown";
 
                 Log.Debug("Local file tags read: {Title} by {Artist}", title, artist);
+                LocalTagCache.Store(filePath, (title, artist, duration));
                 return (title, artist, duration);
             }
         }

@@ -44,6 +44,7 @@ public class LocalMetadataFetcher
 
     public (string Title, string Artist, TimeSpan Duration) FetchFromLocalFile(string filePath)
     {
+        if (LocalTagCache.TryGet(filePath, out var cached)) return cached;
         try
         {
             using var file = TagLib.File.Create(filePath);
@@ -60,6 +61,7 @@ public class LocalMetadataFetcher
                 artist = "Unknown";
 
             Log.Debug("Local file tags read: {Title} by {Artist}", title, artist);
+            LocalTagCache.Store(filePath, (title, artist, duration));
             return (title, artist, duration);
         }
         catch (Exception ex)
