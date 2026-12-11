@@ -59,7 +59,8 @@ the folder's fingerprint, so the plugin needs approval again.
 **This is not a sandbox.** The child has the user's rights: it can read files and open its own sockets.
 `allowedDomains` limits only `host.Http` (every redirect step is checked, here and in-process). What the child gets: crash, hang and memory isolation, no `NULLWAVE_*`
 environment variables, no library, keys, toasts or dialogs, and only `http`/`https` stream and logo URLs are
-accepted from it. It receives the proxy setting, including the proxy password.
+accepted from it. It receives the proxy address but never the proxy password, so a store plugin cannot reach the
+network through a proxy that needs one.
 
 ## What the maintainer must do before the store works
 

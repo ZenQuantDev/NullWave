@@ -184,7 +184,8 @@ public class TrackInputViewModel : ViewModelBase
             // Imports that are not played right away would otherwise show 0:00 until their first play.
             if (track.Duration == TimeSpan.Zero)
                 track.Duration = await Task.Run(() => _metadata.FetchFromLocalFile(filePath).Duration);
-            track.AlbumArtPath = await _albumArtService.GetArtPathAsync(track);
+            // "" means nothing was found: never wipe a cover another step has just saved.
+            if (await _albumArtService.GetArtPathAsync(track) is { Length: > 0 } art) track.AlbumArtPath = art;
             _library.Update(track);
         };
 

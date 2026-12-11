@@ -101,10 +101,13 @@ public sealed class SettingsViewBindingTests
 
     [Fact]
     public Task Held_back_audio_sections_are_hidden() => CollectBindingErrors(
-        vm => new Window { Width = 900, Height = 700, Content = new NullWave.Views.Settings.AudioTab { DataContext = vm } },
+        vm =>
+        {
+            NullWave.Helpers.DevMode.ShowV07Features = false; // also when the shell sets NULLWAVE_DEV
+            return new Window { Width = 900, Height = 700, Content = new NullWave.Views.Settings.AudioTab { DataContext = vm } };
+        },
         (_, window) =>
         {
-            Assert.False(NullWave.Helpers.DevMode.ShowV07Features);
             var tab = (NullWave.Views.Settings.AudioTab)window.Content!;
             Assert.False(tab.FindControl<ToggleSwitch>("EqualizerSwitch")!.IsEffectivelyVisible);
             Assert.False(tab.FindControl<ComboBox>("AudioOutputBox")!.IsEffectivelyVisible);

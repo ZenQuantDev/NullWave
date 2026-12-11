@@ -11,7 +11,7 @@ public class HiddenFeatureTests
     public void Held_back_audio_settings_do_not_reach_the_engine()
     {
         var saved = new Preferences { ReplayGainMode = "Track", MonoAudio = true, EqualizerEnabled = true, AudioOutputDevice = "x" };
-        Assert.False(DevMode.ShowV07Features); // tests run without dev mode
+        DevMode.ShowV07Features = false; // also when the shell sets NULLWAVE_DEV
 
         var used = AudioSettings.Effective(saved);
 

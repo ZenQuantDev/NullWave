@@ -323,7 +323,8 @@ public class PluginDiscovery
             }
 
             // The registry goes by these ids, so a user plugin must not claim another one than it was approved as.
-            if (!builtIn && (plugin.Id != manifest.Id || (plugin as IProvider)?.Descriptor.Id is { } providerId && providerId != manifest.Id))
+            if (!builtIn && (!string.Equals(plugin.Id, manifest.Id, StringComparison.OrdinalIgnoreCase)
+                || (plugin as IProvider)?.Descriptor.Id is { } providerId && !string.Equals(providerId, manifest.Id, StringComparison.OrdinalIgnoreCase)))
             {
                 Log.Warning("[PluginDiscovery] {PluginId} reports a different id in code than in plugin.json; not loaded", manifest.Id);
                 AbandonContext();

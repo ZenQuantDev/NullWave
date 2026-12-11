@@ -21,6 +21,7 @@ public static class DevMode
     /// <summary>True for a plugin that only serves a held-back feature, so it gets no row.</summary>
     public static bool IsHidden(NullWave.Plugins.Contracts.PluginManifest? manifest) =>
         !ShowV07Features && manifest is { Kinds.Length: > 0 }
+        && NullWave.Services.Plugins.PluginTrust.BuiltInIds.Contains(manifest.Id) // a user's plugin stays removable
         && manifest.Kinds.All(k => k == NullWave.Plugins.Contracts.ProviderKind.Lyrics);
 
     /// <summary>True when NULLWAVE_HOME points at a folder that is not one of the real data folders.</summary>
