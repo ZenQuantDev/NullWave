@@ -75,16 +75,9 @@
               <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Audio_Eq_Desc}"/>
             </StackPanel>
             <ToggleSwitch Grid.Column="1" x:Name="EqualizerSwitch" IsChecked="{Binding EqualizerEnabled}" VerticalAlignment="Center"
-                          IsEnabled="{Binding EqualizerAvailable}" AutomationProperties.Name="{loc:Loc Settings_Audio_Eq_Title}"/>
+                          AutomationProperties.Name="{loc:Loc Settings_Audio_Eq_Title}"/>
           </Grid>
-          <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Audio_Eq_MonoNote}" IsVisible="{Binding MonoAudio}" TextWrapping="Wrap"/>
-          <StackPanel Spacing="14">
-            <StackPanel.IsEnabled>
-              <MultiBinding Converter="{x:Static BoolConverters.And}">
-                <Binding Path="EqualizerEnabled"/>
-                <Binding Path="EqualizerAvailable"/>
-              </MultiBinding>
-            </StackPanel.IsEnabled>
+          <StackPanel Spacing="14" IsEnabled="{Binding EqualizerEnabled}">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
               <ComboBox ItemsSource="{Binding EqualizerPresets}" SelectedItem="{Binding SelectedEqualizerPreset}" HorizontalAlignment="Stretch"/>
               <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc Settings_Audio_Eq_Reset}" Command="{Binding ResetEqualizerCommand}"/>
@@ -108,7 +101,7 @@
             </ItemsControl>
             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
               <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Audio_Eq_Preamp}" VerticalAlignment="Center"/>
-              <controls:WaveSeekBar Grid.Column="1" Minimum="-12" Maximum="12" Value="{Binding EqualizerPreamp}" Height="32" VerticalAlignment="Center"
+              <controls:WaveSeekBar Grid.Column="1" Minimum="-12" Maximum="8" Value="{Binding EqualizerPreamp}" Height="32" VerticalAlignment="Center"
                                     IsPlaying="False" WaveBrush="{DynamicResource BrushAccent}" GrooveBrush="{DynamicResource BrushBorder}" ThumbBrush="{DynamicResource BrushAccent}"
                                     AutomationProperties.Name="{loc:Loc Settings_Audio_Eq_Preamp}"/>
               <TextBlock Grid.Column="2" Text="{Binding EqualizerPreampDisplay}" Width="60" TextAlignment="Right" Foreground="{StaticResource BrushTextMuted}" VerticalAlignment="Center"/>

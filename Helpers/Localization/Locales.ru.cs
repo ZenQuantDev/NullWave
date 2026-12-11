@@ -139,7 +139,6 @@ public static partial class Locales
         ["Settings_Audio_Eq_Preset_Custom"] = "Свой",
         ["Settings_Audio_Eq_Preamp"] = "Предусиление",
         ["Settings_Audio_Eq_Reset"] = "Сбросить",
-        ["Settings_Audio_Eq_MonoNote"] = "Выключен, пока включено моно: плеер не может использовать их одновременно.",
         ["Settings_Audio_Section_Leveling"] = "ВЫРАВНИВАНИЕ ГРОМКОСТИ",
         ["Settings_Audio_Rg_Title"] = "ReplayGain",
         ["Settings_Audio_Rg_Desc"] = "Воспроизводит треки с похожей громкостью по тегам ReplayGain в файле. Файлы без тегов звучат с обычной громкостью.",

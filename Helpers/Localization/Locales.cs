@@ -159,7 +159,6 @@ public static partial class Locales
         ["Settings_Audio_Eq_Preset_Custom"] = "Custom",
         ["Settings_Audio_Eq_Preamp"] = "Preamp",
         ["Settings_Audio_Eq_Reset"] = "Reset",
-        ["Settings_Audio_Eq_MonoNote"] = "Off while Mono audio is on: the player cannot use both at once.",
         ["Settings_Audio_Section_Leveling"] = "VOLUME LEVELLING",
         ["Settings_Audio_Rg_Title"] = "ReplayGain",
         ["Settings_Audio_Rg_Desc"] = "Plays tracks at a similar loudness using the ReplayGain tags in the file. Files without tags keep their own volume.",

@@ -79,13 +79,11 @@ public partial class SettingsViewModel
     public float EqualizerPreamp
     {
         get => _prefsService.Current.EqualizerPreamp;
-        set { _prefsService.Update(p => p.EqualizerPreamp = AudioSettings.Clamp(MathF.Round(value))); OnPropertyChanged(); OnPropertyChanged(nameof(EqualizerPreampDisplay)); }
+        set { _prefsService.Update(p => p.EqualizerPreamp = Math.Clamp(MathF.Round(value), -AudioSettings.MaxDb, AudioSettings.MaxPreampDb)); OnPropertyChanged(); OnPropertyChanged(nameof(EqualizerPreampDisplay)); }
     }
 
     public string EqualizerPreampDisplay => $"{EqualizerPreamp:+0;-0;0} dB";
 
-    /// <summary>VLC 3 cannot run the equalizer and the mono filter together, so Mono turns the equalizer off.</summary>
-    public bool EqualizerAvailable => !MonoAudio;
 
     [RelayCommand]
     private void ResetEqualizer()
@@ -117,7 +115,7 @@ public partial class SettingsViewModel
     public bool MonoAudio
     {
         get => _prefsService.Current.MonoAudio;
-        set { _prefsService.Update(p => p.MonoAudio = value); OnPropertyChanged(); OnPropertyChanged(nameof(EqualizerAvailable)); }
+        set { _prefsService.Update(p => p.MonoAudio = value); OnPropertyChanged(); }
     }
 
     private IReadOnlyList<SettingOption>? _audioOutputs;

@@ -44,6 +44,8 @@ public static class AudioSettings
     /// default preamp of +12 dB makes up for. A native equalizer starts at 0 dB, so a flat one plays 12 dB quieter.
     /// The preamp the user sees (0 = unchanged) is therefore sent to VLC raised by 12 dB, capped at +20.</summary>
     public const float VlcPreampOffsetDb = 12f;
+    /// <summary>The highest preamp the user can ask for: above it VLC's own +20 dB limit is hit and the slider would do nothing.</summary>
+    public const float MaxPreampDb = MaxDb - VlcPreampOffsetDb;
     public static float VlcPreamp(float userDb) => Math.Min(MaxDb, VlcPreampOffsetDb + Clamp(userDb));
 
     public static float Clamp(float db) => float.IsFinite(db) ? Math.Clamp(db, -MaxDb, MaxDb) : 0;

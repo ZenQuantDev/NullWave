@@ -25,6 +25,11 @@ public class AudioSettingsTests
         Assert.DoesNotContain(args, a => a.Contains("mono")); // mono is set on the players: the audio filter never loaded
     }
 
+    [Fact]
+    public void The_top_of_the_preamp_slider_is_the_last_value_that_changes_the_sound() =>
+        Assert.True(AudioSettings.VlcPreamp(AudioSettings.MaxPreampDb) < AudioSettings.MaxDb + 0.01f
+            && AudioSettings.VlcPreamp(AudioSettings.MaxPreampDb - 1) < AudioSettings.VlcPreamp(AudioSettings.MaxPreampDb));
+
     [Theory]
     [InlineData(0f, 12f)]      // the shown 0 dB is VLC's +12 dB: a flat equalizer keeps the level
     [InlineData(-6f, 6f)]

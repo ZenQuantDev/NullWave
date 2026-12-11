@@ -331,7 +331,7 @@ public partial class MainViewModel
     private void ApplyLiveAudioSettings()
     {
         var p = AudioSettings.Effective(_prefsService.Current);
-        _playbackService.ApplyEqualizer(p.EqualizerEnabled && !p.MonoAudio, p.EqualizerPreamp, // VLC 3 cannot run both filters
+        _playbackService.ApplyEqualizer(p.EqualizerEnabled, p.EqualizerPreamp,
              AudioSettings.BandsFor(p.EqualizerPreset, p.EqualizerBands),
              leaveFilters: !NullWave.Helpers.DevMode.ShowV07Features);
         _playbackService.SetOutputDevice(p.AudioOutputDevice);

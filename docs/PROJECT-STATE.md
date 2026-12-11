@@ -1,8 +1,8 @@
 # NullWave Project State
 
 - Updated: 11-Dec-2026 (evening)
-- Branch: dev/v0.6.6. Pushed up to `3a96a22` (CI green on Windows and Linux). The work listed under "Done on 11-Dec, evening" is **not committed yet**
-- Local build/test: 1508/1508 green
+- Branch: dev/v0.6.6, pushed with the Fedora audio work merged in (CI result: check the Actions tab)
+- Local build/test: 1530/1530 green
 
 ## Where v0.6.6 stands
 
@@ -128,5 +128,7 @@ Still open:
 
 - Linux, debugged on Fedora 2026-12-11 (details in [FEDORA-DEBUG-LOG.md](FEDORA-DEBUG-LOG.md)): the equalizer level, the equalizer/Mono dropouts, Mono itself, the Secret Service check, the radio "dead on timeout" mix-up, repeated tag reads and the GPU name are fixed and tested.
 - Still open on Linux: opening Profile or Settings stalls the UI for about 0.9 s (cause not found); a live Mono switch still pauses about 0.9 s; radio playback, downloads (the Downloader Terms dialog must be accepted by the user), ReplayGain, output switching, drag and drop, X11 and pairing with the Windows PC were not tested.
-- The Settings note "Off while Mono audio is on" is no longer technically true; decide whether to allow both.
-- To do: remove the player's "Downloading" bar; accept Tailscale addresses for pairing; check the album-art background width.
+- "Roses" stays at 0:00 after an import: not reproduced, no log of it. Needs a fresh log from a failing import.
+- Check the album-art background width (it stops short of the right edge); the maintainer has not said if that is intended.
+- Pairing is not tested between two real machines yet: LAN first, then Tailscale.
+- Artist biography without Last.fm Pro, app icon, release.yml gate: see "Smaller open points" and "Ideas for later".
