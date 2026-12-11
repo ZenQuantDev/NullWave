@@ -218,6 +218,7 @@ public class PlaybackService : IDisposable
     private static NativeEngine CreateNativeEngine(string[] args)
     {
         var stopwatch = Stopwatch.StartNew();
+        LinuxLibVlcResolver.Install(); // accept libvlc.so.5, not only the development package's libvlc.so
         var vlcDir = NullWave.Helpers.PlatformHelper.ResolveVlcDirectory();
         if (vlcDir != null)
         {

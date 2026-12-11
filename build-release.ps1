@@ -273,7 +273,8 @@ if ($isWindowsRid) {
     Write-Host "`n[1/2] Publishing self-contained $Rid build..." -ForegroundColor Yellow
     Publish-Build "./publish/linux" "true"
     Write-Host "`n[2/2] Packing channel 'linux$archTag'..." -ForegroundColor Yellow
-    Pack-Channel "./publish/linux" "linux$archTag" "-$Rid" @()
+    # The icon and the menu category go into the AppImage's .desktop file; without them Velopack's placeholder icon is used.
+    Pack-Channel "./publish/linux" "linux$archTag" "-$Rid" @('--icon', './packaging/linux/nullwave.png', '--categories', 'AudioVideo;Audio;Player;Music')
 }
 
 # Checksums so users (and the release page) can verify downloads.

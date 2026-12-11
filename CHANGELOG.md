@@ -50,6 +50,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - One text style for setting titles, descriptions and notes across all Settings pages; every section heading in capitals.
 
 ### Fixed
+- Linux: audio now starts with only the normal VLC package installed (Fedora `vlc-libs`, Debian/Ubuntu `libvlc5`). It used to need the development package or hand-made symlinks to find `libvlc`.
+- Linux AppImage: it now has the NullWave icon and sits under Audio & Video in the application menu (it had Velopack's placeholder icon, filed under Utility).
+- The artist panel shows the first source's answer at once and fills in the rest as they arrive, instead of waiting for the slowest.
+- An incomplete artist answer (no photo, or no biography) is remembered for 10 minutes, not for the whole session, so a one-off outage heals.
+- With two NVIDIA GPUs the second no longer gets glued onto the first one's name.
+- A failed M3U import or radio stream lookup shows a message; clicking Download on a track that is already downloading says so.
+- **Tag backfill asked about the same unknown tracks at every start**: tracks no source had tags for are now left alone for a week (a manual run still asks again). The file `enrich-tried.json` in the data folder holds the list.
 - Equalizer: a flat equalizer played about 12 dB quieter than off; it now keeps the level, and the preamp you see is unchanged.
 - Equalizer: switching it on or off no longer cuts about half a second of sound on Linux; it stays loaded and only changes its values.
 - Mono audio now works (the old start option never produced mono): it applies at once, on both players and across tracks and crossfades. A live switch still has a short pause while the player restarts its output.

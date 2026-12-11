@@ -40,7 +40,10 @@ Raspberry Pi 5 or ARM laptops), from `build-release.ps1 -Rid linux-x64` / `-Rid 
   Updates itself through the Velopack `linux` (x64) or `linux-arm64` channel.
 - **`NullWave-<version>-linux-<arch>-Portable.tar.gz`**: extract and run `NullWave`. No updater.
 
-Both play audio through the system VLC (`libvlc`), so install VLC from your distribution first.
+Both play audio through the system VLC (`libvlc`), so install VLC from your distribution first (Fedora: `sudo dnf install vlc-libs`;
+Debian/Ubuntu: `sudo apt install vlc`). The ordinary package is enough: NullWave finds `libvlc.so.5` itself.
+An AppImage needs FUSE 2 (Fedora: `fuse-libs`, Ubuntu 22.04+: `libfuse2`); without it run it with
+`./NullWave-*.AppImage --appimage-extract-and-run`.
 
 The default data directory is `~/.nullwave/`, containing keys, profile data, the library,
 downloads, artwork, and logs:
@@ -56,8 +59,7 @@ downloads, artwork, and logs:
 └── logs/
 ```
 
-Set `NULLWAVE_HOME` to relocate the data directory. On Fedora/SELinux systems, LibVLC may need
-symlinks into `/usr/lib`.
+Set `NULLWAVE_HOME` to relocate the data directory. 
 
 ## macOS
 

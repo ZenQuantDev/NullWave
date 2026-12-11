@@ -127,6 +127,7 @@ Still open:
 ## Done on 11-Dec, evening (uncommitted, 1508 tests)
 
 - Still open on Linux: a live Mono switch still pauses about 0.9 s; radio playback, downloads (the Downloader Terms dialog must be accepted by the user), ReplayGain, output switching, drag and drop, X11 and pairing with the Windows PC were not tested.
+- Linux packaging (AppImage): built and run on Fedora 45 with `vpk` 1.2.161. Fixed: `libvlc.so.5` is found without symlinks (`LinuxLibVlcResolver`), the AppImage has a real icon and menu category (`packaging/linux/`). Not tested: the in-app update from one AppImage to the next (needs two published releases), the arm64 AppImage, Debian/Ubuntu, and a run of the real GitHub workflow.
 - Opening Profile or Settings the first time takes 0.3 to 0.5 s in a dev build (XAML load and JIT); the second open takes about 0.1 s and Linux release builds are ReadyToRun, so this is not a bug.
 - "Roses" stays at 0:00 after an import: not reproduced, no log of it. Needs a fresh log from a failing import.
 - Check the album-art background width (it stops short of the right edge); the maintainer has not said if that is intended.

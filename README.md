@@ -156,12 +156,7 @@ export NULLWAVE_OPENWEATHER_KEY="your_key"
 
 **Windows note:** Requires .NET 10 Runtime. LibVLC native libraries auto-installed via NuGet. yt-dlp installed via winget.
 
-**Linux note:** libVLC installs to `/usr/lib64` on Fedora. NullWave expects `/usr/lib`. Create symlinks if needed:
-
-```bash
-sudo ln -s /usr/lib64/libvlc.so /usr/lib/libvlc.so
-sudo ln -s /usr/lib64/libvlccore.so /usr/lib/libvlccore.so
-```
+**Linux note:** the ordinary VLC package is enough (`vlc-libs` on Fedora, `libvlc5` or `vlc` on Debian/Ubuntu). NullWave finds `libvlc.so.5` in `/usr/lib64`, `/usr/lib/x86_64-linux-gnu` and the like, so no symlinks are needed.
 
 Optional secure key storage requires `libsecret-tools` on Debian/Ubuntu or `libsecret` on Fedora.
 
