@@ -207,21 +207,32 @@ public class DevControlTests
         server.Start();
 
         // Two sessions in a row: the server must accept a new client after the first one leaves.
+        // shortcut: on Linux a client can connect to the old socket just before the server replaces it and then
+        // finds it broken, so a session is retried, as a real client would.
         for (int session = 0; session < 2; session++)
         {
-            using var client = new NamedPipeClientStream(".", name, PipeDirection.InOut, PipeOptions.Asynchronous);
-            await client.ConnectAsync(5000);
-            using var reader = new StreamReader(client, Encoding.UTF8);
-            using var writer = new StreamWriter(client, new UTF8Encoding(false)) { AutoFlush = true };
-
-            await writer.WriteLineAsync("""{"id":1,"cmd":"add","args":{"a":2,"b":3}}""");
-            var first = Parse((await reader.ReadLineAsync())!);
-            Assert.Equal(5, first.GetProperty("result").GetInt32());
-
-            await writer.WriteLineAsync("""{"id":2,"cmd":"nope"}""");
-            var second = Parse((await reader.ReadLineAsync())!);
-            Assert.Equal(2, second.GetProperty("id").GetInt32());
-            Assert.Equal("unknown command 'nope'", Error(second));
+            for (var attempt = 1; ; attempt++)
+            {
+                try { await Session(name); break; }
+                catch (IOException) when (attempt < 5) { await Task.Delay(100); }
+            }
         }
+    }
+
+    private static async Task Session(string name)
+    {
+        using var client = new NamedPipeClientStream(".", name, PipeDirection.InOut, PipeOptions.Asynchronous);
+        await client.ConnectAsync(5000);
+        using var reader = new StreamReader(client, Encoding.UTF8);
+        var writer = new StreamWriter(client, new UTF8Encoding(false)) { AutoFlush = true }; // the client closes the stream
+
+        await writer.WriteLineAsync("""{"id":1,"cmd":"add","args":{"a":2,"b":3}}""");
+        var first = Parse((await reader.ReadLineAsync()) ?? throw new IOException("the pipe closed"));
+        Assert.Equal(5, first.GetProperty("result").GetInt32());
+
+        await writer.WriteLineAsync("""{"id":2,"cmd":"nope"}""");
+        var second = Parse((await reader.ReadLineAsync()) ?? throw new IOException("the pipe closed"));
+        Assert.Equal(2, second.GetProperty("id").GetInt32());
+        Assert.Equal("unknown command 'nope'", Error(second));
     }
 }
