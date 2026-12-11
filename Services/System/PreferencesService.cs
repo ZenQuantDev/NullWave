@@ -139,6 +139,12 @@ public class PreferencesService : IDisposable
         }
     }
 
+    /// <summary>For readers off the UI thread: a list or dictionary must not be read while Update changes it.</summary>
+    public T Read<T>(Func<Preferences, T> read)
+    {
+        lock (_saveLock) return read(_prefs);
+    }
+
     public void Update(Action<Preferences> updater)
     {
         HashSet<string> changedNames;

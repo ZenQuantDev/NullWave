@@ -56,9 +56,12 @@ public class PluginHost : IPluginHost
             stored = _keyStore.GetKey(SecretName(key));
         else
         {
-            var config = _prefs.Current.PluginConfigs.FirstOrDefault(c =>
-                string.Equals(c.Name, _manifest.Id, StringComparison.OrdinalIgnoreCase));
-            stored = config != null && config.Settings.TryGetValue(key, out var value) ? value : null;
+            stored = _prefs.Read(p =>
+            {
+                var config = p.PluginConfigs.FirstOrDefault(c =>
+                    string.Equals(c.Name, _manifest.Id, StringComparison.OrdinalIgnoreCase));
+                return config != null && config.Settings.TryGetValue(key, out var value) ? value : null;
+            });
         }
         return stored ?? field?.Default;
     }

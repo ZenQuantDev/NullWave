@@ -194,6 +194,7 @@ The exact methods are in
 
 ## 6. Rules for a well-behaved plugin
 
+- Plugins start at the same time: do not rely on another plugin being ready.
 - Return from `InitializeAsync` quickly (the app gives up after 8 seconds). Return `false` and set `State`
   to `Unavailable` when a key or service is missing; the row then asks the user to set it up.
 - It runs again when the user changes one of your settings or switches you on or off, so do not subscribe to

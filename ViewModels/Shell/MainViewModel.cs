@@ -405,8 +405,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             return _discoveredPlugins!.DiscoverAndLoadAsync(
                 _pluginHosts.For,
                 CancellationToken.None,
-                manifest => PluginEnabledState.Resolve(_prefsService.Current, manifest.Id, manifest.EnabledByDefault),
-                (manifest, dir) => PluginTrust.IsTrusted(_prefsService.Current, manifest, dir));
+                manifest => _prefsService.Read(p => PluginEnabledState.Resolve(p, manifest.Id, manifest.EnabledByDefault)),
+                (manifest, dir) => _prefsService.Read(p => PluginTrust.IsTrusted(p, manifest, dir)));
         });
 
         try
