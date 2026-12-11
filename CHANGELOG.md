@@ -25,6 +25,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Wallpapers: album art as background, accent colour from the music, recent images, auto mode, readability guard, high-contrast support, shareable looks.
 - "Keep playing similar" in the queue.
 - Redesigned Queue and Track details panels.
+- aria2c status with the install command; an "Open plugins folder" button; screen-reader names for icon-only buttons.
 
 ### Changed
 - Licence is now plain MIT; name/logo note and acceptable-use request moved to DISCLAIMER.md.
@@ -41,6 +42,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Developer tab no longer opens VLC's help window and finds VLC, FFmpeg and Ollama (and tells "installed" from "running").
 - Changing or resetting a cover and the maintenance title clean-up and file sync no longer fail with a thread error.
 - ListenBrainz still loads when the service answers with an error page.
+- Last.fm lookups stop after repeated refusals and the log says why.
+- A download that finishes without a file is tried once more.
+- Changing the language now updates all text at once; before, much of it stayed in the old language until a restart.
+- Changing the language no longer overwrites dropdown settings (audio format and quality, AI models, compose mode).
+- When Last.fm refuses the key, tags and artist info come from the next free source.
+- Restoring a backup keeps the latest changes; removing duplicates keeps playlist places and play counts, and leaves recordings of different length alone.
+- Playback: auto-advance after picking a song mid-crossfade, playlist position after a queued song, Repeat One with crossfade, finished audiobook chapters.
+- Wallpaper accent colour and picture choice, proxy passwords with symbols, ListenBrainz when starting offline, queue reorder with duplicate songs.
+- Lyrics uploads named "Song - Artist" are put in the right order when the library knows the artist; trailing emoji are dropped from titles.
 - Scrobbles made while offline are saved and sent later.
 - Exporting twice to one folder no longer overwrites files; repairing paths no longer drops songs on an unplugged drive; backing up over a file is safe.
 - Crossfade no longer runs into an audiobook; a song that plays to the end is not counted as skipped.

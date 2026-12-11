@@ -22,7 +22,7 @@ New decisions are also in [research/DECISIONS.md](research/DECISIONS.md) (D9 onw
 | 9 | Download vs stream | Pasting any YouTube link (single, playlist, mix) auto-detects and auto-downloads. | ✅ No change. |
 | 10 | Audio format/quality | Format and bitrate options already exist. Missing: **thumbnail options**: format (today always WebP) and resolution; default = current behaviour. | 🔧 Thumbnail format + resolution settings. |
 | 11 | Duplicates from two sources | Both are kept today and marked with their sources. Wants an interactive window to choose which stays; keeping both only makes sense if they differ. | 🔬 Duplicate resolver: how to detect, what to compare (duration, bitrate, source, tags). |
-| 12 | Library size | About 5k tracks seems fine; not confirmed. | 🔧 Measure with the dev channel: `seed` 5k and 10k fake tracks, time start-up, scrolling, search. |
+| 12 | Library size | About 5k tracks seems fine; not confirmed. | ✅ Measured 11-Dec: start about 2 s, pages under 0.2 s at 10k; scrolling not measured. |
 | 13 | Files view Enter | Files view does only "half" of what it should; there is a listen-without-import mode. Maintainer will test. | ❓ Waiting for the maintainer's test. Files v2 needs a plan (ROADMAP Phase 32). |
 
 ## C. Settings UI
@@ -46,7 +46,7 @@ New decisions are also in [research/DECISIONS.md](research/DECISIONS.md) (D9 onw
 |---|----------|--------|--------------------|
 | 22 | Own proxy/VPN | None, no experience. Asks for a recommendation. | ✅ Recommendation: keep the built Phase 2 setting (default "System" = old behaviour); no further proxy work unless users ask. |
 | 23 | Download speed | Not a problem. The slowdown is the anti-bot waiting time sites require; pasting several playlists already queues everything. | ✅ |
-| 24 | aria2c | Already optional and unnoticed. Make it easier to set up and toggle; do not bundle. | 🔧 Show detected/not detected, add install help (winget / dnf) like the FFmpeg onboarding, keep the on/off switch. |
+| 24 | aria2c | Already optional and unnoticed. Make it easier to set up and toggle; do not bundle. | ✅ Done 11-Dec: status line with install command. |
 | 25 | Concurrent downloads | 1-5, 5 is best. Anything else to improve? | 🔬 Ideas: pause/resume the whole queue, per-site limits, retry with back-off, visible "waiting for site" state. Note: higher concurrency raises YouTube bot-check risk. |
 
 ## F. P2P
@@ -96,14 +96,14 @@ New decisions are also in [research/DECISIONS.md](research/DECISIONS.md) (D9 onw
 | # | Question | Answer | Status / follow-up |
 |---|----------|--------|--------------------|
 | 45 | `.mcp.json` | Yes. | ✅ Added `.mcp.json` (2026-12-07). |
-| 46 | CI smoke test | Yes. | 🔧 Windows runner: start with `--dev`, open every page, check log. |
+| 46 | CI smoke test | Yes. | ✅ Added 11-Dec, non-blocking until seen to pass. |
 | 47 | Real downloads in tests | Yes. | 🔧 Read as permission to accept the Downloader Terms in throwaway test folders. Run locally/on request; GitHub runners are often bot-blocked by YouTube. |
 | 48 | Linux | Laptop dual-boots Windows 11 and Fedora; tools installed later. Daily work on the PC. | ✅ Fedora is the Linux test target. |
 
 ## M. Quality
 | # | Question | Answer | Status / follow-up |
 |---|----------|--------|--------------------|
-| 49 | Screen readers | Not considered; "we can add it". | 🔧 Basic: names on icon-only buttons (also helps tests and the dev `click` command). |
+| 49 | Screen readers | Not considered; "we can add it". | ✅ Done 11-Dec for icon-only buttons. |
 | 50 | Languages | Later: Georgian, German, Italian, French, Chinese (Simplified and Traditional), Korean, Japanese, Spanish. Maintainer can verify Georgian. Community translation. | 🔬 Community tools (Weblate, Crowdin) need a file format translators can use; today strings are C# dictionaries (`Locales.cs`). Free plans usually need an open-source licence (see 4). |
 | 51 | Crash reports / usage stats | Crash reports always on, cannot be turned off. Usage always on, saved with the logs. Review what exists. | ✅ Today both are **local only**: crash report written to the Desktop and opened (`CrashHandler.cs`), actions logged (`NullActionLogger`). Local always-on is fine. Sending anything to the developer must stay opt-in (privacy policy, EU GDPR). Idea: "Report" button that opens a pre-filled GitHub issue with the redacted log. |
 | 52 | Logo | Likes the placeholder; wants more detail, e.g. waves in the background. Wants research and help. | 🔬 Logo concepts as SVG for the maintainer to pick from; the final file stays the maintainer's task. |

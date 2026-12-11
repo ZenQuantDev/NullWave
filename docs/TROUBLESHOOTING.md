@@ -27,6 +27,11 @@ a deliberate release trade-off (smaller installer), documented in the README.
 A missing API key marks that provider inactive (see `SOURCES.md`); it does not break the library.
 OpenWeather specifically: no key → no weather-based mood hints, everything else unaffected.
 
+## No tags or artist info, log says "Lookups paused"
+
+Last.fm refused the API key 5 times in a row. The log line carries Last.fm's own reason (a wrong or suspended key,
+or "Pro Required"). Fix the key in Settings and save it again, or pick another metadata source.
+
 ## Getting logs / a support bundle
 
 **Settings → DevTools** exports a support bundle (preferences + recent logs). Run with `--dev` (or

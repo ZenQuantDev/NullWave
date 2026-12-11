@@ -63,7 +63,7 @@ Design pages: plan https://claude.ai/artifact/QkPiHRSUtn7ibdqHb7ut8D, reviewed p
 - Items 1-2 done: `tests/NullWave.Tests/SettingsViewBindingTests.cs` (15 tests, headless, every settings tab + onboarding); `Helpers/Logging/AvaloniaBindingLogSink.cs` logs `[Binding]` warnings in dev mode (verified live; LogToTrace does not replace it).
 - Items 3-4 done: `Services/DevControl/*`, `Helpers/DevMode.cs`, `docs/DEV-CONTROL.md`, 24 tests. Live-tested: all commands, `--home/--page/--seed/--screenshot/--exit`. Build clean, 1053/1053.
 - Item 5 done: `tools/NullWave.DevMcp` (ModelContextProtocol 2.4.1, 26 tools incl. `launch`), `tests/NullWave.Tests/DevMcpPipeClientTests.cs` (4 tests). Live-tested over stdio MCP. Docs: `docs/DEV-CONTROL.md` "MCP server". 1057/1057.
-- Found by the binding sink (pre-existing, not fixed yet): `TrackListView.axaml:176/223` and `PlaylistsView.axaml:245/274` bind `Player.CurrentTrack.Id` while nothing plays (null), 10 `[Binding]` warnings per run.
+- Found by the binding sink (pre-existing; no longer in the code when checked on 2026-12-11): `TrackListView.axaml:176/223` and `PlaylistsView.axaml:245/274` bind `Player.CurrentTrack.Id` while nothing plays (null), 10 `[Binding]` warnings per run.
 
 ## Overnight run rules (maintainer, 2026-12-07)
 - Scope: everything decided in `docs/research/DECISIONS.md`, in order: Phase 2 proxy, Phase 3 P2P foundation, Phase 4 streaks, Phase 6 plugin store, Phase 7 wallpapers, then gamepad (D8). The website (D6) is out of scope.
