@@ -51,14 +51,18 @@ The plugin store has no tab yet, so there is nothing to hide for it.
    - playlist-import and discovery interfaces, plugin template and testing package
    - duplicate resolver (R4), queue pause/resume all and per-site limits (R14), factory reset
    - notifications, then streak reminder and badges
-   - Ctrl+K search (R6), then the keymap editor (R5)
+   - Ctrl+K search palette (R6; `Ctrl+K` already focuses the search box), then the keymap editor (R5)
    - wallpaper W9-W14, then track editor (R3) and in-place file organising
    - playlist share and LAN sync, then phone sync (R8)
    - needs the maintainer first: plugin store (index, key, NuGet), image catalog, internet sync (R7),
      translations (R12), logo (R13), macOS, code signing, website
 3. Smaller open points:
-   - the window freezes for about 2 s while plugins initialize at start (`UiHangDetector` warning in most runs,
-     on SSD and USB stick alike; seen before plugin load/unload was added): find what runs on the window thread
+   - UI stalls, measured 11-Dec on the maintainer's PC (dev builds log every stall over 150 ms): about 0.3-0.5 s at
+     first paint and 0.5 s at the first Settings open. None while plugins load; the old 2 s freeze did not reproduce
+   - plugins are registered only when all of them have started, so the slowest (about 1 s) delays every provider
+   - the Last.fm backfill asks about the same untagged tracks again at every start
+   - MusicBrainz often answers 503; each refused call logs a warning, which floods the log
+   - track links (`nullwave://.../track/...`) can be copied but no device can open them: build or remove
    - MusicBrainz: a 503 without `Retry-After` still pauses lookups for 15 minutes (not checked whether it sends one)
    - unverified *store* installs (D13): decide together with the store. Folder and zip installs already leave the
      choice to the user, behind the permission warning

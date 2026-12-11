@@ -30,6 +30,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - aria2c status with the install command; an "Open plugins folder" button; screen-reader names for icon-only buttons.
 
 ### Changed
+- `Ctrl+K` focuses the search box (`Ctrl+L` and `Ctrl+F` still work).
+- A new accent colour fades in; the low-effects tier changes it at once.
+- Plugins start at the same time, so start-up waits for the slowest one instead of all of them in turn.
 - A plugin you installed yourself now has its own API keys; a key it saved before this change must be entered again.
 - Licence is now plain MIT; name/logo note and acceptable-use request moved to DISCLAIMER.md.
 - Space always plays/pauses in the main window, except while typing.
@@ -42,6 +45,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - One text style for setting titles, descriptions and notes across all Settings pages; every section heading in capitals.
 
 ### Fixed
+- With "accent follows music" on, the saved colour no longer flashes between two tracks.
 - Developer tab no longer opens VLC's help window and finds VLC, FFmpeg and Ollama (and tells "installed" from "running").
 - Changing or resetting a cover and the maintenance title clean-up and file sync no longer fail with a thread error.
 - ListenBrainz still loads when the service answers with an error page.
