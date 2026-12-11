@@ -1,9 +1,9 @@
 # NullWave Project State
 
 - Updated: 11-Dec-2026
-- Branch: dev/v0.6.6. Pushed on 11-Dec up to `417c81a`; later commits are local
+- Branch: dev/v0.6.6. Pushed on 11-Dec up to `c9b35d7`; later commits are local
 - Local build/test: 1487/1487 green
-- CI (run by hand on `417c81a`): Windows passed; Linux failed one control-channel test, fixed locally, not yet rerun
+- CI (run by hand on `c9b35d7`): Windows and Linux passed
 
 ## Where v0.6.6 stands
 
@@ -13,7 +13,7 @@ replaces it.
 
 | State | Item |
 | --- | --- |
-| ✅ | Plugin steps 1-4 and 3b (12 bundled providers, host API, lyrics) |
+| ✅ | Plugin steps 1-5 and 3b (12 bundled providers, host API, lyrics, load and reload without a restart) |
 | ✅ | Wallpaper W1-W8 (album art, accent from music, recent images, high contrast, auto, readability, looks) |
 | ✅ | Audio: equal-power crossfade, 10-band equalizer, ReplayGain, output device, mono |
 | ✅ | Keyboard, gamepad, media keys, proxy, pairing, streaks, queue and details redesign, lyrics panel |
@@ -23,7 +23,7 @@ replaces it.
 | 🟡 | Hand tests: most boxes ticked. Open: see below |
 | ✅ | Thread error on cover change/reset, title clean-up and file sync; ListenBrainz load failure |
 | ✅ | Plugin install, update, uninstall, loading and approval-prompt fixes; [authoring guide](PLUGIN-AUTHORING-GUIDE.md) |
-| 📋 | Plugin steps 5, 6, 7, and playlist import and discovery interfaces (table in [PLUGIN-ROADMAP.md](PLUGIN-ROADMAP.md) §4) |
+| 📋 | Plugin steps 6, 7, and playlist import and discovery interfaces (table in [PLUGIN-ROADMAP.md](PLUGIN-ROADMAP.md) §4) |
 | ❓ | Loudness scanner and near-gapless: not built; decide to do or move to v0.7 |
 
 ## Hand tests still open (docs/V0.6.6-MANUAL-TESTS.md)
@@ -46,8 +46,7 @@ The plugin store has no tab yet, so there is nothing to hide for it.
 ## Next actions
 
 1. Run the open hand tests with a fresh build.
-2. Push the local commits and rerun CI.
-3. Build the rest of the plans, in this order (small and unblocked first):
+2. Build the rest of the plans, in this order (small and unblocked first):
    - M3U import: drop the loose substring fallback; saved smart searches
    - playlist-import and discovery interfaces, plugin template and testing package
    - duplicate resolver (R4), queue pause/resume all and per-site limits (R14), factory reset
@@ -57,12 +56,14 @@ The plugin store has no tab yet, so there is nothing to hide for it.
    - playlist share and LAN sync, then phone sync (R8)
    - needs the maintainer first: plugin store (index, key, NuGet), image catalog, internet sync (R7),
      translations (R12), logo (R13), macOS, code signing, website
-4. Smaller open points:
+3. Smaller open points:
+   - the window freezes for about 2 s while plugins initialize at start (`UiHangDetector` warning in most runs,
+     on SSD and USB stick alike; seen before plugin load/unload was added): find what runs on the window thread
    - MusicBrainz: a 503 without `Retry-After` still pauses lookups for 15 minutes (not checked whether it sends one)
    - unverified plugin install with a warning (D13): not built unattended, it loosens a security check
    - the two `Release` runs for the v0.6.5 tag failed on 6-Dec: find out why before the next tag
    - keep the CI smoke step non-blocking until it has passed a few times
-5. Release checks: gamepad on a real pad, Fedora run, pairing between two PCs, clean-machine install,
+4. Release checks: gamepad on a real pad, Fedora run, pairing between two PCs, clean-machine install,
    `release.yml` smoke run, upstream SDL licence texts, release name.
 
 ## Known issues
