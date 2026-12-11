@@ -126,8 +126,8 @@ Still open:
 
 ## Done on 11-Dec, evening (uncommitted, 1508 tests)
 
-- Linux, debugged on Fedora 2026-12-11 (details in [FEDORA-DEBUG-LOG.md](FEDORA-DEBUG-LOG.md)): the equalizer level, the equalizer/Mono dropouts, Mono itself, the Secret Service check, the radio "dead on timeout" mix-up, repeated tag reads and the GPU name are fixed and tested.
-- Still open on Linux: opening Profile or Settings stalls the UI for about 0.9 s (cause not found); a live Mono switch still pauses about 0.9 s; radio playback, downloads (the Downloader Terms dialog must be accepted by the user), ReplayGain, output switching, drag and drop, X11 and pairing with the Windows PC were not tested.
+- Still open on Linux: a live Mono switch still pauses about 0.9 s; radio playback, downloads (the Downloader Terms dialog must be accepted by the user), ReplayGain, output switching, drag and drop, X11 and pairing with the Windows PC were not tested.
+- Opening Profile or Settings the first time takes 0.3 to 0.5 s in a dev build (XAML load and JIT); the second open takes about 0.1 s and Linux release builds are ReadyToRun, so this is not a bug.
 - "Roses" stays at 0:00 after an import: not reproduced, no log of it. Needs a fresh log from a failing import.
 - Check the album-art background width (it stops short of the right edge); the maintainer has not said if that is intended.
 - Pairing is not tested between two real machines yet: LAN first, then Tailscale.

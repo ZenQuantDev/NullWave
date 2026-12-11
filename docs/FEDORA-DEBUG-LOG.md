@@ -181,8 +181,6 @@ key into the keyring on real keys; sound quality by ear.
 - The neutral equalizer is always in the audio path in dev mode: within 0.05 dB of off, not bit-exact.
 - A positive preamp now clips hot masters more, as on any equalizer (the old -12 dB masked it).
 - A live Mono toggle still drops about 0.9 s of audio. Player B may glitch briefly if it starts while Mono is on.
-- The Settings note "Off while Mono audio is on: the player cannot use both at once" is now untrue; left as is because
-  it is UI text.
 - The Secret Service fix creates "NullWave keystore master key" in the user's keyring on first key save, and moves keys
   stored with the machine-derived key into it on the next launch. Untested on real keys.
 - `LocalTagCache` can return old tags if a file is changed in place with the same size and modified time.
@@ -190,8 +188,19 @@ key into the keyring on real keys; sound quality by ear.
 
 ## Open points and proposals
 
-- Trace the 900 ms stalls when opening Profile and Settings (window construction is the likely cost).
 - Decide whether `Registered plugin` and key-access debug lines should be quieter in `--dev`.
-- Update or remove the Mono note in Settings now that Mono and the equalizer can coexist technically.
 - Commit plan when approved: one commit per topic (equalizer level, equalizer toggle and Mono, Secret Service, radio
   healer, tag cache, GPU name), no AI lines.
+
+## Follow-up (same day, after the push)
+
+- **UI stalls explained, no change.** Timed with `StepTimer` around window creation: the first Profile open took 339 ms
+  (construction 155 ms, layout and show 150 ms), Settings 295 ms; the second Profile open took 105 ms. It is first-use
+  XAML load and JIT in a dev build. Linux release builds are already ReadyToRun (`build-release.ps1`). The temporary
+  timing code was removed.
+- **Mono and the equalizer now work together** (measured, Myth at 40 s, volume 100): mono with the equalizer off has
+  L-R 0; mono with a -6 dB preamp is -6.00 dB with L-R 0; mono with a flat equalizer is +0.00 dB with L-R 0; stereo with
+  a flat equalizer is unchanged. So the Settings switch is no longer greyed out under Mono, the "Off while Mono audio is
+  on" note and its two strings are removed, and `ApplyLiveAudioSettings` no longer turns the equalizer off for Mono.
+- **Not changed, still open:** the slow stop when leaving a radio stream (not reproduced) and the clean app exit during
+  the `cvlc` stream test (no cause found).

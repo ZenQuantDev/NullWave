@@ -57,7 +57,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Radio: a directory timeout no longer marks a station as dead; only "not listed" does.
 - Local files: tags are read once while the file is unchanged, not three times per import or rescan.
 - Linux: the effects label and log show the graphics card name.
-- The equalizer keeps working while Mono is on (it used to switch off), and its preamp slider stops at +8 dB: above that VLC's limit made the slider do nothing.
+- Settings > Audio: the equalizer is no longer switched off by Mono; the two now work together.
 - With "accent follows music" on, the saved colour no longer flashes between two tracks.
 - Developer tab no longer opens VLC's help window and finds VLC, FFmpeg and Ollama (and tells "installed" from "running").
 - Changing or resetting a cover and the maintenance title clean-up and file sync no longer fail with a thread error.

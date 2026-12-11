@@ -84,7 +84,6 @@ public partial class SettingsViewModel
 
     public string EqualizerPreampDisplay => $"{EqualizerPreamp:+0;-0;0} dB";
 
-
     [RelayCommand]
     private void ResetEqualizer()
     {
