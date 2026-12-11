@@ -32,7 +32,7 @@
                         Padding="10,4"
                         Margin="0,0,8,0"
                         IsVisible="{Binding Queue.HasTracks}"/>
-                <Button Grid.Column="2"
+                <Button AutomationProperties.Name="{loc:Loc Accessible_CloseQueue}" Grid.Column="2"
                         Classes="icon-btn"
                         Command="{Binding Queue.CloseCommand}">
                     <material:MaterialIcon Kind="Close" Width="18" Height="18"/>
@@ -47,12 +47,12 @@
                                 ClipToBounds="True" Background="{StaticResource BrushElevated}">
                             <Panel>
                                 <material:MaterialIcon Kind="MusicNote" Width="16" Height="16" Foreground="{StaticResource BrushTextMuted}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                <Image attached:AsyncImage.SourcePath="{Binding Player.CurrentTrack.AlbumArtPath}" attached:AsyncImage.DecodeWidth="96" Stretch="UniformToFill"/>
+                                <Image attached:AsyncImage.SourcePath="{Binding Player.CurrentTrack?.AlbumArtPath}" attached:AsyncImage.DecodeWidth="96" Stretch="UniformToFill"/>
                             </Panel>
                         </Border>
                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
-                            <TextBlock Text="{Binding Player.CurrentTrack.Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeSm}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                            <TextBlock Text="{Binding Player.CurrentTrack.Artist}" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeXs}" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Text="{Binding Player.CurrentTrack?.Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeSm}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Text="{Binding Player.CurrentTrack?.Artist}" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeXs}" TextTrimming="CharacterEllipsis"/>
                         </StackPanel>
                     </Grid>
                 </Border>

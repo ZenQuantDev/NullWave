@@ -52,8 +52,8 @@ public partial class QueueView : UserControl
         Menus.AppMenu.Build(new object?[]
         {
             Menus.AppMenu.Item(L["ContextMenu_Play"], Material.Icons.MaterialIconKind.Play, vm.Queue.PlayNowCommand, t),
-            Menus.AppMenu.Item(L["ContextMenu_MoveUp"], Material.Icons.MaterialIconKind.ArrowUp, vm.Queue.MoveUpCommand, t),
-            Menus.AppMenu.Item(L["ContextMenu_MoveDown"], Material.Icons.MaterialIconKind.ArrowDown, vm.Queue.MoveDownCommand, t),
+            Menus.AppMenu.Item(L["ContextMenu_MoveUp"], Material.Icons.MaterialIconKind.ArrowUp, vm.Queue.MoveUpCommand, entry),
+            Menus.AppMenu.Item(L["ContextMenu_MoveDown"], Material.Icons.MaterialIconKind.ArrowDown, vm.Queue.MoveDownCommand, entry),
             Menus.AppMenu.Sep(),
             Menus.AppMenu.Action(L["ContextMenu_ViewDetails"], Material.Icons.MaterialIconKind.InformationOutline, () => vm.Detail.OpenFor(t)),
             Menus.AppMenu.Item(L["ContextMenu_AddToPlaylist"], Material.Icons.MaterialIconKind.PlaylistMusicOutline, vm.AddTrackToPlaylistCommand, t),
@@ -71,17 +71,17 @@ public partial class QueueView : UserControl
         switch (action)
         {
             case KeyAction.QueueRemove: vm.Queue.RemoveFromQueueCommand.Execute(entry); break;
-            case KeyAction.QueueMoveUp: vm.Queue.MoveUpCommand.Execute(entry.Track); Reselect(vm, entry.Track); break;
-            case KeyAction.QueueMoveDown: vm.Queue.MoveDownCommand.Execute(entry.Track); Reselect(vm, entry.Track); break;
+            case KeyAction.QueueMoveUp: vm.Queue.MoveUpCommand.Execute(entry); Reselect(vm, entry); break;
+            case KeyAction.QueueMoveDown: vm.Queue.MoveDownCommand.Execute(entry); Reselect(vm, entry); break;
             default: return;
         }
         e.Handled = true;
     }
 
     // The queue list is rebuilt after a move; keep the moved entry selected and focused.
-    private void Reselect(MainViewModel vm, Track track) => Dispatcher.UIThread.Post(() =>
+    private void Reselect(MainViewModel vm, QueueEntry entry) => Dispatcher.UIThread.Post(() =>
     {
-        var moved = vm.Queue.Tracks.FirstOrDefault(x => x.Track.Id == track.Id);
+        var moved = vm.Queue.Tracks.FirstOrDefault(x => ReferenceEquals(x, entry));
         if (moved == null) return;
         QueueTrackList.SelectedItem = moved;
         QueueTrackList.ContainerFromItem(moved)?.Focus();
@@ -120,6 +120,6 @@ public partial class QueueView : UserControl
 
         var current = vm.Queue.Tracks;
         var newIndex = current.IndexOf(targetEntry);
-        vm.Queue.MoveTrackTo(entry.Track, newIndex);
+        vm.Queue.MoveTrackTo(entry, newIndex);
     }
 }

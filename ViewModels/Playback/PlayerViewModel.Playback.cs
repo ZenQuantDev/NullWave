@@ -96,6 +96,7 @@ public partial class PlayerViewModel
                 return;
             }
 
+            _isCrossfading = false; // the engine drops a running fade; its continuation no longer reaches the flag
             var contextChanged = _currentTrack == null || _currentTrack.MediaType != track.MediaType || (track.MediaType == MediaType.Audiobook && (_currentTrack.Album != track.Album || _currentTrack.Artist != track.Artist));
             _playSessionId = Guid.NewGuid();
             CurrentTrack = track;
@@ -173,6 +174,8 @@ public partial class PlayerViewModel
             }
 
             Log.Warning("[PlayerViewModel] PlayTrack failed: FilePath='{FilePath}', Exists={Exists}, Url='{Url}'", track.FilePath, File.Exists(track.FilePath), track.Url);
+            _playback.Stop();
+            Position = 0;
             StatusText = L("Player_Status_NoPlayableSource");
         }
         finally
@@ -252,15 +255,23 @@ public partial class PlayerViewModel
     private void OnTrackFinished()
     {
         if (_isCrossfading) return;
-        if (_currentTrack != null)
-        {
-            if (_currentTrack.MediaType == MediaType.Audiobook) { _currentTrack.PlaybackPositionTicks = 0; _library.Update(_currentTrack); }
-            if (!_playRecorded) _library.RecordPlay(_currentTrack.Id);
-            NullActionLogger.TrackStopped(_currentTrack.Id.ToString(), nameof(PlayerViewModel));
-            TryScrobble(playedToEnd: true); // position ticks may stop just short of 100%
-            _trackStartTime = DateTime.MinValue; // it finished, so moving on is not a skip
-        }
+        FinishCurrentTrack();
         if (_navigator.ShouldRepeatCurrent() && _currentTrack != null) PlayTrack(_currentTrack); else PlayNext();
+    }
+
+    private void FinishCurrentTrack()
+    {
+        if (_currentTrack == null) return;
+        if (_currentTrack.MediaType == MediaType.Audiobook)
+        {
+            Position = 0; // or the next save writes the end position back
+            _currentTrack.PlaybackPositionTicks = 0;
+            _library.Update(_currentTrack);
+        }
+        if (!_playRecorded) _library.RecordPlay(_currentTrack.Id);
+        NullActionLogger.TrackStopped(_currentTrack.Id.ToString(), nameof(PlayerViewModel));
+        TryScrobble(playedToEnd: true); // position ticks may stop just short of 100%
+        _trackStartTime = DateTime.MinValue; // it finished, so moving on is not a skip
     }
 
     private Track? DrawPlaylistShuffle()
@@ -283,6 +294,13 @@ public partial class PlayerViewModel
         }
         var id = _playlistDeck[_playlistDeckPos++];
         return _activePlaylist.Tracks.FirstOrDefault(t => t.Id == id);
+    }
+
+    // Where the playlist is: the playing song, or the last playlist song while a queued one from outside plays.
+    private int PlaylistPosition()
+    {
+        var i = _currentTrack == null ? -1 : _activePlaylist!.Tracks.IndexOf(_currentTrack);
+        return i >= 0 ? i : _activePlaylistIndex;
     }
 
     private void RebuildAutoQueue()
@@ -367,7 +385,7 @@ public partial class PlayerViewModel
             }
             else
             {
-                var idx = _currentTrack != null ? _activePlaylist.Tracks.IndexOf(_currentTrack) : _activePlaylistIndex;
+                var idx = PlaylistPosition();
                 if (idx >= 0 && idx < _activePlaylist.Tracks.Count - 1) pick = _activePlaylist.Tracks[idx + 1];
                 else if (RepeatMode == RepeatMode.All)
                 {
@@ -443,16 +461,19 @@ public partial class PlayerViewModel
             }
             else
             {
-                var start = (_currentTrack != null ? _activePlaylist.Tracks.IndexOf(_currentTrack) : _activePlaylistIndex) + 1;
+                var start = PlaylistPosition() + 1;
                 for (int i = 0; i < needed && start + i < _activePlaylist.Tracks.Count; i++)
                     adds.Add(_activePlaylist.Tracks[start + i]);
             }
             if (adds.Count > 0) _library.FillQueue(adds);
             return;
         }
+        var queued = _library.GetQueue().Select(e => e.Track.Id).ToHashSet();
+        // Library order starts right after the playing song, so ask past what is already queued. Shuffle draws new ones.
         var upcoming = KeepPlayingSimilar && _currentTrack?.MediaType == MediaType.Music
-            ? _navigator.GenerateSimilar(needed, _library.GetQueue().Select(e => e.Track.Id))
-            : _navigator.GenerateUpcoming(needed);
+            ? _navigator.GenerateSimilar(needed, queued)
+            : IsShuffle ? _navigator.GenerateUpcoming(needed)
+            : _navigator.GenerateUpcoming(autoCount + needed + queued.Count).Where(t => !queued.Contains(t.Id)).Take(needed).ToList();
         _library.FillQueue(upcoming);
     }
 
@@ -460,10 +481,11 @@ public partial class PlayerViewModel
     {
         if (_currentTrack?.MediaType is MediaType.Radio or MediaType.Audiobook) return;
         if (!_settings.CrossfadeEnabled || _isCrossfading || _hasTriggeredCrossfade || _currentTrack == null) return;
+        if (_navigator.ShouldRepeatCurrent()) return;
         
         // Patch A: use cached duration.
         var duration = TrackDuration.TotalSeconds;
-        if (duration <= 0) return;
+        if (duration <= 0 || duration < 2 * _settings.CrossfadeDurationSeconds) return; // too short to fade
         var remaining = duration - (pos * duration);
         if (remaining <= _settings.CrossfadeDurationSeconds)
         {
@@ -471,7 +493,7 @@ public partial class PlayerViewModel
             // Peek without side effects (queue head, or the next track of an unshuffled playlist); the normal
             // end-of-track path then plays it. shortcut: auto-picked next tracks are not peeked; they rarely continue an album.
             var peek = _library.GetQueue() is { Count: > 0 } q ? q[0].Track
-                : _activePlaylist is { } pl && !IsShuffle && pl.Tracks.IndexOf(_currentTrack) is var i && i >= 0 && i < pl.Tracks.Count - 1 ? pl.Tracks[i + 1]
+                : _activePlaylist is { } pl && !IsShuffle && PlaylistPosition() is var i && i >= 0 && i < pl.Tracks.Count - 1 ? pl.Tracks[i + 1]
                 : null;
             if (peek != null && AudioSettings.ContinuesAlbum(_currentTrack.Album, _currentTrack.TrackNumber, peek.Album, peek.TrackNumber))
             {
@@ -492,7 +514,7 @@ public partial class PlayerViewModel
                 if (IsShuffle) next = DrawPlaylistShuffle();
                 else
                 {
-                    var index = _activePlaylist.Tracks.IndexOf(_currentTrack);
+                    var index = PlaylistPosition();
                     next = index >= 0 && index < _activePlaylist.Tracks.Count - 1
                         ? _activePlaylist.Tracks[index + 1]
                         : (_navigator.RepeatMode == RepeatMode.All ? _activePlaylist.Tracks[0] : null);
@@ -523,7 +545,10 @@ public partial class PlayerViewModel
             if (next != null && !string.IsNullOrEmpty(next.FilePath) && !File.Exists(next.FilePath))
                 _library.TryRelink(next);
 
-            if (next != null && !string.IsNullOrEmpty(next.FilePath)
+            // A song that would end while still fading in is left to the normal end-of-track path.
+            var tooShort = next != null && next.Duration > TimeSpan.Zero && next.Duration.TotalSeconds < 2 * _settings.CrossfadeDurationSeconds;
+
+            if (next != null && !tooShort && !string.IsNullOrEmpty(next.FilePath)
                 && File.Exists(next.FilePath) && PlaybackService.CanOpenLocal(next.FilePath))
             {
                 if (nextFromQueue)
@@ -548,10 +573,11 @@ public partial class PlayerViewModel
                     {
                         if (sessionId != _playSessionId) return;
                         _isCrossfading = false;
-                        if (!t.IsCompletedSuccessfully || t.Result != _playback.CrossfadeGeneration) return;
+                        if (!t.IsCompletedSuccessfully) return;
                         _trackStartTime = DateTime.UtcNow;
-                        // Mitigation for silent track B after crossfade
-                        _playback.Volume = _volume;
+                        // Mitigation for silent track B after crossfade. A pause mid-fade ends the fade early,
+                        // but the new track is still the one playing, so the rest below still applies.
+                        if (t.Result == _playback.CrossfadeGeneration) _playback.Volume = _volume;
                         if (left != null) _navigator.RecordPlay(left);
                         _playRecorded = false;
                         _scrobbled = false;

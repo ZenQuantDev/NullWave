@@ -33,6 +33,7 @@ public sealed class LyricsViewModel : ViewModelBase
     private Track? _track;
     private Lyrics? _current;
     private int _currentIndex = -1;
+    private TimeSpan _position;
     private LyricsPanelState _state = LyricsPanelState.NoTrack;
     private CancellationTokenSource? _load;
 
@@ -148,6 +149,7 @@ public sealed class LyricsViewModel : ViewModelBase
     {
         if (ReferenceEquals(track, _track)) return;
         _track = track;
+        _position = TimeSpan.Zero;
         OnPropertyChanged(nameof(Title));
         OnPropertyChanged(nameof(Artist));
         OnPropertyChanged(nameof(ArtPath));
@@ -164,6 +166,7 @@ public sealed class LyricsViewModel : ViewModelBase
     /// <summary>Called with the playback position; moves the highlight for synced lyrics.</summary>
     public void SetPosition(TimeSpan position)
     {
+        _position = position; // remembered for lyrics that arrive while paused
         if (_current == null || !IsOpen) return;
         var index = LyricsService.CurrentLine(_current, position);
         if (index == CurrentIndex) return;
@@ -191,6 +194,7 @@ public sealed class LyricsViewModel : ViewModelBase
         // Started on the UI thread, so this resumes there.
         _current = found;
         Lines.ReplaceAll((found?.Lines ?? []).Select(l => new LyricsLineItem(l.Text, l.Time))); // one list update, not one per line
+        if (_position > TimeSpan.Zero) SetPosition(_position);
         State = found switch
         {
             null => LyricsPanelState.NotFound,

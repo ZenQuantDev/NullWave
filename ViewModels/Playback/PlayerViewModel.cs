@@ -167,6 +167,7 @@ public partial class PlayerViewModel : ViewModelBase, IDisposable
             if (_currentTrack?.MediaType == MediaType.Radio) return; 
             if (_sleepTimerEndOfChapter && _currentTrack?.MediaType == MediaType.Audiobook) { 
                 SleepTimerEndOfChapter = false; 
+                FinishCurrentTrack(); 
                 _ = _playback.FadeAndPauseAsync(1500).ContinueWith(_ => Dispatcher.UIThread.Post(() => { Stop(); ToastService.Instance.Show(L("MiniPlayer_SleepTimer_ChapterStopped"), ToastType.Info, scope: "sleep"); })); 
                 return; 
             } 

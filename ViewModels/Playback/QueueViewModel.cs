@@ -73,8 +73,8 @@ public class QueueViewModel : ViewModelBase
             if (e != null) _library.RemoveFromQueue(e);
         });
 
-        MoveUpCommand = new RelayCommand<Track>(t => Move(t, -1));
-        MoveDownCommand = new RelayCommand<Track>(t => Move(t, 1));
+        MoveUpCommand = new RelayCommand<QueueEntry>(e => Move(e, -1));
+        MoveDownCommand = new RelayCommand<QueueEntry>(e => Move(e, 1));
         PlayNowCommand = new RelayCommand<Track>(t =>
         {
             if (t != null) PlayTrackRequested?.Invoke(t);
@@ -87,10 +87,11 @@ public class QueueViewModel : ViewModelBase
         Dispatcher.UIThread.Post(() => { Volatile.Write(ref _refreshPending, 0); Refresh(); }, DispatcherPriority.Background);
     }
 
-    public void MoveTrackTo(Track track, int newIndex)
+    // By reference: the same song can be queued twice.
+    public void MoveTrackTo(QueueEntry entry, int newIndex)
     {
         var current = _library.GetQueue().ToList();
-        var oldIndex = current.FindIndex(e => e.Track.Id == track.Id);
+        var oldIndex = current.FindIndex(e => ReferenceEquals(e, entry));
         if (oldIndex < 0 || newIndex < 0 || newIndex >= current.Count || oldIndex == newIndex) return;
         _library.MoveQueueItem(oldIndex, newIndex);
     }
@@ -101,11 +102,11 @@ public class QueueViewModel : ViewModelBase
         OnPropertyChanged(nameof(HasTracks));
     }
 
-    private void Move(Track? track, int delta)
+    private void Move(QueueEntry? entry, int delta)
     {
-        if (track == null) return;
+        if (entry == null) return;
         var current = _library.GetQueue().ToList();
-        var index = current.FindIndex(e => e.Track.Id == track.Id);
+        var index = current.FindIndex(e => ReferenceEquals(e, entry));
         if (index < 0) return;
         _library.MoveQueueItem(index, index + delta);
     }
