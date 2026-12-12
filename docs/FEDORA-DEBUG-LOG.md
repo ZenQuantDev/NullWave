@@ -1,6 +1,6 @@
 # Fedora debugging log (2026-12-11)
 
-Work done from `docs/FEDORA-DEBUG.md` on the Fedora laptop. Branch `dev/v0.6.6`, starting at `3a96a22`.
+Work done from `docs/archive/FEDORA-DEBUG.md` on the Fedora laptop. Branch `dev/v0.6.6`, starting at `3a96a22`.
 Everything is pushed in several commits (the last, `41dad9c`, holds the output-device and shutdown-signal fixes of the final sections). Overview for the Windows session: [LINUX-HANDOFF.md](LINUX-HANDOFF.md). Machine: Fedora 45, Wayland, .NET 10.0.15, system VLC 3.0.24, PipeWire 1.6.12 with its
 PulseAudio server, Intel Iris Xe.
 

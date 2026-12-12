@@ -2,7 +2,7 @@
 
 Written 2026-12-12 by the Claude Code session on the Fedora laptop. Read this first if you pick the work up on
 Windows. It says what was done, what it changes on Windows, what to check, and what is left. The detailed
-measurements are in [FEDORA-DEBUG-LOG.md](FEDORA-DEBUG-LOG.md); the original brief is [FEDORA-DEBUG.md](FEDORA-DEBUG.md).
+measurements are in [FEDORA-DEBUG-LOG.md](FEDORA-DEBUG-LOG.md); the original brief is [FEDORA-DEBUG.md](archive/FEDORA-DEBUG.md).
 
 ## 0. Newest: third pass, 2026-12-12 (read this first)
 

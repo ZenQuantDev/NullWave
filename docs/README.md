@@ -10,7 +10,6 @@ Use this index to find the operator, contributor, and troubleshooting informatio
 - [TROUBLESHOOTING.md](TROUBLESHOOTING.md) - playback, diagnostics, support bundles, and common fixes.
 - [MOOD-MIX.md](MOOD-MIX.md) - Smart Sorting and Mood Mix pipeline.
 - [PROJECT-STATE.md](PROJECT-STATE.md) - operational snapshot and release gates.
-- [V0.6.6-TRACKER.md](V0.6.6-TRACKER.md) - verified stage of the first-wave v0.6.6 items.
 - [PLUGIN-AUTHORING-GUIDE.md](PLUGIN-AUTHORING-GUIDE.md) - how to write a plugin.
 - [PLUGIN-IMPLEMENTATION-GUIDE.md](PLUGIN-IMPLEMENTATION-GUIDE.md) - how the plugin plan is built, step by step.
 - [PLUGIN-PROVIDERS-GUIDE.md](PLUGIN-PROVIDERS-GUIDE.md) - the bundled provider plugins and how they are routed.
@@ -20,7 +19,6 @@ Use this index to find the operator, contributor, and troubleshooting informatio
 - [FEDORA-SUMMARY.md](FEDORA-SUMMARY.md) - one page: everything fixed, checked and left open on Fedora.
 - [LINUX-HANDOFF.md](LINUX-HANDOFF.md) - **start here for the Linux work**: what was done on Fedora, what it means for Windows, what to check, what is left.
 - [FEDORA-DEBUG-LOG.md](FEDORA-DEBUG-LOG.md) - measurements and results of the Fedora session.
-- [FEDORA-DEBUG.md](FEDORA-DEBUG.md) - the original brief for debugging the audio on the Linux laptop.
 - [V0.6.6-MANUAL-TESTS.md](V0.6.6-MANUAL-TESTS.md) - hand tests to run before the release.
 
 ### Plans
@@ -30,8 +28,9 @@ Use this index to find the operator, contributor, and troubleshooting informatio
 
 ### History and research
 
-[OVERNIGHT-LOG.md](OVERNIGHT-LOG.md) and [UI-FIXES-v0.6.6.md](UI-FIXES-v0.6.6.md) record finished sessions; `research/` holds the
-background studies behind the plans; `archive/` holds ideas that were set aside. [TEST-LINKS.md](TEST-LINKS.md) lists links for hand tests.
+`archive/` holds finished records: the [overnight log](archive/OVERNIGHT-LOG.md), the [UI fixes list](archive/UI-FIXES-v0.6.6.md), the
+[6-Dec tracker](archive/V0.6.6-TRACKER.md) (stale; [PROJECT-STATE.md](PROJECT-STATE.md) replaces it), the [Fedora brief](archive/FEDORA-DEBUG.md)
+and set-aside ideas. `research/` holds the background studies behind the plans. [TEST-LINKS.md](TEST-LINKS.md) lists links for hand tests.
 
 ## Reading order
 

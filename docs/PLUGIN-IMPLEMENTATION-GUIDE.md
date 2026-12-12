@@ -5,7 +5,7 @@
 
 The working guide for the plugin plan in [PLUGIN-ROADMAP.md](PLUGIN-ROADMAP.md) §4. The roadmap says
 *what* and *why*; this file says *how*, in the order it is built, with the decisions taken on
-2026-12-06. Progress per step is tracked in [V0.6.6-TRACKER.md](V0.6.6-TRACKER.md).
+2026-12-06. Progress per step is tracked in [V0.6.6-TRACKER.md](archive/V0.6.6-TRACKER.md).
 
 ## 0. Decisions
 

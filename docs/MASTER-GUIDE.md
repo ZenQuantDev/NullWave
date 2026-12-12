@@ -247,7 +247,7 @@ numeric journal values are not changed.
 ## 4. Next: v0.6.6 "Launch Readiness"
 
 > Status 2026-12-10: the sections below predate the v0.6.6 work. Current status and next steps are in
-> [PROJECT-STATE.md](PROJECT-STATE.md) and [V0.6.6-TRACKER.md](V0.6.6-TRACKER.md).
+> [PROJECT-STATE.md](PROJECT-STATE.md) and [V0.6.6-TRACKER.md](archive/V0.6.6-TRACKER.md).
 
 Main focus: the plugin system. Comparison with Nuclear and the ordered plan live in
 [PLUGIN-ROADMAP.md](PLUGIN-ROADMAP.md) §4.

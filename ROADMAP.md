@@ -142,7 +142,7 @@
 - ✅ Cache key: `SHA256(Artist + Album)` truncated to 16 chars (currently uses URL/ID hashing)
 - ✅ Fallback: `Assets/placeholder-art.png`
 - 🔄 `BlurredArtBackground.axaml` - reusable UserControl: `IBitmap?` in, blurred+darkened surface out
-- ✅ Letterbox-crop YouTube thumbnails before caching (`ThumbnailCropper.TrimLetterboxInPlace`, see [docs/V0.6.6-TRACKER.md](docs/V0.6.6-TRACKER.md))
+- ✅ Letterbox-crop YouTube thumbnails before caching (`ThumbnailCropper.TrimLetterboxInPlace`, see [docs/V0.6.6-TRACKER.md](docs/archive/V0.6.6-TRACKER.md))
 - ❌ (not in the code; replaced by the Track details panel) `NowPlayingPanelView.axaml` - album art (240×240), title, artist, like/more buttons, Last.fm bio, tag chips
 - ❌ (not in the code) `NowPlayingPanelViewModel` - binds to `PlayerViewModel.CurrentTrack`, loads art + bio async
 - 📋 Replaces or sits alongside `TrackDetailView` (decision pending)
@@ -538,7 +538,7 @@ The `v0.6.5` tag will be recreated after final verification.
 - ✅ **Wallpaper system**: decode width from the window, wallpaper history, high-contrast suppression, album-art background, accent from the music, readability guard, auto mode, shareable looks; see [docs/WALLPAPER-ROADMAP.md](docs/WALLPAPER-ROADMAP.md).
 - 🔄 **Expanded audio** (loudness scan and near-gapless not built): equal-power crossfade, 10-band equalizer, ReplayGain and loudness scan, output-device picker, smart crossfade and near-gapless, mono/balance; see [docs/AUDIO-ROADMAP.md](docs/AUDIO-ROADMAP.md).
 
-- 🔄 **First-wave status**: per-item stage, code evidence and what remains is in [docs/V0.6.6-TRACKER.md](docs/V0.6.6-TRACKER.md).
+- 🔄 **First-wave status**: per-item stage, code evidence and what remains is in [docs/V0.6.6-TRACKER.md](docs/archive/V0.6.6-TRACKER.md).
 - 🔄 **Documentation**:
   - ✅ `docs/ARCHITECTURE.md` draft landed
   - ✅ `docs/INSTALL.md` draft landed, updated

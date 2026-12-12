@@ -171,7 +171,7 @@ Tests covering it today: `PluginDiscoveryTests`, `PluginHostTests`, `PluginManag
 > How each step is built, and the decisions of 2026-12-06 (OpenWeather, Last.fm and Ollama become external
 > plugins like Radio Browser; yt-dlp stays built-in; dead manifest members deleted),
 > are in [PLUGIN-IMPLEMENTATION-GUIDE.md](PLUGIN-IMPLEMENTATION-GUIDE.md). Status per item:
-> [V0.6.6-TRACKER.md](V0.6.6-TRACKER.md).
+> [V0.6.6-TRACKER.md](archive/V0.6.6-TRACKER.md).
 
 Each step ships on its own, keeps the app working, and lands with its tests and docs. "Done when"
 is the acceptance check. Sizes: S ≈ an evening, M ≈ a weekend, L ≈ a week+.
