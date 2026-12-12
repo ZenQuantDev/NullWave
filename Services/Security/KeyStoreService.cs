@@ -25,6 +25,9 @@ public class KeyStoreService
     public bool UsedFallback { get; private set; } // K2: Track if we fell back to legacy
     public bool UsesWeakerFallback => UsedFallback || _storedWithFallbackProtection || _activeProtector?.Id == 1;
     public bool SecretServiceClearFailed { get; private set; }
+    /// <summary>True when the keys on disk belong to a key store that isn't available now; the file is left as it is.</summary>
+    public bool IsProtectorMissing { get { lock (_lock) { LoadLocked(); return _protectorMissing; } } }
+    private bool _protectorMissing;
     /// <summary>True when new secrets reach disk under an OS secret store (DPAPI, Secret Service).</summary>
     public bool PersistsSecurely => _activeProtector is { Id: not LegacyProtectorId } && !UsedFallback;
     /// <summary>True when some secrets of this session live only in memory (no OS secret store, P6).</summary>
@@ -279,6 +282,7 @@ public class KeyStoreService
                 if (protector == null)
                 {
                     _readOnlyReason = $"Keystore was written by protector {protectorId}, which isn't available here. Left untouched.";
+                    _protectorMissing = true;
                     Log.Error("[KeyStoreService] {Reason}", _readOnlyReason);
                     return _cache = new Dictionary<string, string>();
                 }
@@ -398,6 +402,7 @@ public class KeyStoreService
             _diskKeys = new Dictionary<string, string>();
             IsSessionOnly = false;
             _readOnlyReason = null;
+            _protectorMissing = false;
             UsedFallback = false;
             _storedWithFallbackProtection = false;
             SecretServiceClearFailed = false;

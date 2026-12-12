@@ -152,11 +152,14 @@ public class PlaybackService : IDisposable
 
     /// <summary>Plays both channels in each ear, on both players. Done through the player's stereo mode, not the
     /// <c>mono</c> audio filter: VLC 3 never loads that filter in a media player, and any filter-list change would also
-    /// drop the equalizer. Changing it restarts VLC's audio output (about half a second of silence).</summary>
+    /// drop the equalizer. Changing it while playing restarts VLC's audio output (about half a second of silence);
+    /// following tracks start in the new mode through <see cref="VlcStereoDefault"/>.</summary>
     public void SetMono(bool mono)
     {
+        var changed = _mono != mono;
         _mono = mono;
         if (!_ready) return;
+        if (changed) VlcStereoDefault.Set(mono); // later tracks start in the right mode, with no cut
         ApplyMono(_playerA);
         ApplyMono(_playerB);
     }
@@ -196,11 +199,16 @@ public class PlaybackService : IDisposable
         });
     }
 
+    /// <summary>A player with no audio output yet reports no mode (0 or an error). Setting it then does not stick and
+    /// later costs a second cut, so it waits for the output.</summary>
+    internal static bool NeedsMonoChange(AudioOutputChannel current, bool wantMono)
+        => (int)current > 0 && (current == MonoChannel) != wantMono;
+
     private void ApplyMono(MediaPlayer player)
     {
         try
         {
-            if ((player.Channel == MonoChannel) == _mono) return;
+            if (!NeedsMonoChange(player.Channel, _mono)) return;
             player.SetChannel(_mono ? MonoChannel : AudioOutputChannel.Stereo); // fails while the player has no output: tried again on the next position update
         }
         catch (Exception ex) { Log.Warning(ex, "[PlaybackService] Mono could not be applied"); }
@@ -373,6 +381,7 @@ public class PlaybackService : IDisposable
                 }
 
                 ApplyEqualizerNow();
+                if (_mono) VlcStereoDefault.Set(true); // before the first output exists
                 if (_outputDevice.Length > 0) ApplyOutputDeviceNow();
 
                 _ready = true;
@@ -703,8 +712,12 @@ public class PlaybackService : IDisposable
         _crossfadeCts?.Cancel();
         _crossfadeCts?.Dispose();
         _crossfadeCts = null;
+        var fading = _isCrossfading;
         _isCrossfading = false;
         Interlocked.Increment(ref _crossfadeGeneration);   // Invalidate any in-flight fade task
+        // With no fade running the standby player is idle, or a finished fade is still stopping it in the background:
+        // taking the lock then would only hold up the UI thread.
+        if (!fading) return;
         lock (_standbyLock)
         {
             try { _standbyPlayer.Stop(); _standbyPlayer.Volume = 0; } catch { }
@@ -876,7 +889,17 @@ public class PlaybackService : IDisposable
 
             if (promoted)
             {
-                outgoing.Stop();
+                // Stopping a player can take most of a second (its audio output drains), and this continuation runs on
+                // the UI thread. The lock keeps a next track or Dispose from using the player while it stops.
+                _ = Task.Run(() =>
+                {
+                    lock (_standbyLock)
+                    {
+                        if (_disposed || !ReferenceEquals(outgoing, _standbyPlayer)) return;
+                        try { outgoing.Stop(); }
+                        catch (Exception ex) { Log.Debug(ex, "[Crossfade] outgoing player did not stop cleanly"); }
+                    }
+                });
 
                 Log.Information("[Crossfade] promoted: vol={Vol} target={Target} vmRequested={Req} mute={Mute} playing={Playing}",
                 _activePlayer.Volume, _targetVolume, targetVolume, _activePlayer.Mute, _activePlayer.IsPlaying);
@@ -971,6 +994,7 @@ public class PlaybackService : IDisposable
         if (!_ready) return;    // the engine never started: nothing native to release
 
         AbortCrossfade();
+        lock (_standbyLock) { } // lets a finished crossfade stop its old player first; it sees _disposed after this
         _playerA.Stop();
         _playerB.Stop();
 

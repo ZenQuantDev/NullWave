@@ -311,7 +311,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         Library.PlayTrackRequested += Player.PlayTrack;
         RadioLibrary.PlayTrackRequested += Player.PlayTrack;
         AudiobookLibrary.PlayTrackRequested += Player.PlayTrack;
-        Queue.PlayTrackRequested += Player.PlayTrack;
+        Queue.PlayTrackRequested = t => { Player.PlayTrack(t); return Player.CurrentTrack?.Id == t.Id; };
 
         Player.PlaySelectedTrackRequested += () =>
         {

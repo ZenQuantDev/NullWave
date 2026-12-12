@@ -42,7 +42,8 @@ public class QueueViewModel : ViewModelBase
     public ICommand MoveDownCommand { get; }
     public ICommand PlayNowCommand { get; }
 
-    public event Action<Track>? PlayTrackRequested;
+    /// <summary>Plays the track; true when it became the current one (not while it is still downloading).</summary>
+    public Func<Track, bool>? PlayTrackRequested { get; set; }
     public event Action<Track>? TrackDetailRequested;
 
     public void OpenTrackDetail(Track track) => TrackDetailRequested?.Invoke(track);
@@ -75,9 +76,10 @@ public class QueueViewModel : ViewModelBase
 
         MoveUpCommand = new RelayCommand<QueueEntry>(e => Move(e, -1));
         MoveDownCommand = new RelayCommand<QueueEntry>(e => Move(e, 1));
-        PlayNowCommand = new RelayCommand<Track>(t =>
+        PlayNowCommand = new RelayCommand<QueueEntry>(e =>
         {
-            if (t != null) PlayTrackRequested?.Invoke(t);
+            // The entry leaves the queue once its song is the current one, so it does not play a second time.
+            if (e != null && PlayTrackRequested?.Invoke(e.Track) == true) _library.RemoveFromQueue(e);
         });
     }
 

@@ -4,14 +4,30 @@ Written 2026-12-12 by the Claude Code session on the Fedora laptop. Read this fi
 Windows. It says what was done, what it changes on Windows, what to check, and what is left. The detailed
 measurements are in [FEDORA-DEBUG-LOG.md](FEDORA-DEBUG-LOG.md); the original brief is [FEDORA-DEBUG.md](FEDORA-DEBUG.md).
 
+## 0. Newest: third pass, 2026-12-12 (read this first)
+
+One commit after `29c69a8` ("fix: Mono start cuts, crossfade freeze, ..."), pushed. A one-page summary of all the
+Fedora work is in [FEDORA-SUMMARY.md](FEDORA-SUMMARY.md).
+`dotnet test tests/NullWave.Tests` 1544 of 1544 on Fedora. Details: the last section of
+[FEDORA-DEBUG-LOG.md](FEDORA-DEBUG-LOG.md); results per test item: "Fedora agent run" in
+[V0.6.6-MANUAL-TESTS.md](V0.6.6-MANUAL-TESTS.md).
+
+**Shared code, unverified on Windows. Please check:**
+
+1. **Mono** (`Services/Audio/VlcStereoDefault.cs`): turn Mono on, play two tracks. The log must say
+   `VLC stereo default for new tracks: mono (applied)`. "not available" means `libvlccore` was not found by name; Mono
+   still works but the two start cuts remain.
+2. **Crossfade**: let a fade finish, press Next right away; no freeze, the next track plays.
+3. **Queue**: double-click a queued song; it plays and leaves "Next up".
+4. **Keys**: the new "Saved keys can't be read" warning should never appear on a normal Windows profile.
+5. **Settings → Appearance** at the smallest width: the Background card is one column.
+
 ## 1. Status in one minute
 
-- Branch `dev/v0.6.6`. **Everything described here is committed and pushed** (the Linux work ends at `41dad9c`;
-  this note's own wording fix came after it, so check `git log` for anything newer). Build 0 errors,
-  `dotnet test tests/NullWave.Tests` 1534 of 1534.
-- The last two fixes, the **output device** (`PlaybackService.EnsureOutputDevice`) and the **clean shutdown on
-  SIGTERM/SIGHUP/SIGINT** (`App.RegisterTerminationSignals`), were measured on Linux only. On Windows they are
-  unverified: see sections 3 and 4.
+- Branch `dev/v0.6.6`. **Everything described here is committed and pushed.** Build 0 errors,
+  `dotnet test tests/NullWave.Tests` 1544 of 1544.
+- Unverified on Windows: everything in section 0, the **output device** (`PlaybackService.EnsureOutputDevice`) and the
+  **clean shutdown on SIGTERM/SIGHUP/SIGINT** (`App.RegisterTerminationSignals`). See sections 3 and 4.
 - Owner rules still apply: one commit per push, all tests green first, no push without being asked, never touch
   `~/NullWaveDev` or any real data, never read or print keys or `.env`.
 
@@ -32,6 +48,12 @@ measurements are in [FEDORA-DEBUG-LOG.md](FEDORA-DEBUG-LOG.md); the original bri
 | 11 | Start-up log said `VLC → not found` on Linux | `StartupDiagnosticsService.GetVlcVersionAsync`, `LinuxLibVlcResolver.LibraryVersion` | pushed |
 | 12 | **Saved audio output device ignored after a restart** | `PlaybackService.EnsureOutputDevice` | pushed (`41dad9c`) |
 | 13 | **App died instantly on SIGTERM (logout, reboot, `systemctl stop`), losing settings from the last 2 s** | `App.axaml.cs` `RegisterTerminationSignals` | pushed (`41dad9c`) |
+| 14 | Mono: two cuts at the start of every track | new `Services/Audio/VlcStereoDefault.cs`, `PlaybackService.NeedsMonoChange` | pushed |
+| 15 | Window froze when a crossfade finished | `PlaybackService.CrossfadeToAsync`, `AbortCrossfade`, `Dispose` | pushed |
+| 16 | "Loaded libvlc" repeated in the log | `LinuxLibVlcResolver.Load` | pushed |
+| 17 | No warning when keyring-saved keys could not be read | `KeyStoreService.IsProtectorMissing`, locales | pushed |
+| 18 | A song played from the queue stayed queued | `QueueViewModel.PlayNowCommand`, `QueueView.axaml.cs` | pushed |
+| 19 | Background card squeezed at the smallest Settings width | `AppearanceWallpaperView.axaml(.cs)` | pushed |
 
 A Windows-side commit landed in between (`1366b1c`, "preamp slider stops at +8 dB, equalizer works with Mono").
 It builds on item 4; nothing conflicts.
@@ -53,7 +75,7 @@ on Windows**.
 
 ## 4. Checklist for the Windows session
 
-1. `git pull`, then `dotnet build` and `dotnet test tests/NullWave.Tests` (expect 1534 green).
+1. `git pull`, then `dotnet build` and `dotnet test tests/NullWave.Tests` (expect 1544 green).
 2. Output device: see row 12 above.
 3. Equalizer: toggle on and off while playing, no silence; flat equalizer is at the same level as off; Mono plus the
    equalizer; move the preamp slider (cap +8 dB).
@@ -90,10 +112,10 @@ the user's log was **not reproduced**; it runs off the UI thread anyway).
 | Priority | Item |
 |---|---|
 | 1 | Run the Windows checklist in section 4: items 1 to 4 and 12 (shared audio code) have not been tried on Windows. |
-| 2 | **Drag and drop onto the window, X11: inconclusive.** In an Ubuntu container with Xvfb and openbox, a GTK drop target received a dragged file, NullWave's window advertises XDND, but no drag event reached `MainWindow.OnGlobalDragOver` and nothing imported. Could be the virtual setup or a real gap. Try from a real file manager first. If it fails: Avalonia 12.1.4 `DataTransfer` on X11, `OnGlobalDragOver` calls `TryGetFiles()` and may need to accept by format instead of by data. |
-| 3 | Live device switch from the Settings dropdown while playing: not driven (the dev channel cannot click a ComboBox). The call is the same one used at start. |
+| 2 | **Dropping a file onto the window: still to be tried by hand** (queue reordering by drag works). X11 harness: inconclusive. In an Ubuntu container with Xvfb and openbox, a GTK drop target received a dragged file, NullWave's window advertises XDND, but no drag event reached `MainWindow.OnGlobalDragOver` and nothing imported. Could be the virtual setup or a real gap. Try from a real file manager first. If it fails: Avalonia 12.1.4 `DataTransfer` on X11, `OnGlobalDragOver` calls `TryGetFiles()` and may need to accept by format instead of by data. |
+| 3 | Live device switch: the maintainer confirmed the output device works; switching from the dropdown during a track was not measured. |
 | 4 | Run the release workflow with `workflow_dispatch` to cover the arm64 runner and the real workflow; later test the update through a real tagged prerelease. |
-| 5 | A live Mono switch pauses about 0.9 s (VLC restarts its output). Known VLC 3 limit. |
+| 5 | A live Mono switch cuts about 0.55 s twice (VLC restarts its output). Known VLC 3 limit; tracks that start with Mono already on have no cut. |
 | 6 | Not tested anywhere: pairing between two real machines (LAN, then Tailscale), tray icon (the app has none), sound quality by ear, keys migrating to the Linux keyring on real keys, X11 on a real (not virtual) desktop. |
 
 ## 8. Things learned the hard way (VLC 3, PipeWire, the harness)

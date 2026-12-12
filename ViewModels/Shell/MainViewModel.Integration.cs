@@ -32,10 +32,12 @@ public partial class MainViewModel
         _prefsService = PreferencesService.Shared;
         ProxyCredentials.Initialize(_keyStore, _prefsService);
         // Old secrets move into the OS store when there is one (above and in KeyStoreService); otherwise say so.
-        if ((_keyStore.HasUserKeys && _keyStore.UsesWeakerFallback) || ProxyCredentials.HasPassword(_prefsService.Current.ProxyUrl)
-            || ProxyCredentials.HasPassword(_prefsService.Current.YtDlpGeoProxy))
+        var secretWarning = _keyStore.IsProtectorMissing ? "Toast_KeyStoreUnreadable"
+            : (_keyStore.HasUserKeys && _keyStore.UsesWeakerFallback) || ProxyCredentials.HasPassword(_prefsService.Current.ProxyUrl)
+                || ProxyCredentials.HasPassword(_prefsService.Current.YtDlpGeoProxy) ? "Toast_WeakSecretStorage" : null;
+        if (secretWarning != null)
             Avalonia.Threading.Dispatcher.UIThread.Post(() => ToastService.Instance.Show(
-                LocalizationService.Instance["Toast_WeakSecretStorage"], ToastType.Warning, 10000));
+                LocalizationService.Instance[secretWarning], ToastType.Warning, 10000));
         ApplyLiveAudioSettings();
         _prefsService.Changed += changed =>
         {

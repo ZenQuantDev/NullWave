@@ -457,6 +457,7 @@ public static partial class Locales
         ["Plugin_Trust_ReadLibrary"] = "Read your music library",
         ["Plugin_Trust_WriteLibrary"] = "Change your music library",
         ["Plugin_Trust_NoPermissions"] = "No special permissions declared",
+        ["Toast_KeyStoreUnreadable"] = "Saved keys can't be read: the system key store they were saved with isn't available. They are left untouched. Unlock or start it (on Linux: GNOME Keyring or KWallet), then restart NullWave.",
         ["Toast_WeakSecretStorage"] = "Some saved keys or passwords are not protected by your system's key store. Set the key store up, then enter them again.",
         ["Settings_Plugins_InstallFromZip"] = "Install from zip…",
         ["Settings_Plugins_PickZip"] = "Choose a plugin package (zip)",

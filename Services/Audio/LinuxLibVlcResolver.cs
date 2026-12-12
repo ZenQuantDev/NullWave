@@ -21,6 +21,25 @@ internal static class LinuxLibVlcResolver
     ];
 
     private static bool _installed;
+    // The runtime asks again for every libvlc function it binds, so a loaded library is remembered (and logged once).
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, IntPtr> Loaded = new();
+
+    internal delegate bool TryLoadFn(string name, out IntPtr handle);
+
+    /// <summary>The handle for a VLC library, loading it at most once. Zero when no candidate loads (not remembered,
+    /// so installing VLC while the app runs can still work).</summary>
+    internal static IntPtr Load(string libraryName, TryLoadFn tryLoad)
+    {
+        if (Loaded.TryGetValue(libraryName, out var known)) return known;
+        foreach (var candidate in Candidates(libraryName))
+        {
+            if (!tryLoad(candidate, out var handle)) continue;
+            if (Loaded.TryAdd(libraryName, handle))
+                Log.Debug("[PlaybackService] Loaded {Library} as {Candidate}", libraryName, candidate);
+            return handle;
+        }
+        return IntPtr.Zero;
+    }
 
     /// <summary>The file names to try for a native library name, best first: the versioned VLC 3 name, then the plain one.</summary>
     internal static IReadOnlyList<string> Names(string libraryName) => libraryName switch
@@ -60,33 +79,21 @@ internal static class LinuxLibVlcResolver
     internal static string? LibraryVersion()
     {
         if (!OperatingSystem.IsLinux()) return null;
-        foreach (var candidate in Candidates("libvlc"))
+        var handle = Load("libvlc", NativeLibrary.TryLoad);
+        if (handle == IntPtr.Zero || !NativeLibrary.TryGetExport(handle, "libvlc_get_version", out var fn)) return null;
+        try
         {
-            if (!NativeLibrary.TryLoad(candidate, out var handle)) continue;
-            try
-            {
-                if (!NativeLibrary.TryGetExport(handle, "libvlc_get_version", out var fn)) continue;
-                var text = Marshal.GetDelegateForFunctionPointer<GetVersionFn>(fn)();
-                return text == IntPtr.Zero ? null : Marshal.PtrToStringUTF8(text);
-            }
-            catch (Exception ex) when (ex is MarshalDirectiveException or ArgumentException or DllNotFoundException)
-            {
-                Log.Debug(ex, "[PlaybackService] Could not read the libvlc version");
-            }
+            var text = Marshal.GetDelegateForFunctionPointer<GetVersionFn>(fn)();
+            return text == IntPtr.Zero ? null : Marshal.PtrToStringUTF8(text);
         }
-        return null;
+        catch (Exception ex) when (ex is MarshalDirectiveException or ArgumentException)
+        {
+            Log.Debug(ex, "[PlaybackService] Could not read the libvlc version");
+            return null;
+        }
     }
 
+    // Zero means "not ours, or not found": the runtime's own search runs next.
     private static IntPtr Resolve(string libraryName, Assembly assembly, DllImportSearchPath? searchPath)
-    {
-        foreach (var candidate in Candidates(libraryName))
-        {
-            if (NativeLibrary.TryLoad(candidate, out var handle))
-            {
-                Log.Debug("[PlaybackService] Loaded {Library} as {Candidate}", libraryName, candidate);
-                return handle;
-            }
-        }
-        return IntPtr.Zero; // not ours, or not found: the runtime's own search runs next
-    }
+        => Load(libraryName, NativeLibrary.TryLoad);
 }

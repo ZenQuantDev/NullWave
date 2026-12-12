@@ -175,6 +175,17 @@ public class KeyStoreMigrationTests : IDisposable
         Assert.Equal(d, p.Unprotect(p.Protect(d)));
     }
 
+    [Fact]
+    public void A_store_written_by_a_missing_key_store_is_reported_and_left_alone()
+    {
+        byte[] blob = [(byte)'N', (byte)'W', (byte)'K', (byte)'S', 2, 3, 0, 0, 0, 0];
+        File.WriteAllBytes(StorePath, blob);
+        var store = new KeyStoreService(StorePath, _legacy, new ThrowingProtector());
+        Assert.True(store.IsProtectorMissing);
+        Assert.False(store.HasUserKeys);
+        Assert.Equal(blob, File.ReadAllBytes(StorePath));
+    }
+
     private sealed class BrokenProtector : ISecretProtector
     {
         public byte Id => 2;

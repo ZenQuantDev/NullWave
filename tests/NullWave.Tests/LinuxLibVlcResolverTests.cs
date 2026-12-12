@@ -31,4 +31,26 @@ public class LinuxLibVlcResolverTests
     [Fact]
     public void Other_libraries_are_left_to_the_runtime()
         => Assert.Empty(LinuxLibVlcResolver.Candidates("libSkiaSharp"));
+
+    [Fact]
+    public void A_library_is_loaded_once_however_often_it_is_asked_for()
+    {
+        var attempts = 0;
+        bool Fake(string name, out System.IntPtr handle) { attempts++; handle = 42; return true; }
+
+        // A made-up entry would have no candidates, so use libvlccore: nothing else in the tests loads it through here.
+        var first = LinuxLibVlcResolver.Load("libvlccore", Fake);
+        var second = LinuxLibVlcResolver.Load("libvlccore", Fake);
+
+        Assert.Equal(first, second);
+        Assert.True(attempts <= 1);
+    }
+
+    [Fact]
+    public void A_library_that_is_not_ours_is_never_loaded()
+    {
+        bool Fail(string name, out System.IntPtr handle) => throw new System.InvalidOperationException(name);
+
+        Assert.Equal(System.IntPtr.Zero, LinuxLibVlcResolver.Load("libSkiaSharp", Fail));
+    }
 }

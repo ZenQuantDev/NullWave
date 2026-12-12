@@ -59,6 +59,34 @@ public sealed class OvernightFixTests
         }
     }
 
+    [Theory]
+    [InlineData(true)]   // it became the current song: the entry leaves the queue
+    [InlineData(false)]  // still downloading, say: the entry stays
+    public void Playing_from_the_queue_takes_that_entry_out_only_if_it_started(bool started)
+    {
+        using var db = new DatabaseService();
+        using var library = new LibraryService(db, null, null, startBackgroundWork: false);
+        var a = new Track { Title = $"a-{Guid.NewGuid():N}", Artist = "x" };
+        library.Add(a);
+        library.ClearQueue();
+        try
+        {
+            library.RestoreQueue([new QueueEntry(a, true), new QueueEntry(a, false)]);
+            var second = library.GetQueue()[1];
+            var queue = new QueueViewModel(library) { PlayTrackRequested = _ => started };
+
+            queue.PlayNowCommand.Execute(second);
+
+            Assert.Equal(started ? 1 : 2, library.GetQueue().Count);
+            Assert.Equal(!started, library.GetQueue().Contains(second));
+        }
+        finally
+        {
+            library.ClearQueue();
+            library.Remove(a.Id);
+        }
+    }
+
     private sealed class Offline : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct) =>

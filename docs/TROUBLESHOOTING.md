@@ -23,6 +23,16 @@ Check it with `secret-tool lookup application dev.nullwave.keystore purpose avai
 exit 1 (not found); an error text means no keyring is running. Without one, keys stay in memory for the session and the
 log says "No OS secret store". Since 2026-12-11 the check no longer uses `--version` (which `secret-tool` does not have).
 
+## "Saved keys can't be read"
+
+The keys were saved through the system key store (Linux: GNOME Keyring or KWallet) and it is not reachable now. The
+file `keys.enc` is left as it is. Unlock or start the keyring and restart NullWave.
+
+## A short cut when Mono is switched during a track
+
+VLC restarts its audio output to change the mode (about half a second, twice). Tracks that start with Mono already on
+have no cut.
+
 ## Linux: the AppImage does not start, or "audio engine unavailable"
 
 - `dlopen(): error loading libfuse.so.2`: AppImages need FUSE 2. Fedora: `sudo dnf install fuse-libs`; Ubuntu 22.04+:

@@ -18,7 +18,7 @@ PulseAudio server, Intel Iris Xe.
 | `gpu=Unknown` on Linux | Found, **fixed** |
 | UI stalls (Profile 910 ms, Settings 981 ms) | Reproduced, **not fixed** (no cause found) |
 | Slow stop leaving a radio stream | **Not reproduced** |
-| Final state | Build 0 errors, 1534 of 1534 tests pass (after the later passes below) |
+| Final state | Build 0 errors, 1544 of 1544 tests pass (after the later passes below) |
 | Later passes (below) | libvlc lookup without symlinks, AppImage icon/category, output device, SIGTERM shutdown: all **fixed**; drag and drop **inconclusive** |
 
 ## How it was measured
@@ -221,3 +221,21 @@ key into the keyring on real keys; sound quality by ear.
 | Drag and drop | **Inconclusive.** Pure X11 (Xvfb + openbox in an Ubuntu container, GTK drag source driven with xdotool): a GTK target window receives the file, so the harness works; the NullWave window advertises XDND, but no drag event reached NullWave's drag handlers (temporary logging, reverted) and nothing was imported. Could be the virtual setup or a real X11 gap; needs a manual try from the file manager on the desktop. |
 
 Side effect to know about: switching a VLC stream to another sink makes PipeWire remember that target for VLC streams, so a test sink must be reset by playing once on the real output before it is removed. This was done; the only trace left is WirePlumber's per-sink volume line for the removed test sink.
+
+## Third pass (2026-12-12): maintainer's results, fixes, manual list
+
+Maintainer, on the desktop: queue drag and drop works (the animations could be better; noted, not changed), the chosen
+output device works, equalizer and Mono work while music plays. One problem: a drop under 1 s at the start of a track
+with Mono on. Not yet tried: dropping a file from the file manager.
+
+| Problem | Cause | Fix | Measured |
+|---|---|---|---|
+| Two ~0.55 s cuts at the start of every track with Mono on | VLC 3 resets the stereo mode for each new output; setting it afterwards restarts the output. A first try with no output yet (`Channel` = 0) did not stick. | `VlcStereoDefault` sets VLC's `stereo-mode` default (`config_PutInt` in libvlccore), so outputs are created in mono; `NeedsMonoChange` waits for an output. | Next track, manual next, crossfade and first play: no cut. Switching Mono during a track still cuts ~0.55 s twice. |
+| "UI thread was busy for 895 ms" at a crossfade's end | `outgoing.Stop()` ran on the UI thread (timed: 0 to 841 ms). | Stopped on a pool thread under `_standbyLock`; `AbortCrossfade` no longer takes that lock when no fade is running; `Dispose` waits for it. | No stall at promotion, nor on Next sent within ~10 ms of it (8 tries). |
+| "Loaded libvlc as libvlc.so.5" dozens of times | The resolver reloaded on every P/Invoke lookup. | Handle cached per library. | One line (Debug). |
+
+Also fixed while working through the manual list: no warning when keyring-protected keys could not be read, a song
+played from the queue stayed queued, and the Background card at the smallest Settings width. Results per item are in
+[V0.6.6-MANUAL-TESTS.md](V0.6.6-MANUAL-TESTS.md) under "Fedora agent run".
+
+Seen once and not explained: a 1 s UI stall during app start, before any playback.

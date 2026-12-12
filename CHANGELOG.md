@@ -50,6 +50,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - One text style for setting titles, descriptions and notes across all Settings pages; every section heading in capitals.
 
 ### Fixed
+- Mono: a new track no longer starts with two short cuts while Mono is on (measured on Linux; switching Mono while a track plays still pauses about half a second twice).
+- Crossfade: the window no longer freezes for up to a second when a fade finishes.
+- Linux: the log no longer repeats "Loaded libvlc" dozens of times.
+- When saved API keys cannot be read because their system key store is not available, a warning now appears at start and on the API Keys page (there was no warning, and the page said they stayed readable).
+- Playing a song from the queue takes it out of the queue, so it no longer plays a second time.
+- Settings → Appearance: at the smallest window width the Background card stacks in one column (the options were squeezed and "Fit mode" broke mid-word).
 - Linux: audio now starts with only the normal VLC package installed (Fedora `vlc-libs`, Debian/Ubuntu `libvlc5`). It used to need the development package or hand-made symlinks to find `libvlc`.
 - Linux AppImage: it now has the NullWave icon and sits under Audio & Video in the application menu (it had Velopack's placeholder icon, filed under Utility).
 - Linux: the start-up log reports the libvlc version instead of "VLC → not found" when only the library is installed.

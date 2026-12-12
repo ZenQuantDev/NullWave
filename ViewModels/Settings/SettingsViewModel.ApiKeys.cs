@@ -67,7 +67,9 @@ public partial class SettingsViewModel
     public bool IsLastFmKeyValid => !string.IsNullOrWhiteSpace(LastFmApiKey) && LastFmApiKey.Length == 32;
     public bool IsOpenWeatherKeyValid => !string.IsNullOrWhiteSpace(OpenWeatherApiKey) && OpenWeatherApiKey.Length == 32;
     public bool IsWeakerKeyStorageActive => _keyStore.UsesWeakerFallback;
-    public string KeyStorageFallbackNotice => OperatingSystem.IsLinux()
+    public string KeyStorageFallbackNotice => _keyStore.IsProtectorMissing
+        ? L("Toast_KeyStoreUnreadable")
+        : OperatingSystem.IsLinux()
         ? L("Settings_ApiKeys_WeakerStorageLinux")
         : OperatingSystem.IsWindows()
             ? L("Settings_ApiKeys_WeakerStorageWindows")

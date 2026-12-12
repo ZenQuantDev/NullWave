@@ -437,6 +437,7 @@ public static partial class Locales
         ["Plugin_Trust_ReadLibrary"] = "Чтение вашей медиатеки",
         ["Plugin_Trust_WriteLibrary"] = "Изменение вашей медиатеки",
         ["Plugin_Trust_NoPermissions"] = "Особых разрешений не заявлено",
+        ["Toast_KeyStoreUnreadable"] = "Сохранённые ключи не читаются: системное хранилище, в которое они записаны, недоступно. Они не изменены. Разблокируйте или запустите его (в Linux: GNOME Keyring или KWallet) и перезапустите NullWave.",
         ["Toast_WeakSecretStorage"] = "Некоторые ключи или пароли не защищены системным хранилищем. Настройте хранилище и введите их заново.",
         ["Settings_Plugins_InstallFromZip"] = "Установить из zip…",
         ["Settings_Plugins_PickZip"] = "Выберите пакет плагина (zip)",

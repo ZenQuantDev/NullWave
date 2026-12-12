@@ -26,7 +26,7 @@ public partial class QueueView : UserControl
         AddHandler(KeyDownEvent, (_, e) =>
         {
             if (e is not { Key: Key.Enter, KeyModifiers: KeyModifiers.None, Source: ListBoxItem { DataContext: QueueEntry entry } }) return;
-            (DataContext as MainViewModel)?.Queue.PlayNowCommand.Execute(entry.Track);
+            (DataContext as MainViewModel)?.Queue.PlayNowCommand.Execute(entry);
             e.Handled = true;
         }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         QueueTrackList.AddHandler(KeyDownEvent, OnQueueTrackListKeyDown, RoutingStrategies.Tunnel);
@@ -37,7 +37,7 @@ public partial class QueueView : UserControl
         if (sender is Control control && control.Tag is QueueEntry entry)
         {
             if (DataContext is MainViewModel vm)
-                vm.Queue.PlayNowCommand.Execute(entry.Track);
+                vm.Queue.PlayNowCommand.Execute(entry);
         }
     }
 
@@ -54,7 +54,7 @@ public partial class QueueView : UserControl
         var t = entry.Track;
         Menus.AppMenu.Build(new object?[]
         {
-            Menus.AppMenu.Item(L["ContextMenu_Play"], Material.Icons.MaterialIconKind.Play, vm.Queue.PlayNowCommand, t),
+            Menus.AppMenu.Item(L["ContextMenu_Play"], Material.Icons.MaterialIconKind.Play, vm.Queue.PlayNowCommand, entry),
             Menus.AppMenu.Item(L["ContextMenu_MoveUp"], Material.Icons.MaterialIconKind.ArrowUp, vm.Queue.MoveUpCommand, entry),
             Menus.AppMenu.Item(L["ContextMenu_MoveDown"], Material.Icons.MaterialIconKind.ArrowDown, vm.Queue.MoveDownCommand, entry),
             Menus.AppMenu.Sep(),

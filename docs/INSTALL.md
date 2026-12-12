@@ -8,7 +8,7 @@ It needs **VLC** for playback and **yt-dlp** for downloads; both are auto-probed
 - **.NET 10 Desktop Runtime** — required only for the `fx` (framework-dependent) installer; the
   `full` installer bundles it.
 - **VLC** — `PlaybackService` initializes LibVLC from the registry location (Windows) or
-  `/usr/lib` symlinks (Linux/Fedora). Without it, local playback and radio are unavailable.
+  the system's `libvlc.so.5` (Linux; no symlinks or development package needed). Without it, local playback and radio are unavailable.
 - **yt-dlp** — downloads from YouTube/SoundCloud/Bandcamp/Audiomack/Archive.org/Mixcloud. The app
   probes the version and can stage an update; on Windows it will not silently fall back to winget.
 - **ffmpeg** — optional; improves transcode/demux coverage.
