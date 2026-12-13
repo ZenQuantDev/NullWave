@@ -61,6 +61,9 @@ public class Preferences
     /// <summary>YouTube downloads: cut intros, outros and talking that are not music (SponsorBlock), needs FFmpeg.</summary>
     /// <summary>Pasting a long YouTube video that has chapters asks whether to split it into an album.</summary>
     public bool OfferMixSplit { get; set; } = true;
+    /// <summary>Once a week, check that downloaded files are still there and unchanged.</summary>
+    public bool WeeklyIntegrityCheck { get; set; } = true;
+    public DateTime? LastIntegrityCheckUtc { get; set; }
     public bool SkipNonMusicParts { get; set; } = false;
     public bool VerboseLogging { get; set; } = false;
     public bool EnableYtDlp { get; set; } = true;

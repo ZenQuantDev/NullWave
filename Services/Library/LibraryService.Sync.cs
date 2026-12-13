@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using NullWave.Helpers;
 using NullWave.Models;
 using Serilog;
@@ -129,5 +130,33 @@ public partial class LibraryService
         if (track == null) return;
         try { track.SourceHash = SourcePassport.HashFile(path); Update(track); }
         catch (IOException ex) { Log.Debug(ex, "[Passport] hash refresh failed {Path}", path); }
+    }
+
+    /// <summary>
+    /// Hashes every file that has a stored hash. A changed file is reported once and its new hash adopted, so only new damage is
+    /// reported next time (NullWave cannot tell damage from an edit made in another tag editor).
+    /// </summary>
+    public IntegrityReport CheckFileIntegrity(CancellationToken ct = default)
+    {
+        List<Track> candidates;
+        lock (_tracksLock) candidates = _tracks.Where(t => t.SourceHash != null && !string.IsNullOrEmpty(t.FilePath)
+                // A missing folder is an unplugged drive, not lost files (same rule as RepairPaths).
+                && (System.IO.File.Exists(t.FilePath) || Directory.Exists(Path.GetDirectoryName(t.FilePath)))).ToList();
+        var missing = new List<Track>();
+        var changed = new List<Track>();
+        foreach (var t in candidates)
+        {
+            ct.ThrowIfCancellationRequested();
+            string? now = null;
+            try
+            {
+                var health = IntegrityReport.Classify(System.IO.File.Exists(t.FilePath), t.SourceHash!, () => now = SourcePassport.HashFile(t.FilePath!));
+                if (health == FileHealth.Missing) missing.Add(t);
+                else if (health == FileHealth.Changed) { changed.Add(t); t.SourceHash = now; Update(t); }
+            }
+            catch (IOException ex) { Log.Debug(ex, "[Integrity] could not read {Path}", t.FilePath); }   // locked right now: next week
+        }
+        Log.Information("[Integrity] checked {Count}: {Missing} missing, {Changed} changed", candidates.Count, missing.Count, changed.Count);
+        return new IntegrityReport(candidates.Count, missing, changed);
     }
 }

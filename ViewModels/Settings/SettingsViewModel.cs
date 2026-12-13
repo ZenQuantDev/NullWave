@@ -377,6 +377,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     public event Action? VacuumDatabaseRequested;
     public event Action? RebuildSearchIndexRequested;
     public event Action? VerifyLinksRequested;
+    public event Action? CheckFilesRequested;
     public event Action? ForceCleanTitlesRequested;
     public event Action? MergeSimilarArtistsRequested;
     public event Action<bool>? RemoveDuplicatesRequested;

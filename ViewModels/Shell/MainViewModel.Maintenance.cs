@@ -50,6 +50,18 @@ public partial class MainViewModel
             }
         });
 
+        Settings.CheckFilesRequested += () => RunMaintenanceTask("CheckFiles", false, async ct =>
+        {
+            var report = await Task.Run(() => _library.CheckFileIntegrity(ct), ct);
+            _prefsService.Update(p => p.LastIntegrityCheckUtc = DateTime.UtcNow);
+            return () =>
+            {
+                Settings.ReportCheckFilesComplete(report.Checked, report.Missing.Count, report.Changed.Count);
+                OfferRedownload(report);
+            };
+        });
+        ScheduleWeeklyIntegrityCheck();
+
         Settings.VerifyLinksRequested += () => RunMaintenanceTask("VerifyLinks", false, async () =>
         {
             var (checkedCount, mismatches) = await Task.Run(() => _library.VerifyLinks());
@@ -172,6 +184,40 @@ public partial class MainViewModel
     /// runs twice at once. The task is always released, success or failure, so one crash can no longer
     /// lock every Maintenance button until restart.
     /// </summary>
+    /// <summary>Once a week, a minute after start, quietly: a toast only appears when something is wrong.</summary>
+    private void ScheduleWeeklyIntegrityCheck()
+    {
+        _ = Task.Run(async () =>
+        {
+            await Task.Delay(TimeSpan.FromSeconds(60));
+            var p = _prefsService.Current;
+            if (!p.WeeklyIntegrityCheck || (p.LastIntegrityCheckUtc is { } last && DateTime.UtcNow - last < TimeSpan.FromDays(7))) return;
+            try
+            {
+                var report = _library.CheckFileIntegrity();
+                _prefsService.Update(x => x.LastIntegrityCheckUtc = DateTime.UtcNow);
+                if (report.HasProblems) Dispatcher.UIThread.Post(() => { Settings.ReportCheckFilesComplete(report.Checked, report.Missing.Count, report.Changed.Count); OfferRedownload(report); });
+            }
+            catch (Exception ex) { Serilog.Log.Warning(ex, "[Integrity] weekly check failed"); }
+        });
+    }
+
+    private void OfferRedownload(IntegrityReport report)
+    {
+        if (!report.HasProblems) return;
+        var loc = LocalizationService.Instance;
+        var again = report.Missing.Where(IntegrityReport.CanRedownload).ToList();
+        ToastService.Instance.Show(string.Format(loc["Toast_Integrity_Problems"], report.Missing.Count, report.Changed.Count),
+            ToastType.Warning, durationMs: 12000, scope: "integrity",
+            actionText: again.Count > 0 ? loc["Toast_Integrity_Redownload"] : null,
+            actionCallback: again.Count == 0 ? null : () =>
+            {
+                ToastService.Instance.Show(string.Format(loc["Toast_Integrity_Redownloading"], again.Count), ToastType.Info, scope: "integrity");
+                foreach (var t in again)
+                    _ = Task.Run(() => _downloadService.DownloadAsync(t.Id.ToString(), t.Url!, Settings.AudioFormat, Settings.AudioQuality, title: t.Title, artist: t.Artist));
+            });
+    }
+
     private void RunMaintenanceTask(string taskName, bool dryRun, Func<Task<Action>> taskFactory)
         => RunMaintenanceTask(taskName, dryRun, _ => taskFactory(), cancellable: false);
 

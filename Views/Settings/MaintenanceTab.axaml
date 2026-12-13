@@ -75,6 +75,19 @@
                     <Border Height="1" Background="{StaticResource BrushBorder}" Margin="{StaticResource MarginSm}"/>
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
+                            <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Maintenance_CheckFiles_Title}"/>
+                            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Maintenance_CheckFiles_Desc}" TextWrapping="Wrap"/>
+                            <TextBlock Classes="setting-desc" Text="{Binding CheckFilesStatus}" TextWrapping="Wrap"/>
+                            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
+                                <ToggleSwitch IsChecked="{Binding WeeklyIntegrityCheck, Mode=TwoWay}" AutomationProperties.Name="{loc:Loc Settings_Maintenance_CheckFiles_Weekly}"/>
+                                <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Maintenance_CheckFiles_Weekly}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </StackPanel>
+                        <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc Settings_Maintenance_CheckFiles_Button}" Command="{Binding CheckFilesCommand}" VerticalAlignment="Top"/>
+                    </Grid>
+                    <Border Height="1" Background="{StaticResource BrushBorder}" Margin="{StaticResource MarginSm}"/>
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
                             <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Maintenance_Reimport_Title}"/>
                             <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Maintenance_Reimport_Desc}"/>
                         </StackPanel>

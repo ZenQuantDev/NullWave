@@ -86,4 +86,41 @@ public sealed class SourcePassportTests : IDisposable
         Assert.Null(track.SourceHash);
         Assert.Null(SourcePassport.Read(path));
     }
+
+    private Track Stamped(LibraryService library, string name, string? url = null)
+    {
+        var track = new Track { Title = name, Artist = "a", FilePath = Wav(), Url = url ?? $"https://www.youtube.com/watch?v={name}", Source = TrackSource.YouTube };
+        library.Add(track);
+        Assert.True(library.StampPassport(track, null));
+        return track;
+    }
+
+    [Fact]
+    public void The_check_reports_missing_and_changed_files_and_adopts_the_new_hash()
+    {
+        using var prefs = new PreferencesService();
+        prefs.Update(p => p.TagWriteMode = TagWriteMode.Always);
+        using var library = new LibraryService(_db, null, prefs, startBackgroundWork: false);
+        var fine = Stamped(library, "fine");
+        var gone = Stamped(library, "gone");
+        var edited = Stamped(library, "edited");
+        File.Delete(gone.FilePath!);
+        File.AppendAllText(edited.FilePath!, "x");   // changed behind NullWave's back
+
+        var report = library.CheckFileIntegrity();
+
+        Assert.Equal(3, report.Checked);
+        Assert.Equal([gone.Id], report.Missing.Select(t => t.Id));
+        Assert.Equal([edited.Id], report.Changed.Select(t => t.Id));
+        Assert.False(library.CheckFileIntegrity().Changed.Any());   // reported once
+        Assert.NotNull(fine.SourceHash);
+    }
+
+    [Fact]
+    public void A_split_chapter_is_not_fetched_again_as_a_whole_mix()
+    {
+        Assert.True(IntegrityReport.CanRedownload(new Track { Url = "https://www.youtube.com/watch?v=abc", Source = TrackSource.YouTube }));
+        Assert.False(IntegrityReport.CanRedownload(new Track { Url = "https://www.youtube.com/watch?v=abc&t=200s", Source = TrackSource.YouTube }));
+        Assert.False(IntegrityReport.CanRedownload(new Track { Source = TrackSource.Local }));
+    }
 }
