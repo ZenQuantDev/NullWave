@@ -81,6 +81,8 @@ public class Track : NotifyBase
     public string? Notes { get => _notes; set => SetField(ref _notes, value); }
     public bool TitleForceCleaned { get => _titleForceCleaned; set => SetField(ref _titleForceCleaned, value); }
     public bool IsOffline { get => _isOffline; set => SetField(ref _isOffline, value); }
+    /// <summary>SHA-256 of the file as NullWave last wrote it (set for downloads that carry a source passport). Null when unknown.</summary>
+    public string? SourceHash { get; set; }
 
     public string DisplayDuration => Duration.ToString(@"m\:ss");
 }

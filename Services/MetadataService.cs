@@ -216,6 +216,9 @@ public class MetadataService
         }
     }
 
+    /// <summary>Raised after NullWave has saved tags into a file, so the stored file hash can be refreshed.</summary>
+    public static event Action<string>? FileTagsWritten;
+
     /// <summary>Sets the file's front cover to the given JPEG bytes, or removes all pictures when null.</summary>
     public static bool EmbedCover(string filePath, byte[]? jpeg)
     {
@@ -227,6 +230,7 @@ public class MetadataService
                 ? Array.Empty<TagLib.IPicture>()
                 : new TagLib.IPicture[] { new TagLib.Picture(new TagLib.ByteVector(jpeg)) { Type = TagLib.PictureType.FrontCover, MimeType = "image/jpeg" } };
             file.Save();
+            FileTagsWritten?.Invoke(filePath);
             Log.Information("[MetadataService] {Action} embedded cover: {Path}", jpeg == null ? "Removed" : "Wrote", filePath);
             return true;
         }
@@ -260,6 +264,7 @@ public class MetadataService
             tag.Title = title;
             tag.Performers = NullWave.Helpers.TrackNormalizer.SplitArtistCredits(artist ?? "").ToArray();
             file.Save();
+            FileTagsWritten?.Invoke(filePath);
             Log.Information("[MetadataService] Wrote embedded tags to file: {Path}", filePath);
             return true;
         }

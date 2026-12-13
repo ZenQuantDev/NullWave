@@ -46,6 +46,7 @@ public partial class LibraryService : IDisposable
         _metadata = metadata;
         _prefs = prefs;
         lock (_tracksLock) { _tracks = _db.LoadAll(); }
+        MetadataService.FileTagsWritten += RefreshSourceHash;
         Log.Information("[LibraryService] Loaded {Count} tracks from DB", _tracks.Count);
         Log.Information("[LibraryService] By type: {Counts}",
             string.Join(", ", _tracks.GroupBy(t => t.MediaType).Select(g => $"{g.Key}={g.Count()}")));
@@ -455,6 +456,7 @@ public partial class LibraryService : IDisposable
 
     public void Dispose()
     {
+        MetadataService.FileTagsWritten -= RefreshSourceHash;
         _changeTimer?.Dispose();
         _db.Dispose();
     }

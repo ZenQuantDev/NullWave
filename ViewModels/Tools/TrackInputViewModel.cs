@@ -188,6 +188,7 @@ public class TrackInputViewModel : ViewModelBase
             // "" means nothing was found: never wipe a cover another step has just saved.
             if (await _albumArtService.GetArtPathAsync(track) is { Length: > 0 } art) track.AlbumArtPath = art;
             _library.Update(track);
+            _library.StampPassport(track, await ToolVersionProbe.GetVersionAsync("yt-dlp"));
         };
 
         AddTrackCommand = new SafeRelayCommand(AddTrackSafeAsync, errorScope: "add-track");

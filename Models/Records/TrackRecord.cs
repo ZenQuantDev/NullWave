@@ -39,6 +39,7 @@ public class TrackRecord
     public string? Album { get; set; }
     public int TrackNumber { get; set; } = 0;
     public bool IsOffline { get; set; }
+    public string? SourceHash { get; set; }
 
     public static TrackRecord FromTrack(Track t) => new()
     {
@@ -62,6 +63,7 @@ public class TrackRecord
         PlaybackPositionTicks = t.PlaybackPositionTicks,
         TitleForceCleaned = t.TitleForceCleaned,
         IsOffline = t.IsOffline,
+        SourceHash = t.SourceHash,
         Album = t.Album,
         TrackNumber = t.TrackNumber,
     };
@@ -90,6 +92,7 @@ public class TrackRecord
         PlaybackPositionTicks = PlaybackPositionTicks,
         TitleForceCleaned = TitleForceCleaned,
         IsOffline = IsOffline,
+        SourceHash = SourceHash,
         Album = Album,
         TrackNumber = TrackNumber,
     };

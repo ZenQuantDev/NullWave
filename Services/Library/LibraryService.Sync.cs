@@ -105,4 +105,29 @@ public partial class LibraryService
         }
         _metadata.WriteTagsToFile(track.FilePath, track.Title, track.Artist);
     }
+
+    /// <summary>
+    /// Writes the source passport into a file NullWave downloaded (only where tag writes are allowed) and stores its hash.
+    /// The hash is taken after the last tag write; later writes refresh it through <see cref="RefreshSourceHash"/>.
+    /// </summary>
+    public bool StampPassport(Track track, string? ytDlpVersion)
+    {
+        if (string.IsNullOrEmpty(track.FilePath) || string.IsNullOrEmpty(track.Url) || !System.IO.File.Exists(track.FilePath)) return false;
+        if (!CanWriteTags(track.FilePath)) return false;
+        if (!SourcePassport.Write(track.FilePath, new PassportInfo(track.Url, DateTime.UtcNow, ytDlpVersion))) return false;
+        track.SourceHash = SourcePassport.HashFile(track.FilePath);
+        Update(track);
+        return true;
+    }
+
+    /// <summary>A tag write changed the file, so the stored hash would report false damage. Only tracks that have a hash are touched.</summary>
+    private void RefreshSourceHash(string path)
+    {
+        Track? track;
+        lock (_tracksLock)
+            track = _tracks.FirstOrDefault(t => t.SourceHash != null && string.Equals(t.FilePath, path, StringComparison.OrdinalIgnoreCase));
+        if (track == null) return;
+        try { track.SourceHash = SourcePassport.HashFile(path); Update(track); }
+        catch (IOException ex) { Log.Debug(ex, "[Passport] hash refresh failed {Path}", path); }
+    }
 }

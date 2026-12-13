@@ -1,0 +1,89 @@
+using System;
+using System.IO;
+using System.Linq;
+using NullWave.Models;
+using NullWave.Services;
+using Xunit;
+
+namespace NullWave.Tests;
+
+[Collection("Database")]
+public sealed class SourcePassportTests : IDisposable
+{
+    private readonly DatabaseService _db = new();
+    private readonly string _work = Path.Combine(Path.GetTempPath(), $"nw-passport-{Guid.NewGuid():N}");
+
+    public SourcePassportTests()
+    {
+        foreach (var t in _db.LoadAll()) _db.Delete(t.Id);
+        Directory.CreateDirectory(_work);
+    }
+
+    public void Dispose()
+    {
+        foreach (var t in _db.LoadAll()) _db.Delete(t.Id);
+        _db.Dispose();
+        try { Directory.Delete(_work, true); } catch { }
+    }
+
+    private string Wav()
+    {
+        var path = Path.Combine(_work, $"{Guid.NewGuid():N}.wav");
+        const int rate = 8000, samples = 800;
+        using var w = new BinaryWriter(File.Create(path));
+        w.Write("RIFF"u8); w.Write(36 + samples * 2); w.Write("WAVE"u8);
+        w.Write("fmt "u8); w.Write(16); w.Write((short)1); w.Write((short)1); w.Write(rate); w.Write(rate * 2); w.Write((short)2); w.Write((short)16);
+        w.Write("data"u8); w.Write(samples * 2); w.Write(new byte[samples * 2]);
+        return path;
+    }
+
+    [Fact]
+    public void The_passport_survives_in_the_file_tags()
+    {
+        var path = Wav();
+        var when = new DateTime(2026, 12, 13, 10, 0, 0, DateTimeKind.Utc);
+
+        Assert.True(SourcePassport.Write(path, new PassportInfo("https://www.youtube.com/watch?v=abc", when, "2026.12.12")));
+
+        var read = SourcePassport.Read(path);
+        Assert.NotNull(read);
+        Assert.Equal("https://www.youtube.com/watch?v=abc", read!.SourceUrl);
+        Assert.Equal(when, read.DownloadedUtc.ToUniversalTime());
+        Assert.Equal("2026.12.12", read.YtDlpVersion);
+    }
+
+    [Fact]
+    public void A_file_without_a_passport_reads_as_null() => Assert.Null(SourcePassport.Read(Wav()));
+
+    [Fact]
+    public void The_stored_hash_follows_later_tag_writes()
+    {
+        var path = Wav();
+        using var prefs = new PreferencesService();
+        prefs.Update(p => p.TagWriteMode = TagWriteMode.Always);
+        using var library = new LibraryService(_db, null, prefs, startBackgroundWork: false);
+        var track = new Track { Title = "t", Artist = "a", FilePath = path, Url = "https://www.youtube.com/watch?v=abc" };
+        library.Add(track);
+
+        Assert.True(library.StampPassport(track, "2026.12.12"));
+        Assert.Equal(SourcePassport.HashFile(path), track.SourceHash);
+
+        Assert.True(MetadataService.EmbedCover(path, [0xFF, 0xD8, 0xFF, 0xD9]));   // any later write changes the file
+
+        Assert.Equal(SourcePassport.HashFile(path), track.SourceHash);
+    }
+
+    [Fact]
+    public void Nothing_is_written_where_tag_writes_are_off()
+    {
+        var path = Wav();
+        using var prefs = new PreferencesService();
+        prefs.Update(p => p.TagWriteMode = TagWriteMode.Never);
+        using var library = new LibraryService(_db, null, prefs, startBackgroundWork: false);
+        var track = new Track { Title = "t", Artist = "a", FilePath = path, Url = "https://www.youtube.com/watch?v=abc" };
+
+        Assert.False(library.StampPassport(track, null));
+        Assert.Null(track.SourceHash);
+        Assert.Null(SourcePassport.Read(path));
+    }
+}
