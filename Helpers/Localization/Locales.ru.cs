@@ -187,6 +187,8 @@ public static partial class Locales
         ["Settings_Advanced_BlockDup_Desc"] = "Быстро сканировать базу данных для пропуска входящих треков, которые уже есть в библиотеке.",
         ["Settings_Aria2_Found"] = "aria2c установлен.",
         ["Settings_Aria2_Missing"] = "aria2c не установлен. Установить: {0}",
+        ["Settings_Downloads_SkipNonMusic_Title"] = "Вырезать не-музыкальные части видео YouTube",
+        ["Settings_Downloads_SkipNonMusic_Desc"] = "Убирает заставки, концовки и разговоры, если у видео есть метки SponsorBlock. Нужен FFmpeg. Действует для новых загрузок.",
         ["Settings_Advanced_Aria2_Title"] = "Использовать aria2c для загрузок",
         ["Settings_Advanced_Aria2_Tooltip"] = "Делегирует загрузку aria2c, открывая 16 параллельных соединений на трек для ускорения скачивания.",
         ["Settings_Advanced_Aria2_Desc"] = "Многопоточная загрузка через aria2c (автоматический возврат к стандартному режиму, если не установлено)",

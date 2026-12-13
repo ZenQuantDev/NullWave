@@ -336,6 +336,10 @@ public class DownloadService
 
     private static bool HasAnyJsRuntime() => _jsRuntimeFound;
 
+    /// <summary>SponsorBlock cuts exist for YouTube only and are applied by FFmpeg, so both must hold.</summary>
+    internal static string[] SponsorBlockArgs(bool enabled, TrackSource src, bool ffmpeg) =>
+        enabled && ffmpeg && src == TrackSource.YouTube ? ["--sponsorblock-remove", "music_offtopic"] : [];
+
     private async Task<Dictionary<string, string>?> AppendSpeedAndAuthArgsAsync(List<string> args, bool useAria2c)
     {
         var proxyEnv = YtDlpArgs.AppendNetworkArgs(args, _prefsService.Current);
@@ -558,6 +562,8 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
         {
             Log.Warning("[DownloadService] ffmpeg missing: skipping metadata/thumbnail embedding and audio transcoding.");
         }
+
+        args.AddRange(SponsorBlockArgs(_prefsService.Current.SkipNonMusicParts, src, useFfmpeg));
 
         var useAria2c = _prefsService.Current.UseAria2c && await IsAria2cAvailableAsync();
         var proxyEnv = await AppendSpeedAndAuthArgsAsync(args, useAria2c);

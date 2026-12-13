@@ -74,6 +74,7 @@ public partial class SettingsViewModel
         OnPropertyChanged(nameof(Aria2cStatus));
     }
 
+    public bool SkipNonMusicParts { get => _prefsService.Current.SkipNonMusicParts; set { _prefsService.Update(p => p.SkipNonMusicParts = value); OnPropertyChanged(); } }
     public bool UseAria2c { get => _prefsService.Current.UseAria2c; set { _prefsService.Update(p => p.UseAria2c = value); OnPropertyChanged(); } }
     public string YtDlpBrowserCookies { get => _prefsService.Current.YtDlpBrowserCookies; set { _prefsService.Update(p => p.YtDlpBrowserCookies = value); OnPropertyChanged(); } }
     // Unified proxy (D7): one setting for app HTTP and yt-dlp. The password is in the keystore, never in the URL box.

@@ -58,6 +58,8 @@ public class Preferences
     public bool MonoAudio { get; set; } = false;
     public string AudioOutputDevice { get; set; } = string.Empty; // empty = system default
     public bool UseAria2c { get; set; } = false;
+    /// <summary>YouTube downloads: cut intros, outros and talking that are not music (SponsorBlock), needs FFmpeg.</summary>
+    public bool SkipNonMusicParts { get; set; } = false;
     public bool VerboseLogging { get; set; } = false;
     public bool EnableYtDlp { get; set; } = true;
     public bool EnableOllama { get; set; } = true;

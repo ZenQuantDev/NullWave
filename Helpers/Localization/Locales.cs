@@ -207,6 +207,8 @@ public static partial class Locales
         ["Settings_Advanced_BlockDup_Desc"] = "Quickly scan the database to skip incoming tracks that already exist in the library.",
         ["Settings_Aria2_Found"] = "aria2c is installed.",
         ["Settings_Aria2_Missing"] = "aria2c is not installed. To install it: {0}",
+        ["Settings_Downloads_SkipNonMusic_Title"] = "Cut non-music parts of YouTube videos",
+        ["Settings_Downloads_SkipNonMusic_Desc"] = "Removes intros, outros and talking when the video has SponsorBlock marks. Needs FFmpeg. Applies to new downloads.",
         ["Settings_Advanced_Aria2_Title"] = "Use aria2c for downloads",
         ["Settings_Advanced_Aria2_Tooltip"] = "Delegates the download itself to aria2c, opening 16 concurrent connections per track for much faster transfers.",
         ["Settings_Advanced_Aria2_Desc"] = "Multi-connection downloads via aria2c (falls back silently if not installed)",
