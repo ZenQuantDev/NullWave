@@ -75,6 +75,7 @@ public class DependencyUpdateService
 
     public async Task<string> UpdateYtDlpAsync()
     {
+        var before = await ToolVersionProbe.GetVersionAsync("yt-dlp");
         try
         {
             return await UpdateYtDlpCoreAsync();
@@ -82,7 +83,23 @@ public class DependencyUpdateService
         finally
         {
             ToolVersionProbe.Invalidate("yt-dlp");
+            var after = await ToolVersionProbe.GetVersionAsync("yt-dlp");
+            if (DependencyStatus.ShouldRecordRollback(before, after))
+                PreferencesService.Shared.Update(p => p.YtDlpRollbackVersion = before);
         }
+    }
+
+    /// <summary>Puts yt-dlp back on an older release with its own updater (--update-to). Returns true when that worked.</summary>
+    public async Task<bool> RollbackYtDlpAsync(string version)
+    {
+        if (!DependencyStatus.IsRollbackable(version)) return false;
+        try
+        {
+            var args = new List<string> { "--update-to", version };
+            var env = YtDlpArgs.AppendNetworkArgs(args, PreferencesService.Shared.Current);
+            return await RunWithTimeoutAsync(ActionTimeout, "yt-dlp", args.ToArray(), env) != null;
+        }
+        finally { ToolVersionProbe.Invalidate("yt-dlp"); }
     }
 
     private static async Task<string> UpdateYtDlpCoreAsync()

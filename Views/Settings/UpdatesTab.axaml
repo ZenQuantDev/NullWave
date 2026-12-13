@@ -77,7 +77,7 @@
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="pvm:DependencyRowViewModel">
                 <Border BorderThickness="0,0,0,1" BorderBrush="{StaticResource BrushBorder}" Padding="0,10">
-                  <Grid ColumnDefinitions="110,Auto,*,Auto">
+                  <Grid ColumnDefinitions="110,Auto,*,Auto,Auto" ColumnSpacing="8">
                     <TextBlock Text="{Binding Name}" Foreground="{StaticResource BrushTextPrimary}"
                                FontWeight="SemiBold" VerticalAlignment="Center"/>
                     <Ellipse Grid.Column="1" Classes="dot" Classes.good="{Binding IsGood}"
@@ -87,6 +87,9 @@
                                TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
                     <Button Grid.Column="3" Classes="primary" Content="{Binding ActionLabel}"
                             Command="{Binding ActionCommand}" IsVisible="{Binding ShowAction}"
+                            FontSize="{DynamicResource FontSizeSm}" Padding="12,6"/>
+                    <Button Grid.Column="4" Classes="flat" Content="{Binding SecondaryLabel}"
+                            Command="{Binding SecondaryCommand}" IsVisible="{Binding ShowSecondary}"
                             FontSize="{DynamicResource FontSizeSm}" Padding="12,6"/>
                     <TextBlock Classes="setting-note" Grid.Column="3" Text="{Binding Note}" IsVisible="{Binding ShowNote}"
                                VerticalAlignment="Center"/>

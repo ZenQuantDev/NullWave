@@ -34,4 +34,12 @@ public static class DependencyStatus
             _ => string.Empty
         };
     }
+
+    /// <summary>yt-dlp can go back to a release by its date version (2026.12.12). Nightly and odd version texts cannot be targeted safely.</summary>
+    public static bool IsRollbackable(string? version) =>
+        version != null && System.Text.RegularExpressions.Regex.IsMatch(version, @"^\d{4}\.\d{2}\.\d{2}$");
+
+    /// <summary>Remember the old version only when an update really changed it.</summary>
+    public static bool ShouldRecordRollback(string? before, string? after) =>
+        IsRollbackable(before) && !string.IsNullOrEmpty(after) && !string.Equals(before, after, StringComparison.Ordinal);
 }

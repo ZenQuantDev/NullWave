@@ -17,6 +17,10 @@ public sealed class DependencyRowViewModel : ObservableObject
 
     public string Name { get; }
     public ICommand? ActionCommand { get; set; }
+    public ICommand? SecondaryCommand { get; set; }
+    public string? SecondaryLabel { get; private set; }
+    public bool ShowSecondary => SecondaryCommand != null && !string.IsNullOrEmpty(SecondaryLabel) && State != DependencyState.Busy;
+    public void SetSecondary(string? label) { SecondaryLabel = label; OnPropertyChanged(nameof(SecondaryLabel)); OnPropertyChanged(nameof(ShowSecondary)); }
     public DependencyState State { get; private set; }
     public string? Version { get; private set; }
     public string? Latest { get; private set; }

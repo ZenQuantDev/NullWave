@@ -28,3 +28,24 @@ public class DependencyStatusTests
             DependencyStatus.Text(DependencyState.UpdateAvailable, "1.0", "2.0",
                 key => key == "Settings_Updates_Dep_UpdateAvailable" ? "{0} → {1} available" : key));
 }
+
+public class YtDlpRollbackRuleTests
+{
+    [Theory]
+    [InlineData("2026.12.12", true)]
+    [InlineData("2026.12.12.232609", false)]   // nightly: not a release tag
+    [InlineData("stable@2026.12.12", false)]
+    [InlineData("--exec", false)]
+    [InlineData("", false)]
+    [InlineData(null, false)]
+    public void Only_release_dates_can_be_targeted(string? version, bool expected) =>
+        Assert.Equal(expected, NullWave.Services.DependencyStatus.IsRollbackable(version));
+
+    [Theory]
+    [InlineData("2026.11.01", "2026.12.12", true)]
+    [InlineData("2026.12.12", "2026.12.12", false)]   // update did nothing
+    [InlineData("2026.11.01", null, false)]           // could not read the new version
+    [InlineData("weird", "2026.12.12", false)]
+    public void An_old_version_is_kept_only_when_the_update_changed_it(string before, string? after, bool expected) =>
+        Assert.Equal(expected, NullWave.Services.DependencyStatus.ShouldRecordRollback(before, after));
+}

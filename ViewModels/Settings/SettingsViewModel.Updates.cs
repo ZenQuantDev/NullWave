@@ -76,7 +76,7 @@ public partial class SettingsViewModel
 
     private void BuildDependencyRows()
     {
-        _ytDlpRow = new("yt-dlp", L) { ActionCommand = UpdateYtDlpCommand };
+        _ytDlpRow = new("yt-dlp", L) { ActionCommand = UpdateYtDlpCommand, SecondaryCommand = RollbackYtDlpCommand };
         _vlcRow = new("VLC", L) { ActionCommand = InstallVlcCommand };
         _ffmpegRow = new("FFmpeg", L);
         Dependencies = new[] { _ytDlpRow, _vlcRow, _ffmpegRow };
@@ -88,6 +88,9 @@ public partial class SettingsViewModel
         var canTry = state is DependencyState.UpdateAvailable or DependencyState.Ready;
         _ytDlpRow.Update(state, info.IsInstalled ? info.InstalledVersion : null, info.LatestVersion,
             actionLabel: canTry ? L("Settings_Updates_Update") : null);
+        var back = _prefsService.Current.YtDlpRollbackVersion;
+        _ytDlpRow.SetSecondary(info.IsInstalled && back != null && back != info.InstalledVersion
+            ? string.Format(L("Settings_Updates_Rollback"), back) : null);
     }
 
     private void ApplyVlcRow(DependencyInfo info) =>
@@ -200,6 +203,28 @@ public partial class SettingsViewModel
             Log.Error(ex, "[Settings] yt-dlp update failed");
             YtDlpStatus = "Update failed";
             _ytDlpRow.Update(DependencyState.Failed);
+        }
+        finally { IsUpdatingYtDlp = false; }
+    }
+
+    [RelayCommand] private async Task RollbackYtDlpAsync()
+    {
+        var target = _prefsService.Current.YtDlpRollbackVersion;
+        if (target == null) return;
+        IsUpdatingYtDlp = true;
+        _ytDlpRow.Update(DependencyState.Busy);
+        try
+        {
+            var ok = await _deps.RollbackYtDlpAsync(target);
+            if (ok) _prefsService.Update(p => p.YtDlpRollbackVersion = null);
+            ApplyYtDlpRow(await _deps.GetYtDlpInfoAsync());
+            ToastService.Instance.Show(string.Format(L(ok ? "Settings_Updates_RollbackDone" : "Settings_Updates_RollbackFailed"), target),
+                ok ? ToastType.Success : ToastType.Warning, scope: "deps");
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "[Settings] yt-dlp rollback failed");
+            ApplyYtDlpRow(await _deps.GetYtDlpInfoAsync());
         }
         finally { IsUpdatingYtDlp = false; }
     }

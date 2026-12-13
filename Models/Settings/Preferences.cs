@@ -64,6 +64,8 @@ public class Preferences
     /// <summary>Once a week, check that downloaded files are still there and unchanged.</summary>
     public bool WeeklyIntegrityCheck { get; set; } = true;
     public DateTime? LastIntegrityCheckUtc { get; set; }
+    /// <summary>The yt-dlp version that was installed before the last update, kept so a broken update can be undone.</summary>
+    public string? YtDlpRollbackVersion { get; set; }
     public bool SkipNonMusicParts { get; set; } = false;
     public bool VerboseLogging { get; set; } = false;
     public bool EnableYtDlp { get; set; } = true;
