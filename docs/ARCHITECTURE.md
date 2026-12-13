@@ -46,6 +46,7 @@ radio catalog never blocks the UI.
 
 > **Honest caveat:** plugin isolation is an `AssemblyLoadContext`, **not** an OS process sandbox.
 > A misbehaving plugin can still affect the host process; true process isolation is deferred.
+> Store plugins run in a child process. On Windows it is confined in an AppContainer and a Job Object (no network, no files outside its folders, no other processes); elsewhere it is crash isolation only: [research/13](research/13-plugin-sandbox.md).
 
 ## Data layer
 

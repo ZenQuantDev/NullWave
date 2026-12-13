@@ -8,6 +8,50 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 > Draft: collected while v0.6.6 is in development; dates and wording are finalised at release.
 
 ### Added
+- Settings > Updates: after a yt-dlp update, a "Go back to <version>" button undoes it if downloads break (uses yt-dlp's own --update-to).
+- Settings > Maintenance > Rebuild library from files: puts back songs found in the download folders that the library lost, using the source link and tags stored in the files. It also re-links entries whose file went missing. Nothing is deleted.
+- Settings > Maintenance > Check downloaded files: finds downloads that went missing or changed since NullWave saved them, and offers to download the missing ones again. Runs by itself once a week a minute after start (switchable) and only speaks up when something is wrong.
+- Downloaded files now carry a source passport in their own tags (source link, download date, yt-dlp version), so you can tell where a file came from even if the library database is lost. Written only where tag writing is allowed; the file hash is kept in the database and refreshed after every tag write.
+- Windows: the taskbar icon shows download progress (a red bar if the last download failed).
+- Pasting a long YouTube video (over 20 minutes, at least 3 chapters) asks whether to split it into one album, one track per chapter. Switch the question off in Settings > Downloads.
+- Settings > Downloads: "Cut non-music parts of YouTube videos" (SponsorBlock, needs FFmpeg), for new downloads.
+- Settings > Downloads: choose the format (original, JPEG, WebP) and largest size (original, 640 or 1280 px) of cover art saved from now on.
+- Near-gapless albums (Settings > Audio, behind the new-audio switch): starts the next song 0.4 s early so albums play without a pause. Off while crossfade is on.
+- Settings > Appearance: animation speed (Reduced, Normal, Relaxed) and show/hide for the sidebar Filters and Sources sections.
+- Ctrl+K also finds playlists and saved searches.
+- The profile lists the nearest badges still to earn, with progress bars.
+- File > Export all playlists (M3U): one M3U file per playlist into a folder you pick.
+- Saved searches can be pinned to the sidebar from the search-box menu; a click runs the search in the Library.
+- Settings > General > Notifications: switch information, success and warning toasts off (errors always show) and send a test toast.
+- `dotnet new nullwave-plugin` template (`templates/nullwave-plugin`): a plugin project with manifest, a sample lyrics provider and tests on the fake host. Install with `dotnet new install templates/nullwave-plugin`.
+- `NullWave.Plugins.Testing`: a fake plugin host (in-memory settings, recorded logs and toasts, scripted HTTP, hand-raised playback events) so plugin authors can unit-test without the app.
+- **Clearer dialogs:** the command palette groups its commands, shows keys as key badges and lists the keys you can use; Edit shortcuts lines up every row and always shows Reset; plugin filters show how many plugins each has; the equalizer shows each band's value and a 0 dB mark and greys out when off; saved searches have their own heading.
+- Downloads: the long Engine & behaviour card is split into three cards (Files & tags, Download queue, Download engine).
+- Appearance: the tall Background / Wallpaper box is split into three cards (wallpaper, behaviour, rotation and looks).
+- **Share a playlist as a file:** right-click a playlist > "Share as a file…". The file leaves out folders from your computer; the other person opens it with Import M3U.
+- **New wallpaper scenes**, and you can add your own from the scenes folder. Scenes can drift slowly or react to the music; both are off by default and stop on Minimal effects or when Windows animations are off.
+- **Playlist cover as wallpaper** (Settings > Appearance, off by default): while a playlist is open, its cover softly becomes the background.
+- Settings > Appearance does less work when it opens.
+- Artist biography falls back to Wikipedia (no key) when no metadata source has one; a track by several artists lists the other credits (up to 5) under the main artist.
+- Plugin API 1.2: `IPlaylistImportProvider` (a plugin takes a link type pasted into the Add box and its list becomes a new playlist, max 1000 tracks, http/https entries only) and `IDiscoveryProvider` (suggestions from recent plays; the host service exists, no screen uses it yet).
+- **Wallpaper slideshow from a folder:** Settings > Appearance > "Slideshow from a folder" uses the png, jpg and webp images of a folder as the background in name order, on the existing automatic-change schedule (15 minutes unless you set another), with the same crossfade. Choosing a single image ends it.
+- **Wallpaper focal point:** with Fill, click or drag on the preview to choose which part of a cropped picture stays visible; "Centre the picture" resets it.
+- **Track editor:** right-click a track > "Cut or split…" keeps a part of it or splits it into parts at the times you type; select two or more tracks of one file format > "Join into one track". New files are written next to the original with ffmpeg without re-encoding, and added to the library; the original is never changed.
+- Settings > Downloads: "At most from one site" caps how many downloads run at once from the same site (YouTube, Bandcamp and so on), on top of the total cap. 5 keeps the old behaviour.
+- Edit shortcuts refuses a bare typing key for an action that also works while you type (it would fire in every text box).
+- Settings > General > Keymap: "Edit shortcuts" opens an editor. Press Change, then the new keys; keys another action uses are refused; Reset puts the default back. Changes are saved to keymap.json and apply at once.
+- Settings > Integrations: a plugin row says where the plugin runs and how far it is held back (confined process, separate process, or inside NullWave). Plugins that ship with NullWave show nothing.
+- Store plugins on Windows now run in an AppContainer: no network of their own, no access to your keys, library or other files. If the system cannot do that, they run in the Job Object only and the log says so.
+- Store plugins no longer make network requests themselves: NullWave makes them for the plugin (allowed domains, proxy and request pauses apply), which is the groundwork for confining the plugin process.
+- Store plugins now run in a Windows Job Object: they cannot start other processes, are capped at 1 GiB and end when NullWave exits. This is not a full sandbox yet.
+- Command palette (`Ctrl+K` or `Ctrl+Shift+P`): type to run an action (play, navigate, settings...) or find and play a song. `Ctrl+L` and `Ctrl+F` still focus the search box.
+- A toast when you earn a new profile badge (the first start only records badges you already have).
+- Saved searches: a bookmark button in the search box saves the current search and brings it back later (up to 20).
+- Duplicate review window (Settings > Maintenance > Duplicates > Review): pick which version of a song stays in each group; plays, favourites and playlist places move to it, music files are never deleted.
+- Pause waiting downloads switch (Settings > Downloads); downloads already running finish. Resets at restart.
+- Streak reminder (Settings > General, off by default): one in-app message on an evening when a streak is about to end.
+- File menu: Export as playlist (M3U) and Export to folder.
+- Level loud tracks (dev mode, Settings > Audio): a one-time ffmpeg scan turns loud tracks down; quiet ones are not raised.
 - Effects tier: Automatic / Standard / Minimal choice (before, Standard could not be undone).
 - Lyrics glide to the sung line and grow it smoothly; the queue shows where a dragged track will land (both off on the Minimal tier).
 - Track details: artist first, with photo and facts gathered from every enabled source; a differently named artist is ignored.
@@ -34,6 +78,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - aria2c status with the install command; an "Open plugins folder" button; screen-reader names for icon-only buttons.
 
 ### Changed
+- The collapsed sidebar rail shows an expand arrow under the logo.
+- Tidier panels: the Add Track popup keeps its link box the normal colour when focused and lists Files / Folder / Radio in one row; the radio directory hides "0 plays" and no longer cuts off the last station; empty sources in the sidebar are faded; Save Changes in track details shows only after you edit something; the AI status dot is visible; the model list says when the model in use is not one of the size cards; FFmpeg's git build reads as "build 2026-09-30"; "Check all dependencies" sits top right like "Check for updates"; download status text is green/red; the radio directory has genre chips.
+- Last.fm is off on a fresh install, and its description says that a Last.fm API key from a Pro account is needed (Last.fm rule from 1 Dec 2026).
+- The equalizer Preamp slider reaches the audio engine at most five times a second while dragged.
 - `Ctrl+K` focuses the search box (`Ctrl+L` and `Ctrl+F` still work).
 - A new accent colour fades in; the low-effects tier changes it at once.
 - Plugins start at the same time, so start-up waits for the slowest one instead of all of them in turn.
@@ -50,6 +98,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - One text style for setting titles, descriptions and notes across all Settings pages; every section heading in capitals.
 
 ### Fixed
+- The Appearance wallpaper test no longer races a background decode of a junk file; a plugin can no longer send its own Host header through the app's web access.
+- "Wipe everything" (Advanced) now asks before it deletes keys, logs and downloads.
 - Mono: a new track no longer starts with two short cuts while Mono is on (measured on Linux; switching Mono while a track plays still pauses about half a second twice).
 - Crossfade: the window no longer freezes for up to a second when a fade finishes.
 - Linux: the log no longer repeats "Loaded libvlc" dozens of times.

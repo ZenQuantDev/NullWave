@@ -20,6 +20,8 @@ Use this index to find the operator, contributor, and troubleshooting informatio
 - [LINUX-HANDOFF.md](LINUX-HANDOFF.md) - **start here for the Linux work**: what was done on Fedora, what it means for Windows, what to check, what is left.
 - [FEDORA-DEBUG-LOG.md](FEDORA-DEBUG-LOG.md) - measurements and results of the Fedora session.
 - [V0.6.6-MANUAL-TESTS.md](V0.6.6-MANUAL-TESTS.md) - hand tests to run before the release.
+- [research/12-reference-players-blueprint.md](research/12-reference-players-blueprint.md) - ideas from other open-source players, checked against what NullWave has (12-Dec).
+- [research/13-plugin-sandbox.md](research/13-plugin-sandbox.md) - plugin sandboxing: findings, options and the staged plan (12-Dec).
 
 ### Plans
 

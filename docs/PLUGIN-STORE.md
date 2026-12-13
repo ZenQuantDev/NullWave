@@ -56,11 +56,10 @@ to it with one JSON object per line over stdin/stdout, at most 1 MB per message.
 a bad or over-long message, or a crash ends the child; the next call starts a new one. Removing the marker changes
 the folder's fingerprint, so the plugin needs approval again.
 
-**This is not a sandbox.** The child has the user's rights: it can read files and open its own sockets.
-`allowedDomains` limits only `host.Http` (every redirect step is checked, here and in-process). What the child gets: crash, hang and memory isolation, no `NULLWAVE_*`
+**Confinement depends on the system.** On Windows 10 and 11 the child runs in an AppContainer inside a Job Object: no network (NullWave makes its web requests for it), no files except the app folder and the plugin's own folder (so no key store, library or other plugins), no other processes, 1 GiB memory cap, and it ends with NullWave. NullWave checks once per run that this works; if it cannot (for example the .NET install is not readable to an AppContainer), plugins run in the Job Object only and the log says so. On Linux and macOS the child is an ordinary process with the user's rights: it can read files and open sockets; this is not a sandbox there yet. Plan and measurements: [research/13](research/13-plugin-sandbox.md). To let the child read, NullWave adds read rights for "ALL APPLICATION PACKAGES" to its own folder (where Windows has not already) and for the plugin's AppContainer to the plugin's folder.
+`host.Http` in the child is made by NullWave itself: the child sends the request over the pipe, and the app applies `allowedDomains` (every redirect step), the circuit breaker and the user's proxy setting, password included, which the plugin never sees. Bodies are limited to 512 KB each way. `allowedDomains` limits only `host.Http`: the child can still open its own sockets until the AppContainer stage. What the child gets: crash, hang and memory isolation, no `NULLWAVE_*`
 environment variables, no library, keys, toasts or dialogs, and only `http`/`https` stream and logo URLs are
-accepted from it. It receives the proxy address but never the proxy password, so a store plugin cannot reach the
-network through a proxy that needs one.
+accepted from it.
 
 ## What the maintainer must do before the store works
 

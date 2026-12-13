@@ -181,18 +181,18 @@ Status 2026-12-11. Plugin authors: see [PLUGIN-AUTHORING-GUIDE.md](PLUGIN-AUTHOR
 | Step | Done | Next |
 |---|---|---|
 | 1, 3, 3b | All | - |
-| 2 | Contracts API 1.1 | A Contracts changelog |
+| 2 | Contracts API 1.2, with a changelog in the Contracts folder | - |
 | 4 | Lyrics, "keep playing similar" from the library | Playlist import and discovery: only the `ProviderKind` values exist, no interfaces |
 | 5 | Open plugins folder; safe update and uninstall; compatibility check before the prompt; rows for plugins that did not load; zip install | Done (11-Dec) |
 | 6 | Package signing and checks, safe unzip, install/uninstall, radio plugins in a child process, `tools/NullWave.StoreSign` | Index address, real key, download, store tab, updates, rollback protection |
-| 7 | Authoring guide | Template, testing package, NuGet (maintainer only) |
+| 7 | Authoring guide; testing package `NullWave.Plugins.Testing` (fake host) | NuGet publish (maintainer only); the `dotnet new nullwave-plugin` template is in `templates/nullwave-plugin` |
 
 Open decisions (maintainer):
 
 - Do steps 5-7 still block v0.6.6?
 - Decided 11-Dec: a user plugin never replaces a built-in one, gets only its own keys, and its keys are deleted
   on uninstall.
-- Should store plugins get the proxy password? They no longer do (11-Dec).
+- Should store plugins get the proxy password? They never see it. Since 12-Dec the app makes their requests, so the proxy and its password apply without the plugin holding them.
 - Install of unverified plugins (D13), store location, signing key custody, and whether the store stays radio-only
   until there is a sandbox.
 

@@ -247,7 +247,7 @@
 - ✅ Pinned playlists fully wired (`PinPlaylist`, `UnpinPlaylist`, `AutoSuggestPinEnabled`)
 - ✅ First pinned slot defaults to an auto-suggested playlist (most tracks)
 - ✅ "Pin to sidebar" action wired via `PinPlaylistCommand`
-- 📋 Saved smart-search queries (`TargetQuery`) model exists but UI wiring pending
+- ✅ Saved searches: the search-box menu keeps them, and each can be pinned to the sidebar (click runs it in the Library)
 - ✅ `QueueViewModel` + `QueueView` slide-in panel mechanics mirror `TrackDetailView` exactly
 - ✅ `LibraryService.MoveQueueItem(fromIndex, toIndex)` implemented
 - ✅ In-queue drag-and-drop reordering implemented in `QueueView.axaml.cs`
@@ -486,7 +486,7 @@
 **Branch:** `feature/20-notifications`
 **Goal:** Configurable, localized notifications with in-app and native OS support.
 
-- 📋 **Categories and preferences**: Global and per-category settings.
+- ✅ **Categories and preferences**: Settings > General > Notifications turns information, success and warning toasts on or off (errors always show), with a Test button. Per-source categories are not built.
 - 📋 **Router in front of ToastService**: `NotificationService` decides which sinks to use.
 - 📋 **Native sink**: Windows and Linux native toasts with focus rule.
 - 📋 **Settings page**: Control all notification settings with a Test button.
@@ -513,8 +513,8 @@ The `v0.6.5` tag will be recreated after final verification.
 - 🔄 **Playback hardening**: native Stop off UI thread, consent-before-add, UI watchdog; manual smoke checks remain
 - ✅ **Settings reorganization**: Plugins+Sources merged into Integrations, Downloads tab, Maintenance absorbs diagnostics
 - ✅ **CI matrix**: Windows + Ubuntu with banned-API gate.
-- 📋 **Effects Tier**: "Full" vs "Reduced" appearance setting (respects OS animation settings)
-- 🔄 **Visual Audit**: Display-size, HiDPI-aware async decoding, sidecars, and bitmap prewarming are in place. Blur, per-row shadows, and virtualization audit remain open.
+- ✅ **Effects Tier**: Auto / Standard / Minimal in Settings > Appearance, plus an animation-speed setting (Reduced / Normal / Relaxed). Reading the OS reduce-motion flag is not built (Avalonia has no cross-platform API for it).
+- 🔄 **Visual Audit**: Display-size, HiDPI-aware async decoding, sidecars, and bitmap prewarming are in place. Audit done 13-Dec: no blur effects are used anywhere; track and playlist lists are virtualized and their rows have no shadows (only the logo tile and a few sidebar rows do, and Minimal clears those).
 - ✅ **Motion consistency pass (close-out)**: `Motion.axaml` timing tokens; page/panel/sidebar/Files convergence; sidebar Filters+Sources promotion; filter-switch dip-dissolve; `ControlStyles` fully tokenized + sidebar easing unified to `Cubic`.
 - ✅ **Ubuntu CI green**: overlay/overlayfs allowlist + OS-aware stable-id test.
 - ✅ **Smart-playlist correctness**: header gating, rename-reset, 30-day recency window, NameKey/locale parity (regression-tested).
@@ -560,11 +560,11 @@ The `v0.6.5` tag will be recreated after final verification.
   - ✅ Version bump to 0.6.6
   - ✅ Space always plays/pauses (text boxes excepted); key labels as "← Left"
   - ✅ Streak: Profile only, hover-only fire icon by the home-page avatar (replaces the toolbar dot)
-  - 📋 Thumbnail format and resolution settings (default unchanged)
-  - 📋 aria2c: detection status and install help
+  - ✅ Thumbnail format and resolution settings (Settings > Downloads; default unchanged)
+  - ✅ aria2c: detection status and install help (Settings > Downloads)
   - ✅ YouTube mix: choose how many tracks to import (after research R2)
   - 📋 Unverified plugin install for all users, with warning and no-liability agreement
-  - 📋 Accessible names on icon-only buttons
+  - ✅ Accessible names on icon-only buttons (tooltip text becomes the name: `Helpers/AccessibleNames.cs`)
   - 📋 CI smoke test through the dev channel; library performance check at 5k/10k tracks
   - 📋 Test the gamepad with a GameSir Tegenaria Lite; first Fedora run
   - ✅ Media keys and OS media controls (moved from Phase 30): SMTC on Windows (verified live), MPRIS on Linux (not run yet), on by default ([D16](docs/research/DECISIONS.md))

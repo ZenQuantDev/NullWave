@@ -3,7 +3,7 @@
 The app loads its bundled provider plugins from the application directory
 and the user's from the `<data directory>/plugins/` folder. A user-installed plugin cannot use a bundled plugin's
 ID, and `host` API keys it asks for are its own: it cannot get another plugin's key or the pairing key that way.
-That is not a sandbox: in-process code runs as you and can read what you can.
+That is not a sandbox: in-process code runs as you and can read what you can. Plugins installed from the store are different: on Windows they run in a separate confined process (AppContainer and Job Object, no network of their own, no access to your keys or library). On Linux and macOS they are separate processes without that confinement. Bundled plugins and approved folder plugins still run in-process.
 
 Plugins are loaded in separate collectible `AssemblyLoadContext` instances, but this is
 **not a security sandbox**. Plugin code runs in-process and can use the same OS identity and

@@ -214,3 +214,7 @@ settings. Updating keeps them. Other settings are kept.
 Not open yet: the app has no store address or signing key. The package format and signing tool are in
 [PLUGIN-STORE.md](PLUGIN-STORE.md). Store installs are limited to radio plugins that ask for network access
 only, and run in a separate process without events, pop-ups, API keys or secret settings.
+
+## Start from the template
+
+`dotnet new install templates/nullwave-plugin`, then `dotnet new nullwave-plugin -n MyCoolPlugin`. You get a plugin project (manifest, a sample lyrics provider) and a test project that runs against `NullWave.Plugins.Testing` (a fake host with in-memory settings, recorded logs and toasts, scripted HTTP). Change `id` in `plugin.json` to your own before sharing the plugin.

@@ -22,7 +22,7 @@ Source studies: [01](01-keyboard-shortcuts.md) to [08](08-networking-proxy.md).
 | D13 | Plugins for everyone | Any user may install unverified plugins after a warning and a no-liability agreement; verified plugins are reviewed (up to 1 week) by the maintainer or approved moderators. Bundled plugins stay in process. | I37-40 |
 | D14 | Diagnostics | Crash reports and usage logs are always on and **local**. Anything sent to the developer stays opt-in. | M51 |
 | D15 | P2P order | First: library sync between two NullWave apps, across the internet (not only LAN). Phone library sync later, without a NullWave phone app. | F26-27 |
-| D16 | Media keys | OS media controls on by default, no setting: Windows SMTC over raw COM (`RoGetActivationFactory` + `ISystemMediaTransportControlsInterop.GetForWindow`, no package, TFM stays `net10.0`), Linux MPRIS2 via `Tmds.DBus.Protocol` (already shipped by Avalonia.FreeDesktop), no-op elsewhere. Any failure logs one warning. Status: implemented v0.6.6 (`Services/System/MediaControlsService.cs`); Windows verified live (flyout session, title, cover, play/pause, seek); Linux not run. | [10](10-media-keys-mix-wallpapers.md) §1, D18 |
+| D16 | Media keys | OS media controls on by default, no setting: Windows SMTC over raw COM (`RoGetActivationFactory` + `ISystemMediaTransportControlsInterop.GetForWindow`, no package, TFM stays `net10.0`), Linux MPRIS2 via `Tmds.DBus.Protocol` (already shipped by Avalonia.FreeDesktop), no-op elsewhere. Any failure logs one warning. Status: implemented v0.6.6 (`Services/System/MediaControlsService.cs`); Windows verified live (flyout session, title, cover, play/pause, seek); Linux: a non-dev build on Fedora reported MPRIS fine (12-Dec, LINUX-HANDOFF §6), buttons not driven. | [10](10-media-keys-mix-wallpapers.md) §1, D18 |
 
 ## Priority fixes (before any feature work)
 
@@ -100,3 +100,5 @@ Each needs research and a plan before code. Details per item in [../OPEN-QUESTIO
 | R12 | Community translations: file format and platform for the planned languages | later |
 | R13 | Logo: SVG concepts (placeholder plus wave background) for the maintainer to choose | anytime |
 | R14 | Download queue improvements (pause/resume all, per-site limits, back-off) | v0.7.0 |
+| R15 | Ideas from other open-source players: crossfeed and DSP, cover-flow, Deep Dive, mini-player, `nullwave://` playback commands, local control API ([12](12-reference-players-blueprint.md)) | ideas only, pick later |
+| R16 | Plugin sandboxing: analysis and staged plan ([13](13-plugin-sandbox.md)) | stage 1 built, rest v0.7.0 |

@@ -1,6 +1,6 @@
 # NullWave Project State
 
-- Updated: 12-Dec-2026 (Linux packaging and Fedora follow-up; see [LINUX-HANDOFF.md](LINUX-HANDOFF.md))
+- Updated: 13-Dec-2026 (plugin confinement, keymap editor, per-site download limit; before that: Linux packaging and Fedora follow-up; see [LINUX-HANDOFF.md](LINUX-HANDOFF.md))
 - Branch: dev/v0.6.6, Fedora audio work merged in; CI green on both systems at `5587808`
 - Local build/test: 1544/1544 green on Fedora; summary of that work: [FEDORA-SUMMARY.md](FEDORA-SUMMARY.md)
 
@@ -19,11 +19,11 @@ replaces it.
 | ✅ | Audit fixes (scrobble backlog, export names, audio file types, audiobook crossfade, finished songs not counted as skips) |
 | ✅ | 10-Dec style fixes: Russian headers, queue alignment, wallpaper card, tooltips, missing art, lengths of imported tracks |
 | ✅ | 10-Dec review fixes: a locked image no longer breaks look export, look import lists only what it applies, Reset appearance turns off accent-from-music and weather scenes |
-| 🟡 | Hand tests: most boxes ticked. Open: see below |
+| 🟡 | Hand tests: Appearance and audio boxes ticked; the Audit, 10-Dec and 11-Dec lists are still unticked (Fedora passed many, see its table). Open: see below |
 | ✅ | Thread error on cover change/reset, title clean-up and file sync; ListenBrainz load failure |
 | ✅ | Plugin install, update, uninstall, loading and approval-prompt fixes; [authoring guide](PLUGIN-AUTHORING-GUIDE.md) |
 | 📋 | Plugin steps 6, 7, and playlist import and discovery interfaces (table in [PLUGIN-ROADMAP.md](PLUGIN-ROADMAP.md) §4) |
-| ❓ | Loudness scanner and near-gapless: not built; decide to do or move to v0.7 |
+| 🟡 | Loudness scanner built (dev mode only: Settings > Audio > Level loud tracks; ffmpeg ebur128, lowers loud tracks, never raises; gain rides on the equalizer preamp; not yet heard). Near-gapless: not built, no part of it could be checked without listening |
 
 ## Hand tests still open (docs/V0.6.6-MANUAL-TESTS.md)
 
@@ -47,16 +47,18 @@ The plugin store has no tab yet, so there is nothing to hide for it.
 
 1. Run the open hand tests with a fresh build.
 2. Build the rest of the plans, in this order (small and unblocked first):
-   - M3U import: drop the loose substring fallback; saved smart searches
+   - saved smart searches built 12-Dec in the search-box menu (no sidebar change). The M3U substring fallback was already removed on 11-Dec (`186796a`)
    - playlist-import and discovery interfaces, plugin template and testing package
-   - duplicate resolver (R4), queue pause/resume all and per-site limits (R14), factory reset
-   - notifications, then streak reminder and badges
-   - Ctrl+K search palette (R6; `Ctrl+K` already focuses the search box), then the keymap editor (R5)
-   - wallpaper W9-W14, then track editor (R3) and in-place file organising
+   - per-site download limits (R14) built 13-Dec (Settings > Downloads, default 5 = off; back-off already existed). Built 12-Dec: duplicate review window, streak reminder, pause waiting downloads (Settings > Downloads)
+   - notifications: streak reminder built (in-app only, 12-Dec); badge toasts built (12-Dec)
+   - Ctrl+K palette built 12-Dec (R6; if keymap.json still gives Ctrl+K to FocusSearch, that wins and the palette uses Ctrl+Shift+P); keymap editor (R5) built 13-Dec as a plain list (no VIA-style keyboard picture; other apps' global hotkeys are not checked)
+   - wallpaper W10 (focal point) and W11 (folder slideshow) built 13-Dec; W14 (playlist cover, off by default) built 13-Dec; W9 (scenes as JSON data, docs/SCENES.md), W12 (slow scene motion) and W13 (music-reactive scenes via an ffmpeg loudness envelope) built 13-Dec, both options off by default, not on Minimal effects; live acrylic panels not built; then track editor (R3: cut, split and join built 13-Dec; chapters for mixes, a waveform picker and in-place file organising still to do)
    - playlist share and LAN sync, then phone sync (R8)
    - needs the maintainer first: plugin store (index, key, NuGet), image catalog, internet sync (R7),
      translations (R12), logo (R13), macOS, code signing, website
 3. Smaller open points:
+   - plugin sandboxing: Windows Job Object, HTTP through the app and AppContainer built 12-Dec; Linux, macOS and the rest planned: [research/13](research/13-plugin-sandbox.md)
+   - ideas from other players (crossfeed, cover-flow, Deep Dive, mini-player, local API): [research/12](research/12-reference-players-blueprint.md), not planned for 0.6.6
    - UI stalls, measured 11-Dec on the maintainer's PC (dev builds log every stall over 150 ms): about 0.3-0.5 s at
      first paint and 0.5 s at the first Settings open. None while plugins load; the old 2 s freeze did not reproduce
    - headless UI tests are order-dependent: on Ubuntu CI one failed with a thread-ownership error and passed on rerun
@@ -78,7 +80,7 @@ Security, left open on purpose (11-Dec audit):
 
 - An authenticated geo proxy password is on the yt-dlp command line (yt-dlp has no variable for it). Fix when
   needed: pass the options on stdin with `--config-locations -`.
-- Plugins run inside the app with its rights; there is no sandbox.
+- Plugins that ship with NullWave and ones you install from a folder run inside the app with its rights. Store plugins run in a separate process, confined on Windows (no network of its own, no files outside their folder, no child processes); on Linux and macOS they only have the separate process. See [research/13](research/13-plugin-sandbox.md).
 
 Fixed on 11-Dec (smoke run: 78 steps, 0 failures, no binding warnings):
 
@@ -112,9 +114,7 @@ Still open:
 - True two-layer filter crossfade
 - MotionScale preference
 - Stagger/follow-through/peak-end delight layer
-- Ctrl+K command palette
-- Notifications phase
-- Factory reset
+- (Ctrl+K palette and notifications: see "Next actions" 2)
 
 ## Ideas for later (written down 2026-12-11, not started)
 
