@@ -79,7 +79,7 @@ public static class FileNamer
         return cleaned.Length >= 8 ? cleaned[..8] : cleaned.PadRight(8, '0');
     }
 
-    private static string Sanitize(string input)
+    internal static string Sanitize(string input)
     {
         if (string.IsNullOrWhiteSpace(input))
             return "Unknown";

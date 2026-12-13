@@ -796,6 +796,106 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
         }
     }
 
+    /// <summary>A long video's title, uploader and chapters, read without downloading anything. Null when yt-dlp cannot read it.</summary>
+    public sealed record ChapterProbe(string Title, string Uploader, string VideoId, IReadOnlyList<MixChapter> Chapters);
+
+    public async Task<ChapterProbe?> ProbeChaptersAsync(string url, CancellationToken ct = default)
+    {
+        var args = new List<string> { "--dump-single-json", "--no-download", "--no-playlist", "--ignore-errors" };
+        var env = await AppendSpeedAndAuthArgsAsync(args, false);
+        args.Add("--");
+        args.Add(url);
+        var r = await ProcessRunner.RunAsync("yt-dlp", args, TimeSpan.FromSeconds(60), ct, true, env);
+        if (r.ExitCode != 0 || r.TimedOut || r.Canceled || string.IsNullOrWhiteSpace(r.StandardOutput)) return null;
+        try
+        {
+            using var doc = System.Text.Json.JsonDocument.Parse(r.StandardOutput);
+            string Str(string name) => doc.RootElement.TryGetProperty(name, out var v) && v.ValueKind == System.Text.Json.JsonValueKind.String ? v.GetString() ?? "" : "";
+            return new ChapterProbe(Str("title"), Str("uploader"), Str("id"), MixChapters.Parse(r.StandardOutput));
+        }
+        catch (System.Text.Json.JsonException) { return null; }
+    }
+
+    /// <summary>
+    /// Downloads one long video and lets yt-dlp cut it at its chapters. Everything goes into a temp folder first and the
+    /// chapter files are read back from it, so the number of files does not matter. Returns the chapter files by number
+    /// (moved into <paramref name="albumDir"/>), or an empty list on failure. The full mix is not kept.
+    /// </summary>
+    internal bool DownloadsEnabled => DownloadsAllowed?.Invoke() != false;
+
+    /// <summary>Same gates as a normal download: the "downloads off" switch and the total limit.</summary>
+    public async Task<List<(int Number, string Path)>> DownloadChaptersAsync(
+        string url, string albumDir, string audioFormat, string audioQuality, Action<float>? progress = null, CancellationToken ct = default)
+    {
+        if (!DownloadsEnabled) { Log.Information("[DownloadService] Mix split skipped: downloads are turned off."); return []; }
+        var slot = false;
+        try
+        {
+            await _gate.WaitAsync(ct);
+            slot = true;
+            Interlocked.Increment(ref _activeDownloadCount);
+            return await DownloadChaptersCoreAsync(url, albumDir, audioFormat, audioQuality, progress, ct);
+        }
+        catch (OperationCanceledException) { return []; }
+        finally
+        {
+            if (slot) { Interlocked.Decrement(ref _activeDownloadCount); _gate.Release(); }
+        }
+    }
+
+    private async Task<List<(int Number, string Path)>> DownloadChaptersCoreAsync(
+        string url, string albumDir, string audioFormat, string audioQuality, Action<float>? progress, CancellationToken ct)
+    {
+        var result = new List<(int, string)>();
+        if (!await IsFfmpegAvailableAsync()) { Log.Warning("[DownloadService] Splitting a mix needs FFmpeg"); return result; }
+
+        var temp = Path.Combine(Path.GetTempPath(), "nullwave-split-" + Guid.NewGuid().ToString("N")[..8]);
+        Directory.CreateDirectory(temp);
+        try
+        {
+            var q = audioQuality switch { "192" => "2", "128" => "4", "96" => "6", _ => "0" };
+            var args = new List<string>
+            {
+                "-f", ChooseFormatSelector(true, audioFormat, OperatingSystem.IsWindows()),
+                "--paths", temp, "--output", "mix.%(ext)s",
+                "--output", "chapter:chapters/%(section_number)03d %(section_title).150s.%(ext)s",
+                "--split-chapters", "--embed-metadata", "--ignore-errors", "--no-playlist"
+            };
+            if (!string.Equals(audioFormat, "best", StringComparison.OrdinalIgnoreCase))
+                args.AddRange(["--extract-audio", "--audio-format", audioFormat.Equals("ogg", StringComparison.OrdinalIgnoreCase) ? "vorbis" : audioFormat, "--audio-quality", q]);
+            args.AddRange(SponsorBlockArgs(_prefsService.Current.SkipNonMusicParts, SourceDetector.Detect(url), true));
+            var env = await AppendSpeedAndAuthArgsAsync(args, false);
+            args.Add("--");
+            args.Add(url);
+
+            var run = await ProcessRunner.RunWithStreamingAsync("yt-dlp", args,
+                onStdOutLine: line =>
+                {
+                    var m = ProgressRegex.Match(line);
+                    if (m.Success && float.TryParse(m.Groups[1].Value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var pct))
+                        progress?.Invoke(pct / 100f);
+                },
+                onStdErrLine: line => { if (!string.IsNullOrEmpty(line)) Log.Debug("yt-dlp stderr: {Line}", line); },
+                timeout: TimeSpan.FromMinutes(60), ct: ct, resolveViaPath: true, environment: env);
+            if (run.ExitCode != 0 || run.TimedOut || run.Canceled) return result;
+
+            var chapters = Directory.Exists(Path.Combine(temp, "chapters"))
+                ? Directory.GetFiles(Path.Combine(temp, "chapters")).OrderBy(f => f, StringComparer.OrdinalIgnoreCase).ToList() : [];
+            Directory.CreateDirectory(albumDir);
+            foreach (var file in chapters)
+            {
+                var number = MixChapters.NumberFromFileName(file);
+                var dest = Path.Combine(albumDir, Path.GetFileName(file));
+                for (var n = 2; File.Exists(dest); n++)
+                    dest = Path.Combine(albumDir, $"{Path.GetFileNameWithoutExtension(file)} ({n}){Path.GetExtension(file)}");
+                File.Move(file, dest);
+                result.Add((number, dest));
+            }
+            return result;
+        }
+        finally { try { Directory.Delete(temp, true); } catch (Exception ex) { Log.Debug(ex, "Could not remove {Dir}", temp); } }
+    }
+
     /// <param name="mixLimit">Tracks to take from a YouTube Mix; 0 takes all of them. Ignored for other lists.</param>
     public async Task DownloadPlaylistAsync(
         string playlistUrl,

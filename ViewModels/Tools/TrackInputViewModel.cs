@@ -48,6 +48,8 @@ public class TrackInputViewModel : ViewModelBase
     private string _statusMessage = string.Empty;
     private readonly HashSet<string> _fetchesInFlight = new();
     private string? _lastFetchedThumbnail;
+    private TimeSpan _lastFetchedDuration;
+    private string? _lastDurationUrl;
 
     public Array SourceOptions => Enum.GetValues(typeof(TrackSource));
     public ICommand AddTrackCommand { get; }
@@ -420,6 +422,10 @@ public class TrackInputViewModel : ViewModelBase
             if (!await _download.EnsureConsentAsync()) return;
         }
 
+        if (source == TrackSource.YouTube && _settings.OfferMixSplit && _lastDurationUrl == url
+            && _download.DownloadsEnabled && _lastFetchedDuration >= MixChapters.MinLength && await TryOfferMixSplitAsync(url))
+            return;
+
         _library.Add(newTrack);
         NullActionLogger.TrackAdded(newTrack.Id.ToString(), newTrack.Url, nameof(TrackInputViewModel));
 
@@ -439,6 +445,78 @@ public class TrackInputViewModel : ViewModelBase
                     newTrack.Id.ToString(), newTrack.Url,
                     _settings.AudioFormat, _settings.AudioQuality,
                     title: newTrack.Title, artist: newTrack.Artist)); 
+        }
+    }
+
+    /// <summary>Asks to split a long chaptered video into one album of tracks. False means: add it as a single track.</summary>
+    private async Task<bool> TryOfferMixSplitAsync(string url)
+    {
+        var probe = await _download.ProbeChaptersAsync(url);
+        if (probe == null || !MixChapters.ShouldOffer(_lastFetchedDuration, probe.Chapters.Count)) return false;
+        var loc = LocalizationService.Instance;
+        if (!await DialogService.Instance.ShowDialogAsync<bool>(new Views.ConfirmDialog(
+                loc["Dialog_SplitMix_Title"], string.Format(loc["Dialog_SplitMix_Message"], probe.Chapters.Count)))) return false;
+
+        ClearInputs();
+        IsUrlInputVisible = false;
+        _ = Task.Run(() => SplitMixAsync(url, probe));
+        return true;
+    }
+
+    private async Task SplitMixAsync(string url, DownloadService.ChapterProbe probe)
+    {
+        var loc = LocalizationService.Instance;
+        var activity = ToastService.Instance.StartLiveActivity(loc["Toast_SplitMix_Working"], probe.Title, isIndeterminate: false);
+        using var cts = new CancellationTokenSource();
+        await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() =>
+        {
+            activity.ActionButtonText = loc["Common_Cancel"];
+            activity.ActionCommand = new RelayCommand(() =>
+            {
+                try { cts.Cancel(); } catch (ObjectDisposedException) { }   // already finished
+                activity.ShowActionButton = false;
+            });
+        });
+        try
+        {
+            var albumDir = Path.Combine(_download.DownloadDirectory, FileNamer.Sanitize(probe.Title));
+            var files = await _download.DownloadChaptersAsync(url, albumDir, _settings.AudioFormat, _settings.AudioQuality,
+                p => ToastService.Instance.UpdateLiveActivity(activity, progressValue: p * 100), cts.Token);
+            if (files.Count == 0)
+            {
+                ToastService.Instance.CompleteLiveActivity(activity, loc[cts.IsCancellationRequested ? "Toast_SplitMix_Cancelled" : "Toast_SplitMix_Failed"],
+                    finalType: cts.IsCancellationRequested ? ToastType.Info : ToastType.Warning);
+                return;
+            }
+
+            var artists = TrackNormalizer.ArtistKeys(_library.GetAll().Select(t => t.Artist));
+            var ytDlp = await ToolVersionProbe.GetVersionAsync("yt-dlp");
+            int added = 0, skipped = 0;
+            foreach (var (number, path) in files)
+            {
+                var chapter = probe.Chapters.FirstOrDefault(c => c.Number == number) ?? new MixChapter(number, "", TimeSpan.Zero);
+                var (artist, title) = MixChapters.TrackInfo(chapter, probe.Uploader, artists);
+                var track = new Track
+                {
+                    Title = title, Artist = artist, Album = probe.Title, TrackNumber = number,
+                    Url = $"https://www.youtube.com/watch?v={probe.VideoId}&t={(int)chapter.Start.TotalSeconds}s",
+                    FilePath = path, Source = TrackSource.YouTube, MediaType = MediaType.Music,
+                    Duration = _metadata.FetchFromLocalFile(path).Duration
+                };
+                if (await _albumArtService.GetArtPathAsync(track) is { Length: > 0 } art) track.AlbumArtPath = art;
+                if (_library.IsDuplicate(track)) { skipped++; continue; }   // already listed (the same mix split twice, or a song you own): the file stays
+                _library.Add(track);
+                added++;
+                _library.StampPassport(track, ytDlp);
+                NullActionLogger.TrackAdded(track.Id.ToString(), track.Url, nameof(TrackInputViewModel));
+            }
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => TrackAdded?.Invoke());
+            ToastService.Instance.CompleteLiveActivity(activity, skipped == 0 ? string.Format(loc["Toast_SplitMix_Done"], added) : string.Format(loc["Toast_SplitMix_DoneSkipped"], added, skipped));
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Splitting a mix failed: {Url}", url);
+            ToastService.Instance.CompleteLiveActivity(activity, loc["Toast_SplitMix_Failed"], finalType: ToastType.Warning);
         }
     }
 
@@ -517,6 +595,8 @@ public class TrackInputViewModel : ViewModelBase
                     _autoArtist = artist; 
                 }
                 _lastFetchedThumbnail = thumbnail;
+                _lastFetchedDuration = duration;
+                _lastDurationUrl = url;
             }
             
             Log.Information("[{Source}] Metadata fetched: {Title} by {Artist}",

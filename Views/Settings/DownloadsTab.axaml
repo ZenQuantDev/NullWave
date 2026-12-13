@@ -116,6 +116,14 @@
                     
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
+                            <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Downloads_SplitMix_Title}"/>
+                            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Downloads_SplitMix_Desc}"/>
+                        </StackPanel>
+                        <ToggleSwitch Grid.Column="1" IsChecked="{Binding OfferMixSplit}" VerticalAlignment="Center"/>
+                    </Grid>
+                    <Border Height="1" Background="{StaticResource BrushBorder}" Margin="{StaticResource MarginSm}"/>
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
                             <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Downloads_SkipNonMusic_Title}"/>
                             <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Downloads_SkipNonMusic_Desc}"/>
                         </StackPanel>

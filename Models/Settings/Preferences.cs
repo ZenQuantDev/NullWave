@@ -59,6 +59,8 @@ public class Preferences
     public string AudioOutputDevice { get; set; } = string.Empty; // empty = system default
     public bool UseAria2c { get; set; } = false;
     /// <summary>YouTube downloads: cut intros, outros and talking that are not music (SponsorBlock), needs FFmpeg.</summary>
+    /// <summary>Pasting a long YouTube video that has chapters asks whether to split it into an album.</summary>
+    public bool OfferMixSplit { get; set; } = true;
     public bool SkipNonMusicParts { get; set; } = false;
     public bool VerboseLogging { get; set; } = false;
     public bool EnableYtDlp { get; set; } = true;
