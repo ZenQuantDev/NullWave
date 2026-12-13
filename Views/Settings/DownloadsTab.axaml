@@ -36,6 +36,18 @@
                 </StackPanel>
             </Border>
 
+            <!-- INBOX -->
+            <TextBlock Classes="section-label" Text="{loc:Loc Settings_Downloads_Inbox_Section}" Margin="{StaticResource MarginSectionLabel}"/>
+            <Border Classes="settings-card" Margin="{StaticResource MarginCard}">
+                <StackPanel Spacing="10">
+                    <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Downloads_Inbox_Desc}" TextWrapping="Wrap"/>
+                    <Grid ColumnDefinitions="*,8,Auto">
+                        <TextBox Grid.Column="0" Text="{Binding InboxFolder, Mode=TwoWay}" PlaceholderText="{loc:Loc Settings_Downloads_Inbox_Placeholder}" VerticalAlignment="Center"/>
+                        <Button Grid.Column="2" Classes="secondary" Content="{loc:Loc Settings_General_Browse_Button}" Command="{Binding BrowseInboxFolderCommand}"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
             <!-- BEHAVIOUR & ENGINE -->
             <TextBlock Classes="section-label" Text="{loc:Loc Settings_Downloads_Section_Engine}" Margin="{StaticResource MarginSectionLabel}"/>
             <Border Classes="settings-card" Margin="{StaticResource MarginCard}">

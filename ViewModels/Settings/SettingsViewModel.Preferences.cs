@@ -34,6 +34,7 @@ public sealed record ProxyModeOption(ProxyMode Value, string DisplayName);
 public partial class SettingsViewModel
 {
     // General & Downloads
+    public string InboxFolder { get => _prefsService.Current.InboxFolder; set { _prefsService.Update(p => p.InboxFolder = value); OnPropertyChanged(); } }
     public string DownloadDirectory { get => _prefsService.Current.DownloadDirectory; set { _prefsService.Update(p => p.DownloadDirectory = value); OnPropertyChanged(); } }
     public bool AutoFetchMetadata
     {

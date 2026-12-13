@@ -400,6 +400,16 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         if (folders.Count > 0) DownloadDirectory = folders[0].Path.LocalPath;
     }
     
+    [RelayCommand] private async Task BrowseInboxFolderAsync()
+    {
+        if (Application.Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop || desktop.MainWindow == null) return;
+        var folders = await desktop.MainWindow.StorageProvider.OpenFoldersAsync(new FolderPickerOpenOptions
+        {
+            Title = LocalizationService.Instance["Settings_Downloads_Inbox_Picker"]
+        });
+        if (folders.Count > 0) InboxFolder = folders[0].Path.LocalPath;
+    }
+
     [RelayCommand] private void OpenDataFolder() => OpenFolder(NullWavePaths.DataDir);
     [RelayCommand] private void OpenLogsFolder() => OpenFolder(NullWavePaths.LogsDir);
     

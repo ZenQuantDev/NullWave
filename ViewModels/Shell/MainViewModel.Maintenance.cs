@@ -61,6 +61,8 @@ public partial class MainViewModel
             };
         });
         ScheduleWeeklyIntegrityCheck();
+        _inbox = new InboxWatcher(_library, _prefsService, r => Dispatcher.UIThread.Post(() =>
+            ToastService.Instance.Show(string.Format(LocalizationService.Instance["Toast_Inbox_Added"], r.Added + r.Relinked), ToastType.Success, scope: "inbox")));
 
         Settings.VerifyLinksRequested += () => RunMaintenanceTask("VerifyLinks", false, async () =>
         {

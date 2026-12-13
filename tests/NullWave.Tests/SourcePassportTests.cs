@@ -202,4 +202,24 @@ public sealed class SourcePassportTests : IDisposable
 
         Assert.Empty(report.Missing);
     }
+
+    [Fact]
+    public void An_inbox_file_is_added_once_where_it_lies_and_other_files_are_ignored()
+    {
+        var inbox = Path.Combine(_work, "inbox");
+        Directory.CreateDirectory(inbox);
+        var prefs = new PreferencesService(Path.Combine(_work, "prefs.json"));
+        using var library = RebuildLibrary(prefs);
+        var file = Path.Combine(inbox, "dropped.wav");
+        File.Move(Wav(), file);
+        File.WriteAllText(Path.Combine(inbox, "notes.txt"), "not audio");
+
+        var first = library.ImportFolder(inbox);
+        var second = library.ImportFolder(inbox);
+
+        Assert.Equal((1, 0), (first.Added, second.Added));
+        Assert.Equal(file, Assert.Single(library.GetAll()).FilePath);
+        Assert.True(File.Exists(file));   // nothing is moved or copied
+        Assert.Equal((0, 0, 0), library.ImportFolder(Path.Combine(_work, "nowhere")) is var r ? (r.Added, r.Relinked, r.Skipped) : default);
+    }
 }

@@ -9,6 +9,8 @@ public class Preferences
     public string AudioQuality { get; set; } = "best";
     public string AudioFormat { get; set; } = "mp3";
     public string DownloadDirectory { get; set; } = string.Empty;
+    /// <summary>Audio files dropped into this folder are added to the library where they lie. Empty means off.</summary>
+    public string InboxFolder { get; set; } = string.Empty;
     /// <summary>Legacy yt-dlp-only proxy; moved into ProxyUrl (Custom) on load. Kept so old prefs.json files read.</summary>
     public string YtDlpProxy { get; set; } = string.Empty;
     public string YtDlpGeoProxy { get; set; } = string.Empty;

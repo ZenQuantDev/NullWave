@@ -34,6 +34,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     private SecureDeleteService _secureDelete = null!;
     private ConfigService _config = null!;
     private LibraryService _library = null!;
+    private InboxWatcher? _inbox;   // kept alive for the life of the app
     private PlaylistService _playlists = null!;
     private MetadataLookup _metadataLookup = null!;
     private PluginHostFactory _pluginHosts = null!;

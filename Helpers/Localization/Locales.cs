@@ -1481,6 +1481,11 @@ public static partial class Locales
         ["Settings_Downloads_Consent_Accepted"] = "Accepted on {0} (v{1})",
         ["Settings_Downloads_Consent_NotAccepted"] = "Not accepted",
         ["Settings_Downloads_Consent_Revoked"] = "Downloader consent revoked. You will be prompted on the next download.",
+        ["Settings_Downloads_Inbox_Section"] = "Inbox folder",
+        ["Settings_Downloads_Inbox_Desc"] = "Audio files you drop into this folder are added to the library where they are; nothing is moved or copied. Leave empty to turn it off.",
+        ["Settings_Downloads_Inbox_Placeholder"] = "No inbox folder",
+        ["Settings_Downloads_Inbox_Picker"] = "Select Inbox Folder",
+        ["Toast_Inbox_Added"] = "Inbox: added {0} song(s) to the library.",
         ["Settings_Downloads_Picker_Title"] = "Select Download Directory",
 
         ["Settings_Integrations_ProviderRouting"] = "PROVIDER ROUTING",

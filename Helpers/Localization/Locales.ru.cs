@@ -1459,6 +1459,11 @@ public static partial class Locales
         ["Settings_Downloads_Consent_Accepted"] = "Согласие принято {0} (версия {1})",
         ["Settings_Downloads_Consent_NotAccepted"] = "Согласие не принято",
         ["Settings_Downloads_Consent_Revoked"] = "Согласие на загрузки отозвано. Запрос появится при следующей загрузке.",
+        ["Settings_Downloads_Inbox_Section"] = "Папка «Входящие»",
+        ["Settings_Downloads_Inbox_Desc"] = "Аудиофайлы, которые вы кладёте в эту папку, добавляются в библиотеку на месте: ничего не перемещается и не копируется. Оставьте пустой, чтобы выключить.",
+        ["Settings_Downloads_Inbox_Placeholder"] = "Папка не выбрана",
+        ["Settings_Downloads_Inbox_Picker"] = "Выберите папку «Входящие»",
+        ["Toast_Inbox_Added"] = "Входящие: в библиотеку добавлено песен: {0}.",
         ["Settings_Downloads_Picker_Title"] = "Выберите папку загрузок",
 
         ["Settings_Integrations_ProviderRouting"] = "МАРШРУТИЗАЦИЯ ПРОВАЙДЕРОВ",

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -17,13 +18,24 @@ public partial class LibraryService
     /// the source passport (link, date) and the normal tags. Files the library already uses are left alone. A file that
     /// matches an entry whose own file is gone is linked to that entry instead of adding a second one.
     /// </summary>
-    public RebuildResult RebuildFromFiles(CancellationToken ct = default)
+    public RebuildResult RebuildFromFiles(CancellationToken ct = default) => ImportAudioFiles(EnumerateDownloadedAudio(), ct);
+
+    /// <summary>Adds the audio files in one folder (subfolders too) that the library does not know yet, where they lie.</summary>
+    public RebuildResult ImportFolder(string folder, CancellationToken ct = default)
+    {
+        if (!Directory.Exists(folder)) return new RebuildResult(0, 0, 0);
+        var files = Directory.EnumerateFiles(folder, "*.*", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true })
+            .Where(AudioFiles.IsAudio);
+        return ImportAudioFiles(files, ct);
+    }
+
+    private RebuildResult ImportAudioFiles(IEnumerable<string> audioFiles, CancellationToken ct)
     {
         if (_metadata == null) return new RebuildResult(0, 0, 0);
         var linked = GetAll().Where(t => !string.IsNullOrEmpty(t.FilePath)).Select(t => t.FilePath!).ToHashSet(StringComparer.OrdinalIgnoreCase);
         int added = 0, relinked = 0, skipped = 0;
 
-        foreach (var file in EnumerateDownloadedAudio().Where(f => !linked.Contains(f)).ToList())
+        foreach (var file in audioFiles.Where(f => !linked.Contains(f)).ToList())
         {
             ct.ThrowIfCancellationRequested();
             try
