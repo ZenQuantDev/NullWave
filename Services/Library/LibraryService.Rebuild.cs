@@ -1,0 +1,67 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using NullWave.Helpers;
+using NullWave.Models;
+using Serilog;
+
+namespace NullWave.Services;
+
+public sealed record RebuildResult(int Added, int Relinked, int Skipped);
+
+public partial class LibraryService
+{
+    /// <summary>
+    /// Brings back library entries from the audio files in the download folders, using what is inside the files:
+    /// the source passport (link, date) and the normal tags. Files the library already uses are left alone. A file that
+    /// matches an entry whose own file is gone is linked to that entry instead of adding a second one.
+    /// </summary>
+    public RebuildResult RebuildFromFiles(CancellationToken ct = default)
+    {
+        if (_metadata == null) return new RebuildResult(0, 0, 0);
+        var linked = GetAll().Where(t => !string.IsNullOrEmpty(t.FilePath)).Select(t => t.FilePath!).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        int added = 0, relinked = 0, skipped = 0;
+
+        foreach (var file in EnumerateDownloadedAudio().Where(f => !linked.Contains(f)).ToList())
+        {
+            ct.ThrowIfCancellationRequested();
+            try
+            {
+                var passport = SourcePassport.Read(file);
+                var (title, artist, duration) = _metadata.FetchFromLocalFile(file);
+                var (album, number) = _metadata.FetchAlbumAndTrackNumber(file);
+                var source = passport == null ? TrackSource.Local : SourceDetector.Detect(passport.SourceUrl);
+                var track = new Track
+                {
+                    Title = title, Artist = artist, Album = album, TrackNumber = number, Duration = duration,
+                    FilePath = file, Url = passport?.SourceUrl,
+                    Source = source == TrackSource.Unknown ? TrackSource.Local : source,
+                    MediaType = _metadata.DetectLocalMediaType(file),
+                    SourceHash = passport == null ? null : SourcePassport.HashFile(file)
+                };
+                if (passport != null && passport.DownloadedUtc != default) track.DateAdded = passport.DownloadedUtc.ToUniversalTime();
+
+                if (FindEntryWithoutFile(track) is { } existing) { existing.FilePath = file; existing.SourceHash ??= track.SourceHash; Update(existing); relinked++; }
+                else if (IsDuplicate(track)) skipped++;   // the library already has this song with a working file
+                else { Add(track); added++; }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or TagLib.CorruptFileException or TagLib.UnsupportedFormatException)
+            {
+                Log.Debug(ex, "[Rebuild] skipped unreadable {Path}", file);
+                skipped++;
+            }
+        }
+        Log.Information("[Rebuild] added {Added}, relinked {Relinked}, skipped {Skipped}", added, relinked, skipped);
+        return new RebuildResult(added, relinked, skipped);
+    }
+
+    /// <summary>An entry for the same link (or the same artist and title) whose file no longer exists.</summary>
+    private Track? FindEntryWithoutFile(Track candidate)
+    {
+        var wanted = TrackNormalizer.NormalizeForCompare($"{candidate.Artist} - {candidate.Title}");
+        return GetAll().FirstOrDefault(t => (string.IsNullOrEmpty(t.FilePath) || !File.Exists(t.FilePath))
+            && ((!string.IsNullOrEmpty(candidate.Url) && string.Equals(t.Url, candidate.Url, StringComparison.OrdinalIgnoreCase))
+                || TrackNormalizer.NormalizeForCompare($"{t.Artist} - {t.Title}") == wanted));
+    }
+}

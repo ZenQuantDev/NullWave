@@ -41,6 +41,7 @@ public partial class SettingsViewModel
 
     [RelayCommand] private void ClearThumbnails() { ThumbnailStatus = L("Settings_Maintenance_Status_ClearingThumbnails"); ClearThumbnailsRequested?.Invoke(); }
     [RelayCommand] private void RepairPaths() { RepairStatus = L("Settings_Maintenance_Status_ScanningPaths"); RepairPathsRequested?.Invoke(); }
+    [RelayCommand] private void RebuildFromFiles() { RepairStatus = L("Settings_Maintenance_Status_ScanningDownloads"); RebuildFromFilesRequested?.Invoke(); }
     [RelayCommand] private void ReimportAssets() { RepairStatus = L("Settings_Maintenance_Status_ScanningDownloads"); ReimportAssetsRequested?.Invoke(); }
     [RelayCommand] private void ForceMetaResync() { RepairStatus = L("Settings_Maintenance_Status_ResyncStarting"); ForceMetaResyncRequested?.Invoke(); }
     [RelayCommand] private void PreviewOrphanedFiles() { SweepStatus = LocalizationService.Instance["Settings_Maintenance_Sweep_Scanning"]; SweepOrphanedFilesRequested?.Invoke(true); }
@@ -76,7 +77,7 @@ public partial class SettingsViewModel
             case "RemoveDuplicates": DedupeStatus = message; break;
             case "SyncFiles": SyncFilesStatus = message; break;
             case "ClearThumbnails": ThumbnailStatus = message; break;
-            case "RepairPaths" or "ReimportAssets" or "ForceMetaResync": RepairStatus = message; break;
+            case "RepairPaths" or "ReimportAssets" or "ForceMetaResync" or "RebuildFromFiles": RepairStatus = message; break;
         }
     }
     public void ReportDedupeComplete(int scanned, int groups, int removed, bool wasDryRun)
@@ -178,6 +179,13 @@ public partial class SettingsViewModel
             RepairStatus = string.Format(L("Settings_Maintenance_Status_PathsMissing"), missing, cleared, relinked);
         }
         ToastService.Instance.Show(RepairStatus, missing == 0 ? ToastType.Success : ToastType.Warning, scope: "maintenance");
+    }
+    public void ReportRebuildComplete(RebuildResult r)
+    {
+        RepairStatus = r.Added + r.Relinked == 0
+            ? L("Settings_Maintenance_Status_RebuildNothing")
+            : string.Format(L("Settings_Maintenance_Status_RebuildDone"), r.Added, r.Relinked, r.Skipped);
+        ToastService.Instance.Show(RepairStatus, r.Added + r.Relinked > 0 ? ToastType.Success : ToastType.Info, scope: "maintenance");
     }
     public void ReportReimportComplete(int relinked)
     {

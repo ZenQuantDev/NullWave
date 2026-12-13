@@ -117,6 +117,12 @@ public partial class MainViewModel
             return () => { Library.Refresh(); Settings.ReportRepairPathsComplete(total, missing, removed, relinked); };
         });
 
+        Settings.RebuildFromFilesRequested += () => RunMaintenanceTask("RebuildFromFiles", false, async ct =>
+        {
+            var result = await Task.Run(() => _library.RebuildFromFiles(ct), ct);
+            return () => { Library.Refresh(); Settings.ReportRebuildComplete(result); };
+        });
+
         Settings.ReimportAssetsRequested += () => RunMaintenanceTask("ReimportAssets", false, async () =>
         {
             var dir = NullWavePaths.ResolveDownloadsDir(_prefsService.Current.DownloadDirectory);

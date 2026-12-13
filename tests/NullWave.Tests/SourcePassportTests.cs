@@ -123,4 +123,83 @@ public sealed class SourcePassportTests : IDisposable
         Assert.False(IntegrityReport.CanRedownload(new Track { Url = "https://www.youtube.com/watch?v=abc&t=200s", Source = TrackSource.YouTube }));
         Assert.False(IntegrityReport.CanRedownload(new Track { Source = TrackSource.Local }));
     }
+
+    private LibraryService RebuildLibrary(PreferencesService prefs)
+    {
+        prefs.Update(p => { p.TagWriteMode = TagWriteMode.Always; p.DownloadDirectory = _work; });
+        var metadata = new MetadataService(
+            new ConfigService(new NullWave.Services.Security.KeyStoreService(Path.Combine(_work, "keys.enc"))),
+            new NullWave.Services.Integration.MetadataLookup(() => null));
+        return new LibraryService(_db, metadata, prefs, startBackgroundWork: false);
+    }
+
+    [Fact]
+    public void A_file_missing_from_the_library_comes_back_with_its_source_link()
+    {
+        using var prefs = new PreferencesService();
+        using var library = RebuildLibrary(prefs);
+        var path = Wav();
+        SourcePassport.Write(path, new PassportInfo("https://www.youtube.com/watch?v=abc123", new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc), null));
+
+        library.RebuildFromFiles();
+
+        var track = Assert.Single(library.GetAll(), t => t.FilePath == path);
+        Assert.Equal("https://www.youtube.com/watch?v=abc123", track.Url);
+        Assert.Equal(TrackSource.YouTube, track.Source);
+        Assert.Equal(new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc), track.DateAdded.ToUniversalTime());
+        Assert.Equal(SourcePassport.HashFile(path), track.SourceHash);
+    }
+
+    [Fact]
+    public void A_file_with_no_passport_is_added_as_a_local_song_and_linked_files_are_left_alone()
+    {
+        using var prefs = new PreferencesService();
+        using var library = RebuildLibrary(prefs);
+        var plain = Wav();
+        var known = new Track { Title = "known", Artist = "a", FilePath = Wav(), Source = TrackSource.Local };
+        library.Add(known);
+
+        library.RebuildFromFiles();
+        library.RebuildFromFiles();   // twice: no second copy
+
+        Assert.Equal(TrackSource.Local, Assert.Single(library.GetAll(), t => t.FilePath == plain).Source);
+        Assert.Single(library.GetAll(), t => t.FilePath == known.FilePath);
+    }
+
+    [Fact]
+    public void An_entry_whose_file_is_gone_gets_its_file_back_instead_of_a_second_entry()
+    {
+        using var prefs = new PreferencesService();
+        using var library = RebuildLibrary(prefs);
+        var path = Wav();
+        SourcePassport.Write(path, new PassportInfo("https://www.youtube.com/watch?v=lost1", DateTime.UtcNow, null));
+        var entry = new Track { Title = "lost", Artist = "a", Url = "https://www.youtube.com/watch?v=lost1", Source = TrackSource.YouTube, FilePath = Wav() };
+        library.Add(entry);
+        File.Delete(entry.FilePath!);   // the entry exists, its file does not
+
+        var result = library.RebuildFromFiles();
+
+        Assert.True(result.Relinked >= 1);
+        Assert.Equal(path, library.GetAll().Single(t => t.Id == entry.Id).FilePath);
+        Assert.Single(library.GetAll(), t => t.Url == entry.Url);
+    }
+
+    [Fact]
+    public void A_missing_folder_is_an_unplugged_drive_not_missing_files()
+    {
+        using var prefs = new PreferencesService();
+        prefs.Update(p => p.TagWriteMode = TagWriteMode.Always);
+        using var library = new LibraryService(_db, null, prefs, startBackgroundWork: false);
+        var drive = Path.Combine(_work, "usb");
+        Directory.CreateDirectory(drive);
+        var track = new Track { Title = "t", Artist = "a", FilePath = Path.Combine(drive, "t.wav"), Url = "https://www.youtube.com/watch?v=usb1", Source = TrackSource.YouTube };
+        File.Copy(Wav(), track.FilePath);
+        library.Add(track);
+        Assert.True(library.StampPassport(track, null));
+        Directory.Delete(drive, true);   // the drive is unplugged
+
+        var report = library.CheckFileIntegrity();
+
+        Assert.Empty(report.Missing);
+    }
 }

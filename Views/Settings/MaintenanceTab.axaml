@@ -88,6 +88,14 @@
                     <Border Height="1" Background="{StaticResource BrushBorder}" Margin="{StaticResource MarginSm}"/>
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
+                            <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Maintenance_Rebuild_Title}"/>
+                            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Maintenance_Rebuild_Desc}" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc Settings_Maintenance_Rebuild_Button}" Command="{Binding RebuildFromFilesCommand}" VerticalAlignment="Top"/>
+                    </Grid>
+                    <Border Height="1" Background="{StaticResource BrushBorder}" Margin="{StaticResource MarginSm}"/>
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
                             <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Maintenance_Reimport_Title}"/>
                             <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Maintenance_Reimport_Desc}"/>
                         </StackPanel>
