@@ -103,13 +103,15 @@ public sealed class DevTools(PipeClient pipe)
         CancellationToken ct = default) =>
         Call("invoke", ct, new() { ["path"] = path, ["parameter"] = parameter });
 
-    [McpServerTool(Name = "click", Destructive = false), Description("Click a visible control in any open window, found by AutomationId, then x:Name, then AutomationProperties.Name (e.g. \"SkipButton\" closes onboarding). Returns {clicked, type}. Give automationId or name.")]
+    [McpServerTool(Name = "click", Destructive = false), Description("Click a visible control in any open window, found by AutomationId, then x:Name, then AutomationProperties.Name (e.g. \"SkipButton\" closes onboarding). Returns {clicked, type, matches}; matches above 1 means the name was ambiguous (use window or index). Give automationId or name.")]
     public Task<string> Click(
         [Description("AutomationProperties.AutomationId or x:Name of the control.")] string? automationId = null,
         [Description("AutomationProperties.Name, or the visible text of a button, tab or row.")] string? name = null,
         [Description("left (default), right (context menu) or double.")] string? button = null,
+        [Description("Window type name or title to search in; default every window and popup.")] string? window = null,
+        [Description("Which hit to click when several controls share the name (0 = first, in window order). The result's matches says how many there were.")] int? index = null,
         CancellationToken ct = default) =>
-        Call("click", ct, new() { ["automationId"] = automationId, ["name"] = name, ["button"] = button });
+        Call("click", ct, new() { ["automationId"] = automationId, ["name"] = name, ["button"] = button, ["window"] = window, ["index"] = index });
 
     [McpServerTool(Name = "controls", ReadOnly = true), Description("What is on screen, including open menus: {total, controls:[{type, name, automation, text, tooltip, enabled, isChecked, window, bounds:[x,y,w,h], hasSource}]}. Use it to find click targets and to check text, state and layout without a screenshot.")]
     public Task<string> Controls(
@@ -152,13 +154,16 @@ public sealed class DevTools(PipeClient pipe)
         catch (DevControlException ex) { throw new McpException(ex.Message); }
     }
 
-    [McpServerTool(Name = "scroll", Destructive = false), Description("Scroll the ScrollViewer that is, is inside, or surrounds the given control. Returns {offsetY, maxY}. Give automationId or name.")]
+    [McpServerTool(Name = "scroll", Destructive = false), Description("Scroll the ScrollViewer that is, is inside, or surrounds the given control. Returns {offsetY, maxY}, or {broughtIntoView} when only intoView is given. Give automationId or name.")]
     public Task<string> Scroll(
-        [Description("Pixels to scroll; positive = down.")] double delta,
+        [Description("Pixels to scroll; positive = down. Omit when using intoView.")] double? delta = null,
         [Description("AutomationProperties.AutomationId or x:Name of the control.")] string? automationId = null,
         [Description("AutomationProperties.Name of the control.")] string? name = null,
+        [Description("true: scroll so the control is visible (use before screenshot or click on a long page).")] bool? intoView = null,
+        [Description("Window type name or title to search in; default every window and popup.")] string? window = null,
+        [Description("Which hit to use when several controls share the name (0 = first).")] int? index = null,
         CancellationToken ct = default) =>
-        Call("scroll", ct, new() { ["automationId"] = automationId, ["name"] = name, ["delta"] = delta });
+        Call("scroll", ct, new() { ["automationId"] = automationId, ["name"] = name, ["delta"] = delta, ["intoView"] = intoView, ["window"] = window, ["index"] = index });
 
     [McpServerTool(Name = "key", Destructive = false), Description("Press a key gesture: raises KeyDown then KeyUp (tunnel + bubble, like real input) on the focused element of the main window, or of the named window. Returns {gesture, window, target, targetName, handled}. Modifier keys are not sent on their own.")]
     public Task<string> Key(

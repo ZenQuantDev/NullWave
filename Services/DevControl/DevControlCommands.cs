@@ -162,13 +162,19 @@ public sealed partial class DevControlCommands
                 var target = Str(args, "automationId") ?? Str(args, "name") ?? throw new DevCommandException("missing \"automationId\" or \"name\"");
                 var button = Str(args, "button") ?? "left";
                 if (button is not ("left" or "right" or "double")) throw new DevCommandException("button must be left, right or double");
-                return Ui(() => Click(target, button));
+                var window = Str(args, "window");
+                var index = (int)(Num(args, "index") ?? 0);
+                return Ui(() => Click(target, button, window, index));
             }
             case "scroll":
             {
                 var target = Str(args, "automationId") ?? Str(args, "name") ?? throw new DevCommandException("missing \"automationId\" or \"name\"");
-                var delta = Num(args, "delta") ?? throw new DevCommandException("missing \"delta\"");
-                return Ui(() => Scroll(target, delta));
+                var delta = Num(args, "delta");
+                var intoView = args.TryGetProperty("intoView", out var iv) && iv.ValueKind == JsonValueKind.True;
+                if (delta == null && !intoView) throw new DevCommandException("give \"delta\" or \"intoView\": true");
+                var window = Str(args, "window");
+                var index = (int)(Num(args, "index") ?? 0);
+                return Ui(() => Scroll(target, delta, intoView, window, index));
             }
             case "key":
             {
@@ -405,25 +411,39 @@ public sealed partial class DevControlCommands
     internal static bool IsDestructiveName(string path) =>
         DestructiveWords.Any(w => path.Contains(w, StringComparison.OrdinalIgnoreCase));
 
-    private static Control FindControl(string id)
+    private static Control FindControl(string id, string? window = null, int index = 0) => FindControl(id, window, index, out _);
+
+    /// <summary>
+    /// The first lookup rule (AutomationId, x:Name, AutomationProperties.Name, button text, label text) that finds anything
+    /// wins; <paramref name="index"/> picks among its hits, in window order. <paramref name="matches"/> is how many there were,
+    /// so a caller can see that a name was ambiguous.
+    /// </summary>
+    private static Control FindControl(string id, string? window, int index, out int matches)
     {
-        var controls = VisibleControls(Roots());
-        return controls.FirstOrDefault(c => AutomationProperties.GetAutomationId(c) == id)
-            ?? controls.FirstOrDefault(c => c.Name == id)
-            ?? controls.FirstOrDefault(c => AutomationProperties.GetName(c) == id)
-            ?? controls.FirstOrDefault(c => c is not TextBox && IsInteractive(c) && TextOf(c) == id)
-            ?? controls.OfType<TextBlock>().Where(t => t.Text == id).OrderByDescending(t => t.FindAncestorOfType<ListBoxItem>() != null).FirstOrDefault()
-            ?? throw new DevCommandException($"no visible control with AutomationId, Name or text '{id}'");
+        var roots = window == null ? Roots() : [FindWindow(window) ?? throw new DevCommandException($"no open window '{window}'")];
+        var controls = VisibleControls(roots);
+        var hits = new Func<List<Control>>[]
+        {
+            () => controls.Where(c => AutomationProperties.GetAutomationId(c) == id).ToList(),
+            () => controls.Where(c => c.Name == id).ToList(),
+            () => controls.Where(c => AutomationProperties.GetName(c) == id).ToList(),
+            () => controls.Where(c => c is not TextBox && IsInteractive(c) && TextOf(c) == id).ToList(),
+            () => controls.OfType<TextBlock>().Where(t => t.Text == id).OrderByDescending(t => t.FindAncestorOfType<ListBoxItem>() != null).Cast<Control>().ToList(),
+        }.Select(rule => rule()).FirstOrDefault(list => list.Count > 0)
+            ?? throw new DevCommandException($"no visible control with AutomationId, Name or text '{id}'" + (window == null ? "" : $" in {window}"));
+        matches = hits.Count;
+        if (index < 0 || index >= hits.Count) throw new DevCommandException($"index {index} is out of range: '{id}' has {hits.Count} match(es)");
+        return hits[index];
     }
 
-    private object Click(string id, string button)
+    private object Click(string id, string button, string? window = null, int index = 0)
     {
-        var control = FindControl(id);
+        var control = FindControl(id, window, index, out var matches);
         if (button != "left")
         {
             if (button == "right") control.RaiseEvent(new ContextRequestedEventArgs());
             else DoubleTap(control);
-            return new { clicked = id, type = control.GetType().Name };
+            return new { clicked = id, type = control.GetType().Name, matches };
         }
         // Found by its label: the thing to click is the row or button around it.
         if (control is TextBlock)
@@ -435,18 +455,20 @@ public sealed partial class DevControlCommands
         else if (peer is ISelectionItemProvider item) item.Select(); // tabs and list items
         else if (control is ICommandSource { Command: { } cmd } source && cmd.CanExecute(source.CommandParameter)) cmd.Execute(source.CommandParameter);
         else throw new DevCommandException($"'{id}' ({control.GetType().Name}) is not clickable");
-        return new { clicked = id, type = control.GetType().Name };
+        return new { clicked = id, type = control.GetType().Name, matches };
     }
 
-    private static object Scroll(string id, double delta)
+    private static object Scroll(string id, double? delta, bool intoView, string? window = null, int index = 0)
     {
-        var control = FindControl(id);
+        var control = FindControl(id, window, index);
+        if (intoView && delta == null) { control.BringIntoView(); return new { broughtIntoView = id }; }
         var viewer = control as ScrollViewer
             ?? control.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault()
             ?? control.FindAncestorOfType<ScrollViewer>()
             ?? throw new DevCommandException($"'{id}' has no ScrollViewer");
         var maxY = Math.Max(0, viewer.Extent.Height - viewer.Viewport.Height);
-        viewer.Offset = new Vector(viewer.Offset.X, Math.Clamp(viewer.Offset.Y + delta, 0, maxY));
+        viewer.Offset = new Vector(viewer.Offset.X, Math.Clamp(viewer.Offset.Y + (delta ?? 0), 0, maxY));
+        if (intoView) control.BringIntoView();
         return new { offsetY = viewer.Offset.Y, maxY };
     }
 

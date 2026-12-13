@@ -61,6 +61,10 @@ public class DevControlTests
         => Assert.Contains(expected, Error(await Send(line, Commands())));
 
     [Fact]
+    public async Task Scroll_needs_a_distance_or_intoView()
+        => Assert.Contains("delta", Error(await Send("""{"id":1,"cmd":"scroll","args":{"name":"x"}}""", Commands())));
+
+    [Fact]
     public async Task Unknown_command_is_an_error()
         => Assert.Equal("unknown command 'nope'", Error(await Send("""{"id":1,"cmd":"nope"}""", Commands())));
 
