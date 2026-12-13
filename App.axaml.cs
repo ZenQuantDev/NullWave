@@ -101,6 +101,8 @@ public partial class App : Application
                 if (mainWindow.DataContext is not NullWave.ViewModels.MainViewModel vm) return;
                 var media = MediaControlsService.Start(vm.Player, mainWindow.TryGetPlatformHandle()?.Handle ?? 0);
                 desktop.Exit += (_, _) => media.Dispose();
+                var taskbar = TaskbarProgress.Start(vm.Downloads, mainWindow.TryGetPlatformHandle()?.Handle ?? 0);
+                desktop.Exit += (_, _) => taskbar?.Dispose();
             };
             NullWave.Services.DevControl.DevControlHost.Attach(desktop, mainWindow,
                 NullWave.Services.DevControl.DevStartupFlags.Parse(desktop.Args ?? []));

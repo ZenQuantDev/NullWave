@@ -45,6 +45,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     private readonly PlaybackService _playbackService = new(() => AudioSettings.EngineArgs(AudioSettings.Effective(PreferencesService.Shared.Current), OperatingSystem.IsWindows()));
 
     private DownloadService _downloadService = null!;
+    internal DownloadService Downloads => _downloadService;
     private SpotifyBridgeService _spotifyBridge = null!;
     private PreferencesService _prefsService = null!;
     private LastFmEnrichmentService _enrichment = null!;
