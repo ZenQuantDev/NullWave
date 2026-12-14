@@ -23,6 +23,20 @@ public class ToastServiceTests : IDisposable
     }
 
     [Fact]
+    public void A_muted_kind_does_not_show_but_errors_and_high_priority_always_do()
+    {
+        ToastService.Instance.IsTypeEnabled = _ => false;
+
+        ToastService.Instance.Show("info", ToastType.Info);
+        ToastService.Instance.Show("done", ToastType.Success);
+        Assert.Empty(ToastService.Instance.ActiveToasts);
+
+        ToastService.Instance.Show("boom", ToastType.Error);
+        ToastService.Instance.Show("test", ToastType.Info, priority: ToastPriority.High);
+        Assert.Equal(["boom", "test"], ToastService.Instance.ActiveToasts.Select(t => t.Message));
+    }
+
+    [Fact]
     public void UpdateLiveActivity_with_title_updates_the_title()
     {
         var toast = ToastService.Instance.StartLiveActivity("Working", "step 1", scope: "unit-title-1");

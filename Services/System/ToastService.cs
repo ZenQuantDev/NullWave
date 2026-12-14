@@ -28,6 +28,9 @@ public class ToastService : INotifyPropertyChanged
     // UI bridge for XAML that binds via ActiveNotifications
     public ObservableCollection<LiveNotification> ActiveNotifications => ActiveToasts;
 
+    /// <summary>Says whether a kind of toast may appear; set from the notification settings. Errors and High priority always pass.</summary>
+    public Func<ToastType, bool> IsTypeEnabled { get; set; } = _ => true;
+
     public const int MaxVisibleToasts = 4;
     public const int MaxQueuedToasts = 8;
 
@@ -81,6 +84,7 @@ public class ToastService : INotifyPropertyChanged
         _timers.Clear();
         lock (_overflowLock) _overflow.Clear();
         ActiveToasts.Clear();
+        IsTypeEnabled = _ => true;
     }
 
     //  Pathway 1: static toast
@@ -177,6 +181,10 @@ public class ToastService : INotifyPropertyChanged
         string? actionText = null, Action? actionCallback = null, string? scope = null,
         ToastPriority priority = ToastPriority.Normal)
     {
+        // Muted kind: hand back a detached toast so callers that update the result keep working.
+        if (type != ToastType.Error && priority != ToastPriority.High && !IsTypeEnabled(type))
+            return new LiveNotification { Message = message, Type = type };
+
         var existing = !string.IsNullOrEmpty(scope)
             ? ActiveToasts.FirstOrDefault(t => t.Scope == scope)
             : null;

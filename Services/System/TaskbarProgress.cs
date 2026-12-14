@@ -74,11 +74,11 @@ public sealed class TaskbarProgress : IDisposable
     }
 
     [ComImport, Guid("56FDF344-FD6D-11d0-958A-006097C9A090"), ClassInterface(ClassInterfaceType.None)]
-    private class TaskbarListClass { }
+    internal class TaskbarListClass { }
 
     // The vtable order is fixed by Windows (ITaskbarList, ITaskbarList2, then ITaskbarList3), so every method is listed.
     [ComImport, Guid("ea1afb91-9e28-4b86-90e9-9e9f8a5eefaf"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface ITaskbarList3
+    internal interface ITaskbarList3
     {
         void HrInit();
         void AddTab(nint hwnd);
@@ -88,5 +88,22 @@ public sealed class TaskbarProgress : IDisposable
         void MarkFullscreenWindow(nint hwnd, [MarshalAs(UnmanagedType.Bool)] bool fullscreen);
         void SetProgressValue(nint hwnd, ulong completed, ulong total);
         void SetProgressState(nint hwnd, int flags);
+        void RegisterTab(nint hwndTab, nint hwndMdi);
+        void UnregisterTab(nint hwndTab);
+        void SetTabOrder(nint hwndTab, nint hwndInsertBefore);
+        void SetTabActive(nint hwndTab, nint hwndMdi, uint reserved);
+        void ThumbBarAddButtons(nint hwnd, uint count, [MarshalAs(UnmanagedType.LPArray)] ThumbButton[] buttons);
+        void ThumbBarUpdateButtons(nint hwnd, uint count, [MarshalAs(UnmanagedType.LPArray)] ThumbButton[] buttons);
+    }
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    internal struct ThumbButton
+    {
+        public uint Mask;      // 2 = icon, 4 = tooltip, 8 = flags
+        public uint Id;
+        public uint Bitmap;
+        public nint Icon;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 260)] public string Tip;
+        public uint Flags;
     }
 }
