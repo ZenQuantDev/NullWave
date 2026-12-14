@@ -18,6 +18,13 @@ public static class DependencyStatus
             ? DependencyState.UpToDate : DependencyState.UpdateAvailable;
     }
 
+    /// <summary>An FFmpeg git build such as "N-127043-g5a54fcf75e-20260930" reads as "build 2026-09-30"; any other version is kept as it is.</summary>
+    public static string Tidy(string? version)
+    {
+        var m = System.Text.RegularExpressions.Regex.Match(version ?? "", @"^N-\d+-g[0-9a-f]+-(\d{4})(\d{2})(\d{2})$");
+        return m.Success ? $"build {m.Groups[1].Value}-{m.Groups[2].Value}-{m.Groups[3].Value}" : version ?? string.Empty;
+    }
+
     public static string Text(DependencyState state, string? version, string? latest, Func<string, string> loc)
     {
         static string F(string format, params object?[] args) => string.Format(CultureInfo.InvariantCulture, format, args);
@@ -25,7 +32,7 @@ public static class DependencyStatus
         {
             DependencyState.Checking => loc("Settings_Updates_Dep_Checking"),
             DependencyState.Missing => loc("Settings_Updates_Dep_Missing"),
-            DependencyState.Ready => version ?? string.Empty,
+            DependencyState.Ready => Tidy(version),
             DependencyState.UpToDate => F(loc("Settings_Updates_Dep_UpToDate"), version),
             DependencyState.UpdateAvailable => F(loc("Settings_Updates_Dep_UpdateAvailable"), version, latest),
             DependencyState.Busy => loc("Settings_Updates_Dep_Busy"),

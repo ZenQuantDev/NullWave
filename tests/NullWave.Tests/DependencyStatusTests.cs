@@ -27,6 +27,12 @@ public class DependencyStatusTests
         => Assert.Equal("1.0 → 2.0 available",
             DependencyStatus.Text(DependencyState.UpdateAvailable, "1.0", "2.0",
                 key => key == "Settings_Updates_Dep_UpdateAvailable" ? "{0} → {1} available" : key));
+
+    [Theory]
+    [InlineData("N-127043-g5a54fcf75e-20260930", "build 2026-09-30")]
+    [InlineData("3.0.24", "3.0.24")]
+    [InlineData(null, "")]
+    public void Tidy_shortens_ffmpeg_git_builds_only(string? raw, string expected) => Assert.Equal(expected, DependencyStatus.Tidy(raw));
 }
 
 public class YtDlpRollbackRuleTests

@@ -69,10 +69,11 @@
       <TextBlock Classes="section-label" Text="{loc:Loc Settings_Updates_Section_Deps}"/>
       <Border Classes="settings-card">
         <StackPanel Spacing="8">
-          <Button Classes="secondary" Content="{loc:Loc Settings_Updates_CheckAll}"
+          <!-- Same place as Check for updates above: the card's main action sits top right -->
+          <Button Classes="primary" Content="{loc:Loc Settings_Updates_CheckAll}"
                   Command="{Binding CheckDependenciesCommand}"
                   IsEnabled="{Binding !IsCheckingDeps}"
-                  HorizontalAlignment="Left"/>
+                  HorizontalAlignment="Right"/>
           <ItemsControl ItemsSource="{Binding Dependencies}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="pvm:DependencyRowViewModel">
