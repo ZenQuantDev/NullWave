@@ -241,7 +241,8 @@ public class MetadataService
         }
     }
 
-    public bool WriteTagsToFile(string filePath, string? title, string? artist)
+    /// <param name="allowSwapped">The caller knows the file has title and artist the wrong way round and wants them fixed.</param>
+    public bool WriteTagsToFile(string filePath, string? title, string? artist, bool allowSwapped = false)
     {
         if (string.IsNullOrEmpty(filePath) || !File.Exists(filePath)) return false;
         try
@@ -255,7 +256,7 @@ public class MetadataService
 
             if (NullWave.Helpers.TrackNormalizer.LooselyMatch(title ?? "", fileTitle, artist ?? "", fileArtist)) return false;
 
-            if (NullWave.Helpers.TrackNormalizer.LooselyMatch(title ?? "", fileArtist, artist ?? "", fileTitle))
+            if (!allowSwapped && NullWave.Helpers.TrackNormalizer.LooselyMatch(title ?? "", fileArtist, artist ?? "", fileTitle))
             {
                 Log.Warning("[MetadataService] Refusing to write swapped tags to {Path}", filePath);
                 return false;

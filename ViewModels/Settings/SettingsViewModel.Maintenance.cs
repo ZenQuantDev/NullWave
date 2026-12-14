@@ -35,6 +35,7 @@ public partial class SettingsViewModel
     [ObservableProperty] private string _vacuumStatus = string.Empty;
     [ObservableProperty] private string _verifyLinksStatus = string.Empty;
     [ObservableProperty] private string _checkFilesStatus = string.Empty;
+    [ObservableProperty] private string _healthStatus = string.Empty;
     [ObservableProperty] private string _forceCleanStatus = string.Empty;
     [ObservableProperty] private string _dedupeStatus = string.Empty;
     [ObservableProperty] private string _syncFilesStatus = string.Empty;
@@ -48,6 +49,7 @@ public partial class SettingsViewModel
     [RelayCommand] private void SweepOrphanedFiles() { SweepStatus = LocalizationService.Instance["Settings_Maintenance_Sweep_Moving"]; SweepOrphanedFilesRequested?.Invoke(false); }
     [RelayCommand] private void VacuumDatabase() { VacuumStatus = L("Settings_Maintenance_Status_OptimizingDatabase"); VacuumDatabaseRequested?.Invoke(); }
     [RelayCommand] private void RebuildSearchIndex() { RebuildSearchIndexRequested?.Invoke(); }
+    [RelayCommand] private void CheckHealth() { HealthStatus = L("Settings_Maintenance_Status_CheckingHealth"); HealthScoreRequested?.Invoke(); }
     [RelayCommand] private void CheckFiles() { CheckFilesStatus = L("Settings_Maintenance_Status_CheckingFiles"); CheckFilesRequested?.Invoke(); }
     public bool WeeklyIntegrityCheck { get => _prefsService.Current.WeeklyIntegrityCheck; set { _prefsService.Update(p => p.WeeklyIntegrityCheck = value); OnPropertyChanged(); } }
     [RelayCommand] private void VerifyLinks() { VerifyLinksStatus = L("Settings_Maintenance_Status_CheckingLinks"); VerifyLinksRequested?.Invoke(); }
@@ -55,6 +57,7 @@ public partial class SettingsViewModel
     [RelayCommand] private void MergeSimilarArtists() => MergeSimilarArtistsRequested?.Invoke();
     [RelayCommand] private void PreviewDuplicates() { DedupeStatus = L("Settings_Maintenance_Status_ScanningDuplicates"); RemoveDuplicatesRequested?.Invoke(true); }
     [RelayCommand] private void RemoveDuplicates() { DedupeStatus = L("Settings_Maintenance_Status_RemovingDuplicates"); RemoveDuplicatesRequested?.Invoke(false); }
+    [RelayCommand] private void ReviewDuplicates() => ReviewDuplicatesRequested?.Invoke();
     [RelayCommand] private void PreviewSyncFiles() { SyncFilesStatus = L("Settings_Maintenance_Status_ScanningFiles"); SyncFilesRequested?.Invoke(true); }
     [RelayCommand] private void SyncFiles() { SyncFilesStatus = L("Settings_Maintenance_Status_SyncingFiles"); SyncFilesRequested?.Invoke(false); }
     [RelayCommand] private void RequestBackfillDurations() => BackfillDurationsRequested?.Invoke();
@@ -125,6 +128,8 @@ public partial class SettingsViewModel
         Log.Error("[Settings] Search index rebuild failed: {Reason}", reason);
         ToastService.Instance.Show(L("Settings_Maintenance_Status_SearchIndexFailed"), ToastType.Error, scope: "maintenance");
     }
+    public void ReportHealth(LibraryHealth h) =>
+        HealthStatus = string.Format(L("Settings_Maintenance_Status_Health"), h.Score, h.Total, h.MissingFiles, h.NoCover, h.NoArtist, h.NoLength);
     public void ReportCheckFilesComplete(int checkedCount, int missing, int changed)
     {
         CheckFilesStatus = missing + changed == 0
@@ -140,8 +145,8 @@ public partial class SettingsViewModel
     }
     public void ReportForceCleanComplete(int cleaned)
     {
-        ForceCleanStatus = cleaned == 0
-            ? L("Settings_Maintenance_Status_NoTitlesToClean")
+        ForceCleanStatus = cleaned < 0 ? L("Settings_Maintenance_Status_CleanupDeclined")
+            : cleaned == 0 ? L("Settings_Maintenance_Status_NoTitlesToClean")
             : string.Format(L("Settings_Maintenance_Status_TitlesCleaned"), cleaned);
         ToastService.Instance.Show(ForceCleanStatus, ToastType.Success, scope: "maintenance");
     }

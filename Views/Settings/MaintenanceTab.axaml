@@ -75,6 +75,15 @@
                     <Border Height="1" Background="{StaticResource BrushBorder}" Margin="{StaticResource MarginSm}"/>
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
+                            <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Maintenance_Health_Title}"/>
+                            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Maintenance_Health_Desc}" TextWrapping="Wrap"/>
+                            <TextBlock Classes="setting-desc" Text="{Binding HealthStatus}" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc Settings_Maintenance_Health_Button}" Command="{Binding CheckHealthCommand}" VerticalAlignment="Top"/>
+                    </Grid>
+                    <Border Height="1" Background="{StaticResource BrushBorder}" Margin="{StaticResource MarginSm}"/>
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
                             <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Maintenance_CheckFiles_Title}"/>
                             <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Maintenance_CheckFiles_Desc}" TextWrapping="Wrap"/>
                             <TextBlock Classes="setting-desc" Text="{Binding CheckFilesStatus}" TextWrapping="Wrap"/>
@@ -157,6 +166,7 @@
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
                             <Button Classes="secondary" Content="{loc:Loc Settings_Maintenance_Preview}" Command="{Binding PreviewDuplicatesCommand}"/>
+                            <Button Classes="secondary" Content="{loc:Loc Dup_Review_Button}" Command="{Binding ReviewDuplicatesCommand}"/>
                             <Button Classes="danger" Content="{loc:Loc Settings_Maintenance_Remove_Button}" Command="{Binding RemoveDuplicatesCommand}"/>
                         </StackPanel>
                     </Grid>

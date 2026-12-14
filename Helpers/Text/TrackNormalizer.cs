@@ -17,16 +17,32 @@ public static partial class TrackNormalizer
 {
     // --- Regex patterns ---
     
-    [GeneratedRegex(@"[\(\[\{«「『][^\)\]\}»」』]*?\b(?:official|video|audio|music|lyric|lyrics|visualizer|clip|explicit|clean|hq|hd|4k|uncensored|download|caption|captions|cc|unreleased|spatial|atmos|официальн\w*|клип|премьера|аудио|видео|текст|лирика)s?\b[^\)\]\}»」』]*?[\)\]\}»」』]", RegexOptions.IgnoreCase | RegexOptions.Compiled)]
+    // A bracket whose text holds an upload word. Words of spaced scripts need a word boundary; Chinese, Japanese and
+    // Korean words do not have one ("公式MV" is one word to the regex), so they are matched as plain text.
+    [GeneratedRegex(@"[\(\[\{«「『【（［〔][^\)\]\}»」』】）］〕]*?(?:\b(?:official|video|audio|music|lyric|lyrics|visualizer|clip|explicit|clean|hq|hd|4k|uncensored|download|caption|captions|cc|unreleased|spatial|atmos|mv|m/v|pv|oficial|officiel\w*|offiziell\w*|ufficiale|paroles|letra|testo|legendado|videoclip|musikvideo|vídeo|áudio|официальн\w*|клип|премьера|аудио|видео|текст|лирика)s?\b|公式|官方|歌詞|歌词|音源|完整版|高清|가사|공식|뮤직비디오)[^\)\]\}»」』】）］〕]*?[\)\]\}»」』】）］〕]", RegexOptions.IgnoreCase | RegexOptions.Compiled)]
     private static partial Regex BracketGarbageRegex();
 
-    [GeneratedRegex(@"\b(official\s+video|official\s+music\s+video|official\s+audio|lyric\s+video|lyrics|official\s+visualizer|unreleased|explicit\s+version|clean\s+version)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled)]
+    [GeneratedRegex(@"\b(official\s+video|official\s+music\s+video|official\s+audio|official\s+m/?v|lyric\s+video|lyrics|official\s+visualizer|unreleased|explicit\s+version|clean\s+version|video\s+oficial|audio\s+oficial|clip\s+officiel|offizielles\s+video)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled)]
     private static partial Regex LooseGarbageRegex();
+
+    // The same words without brackets, only at the very end: "晴天 官方MV", "First Love 歌詞".
+    [GeneratedRegex(@"\s*(?:官方\s*(?:完整版|高清版?|音[频頻])?\s*(?:MV)?|公式\s*(?:MV|音源)?|歌詞付き|歌詞|歌词|动态歌词|가사|공식\s*MV|뮤직비디오)\s*$", RegexOptions.IgnoreCase | RegexOptions.Compiled)]
+    private static partial Regex LooseCjkTrailingRegex();
+
+    // "Artist「Title」" (Japanese) and "Artist 'Title'" (Korean): no dash, the quotes mark the title.
+    [GeneratedRegex(@"^(.+?)\s*[「『](.+?)[」』]\s*$", RegexOptions.Compiled)]
+    private static partial Regex CornerQuotedRegex();
+
+    [GeneratedRegex(@"^(.+?)\s+['""‘“](.+?)['""’”]\s*$", RegexOptions.Compiled)]
+    private static partial Regex SpacedQuotedRegex();
 
     [GeneratedRegex(@"[\s,\-\|]+(ft\.?|feat\.?|featuring|with)\s*$", RegexOptions.IgnoreCase | RegexOptions.Compiled)]
     private static partial Regex TrailingFeatureRegex();
 
-    [GeneratedRegex(@"\s+(ft\.?|feat\.?)\s+.+$", RegexOptions.IgnoreCase | RegexOptions.Compiled)]
+    // "feat. Guest" outside brackets, up to a " - " or a bracket. Used both to cut the guest out and to read the name.
+    private const string GuestWords = @"(?:ft\.?|feat\.?|featuring|фит\.?|при\s+уч(?:\.|астии)?)";
+
+    [GeneratedRegex(@"\s+" + GuestWords + @"\s+.+?(?=\s+[-–—]\s|\s*[\(\[]|$)", RegexOptions.IgnoreCase | RegexOptions.Compiled)]
     private static partial Regex FeatureRegex();
 
     [GeneratedRegex(@"^(.+?)\s*(?:\/\/\/|\/\/|⧸|⧵|~|∞|·|•)\s*(.+)$", RegexOptions.Compiled)]
@@ -35,7 +51,8 @@ public static partial class TrackNormalizer
     [GeneratedRegex(@"\s*-\s*Topic\s*$", RegexOptions.IgnoreCase | RegexOptions.Compiled)]
     private static partial Regex TopicSuffixRegex();
 
-    [GeneratedRegex(@"\s*(?:,|&|\bfeat\.?\b|\bft\.?\b|\bfeaturing\b)\s*", RegexOptions.IgnoreCase | RegexOptions.Compiled)]
+    // "Bad Bunny x Drake": a lone lowercase x or × between spaces is a collaboration (an upper-case X in a name is not).
+    [GeneratedRegex(@"\s*(?:,|&|\bfeat\.?\b|\bft\.?\b|\bfeaturing\b|(?<=\s)(?-i:[x×])(?=\s))\s*", RegexOptions.IgnoreCase | RegexOptions.Compiled)]
     private static partial Regex ArtistSeparatorRegex();
 
     [GeneratedRegex(@"\b(?:ft\.?|feat\.?|featuring|with|vs\.?)\s+(.+?)(?=\s*[\(\[\-–-]|$)", RegexOptions.IgnoreCase | RegexOptions.Compiled)]
@@ -46,6 +63,10 @@ public static partial class TrackNormalizer
 
     [GeneratedRegex(@"\b(?:remix|mix|edit|live|remaster(?:ed)?|version|slowed|sped|reverb|part|pt|acoustic|instrumental|demo|mono|stereo|bonus|cover|extended|reprise|session|\d{4})\b", RegexOptions.IgnoreCase)]
     private static partial Regex VersionTagRegex();
+
+    // The guest's name from "Song ft. Guest" or "Artist ft. Guest - Song".
+    [GeneratedRegex(@"\s+" + GuestWords + @"\s+(.+?)(?=\s+[-–—]\s|\s*[\(\[]|$)", RegexOptions.IgnoreCase | RegexOptions.Compiled)]
+    private static partial Regex TitleGuestRegex();
 
     [GeneratedRegex(@"\s+", RegexOptions.Compiled)]
     private static partial Regex WhitespaceRegex();
@@ -103,9 +124,39 @@ public static partial class TrackNormalizer
             artist = artist[..^4];
         
         artist = TopicSuffixRegex().Replace(artist, "").Trim();
-        return artist;
+        return StripNativeAlias(artist);
     }
 
+
+    /// <summary>"BTS (방탄소년단)" -> "BTS": a Latin name followed by the same name in another script. "Кино (Kino)" is left alone.</summary>
+    private static string StripNativeAlias(string artist)
+    {
+        var open = artist.LastIndexOfAny(['(', '（']);
+        if (open <= 0 || artist[^1] is not (')' or '）')) return artist;
+        var head = artist[..open].TrimEnd();
+        var inner = artist[(open + 1)..^1];
+        static bool Latin(char c) => char.IsLetter(c) && c < 'ɐ';
+        static bool Foreign(char c) => char.IsLetter(c) && c >= 'ɐ';
+        return head.Length > 0 && head.Any(Latin) && !head.Any(Foreign) && inner.Any(Foreign) && !inner.Any(Latin) ? head : artist;
+    }
+
+    /// <summary>"A x B" becomes "A, B"; "A con B" only when the library already knows both (con is also a plain word).</summary>
+    public static string NormalizeCollab(string artist, IReadOnlySet<string>? libraryArtists = null)
+    {
+        var parts = ArtistSeparatorRegex().Split(artist).Select(p => p.Trim()).Where(p => p.Length > 0).ToList();
+        if (libraryArtists != null && parts.Count == 1 && ConWordRegex().Split(artist) is { Length: 2 } con
+            && con.All(p => libraryArtists.Contains(NormalizeForCompare(CleanArtist(p.Trim())))))
+            return $"{con[0].Trim()}, {con[1].Trim()}";
+        return parts.Count > 1 && artist.Contains(',') == false && artist.Contains('&') == false && !FeatWordRegex().IsMatch(artist)
+            ? string.Join(", ", parts)
+            : artist;
+    }
+
+    [GeneratedRegex(@"\s+con\s+", RegexOptions.IgnoreCase | RegexOptions.Compiled)]
+    private static partial Regex ConWordRegex();
+
+    [GeneratedRegex(@"\b(?:feat|ft|featuring)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled)]
+    private static partial Regex FeatWordRegex();
 
     // SPLITTING
 
@@ -140,6 +191,10 @@ public static partial class TrackNormalizer
             if (artist.Length > 0 && title.Length > 0)
                 return (artist, title);
         }
+
+        foreach (var quoted in new[] { CornerQuotedRegex().Match(cleaned), SpacedQuotedRegex().Match(cleaned) })
+            if (quoted.Success && quoted.Groups[1].Value.Trim() is { Length: > 0 } a && quoted.Groups[2].Value.Trim() is { Length: > 0 } t)
+                return (a, t);
 
         return null;
     }
@@ -293,6 +348,7 @@ public static partial class TrackNormalizer
     {
         input = BracketGarbageRegex().Replace(input, "");
         input = LooseGarbageRegex().Replace(input, "");
+        input = LooseCjkTrailingRegex().Replace(input, "");
         input = WhitespaceRegex().Replace(input, " ");
         input = TrailingEmojiRegex().Replace(input, "");
         input = TrailingPunctuationRegex().Replace(input, "");
@@ -400,8 +456,8 @@ public static partial class TrackNormalizer
         var known = NormalizeForCompare(cleanArtist);
         if (known.Length > 0 && TrySplit(cleanTitle) is { } split)
         {
-            if (SameArtist(split.Artist, known)) return (cleanArtist, split.Title);
-            if (SameArtist(split.Title, known)) return (cleanArtist, split.Artist);
+            if (SameArtist(split.Artist, known)) return (WithTitleGuest(cleanArtist, cleanTitle), split.Title);
+            if (SameArtist(split.Title, known)) return (WithTitleGuest(cleanArtist, cleanTitle), split.Artist);
         }
         return (cleanArtist, cleanTitle);
     }
@@ -420,11 +476,24 @@ public static partial class TrackNormalizer
             // whose left side is not. The first song of a new artist keeps the order; yt-dlp offers nothing better.
             var reversed = libraryArtists != null && rawTitle.Contains("lyric", StringComparison.OrdinalIgnoreCase)
                 && libraryArtists.Contains(NormalizeForCompare(s.Title)) && !libraryArtists.Contains(NormalizeForCompare(s.Artist));
-            return reversed ? (s.Title, s.Artist) : s;
+            var (artistName, songName) = reversed ? (s.Title, s.Artist) : s;
+            return (NormalizeCollab(StripNativeAlias(WithTitleGuest(artistName, rawTitle)), libraryArtists), songName);
         }
-        var artist = IsPlaceholderArtist(knownArtist) ? "Unknown" : CleanArtist(knownArtist!);
+        var artist = IsPlaceholderArtist(knownArtist) ? "Unknown" : NormalizeCollab(CleanArtist(knownArtist!), libraryArtists);
         var t = CleanTitle(rawTitle);
         return (artist, string.IsNullOrWhiteSpace(t) ? rawTitle.Trim() : t);
+    }
+
+    /// <summary>TrySplit drops "ft. Guest" from the title; the guest is a second artist, so it moves to the artist field.</summary>
+    public static string WithTitleGuest(string artist, string rawTitle)
+    {
+        foreach (Match m in TitleGuestRegex().Matches(CleanTitle(rawTitle)))
+        {
+            var guest = m.Groups[1].Value.Trim();
+            var key = NormalizeForCompare(guest);
+            if (key.Length > 0 && !NormalizeForCompare(artist).Contains(key, StringComparison.Ordinal)) artist = $"{artist}, {guest}";
+        }
+        return artist;
     }
 
     public static bool HasExoticSeparator(string s) =>

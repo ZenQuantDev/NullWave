@@ -429,11 +429,25 @@ public partial class LibraryService
         return toUpdate.Count;
     }
 
-    public int ForceCleanTitles()
+    public sealed record TitleChange(Track Track, string NewTitle, string NewArtist, string? NewAlbum)
     {
-        int cleaned = 0; var toUpdate = new List<Track>();
-        var cleanedBefore = GetAll().Where(t => t.TitleForceCleaned).Select(t => t.Id).ToHashSet();
-        foreach (var t in GetAll())
+        public string Before => $"{Track.Artist} - {Track.Title}";
+        public string After => $"{NewArtist} - {NewTitle}";
+    }
+
+    /// <summary>What a title cleanup would change (Changes) and the tracks it would only mark as checked (Unchanged). Nothing is written.</summary>
+    public sealed record TitleCleanupPlan(List<TitleChange> Changes, List<Track> Unchanged);
+
+    public TitleCleanupPlan PlanTitleCleanup()
+    {
+        var all = GetAll();
+        var cleanedBefore = all.Where(t => t.TitleForceCleaned).Select(t => t.Id).ToHashSet();
+        var title = all.ToDictionary(t => t.Id, t => t.Title);
+        var artist = all.ToDictionary(t => t.Id, t => t.Artist);
+        var album = all.ToDictionary(t => t.Id, t => t.Album);
+        var changed = new HashSet<Guid>();
+        var unchanged = new List<Track>();
+        foreach (var t in all)
         {
             if (t.TitleForceCleaned && !TrackNormalizer.HasExoticSeparator(t.Title)) continue;
             var cleanedTitle = TrackNormalizer.CleanTitle(t.Title);
@@ -441,33 +455,49 @@ public partial class LibraryService
             if (parsed == null || string.IsNullOrWhiteSpace(parsed.Value.Artist) || string.IsNullOrWhiteSpace(parsed.Value.Title) ||
                 (parsed.Value.Artist == t.Artist && parsed.Value.Title == t.Title) ||
                 (!TrackNormalizer.LooselyMatch(parsed.Value.Artist, t.Artist, "", "") && !TrackNormalizer.IsPlaceholderArtist(t.Artist)))
-            { t.TitleForceCleaned = true; toUpdate.Add(t); continue; }
+            { unchanged.Add(t); continue; }
 
-            t.Title = parsed.Value.Title; t.Artist = parsed.Value.Artist; t.TitleForceCleaned = true;
-            toUpdate.Add(t);
-            UpdateFileTags(t);
-            cleaned++;
+            title[t.Id] = parsed.Value.Title;
+            artist[t.Id] = TrackNormalizer.WithTitleGuest(parsed.Value.Artist, cleanedTitle);
+            changed.Add(t.Id);
         }
 
         // Album uploads ("C418 - Haggstrom - Minecraft Volume Alpha") leave a shared " - <album>" tail on
         // every title of that artist; strip it and keep it as the album.
-        foreach (var group in GetAll().GroupBy(t => TrackNormalizer.NormalizeArtistKey(t.Artist)))
+        foreach (var group in all.GroupBy(t => TrackNormalizer.NormalizeArtistKey(artist[t.Id])))
         {
-            var albums = TrackNormalizer.SharedAlbumSuffixes(group.Select(t => t.Title));
+            var albums = TrackNormalizer.SharedAlbumSuffixes(group.Select(t => title[t.Id]));
             if (albums.Count == 0) continue;
             foreach (var t in group)
             {
-                if (cleanedBefore.Contains(t.Id) || TrackNormalizer.StripAlbumSuffix(t.Title, albums) is not { } split) continue;
-                t.Title = split.Title;
-                if (string.IsNullOrWhiteSpace(t.Album)) t.Album = split.Album;
-                if (!toUpdate.Contains(t)) toUpdate.Add(t);
-                UpdateFileTags(t);
-                cleaned++;
+                if (cleanedBefore.Contains(t.Id) || TrackNormalizer.StripAlbumSuffix(title[t.Id], albums) is not { } split) continue;
+                title[t.Id] = split.Title;
+                if (string.IsNullOrWhiteSpace(album[t.Id])) album[t.Id] = split.Album;
+                changed.Add(t.Id);
+                unchanged.Remove(t);
             }
         }
-        if (toUpdate.Count > 0) { _db.RunInTransaction(() => { foreach (var t in toUpdate) _db.Update(t); }); StateVersion++; }
-        return cleaned;
+        var changes = all.Where(t => changed.Contains(t.Id))
+            .Select(t => new TitleChange(t, title[t.Id], artist[t.Id], album[t.Id] != t.Album ? album[t.Id] : null)).ToList();
+        return new TitleCleanupPlan(changes, unchanged);
     }
+
+    public int ApplyTitleCleanup(TitleCleanupPlan plan)
+    {
+        var toUpdate = new List<Track>();
+        foreach (var c in plan.Changes)
+        {
+            c.Track.Title = c.NewTitle; c.Track.Artist = c.NewArtist; c.Track.TitleForceCleaned = true;
+            if (c.NewAlbum != null) c.Track.Album = c.NewAlbum;
+            toUpdate.Add(c.Track);
+            UpdateFileTags(c.Track);
+        }
+        foreach (var t in plan.Unchanged) { t.TitleForceCleaned = true; toUpdate.Add(t); }
+        if (toUpdate.Count > 0) { _db.RunInTransaction(() => { foreach (var t in toUpdate) _db.Update(t); }); StateVersion++; }
+        return plan.Changes.Count;
+    }
+
+    public int ForceCleanTitles() => ApplyTitleCleanup(PlanTitleCleanup());
 
     public int ClearTagsForReSync()
     {
@@ -559,10 +589,39 @@ public partial class LibraryService
 
     public (int Scanned, int DuplicateGroups, int Removed) RemoveDuplicates(bool dryRun = true)
     {
-        var allTracks = GetAll();
-        int scannedCount = allTracks.Count;
+        var scanned = GetAll().Count;
+        var groups = FindDuplicateGroups();
+        if (dryRun) return (scanned, groups.Count, 0);
+        var removed = 0;
+        foreach (var group in groups) removed += MergeDuplicates(group[0], group.Skip(1));
+        return (scanned, groups.Count, removed);
+    }
 
-        var groups = allTracks
+    /// <summary>Folds the other tracks into the one to keep: plays, favourite, last played and tags move over, playlist
+    /// places follow, and the others leave the library. Returns how many were removed.</summary>
+    public int MergeDuplicates(Track keeper, IEnumerable<Track> others)
+    {
+        var removed = 0;
+        foreach (var dup in others.Where(d => d.Id != keeper.Id).ToList())
+        {
+            keeper.PlayCount += dup.PlayCount;
+            keeper.IsFavorite |= dup.IsFavorite;
+            if (dup.LastPlayed > keeper.LastPlayed || keeper.LastPlayed == null) keeper.LastPlayed = dup.LastPlayed;
+            if (keeper.Tags.Count == 0) foreach (var tag in dup.Tags) keeper.Tags.Add(tag);
+            TrackMerged?.Invoke(dup.Id, keeper); // before Remove, which drops the entry from its playlists
+            Remove(dup.Id);
+            removed++;
+        }
+        if (removed > 0) { _db.Update(keeper); StateVersion++; }
+        return removed;
+    }
+
+    /// <summary>Tracks that look like the same song. In each group the first is the suggested one to keep (a verified file,
+    /// then a file on disk, then most played, favourite, oldest); the rest are its duplicates.</summary>
+    public List<List<Track>> FindDuplicateGroups()
+    {
+        var result = new List<List<Track>>();
+        var groups = GetAll()
             .Where(t => !TrackNormalizer.IsPlaceholderTitle(t.Title) && !TrackNormalizer.IsPlaceholderArtist(t.Artist))
             .GroupBy(t => TrackNormalizer.IdentityKey(t.Title, t.Artist))
             .Where(g => g.Key != $"ta:|" && g.Count() > 1)
@@ -571,9 +630,6 @@ public partial class LibraryService
         // Live and studio versions share a name; lengths more than 10 s apart are not the same recording.
         static bool SameRecording(Track a, Track b) =>
             a.Duration == TimeSpan.Zero || b.Duration == TimeSpan.Zero || (a.Duration - b.Duration).Duration() <= TimeSpan.FromSeconds(10);
-        var found = 0;
-
-        int removed = 0;
 
         foreach (var group in groups)
         {
@@ -586,25 +642,10 @@ public partial class LibraryService
 
             var keeper = ordered[0];
             var dups = ordered.Skip(1).Where(d => SameRecording(keeper, d)).ToList();
-            if (dups.Count == 0) continue;
-            found++;
-            if (dryRun) continue;
-
-            foreach (var dup in dups)
-            {
-                keeper.PlayCount += dup.PlayCount;
-                keeper.IsFavorite |= dup.IsFavorite;
-                if (dup.LastPlayed > keeper.LastPlayed || keeper.LastPlayed == null) keeper.LastPlayed = dup.LastPlayed;
-                if (keeper.Tags.Count == 0) foreach (var tag in dup.Tags) keeper.Tags.Add(tag);
-                TrackMerged?.Invoke(dup.Id, keeper); // before Remove, which drops the entry from its playlists
-                Remove(dup.Id);
-                removed++;
-            }
-            _db.Update(keeper);
-            StateVersion++;
+            if (dups.Count > 0) result.Add([keeper, .. dups]);
         }
 
-        return (scannedCount, found, removed);
+        return result;
     }
 
     public (long BeforeKB, long AfterKB) VacuumDatabase()

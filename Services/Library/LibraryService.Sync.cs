@@ -34,10 +34,19 @@ public partial class LibraryService
     public void NormalizeLocalFile(Track t)
     {
         if (string.IsNullOrEmpty(t.FilePath) || !File.Exists(t.FilePath)) return;
-        try { SyncOne(t, false, null); StateVersion++; } catch { }
+        try { SyncOne(t, false, null); StateVersion++; }
+        catch (Exception ex) { Log.Warning(ex, "[LibraryService] Normalize failed for {Path}", t.FilePath); }
     }
 
+    // Tag writes, renames and the passport write on one file must not overlap: a rename in the middle of the passport write lost it.
+    private readonly object _fileOps = new();
+
     private (bool Retagged, bool Renamed) SyncOne(Track track, bool dryRun, string? currentlyPlayingPath)
+    {
+        lock (_fileOps) return SyncOneLocked(track, dryRun, currentlyPlayingPath);
+    }
+
+    private (bool Retagged, bool Renamed) SyncOneLocked(Track track, bool dryRun, string? currentlyPlayingPath)
     {
         if (currentlyPlayingPath != null && string.Equals(Path.GetFullPath(track.FilePath!), Path.GetFullPath(currentlyPlayingPath), StringComparison.OrdinalIgnoreCase))
             return (false, false);
@@ -51,25 +60,17 @@ public partial class LibraryService
         {
             var (fT, fA, _) = _metadata.FetchFromLocalFile(track.FilePath!);
 
-            if (!TrackNormalizer.LooselyMatch(track.Title, fT, track.Artist, fA) &&
-                 TrackNormalizer.LooselyMatch(track.Title, fA, track.Artist, fT))
-            {
-                if (!dryRun)
-                {
-                    track.Title = TrackNormalizer.CleanTitle(fT);
-                    track.Artist = TrackNormalizer.CleanArtist(fA);
-                    _db.Update(track);
-                }
-                return (true, false);
-            }
-
-            if (!string.Equals(fT, track.Title, StringComparison.Ordinal) || !string.Equals(fA, track.Artist, StringComparison.Ordinal))
+            // A file with title and artist the wrong way round is the broken side: the library is kept and the file fixed.
+            // (Copying the file's values into the library turned "Wet Hands" by C418 into "Minecraft Volume Alpha" by "Wet Hands".)
+            var swapped = !TrackNormalizer.LooselyMatch(track.Title, fT, track.Artist, fA) &&
+                           TrackNormalizer.LooselyMatch(track.Title, fA, track.Artist, fT);
+            if (swapped || !string.Equals(fT, track.Title, StringComparison.Ordinal) || !string.Equals(fA, track.Artist, StringComparison.Ordinal))
             {
                 // N2 FIX: route through the central CanWriteTags rule.
                 bool shouldWrite = CanWriteTags(track.FilePath);
                 if (shouldWrite)
                 {
-                    if (!dryRun) _metadata.WriteTagsToFile(track.FilePath!, track.Title, track.Artist);
+                    if (!dryRun) _metadata.WriteTagsToFile(track.FilePath!, track.Title, track.Artist, allowSwapped: swapped);
                     retagged = true;
                 }
             }
@@ -95,7 +96,11 @@ public partial class LibraryService
         return (retagged, renamed);
     }
 
-    public void UpdateFileTags(Track track)
+    /// <summary>
+    /// The library is the source of truth: file tags are written from it, never the other way round.
+    /// <paramref name="userEdit"/> is true when the user typed these names, which also repairs a file whose title and artist are swapped.
+    /// </summary>
+    public void UpdateFileTags(Track track, bool userEdit = false)
     {
         if (_metadata == null || string.IsNullOrEmpty(track.FilePath) || !File.Exists(track.FilePath)) return;
         // N2: central enforcement.
@@ -104,7 +109,7 @@ public partial class LibraryService
             Log.Debug("[LibraryService] TagWriteMode denied write for {Path}", track.FilePath);
             return;
         }
-        _metadata.WriteTagsToFile(track.FilePath, track.Title, track.Artist);
+        _metadata.WriteTagsToFile(track.FilePath, track.Title, track.Artist, allowSwapped: userEdit);
     }
 
     /// <summary>
@@ -113,10 +118,13 @@ public partial class LibraryService
     /// </summary>
     public bool StampPassport(Track track, string? ytDlpVersion)
     {
-        if (string.IsNullOrEmpty(track.FilePath) || string.IsNullOrEmpty(track.Url) || !System.IO.File.Exists(track.FilePath)) return false;
-        if (!CanWriteTags(track.FilePath)) return false;
-        if (!SourcePassport.Write(track.FilePath, new PassportInfo(track.Url, DateTime.UtcNow, ytDlpVersion))) return false;
-        track.SourceHash = SourcePassport.HashFile(track.FilePath);
+        lock (_fileOps)
+        {
+            if (string.IsNullOrEmpty(track.FilePath) || string.IsNullOrEmpty(track.Url) || !System.IO.File.Exists(track.FilePath)) return false;
+            if (!CanWriteTags(track.FilePath)) return false;
+            if (!SourcePassport.Write(track.FilePath, new PassportInfo(track.Url, DateTime.UtcNow, ytDlpVersion))) return false;
+            track.SourceHash = SourcePassport.HashFile(track.FilePath);
+        }
         Update(track);
         return true;
     }

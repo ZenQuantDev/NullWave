@@ -52,6 +52,52 @@ public sealed class SourcePassportTests : IDisposable
         Assert.Equal("2026.12.12", read.YtDlpVersion);
     }
 
+    // ID3v2 (TXXX frames) is a different code path from the RIFF/WAV one above.
+    private string Mp3()
+    {
+        var path = Path.Combine(_work, $"{Guid.NewGuid():N}.mp3");
+        using var f = File.Create(path);
+        for (var i = 0; i < 8; i++)   // MPEG1 layer 3, 128 kbps, 44.1 kHz: 417 bytes per frame
+        {
+            var frame = new byte[417];
+            frame[0] = 0xFF; frame[1] = 0xFB; frame[2] = 0x90; frame[3] = 0x00;
+            f.Write(frame);
+        }
+        return path;
+    }
+
+    [Fact]
+    public void The_passport_survives_in_an_mp3()
+    {
+        var path = Mp3();
+        var when = new DateTime(2026, 12, 13, 10, 0, 0, DateTimeKind.Utc);
+
+        Assert.True(SourcePassport.Write(path, new PassportInfo("https://www.youtube.com/watch?v=abc", when, "2026.12.12")));
+
+        Assert.Equal("https://www.youtube.com/watch?v=abc", SourcePassport.Read(path)?.SourceUrl);
+    }
+
+    // Real encoders make real M4A / Opus / FLAC containers; each has its own tag layout. Skipped where ffmpeg is not installed.
+    [Theory]
+    [InlineData("m4a", "-c:a aac")]
+    [InlineData("opus", "-c:a libopus")]
+    [InlineData("flac", "-c:a flac")]
+    public void The_passport_survives_in_other_containers(string ext, string codec)
+    {
+        var path = Path.Combine(_work, $"{Guid.NewGuid():N}.{ext}");
+        try
+        {
+            using var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ffmpeg",
+                $"-v error -f lavfi -i anullsrc=r=48000:cl=stereo -t 1 {codec} \"{path}\"") { CreateNoWindow = true, RedirectStandardError = true })!;
+            p.WaitForExit(20000);
+        }
+        catch (System.ComponentModel.Win32Exception) { return; }
+        if (!File.Exists(path)) return;
+
+        Assert.True(SourcePassport.Write(path, new PassportInfo("https://www.youtube.com/watch?v=abc", DateTime.UtcNow, "2026.12.12")));
+        Assert.Equal("https://www.youtube.com/watch?v=abc", SourcePassport.Read(path)?.SourceUrl);
+    }
+
     [Fact]
     public void A_file_without_a_passport_reads_as_null() => Assert.Null(SourcePassport.Read(Wav()));
 
@@ -131,6 +177,60 @@ public sealed class SourcePassportTests : IDisposable
             new ConfigService(new NullWave.Services.Security.KeyStoreService(Path.Combine(_work, "keys.enc"))),
             new NullWave.Services.Integration.MetadataLookup(() => null));
         return new LibraryService(_db, metadata, prefs, startBackgroundWork: false);
+    }
+
+    [Fact]
+    public void A_file_with_swapped_tags_is_fixed_and_the_library_keeps_its_names()
+    {
+        using var prefs = new PreferencesService();
+        using var library = RebuildLibrary(prefs);
+        var path = Path.Combine(_work, "Wet Hands - Minecraft Volume Alpha [nw-0a1b2c3d].mp3");   // the marker makes it a managed download
+        File.Move(Mp3(), path);
+        using (var f = TagLib.File.Create(path)) { f.Tag.Title = "Minecraft Volume Alpha"; f.Tag.Performers = ["Wet Hands"]; f.Save(); }
+        var track = new Track { Title = "Wet Hands", Artist = "C418", FilePath = path, Source = TrackSource.Local };
+        library.Add(track);
+
+        library.NormalizeLocalFile(track);
+
+        Assert.Equal(("Wet Hands", "C418"), (track.Title, track.Artist));
+        using var after = TagLib.File.Create(track.FilePath);
+        Assert.Equal("Wet Hands", after.Tag.Title);
+        Assert.Equal("C418", after.Tag.FirstPerformer);
+    }
+
+    [Fact]
+    public void A_users_own_edit_repairs_a_swapped_file_too()
+    {
+        using var prefs = new PreferencesService();
+        using var library = RebuildLibrary(prefs);
+        var path = Path.Combine(_work, "x [nw-0a1b2c3d].mp3");
+        File.Move(Mp3(), path);
+        using (var f = TagLib.File.Create(path)) { f.Tag.Title = "Minecraft Volume Alpha"; f.Tag.Performers = ["Wet Hands"]; f.Save(); }
+        var track = new Track { Title = "Wet Hands", Artist = "C418", FilePath = path, Source = TrackSource.Local };
+        library.Add(track);
+
+        library.UpdateFileTags(track, userEdit: true);
+
+        using var after = TagLib.File.Create(path);
+        Assert.Equal("Wet Hands", after.Tag.Title);
+    }
+
+    [Fact]
+    public void The_cleanup_plan_changes_nothing_until_it_is_applied()
+    {
+        using var prefs = new PreferencesService();
+        using var library = RebuildLibrary(prefs);
+        prefs.Update(p => p.AutoCleanMetadata = false);   // keep Add from cleaning the title first
+        var track = new Track { Title = "Eminem - Godzilla ft. Juice WRLD", Artist = "Eminem", Source = TrackSource.Local };
+        library.Add(track);
+
+        var plan = library.PlanTitleCleanup();
+
+        var change = Assert.Single(plan.Changes);
+        Assert.Equal("Eminem, Juice WRLD - Godzilla", change.After);
+        Assert.Equal("Eminem - Godzilla ft. Juice WRLD", track.Title);   // not touched yet
+        Assert.Equal(1, library.ApplyTitleCleanup(plan));
+        Assert.Equal(("Godzilla", "Eminem, Juice WRLD"), (track.Title, track.Artist));
     }
 
     [Fact]
@@ -221,5 +321,35 @@ public sealed class SourcePassportTests : IDisposable
         Assert.Equal(file, Assert.Single(library.GetAll()).FilePath);
         Assert.True(File.Exists(file));   // nothing is moved or copied
         Assert.Equal((0, 0, 0), library.ImportFolder(Path.Combine(_work, "nowhere")) is var r ? (r.Added, r.Relinked, r.Skipped) : default);
+    }
+
+    [Fact]
+    public async Task The_inbox_watcher_adds_a_dropped_file_once_and_not_a_changed_folder_setting()
+    {
+        var inbox = Path.Combine(_work, "watched");
+        Directory.CreateDirectory(inbox);
+        using var prefs = new PreferencesService(Path.Combine(_work, "prefs2.json"));
+        using var library = RebuildLibrary(prefs);
+        var songs = 0;
+        using var watcher = new InboxWatcher(library, prefs, r => Interlocked.Add(ref songs, r.Added), TimeSpan.FromMilliseconds(150));
+
+        File.Move(Wav(), Path.Combine(inbox, "pre-existing.wav"));
+        prefs.Update(p => p.InboxFolder = inbox);               // choosing the folder alone must not import
+        await Task.Delay(700);
+        Assert.Empty(library.GetAll());
+
+        watcher.ScanNow();                                      // what Browse does
+        await WaitFor(() => library.GetAll().Count == 1);
+        File.Move(Wav(), Path.Combine(inbox, "dropped.wav"));   // a later drop is found by the file watcher
+        await WaitFor(() => library.GetAll().Count == 2);
+        await Task.Delay(700);                                  // no scan may add either file again
+
+        Assert.Equal(2, library.GetAll().Count);
+        Assert.Equal(2, Volatile.Read(ref songs));
+    }
+
+    private static async Task WaitFor(Func<bool> done)
+    {
+        for (var i = 0; i < 50 && !done(); i++) await Task.Delay(100);
     }
 }

@@ -50,6 +50,13 @@ public partial class MainViewModel
             }
         });
 
+        Settings.HealthScoreRequested += async () =>
+        {
+            var tracks = _library.GetAll().ToList();
+            var health = await Task.Run(() => LibraryHealth.Compute(tracks, File.Exists));
+            Settings.ReportHealth(health);
+        };
+
         Settings.CheckFilesRequested += () => RunMaintenanceTask("CheckFiles", false, async ct =>
         {
             var report = await Task.Run(() => _library.CheckFileIntegrity(ct), ct);
@@ -61,6 +68,7 @@ public partial class MainViewModel
             };
         });
         ScheduleWeeklyIntegrityCheck();
+        Settings.InboxFolderPicked += () => _inbox?.ScanNow();
         _inbox = new InboxWatcher(_library, _prefsService, r => Dispatcher.UIThread.Post(() =>
             ToastService.Instance.Show(string.Format(LocalizationService.Instance["Toast_Inbox_Added"], r.Added + r.Relinked), ToastType.Success, scope: "inbox")));
 
@@ -76,9 +84,23 @@ public partial class MainViewModel
             return () => { Settings.ReportDedupeComplete(scanned, groups, removed, dryRun); Library.Refresh(); Library.RefreshArtistGroups(); };
         });
 
+        Settings.ReviewDuplicatesRequested += async () =>
+        {
+            var groups = await Task.Run(() => _library.FindDuplicateGroups());
+            if (groups.Count == 0) { ToastService.Instance.Show(LocalizationService.Instance["Dup_None"], ToastType.Info); return; }
+            var vm = new ViewModels.Dialogs.DuplicateResolverViewModel(_library, groups);
+            var dialog = new Views.Dialogs.DuplicateResolverDialog { DataContext = vm };
+            vm.CloseRequested += () => dialog.Close();
+            await DialogService.Instance.ShowDialogAsync(dialog);
+            if (vm.Removed > 0) { Library.Refresh(); Library.RefreshArtistGroups(); }
+        };
+
         Settings.ForceCleanTitlesRequested += () => RunMaintenanceTask("ForceCleanTitles", false, async () =>
         {
-            var cleaned = await Task.Run(() => _library.ForceCleanTitles());
+            var plan = await Task.Run(() => _library.PlanTitleCleanup());
+            // Nothing to show means nothing to confirm; the tracks are still marked as checked.
+            var approved = plan.Changes.Count == 0 || await ConfirmTitleCleanupAsync(plan);
+            var cleaned = approved ? await Task.Run(() => _library.ApplyTitleCleanup(plan)) : -1;
             return () => { Settings.ReportForceCleanComplete(cleaned); Library.Refresh(); Library.RefreshArtistGroups(); };
         });
 
@@ -308,6 +330,17 @@ public partial class MainViewModel
                 lock (_runningMaintenance) _runningMaintenance.Remove(taskName);
             }
         });
+    }
+
+    private async Task<bool> ConfirmTitleCleanupAsync(LibraryService.TitleCleanupPlan plan)
+    {
+        var strings = LocalizationService.Instance;
+        const int shown = 12;
+        var lines = plan.Changes.Take(shown).Select(c => $"{c.Before}\n   → {c.After}").ToList();
+        if (plan.Changes.Count > shown) lines.Add(string.Format(strings["Settings_Maintenance_Cleanup_More"], plan.Changes.Count - shown));
+        var message = string.Format(strings["Settings_Maintenance_Cleanup_Confirm"], plan.Changes.Count, Math.Min(shown, plan.Changes.Count), string.Join("\n", lines));
+        return await DialogService.Instance.ShowDialogAsync<bool>(
+            () => new Views.ConfirmDialog(strings["Settings_Maintenance_Cleanup_Confirm_Title"], message));
     }
 
     private async Task<bool> ConfirmOrphanSweepAsync(int scanned, int orphaned)

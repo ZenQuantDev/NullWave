@@ -175,6 +175,63 @@ public class TrackNormalizerTests
         Assert.Equal(expected, TrackNormalizer.SearchKey(input));
     }
 
+    [Theory]
+    [InlineData("Eminem - Godzilla ft. Juice WRLD (Official Music Video)", "Lyrical Lemonade", "Eminem, Juice WRLD", "Godzilla")]
+    [InlineData("Eminem - Godzilla (feat. Juice WRLD)", "Eminem", "Eminem", "Godzilla (feat. Juice WRLD)")]   // bracket form stays in the title, as before
+    [InlineData("Eminem - Godzilla ft. Eminem", "Eminem", "Eminem", "Godzilla")]                               // no duplicate credit
+    [InlineData("Daft Punk - One More Time", "Daft Punk", "Daft Punk", "One More Time")]
+    public void A_guest_in_the_title_becomes_a_second_artist(string raw, string channel, string artist, string title)
+        => Assert.Equal((artist, title), TrackNormalizer.ResolveArtistTitle(raw, channel));
+
+    [Theory]
+    [InlineData("Мот feat. Jony - Сопрано", "Мот", "Мот, Jony", "Сопрано")]                      // guest before the dash used to swallow the song
+    [InlineData("Eminem ft. Nate Dogg - Till I Collapse (Remix)", "x", "Eminem, Nate Dogg", "Till I Collapse (Remix)")]
+    [InlineData("Eminem - Godzilla при уч. Juice WRLD", "x", "Eminem, Juice WRLD", "Godzilla")]
+    [InlineData("Кино - Группа крови [Официальное видео]", "Kino", "Кино", "Группа крови")]
+    [InlineData("米津玄師 - Lemon 【公式MV】", "Kenshi", "米津玄師", "Lemon")]
+    [InlineData("YOASOBI「夜に駆ける」 Official Music Video", "YOASOBI", "YOASOBI", "夜に駆ける")]
+    [InlineData("【MV】YOASOBI「夜に駆ける」", "Ayase", "YOASOBI", "夜に駆ける")]
+    [InlineData("宇多田ヒカル - First Love (Official Audio) 歌詞", "x", "宇多田ヒカル", "First Love")]
+    [InlineData("BTS (방탄소년단) '봄날 (Spring Day)' Official MV", "HYBE", "BTS", "봄날 (Spring Day)")]
+    [InlineData("周杰伦 - 晴天 官方MV", "x", "周杰伦", "晴天")]
+    [InlineData("Bad Bunny - Tití Me Preguntó (Video Oficial)", "Bad Bunny", "Bad Bunny", "Tití Me Preguntó")]
+    [InlineData("Stromae - Papaoutai (Clip officiel)", "Stromae", "Stromae", "Papaoutai")]
+    [InlineData("Rammstein - Sonne (Offizielles Video)", "Rammstein", "Rammstein", "Sonne")]
+    [InlineData("Rosalía - DESPECHÁ (Letra / Lyrics)", "x", "Rosalía", "DESPECHÁ")]
+    public void Titles_in_other_languages_are_cleaned_and_split(string raw, string channel, string artist, string title)
+        => Assert.Equal((artist, title), TrackNormalizer.ResolveArtistTitle(raw, channel));
+
+    [Theory]
+    [InlineData("Bad Bunny x Drake - Mía (Audio Oficial)", "x", "Bad Bunny, Drake", "Mía")]
+    [InlineData("Daddy Yankee × Snow - Informer", "x", "Daddy Yankee, Snow", "Informer")]
+    [InlineData("X Ambassadors - Renegades", "X Ambassadors", "X Ambassadors", "Renegades")]   // a capital X in a name is not a collab
+    [InlineData("BTS (방탄소년단) - Dynamite", "HYBE", "BTS", "Dynamite")]                      // native name in brackets is dropped
+    [InlineData("Кино (Kino) - Группа крови", "x", "Кино (Kino)", "Группа крови")]              // Cyrillic first: left alone
+    public void Collabs_and_native_names_are_normalised(string raw, string channel, string artist, string title)
+        => Assert.Equal((artist, title), TrackNormalizer.ResolveArtistTitle(raw, channel));
+
+    [Fact]
+    public void Con_is_a_collab_only_when_the_library_knows_both_artists()
+    {
+        var known = TrackNormalizer.ArtistKeys(["Shakira", "Bizarrap"]);
+        Assert.Equal(("Shakira, Bizarrap", "Session 53"), TrackNormalizer.ResolveArtistTitle("Shakira con Bizarrap - Session 53", "x", known));
+        Assert.Equal(("Shakira con Bizarrap", "Session 53"), TrackNormalizer.ResolveArtistTitle("Shakira con Bizarrap - Session 53", "x"));
+    }
+
+    // Cleaning twice must change nothing more: the library cleans what the downloader already cleaned.
+    [Theory]
+    [InlineData("Eminem - Godzilla ft. Juice WRLD (Official Music Video)", "Lyrical Lemonade")]
+    [InlineData("Мот feat. Jony - Сопрано", "Мот")]
+    [InlineData("Bad Bunny x Drake - Mía (Audio Oficial)", "x")]
+    [InlineData("YOASOBI「夜に駆ける」 Official Music Video", "YOASOBI")]
+    [InlineData("BTS (방탄소년단) '봄날 (Spring Day)' Official MV", "HYBE")]
+    [InlineData("周杰伦 - 晴天 官方MV", "x")]
+    public void Cleaning_is_stable_on_a_second_pass(string raw, string channel)
+    {
+        var first = TrackNormalizer.ResolveArtistTitle(raw, channel);
+        Assert.Equal(first, TrackNormalizer.TidyWithKnownArtist(first.Title, first.Artist));
+    }
+
     [Fact]
     public void ResolveArtistTitle_prefixed_audio_variant_matches_clean_twin()
     {

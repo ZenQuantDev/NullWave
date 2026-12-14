@@ -58,6 +58,18 @@ public class TrackDetailViewModel : ViewModelBase
     private string _copyStatus = "Copy";
     private bool _isCopying;
 
+    private string? _otherArtists;
+    /// <summary>The other credits of a track by several artists (at most 5 more), shown under the main artist.</summary>
+    public string? OtherArtists
+    {
+        get => _otherArtists;
+        private set { _otherArtists = value; OnPropertyChanged(); OnPropertyChanged(nameof(HasOtherArtists)); }
+    }
+    public bool HasOtherArtists => !string.IsNullOrEmpty(OtherArtists);
+
+    internal static string? OtherCredits(string? artist) =>
+        NullWave.Helpers.TrackNormalizer.SplitArtistCredits(artist ?? "").Skip(1).Take(5) is var rest && rest.Any() ? string.Join(" · ", rest) : null;
+
     private string? _artistBio;
     public string? ArtistBio
     {
@@ -140,9 +152,13 @@ public class TrackDetailViewModel : ViewModelBase
     public double PanelWidth => _isOpen ? 320 : 0;
     public double PanelOpacity => _isOpen ? 1.0 : 0.0;
 
-    public string EditTitle { get => _editTitle; set { _editTitle = value; OnPropertyChanged(); } }
-    public string EditArtist { get => _editArtist; set { _editArtist = value; OnPropertyChanged(); } }
-    public string EditNotes { get => _editNotes; set { _editNotes = value; OnPropertyChanged(); } }
+    public string EditTitle { get => _editTitle; set { _editTitle = value; OnPropertyChanged(); OnPropertyChanged(nameof(IsDirty)); } }
+    public string EditArtist { get => _editArtist; set { _editArtist = value; OnPropertyChanged(); OnPropertyChanged(nameof(IsDirty)); } }
+    public string EditNotes { get => _editNotes; set { _editNotes = value; OnPropertyChanged(); OnPropertyChanged(nameof(IsDirty)); } }
+
+    /// <summary>True once title, artist, notes or tags differ from the saved track; the Save button shows only then.</summary>
+    public bool IsDirty => _currentTrack is { } t
+        && (EditTitle.Trim() != t.Title || EditArtist.Trim() != t.Artist || EditNotes != (t.Notes ?? string.Empty) || !Tags.SequenceEqual(t.Tags));
     public string NewTag { get => _newTag; set { _newTag = value; OnPropertyChanged(); } }
     public string CopyStatus { get => _copyStatus; set { _copyStatus = value; OnPropertyChanged(); } }
 
@@ -204,6 +220,7 @@ public class TrackDetailViewModel : ViewModelBase
         _prefs = prefs;
 
         SaveCommand = new RelayCommand(Save);
+        Tags.CollectionChanged += (_, _) => OnPropertyChanged(nameof(IsDirty));
         CloseCommand = new RelayCommand(() => IsOpen = false);
         AddTagCommand = new RelayCommand(AddTag);
         RemoveTagCommand = new RelayCommand<string>(RemoveTag);
@@ -275,6 +292,7 @@ public class TrackDetailViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsTrackSharingEnabled));
         ((RelayCommand)CopyShareLinkCommand).RaiseCanExecuteChanged();
         OnPropertyChanged(nameof(HasUrl));
+        OnPropertyChanged(nameof(IsDirty));
     }
 
     private void Save()
@@ -289,12 +307,13 @@ public class TrackDetailViewModel : ViewModelBase
         foreach (var tag in Tags) _currentTrack.Tags.Add(tag);
 
         _library.Update(_currentTrack);
-        _library.UpdateFileTags(_currentTrack);
+        _library.UpdateFileTags(_currentTrack, userEdit: true);
 
         string alteredFieldsSummary = $"Title=\"{EditTitle}\", Artist=\"{EditArtist}\", TotalTagsCount={Tags.Count}";
         NullActionLogger.TrackEdited(_currentTrack.Id.ToString(), alteredFieldsSummary, "TrackDetailViewModel");
         Log.Information("Track details saved: {Title}", EditTitle);
         ToastService.Instance.Show(LocalizationService.Instance["Toast_Detail_Saved"], ToastType.Success);
+        OnPropertyChanged(nameof(IsDirty));
     }
 
     private void AddTag()
