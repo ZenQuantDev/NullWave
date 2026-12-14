@@ -34,6 +34,7 @@
     <ProjectReference Include="..\..\NullWave.csproj" />
     <ProjectReference Include="..\FakeYtDlp\FakeYtDlp.csproj" />
     <ProjectReference Include="..\TestRadioPlugin\TestRadioPlugin.csproj" />
+    <ProjectReference Include="..\..\plugins\NullWave.Plugins.Testing\NullWave.Plugins.Testing.csproj" />
     <ProjectReference Include="..\..\plugins\NullWave.Plugins.LastFm\NullWave.Plugins.LastFm.csproj" />
     <ProjectReference Include="..\..\plugins\NullWave.Plugins.Ollama\NullWave.Plugins.Ollama.csproj" />
     <!-- One AI plugin only: the four share OpenAICompatPlugin as linked source; LibreFm repeats LastFmPlugin. -->

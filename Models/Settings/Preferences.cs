@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace NullWave.Models;
@@ -43,6 +43,7 @@ public class Preferences
     public int SkipPenaltyWindowSeconds { get; set; } = 15;
     public int SkipPenaltyCap { get; set; } = 3;
     public int MaxConcurrentDownloads { get; set; } = 2;
+    public int MaxDownloadsPerSite { get; set; } = 5;   // 5 = no limit beyond MaxConcurrentDownloads
     public string BatteryModel { get; set; } = "qwen2.5:3b";
     public string PerformanceModel { get; set; } = "qwen2.5:7b";
     public bool AutoPowerModelSwitch { get; set; } = false;
@@ -51,6 +52,8 @@ public class Preferences
     public int FadeOnPauseDurationMs { get; set; } = 300;
     public bool CrossfadeEnabled { get; set; } = false;
     public int CrossfadeDurationSeconds { get; set; } = 5;
+    /// <summary>Starts the next song a split second early so albums play without a gap. Ignored while crossfade is on.</summary>
+    public bool GaplessEnabled { get; set; } = false;
     public bool EqualizerEnabled { get; set; } = false;
     public string EqualizerPreset { get; set; } = "Flat"; // an AudioSettings.Presets key, or "Custom"
     public float EqualizerPreamp { get; set; } = 0f;      // dB, -20..20
@@ -58,6 +61,7 @@ public class Preferences
     public string ReplayGainMode { get; set; } = "Track";  // Off | Track | Album; applies when the engine starts
     public float ReplayGainPreampDb { get; set; } = 0f;    // -6..6
     public bool MonoAudio { get; set; } = false;
+    public bool LoudnessLeveling { get; set; } = false;   // lowers loud tracks using a one-time scan (loudness.json); held back with the other new audio features
     public string AudioOutputDevice { get; set; } = string.Empty; // empty = system default
     public bool UseAria2c { get; set; } = false;
     /// <summary>YouTube downloads: cut intros, outros and talking that are not music (SponsorBlock), needs FFmpeg.</summary>
@@ -69,16 +73,31 @@ public class Preferences
     /// <summary>The yt-dlp version that was installed before the last update, kept so a broken update can be undone.</summary>
     public string? YtDlpRollbackVersion { get; set; }
     public bool SkipNonMusicParts { get; set; } = false;
+    /// <summary>Saved covers: "original" (as downloaded), "jpeg" or "webp".</summary>
+    public string ThumbnailFormat { get; set; } = "original";
+    /// <summary>Longest side of a saved cover in pixels; 0 keeps the downloaded size.</summary>
+    public int ThumbnailMaxSide { get; set; } = 0;
     public bool VerboseLogging { get; set; } = false;
     public bool EnableYtDlp { get; set; } = true;
     public bool EnableOllama { get; set; } = true;
     public bool EnableOpenWeather { get; set; } = true;
-    public bool EnableLastFm { get; set; } = true;
+    public bool EnableLastFm { get; set; } = false;   // off on a fresh install: Last.fm API keys need a Pro account since 2026-12-01
     public bool EnableSoundCloud { get; set; } = true;
     public List<PluginConfig> PluginConfigs { get; set; } = new();
     public List<string> NavOrder { get; set; } = new();
+    public List<string> SavedSearches { get; set; } = new();   // search-box menu, newest first, at most 20
+    public List<string> AnnouncedBadges { get; set; } = new();   // earned badges already shown in a toast
+    public bool AnnouncedBadgesSeeded { get; set; }               // first run records the badges already earned without a toast
     public List<PinnedItemData> PinnedItems { get; set; } = new();
     public bool AutoSuggestPinEnabled { get; set; } = true;
+    public bool ShowSidebarFilters { get; set; } = true;
+    public bool ShowSidebarSources { get; set; } = true;
+    /// <summary>Animation speed: "reduced" (none), "normal" or "relaxed" (longer).</summary>
+    public string MotionMode { get; set; } = "normal";
+    // Notification kinds shown as toasts; errors always show.
+    public bool ShowInfoToasts { get; set; } = true;
+    public bool ShowSuccessToasts { get; set; } = true;
+    public bool ShowWarningToasts { get; set; } = true;
     public int QueueAutoFillSize { get; set; } = 20;
     public bool QueueManualInsertAtBlockEnd { get; set; } = true;
     public bool KeepPlayingSimilar { get; set; }
@@ -106,10 +125,16 @@ public class Preferences
     public int WallpaperOpacity { get; set; } = 40;   // percent
     public int WallpaperBlur { get; set; } = 0;
     public string WallpaperFit { get; set; } = "Fill"; // Fill | Fit | Stretch
+    public double WallpaperFocalX { get; set; } = 0.5; // W10: 0 to 1, used with Fill; 0.5 = centred
+    public double WallpaperFocalY { get; set; } = 0.5;
     public string WallpaperSceneId { get; set; } = "aurora";
     public string WallpaperBuiltInId { get; set; } = string.Empty;
     public string WallpaperRotation { get; set; } = "Off"; // Off | 1 | 5 | 15 | 60 (minutes) | Track
+    public string WallpaperSlideshowFolder { get; set; } = string.Empty; // W11: with the Custom style, rotation walks through this folder instead of one image
     public List<string> RecentWallpapers { get; set; } = new(); // W3: imported images, newest first, at most 8
+    public bool SceneMotion { get; set; } = false;   // W12: slow drift on data scenes (Full effects only)
+    public bool SceneReactive { get; set; } = false; // W13: data scenes follow the music level (Full effects only)
+    public bool WallpaperPlaylistArt { get; set; } = false; // W14: an open playlist shows its own cover as the wallpaper (off by default)
     public bool AccentFollowsMusic { get; set; } = false; // W2: tint the accent from the playing cover; the saved accent is not changed
     public bool AutoSceneWeather { get; set; } = false; // W6: in Auto, rain/clear sky change the daytime scene (needs a weather provider)
     public List<string> UnlockedExclusiveWallpapers { get; set; } = new();
@@ -117,6 +142,8 @@ public class Preferences
     public bool ForceAllFeatures { get; set; } = false;
     public bool SingleLetterShortcuts { get; set; } = true;
     public bool ListeningStreakEnabled { get; set; } = true;
+    public bool StreakReminder { get; set; } = false;       // opt-in: one in-app message on an evening when the streak is at risk
+    public string StreakReminderLastDay { get; set; } = "";   // streak day (yyyy-MM-dd) already reminded
     public bool ControllerEnabled { get; set; } = false;
     public DownloaderConsent? DownloaderConsent { get; set; }
     public bool? PackageManagerInstallConsent { get; set; }

@@ -38,7 +38,16 @@ public partial class SettingsViewModel
 
     [RelayCommand] private void PickModel(string id) => SelectedModel = id;
 
-    private void RaiseModelFit() => OnPropertyChanged(nameof(ModelCards));
+    /// <summary>The model in use is one the cards do not show (picked from the full list): say so instead of leaving every card unselected.</summary>
+    public bool ModelIsOffLadder => !AIModelCatalog.Ladder.Any(m => m.OllamaId == SelectedModel);
+    public string ModelOffLadderText => string.Format(L("Settings_Smart_ModelOffLadder"), SelectedModel);
+
+    private void RaiseModelFit()
+    {
+        OnPropertyChanged(nameof(ModelCards));
+        OnPropertyChanged(nameof(ModelIsOffLadder));
+        OnPropertyChanged(nameof(ModelOffLadderText));
+    }
     [ObservableProperty] private bool _isDetectingHardware;
     [ObservableProperty] private string _powerStateLabel = LocalizationService.Instance["Settings_Dynamic_Power_Detecting"];
     [ObservableProperty] private bool _isDownloadingModel;
@@ -71,13 +80,17 @@ public partial class SettingsViewModel
         _ => L("Settings_Dynamic_AI_Desc_Stopped")
     };
 
-    public IBrush AIStatusDotBrush => AiServiceState switch
+    // Looked up for the current theme variant: the plain indexer misses colours that differ between light and dark, which left the dot invisible.
+    private static IBrush ThemeBrush(string key) =>
+        Application.Current is { } app && app.TryGetResource(key, app.ActualThemeVariant, out var v) && v is IBrush b ? b : Brushes.Gray;
+
+    public IBrush AIStatusDotBrush => ThemeBrush(AiServiceState switch
     {
-        AIServiceState.Running => (IBrush)Application.Current!.Resources["BrushGreen"]!,
-        AIServiceState.Starting => (IBrush)Application.Current!.Resources["BrushAmber"]!,
-        AIServiceState.Error => (IBrush)Application.Current!.Resources["BrushRed"]!,
-        _ => (IBrush)Application.Current!.Resources["BrushTextMuted"]!
-    };
+        AIServiceState.Running => "BrushGreen",
+        AIServiceState.Starting => "BrushAmber",
+        AIServiceState.Error => "BrushRed",
+        _ => "BrushTextMuted"
+    });
 
     [RelayCommand]
     private async Task DetectHardwareAsync()

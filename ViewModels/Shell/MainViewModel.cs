@@ -158,6 +158,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             // Reset the flag after the UI has processed the ItemsSource change
             Dispatcher.UIThread.Post(() => _isChangingPage = false, DispatcherPriority.Background);
             
+            UpdatePageWallpaper();
             _prefsService.Update(p => p.LastPage = value);
             Nav?.SetActivePage(value);
         }
@@ -359,7 +360,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
                 WallpaperService.Instance.SetNowPlayingArt(Player.AlbumArtPath); // W1
                 UpdateMusicAccent();                                              // W2
             }
-            if (e.PropertyName == nameof(PlayerViewModel.CurrentTrack)) Lyrics.SetTrack(Player.CurrentTrack);
+            if (e.PropertyName == nameof(PlayerViewModel.CurrentTrack)) { Lyrics.SetTrack(Player.CurrentTrack); UpdateLevelEnvelope(); }
             if (e.PropertyName == nameof(PlayerViewModel.Position)) Lyrics.SetPosition(Player.TrackDuration * Player.Position);
             if (e.PropertyName == nameof(PlayerViewModel.State) && Player.State == PlaybackState.Stopped && _prefsService.Current.AccentFollowsMusic)
                 RestoreSavedAccentIfStillStopped();

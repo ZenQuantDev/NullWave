@@ -147,6 +147,7 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
+                        <TextBlock Classes="setting-note" Text="{Binding ModelOffLadderText}" IsVisible="{Binding ModelIsOffLadder}" TextWrapping="Wrap" Margin="0,0,0,12"/>
                         <Border Classes="separator"/>
                         <Grid ColumnDefinitions="*,Auto">
                             <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">

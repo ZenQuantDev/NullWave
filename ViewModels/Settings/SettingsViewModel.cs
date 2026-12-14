@@ -55,6 +55,8 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     #region Constructor
     public SettingsViewModel(KeyStoreService keyStore, SecureDeleteService secureDelete, PreferencesService prefsService, LocalAIService localAI, PluginManager plugins, ProviderRegistry providerRegistry, PluginHostFactory hosts)
     {
+        // Decode the painting thumbnails a few seconds after start, off the UI thread, so the Appearance tab opens without a stall.
+        _ = Task.Delay(TimeSpan.FromSeconds(4)).ContinueWith(_ => NullWave.Helpers.Converters.AssetThumbConverter.Warm(WallpaperBuiltIns.All.Select(b => b.AssetPath)), TaskScheduler.Default);
         IsDevMode = CheckDevAccess();
         _keyStore = keyStore;
         _hosts = hosts;
@@ -361,6 +363,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     public event Action? ExportUntaggedTracksRequested;
     public event Func<Task<string?>>? ImportAiTagsRequested;
     public event Action<int>? MaxConcurrentDownloadsChanged;
+    public event Action<int>? MaxDownloadsPerSiteChanged;
     public event Action<string, string, bool>? PowerModelsChanged;
     public event Action<bool>? AIFeaturesEnabledChanged;
     public event Action<EffectsTier?>? DevEffectsTierOverrideChanged;
@@ -377,11 +380,14 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     public event Action? VacuumDatabaseRequested;
     public event Action? RebuildSearchIndexRequested;
     public event Action? VerifyLinksRequested;
+    public event Action? HealthScoreRequested;
+    public event Action? InboxFolderPicked;
     public event Action? CheckFilesRequested;
     public event Action? RebuildFromFilesRequested;
     public event Action? ForceCleanTitlesRequested;
     public event Action? MergeSimilarArtistsRequested;
     public event Action<bool>? RemoveDuplicatesRequested;
+    public event Action? ReviewDuplicatesRequested;
     public event Action? GenerateTagMoodPlaylistRequested;
     public event Action<bool>? SyncFilesRequested;
     public event Action? BackfillDurationsRequested;
@@ -407,7 +413,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         {
             Title = LocalizationService.Instance["Settings_Downloads_Inbox_Picker"]
         });
-        if (folders.Count > 0) InboxFolder = folders[0].Path.LocalPath;
+        if (folders.Count > 0) { InboxFolder = folders[0].Path.LocalPath; InboxFolderPicked?.Invoke(); }
     }
 
     [RelayCommand] private void OpenDataFolder() => OpenFolder(NullWavePaths.DataDir);

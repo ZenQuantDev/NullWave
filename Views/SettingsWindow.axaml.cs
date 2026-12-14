@@ -150,10 +150,18 @@ public partial class SettingsWindow : Window
             _pages[key] = page;
         }
         PageHost.PageTransition = EffectsTierResolver.Shared.Current == EffectsTier.Minimal
-            ? null 
+            ? new CrossFade(System.TimeSpan.Zero) // null would strand a page that is mid-fade at opacity 0 (blank tab)
             : new CrossFade(System.TimeSpan.FromMilliseconds(200));
         PageHost.Content = page;
-        
+        // A cached page keeps its old scroll offset (or scrolls to a focused control); open every tab at the top.
+        if ((page as ContentControl)?.Content is ScrollViewer sv)
+        {
+            void Top() => sv.Offset = default;
+            Top();
+            Dispatcher.UIThread.Post(Top, DispatcherPriority.Background);
+            DispatcherTimer.RunOnce(Top, System.TimeSpan.FromMilliseconds(300)); // a focused control can scroll itself into view after layout
+        }
+
         if (key == "Integrations" && _vm != null)
             _vm.Hub.RefreshAll();
         

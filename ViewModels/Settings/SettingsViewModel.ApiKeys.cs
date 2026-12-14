@@ -131,8 +131,10 @@ public partial class SettingsViewModel
 
     [RelayCommand] private void DeleteLogs() => _secureDelete.DeleteLogs();
     
-    [RelayCommand] private void DeleteEverything()
+    [RelayCommand] private async Task DeleteEverything()
     {
+        // Permanent and includes downloads: ask first, like Reset preferences does.
+        if (!await DialogService.Instance.ShowDialogAsync<bool>(new Views.ConfirmDialog(L("Settings_Advanced_Wipe_Title"), L("Settings_Advanced_Wipe_Desc")))) return;
         _secureDelete.DeleteEverything();
         YouTubeApiKey = SpotifyClientId = SpotifyClientSecret = SoundCloudClientId = LastFmApiKey = LastFmApiSecret = OpenWeatherApiKey = string.Empty;
         RefreshKeyStorageNotice();

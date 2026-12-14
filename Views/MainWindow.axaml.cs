@@ -81,7 +81,7 @@ public partial class MainWindow : Window
         if (minimal)
         {
             if (!Classes.Contains("effects-minimal")) Classes.Add("effects-minimal");
-            PageHost.PageTransition = null;
+            PageHost.PageTransition = new CrossFade(TimeSpan.Zero); // null would strand a page that is mid-fade at opacity 0
             RightPanelBorder.Transitions = null;
         }
         else
@@ -151,6 +151,9 @@ public partial class MainWindow : Window
         Opened -= OnMainWindowOpened;
         StartupTimeline.Mark("MainWindow opened");
         _hangDetector = new UiHangDetector();
+        // The Appearance tab is the heaviest settings page: the first build pays for loading its XAML and compiling code.
+        // Doing it once here, unseen, while the app is idle, makes the first real open cheap.
+        DispatcherTimer.RunOnce(() => { try { _ = new Settings.AppearanceTab(); } catch { /* only a warm-up */ } }, TimeSpan.FromSeconds(4), DispatcherPriority.Background);
         Dispatcher.UIThread.Post(() =>
         {
             StartupTimeline.Mark("First frame");
@@ -360,6 +363,7 @@ public partial class MainWindow : Window
             case KeyAction.VolumeDown: player.Volume = Math.Clamp(player.Volume - 0.05f, 0f, 1f); break;
             case KeyAction.Mute: player.ToggleMuteCommand.Execute(null); break;
             case KeyAction.FocusSearch: GlobalSearchBox.Focus(); GlobalSearchBox.SelectAll(); break;
+            case KeyAction.CommandPalette: OpenCommandPalette(vm); break;
             case KeyAction.ClearSearch:
                 if (!GlobalSearchBox.IsFocused) return false;
                 vm.GlobalSearchQuery = string.Empty;
@@ -392,6 +396,41 @@ public partial class MainWindow : Window
             default: return false;
         }
         return true;
+    }
+
+    private static readonly KeyAction[] PaletteActions =
+    [
+        KeyAction.PlayPause, KeyAction.NextTrack, KeyAction.PreviousTrack, KeyAction.Mute,
+        KeyAction.FocusSearch, KeyAction.ShowLibrary, KeyAction.ShowPlaylists, KeyAction.ShowRadio, KeyAction.ShowAudiobooks, KeyAction.ShowFileBrowser,
+        KeyAction.ToggleQueue, KeyAction.ToggleSidebar, KeyAction.Fullscreen, KeyAction.OpenSettings, KeyAction.ShowShortcuts,
+    ];
+
+    private static string PaletteGroup(KeyAction a) => a switch
+    {
+        KeyAction.PlayPause or KeyAction.NextTrack or KeyAction.PreviousTrack or KeyAction.Mute => "Palette_Group_Playback",
+        KeyAction.FocusSearch or KeyAction.ShowLibrary or KeyAction.ShowPlaylists or KeyAction.ShowRadio or KeyAction.ShowAudiobooks or KeyAction.ShowFileBrowser => "Palette_Group_Go",
+        _ => "Palette_Group_App",
+    };
+
+    /// <summary>Ctrl+K: the same actions the keys run, plus the library tracks that match what is typed.</summary>
+    private async void OpenCommandPalette(MainViewModel vm)
+    {
+        var loc = LocalizationService.Instance;
+        var keys = Keymap.Current.Rows().ToDictionary(r => r.Action, r => r.Keys);
+        var commands = PaletteActions.Select(a => new NullWave.ViewModels.Dialogs.PaletteItem(
+            loc["Shortcut_" + a], keys.GetValueOrDefault(a, ""), () => RunShortcut(vm, a, Key.None), Group: loc[PaletteGroup(a)])).ToList();
+        // Typed text finds playlists and saved searches as well as songs.
+        IEnumerable<NullWave.ViewModels.Dialogs.PaletteItem> Tracks(string q)
+        {
+            foreach (var p in vm.FindPlaylists(q).Take(5))
+                yield return new NullWave.ViewModels.Dialogs.PaletteItem(p.Name, "", () => vm.NavigateToPlaylistCommand.Execute(p), Group: loc["Palette_Group_Playlists"]);
+            foreach (var s in vm.SavedSearches.Where(s => s.Contains(q, StringComparison.CurrentCultureIgnoreCase)).Take(3))
+                yield return new NullWave.ViewModels.Dialogs.PaletteItem(s, "", () => { vm.NavigateLibraryCommand.Execute(null); vm.ApplySavedSearchCommand.Execute(s); }, Group: loc["Palette_Group_Searches"]);
+            foreach (var t in vm.LibraryService.Search(q).Take(15))
+                yield return new NullWave.ViewModels.Dialogs.PaletteItem($"{t.Title} - {t.Artist}", "", () => vm.Player.PlayTrack(t), IsTrack: true, Group: loc["Palette_Group_Songs"]);
+        }
+        var dialog = new NullWave.Views.Dialogs.CommandPaletteDialog { DataContext = new NullWave.ViewModels.Dialogs.CommandPaletteViewModel(commands, Tracks) };
+        await dialog.ShowDialog(this);
     }
 
     private void SetMenuBarVisible(bool visible)

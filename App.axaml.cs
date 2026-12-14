@@ -72,6 +72,7 @@ public partial class App : Application
         // Attach hardware detection to effects tier resolver so it re-evaluates when detection completes
         _ = EffectsTierResolver.Shared.AttachDetection(NullWave.Services.SmartSorting.HardwareDetector.GetCachedInfoAsync());
         var prefs = PreferencesService.Shared;
+        MotionScale.Apply(MotionScale.FromMode(prefs.Current.MotionMode));
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             // FIX (What's New every launch): read + persist LastSeenVersion BEFORE
@@ -103,6 +104,8 @@ public partial class App : Application
                 desktop.Exit += (_, _) => media.Dispose();
                 var taskbar = TaskbarProgress.Start(vm.Downloads, mainWindow.TryGetPlatformHandle()?.Handle ?? 0);
                 desktop.Exit += (_, _) => taskbar?.Dispose();
+                var thumbs = ThumbnailButtons.Start(vm.Player, mainWindow, mainWindow.TryGetPlatformHandle()?.Handle ?? 0);
+                desktop.Exit += (_, _) => thumbs?.Dispose();
             };
             NullWave.Services.DevControl.DevControlHost.Attach(desktop, mainWindow,
                 NullWave.Services.DevControl.DevStartupFlags.Parse(desktop.Args ?? []));

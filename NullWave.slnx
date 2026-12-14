@@ -11,6 +11,7 @@
   </Folder>
   <Folder Name="/plugins/">
     <Project Path="plugins/NullWave.Plugins.Contracts/NullWave.Plugins.Contracts.csproj" />
+    <Project Path="plugins/NullWave.Plugins.Testing/NullWave.Plugins.Testing.csproj" />
     <Project Path="plugins/NullWave.Plugins.LastFm/NullWave.Plugins.LastFm.csproj" />
     <Project Path="plugins/NullWave.Plugins.Ollama/NullWave.Plugins.Ollama.csproj" />
     <Project Path="plugins/NullWave.Plugins.OpenWeather/NullWave.Plugins.OpenWeather.csproj" />

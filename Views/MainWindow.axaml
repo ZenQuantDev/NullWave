@@ -104,21 +104,49 @@
                                 </TextBox.InnerLeftContent>
                                 <TextBox.InnerRightContent>
                                     <StackPanel Orientation="Horizontal" Spacing="2" Margin="0,0,4,0">
-                                        <Button Classes="icon-btn sm" ToolTip.Tip="{loc:Loc MainWindow_Search_HelpTooltip}">
-                                            <materialIcons:MaterialIcon Kind="HelpCircleOutline" Width="14" Height="14"/>
+                                        <Button Classes="icon-btn sm" Command="{Binding ClearGlobalSearchCommand}"
+                                                IsVisible="{Binding HasGlobalSearchQuery}" ToolTip.Tip="{loc:Loc MainWindow_Search_ClearTooltip}" AutomationProperties.Name="{loc:Loc MainWindow_Search_ClearTooltip}">
+                                            <materialIcons:MaterialIcon Kind="Close" Width="14" Height="14"/>
+                                        </Button>
+                                        <Border Width="1" Height="16" Margin="4,0" VerticalAlignment="Center" Background="{DynamicResource BrushBorder}" IsVisible="{Binding HasGlobalSearchQuery}"/>
+                                        <Button Classes="icon-btn sm" ToolTip.Tip="{loc:Loc MainWindow_Search_SavedTooltip}" AutomationProperties.Name="{loc:Loc MainWindow_Search_SavedTooltip}">
+                                            <materialIcons:MaterialIcon Kind="BookmarkOutline" Width="14" Height="14"/>
                                             <Button.Flyout>
                                                 <Flyout Placement="BottomEdgeAlignedRight">
-                                                    <StackPanel Spacing="4" MaxWidth="340">
-                                                        <TextBlock FontWeight="SemiBold" Text="{loc:Loc MainWindow_Search_FlyoutTitle}"/>
-                                                        <TextBlock TextWrapping="Wrap" FontSize="{DynamicResource FontSizeSm}"
+                                                    <StackPanel Spacing="8" MinWidth="260" MaxWidth="340">
+                                                        <Button Classes="primary" Command="{Binding SaveSearchCommand}" IsEnabled="{Binding HasGlobalSearchQuery}"
+                                                                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                                                Content="{loc:Loc MainWindow_Search_SaveCurrent}"/>
+                                                        <TextBlock Classes="section-label" Margin="0,4,0,0" Text="{loc:Loc MainWindow_Search_SavedTooltip}"/>
+                                                        <TextBlock Text="{loc:Loc MainWindow_Search_NoSaved}" IsVisible="{Binding !HasSavedSearches}"
+                                                                   TextWrapping="Wrap" FontSize="{DynamicResource FontSizeSm}" Foreground="{StaticResource BrushTextMuted}"/>
+                                                        <ItemsControl ItemsSource="{Binding SavedSearches}">
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate x:DataType="x:String">
+                                                                    <Grid ColumnDefinitions="*,Auto,Auto">
+                                                                        <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                                                                                Command="{Binding $parent[ItemsControl].((vm:MainViewModel)DataContext).ApplySavedSearchCommand}" CommandParameter="{Binding}">
+                                                                            <TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis"/>
+                                                                        </Button>
+                                                                        <Button Grid.Column="1" Classes="icon-btn sm" ToolTip.Tip="{loc:Loc MainWindow_Search_PinSaved}" AutomationProperties.Name="{loc:Loc MainWindow_Search_PinSaved}"
+                                                                                Command="{Binding $parent[ItemsControl].((vm:MainViewModel)DataContext).TogglePinSavedSearchCommand}" CommandParameter="{Binding}">
+                                                                            <materialIcons:MaterialIcon Kind="PinOutline" Width="12" Height="12"/>
+                                                                        </Button>
+                                                                        <Button Grid.Column="2" Classes="icon-btn sm" ToolTip.Tip="{loc:Loc MainWindow_Search_RemoveSaved}"
+                                                                                Command="{Binding $parent[ItemsControl].((vm:MainViewModel)DataContext).RemoveSavedSearchCommand}" CommandParameter="{Binding}">
+                                                                            <materialIcons:MaterialIcon Kind="Close" Width="12" Height="12"/>
+                                                                        </Button>
+                                                                    </Grid>
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                        <Border Height="1" Background="{DynamicResource BrushBorder}" Margin="0,2"/>
+                                                        <TextBlock FontWeight="SemiBold" FontSize="{DynamicResource FontSizeSm}" Text="{loc:Loc MainWindow_Search_FlyoutTitle}"/>
+                                                        <TextBlock TextWrapping="Wrap" FontSize="{DynamicResource FontSizeSm}" Foreground="{StaticResource BrushTextMuted}"
                                                                    Text="{loc:Loc MainWindow_Search_FlyoutDesc}"/>
                                                     </StackPanel>
                                                 </Flyout>
                                             </Button.Flyout>
-                                        </Button>
-                                        <Button Classes="icon-btn sm" Command="{Binding ClearGlobalSearchCommand}"
-                                                IsVisible="{Binding HasGlobalSearchQuery}" ToolTip.Tip="{loc:Loc MainWindow_Search_ClearTooltip}">
-                                            <materialIcons:MaterialIcon Kind="Close" Width="14" Height="14"/>
                                         </Button>
                                     </StackPanel>
                                 </TextBox.InnerRightContent>
@@ -150,19 +178,21 @@
                                     <Button.Flyout>
                                         <Flyout Placement="BottomEdgeAlignedRight" Opening="OnAddFlyoutOpening">
                                             <StackPanel Spacing="12" Width="380" Margin="4">
-                                                <TextBlock FontWeight="SemiBold" Text="{loc:Loc MainWindow_AddFromUrl_Title}"
-                                                           Foreground="{DynamicResource BrushTextPrimary}"/>
+                                                <TextBlock Classes="section-label" Margin="0" Text="{loc:Loc MainWindow_AddFromUrl_Title}" Foreground="{DynamicResource BrushTextMuted}"/>
                                                 <TextBox Text="{Binding Input.InputUrl, Mode=TwoWay}"
                                                          PlaceholderText="{loc:Loc MainWindow_AddFromUrl_Placeholder}"
                                                          PlaceholderForeground="{DynamicResource BrushTextMuted}"/>
                                                 <Button Classes="primary" Content="{loc:Loc MainWindow_AddFromUrl_AddButton}" Command="{Binding Input.AddTrackCommand}"
                                                         HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
-                                                <Button Classes="ghost" Content="{loc:Loc MainWindow_AddLocalFile_Button}" Command="{Binding Input.AddLocalFileCommand}"
-                                                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"/>
-                                                <Button Classes="ghost" Content="{loc:Loc MainWindow_ImportFolder_Button}" Command="{Binding Import.ImportFolderCommand}"
-                                                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"/>
-                                                <Button Classes="ghost" Content="{loc:Loc MainWindow_BrowseRadioCatalog}" Command="{Binding Input.BrowseRadioCatalogCommand}"
-                                                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"/>
+                                                <!-- Other ways in: one row, so they do not read as more input fields -->
+                                                <UniformGrid Columns="3">
+                                                    <Button Classes="ghost" Content="{loc:Loc MainWindow_AddLocalFile_Button}" Command="{Binding Input.AddLocalFileCommand}"
+                                                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="0,0,4,0" Padding="6,8"/>
+                                                    <Button Classes="ghost" Content="{loc:Loc MainWindow_ImportFolder_Button}" Command="{Binding Import.ImportFolderCommand}"
+                                                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="2,0" Padding="6,8"/>
+                                                    <Button Classes="ghost" Content="{loc:Loc MainWindow_BrowseRadioCatalog}" Command="{Binding Input.BrowseRadioCatalogCommand}"
+                                                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="4,0,0,0" Padding="6,8"/>
+                                                </UniformGrid>
                                                 <Border Height="1" Background="{DynamicResource BrushBorder}"/>
                                                 <controls:DownloadManagerView DataContext="{Binding DownloadManager}"/>
                                             </StackPanel>

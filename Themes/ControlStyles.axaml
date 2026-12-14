@@ -531,6 +531,10 @@
   <Style Selector="TextBox:focus /template/ Border">
     <Setter Property="BorderBrush" Value="{StaticResource BrushAccent}"/>
   </Style>
+  <!-- Fluent paints a focused box near-black; keep the field colour so it does not look like a hole -->
+  <Style Selector="TextBox:focus /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{DynamicResource BrushSurface2}"/>
+  </Style>
 
   <!--  PROGRESS BAR (duo gradient)  -->
   <Style Selector="ProgressBar">

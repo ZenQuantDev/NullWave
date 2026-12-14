@@ -75,6 +75,13 @@ public partial class SettingsViewModel
         OnPropertyChanged(nameof(Aria2cStatus));
     }
 
+    private static readonly string[] ThumbFormats = ["original", "jpeg", "webp"];
+    private static readonly int[] ThumbSizes = [0, 640, 1280];
+    /// <summary>Index into original / JPEG / WebP; applies to covers saved from now on.</summary>
+    public int ThumbnailFormatIndex { get => Math.Max(0, Array.IndexOf(ThumbFormats, _prefsService.Current.ThumbnailFormat)); set { if (value < 0) return; _prefsService.Update(p => p.ThumbnailFormat = ThumbFormats[value]); OnPropertyChanged(); } }
+    /// <summary>Index into original size / 640 px / 1280 px.</summary>
+    public int ThumbnailSizeIndex { get => Math.Max(0, Array.IndexOf(ThumbSizes, _prefsService.Current.ThumbnailMaxSide)); set { if (value < 0) return; _prefsService.Update(p => p.ThumbnailMaxSide = ThumbSizes[value]); OnPropertyChanged(); } }
+
     public bool OfferMixSplit { get => _prefsService.Current.OfferMixSplit; set { _prefsService.Update(p => p.OfferMixSplit = value); OnPropertyChanged(); } }
     public bool SkipNonMusicParts { get => _prefsService.Current.SkipNonMusicParts; set { _prefsService.Update(p => p.SkipNonMusicParts = value); OnPropertyChanged(); } }
     public bool UseAria2c { get => _prefsService.Current.UseAria2c; set { _prefsService.Update(p => p.UseAria2c = value); OnPropertyChanged(); } }
@@ -172,6 +179,12 @@ public partial class SettingsViewModel
         get => _prefsService.Current.MaxConcurrentDownloads;
         set { _prefsService.Update(p => p.MaxConcurrentDownloads = value); OnPropertyChanged(); MaxConcurrentDownloadsChanged?.Invoke(value); }
     }
+
+    public int MaxDownloadsPerSite
+    {
+        get => _prefsService.Current.MaxDownloadsPerSite;
+        set { _prefsService.Update(p => p.MaxDownloadsPerSite = value); OnPropertyChanged(); MaxDownloadsPerSiteChanged?.Invoke(value); }
+    }
     
     public int SkipPenaltyWindowSeconds { get => _prefsService.Current.SkipPenaltyWindowSeconds; set { _prefsService.Update(p => p.SkipPenaltyWindowSeconds = value); OnPropertyChanged(); } }
     public int SkipPenaltyCap { get => _prefsService.Current.SkipPenaltyCap; set { _prefsService.Update(p => p.SkipPenaltyCap = value); OnPropertyChanged(); } }
@@ -210,6 +223,8 @@ public partial class SettingsViewModel
     
     public bool CrossfadeEnabled { get => _prefsService.Current.CrossfadeEnabled; set { _prefsService.Update(p => p.CrossfadeEnabled = value); OnPropertyChanged(); } }
     
+    public bool GaplessEnabled { get => _prefsService.Current.GaplessEnabled; set { _prefsService.Update(p => p.GaplessEnabled = value); OnPropertyChanged(); } }
+
     public int CrossfadeDurationSeconds
     {
         get => _prefsService.Current.CrossfadeDurationSeconds;
@@ -271,6 +286,19 @@ public partial class SettingsViewModel
     }
 
     /// <summary>"Auto", "Standard" or "Minimal": what the user chose, not what auto resolved to.</summary>
+    public bool ShowSidebarFilters { get => _prefsService.Current.ShowSidebarFilters; set { _prefsService.Update(p => p.ShowSidebarFilters = value); OnPropertyChanged(); } }
+    public bool ShowSidebarSources { get => _prefsService.Current.ShowSidebarSources; set { _prefsService.Update(p => p.ShowSidebarSources = value); OnPropertyChanged(); } }
+
+    public string MotionMode => _prefsService.Current.MotionMode;
+
+    [CommunityToolkit.Mvvm.Input.RelayCommand]
+    private void SetMotionMode(string mode)
+    {
+        _prefsService.Update(p => p.MotionMode = mode);
+        MotionScale.Apply(MotionScale.FromMode(mode));
+        OnPropertyChanged(nameof(MotionMode));
+    }
+
     public string EffectsMode => AutoEffectsTier ? "Auto" : EffectsTier;
 
     [RelayCommand]
@@ -389,12 +417,21 @@ public partial class SettingsViewModel
             p.WallpaperOpacity = defaults.WallpaperOpacity;
             p.WallpaperBlur = defaults.WallpaperBlur;
             p.WallpaperFit = defaults.WallpaperFit;
+            p.WallpaperFocalX = defaults.WallpaperFocalX;
+            p.WallpaperFocalY = defaults.WallpaperFocalY;
             p.WallpaperSceneId = defaults.WallpaperSceneId;
             p.WallpaperBuiltInId = string.Empty;
+            p.WallpaperSlideshowFolder = defaults.WallpaperSlideshowFolder;
+            p.WallpaperPlaylistArt = defaults.WallpaperPlaylistArt;
+            p.SceneMotion = defaults.SceneMotion;
+            p.SceneReactive = defaults.SceneReactive;
             p.AccentFollowsMusic = defaults.AccentFollowsMusic; // or the playing cover keeps tinting the reset accent
             p.AutoSceneWeather = defaults.AutoSceneWeather;
         });
 
+        OnPropertyChanged(nameof(WallpaperPlaylistArt));
+        OnPropertyChanged(nameof(SceneMotion));
+        OnPropertyChanged(nameof(SceneReactive));
         OnPropertyChanged(nameof(AccentFollowsMusic));
         OnPropertyChanged(nameof(AutoSceneWeather));
         OnPropertyChanged(nameof(IsAutoWallpaper));
@@ -556,6 +593,14 @@ public partial class SettingsViewModel
         }
     }
 
+    public bool ShowInfoToasts { get => _prefsService.Current.ShowInfoToasts; set { _prefsService.Update(p => p.ShowInfoToasts = value); OnPropertyChanged(); } }
+    public bool ShowSuccessToasts { get => _prefsService.Current.ShowSuccessToasts; set { _prefsService.Update(p => p.ShowSuccessToasts = value); OnPropertyChanged(); } }
+    public bool ShowWarningToasts { get => _prefsService.Current.ShowWarningToasts; set { _prefsService.Update(p => p.ShowWarningToasts = value); OnPropertyChanged(); } }
+
+    /// <summary>Shows one toast whatever the switches say, so the user sees where they appear.</summary>
+    [CommunityToolkit.Mvvm.Input.RelayCommand]
+    private void TestNotification() => ToastService.Instance.Show(L("Settings_Notifications_TestMessage"), ToastType.Info, priority: ToastPriority.High);
+
     /// <summary>Off stops measuring listening time and hides the streak. Stored days are kept.</summary>
     public bool ListeningStreakEnabled
     {
@@ -565,6 +610,12 @@ public partial class SettingsViewModel
             _prefsService.Update(p => p.ListeningStreakEnabled = value);
             OnPropertyChanged();
         }
+    }
+
+    public bool StreakReminder
+    {
+        get => _prefsService.Current.StreakReminder;
+        set { _prefsService.Update(p => p.StreakReminder = value); OnPropertyChanged(); }
     }
 
     /// <summary>Bare letter/digit shortcuts (N, P, M). Off meets WCAG 2.1.4; Ctrl/Alt chords keep working.</summary>

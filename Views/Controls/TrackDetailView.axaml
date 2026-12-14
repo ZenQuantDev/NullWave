@@ -127,6 +127,8 @@
                             </WrapPanel>
                         </StackPanel>
                     </Grid>
+                    <TextBlock Text="{Binding Detail.OtherArtists, StringFormat={}{0}}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"
+                               TextWrapping="Wrap" IsVisible="{Binding Detail.HasOtherArtists}" ToolTip.Tip="{loc:Loc Detail_OtherArtists_Tip}"/>
                     <TextBlock Text="{loc:Loc Detail_ArtistBio_Loading}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"
                                IsVisible="{Binding Detail.IsLoadingArtistInfo}"/>
                     <TextBlock Text="{loc:Loc Detail_ArtistBio_Empty}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"
@@ -352,7 +354,7 @@
             </StackPanel>
         </ScrollViewer>
 
-        <Border Grid.Row="3" BorderBrush="{StaticResource BrushBorder}" BorderThickness="0,1,0,0" Padding="16,12">
+        <Border Grid.Row="3" BorderBrush="{StaticResource BrushBorder}" BorderThickness="0,1,0,0" Padding="16,12" IsVisible="{Binding Detail.IsDirty}">
             <Button Classes="primary" Content="{loc:Loc Detail_Button_Save}" Command="{Binding Detail.SaveCommand}"
                     HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
         </Border>

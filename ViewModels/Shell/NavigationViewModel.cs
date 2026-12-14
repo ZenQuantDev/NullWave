@@ -23,6 +23,7 @@ public class NavigationViewModel : ViewModelBase
     private readonly SmartPlaylistService _smartPlaylists;
     private readonly Action<Guid> _navigateToPlaylist;
     private readonly Action<string>? _navigateToSmartPlaylist;
+    private readonly Action<string>? _applySearch;
 
     private readonly Func<ICommand> _navigateLibrary;
     private readonly Func<ICommand> _navigateRadio;
@@ -66,8 +67,10 @@ public class NavigationViewModel : ViewModelBase
         Func<ICommand> navigateRadio,
         Func<ICommand> navigateAudiobooks,
         Action<Guid> navigateToPlaylist,
-        Action<string> navigateToSmartPlaylist)
+        Action<string> navigateToSmartPlaylist,
+        Action<string>? applySearch = null)
     {
+        _applySearch = applySearch;
         _prefs = prefs;
         _playlists = playlists;
         _smartPlaylists = smartPlaylists;
@@ -129,7 +132,7 @@ public class NavigationViewModel : ViewModelBase
         var pinnedData = _prefs.Current.PinnedItems;
         var pinnedItems = pinnedData.Select(ToNavItem).Where(i => i != null).Cast<NavItem>().ToList();
 
-        if (pinnedItems.Count == 0 && _prefs.Current.AutoSuggestPinEnabled)
+        if (!pinnedItems.Any(i => i.Type == NavItemType.PinnedPlaylist) && _prefs.Current.AutoSuggestPinEnabled)
         {
             var suggestion = BuildAutoSuggestion();
             if (suggestion != null) pinnedItems.Add(suggestion);
@@ -185,6 +188,14 @@ public class NavigationViewModel : ViewModelBase
             item.Command = new RelayCommand(() => _navigateToPlaylist(id));
             Decorate(item, playlist);
             return item;
+        }
+        if (data.Type == NavItemType.SavedSearch && !string.IsNullOrWhiteSpace(data.TargetQuery) && _applySearch != null)
+        {
+            var query = data.TargetQuery;
+            return new NavItem(data.Key, data.Label, MaterialIconKind.TextSearch, NavItemType.SavedSearch, targetQuery: query)
+            {
+                Command = new RelayCommand(() => _applySearch(query))
+            };
         }
         return null;
     }
@@ -252,6 +263,27 @@ public class NavigationViewModel : ViewModelBase
         Rebuild();
     }
 
+    /// <summary>Puts a saved search in the sidebar; clicking it runs the search in the Library.</summary>
+    public void PinSearch(string query)
+    {
+        var q = query.Trim();
+        var key = SearchKey(q);
+        if (q.Length == 0 || _prefs.Current.PinnedItems.Any(p => p.Key == key)) return;
+        _prefs.Update(p => p.PinnedItems.Add(new PinnedItemData { Key = key, Type = NavItemType.SavedSearch, Label = q, TargetQuery = q }));
+        Rebuild();
+    }
+
+    public void UnpinSearch(string query)
+    {
+        var key = SearchKey(query.Trim());
+        _prefs.Update(p => p.PinnedItems.RemoveAll(x => x.Key == key));
+        Rebuild();
+    }
+
+    public bool IsSearchPinned(string query) => _prefs.Current.PinnedItems.Any(p => p.Key == SearchKey(query.Trim()));
+
+    private static string SearchKey(string query) => "search:" + query.ToLowerInvariant();
+
     public void UnpinPlaylist(Guid playlistId)
     {
         var key = $"pin:{playlistId}";
@@ -267,6 +299,8 @@ public class NavigationViewModel : ViewModelBase
         if (item == null || !item.CanUnpin) return;
         if (item.Type == NavItemType.PinnedPlaylist && item.TargetPlaylistId.HasValue)
             UnpinPlaylist(item.TargetPlaylistId.Value);
+        else if (item.Type == NavItemType.SavedSearch && item.TargetQuery != null)
+            UnpinSearch(item.TargetQuery);
     }
 
     public void SetActivePage(string page)
