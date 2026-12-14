@@ -76,6 +76,7 @@ public static class ThumbnailDownloader
         {
             var ext = Path.GetExtension(url.Split('?')[0]);
             if (ext.ToLowerInvariant() is not (".jpg" or ".jpeg" or ".png" or ".webp")) ext = ".jpg";
+            ext = ThumbnailEncoder.Extension(PreferencesService.Shared.Current.ThumbnailFormat, ext);
 
             var artPath = Path.Combine(NullWavePaths.ArtCacheDir, $"{cacheKey}{ext}");
             if (File.Exists(artPath)) return artPath;
@@ -92,6 +93,7 @@ public static class ThumbnailDownloader
             Log.Information("Thumbnail saved: {Path}", artPath);
 
             ThumbnailCropper.TrimLetterboxInPlace(artPath);
+            ThumbnailEncoder.Apply(artPath, PreferencesService.Shared.Current.ThumbnailMaxSide);
 
             return artPath;
         }
@@ -111,7 +113,7 @@ public static class ThumbnailDownloader
 
     public static async Task<string?> FetchWithFallbackAsync(IEnumerable<string> urls, string cacheKey)
     {
-        var artPath = Path.Combine(NullWavePaths.ArtCacheDir, $"{cacheKey}.jpg");
+        var artPath = Path.Combine(NullWavePaths.ArtCacheDir, $"{cacheKey}{ThumbnailEncoder.Extension(PreferencesService.Shared.Current.ThumbnailFormat, ".jpg")}");
 
         if (File.Exists(artPath)) return artPath;
 
@@ -137,6 +139,7 @@ public static class ThumbnailDownloader
                 Log.Information("High-res thumbnail saved: {Path}", artPath);
 
                 ThumbnailCropper.TrimLetterboxInPlace(artPath);
+                ThumbnailEncoder.Apply(artPath, PreferencesService.Shared.Current.ThumbnailMaxSide);
 
                 return artPath;
             }

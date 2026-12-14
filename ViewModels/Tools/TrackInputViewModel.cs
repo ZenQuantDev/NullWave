@@ -61,6 +61,9 @@ public class TrackInputViewModel : ViewModelBase
     public event Action? TrackMetadataUpdated;
     /// <summary>A list to import; the count is set when a Mix picker was already answered (0 = all).</summary>
     public event Action<string, int?>? PlaylistImportRequested;
+    /// <summary>A plugin that reads links (IPlaylistImportProvider) may claim a pasted link; set by the shell.</summary>
+    public Func<string, bool>? PluginTakesLink { get; set; }
+    public event Action<string>? PluginImportRequested;
     public event Action<string, IReadOnlyList<RadioChannel>>? RadioSiteRequested;
 
     public bool IsFetching
@@ -185,8 +188,12 @@ public class TrackInputViewModel : ViewModelBase
             track.FilePath = filePath;
             // Imports that are not played right away would otherwise show 0:00 until their first play.
             // SponsorBlock cuts make the file shorter than the video the length was read from.
+            var before = track.Duration;
             if (track.Duration == TimeSpan.Zero || (_settings.SkipNonMusicParts && track.Source == TrackSource.YouTube))
                 track.Duration = await Task.Run(() => _metadata.FetchFromLocalFile(filePath).Duration);
+            var cut = before - track.Duration;
+            if (_settings.SkipNonMusicParts && track.Source == TrackSource.YouTube && before > TimeSpan.Zero && cut >= TimeSpan.FromSeconds(2))
+                ToastService.Instance.Show(string.Format(LocalizationService.Instance["Toast_SponsorBlock_Cut"], (int)cut.TotalSeconds), ToastType.Info);
             // "" means nothing was found: never wipe a cover another step has just saved.
             if (await _albumArtService.GetArtPathAsync(track) is { Length: > 0 } art) track.AlbumArtPath = art;
             _library.Update(track);
@@ -296,6 +303,14 @@ public class TrackInputViewModel : ViewModelBase
         if (ShareLink.IsNullWaveLink(url))
         {
             ToastService.Instance.Show(LocalizationService.Instance["Toast_TrackLink_Unsupported"], type: ToastType.Info, durationMs: 6000);
+            ClearInputs();
+            IsUrlInputVisible = false;
+            return;
+        }
+
+        if (PluginTakesLink?.Invoke(url) == true)
+        {
+            PluginImportRequested?.Invoke(url);
             ClearInputs();
             IsUrlInputVisible = false;
             return;

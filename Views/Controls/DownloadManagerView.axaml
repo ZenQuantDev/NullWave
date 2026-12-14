@@ -7,6 +7,10 @@
              x:Class="NullWave.Views.Controls.DownloadManagerView"
              x:DataType="vm:DownloadManagerViewModel">
     <UserControl.Styles>
+        <!-- Status text takes the state colour: done green, failed red -->
+        <Style Selector="TextBlock.st"><Setter Property="Foreground" Value="{DynamicResource BrushTextMuted}"/></Style>
+        <Style Selector="TextBlock.st-ok"><Setter Property="Foreground" Value="{DynamicResource BrushGreen}"/></Style>
+        <Style Selector="TextBlock.st-bad"><Setter Property="Foreground" Value="{DynamicResource BrushRed}"/></Style>
         <Style Selector="Border.job-row">
             <Setter Property="Background" Value="{DynamicResource BrushSurface2}"/>
             <Setter Property="CornerRadius" Value="{DynamicResource RadiusMd}"/>
@@ -42,8 +46,7 @@
         <StackPanel Spacing="8" Margin="4">
             <!-- FIX: explicit DynamicResource foregrounds; popup-hosted content
                  does not inherit the app palette reliably in Dark mode -->
-            <TextBlock Text="{loc:Loc DownloadManager_Title}" FontWeight="Bold" FontSize="{DynamicResource FontSizeLg}" Margin="4,0,0,8"
-                       Foreground="{DynamicResource BrushTextPrimary}"/>
+            <TextBlock Classes="section-label" Text="{loc:Loc DownloadManager_Title}" Margin="4,4,0,4" Foreground="{DynamicResource BrushTextMuted}"/>
             
             <ItemsControl ItemsSource="{Binding Jobs}">
                 <ItemsControl.ItemTemplate>
@@ -69,7 +72,7 @@
                                     <material:MaterialIcon Kind="AlertCircle" Foreground="{DynamicResource BrushRed}" IsVisible="{Binding IsFailed}" Width="14" Height="14"/>
                                     <material:MaterialIcon Kind="Download" Foreground="{DynamicResource BrushAccent}" IsVisible="{Binding !IsCompleted}" Width="14" Height="14"/>
                                     
-                                    <TextBlock Grid.Column="2" Text="{Binding Status}" FontSize="{DynamicResource FontSizeXs}" Foreground="{DynamicResource BrushTextMuted}" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="2" Classes.st-ok="{Binding IsCompleted}" Classes.st-bad="{Binding IsFailed}" Classes="st" Text="{Binding Status}" FontSize="{DynamicResource FontSizeXs}" VerticalAlignment="Center"/>
                                 </Grid>
                             </StackPanel>
                         </Border>

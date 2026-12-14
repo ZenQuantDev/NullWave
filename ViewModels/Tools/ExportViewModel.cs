@@ -21,16 +21,20 @@ public class ExportViewModel : ViewModelBase
 {
     private readonly LibraryService _library;
     private readonly ExportService _export;
+    private readonly PlaylistService? _playlists;
 
     public ICommand ExportJsonCommand { get; }
     public ICommand ExportCsvCommand { get; }
     public ICommand ExportM3uCommand { get; }
     public ICommand ExportFolderCommand { get; }
+    public ICommand ExportPlaylistsCommand { get; }
 
-    public ExportViewModel(LibraryService library, ExportService export)
+    public ExportViewModel(LibraryService library, ExportService export, PlaylistService? playlists = null)
     {
         _library = library;
         _export = export;
+        _playlists = playlists;
+        ExportPlaylistsCommand = new SafeRelayCommand(async () => await ExportPlaylistsAsync(), errorScope: "export-playlists");
 
         ExportJsonCommand = new SafeRelayCommand(async () => await ExportAsync("json"), errorScope: "export");
         ExportCsvCommand = new SafeRelayCommand(async () => await ExportAsync("csv"), errorScope: "export");
@@ -71,6 +75,47 @@ public class ExportViewModel : ViewModelBase
             ToastService.Instance.Show(string.Format(LocalizationService.Instance["Toast_Export_File"], tracks.Count, Path.GetFileName(path)), ToastType.Success, durationMs: 4000, scope: "export");
         }
         catch (Exception ex) { ErrorReporter.Report(ex, "Export failed. Please try again.", "export"); }
+    }
+
+    /// <summary>File names for a batch of playlists: unsafe characters become _, an empty name becomes "Playlist", repeats get " (2)", " (3)"...</summary>
+    public static List<string> PlaylistFileNames(IEnumerable<string> names)
+    {
+        var bad = Path.GetInvalidFileNameChars();
+        var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var result = new List<string>();
+        foreach (var name in names)
+        {
+            var safe = new string(name.Select(c => bad.Contains(c) ? '_' : c).ToArray()).Trim().TrimEnd('.');
+            if (safe.Length == 0) safe = "Playlist";
+            var file = safe + ".m3u8";
+            for (var n = 2; !used.Add(file); n++) file = $"{safe} ({n}).m3u8";
+            result.Add(file);
+        }
+        return result;
+    }
+
+    /// <summary>Writes every playlist as its own M3U file into a folder the user picks: a backup of the playlists.</summary>
+    private async Task ExportPlaylistsAsync()
+    {
+        var window = Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop ? desktop.MainWindow : null;
+        if (window == null || _playlists == null) return;
+        var all = _playlists.GetAll().ToList();
+        if (all.Count == 0) { ToastService.Instance.Show(LocalizationService.Instance["Toast_ExportPlaylists_None"], ToastType.Info, scope: "export-playlists"); return; }
+
+        var folders = await window.StorageProvider.OpenFoldersAsync(new FolderPickerOpenOptions { Title = LocalizationService.Instance["Menu_ExportPlaylists"], AllowMultiple = false });
+        if (folders.Count == 0) return;
+        var dir = folders[0].Path.LocalPath;
+
+        var names = PlaylistFileNames(all.Select(p => p.Name));
+        var tracks = 0;
+        for (var i = 0; i < all.Count; i++)
+        {
+            var path = Path.Combine(dir, names[i]);
+            var result = M3uWriter.Build(all[i].Tracks, path, new M3uWriteOptions(RelativePaths: true, PlaylistName: all[i].Name));
+            M3uWriter.WriteFile(path, result.Text);
+            tracks += result.Written;
+        }
+        ToastService.Instance.Show(string.Format(LocalizationService.Instance["Toast_ExportPlaylists_Done"], all.Count, tracks), ToastType.Success, scope: "export-playlists");
     }
 
     private async Task ExportToFolderAsync()

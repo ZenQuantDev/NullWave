@@ -49,23 +49,31 @@
             </Border>
 
             <!-- BEHAVIOUR & ENGINE -->
-            <TextBlock Classes="section-label" Text="{loc:Loc Settings_Downloads_Section_Engine}" Margin="{StaticResource MarginSectionLabel}"/>
+            <TextBlock Classes="section-label" Text="{loc:Loc Settings_Downloads_Section_Files}" Margin="{StaticResource MarginSectionLabel}"/>
             <Border Classes="settings-card" Margin="{StaticResource MarginCard}">
                 <StackPanel Spacing="16">
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
-                            <TextBlock Classes="setting-title" Text="{loc:Loc Settings_General_DownloadOnAdd_Title}"/>
-                            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_General_DownloadOnAdd_Desc}"/>
-                        </StackPanel>
-                        <ToggleSwitch Grid.Column="1" IsChecked="{Binding DownloadOnAdd, Mode=TwoWay}" VerticalAlignment="Center"/>
-                    </Grid>
-                    <Border Height="1" Background="{StaticResource BrushBorder}" Margin="{StaticResource MarginSm}"/>
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
                             <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Audio_Format_Title}"/>
                             <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Audio_Format_Desc}"/>
                         </StackPanel>
                         <ComboBox Grid.Column="1" ItemsSource="{Binding AudioFormatOptions}" SelectedItem="{Binding AudioFormat, Mode=TwoWay}" MinWidth="130" VerticalAlignment="Center"/>
+                    </Grid>
+                    <Border Height="1" Background="{StaticResource BrushBorder}" Margin="{StaticResource MarginSm}"/>
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
+                            <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Downloads_SplitMix_Title}"/>
+                            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Downloads_SplitMix_Desc}"/>
+                        </StackPanel>
+                        <ToggleSwitch Grid.Column="1" IsChecked="{Binding OfferMixSplit}" VerticalAlignment="Center"/>
+                    </Grid>
+                    <Border Height="1" Background="{StaticResource BrushBorder}" Margin="{StaticResource MarginSm}"/>
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
+                            <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Downloads_SkipNonMusic_Title}"/>
+                            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Downloads_SkipNonMusic_Desc}"/>
+                        </StackPanel>
+                        <ToggleSwitch Grid.Column="1" IsChecked="{Binding SkipNonMusicParts}" VerticalAlignment="Center"/>
                     </Grid>
                     <Border Height="1" Background="{StaticResource BrushBorder}" Margin="{StaticResource MarginSm}"/>
                     <Grid ColumnDefinitions="*,Auto">
@@ -85,12 +93,23 @@
                                   AutomationProperties.Name="{loc:Loc Settings_Downloads_Cover_Title}"/>
                     </Grid>
                     <Border Height="1" Background="{StaticResource BrushBorder}" Margin="{StaticResource MarginSm}"/>
-                    <Grid ColumnDefinitions="*,Auto">
+                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
                         <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
-                            <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Advanced_BlockDup_Title}"/>
-                            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Advanced_BlockDup_Desc}"/>
+                            <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Downloads_Thumb_Title}"/>
+                            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Downloads_Thumb_Desc}" TextWrapping="Wrap"/>
                         </StackPanel>
-                        <ToggleSwitch Grid.Column="1" IsChecked="{Binding PreventDuplicateDownloads}" VerticalAlignment="Center"/>
+                        <ComboBox Grid.Column="1" SelectedIndex="{Binding ThumbnailFormatIndex, Mode=TwoWay}" MinWidth="110" VerticalAlignment="Center"
+                                  AutomationProperties.Name="{loc:Loc Settings_Downloads_Thumb_Format}">
+                            <ComboBoxItem Content="{loc:Loc Settings_Downloads_Thumb_Original}"/>
+                            <ComboBoxItem Content="JPEG"/>
+                            <ComboBoxItem Content="WebP"/>
+                        </ComboBox>
+                        <ComboBox Grid.Column="2" SelectedIndex="{Binding ThumbnailSizeIndex, Mode=TwoWay}" MinWidth="110" VerticalAlignment="Center"
+                                  AutomationProperties.Name="{loc:Loc Settings_Downloads_Thumb_Size}">
+                            <ComboBoxItem Content="{loc:Loc Settings_Downloads_Thumb_OriginalSize}"/>
+                            <ComboBoxItem Content="640 px"/>
+                            <ComboBoxItem Content="1280 px"/>
+                        </ComboBox>
                     </Grid>
                     <Border Height="1" Background="{StaticResource BrushBorder}" Margin="{StaticResource MarginSm}"/>
                     <Grid ColumnDefinitions="*,Auto">
@@ -111,6 +130,27 @@
                             </ComboBox.ItemTemplate>
                         </ComboBox>
                     </Grid>
+                </StackPanel>
+            </Border>
+
+            <TextBlock Classes="section-label" Text="{loc:Loc Settings_Downloads_Section_Queue}" Margin="{StaticResource MarginSectionLabel}"/>
+            <Border Classes="settings-card" Margin="{StaticResource MarginCard}">
+                <StackPanel Spacing="16">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
+                            <TextBlock Classes="setting-title" Text="{loc:Loc Settings_General_DownloadOnAdd_Title}"/>
+                            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_General_DownloadOnAdd_Desc}"/>
+                        </StackPanel>
+                        <ToggleSwitch Grid.Column="1" IsChecked="{Binding DownloadOnAdd, Mode=TwoWay}" VerticalAlignment="Center"/>
+                    </Grid>
+                    <Border Height="1" Background="{StaticResource BrushBorder}" Margin="{StaticResource MarginSm}"/>
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
+                            <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Advanced_BlockDup_Title}"/>
+                            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Advanced_BlockDup_Desc}"/>
+                        </StackPanel>
+                        <ToggleSwitch Grid.Column="1" IsChecked="{Binding PreventDuplicateDownloads}" VerticalAlignment="Center"/>
+                    </Grid>
                     <Border Height="1" Background="{StaticResource BrushBorder}" Margin="{StaticResource MarginSm}"/>
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
@@ -125,24 +165,34 @@
                         <ComboBox Grid.Column="1" ItemsSource="{Binding ConcurrentDownloadOptions}" SelectedItem="{Binding MaxConcurrentDownloads}" MinWidth="80" VerticalAlignment="Center"/>
                     </Grid>
                     <Border Height="1" Background="{StaticResource BrushBorder}" Margin="{StaticResource MarginSm}"/>
-                    
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
-                            <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Downloads_SplitMix_Title}"/>
-                            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Downloads_SplitMix_Desc}"/>
+                            <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Downloads_PerSite_Title}"/>
+                            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Downloads_PerSite_Desc}" TextWrapping="Wrap"/>
                         </StackPanel>
-                        <ToggleSwitch Grid.Column="1" IsChecked="{Binding OfferMixSplit}" VerticalAlignment="Center"/>
+                        <ComboBox Grid.Column="1" ItemsSource="{Binding ConcurrentDownloadOptions}" SelectedItem="{Binding MaxDownloadsPerSite}" MinWidth="80" VerticalAlignment="Center"
+                                  AutomationProperties.Name="{loc:Loc Settings_Downloads_PerSite_Title}"/>
                     </Grid>
                     <Border Height="1" Background="{StaticResource BrushBorder}" Margin="{StaticResource MarginSm}"/>
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
-                            <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Downloads_SkipNonMusic_Title}"/>
-                            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Downloads_SkipNonMusic_Desc}"/>
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Downloads_Pause_Title}"/>
+                                <Button Classes="help-btn" ToolTip.Tip="{loc:Loc Settings_Downloads_Pause_Tooltip}">
+                                    <material:MaterialIcon Kind="HelpCircleOutline" Width="14" Height="14"/>
+                                </Button>
+                            </StackPanel>
+                            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Downloads_Pause_Desc}"/>
                         </StackPanel>
-                        <ToggleSwitch Grid.Column="1" IsChecked="{Binding SkipNonMusicParts}" VerticalAlignment="Center"/>
+                        <ToggleSwitch Grid.Column="1" IsChecked="{Binding DownloadQueuePaused}" VerticalAlignment="Center"
+                                      AutomationProperties.Name="{loc:Loc Settings_Downloads_Pause_Title}"/>
                     </Grid>
-                    <Border Height="1" Background="{StaticResource BrushBorder}" Margin="{StaticResource MarginSm}"/>
-                    <!-- RESTORED TOOLTIPS -->
+                </StackPanel>
+            </Border>
+
+            <TextBlock Classes="section-label" Text="{loc:Loc Settings_Downloads_Section_Engine}" Margin="{StaticResource MarginSectionLabel}"/>
+            <Border Classes="settings-card" Margin="{StaticResource MarginCard}">
+                <StackPanel Spacing="16">
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
                             <StackPanel Orientation="Horizontal" Spacing="8">

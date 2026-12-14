@@ -137,6 +137,7 @@ public class DownloadService
     // Never replace or dispose the semaphore
     private readonly SemaphoreSlim _gate = new(2, 5);
     private int _currentLimit = 2;
+    private readonly SiteLimiter _sites = new();
     private int _shrinkDebt;
     private readonly object _limitLock = new();
     
@@ -177,6 +178,22 @@ public class DownloadService
         q.Remove("list"); q.Remove("index"); q.Remove("start_radio");
         return new UriBuilder(u) { Query = q.ToString() }.Uri.AbsoluteUri;
     }
+
+    private TaskCompletionSource? _paused;   // set while the queue is paused
+
+    /// <summary>Downloads that have not started wait while paused; ones already running finish.</summary>
+    public bool QueuePaused => Volatile.Read(ref _paused) != null;
+    public void PauseQueue() => Interlocked.CompareExchange(ref _paused, new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously), null);
+    public void ResumeQueue() => Interlocked.Exchange(ref _paused, null)?.TrySetResult();
+
+    internal async Task WaitForSlotAsync(CancellationToken ct)
+    {
+        while (Volatile.Read(ref _paused) is { } paused) await paused.Task.WaitAsync(ct);
+        await _gate.WaitAsync(ct);
+    }
+
+    /// <summary>Most downloads at once from a single site (1-5); 5 adds nothing to the total cap.</summary>
+    public void UpdatePerSiteLimit(int limit) => _sites.Limit = limit;
 
     public void UpdateConcurrencyLimit(int newLimit)
     {
@@ -598,10 +615,10 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
             if (isInteractive) _currentDownloadCts = cts; // Stop button still targets the latest
         }
 
-        cts.CancelAfter(TimeSpan.FromMinutes(20));
-        ct = cts.Token;
+        ct = cts.Token; // the 20-minute limit starts once the download gets a slot, so a pause cannot use it up
 
         var activeDownloadCounted = false;
+        string? siteKey = null;
         DownloadJob? job = null;
 
         try
@@ -610,7 +627,10 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
             job.Status = "Queued..."; // FIX: Show queued status while waiting for semaphore
             job.IsIndeterminate = true;
             // Wait for an open slot in the concurrency gate
-            await _gate.WaitAsync(ct);
+            siteKey = await _sites.EnterAsync(url, ct);   // the site first: a download held back by its site must not sit on a total slot
+            if (QueuePaused) job.Status = "Paused";
+            await WaitForSlotAsync(ct);
+            cts.CancelAfter(TimeSpan.FromMinutes(20));
             Interlocked.Increment(ref _activeDownloadCount);
             activeDownloadCounted = true;
             job.Status = "Downloading..."; // Now it's actually downloading
@@ -786,6 +806,7 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
         }
         finally
         {
+            if (siteKey != null) _sites.Leave(siteKey);
             if (activeDownloadCounted)
             {
                 Interlocked.Decrement(ref _activeDownloadCount);
@@ -823,15 +844,17 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
     /// </summary>
     internal bool DownloadsEnabled => DownloadsAllowed?.Invoke() != false;
 
-    /// <summary>Same gates as a normal download: the "downloads off" switch and the total limit.</summary>
+    /// <summary>Same gates as a normal download: the "downloads off" switch, the per-site limit, the queue pause and the total limit.</summary>
     public async Task<List<(int Number, string Path)>> DownloadChaptersAsync(
         string url, string albumDir, string audioFormat, string audioQuality, Action<float>? progress = null, CancellationToken ct = default)
     {
         if (!DownloadsEnabled) { Log.Information("[DownloadService] Mix split skipped: downloads are turned off."); return []; }
+        string? siteKey = null;
         var slot = false;
         try
         {
-            await _gate.WaitAsync(ct);
+            siteKey = await _sites.EnterAsync(url, ct);
+            await WaitForSlotAsync(ct);
             slot = true;
             Interlocked.Increment(ref _activeDownloadCount);
             return await DownloadChaptersCoreAsync(url, albumDir, audioFormat, audioQuality, progress, ct);
@@ -839,6 +862,7 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
         catch (OperationCanceledException) { return []; }
         finally
         {
+            if (siteKey != null) _sites.Leave(siteKey);
             if (slot) { Interlocked.Decrement(ref _activeDownloadCount); _gate.Release(); }
         }
     }
