@@ -7,7 +7,9 @@ namespace NullWave.ViewModels;
 
 public partial class SourceFilterViewModel : ObservableObject
 {
-    [ObservableProperty] private int _trackCount;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsEmpty))] private int _trackCount;
+    /// <summary>A source with no tracks stays listed but faint, so the list reads as what you actually have.</summary>
+    public bool IsEmpty => TrackCount == 0;
     [ObservableProperty] private bool _isActive;
 
     public string DisplayName { get; }

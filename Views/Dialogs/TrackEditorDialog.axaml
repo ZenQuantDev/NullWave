@@ -1,0 +1,40 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="using:NullWave.Helpers.Localization"
+        x:Class="NullWave.Views.Dialogs.TrackEditorDialog"
+        Title="{loc:Loc TrackEdit_Title}"
+        Width="460" SizeToContent="Height" MinWidth="340"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False"
+        Background="{StaticResource BrushBase}">
+    <StackPanel Margin="20" Spacing="12">
+        <TextBlock x:Name="Heading" Classes="setting-title" TextTrimming="CharacterEllipsis"/>
+        <WrapPanel>
+            <Button x:Name="CropChip" Classes="chip" Margin="0,0,6,0" Content="{loc:Loc TrackEdit_Crop}" Click="OnCropMode"/>
+            <Button x:Name="SplitChip" Classes="chip" Content="{loc:Loc TrackEdit_Split}" Click="OnSplitMode"/>
+        </WrapPanel>
+        <StackPanel x:Name="CropPanel" Spacing="8">
+            <TextBlock Classes="setting-desc" Text="{loc:Loc TrackEdit_CropDesc}" TextWrapping="Wrap"/>
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                <StackPanel Spacing="3">
+                    <TextBlock Classes="setting-note" Text="{loc:Loc TrackEdit_From}"/>
+                    <TextBox x:Name="FromBox" Text="0:00" AutomationProperties.Name="{loc:Loc TrackEdit_From}"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Spacing="3">
+                    <TextBlock Classes="setting-note" Text="{loc:Loc TrackEdit_To}"/>
+                    <TextBox x:Name="ToBox" AutomationProperties.Name="{loc:Loc TrackEdit_To}"/>
+                </StackPanel>
+            </Grid>
+        </StackPanel>
+        <StackPanel x:Name="SplitPanel" Spacing="8" IsVisible="False">
+            <TextBlock Classes="setting-desc" Text="{loc:Loc TrackEdit_SplitDesc}" TextWrapping="Wrap"/>
+            <TextBox x:Name="SplitBox" PlaceholderText="10:00, 25:30" AutomationProperties.Name="{loc:Loc TrackEdit_SplitAt}"/>
+        </StackPanel>
+        <TextBlock Classes="setting-note" Text="{loc:Loc TrackEdit_Note}" TextWrapping="Wrap"/>
+        <TextBlock x:Name="ErrorText" IsVisible="False" TextWrapping="Wrap" Foreground="{StaticResource BrushAmber}"/>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+            <Button x:Name="CancelButton" Classes="secondary" Padding="16,8" Content="{loc:Loc Dialog_Cancel}" Click="OnCancel"/>
+            <Button x:Name="RunButton" Classes="primary" Padding="16,8" Content="{loc:Loc TrackEdit_Run}" Click="OnRun" IsDefault="True"/>
+        </StackPanel>
+    </StackPanel>
+</Window>

@@ -1,0 +1,54 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:NullWave.ViewModels.Dialogs"
+        xmlns:loc="using:NullWave.Helpers.Localization"
+        xmlns:controls="using:NullWave.Views.Controls"
+        x:Class="NullWave.Views.Dialogs.KeymapEditorWindow"
+        x:DataType="vm:KeymapEditorViewModel"
+        Title="{loc:Loc Keymap_Editor_Title}"
+        Width="560" Height="560" MinWidth="380" MinHeight="320"
+        WindowStartupLocation="CenterOwner">
+    <DockPanel Margin="16" MaxWidth="760">
+        <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,10">
+            <TextBlock Classes="setting-desc" Text="{loc:Loc Keymap_Editor_Desc}" TextWrapping="Wrap"/>
+            <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Foreground="{DynamicResource BrushAccent}" MinHeight="18"/>
+        </StackPanel>
+        <ScrollViewer>
+            <ItemsControl ItemsSource="{Binding Rows}" Grid.IsSharedSizeScope="True" Margin="0,0,16,0">
+                <!-- Reset at the default stays in its column, only faint, so every row lines up -->
+                <ItemsControl.Styles>
+                    <Style Selector="Button.ghost:disabled /template/ ContentPresenter">
+                        <Setter Property="Background" Value="Transparent"/>
+                    </Style>
+                    <Style Selector="Button.ghost:disabled"><Setter Property="Opacity" Value="0.4"/></Style>
+                </ItemsControl.Styles>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:KeymapEditRow">
+                        <Grid ColumnSpacing="8" Margin="0,5">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto" SharedSizeGroup="Change"/>
+                                <ColumnDefinition Width="Auto" SharedSizeGroup="Reset"/>
+                            </Grid.ColumnDefinitions>
+                            <!-- Keys sit under the name, so the name keeps its room in a narrow window -->
+                            <StackPanel Spacing="4" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Label}" TextWrapping="Wrap"/>
+                                <Panel>
+                                    <controls:KeyCapsView Keys="{Binding Keys}" IsVisible="{Binding !Capturing}"/>
+                                    <TextBlock Text="..." IsVisible="{Binding Capturing}" Foreground="{DynamicResource BrushAccent}"/>
+                                </Panel>
+                            </StackPanel>
+                            <Button Grid.Column="1" Classes="secondary" Padding="10,3" HorizontalAlignment="Stretch" VerticalAlignment="Center" HorizontalContentAlignment="Center" Content="{loc:Loc Keymap_Change}"
+                                    Command="{Binding $parent[Window].((vm:KeymapEditorViewModel)DataContext).ChangeCommand}"
+                                    CommandParameter="{Binding}" AutomationProperties.Name="{Binding Label}"/>
+                            <Button Grid.Column="2" Classes="ghost" Padding="8,3" Content="{loc:Loc Keymap_Reset}"
+                                    HorizontalAlignment="Stretch" VerticalAlignment="Center" HorizontalContentAlignment="Center" IsEnabled="{Binding CanReset}"
+                                    Command="{Binding $parent[Window].((vm:KeymapEditorViewModel)DataContext).ResetCommand}"
+                                    CommandParameter="{Binding}"/>
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

@@ -6,6 +6,15 @@ namespace NullWave.Helpers;
 
 public static class BadgeRuleEvaluator
 {
+    /// <summary>How far along a not-yet-earned badge is: current and target for rules of the form "metric &gt;= number" (or &gt;),
+    /// else null (a yes/no rule, a date rule, or an unknown metric has no meaningful progress).</summary>
+    public static (double Current, double Target)? Progress(BadgeRule rule, Func<string, double?> metric)
+    {
+        if (rule.Op is not (">=" or ">") || rule.Value.ValueKind != JsonValueKind.Number) return null;
+        var target = rule.Value.GetDouble();
+        return target > 1 && metric(rule.Metric) is double a ? (Math.Max(0, a), target) : null;
+    }
+
     public static bool IsEarned(BadgeRule rule, Func<string, double?> metric, DateTime? createdUtc)
     {
         if (rule.Metric == "createdBefore")

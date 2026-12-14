@@ -23,6 +23,25 @@ public class BadgeRuleEvaluatorTests
         Assert.Equal(expected, BadgeRuleEvaluator.IsEarned(Rule("m", "==", "true"), _ => actual, null));
 
     [Fact]
+    public void Progress_reports_current_and_target_for_a_threshold_rule()
+    {
+        Assert.Equal((40d, 100d), BadgeRuleEvaluator.Progress(Rule("m", ">=", "100"), _ => 40));
+        Assert.Equal((0d, 100d), BadgeRuleEvaluator.Progress(Rule("m", ">=", "100"), _ => -5)); // never negative
+    }
+
+    [Theory]
+    [InlineData("==", "true")]   // yes/no rule
+    [InlineData("<=", "10")]    // a ceiling is not progress
+    [InlineData(">=", "1")]     // one-step rule: no bar
+    [InlineData(">=", "\"text\"")]
+    public void Progress_is_null_where_a_bar_means_nothing(string op, string json) =>
+        Assert.Null(BadgeRuleEvaluator.Progress(Rule("m", op, json), _ => 5));
+
+    [Fact]
+    public void Progress_is_null_for_an_unknown_metric() =>
+        Assert.Null(BadgeRuleEvaluator.Progress(Rule("nope", ">=", "100"), _ => null));
+
+    [Fact]
     public void Unknown_metric_is_never_earned() =>
         Assert.False(BadgeRuleEvaluator.IsEarned(Rule("nope", ">=", "0"), _ => null, null));
 

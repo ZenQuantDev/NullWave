@@ -498,6 +498,7 @@ public partial class SidebarView : Border
                 : Menus.AppMenu.Action(L["ContextMenu_PinToSidebar"], Material.Icons.MaterialIconKind.PinOutline, () => vm.Nav.PinPlaylist(pl.Id, pl.Name)),
             isSmart ? null : Menus.AppMenu.Item(L["ContextMenu_MoveToFolder"], Material.Icons.MaterialIconKind.FolderMoveOutline, vm.MovePlaylistToFolderCommand, pl),
             Menus.AppMenu.Action(L["ExportPlaylist_M3U"], Material.Icons.MaterialIconKind.FileExportOutline, () => ExportM3u(pl)),
+            Menus.AppMenu.Action(L["SharePlaylist_File"], Material.Icons.MaterialIconKind.ShareVariantOutline, () => ExportM3u(pl, share: true)),
             Menus.AppMenu.Sep(),
             isSmart ? null : Menus.AppMenu.Action(L["Playlist_Tooltip_Rename"], Material.Icons.MaterialIconKind.PencilOutline, () =>
             {
@@ -525,7 +526,7 @@ public partial class SidebarView : Border
         });
     }
 
-    private async void ExportM3u(Playlist playlist)
+    private async void ExportM3u(Playlist playlist, bool share = false)
     {
         var loc = LocalizationService.Instance;
         var window = DialogService.Instance.MainWindow;
@@ -540,7 +541,7 @@ public partial class SidebarView : Border
         {
             var file = await window.StorageProvider.SaveFileAsync(new Avalonia.Platform.Storage.FilePickerSaveOptions
             {
-                Title = loc["ExportPlaylist_Title"],
+                Title = loc[share ? "SharePlaylist_Title" : "ExportPlaylist_Title"],
                 DefaultExtension = "m3u8",
                 SuggestedFileName = $"{SafeFileName(playlist.Name, loc["ExportPlaylist_DefaultName"])}.m3u8",
                 FileTypeChoices = new[]
@@ -564,14 +565,14 @@ public partial class SidebarView : Border
             var result = M3uWriter.Build(
                 playlist.Tracks,
                 path,
-                new M3uWriteOptions(RelativePaths: true, PlaylistName: playlist.Name));
+                new M3uWriteOptions(RelativePaths: true, PlaylistName: playlist.Name, Share: share));
             M3uWriter.WriteFile(path, result.Text);
             NullActionLogger.User(
                 "PlaylistM3uExported",
                 $"playlist={playlist.Id} written={result.Written} skipped={result.SkippedMissing}",
                 nameof(SidebarView));
             ToastService.Instance.Show(
-                string.Format(loc["ExportPlaylist_Success"], result.Written, result.SkippedMissing),
+                share ? string.Format(loc["SharePlaylist_Success"], result.Written) : string.Format(loc["ExportPlaylist_Success"], result.Written, result.SkippedMissing),
                 ToastType.Success,
                 durationMs: 4000,
                 scope: "playlist-export");

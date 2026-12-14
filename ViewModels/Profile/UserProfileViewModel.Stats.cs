@@ -183,11 +183,48 @@ public partial class UserProfileViewModel
         }
 
         DateTime? createdUtc = _createdAt == default ? null : UtcTime.AsUtc(_createdAt);
+        var earned = new List<(string Id, string Name)>();
         foreach (var def in BadgeCatalog.GetComputed())
             if (def.Rule != null && !owned.Contains(def.Id) && BadgeRuleEvaluator.IsEarned(def.Rule, BadgeMetric, createdUtc))
-                Badges.Add(ToProfileBadge(def));
+            {
+                var badge = ToProfileBadge(def);
+                Badges.Add(badge);
+                earned.Add((def.Id, badge.Name));
+            }
+
+        AnnounceNewBadges(earned);
+
+        NextBadges.Clear();
+        var earnedIds = new HashSet<string>(Badges.Select(b => b.Id), StringComparer.OrdinalIgnoreCase);
+        foreach (var next in BadgeCatalog.GetComputed()
+                     .Where(d => d.Rule != null && !earnedIds.Contains(d.Id))
+                     .Select(d => (Def: d, P: BadgeRuleEvaluator.Progress(d.Rule!, BadgeMetric)))
+                     .Where(x => x.P != null)
+                     .OrderByDescending(x => x.P!.Value.Current / x.P.Value.Target)
+                     .Take(4))
+        {
+            var (cur, target) = next.P!.Value;
+            NextBadges.Add(new LockedBadge(next.Def.Id, Enum.TryParse<MaterialIconKind>(next.Def.Icon, out var k) ? k : MaterialIconKind.Certificate,
+                Loc(next.Def.NameKey, next.Def.Id), Loc(next.Def.DescKey, ""), Math.Min(100, cur / target * 100),
+                $"{Math.Min(cur, target):0.#} / {target:0.#}"));
+        }
 
         OnPropertyChanged(nameof(HasBadges));
+        OnPropertyChanged(nameof(HasNextBadges));
+    }
+
+    /// <summary>One toast per newly earned badge. The first run only records what is already earned.</summary>
+    private void AnnounceNewBadges(List<(string Id, string Name)> earned)
+    {
+        var p = _prefs.Current;
+        if (!p.AnnouncedBadgesSeeded && _totalTracks == 0) return;   // the library may still be loading: do not record an empty list as "seen"
+        var fresh = earned.Where(b => !p.AnnouncedBadges.Contains(b.Id, StringComparer.OrdinalIgnoreCase)).ToList();
+        if (fresh.Count == 0 && p.AnnouncedBadgesSeeded) return;
+        var quiet = !p.AnnouncedBadgesSeeded;
+        _prefs.Update(x => { x.AnnouncedBadgesSeeded = true; x.AnnouncedBadges.AddRange(fresh.Select(b => b.Id)); });
+        if (quiet) return;
+        foreach (var b in fresh)
+            ToastService.Instance.Show(string.Format(LocalizationService.Instance["Toast_BadgeEarned"], b.Name), ToastType.Success);
     }
 
     public void ImportBadge(string json)

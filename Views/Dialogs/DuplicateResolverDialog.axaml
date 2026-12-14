@@ -1,0 +1,46 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:NullWave.ViewModels.Dialogs"
+        xmlns:loc="using:NullWave.Helpers.Localization"
+        x:Class="NullWave.Views.Dialogs.DuplicateResolverDialog"
+        x:DataType="vm:DuplicateResolverViewModel"
+        Title="{loc:Loc Dup_Title}"
+        Width="760" Height="560" MinWidth="480" MinHeight="360"
+        WindowStartupLocation="CenterOwner"
+        CanResize="True">
+    <DockPanel Margin="16">
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,16,0,0">
+            <Button Content="{loc:Loc M3uImport_Cancel}" Command="{Binding CancelCommand}" Classes="secondary"/>
+            <Button Content="{loc:Loc Dup_Apply}" Command="{Binding ApplyCommand}" Classes="primary"/>
+        </StackPanel>
+        <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,12">
+            <TextBlock Text="{Binding Summary}" FontSize="{DynamicResource FontSizeBody}" FontWeight="SemiBold"/>
+            <TextBlock Text="{loc:Loc Dup_Intro}" TextWrapping="Wrap" Foreground="{DynamicResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeSm}"/>
+        </StackPanel>
+        <ScrollViewer>
+            <ItemsControl ItemsSource="{Binding Groups}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:DuplicateGroupViewModel">
+                        <Border BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,0,0,10">
+                            <StackPanel Spacing="6">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock Text="{Binding Heading}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                    <CheckBox Grid.Column="1" IsChecked="{Binding Skip}" Content="{loc:Loc Dup_Skip}"/>
+                                </Grid>
+                                <ItemsControl ItemsSource="{Binding Members}" IsEnabled="{Binding !Skip}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:DuplicateMemberViewModel">
+                                            <RadioButton GroupName="{Binding GroupName}" IsChecked="{Binding IsKeep, Mode=TwoWay}" Margin="0,2">
+                                                <TextBlock Text="{Binding Details}" TextWrapping="Wrap"/>
+                                            </RadioButton>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

@@ -36,6 +36,7 @@
         <converters:BoolToBrushConverter x:Key="StarBrush" TrueBrush="{StaticResource BrushStarOn}" FalseBrush="{StaticResource BrushStarOff}"/>
         <converters:GuidEqualsConverter x:Key="GuidEquals"/>
         <converters:BoolNegationConverter x:Key="BoolNegation"/>
+        <converters:BoolToDoubleConverter x:Key="EmptyOpacity"/>
         <converters:StringEqualsConverter x:Key="StrEq"/>
 
         <DataTemplate x:Key="PlaylistRowTemplate" x:DataType="models:Playlist">
@@ -334,11 +335,12 @@
                     </Button>
                 </Grid>
 
+                <!-- Rail: the logo plus an arrow, so the way back to the full sidebar is visible -->
+                <StackPanel HorizontalAlignment="Center" Spacing="4" IsVisible="{Binding !IsSidebarExpanded}">
                 <Button HorizontalAlignment="Center" VerticalAlignment="Center"
                         Background="Transparent" BorderThickness="0" Padding="0" Cursor="Hand"
                         Command="{Binding ToggleSidebarCollapsedCommand}" ToolTip.Tip="{loc:Loc Sidebar_Tooltip_Expand}"
-                        ToolTip.Placement="Right"
-                        IsVisible="{Binding !IsSidebarExpanded}">
+                        ToolTip.Placement="Right">
                     <Border Width="36" Height="36" CornerRadius="{StaticResource RadiusMd}" ClipToBounds="True"
                             BorderBrush="{StaticResource BrushBorder}" BorderThickness="1" BoxShadow="0 3 10 0 #55000000"
                             Background="{StaticResource BrushAccentGradient}">
@@ -346,6 +348,11 @@
                                                HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
                 </Button>
+                <Button Classes="icon-btn sm" HorizontalAlignment="Center" Command="{Binding ToggleSidebarCollapsedCommand}"
+                        ToolTip.Tip="{loc:Loc Sidebar_Tooltip_Expand}" ToolTip.Placement="Right" AutomationProperties.Name="{loc:Loc Sidebar_Tooltip_Expand}">
+                    <material:MaterialIcon Kind="ChevronRight" Width="16" Height="16"/>
+                </Button>
+                </StackPanel>
             </Panel>
         </Border>
 
@@ -592,6 +599,7 @@
                             </Grid>
                         </Button>
 
+                        <StackPanel IsVisible="{Binding ShowSidebarFilters}">
                         <Border Classes="sidebar-sep" Height="1" Background="{StaticResource BrushBorder}" Margin="4,12,4,8"/>
                         <TextBlock Classes="section-label expand-only" Text="{loc:Loc Sidebar_Section_Filters}" Margin="4,0,0,8" IsVisible="{Binding IsSidebarExpanded}"/>
 
@@ -615,6 +623,8 @@
                             </Grid>
                         </Button>
 
+                        </StackPanel>
+                        <StackPanel IsVisible="{Binding ShowSidebarSources}">
                         <Border Classes="sidebar-sep" Height="1" Background="{StaticResource BrushBorder}" Margin="4,12,4,8"/>
                         <TextBlock Classes="section-label expand-only" Text="{loc:Loc Sidebar_Section_Sources}" Margin="4,0,0,8" IsVisible="{Binding IsSidebarExpanded}"/>
 
@@ -623,6 +633,7 @@
                                 <DataTemplate x:DataType="vm:SourceFilterViewModel">
                                     <Button Classes="nav sidebar_nav"
                                             Classes.active="{Binding IsActive}"
+                                            Opacity="{Binding IsEmpty, Converter={StaticResource EmptyOpacity}, ConverterParameter='1,0.5'}"
                                             Command="{Binding FilterCommand}"
                                             ToolTip.Tip="{Binding DisplayName}">
                                         <Grid ColumnDefinitions="Auto,*">
@@ -645,6 +656,7 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
+                        </StackPanel>
 
                         <ItemsControl ItemsSource="{Binding Nav.FolderNodes}" Margin="0,8,0,0">
                             <ItemsControl.ItemTemplate>

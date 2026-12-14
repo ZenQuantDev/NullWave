@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
 using NullWave.Helpers;
 using NullWave.Models;
@@ -19,7 +20,10 @@ public partial class RadioCatalogDialog : Window
     private readonly IRadioProvider? _radioProvider;
     private readonly Func<RadioStationInfo, bool>? _tryAdd;
     private readonly Func<RadioStationInfo, bool>? _isAlreadyAdded;
+    private readonly Action<RadioStationInfo>? _preview;
     private CancellationTokenSource? _searchCts;
+    private List<RadioStationRowViewModel> _allRows = new();
+    private string? _genre;
 
     public RadioCatalogDialog()
     {
@@ -30,8 +34,10 @@ public partial class RadioCatalogDialog : Window
     public RadioCatalogDialog(
         IRadioProvider? radioProvider,
         Func<RadioStationInfo, bool> tryAdd,
-        Func<RadioStationInfo, bool> isAlreadyAdded) : this()
+        Func<RadioStationInfo, bool> isAlreadyAdded,
+        Action<RadioStationInfo>? preview = null) : this()
     {
+        _preview = preview;
         _radioProvider = radioProvider;
         _tryAdd = tryAdd;
         _isAlreadyAdded = isAlreadyAdded;
@@ -91,7 +97,34 @@ public partial class RadioCatalogDialog : Window
     private void SetStationRows(List<RadioStationRowViewModel> rows)
     {
         DisposeStationRows();
+        _allRows = rows;
+        _genre = null;
+        BuildGenreChips();
         StationList.ItemsSource = rows;
+    }
+
+    /// <summary>Up to six most common first genres ("rock, indie" counts as rock), as toggle chips.</summary>
+    private void BuildGenreChips()
+    {
+        var top = _allRows.Select(r => r.Genre?.Split([',', ';', '/'])[0].Trim().ToLowerInvariant())
+            .Where(g => !string.IsNullOrEmpty(g)).GroupBy(g => g!).OrderByDescending(g => g.Count()).Take(6).Select(g => g.Key);
+        GenreChips.ItemsSource = top.Select(g =>
+        {
+            var chip = new ToggleButton { Content = g, Margin = new Avalonia.Thickness(0, 0, 6, 6), Padding = new Avalonia.Thickness(10, 4) };
+            chip.IsCheckedChanged += (_, _) => OnGenreChip(chip, g!);
+            return chip;
+        }).ToList();
+        GenreChips.IsVisible = GenreChips.ItemsSource is List<ToggleButton> { Count: > 0 };
+    }
+
+    private void OnGenreChip(ToggleButton chip, string genre)
+    {
+        // Switching another chip off (below) fires this handler for that chip; it must not clear the new choice.
+        if (chip.IsChecked != true && _genre != genre) return;
+        _genre = chip.IsChecked == true ? genre : null;
+        foreach (var other in (List<ToggleButton>)GenreChips.ItemsSource!) if (other != chip && _genre != null) other.IsChecked = false;
+        StationList.ItemsSource = _genre == null ? _allRows
+            : _allRows.Where(r => r.Genre?.Contains(_genre, StringComparison.OrdinalIgnoreCase) == true).ToList();
     }
 
     private void DisposeStationRows()
@@ -133,6 +166,21 @@ public partial class RadioCatalogDialog : Window
         {
             row.IsBusy = false;
         }
+    }
+
+    /// <summary>Listen before adding: resolves the stream and hands a one-off station to the player; nothing is saved to the library.</summary>
+    private async void OnPreviewStationClicked(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: RadioStationRowViewModel row } || _preview == null) return;
+        var streamUrl = row.StreamUrl;
+        if (string.IsNullOrWhiteSpace(streamUrl) && _radioProvider is { } provider)
+            streamUrl = await ProviderCaller.CallAsync(provider, t => provider.ResolveStreamUrlAsync(row.Id, t));
+        if (string.IsNullOrWhiteSpace(streamUrl))
+        {
+            ToastService.Instance.Show(string.Format(LocalizationService.Instance["Toast_Radio_ResolveFailed"], row.Name), ToastType.Warning);
+            return;
+        }
+        _preview(row.Station with { StreamUrl = streamUrl });
     }
 
     private void OnCloseClicked(object? sender, RoutedEventArgs e) => Close();

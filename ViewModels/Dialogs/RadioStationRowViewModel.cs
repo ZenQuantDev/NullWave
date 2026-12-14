@@ -35,6 +35,8 @@ public partial class RadioStationRowViewModel : ObservableObject, IDisposable
         IsAdded ? "Radio_Catalog_Added" : "Radio_Catalog_Add"];
     public string PlaysLabel => string.Format(
         LocalizationService.Instance["Radio_Catalog_PlaysFormat"], ClickCount);
+    /// <summary>A station nobody has clicked yet shows no count, rather than a row of "0 plays".</summary>
+    public bool HasPlays => ClickCount > 0;
     public bool CanAdd => !IsAdded && !IsBusy;
 
     partial void OnIsAddedChanged(bool value)

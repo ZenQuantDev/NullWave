@@ -1,0 +1,70 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:NullWave.ViewModels.Dialogs"
+        xmlns:loc="using:NullWave.Helpers.Localization"
+        xmlns:controls="using:NullWave.Views.Controls"
+        xmlns:material="using:Material.Icons.Avalonia"
+        x:Class="NullWave.Views.Dialogs.CommandPaletteDialog"
+        x:DataType="vm:CommandPaletteViewModel"
+        Title="{loc:Loc Palette_Title}"
+        Width="580" Height="520" MinWidth="360" MinHeight="260"
+        WindowDecorations="BorderOnly"
+        Background="{DynamicResource BrushBase}"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False">
+    <DockPanel>
+        <!-- Search row: the field is the first thing, Esc closes -->
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" Margin="16,12" ColumnSpacing="10">
+            <material:MaterialIcon Kind="Magnify" Width="18" Height="18" VerticalAlignment="Center" Foreground="{DynamicResource BrushTextMuted}"/>
+            <TextBox x:Name="QueryBox" Grid.Column="1" Text="{Binding Query, Mode=TwoWay}"
+                     PlaceholderText="{loc:Loc Palette_Placeholder}" BorderThickness="0" Background="Transparent"/>
+            <controls:KeyCapsView Grid.Column="2" Keys="Esc" VerticalAlignment="Center"/>
+        </Grid>
+        <Border DockPanel.Dock="Top" Height="1" Background="{DynamicResource BrushBorder}"/>
+
+        <!-- Footer: what the keys do -->
+        <Border DockPanel.Dock="Bottom" Background="{DynamicResource BrushSurface}" BorderBrush="{DynamicResource BrushBorder}"
+                BorderThickness="0,1,0,0" Padding="16,8">
+            <WrapPanel>
+                <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,2,16,2">
+                    <controls:KeyCapsView Keys="↑ Up / ↓ Down"/>
+                    <TextBlock Text="{loc:Loc Palette_Hint_Navigate}" VerticalAlignment="Center" Foreground="{DynamicResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,2,16,2">
+                    <controls:KeyCapsView Keys="Enter"/>
+                    <TextBlock Text="{loc:Loc Palette_Hint_Run}" VerticalAlignment="Center" Foreground="{DynamicResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,2,0,2">
+                    <controls:KeyCapsView Keys="Esc"/>
+                    <TextBlock Text="{loc:Loc Palette_Hint_Close}" VerticalAlignment="Center" Foreground="{DynamicResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
+                </StackPanel>
+            </WrapPanel>
+        </Border>
+
+        <ListBox x:Name="Rows" ItemsSource="{Binding Items}" SelectedItem="{Binding Selected, Mode=TwoWay}" Margin="8,4">
+            <!-- The highlight sits on the row only, not on the group heading above it -->
+            <ListBox.Styles>
+                <Style Selector="ListBoxItem"><Setter Property="Padding" Value="0"/></Style>
+                <Style Selector="ListBoxItem:selected /template/ ContentPresenter, ListBoxItem:pointerover /template/ ContentPresenter">
+                    <Setter Property="Background" Value="Transparent"/>
+                </Style>
+                <Style Selector="ListBoxItem:pointerover Border.palette-row"><Setter Property="Background" Value="{DynamicResource BrushHover}"/></Style>
+                <Style Selector="ListBoxItem:selected Border.palette-row"><Setter Property="Background" Value="{DynamicResource BrushAccentDim}"/></Style>
+            </ListBox.Styles>
+            <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:PaletteItem">
+                    <StackPanel>
+                        <TextBlock Text="{Binding Group}" IsVisible="{Binding FirstOfGroup}" Margin="12,10,0,4" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
+                        <Border Classes="palette-row" Margin="0,1" MinHeight="38" Padding="0,4" CornerRadius="8">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                            <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                            <controls:KeyCapsView Grid.Column="1" Keys="{Binding Hint}" VerticalAlignment="Center" MaxWidth="260" Margin="0,0,4,0"/>
+                        </Grid>
+                        </Border>
+                    </StackPanel>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+    </DockPanel>
+</Window>

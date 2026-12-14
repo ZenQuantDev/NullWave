@@ -31,6 +31,8 @@ public partial class UserProfileViewModel : ViewModelBase, IDisposable
 {
     private sealed record ProfileData(string Username, string Bio, string? AvatarPath, string? BannerImagePath, string? InstallId, DateTime CreatedAt);
     public sealed record ProfileBadge(string Id, MaterialIconKind Icon, string Name, string Description, IBrush ColorHex);
+    /// <summary>A badge not earned yet, with how close the user is. Progress is 0-100.</summary>
+    public sealed record LockedBadge(string Id, MaterialIconKind Icon, string Name, string Description, double Progress, string ProgressText);
     public sealed record TrackTag(string Tag, int Count);
     public sealed record ArtistStat(string Name, int PlayCount);
 
@@ -82,6 +84,9 @@ public partial class UserProfileViewModel : ViewModelBase, IDisposable
 
     public ObservableCollection<ProfileBadge> Badges { get; } = new();
     public bool HasBadges => Badges.Count > 0;
+    /// <summary>The nearest few badges still to earn, with progress bars.</summary>
+    public ObservableCollection<LockedBadge> NextBadges { get; } = new();
+    public bool HasNextBadges => NextBadges.Count > 0;
     public ObservableCollection<TrackTag> TopTags { get; } = new();
     public bool HasTopTags => TopTags.Count > 0;
     public ObservableCollection<ArtistStat> TopArtists { get; } = new();

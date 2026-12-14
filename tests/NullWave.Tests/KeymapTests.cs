@@ -21,6 +21,8 @@ public class KeymapTests
         Assert.Equal(KeyAction.NextTrack, At(Defaults, Key.N));
         Assert.Equal(KeyAction.PreviousTrack, At(Defaults, Key.P));
         Assert.Equal(KeyAction.FocusSearch, At(Defaults, Key.L, KeyModifiers.Control));
+        Assert.Equal(KeyAction.CommandPalette, At(Defaults, Key.K, KeyModifiers.Control));
+        Assert.Equal(KeyAction.CommandPalette, At(Defaults, Key.P, KeyModifiers.Control | KeyModifiers.Shift));
         Assert.Equal(KeyAction.ClearSearch, At(Defaults, Key.Escape));
         Assert.Equal(KeyAction.ToggleSidebar, At(Defaults, Key.B, KeyModifiers.Control));
         Assert.Equal(KeyAction.Fullscreen, At(Defaults, Key.F11));

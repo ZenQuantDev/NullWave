@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Avalonia.Input;
 using Serilog;
 
@@ -19,7 +20,7 @@ public enum KeyAction
 {
     PlayPause, NextTrack, PreviousTrack, SeekBack, SeekForward, SeekBack30, SeekForward30,
     VolumeUp, VolumeDown, Mute,
-    FocusSearch, ClearSearch, ToggleSidebar, ToggleMenuBar, Fullscreen, PerfOverlay,
+    FocusSearch, ClearSearch, ToggleSidebar, ToggleMenuBar, Fullscreen, PerfOverlay, CommandPalette,
     OpenSettings, ShowShortcuts, ToggleQueue,
     ShowLibrary, ShowPlaylists, ShowRadio, ShowAudiobooks, ShowFileBrowser,
     QueueMoveUp, QueueMoveDown, QueueRemove,
@@ -47,12 +48,13 @@ public sealed class Keymap
         new(KeyAction.VolumeUp, KeyScope.Main, false, ["Ctrl+Up"]),
         new(KeyAction.VolumeDown, KeyScope.Main, false, ["Ctrl+Down"]),
         new(KeyAction.Mute, KeyScope.Main, false, ["M"]),
-        new(KeyAction.FocusSearch, KeyScope.Main, true, ["Ctrl+K", "Ctrl+L", "Ctrl+F"]),
+        new(KeyAction.FocusSearch, KeyScope.Main, true, ["Ctrl+L", "Ctrl+F"]),
         new(KeyAction.ClearSearch, KeyScope.Main, true, ["Escape"]),
         new(KeyAction.ToggleSidebar, KeyScope.Main, true, ["Ctrl+B"]),
         new(KeyAction.ToggleMenuBar, KeyScope.Main, true, ["LeftAlt", "RightAlt", "F10", "Alt+F10"]),
         new(KeyAction.Fullscreen, KeyScope.Main, true, ["F11", "Alt+Enter"]),
         new(KeyAction.PerfOverlay, KeyScope.Main, true, ["F3"]),
+        new(KeyAction.CommandPalette, KeyScope.Main, true, ["Ctrl+K", "Ctrl+Shift+P"]),
         new(KeyAction.OpenSettings, KeyScope.Main, true, ["Ctrl+OemComma"]),
         new(KeyAction.ShowShortcuts, KeyScope.Main, true, ["F1"]),
         new(KeyAction.ShowLibrary, KeyScope.Main, false, ["Ctrl+1"]),
@@ -73,6 +75,8 @@ public sealed class Keymap
 
     private readonly Dictionary<(KeyScope, Key, KeyModifiers), KeyAction> _map = new();
     private readonly Dictionary<KeyAction, List<KeyGesture>> _bindings = new();
+
+    private readonly HashSet<KeyAction> _overridden = new();
 
     /// <summary>Problems found while loading (each one is also logged).</summary>
     public List<string> Warnings { get; } = new();
@@ -107,7 +111,7 @@ public sealed class Keymap
                         { km.Warn($"unknown action '{prop.Name}' skipped"); continue; }
                         if (overrides.Any(o => o.Action == action))
                         { km.Warn($"'{prop.Name}' is listed twice; the first entry is used"); continue; }
-                        if (ParseList(prop.Value) is { } gestures) overrides.Add((action, gestures));
+                        if (ParseList(prop.Value) is { } gestures) { overrides.Add((action, gestures)); km._overridden.Add(action); }
                         else km.Warn($"'{prop.Name}' needs an array of gestures like [\"Ctrl+L\"]; got {Cut(prop.Value.GetRawText())}; default kept");
                     }
                 }
@@ -147,7 +151,50 @@ public sealed class Keymap
         return action;
     }
 
+    /// <summary>True when the action also fires while a text box has focus, so it must not be a bare typing key.</summary>
+    public static bool FiresInText(KeyAction action) => DefByAction[action].InText;
+
     public IReadOnlyList<KeyGesture> GesturesFor(KeyAction action) => _bindings[action];
+
+    /// <summary>Every action in Help tab order, including ones whose keys were all removed.</summary>
+    public static IEnumerable<KeyAction> Actions => Defaults.Select(d => d.Action);
+
+    /// <summary>True when keymap.json sets this action (so Reset has something to undo).</summary>
+    public bool IsOverridden(KeyAction action) => _overridden.Contains(action);
+
+    /// <summary>The other action in the same scope that already uses this gesture, or null.</summary>
+    public KeyAction? OwnerOf(KeyAction action, KeyGesture gesture) =>
+        _map.TryGetValue((DefByAction[action].Scope, gesture.Key, Normalize(gesture.Key, gesture.KeyModifiers)), out var owner) && owner != action ? owner : null;
+
+    /// <summary>Makes a freshly read keymap the current one (after the editor wrote the file).</summary>
+    public static void Reload(string path) => _current = Load(path);
+
+    /// <summary>Writes one action's keys into keymap.json (null puts it back to the default). Other entries stay; comments in the file are lost.
+    /// Returns false, writing nothing, when the existing file is not valid JSON.</summary>
+    public static bool SetOverride(string path, KeyAction action, KeyGesture? gesture)
+    {
+        try
+        {
+            JsonObject root = new();
+            if (File.Exists(path))
+                root = JsonNode.Parse(File.ReadAllText(path), documentOptions: new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true }) as JsonObject ?? new();
+            var bindings = root["bindings"] as JsonObject ?? new JsonObject();
+            foreach (var key in bindings.Select(p => p.Key).Where(k => string.Equals(k, action.ToString(), StringComparison.OrdinalIgnoreCase)).ToList())
+                bindings.Remove(key);
+            if (gesture != null) bindings[action.ToString()] = new JsonArray(JsonValue.Create(gesture.ToString()));
+            root.Remove("bindings");
+            root["version"] ??= 1;
+            root["bindings"] = bindings;
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+            return true;
+        }
+        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
+        {
+            Log.Warning(ex, "[Keymap] Could not update {Path}", path);
+            return false;
+        }
+    }
 
     /// <summary>Every action with its gestures, in Help tab order.</summary>
     public IEnumerable<(KeyAction Action, string Keys)> Rows() =>

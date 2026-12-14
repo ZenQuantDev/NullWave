@@ -183,6 +183,9 @@
                                     </StackPanel>
                                     <TextBlock Classes="setting-note" Text="{Binding Description}"
                                                TextWrapping="Wrap"/>
+                                    <!-- Say the rule in words: tiles pick one, check boxes pick any number -->
+                                    <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Integrations_ChooseOne}" IsVisible="{Binding IsSingleActive}" TextWrapping="Wrap"/>
+                                    <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Integrations_ChooseAny}" IsVisible="{Binding !IsSingleActive}" TextWrapping="Wrap"/>
 
                                     <!-- One tile per provider; the selected one is used -->
                                     <ListBox Classes="provider-tiles" ItemsSource="{Binding Providers}"
@@ -208,6 +211,16 @@
 
                                     <ItemsControl ItemsSource="{Binding Providers}"
                                                   IsVisible="{Binding !IsSingleActive}">
+                                        <!-- The app accent, not the Windows accent, like the tiles above -->
+                                        <ItemsControl.Styles>
+                                            <Style Selector="CheckBox:checked /template/ Border#NormalRectangle, CheckBox:checked:pointerover /template/ Border#NormalRectangle">
+                                                <Setter Property="Background" Value="{DynamicResource BrushAccent}"/>
+                                                <Setter Property="BorderBrush" Value="{DynamicResource BrushAccent}"/>
+                                            </Style>
+                                            <Style Selector="CheckBox:checked /template/ Path#CheckGlyph, CheckBox:checked:pointerover /template/ Path#CheckGlyph">
+                                                <Setter Property="Fill" Value="{DynamicResource BrushTextOnAccent}"/>
+                                            </Style>
+                                        </ItemsControl.Styles>
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate x:DataType="pvm:SourceRowViewModel">
                                                 <Border Padding="8,6"
@@ -239,6 +252,42 @@
                 </ItemsControl>
             </StackPanel>
 
+            <!-- NOTIFICATIONS: errors always show -->
+            <TextBlock Classes="section-label" Text="{loc:Loc Settings_Notifications_Section}"/>
+            <Border Classes="settings-card">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
+                        <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Notifications_Info_Title}"/>
+                        <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Notifications_Info_Desc}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <ToggleSwitch Grid.Column="1" IsChecked="{Binding ShowInfoToasts, Mode=TwoWay}" VerticalAlignment="Center" AutomationProperties.Name="{loc:Loc Settings_Notifications_Info_Title}"/>
+                </Grid>
+            </Border>
+            <Border Classes="settings-card">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
+                        <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Notifications_Success_Title}"/>
+                        <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Notifications_Success_Desc}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <ToggleSwitch Grid.Column="1" IsChecked="{Binding ShowSuccessToasts, Mode=TwoWay}" VerticalAlignment="Center" AutomationProperties.Name="{loc:Loc Settings_Notifications_Success_Title}"/>
+                </Grid>
+            </Border>
+            <Border Classes="settings-card">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
+                        <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Notifications_Warning_Title}"/>
+                        <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Notifications_Warning_Desc}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <ToggleSwitch Grid.Column="1" IsChecked="{Binding ShowWarningToasts, Mode=TwoWay}" VerticalAlignment="Center" AutomationProperties.Name="{loc:Loc Settings_Notifications_Warning_Title}"/>
+                </Grid>
+            </Border>
+            <Border Classes="settings-card">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <TextBlock Grid.Column="0" Classes="setting-desc" Text="{loc:Loc Settings_Notifications_ErrorsNote}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}"/>
+                    <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc Settings_Notifications_Test}" Command="{Binding TestNotificationCommand}" VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+
             <!-- LISTENING -->
             <TextBlock Classes="section-label" Text="{loc:Loc Settings_General_Section_Listening}"/>
             <Border Classes="settings-card">
@@ -249,6 +298,16 @@
                     </StackPanel>
                     <ToggleSwitch x:Name="ListeningStreakSwitch" Grid.Column="1" IsChecked="{Binding ListeningStreakEnabled, Mode=TwoWay}" VerticalAlignment="Center"
                                   AutomationProperties.Name="{loc:Loc Settings_General_Streak_Title}"/>
+                </Grid>
+            </Border>
+            <Border Classes="settings-card" IsVisible="{Binding ListeningStreakEnabled}">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
+                        <TextBlock Classes="setting-title" Text="{loc:Loc Settings_General_StreakReminder_Title}"/>
+                        <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_General_StreakReminder_Desc}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <ToggleSwitch Grid.Column="1" IsChecked="{Binding StreakReminder, Mode=TwoWay}" VerticalAlignment="Center"
+                                  AutomationProperties.Name="{loc:Loc Settings_General_StreakReminder_Title}"/>
                 </Grid>
             </Border>
 
@@ -276,7 +335,10 @@
                             <TextBlock Classes="setting-title" Text="{loc:Loc Settings_General_Keymap_Title}"/>
                             <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_General_Keymap_Desc}" TextWrapping="Wrap"/>
                         </StackPanel>
-                        <Button x:Name="OpenKeymapButton" Grid.Column="1" Classes="secondary" Content="{loc:Loc Settings_General_Keymap_Open}" Command="{Binding OpenKeymapFileCommand}" VerticalAlignment="Center"/>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <Button Classes="secondary" Content="{loc:Loc Settings_General_Keymap_Edit}" Click="OnEditShortcutsClick"/>
+                            <Button x:Name="OpenKeymapButton" Classes="secondary" Content="{loc:Loc Settings_General_Keymap_Open}" Command="{Binding OpenKeymapFileCommand}" VerticalAlignment="Center"/>
+                        </StackPanel>
                     </Grid>
                 </StackPanel>
             </Border>

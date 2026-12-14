@@ -1,0 +1,97 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using NullWave.Models;
+using Serilog;
+
+namespace NullWave.Services;
+
+/// <summary>
+/// Makes new library tracks from a track's file: a kept part, several parts, or several tracks joined. The original
+/// file and track are never touched; results are written next to the source and added to the library.
+/// </summary>
+public sealed class TrackEditService
+{
+    private readonly LibraryService _library;
+    private readonly Func<IReadOnlyList<string>, string, CancellationToken, Task<bool>> _run;
+
+    public TrackEditService(LibraryService library, Func<IReadOnlyList<string>, string, CancellationToken, Task<bool>>? run = null)
+    {
+        _library = library;
+        _run = run ?? TrackEditor.RunAsync;
+    }
+
+    /// <summary>The tracks this can edit: a real file on disk (not radio, not a stream or an unfinished download).</summary>
+    public static bool CanEdit(Track t) => t.MediaType != MediaType.Radio && !string.IsNullOrEmpty(t.FilePath) && File.Exists(t.FilePath);
+
+    /// <summary>Keeps [start, end) as a new track. <paramref name="end"/> null keeps everything after start. Returns the new track, or null when ffmpeg failed or the range is wrong.</summary>
+    public async Task<Track?> CropAsync(Track source, TimeSpan start, TimeSpan? end, CancellationToken ct = default)
+    {
+        if (!CanEdit(source) || start < TimeSpan.Zero || start >= source.Duration || (end is { } e && (e <= start || e > source.Duration))) return null;
+        var stop = end ?? source.Duration;
+        return await MakeAsync(source, "cut", start, stop, 0, ct);
+    }
+
+    /// <summary>Splits at the cut points into parts titled "Title (part 1 of 3)". Returns the tracks made (empty when the cuts are wrong or ffmpeg failed; parts made before a failure are kept).</summary>
+    public async Task<IReadOnlyList<Track>> SplitAsync(Track source, IReadOnlyList<TimeSpan> cuts, CancellationToken ct = default)
+    {
+        var made = new List<Track>();
+        if (!CanEdit(source) || TrackEditor.PlanParts(cuts, source.Duration) is not { } parts) return made;
+        for (var i = 0; i < parts.Count; i++)
+        {
+            var track = await MakeAsync(source, $"part {i + 1} of {parts.Count}", parts[i].Start, parts[i].End, i + 1, ct);
+            if (track == null) break;
+            made.Add(track);
+        }
+        return made;
+    }
+
+    /// <summary>Joins tracks in the given order into one. Only files of one format can be joined without re-encoding; others return null.</summary>
+    public async Task<Track?> MergeAsync(IReadOnlyList<Track> tracks, CancellationToken ct = default)
+    {
+        if (tracks.Count < 2 || !tracks.All(CanEdit)) return null;
+        var extension = Path.GetExtension(tracks[0].FilePath!);
+        if (tracks.Any(t => !string.Equals(Path.GetExtension(t.FilePath!), extension, StringComparison.OrdinalIgnoreCase))) return null;
+
+        var first = tracks[0];
+        var directory = Path.GetDirectoryName(first.FilePath!)!;
+        var output = TrackEditor.FreePath(directory, $"{first.Title} (joined)", extension);
+        var list = Path.Combine(Path.GetTempPath(), "nw-concat-" + Guid.NewGuid().ToString("N") + ".txt");
+        try
+        {
+            await File.WriteAllTextAsync(list, TrackEditor.ConcatList(tracks.Select(t => t.FilePath!)), ct);
+            if (!await _run(TrackEditor.MergeArgs(list, output), output, ct)) return null;
+        }
+        finally { try { File.Delete(list); } catch (IOException) { } }
+
+        var merged = Describe(first, $"{first.Title} (joined)", output, TimeSpan.FromTicks(tracks.Sum(t => t.Duration.Ticks)), 0);
+        return Register(merged, output);
+    }
+
+    private async Task<Track?> MakeAsync(Track source, string label, TimeSpan start, TimeSpan end, int number, CancellationToken ct)
+    {
+        var extension = Path.GetExtension(source.FilePath!);
+        var title = $"{source.Title} ({label})";
+        var output = TrackEditor.FreePath(Path.GetDirectoryName(source.FilePath!)!, title, extension);
+        if (!await _run(TrackEditor.CutArgs(source.FilePath!, output, start, end), output, ct)) return null;
+        return Register(Describe(source, title, output, end - start, number), output);
+    }
+
+    private static Track Describe(Track source, string title, string path, TimeSpan duration, int number) => new()
+    {
+        Title = title, Artist = source.Artist, Album = source.Album, TrackNumber = number,
+        Duration = duration, FilePath = path, AlbumArtPath = source.AlbumArtPath,
+        MediaType = source.MediaType, Source = TrackSource.Local, DateAdded = DateTime.UtcNow,
+    };
+
+    private Track? Register(Track track, string path)
+    {
+        if (_library.Add(track)) return track;
+        Log.Warning("[TrackEditor] The library refused the new track {Title}", track.Title);
+        try { File.Delete(path); } catch (IOException) { }   // no track points at it, so do not leave the file behind
+        return null;
+    }
+}
