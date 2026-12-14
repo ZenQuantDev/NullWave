@@ -1,4 +1,8 @@
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Controls.Shapes;
+using NullWave.ViewModels;
 
 namespace NullWave.Views.Controls;
 
@@ -21,6 +25,48 @@ public partial class AppearanceWallpaperView : UserControl
             divider.IsVisible = !stacked;
             Grid.SetColumn(options, stacked ? 0 : 2);
             Grid.SetRow(options, stacked ? 2 : 0);
+        };
+        WireFocalPicker();
+    }
+
+    private void WireFocalPicker()
+    {
+        var layer = this.FindControl<Canvas>("FocalLayer")!;
+        var dot = this.FindControl<Ellipse>("FocalDot")!;
+        var dragging = false;
+
+        void Place()
+        {
+            if (DataContext is not SettingsViewModel vm || layer.Bounds.Width <= 0) return;
+            Canvas.SetLeft(dot, vm.WallpaperFocalX * layer.Bounds.Width - dot.Width / 2);
+            Canvas.SetTop(dot, vm.WallpaperFocalY * layer.Bounds.Height - dot.Height / 2);
+        }
+
+        void Pick(PointerEventArgs e)
+        {
+            if (DataContext is not SettingsViewModel vm || layer.Bounds.Width <= 0 || layer.Bounds.Height <= 0) return;
+            var p = e.GetPosition(layer);
+            vm.SetWallpaperFocal(p.X / layer.Bounds.Width, p.Y / layer.Bounds.Height);
+            Place();
+        }
+
+        layer.PointerPressed += (_, e) => { dragging = true; e.Pointer.Capture(layer); Pick(e); e.Handled = true; };
+        layer.PointerMoved += (_, e) => { if (dragging) Pick(e); };
+        layer.PointerReleased += (_, e) => { dragging = false; e.Pointer.Capture(null); };
+        layer.PointerCaptureLost += (_, _) => dragging = false;
+        layer.SizeChanged += (_, _) => Place();
+        layer.PropertyChanged += (_, e) => { if (e.Property == IsVisibleProperty) Place(); };
+        SettingsViewModel? watched = null;
+        void OnVmChanged(object? s, System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName is nameof(SettingsViewModel.WallpaperFocalX) or nameof(SettingsViewModel.WallpaperFocalY)) Place();   // Centre button, reset, import
+        }
+        DataContextChanged += (_, _) =>
+        {
+            if (watched != null) watched.PropertyChanged -= OnVmChanged;
+            watched = DataContext as SettingsViewModel;
+            if (watched != null) watched.PropertyChanged += OnVmChanged;
+            Place();
         };
     }
 }

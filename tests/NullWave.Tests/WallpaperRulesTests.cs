@@ -11,6 +11,16 @@ public class WallpaperRulesTests
     private static byte[] Fill(int pixels, byte r, byte g, byte b) =>
         Enumerable.Range(0, pixels).SelectMany(_ => new[] { b, g, r, (byte)255 }).ToArray();
 
+    [Theory]
+    [InlineData(true, "Playlists", false, "cover.jpg", "cover.jpg")]
+    [InlineData(false, "Playlists", false, "cover.jpg", null)]   // option off
+    [InlineData(true, "Library", false, "cover.jpg", null)]      // another page gets the chosen wallpaper back
+    [InlineData(true, "Playlists", true, "cover.jpg", null)]     // smart playlists have no cover of their own
+    [InlineData(true, "Playlists", false, "", null)]             // playlist without art
+    [InlineData(true, "Playlists", false, null, null)]
+    public void Playlist_cover_is_the_wallpaper_only_on_its_own_page(bool on, string page, bool smart, string? art, string? expected) =>
+        Assert.Equal(expected, WallpaperRules.PageArt(on, page, smart, art));
+
     [Fact]
     public void Scrim_is_zero_when_text_already_reads()
     {

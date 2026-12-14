@@ -34,12 +34,14 @@
 
     <!-- 2. Custom Image (Existing) -->
     <!-- Outgoing painting during a rotation crossfade; null otherwise. -->
-    <Image IsVisible="{Binding Source={x:Static services:WallpaperService.Instance}, Path=ShowImage}"
+    <controls:FocalImage IsVisible="{Binding Source={x:Static services:WallpaperService.Instance}, Path=ShowImage}"
            Source="{Binding Source={x:Static services:WallpaperService.Instance}, Path=FadingImage}"
+           FocalX="{Binding Source={x:Static services:WallpaperService.Instance}, Path=FocalX}" FocalY="{Binding Source={x:Static services:WallpaperService.Instance}, Path=FocalY}"
            Stretch="{Binding Source={x:Static services:WallpaperService.Instance}, Path=Stretch}"
            Opacity="{Binding Source={x:Static services:WallpaperService.Instance}, Path=FadingOpacity}"/>
-    <Image IsVisible="{Binding Source={x:Static services:WallpaperService.Instance}, Path=ShowImage}"
+    <controls:FocalImage IsVisible="{Binding Source={x:Static services:WallpaperService.Instance}, Path=ShowImage}"
            Source="{Binding Source={x:Static services:WallpaperService.Instance}, Path=Image}"
+           FocalX="{Binding Source={x:Static services:WallpaperService.Instance}, Path=FocalX}" FocalY="{Binding Source={x:Static services:WallpaperService.Instance}, Path=FocalY}"
            Stretch="{Binding Source={x:Static services:WallpaperService.Instance}, Path=Stretch}"
            Opacity="{Binding Source={x:Static services:WallpaperService.Instance}, Path=ImageOpacity}"/>
     <!-- W7: dims a bright picture toward the theme background until text keeps 4.5:1 (0 when it already does). -->
@@ -50,7 +52,7 @@
     <!-- Scenes are transparent accent-driven layers; the window palette shows through. -->
     <Panel IsVisible="{Binding Source={x:Static services:WallpaperService.Instance}, Path=ShowScene}"
            Opacity="{Binding Source={x:Static services:WallpaperService.Instance}, Path=OpacityFraction}">
-      <controls:SceneView SceneId="{Binding Source={x:Static services:WallpaperService.Instance}, Path=SceneId}"/>
+      <controls:SceneView SceneId="{Binding Source={x:Static services:WallpaperService.Instance}, Path=SceneId}" Live="True"/>
     </Panel>
   </Panel>
 </UserControl>

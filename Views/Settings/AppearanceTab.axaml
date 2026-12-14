@@ -126,6 +126,38 @@
                 <attached:PseudoClass.Active><Binding Path="EffectsMode" Converter="{StaticResource StrEq}" ConverterParameter="Minimal"/></attached:PseudoClass.Active>
               </Button>
             </WrapPanel>
+            <Border Height="1" Background="{StaticResource BrushBorder}"/>
+            <StackPanel Spacing="3">
+              <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Appearance_Motion_Title}"/>
+              <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Appearance_Motion_Desc}" TextWrapping="Wrap"/>
+            </StackPanel>
+            <WrapPanel ItemSpacing="8" LineSpacing="8">
+              <Button Classes="chip" Command="{Binding SetMotionModeCommand}" CommandParameter="reduced" Content="{loc:Loc Settings_Appearance_Motion_Reduced}">
+                <attached:PseudoClass.Active><Binding Path="MotionMode" Converter="{StaticResource StrEq}" ConverterParameter="reduced"/></attached:PseudoClass.Active>
+              </Button>
+              <Button Classes="chip" Command="{Binding SetMotionModeCommand}" CommandParameter="normal" Content="{loc:Loc Settings_Appearance_Motion_Normal}">
+                <attached:PseudoClass.Active><Binding Path="MotionMode" Converter="{StaticResource StrEq}" ConverterParameter="normal"/></attached:PseudoClass.Active>
+              </Button>
+              <Button Classes="chip" Command="{Binding SetMotionModeCommand}" CommandParameter="relaxed" Content="{loc:Loc Settings_Appearance_Motion_Relaxed}">
+                <attached:PseudoClass.Active><Binding Path="MotionMode" Converter="{StaticResource StrEq}" ConverterParameter="relaxed"/></attached:PseudoClass.Active>
+              </Button>
+            </WrapPanel>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+
+      <StackPanel Spacing="0">
+        <TextBlock Classes="section-label" Text="{loc:Loc Settings_Appearance_Sidebar_Title}" Margin="{StaticResource MarginSectionLabel}"/>
+        <Border Classes="settings-card">
+          <StackPanel Spacing="10">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <TextBlock Grid.Column="0" Classes="setting-title" Text="{loc:Loc Settings_Appearance_Sidebar_Filters}" VerticalAlignment="Center"/>
+            <ToggleSwitch Grid.Column="1" IsChecked="{Binding ShowSidebarFilters, Mode=TwoWay}" AutomationProperties.Name="{loc:Loc Settings_Appearance_Sidebar_Filters}"/>
+          </Grid>
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <TextBlock Grid.Column="0" Classes="setting-title" Text="{loc:Loc Settings_Appearance_Sidebar_Sources}" VerticalAlignment="Center"/>
+            <ToggleSwitch Grid.Column="1" IsChecked="{Binding ShowSidebarSources, Mode=TwoWay}" AutomationProperties.Name="{loc:Loc Settings_Appearance_Sidebar_Sources}"/>
+          </Grid>
           </StackPanel>
         </Border>
       </StackPanel>

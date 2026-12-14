@@ -57,6 +57,8 @@ public partial class WallpaperService : ObservableObject
     [ObservableProperty] private int _opacity = 40;
     [ObservableProperty] private int _blur;
     [ObservableProperty] private string _fit = "Fill";
+    [ObservableProperty] private double _focalX = 0.5;   // W10: with Fill, how far along the cropped part the picture slides
+    [ObservableProperty] private double _focalY = 0.5;
     [ObservableProperty] private string _sceneId = WallpaperScenes.DefaultId;
     [ObservableProperty] private string _builtInId = string.Empty;
     [ObservableProperty] private Bitmap? _image;
@@ -74,6 +76,7 @@ public partial class WallpaperService : ObservableObject
     // Rotation: the timer exists only while an interval is chosen.
     private static readonly TimeSpan CrossfadeDuration = TimeSpan.FromMilliseconds(800);
     private string _rotation = WallpaperRotation.Off;
+    private string _slideshowFolder = "";
     private DispatcherTimer? _rotationTimer;
     private DispatcherTimer? _fadeTimer;
     private bool _crossfadeNext;
@@ -83,11 +86,27 @@ public partial class WallpaperService : ObservableObject
     public double ImageOpacity => OpacityFraction * _fade;
     public double FadingOpacity => OpacityFraction * (1 - _fade);
 
-    public bool ShowGlow => !HighContrast && Style == "AccentGlow";
-    public bool ShowImage => !HighContrast && (Style is "Custom" or "BuiltIn" or "NowPlaying") && Image != null;
-    public bool ShowScene => !HighContrast && Style is "Scene" or "Auto" && WallpaperScenes.Find(SceneId) != null;
+    public bool ShowGlow => !HighContrast && Style == "AccentGlow" && _pageArt == null;
+    public bool ShowImage => !HighContrast && (Style is "Custom" or "BuiltIn" or "NowPlaying" || _pageArt != null) && Image != null;
+    public bool ShowScene => !HighContrast && Style is "Scene" or "Auto" && _pageArt == null && WallpaperScenes.Find(SceneId) != null;
     public bool HasActiveWallpaper => !HighContrast && (ShowGlow || ShowImage || ShowScene || _customSourceReady || _builtInSourceReady);
     public bool ShowFullScenes => !MinimalTier;
+
+    // W12 / W13: slow drift and music-reactive scenes. Both are options (off by default) and only run on the Full tier,
+    // which is already off on battery; the renderer also stops while the window is minimized.
+    [ObservableProperty] private bool _sceneMotion;
+    [ObservableProperty] private bool _sceneReactive;
+    /// <summary>The music level now, 0..1 (W13). Set by the scene clock from <see cref="LevelProvider"/>.</summary>
+    public double Level { get; set; }
+    /// <summary>Set by MainViewModel: the level of the playing track at the playing position, or null when nothing plays.</summary>
+    public Func<double?>? LevelProvider { get; set; }
+    // "Not Minimal": Standard and Full both run them. Minimal is also what Auto effects picks on battery. Motion also follows
+    // the operating system's "show animations" switch, read each time the wallpaper settings are applied.
+    private bool _systemAnimations = true;
+    public bool MotionAllowed => !MinimalTier && !HighContrast && SceneMotion && _systemAnimations;
+    public bool ReactiveAllowed => !MinimalTier && !HighContrast && SceneReactive;
+    /// <summary>True when the shown scene is a data scene that follows the music and the settings allow it (W13).</summary>
+    public bool WantsLevel => ReactiveAllowed && ShowScene && DataScenes.Get(SceneId)?.IsReactive == true;
     public double OpacityFraction => Opacity / 100.0;
 
     partial void OnMinimalTierChanged(bool value) => OnPropertyChanged(nameof(ShowFullScenes));
@@ -121,6 +140,19 @@ public partial class WallpaperService : ObservableObject
         if (Style != "NowPlaying") return;
         _crossfadeNext = true;
         BeginDecode();
+    }
+
+    // W14: the open playlist's cover, shown instead of the chosen wallpaper while the playlist page is open (null = none).
+    private string? _pageArt;
+
+    public void SetPageArt(string? path)
+    {
+        if (string.IsNullOrEmpty(path) || !File.Exists(path)) path = null;
+        if (string.Equals(path, _pageArt, StringComparison.OrdinalIgnoreCase)) return;
+        _pageArt = path;
+        _crossfadeNext = true;
+        BeginDecode();
+        NotifyComputed();
     }
 
     // W6: Auto picks a scene by time of day (and, if allowed, the cached weather), checked every 15 minutes.
@@ -231,6 +263,11 @@ public partial class WallpaperService : ObservableObject
         Opacity = p.WallpaperOpacity;
         Blur = p.WallpaperBlur;
         Fit = p.WallpaperFit;
+        FocalX = p.WallpaperFocalX;
+        FocalY = p.WallpaperFocalY;
+        _systemAnimations = NullWave.Helpers.SystemMotion.AnimationsEnabled();
+        SceneMotion = p.SceneMotion;
+        SceneReactive = p.SceneReactive;
         if (sceneChanged && p.WallpaperStyle != "Auto") SceneId = p.WallpaperSceneId; // Auto sets its own scene
         if (sourceChanged)
         {
@@ -246,15 +283,18 @@ public partial class WallpaperService : ObservableObject
         {
             ScheduleReload();
         }
+        _slideshowFolder = p.WallpaperSlideshowFolder ?? "";
         ConfigureRotation(p.WallpaperRotation, restart: sourceChanged);
         ConfigureAuto(p.AutoSceneWeather);
         NotifyComputed();
     }
 
+    private bool SlideshowActive => Style == "Custom" && !string.IsNullOrEmpty(_slideshowFolder);
+
     private void ConfigureRotation(string? option, bool restart)
     {
         _rotation = option ?? WallpaperRotation.Off;
-        var interval = Style == "BuiltIn" ? WallpaperRotation.Interval(_rotation) : null;
+        var interval = Style == "BuiltIn" || SlideshowActive ? WallpaperRotation.Interval(_rotation) : null;
         if (interval == null)
         {
             _rotationTimer?.Stop();
@@ -284,11 +324,21 @@ public partial class WallpaperService : ObservableObject
     private void Rotate()
     {
         var prefs = PreferencesService.Shared;
-        if (prefs.Current.WallpaperStyle != "BuiltIn") return;
+        var slideshow = prefs.Current.WallpaperStyle == "Custom" && !string.IsNullOrEmpty(prefs.Current.WallpaperSlideshowFolder);
+        if (prefs.Current.WallpaperStyle != "BuiltIn" && !slideshow) return;
         // Nothing to see while minimized or in the tray: skip the decode and the fade.
         if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { MainWindow: { } window } &&
             (!window.IsVisible || window.WindowState == WindowState.Minimized))
             return;
+
+        if (slideshow)
+        {
+            if (WallpaperSlideshow.Next(prefs.Current.WallpaperSlideshowFolder, prefs.Current.WallpaperPath) is not { } image) return;
+            prefs.Update(p => p.WallpaperPath = image);
+            _crossfadeNext = true;
+            ApplyFrom(prefs.Current);
+            return;
+        }
 
         var next = WallpaperRotation.NextId(prefs.Current.WallpaperBuiltInId, prefs.Current.UnlockedExclusiveWallpapers ?? new());
         prefs.Update(p => p.WallpaperBuiltInId = next);
@@ -349,13 +399,14 @@ public partial class WallpaperService : ObservableObject
     }
 
     // A sharp cover stretched over the window puts its lettering behind the track list, so album art is always softened.
-    private int EffectiveBlur => Style == "NowPlaying" ? Math.Max(Blur, 30) : Blur;
+    private int EffectiveBlur => Style == "NowPlaying" || _pageArt != null ? Math.Max(Blur, 30) : Blur;
 
     internal static int DecodeWidthForBlur(int blur, int targetWidth = DefaultDecodeWidth) =>
         blur <= 0 ? targetWidth : Math.Max(160, targetWidth / (1 + blur / 10));
 
     private string? ResolveSourceKey()
     {
+        if (_pageArt != null) return _pageArt;
         if (Style == "Custom" && !string.IsNullOrEmpty(Path) && File.Exists(Path)) return Path;
         if (Style == "BuiltIn") return WallpaperBuiltIns.Find(BuiltInId)?.AssetPath;
         if (Style == "NowPlaying") return _nowPlayingArt;

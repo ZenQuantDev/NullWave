@@ -17,6 +17,16 @@ public sealed record SceneDef : INotifyPropertyChanged
         LocalizationService.Instance.PropertyChanged += OnLanguageChanged;
     }
 
+    /// <summary>A scene made from data: its name is plain text, not a localization key (and no language subscription).</summary>
+    public SceneDef(string id, (string Name, string Description) text, bool oledSafe)
+    {
+        Id = id; NameKey = ""; DescriptionKey = ""; HasLite = false; OledSafe = oledSafe;
+        LiteralName = text.Name; LiteralDescription = text.Description;
+    }
+
+    public string? LiteralName { get; init; }
+    public string? LiteralDescription { get; init; }
+
     public string Id { get; init; }
     public string NameKey { get; init; }
     public string DescriptionKey { get; init; }
@@ -25,8 +35,8 @@ public sealed record SceneDef : INotifyPropertyChanged
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
-    public string Name => LocalizationService.Instance[NameKey];
-    public string Description => LocalizationService.Instance[DescriptionKey];
+    public string Name => LiteralName ?? LocalizationService.Instance[NameKey];
+    public string Description => LiteralDescription ?? LocalizationService.Instance[DescriptionKey];
 
     private void OnLanguageChanged(object? sender, PropertyChangedEventArgs args)
     {
@@ -56,5 +66,5 @@ public static class WallpaperScenes
     public static SceneDef? Find(string? id) =>
         string.IsNullOrWhiteSpace(id)
             ? null
-            : All.FirstOrDefault(scene => string.Equals(scene.Id, id, StringComparison.OrdinalIgnoreCase));
+            : All.FirstOrDefault(scene => string.Equals(scene.Id, id, StringComparison.OrdinalIgnoreCase)) ?? DataScenes.Find(id);
 }

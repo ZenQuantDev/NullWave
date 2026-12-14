@@ -28,7 +28,7 @@ public partial class SettingsViewModel
     public string WallpaperFit
     {
         get => _prefsService.Current.WallpaperFit;
-        set { _prefsService.Update(p => p.WallpaperFit = value); OnPropertyChanged(); WallpaperService.Instance.ApplyFrom(_prefsService.Current); }
+        set { _prefsService.Update(p => p.WallpaperFit = value); OnPropertyChanged(); OnPropertyChanged(nameof(IsFocalPickable)); WallpaperService.Instance.ApplyFrom(_prefsService.Current); }
     }
     public int WallpaperOpacity
     {
@@ -82,7 +82,8 @@ public partial class SettingsViewModel
     // Rotation changes the painting behind the page's back; selection changes land here too.
     private void OnWallpaperServicePropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is not (nameof(WallpaperService.BuiltInId) or nameof(WallpaperService.Style) or nameof(WallpaperService.SceneId))) return;
+        if (e.PropertyName is not (nameof(WallpaperService.BuiltInId) or nameof(WallpaperService.Style) or nameof(WallpaperService.SceneId) or nameof(WallpaperService.ShowImage))) return;
+        OnPropertyChanged(nameof(IsFocalPickable));
         OnPropertyChanged(nameof(WallpaperBuiltInId));
         OnPropertyChanged(nameof(WallpaperSelectionKey));
         OnPropertyChanged(nameof(WallpaperStatusLabel));
@@ -103,7 +104,47 @@ public partial class SettingsViewModel
     {
         WallpaperGalleryFilter = filter;
         OnPropertyChanged(nameof(WallpaperGalleryFilter));
-        OnPropertyChanged(nameof(GalleryItems));
+        RefreshDataScenes();
+    }
+
+    public string WallpaperSlideshowFolder => _prefsService.Current.WallpaperSlideshowFolder;
+    public bool HasSlideshow => !string.IsNullOrEmpty(WallpaperSlideshowFolder);
+
+    private void SlideshowChanged()
+    {
+        OnPropertyChanged(nameof(WallpaperSlideshowFolder)); OnPropertyChanged(nameof(HasSlideshow));
+        OnPropertyChanged(nameof(WallpaperPath)); OnPropertyChanged(nameof(WallpaperStyle)); OnPropertyChanged(nameof(WallpaperRotationMode));
+        OnPropertyChanged(nameof(WallpaperSelectionKey)); OnPropertyChanged(nameof(WallpaperStatusLabel));
+        WallpaperService.Instance.ApplyFrom(_prefsService.Current);
+    }
+
+    /// <summary>W11: pick a folder; its images become the background in name order, changing on the rotation schedule (15 minutes unless one is set).</summary>
+    [RelayCommand]
+    private async Task ChooseSlideshowFolderAsync()
+    {
+        if (Application.Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop || desktop.MainWindow == null) return;
+        var folders = await desktop.MainWindow.StorageProvider.OpenFoldersAsync(new FolderPickerOpenOptions { Title = L("Settings_Appearance_Slideshow_Pick") });
+        if (folders.Count == 0) return;
+        var folder = folders[0].Path.LocalPath;
+        var images = WallpaperSlideshow.Images(folder);
+        if (images.Count == 0) { ToastService.Instance.Show(L("Settings_Appearance_Slideshow_Empty"), ToastType.Warning); return; }
+        _prefsService.Update(p =>
+        {
+            p.WallpaperSlideshowFolder = folder;
+            p.WallpaperPath = images[0];
+            p.WallpaperStyle = "Custom";
+            if (p.WallpaperRotation == WallpaperRotation.Off) p.WallpaperRotation = "15";
+        });
+        _prefsService.Save();
+        SlideshowChanged();
+        ToastService.Instance.Show(string.Format(L("Settings_Appearance_Slideshow_Started"), images.Count), ToastType.Success);
+    }
+
+    [RelayCommand]
+    private void StopSlideshow()
+    {
+        _prefsService.Update(p => p.WallpaperSlideshowFolder = string.Empty);   // the image on screen stays
+        SlideshowChanged();
     }
 
     [RelayCommand] private void NextWallpaper() => WallpaperService.Instance.RotateNow();
@@ -115,8 +156,12 @@ public partial class SettingsViewModel
         var loc = LocalizationService.Instance;
         var items = new List<WallpaperGalleryItem>(WallpaperScenes.All.Count + WallpaperBuiltIns.All.Count);
         if (WallpaperGalleryFilter != "Paintings")
-        foreach (var scene in WallpaperScenes.All)
-            items.Add(new WallpaperGalleryItem(scene.Id, loc[scene.NameKey], loc[scene.DescriptionKey], null, scene.OledSafe));
+        {
+            foreach (var scene in WallpaperScenes.All)
+                items.Add(new WallpaperGalleryItem(scene.Id, loc[scene.NameKey], loc[scene.DescriptionKey], null, scene.OledSafe));
+            foreach (var scene in DataScenes.All)
+                items.Add(new WallpaperGalleryItem(scene.Id, scene.Name, loc["Scene_Data_Desc"], null, scene.OledSafe));
+        }
         if (WallpaperGalleryFilter != "Scenes")
         foreach (var builtIn in WallpaperBuiltIns.Visible(_prefsService.Current.UnlockedExclusiveWallpapers))
             items.Add(new WallpaperGalleryItem(builtIn.Id, loc[builtIn.NameKey], loc[builtIn.DescriptionKey], builtIn.AssetPath, builtIn.OledSafe));
@@ -131,7 +176,7 @@ public partial class SettingsViewModel
             var builtIn = WallpaperBuiltIns.Find(WallpaperBuiltInId);
             var status = WallpaperStatus.Describe(
                 WallpaperStyle,
-                scene == null ? null : L(scene.NameKey),
+                scene?.Name,
                 builtIn == null ? null : L(builtIn.NameKey));
             var arg = status.Arg is "Custom" or "AccentGlow" ? L("Settings_Appearance_Wallpaper_Mode_" + status.Arg) : status.Arg;
             return arg == null ? L(status.FormatKey) : string.Format(L(status.FormatKey), arg);
@@ -156,6 +201,21 @@ public partial class SettingsViewModel
         if (style == "Custom" && !System.IO.File.Exists(WallpaperPath)) await SelectWallpaperAsync();
         else WallpaperStyle = style;
     }
+    public double WallpaperFocalX => _prefsService.Current.WallpaperFocalX;
+    public double WallpaperFocalY => _prefsService.Current.WallpaperFocalY;
+    /// <summary>The focal dot only makes sense when a picture is cropped to fill the window.</summary>
+    public bool IsFocalPickable => WallpaperFit == "Fill" && WallpaperService.Instance.ShowImage;
+
+    /// <summary>W10: where along the cropped part the picture slides, 0 to 1 on each side (0.5 = centred).</summary>
+    public void SetWallpaperFocal(double x, double y)
+    {
+        x = Math.Round(Math.Clamp(x, 0, 1), 3); y = Math.Round(Math.Clamp(y, 0, 1), 3);
+        _prefsService.Update(p => { p.WallpaperFocalX = x; p.WallpaperFocalY = y; });
+        OnPropertyChanged(nameof(WallpaperFocalX)); OnPropertyChanged(nameof(WallpaperFocalY));
+        WallpaperService.Instance.ApplyFrom(_prefsService.Current);
+    }
+
+    [RelayCommand] private void ResetWallpaperFocal() => SetWallpaperFocal(0.5, 0.5);
     [RelayCommand] private void SetWallpaperFit(string fit) => WallpaperFit = fit;
 
     [RelayCommand]
@@ -308,6 +368,7 @@ public partial class SettingsViewModel
             p.RecentWallpapers = WallpaperService.PushRecent(before, path);
             p.WallpaperPath = path;
             p.WallpaperStyle = "Custom";
+            p.WallpaperSlideshowFolder = string.Empty;   // one chosen image ends a slideshow
         });
         if (_prefsService.Save())
             WallpaperService.PruneWallpaperCache([.. _prefsService.Current.RecentWallpapers]);
@@ -321,6 +382,40 @@ public partial class SettingsViewModel
 
     /// <summary>The scene on screen: Auto's pick (not saved) or the chosen scene.</summary>
     private string ShownSceneId => WallpaperStyle == "Auto" ? WallpaperService.Instance.SceneId : WallpaperSceneId;
+
+    /// <summary>W12: slow drift on data scenes (Full effects only).</summary>
+    public bool SceneMotion
+    {
+        get => _prefsService.Current.SceneMotion;
+        set { _prefsService.Update(p => p.SceneMotion = value); OnPropertyChanged(); WallpaperService.Instance.ApplyFrom(_prefsService.Current); }
+    }
+
+    public bool SceneReactive
+    {
+        get => _prefsService.Current.SceneReactive;
+        set { _prefsService.Update(p => p.SceneReactive = value); OnPropertyChanged(); WallpaperService.Instance.ApplyFrom(_prefsService.Current); }
+    }
+
+    [RelayCommand]
+    private void OpenScenesFolder()
+    {
+        System.IO.Directory.CreateDirectory(NullWavePaths.ScenesDir);
+        ShellHelper.OpenFolder(NullWavePaths.ScenesDir);
+        RefreshDataScenes();
+    }
+
+    /// <summary>Re-reads the scenes folder (not on every gallery read: that is a disk scan). Called when the folder is opened and when a gallery filter is picked.</summary>
+    private void RefreshDataScenes()
+    {
+        DataScenes.Reload();
+        OnPropertyChanged(nameof(GalleryItems));
+    }
+
+    public bool WallpaperPlaylistArt
+    {
+        get => _prefsService.Current.WallpaperPlaylistArt;
+        set { _prefsService.Update(p => p.WallpaperPlaylistArt = value); OnPropertyChanged(); }
+    }
 
     /// <summary>W2: tint the accent with the playing cover's colour.</summary>
     public bool AccentFollowsMusic

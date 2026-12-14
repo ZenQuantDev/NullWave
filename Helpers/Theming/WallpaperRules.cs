@@ -10,6 +10,10 @@ public static class WallpaperRules
 {
     public const double MaxScrim = 0.85, MinContrast = 4.5;
 
+    /// <summary>W14: the cover to show as wallpaper, or null. Only on the Playlists page, only for a normal playlist, only when the option is on.</summary>
+    public static string? PageArt(bool enabled, string page, bool smartPlaylist, string? playlistArt) =>
+        enabled && page == "Playlists" && !smartPlaylist && !string.IsNullOrEmpty(playlistArt) ? playlistArt : null;
+
     /// <summary>WCAG relative luminance of an sRGB colour (0..1).</summary>
     public static double Luminance(byte r, byte g, byte b)
     {

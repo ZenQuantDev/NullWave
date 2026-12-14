@@ -12,7 +12,7 @@
   <!-- One procedural scene, picked by SceneId: the live background and the gallery previews draw the same thing.
        Transparent and accent-driven; whatever is behind (the window palette) shows through. -->
   <Panel>
-      <Panel IsVisible="{Binding #Root.SceneId, Converter={StaticResource StrEq}, ConverterParameter=aurora}">
+      <Panel Tag="aurora" IsVisible="{Binding #Root.SceneId, Converter={StaticResource StrEq}, ConverterParameter=aurora}">
         <Border>
           <Border.Background>
             <RadialGradientBrush Center="20%,15%" GradientOrigin="20%,15%" RadiusX="75%" RadiusY="85%">
@@ -41,7 +41,7 @@
         </Panel>
       </Panel>
 
-      <Panel IsVisible="{Binding #Root.SceneId, Converter={StaticResource StrEq}, ConverterParameter=horizon}">
+      <Panel Tag="horizon" IsVisible="{Binding #Root.SceneId, Converter={StaticResource StrEq}, ConverterParameter=horizon}">
         <Border>
           <Border.Background>
             <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
@@ -62,7 +62,7 @@
         </Panel>
       </Panel>
 
-      <Border IsVisible="{Binding #Root.SceneId, Converter={StaticResource StrEq}, ConverterParameter=spotlight}">
+      <Border Tag="spotlight" IsVisible="{Binding #Root.SceneId, Converter={StaticResource StrEq}, ConverterParameter=spotlight}">
         <Border.Background>
           <RadialGradientBrush Center="50%,-5%" GradientOrigin="50%,-5%" RadiusX="85%" RadiusY="100%">
             <GradientStop Color="{DynamicResource ColorAccent}" Offset="0"/>
@@ -72,7 +72,7 @@
         </Border.Background>
       </Border>
 
-      <Border IsVisible="{Binding #Root.SceneId, Converter={StaticResource StrEq}, ConverterParameter=duotone}">
+      <Border Tag="duotone" IsVisible="{Binding #Root.SceneId, Converter={StaticResource StrEq}, ConverterParameter=duotone}">
         <Border.Background>
           <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
             <GradientStop Color="{DynamicResource ColorAccent}" Offset="0"/>
@@ -82,7 +82,7 @@
         </Border.Background>
       </Border>
 
-      <Panel IsVisible="{Binding #Root.SceneId, Converter={StaticResource StrEq}, ConverterParameter=dusk}">
+      <Panel Tag="dusk" IsVisible="{Binding #Root.SceneId, Converter={StaticResource StrEq}, ConverterParameter=dusk}">
         <Border>
           <Border.Background>
             <LinearGradientBrush StartPoint="0%,100%" EndPoint="0%,65%">
@@ -104,7 +104,7 @@
       </Panel>
 
       <!-- forest: canopy wash from top + two undergrowth glows -->
-      <Panel IsVisible="{Binding #Root.SceneId, Converter={StaticResource StrEq}, ConverterParameter=forest}">
+      <Panel Tag="forest" IsVisible="{Binding #Root.SceneId, Converter={StaticResource StrEq}, ConverterParameter=forest}">
         <Border>
           <Border.Background>
             <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
@@ -134,7 +134,7 @@
       </Panel>
 
       <!-- seaside: sky band, sea band, sun glint -->
-      <Panel IsVisible="{Binding #Root.SceneId, Converter={StaticResource StrEq}, ConverterParameter=seaside}">
+      <Panel Tag="seaside" IsVisible="{Binding #Root.SceneId, Converter={StaticResource StrEq}, ConverterParameter=seaside}">
         <Border>
           <Border.Background>
             <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
@@ -164,7 +164,7 @@
       </Panel>
 
       <!-- bloom: flower-head glow + two petal glows -->
-      <Panel IsVisible="{Binding #Root.SceneId, Converter={StaticResource StrEq}, ConverterParameter=bloom}">
+      <Panel Tag="bloom" IsVisible="{Binding #Root.SceneId, Converter={StaticResource StrEq}, ConverterParameter=bloom}">
         <Border>
           <Border.Background>
             <RadialGradientBrush Center="50%,42%" GradientOrigin="50%,42%" RadiusX="55%" RadiusY="55%">
@@ -194,7 +194,7 @@
       </Panel>
 
       <!-- abstract: diagonal duo wash + soft center field -->
-      <Panel IsVisible="{Binding #Root.SceneId, Converter={StaticResource StrEq}, ConverterParameter=abstract}">
+      <Panel Tag="abstract" IsVisible="{Binding #Root.SceneId, Converter={StaticResource StrEq}, ConverterParameter=abstract}">
         <Border>
           <Border.Background>
             <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">

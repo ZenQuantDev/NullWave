@@ -114,6 +114,7 @@ public static class NullWavePaths
     public static string BadgesPath       => Path.Combine(DataDir, "badges.json");
     public static string ProfileAssetsDir => Path.Combine(DataDir, "profile-assets");
     public static string PluginsDir => Path.Combine(DataDir, "plugins");
+    public static string ScenesDir => Path.Combine(DataDir, "scenes");   // W9: user scenes (*.json)
     /// <summary>Plugins shipped with the app, next to the executable. Read-only in practice.</summary>
     public static string BundledPluginsDir => Path.Combine(AppContext.BaseDirectory, "plugins");
     /// <summary>User-installed plugins are probed first. They cannot use a bundled plugin's id (PluginTrust.BuiltInIds).</summary>

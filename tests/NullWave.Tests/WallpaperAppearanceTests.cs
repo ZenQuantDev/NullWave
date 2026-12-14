@@ -257,7 +257,8 @@ public class WallpaperAppearanceTests : IDisposable
     public void Custom_wallpaper_source_keeps_chrome_active_before_decode_completes()
     {
         var path = Path.Combine(Path.GetTempPath(), "nw-wall-" + Guid.NewGuid().ToString("N") + ".png");
-        File.WriteAllBytes(path, new byte[] { 1 });
+        // A real image: with junk bytes the background decode fails and (correctly) clears "ready" on the UI thread, which can land before the assert.
+        File.WriteAllBytes(path, Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="));
         try
         {
             WallpaperService.Instance.ApplyFrom(new Preferences { WallpaperStyle = "Custom", WallpaperPath = path });
