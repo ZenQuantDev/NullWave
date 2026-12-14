@@ -234,22 +234,22 @@ public class PluginStoreTests : IDisposable
 
     // --- Out of process ---
 
-    private string PluginDir(string kind = "Radio")
+    private string PluginDir(string kind = "Radio", string? permissions = null)
     {
         var dir = Path.Combine(User, "testradio");
         Directory.CreateDirectory(dir);
         var dll = Path.Combine(dir, "TestRadioPlugin.dll");
         if (!File.Exists(dll)) File.Copy(Path.Combine(AppContext.BaseDirectory, "TestRadioPlugin.dll"), dll);
-        File.WriteAllText(Path.Combine(dir, "plugin.json"), Manifest(kind: kind));
+        File.WriteAllText(Path.Combine(dir, "plugin.json"), permissions == null ? Manifest(kind: kind) : Manifest(kind: kind, permissions: permissions));
         File.WriteAllText(Path.Combine(dir, PluginStore.Marker), "x");
         return dir;
     }
 
     private static PluginHost Host(PluginManifest manifest) => new(null!, null!, manifest);
 
-    private async Task<OutOfProcessRadioProvider> StartAsync(int timeoutSeconds = 30, int maxMessage = 1 << 20)
+    private async Task<OutOfProcessRadioProvider> StartAsync(int timeoutSeconds = 30, int maxMessage = 1 << 20, string? permissions = null)
     {
-        var dir = PluginDir();
+        var dir = PluginDir(permissions: permissions);
         var manifest = PluginTrust.ReadManifest(dir, out _)!;
         var provider = new OutOfProcessRadioProvider(manifest, dir, TimeSpan.FromSeconds(timeoutSeconds), maxMessage,
             () => new Preferences { ProxyMode = "Off" });
@@ -283,6 +283,101 @@ public class PluginStoreTests : IDisposable
             Environment.SetEnvironmentVariable("NULLWAVE_LASTFM_KEY", null);
             if (provider != null) await provider.ShutdownAsync();
         }
+    }
+
+    /// <summary>The child has no HTTP of its own to lean on: the app makes the request, under the plugin's allowedDomains.</summary>
+    [Fact]
+    public async Task The_app_makes_the_plugins_http_requests_and_refuses_what_is_too_big()
+    {
+        using var server = new System.Net.HttpListener();
+        var port = System.Net.Sockets.TcpListener.Create(0).LocalEndpoint is System.Net.IPEndPoint ep ? ep.Port : 0;
+        for (var i = 0; i < 20 && !server.IsListening; i++)
+        {
+            var probe = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0); probe.Start();
+            port = ((System.Net.IPEndPoint)probe.LocalEndpoint).Port; probe.Stop();
+            server.Prefixes.Clear(); server.Prefixes.Add($"http://127.0.0.1:{port}/");
+            try { server.Start(); } catch (System.Net.HttpListenerException) { }
+        }
+        Assert.True(server.IsListening);
+        _ = Task.Run(async () =>
+        {
+            while (server.IsListening)
+            {
+                var context = await server.GetContextAsync();
+                var big = context.Request.Url!.AbsolutePath == "/big";
+                var bytes = System.Text.Encoding.UTF8.GetBytes(big ? new string('a', 700_000) : "from the app é");
+                context.Response.OutputStream.Write(bytes); context.Response.Close();
+            }
+        });
+
+        var provider = await StartAsync(permissions: "\"network\": true, \"allowedDomains\": [\"127.0.0.1\"]");
+        try
+        {
+            Assert.Equal("from the app é", Assert.Single(await provider.SearchStationsAsync($"fetch:http://127.0.0.1:{port}/ok")).Name);
+            var big = await Assert.ThrowsAsync<InvalidOperationException>(() => provider.SearchStationsAsync($"fetch:http://127.0.0.1:{port}/big"));
+            Assert.Contains("too large", big.Message);
+        }
+        finally { await provider.ShutdownAsync(); server.Stop(); }
+    }
+
+    [Fact]
+    public async Task The_plugin_row_says_how_far_a_store_plugin_is_confined()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var provider = await StartAsync();
+        try
+        {
+            var manifest = PluginTrust.ReadManifest(PluginDir(), out _)!;
+            var loc = NullWave.Services.LocalizationService.Instance;
+            var row = await SettingsViewBindingTests.Session.Dispatch(() =>
+            {
+                using var r = new NullWave.ViewModels.Settings.PluginRowViewModel(provider, _ => { }, manifest, Host(manifest));
+                return (r.HasIsolationText, r.IsolationText, r.IsolationTip);
+            }, default);
+            Assert.True(row.HasIsolationText);
+            Assert.Equal(loc["Plugin_Isolation_Confined"], row.IsolationText);
+            Assert.NotEqual("Plugin_Isolation_Confined_Tip", row.IsolationTip);   // a real sentence, not the missing-key fallback
+        }
+        finally { await provider.ShutdownAsync(); }
+    }
+
+    /// <summary>The AppContainer layer (Windows): no files outside its folders and no network, even to this machine.</summary>
+    [Fact]
+    public async Task On_Windows_the_child_runs_in_an_AppContainer_and_reaches_no_other_file_and_no_socket()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var secret = Path.Combine(User, "secret.txt");   // beside the plugin folder, never granted
+        File.WriteAllText(secret, "keys");
+        var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        listener.Start();
+        var port = ((System.Net.IPEndPoint)listener.LocalEndpoint).Port;
+        var provider = await StartAsync();
+        try
+        {
+            Assert.Equal((ConfinementTier?)ConfinementTier.AppContainer, provider.Tier);
+            Assert.Equal("denied", Assert.Single(await provider.SearchStationsAsync("read:" + secret)).Name);
+            Assert.Equal("denied", Assert.Single(await provider.SearchStationsAsync("connect:" + port)).Name);
+            Assert.False(listener.Pending());
+            Assert.Equal("refused", Assert.Single(await provider.SearchStationsAsync("spawn")).Name);
+        }
+        finally { await provider.ShutdownAsync(); listener.Stop(); }
+    }
+
+    /// <summary>The Job Object layer (Windows): no second process, no memory past the ceiling, and nothing escapes it.</summary>
+    [Fact]
+    public async Task On_Windows_the_child_cannot_start_processes_or_pass_the_memory_ceiling()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        OutOfProcessRadioProvider? provider = null;
+        try
+        {
+            provider = await StartAsync();
+            Assert.Equal("refused", Assert.Single(await provider.SearchStationsAsync("spawn")).Name);
+            try { Assert.Equal("limited", Assert.Single(await provider.SearchStationsAsync("memory")).Name); }
+            catch (InvalidOperationException) { }   // the runtime may also give up on the allocation; either way it never got the memory
+            catch (System.IO.IOException) { }
+        }
+        finally { if (provider != null) await provider.ShutdownAsync(); }
     }
 
     [Theory]

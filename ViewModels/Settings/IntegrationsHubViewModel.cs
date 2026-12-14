@@ -61,6 +61,9 @@ public partial class CategoryChipViewModel : ObservableObject
         : PluginUi.L($"Settings_Integrations_Group_{Key}");
 
     [ObservableProperty] private bool _isSelected;
+    /// <summary>How many plugins on the open tab (installed or store) this chip shows, with the search applied.</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsEmpty))] private int _count;
+    public bool IsEmpty => Count == 0;
 
     public CategoryChipViewModel(string key, bool selected)
     {
@@ -186,6 +189,9 @@ public partial class IntegrationsHubViewModel : ObservableObject
         VisibleStore.Clear();
         foreach (var s in _store.Where(s => s.Matches(Search, Category)))
             VisibleStore.Add(s);
+
+        foreach (var c in Categories)
+            c.Count = IsInstalledTab ? _installed.Count(r => r.Matches(Search, c.Key)) : _store.Count(s => s.Matches(Search, c.Key));
 
         OnPropertyChanged(nameof(HasNoResults));
     }

@@ -31,9 +31,9 @@ public sealed class OutOfProcessRadioProvider : IRadioProvider
     private IPluginHost? _host;
     private volatile Child? _child;
 
-    private sealed class Child(Process process, PluginPipe pipe)
+    private sealed class Child(IChildProcess process, PluginPipe pipe)
     {
-        public Process Process { get; } = process;
+        public IChildProcess Process { get; } = process;
         public PluginPipe Pipe { get; } = pipe;
         public ConcurrentDictionary<int, TaskCompletionSource<JsonElement>> Pending { get; } = new();
         public volatile bool Dead;
@@ -150,15 +150,15 @@ public sealed class OutOfProcessRadioProvider : IRadioProvider
             if (_child is { Dead: false } running) return running;
             if (_host == null) return null;
 
-            var process = Process.Start(StartInfo()) ?? throw new InvalidOperationException("The plugin host did not start.");
-            var child = new Child(process, new PluginPipe(process.StandardOutput.BaseStream, process.StandardInput.BaseStream, _maxMessage));
+            var process = await ChildLauncher.StartAsync(Spec(), ct);
+            Tier = process.Tier;
+            var child = new Child(process, new PluginPipe(process.Output, process.Input, _maxMessage));
             _child = child;
-            _ = process.StandardError.BaseStream.CopyToAsync(Stream.Null, CancellationToken.None);
+            _ = process.Error.CopyToAsync(Stream.Null, CancellationToken.None);
             _ = Task.Run(() => ReadLoopAsync(child), CancellationToken.None);
 
             try
             {
-                var prefs = _prefs();
                 var settings = new Dictionary<string, string>();
                 // shortcut: settings are read when the child starts; a change applies after the plugin is re-enabled.
                 foreach (var field in _manifest.Settings.Where(f => f.Kind != PluginSettingKind.Secret))
@@ -167,9 +167,6 @@ public sealed class OutOfProcessRadioProvider : IRadioProvider
                 var result = await SendAsync(child, "init", new
                 {
                     settings,
-                    proxyMode = prefs.ProxyMode,
-                    proxyUrl = string.IsNullOrWhiteSpace(prefs.ProxyUrl) ? "" : ProxyCredentials.Split(prefs.ProxyUrl).Url, // never the password: store plugins get no secrets
-                    proxyBypass = prefs.ProxyBypass,
                 }, ct);
                 State = result.GetProperty("ok").GetBoolean() ? PluginState.Available : PluginState.Unavailable;
                 return child;
@@ -187,28 +184,22 @@ public sealed class OutOfProcessRadioProvider : IRadioProvider
         }
     }
 
-    private ProcessStartInfo StartInfo()
+    /// <summary>How far the plugin process is held back (known once it has started).</summary>
+    public ConfinementTier? Tier { get; private set; }
+
+    private LaunchSpec Spec()
     {
         var assembly = typeof(PluginHostProcess).Assembly;
         var self = Environment.ProcessPath;
         var isApp = string.Equals(Path.GetFileNameWithoutExtension(self), assembly.GetName().Name, StringComparison.OrdinalIgnoreCase);
         // Not the app's own executable means a test runner: run the app's DLL with dotnet.
-        var info = new ProcessStartInfo(isApp ? self! : Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet")
-        {
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            RedirectStandardInput = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            WorkingDirectory = _dir,
-        };
-        if (!isApp) info.ArgumentList.Add(assembly.Location);
-        info.ArgumentList.Add(PluginHostProcess.Switch);
-        info.ArgumentList.Add(Path.GetFullPath(_dir));
-        // API keys documented as NULLWAVE_* variables stay in the app.
-        foreach (var name in info.Environment.Keys.Where(k => k.StartsWith("NULLWAVE_", StringComparison.OrdinalIgnoreCase)).ToList())
-            info.Environment.Remove(name);
-        return info;
+        var args = new List<string>();
+        if (!isApp) args.Add(assembly.Location);
+        args.Add(PluginHostProcess.Switch);
+        args.Add(Path.GetFullPath(_dir).TrimEnd(Path.DirectorySeparatorChar));
+        var profile = "NullWave.Plugin." + new string(Id.Where(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '-' or '_').ToArray());
+        return new LaunchSpec(isApp ? self! : Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet", args, Path.GetFullPath(_dir),
+            Path.GetFullPath(_dir), profile.Length > 64 ? profile[..64] : profile);
     }
 
     private async Task ReadLoopAsync(Child child)
@@ -217,6 +208,7 @@ public sealed class OutOfProcessRadioProvider : IRadioProvider
         {
             while (await child.Pipe.ReadAsync() is { } message)
             {
+                if (message.TryGetProperty("call", out _)) { _ = Task.Run(() => AnswerChildAsync(child, message)); continue; }
                 if (message.TryGetProperty("log", out var text))
                 {
                     var level = message.TryGetProperty("level", out var l) ? (LogLevel)l.GetInt32() : LogLevel.Info;
@@ -238,6 +230,23 @@ public sealed class OutOfProcessRadioProvider : IRadioProvider
         Kill(child);
     }
 
+    /// <summary>A call the plugin made to the app. HTTP goes through the app's plugin client: allowedDomains, proxy and circuit breaker apply.</summary>
+    private async Task AnswerChildAsync(Child child, JsonElement message)
+    {
+        var rid = message.GetProperty("rid").GetInt32();
+        try
+        {
+            if (message.GetProperty("call").GetString() != "http" || _host == null) throw new InvalidOperationException("Not available to store plugins.");
+            var result = await ChildCalls.AppSide.HttpAsync(_host.Http, message.GetProperty("args"), CancellationToken.None);
+            await child.Pipe.WriteAsync(new { rid, result });
+        }
+        catch (Exception ex)
+        {
+            try { await child.Pipe.WriteAsync(new { rid, error = ex.Message }); }
+            catch (Exception) { }   // the child is gone or the pipe is closing; Kill handles it
+        }
+    }
+
     private void Kill(Child child)
     {
         lock (child)
@@ -245,11 +254,7 @@ public sealed class OutOfProcessRadioProvider : IRadioProvider
             if (child.Dead) return;
             child.Dead = true;
         }
-        try { child.Process.Kill(entireProcessTree: true); }
-        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
-        {
-            Log.Debug(ex, "[PluginProcess] {Id} had already exited", Id);
-        }
+        child.Process.Kill();
         foreach (var reply in child.Pending.Values)
             reply.TrySetException(new IOException($"Plugin '{Id}' stopped."));
     }

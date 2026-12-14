@@ -41,12 +41,21 @@ public partial class MainViewModel
         ApplyLiveAudioSettings();
         _prefsService.Changed += changed =>
         {
-            if (changed.Any(k => k.StartsWith("Equalizer", StringComparison.Ordinal) || k is nameof(Preferences.AudioOutputDevice) or nameof(Preferences.MonoAudio)))
+            if (changed.Any(k => k.StartsWith("Equalizer", StringComparison.Ordinal) || k is nameof(Preferences.AudioOutputDevice) or nameof(Preferences.MonoAudio) or nameof(Preferences.LoudnessLeveling)))
                 ApplyLiveAudioSettings();
+            if (changed.Contains(nameof(Preferences.ShowSidebarFilters))) OnPropertyChanged(nameof(ShowSidebarFilters));
+            if (changed.Contains(nameof(Preferences.ShowSidebarSources))) OnPropertyChanged(nameof(ShowSidebarSources));
+            if (changed.Contains(nameof(Preferences.StreakReminder))) CheckStreakReminder();
+            if (changed.Contains(nameof(Preferences.WallpaperPlaylistArt))) UpdatePageWallpaper();
             if (changed.Contains(nameof(Preferences.AccentFollowsMusic)))
             {
                 if (_prefsService.Current.AccentFollowsMusic) UpdateMusicAccent(); else RestoreSavedAccent();
             }
+        };
+        WallpaperService.Instance.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(WallpaperService.SceneId) or nameof(WallpaperService.Style) or nameof(WallpaperService.MinimalTier) or nameof(WallpaperService.SceneReactive))
+                UpdateLevelEnvelope();
         };
         _effectsTier = EffectsTierResolver.Shared;
         _effectsTier.PropertyChanged += OnEffectsTierPropertyChanged;
@@ -71,6 +80,7 @@ public partial class MainViewModel
         var albumArtService = new AlbumArtService(_metadataLookup, () => _prefsService.Current.AutoFetchMetadata);
         _downloadService = new DownloadService(_library, _prefsService, albumArtService);
         _downloadService.UpdateConcurrencyLimit(_prefsService.Current.MaxConcurrentDownloads);
+        _downloadService.UpdatePerSiteLimit(_prefsService.Current.MaxDownloadsPerSite);
 
         // Enabled Mood provider whatever its state: LocalAIService's healing ping is what brings it back.
         _localAI = new LocalAIService(() =>
@@ -99,6 +109,7 @@ public partial class MainViewModel
 
         _pluginHosts = new PluginHostFactory(_prefsService, _keyStore, _library);
         Settings = new SettingsViewModel(_keyStore, _secureDelete, _prefsService, _localAI, _plugins, _providerRegistry, _pluginHosts);
+        Settings.DownloadQueuePausedChanged += paused => { if (paused) _downloadService.PauseQueue(); else _downloadService.ResumeQueue(); };
         Settings.PluginRuntime = _pluginRuntime = new PluginRuntime(_plugins, _providerRegistry, _discoveredPlugins, _pluginHosts,
             manifest => PluginEnabledState.Resolve(_prefsService.Current, manifest.Id, manifest.EnabledByDefault),
             (manifest, dir) => PluginTrust.IsTrusted(_prefsService.Current, manifest, dir));
@@ -189,7 +200,11 @@ public partial class MainViewModel
         Playlist = new PlaylistViewModel(_playlists, smartPlaylistService);
         Playlist.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName == nameof(PlaylistViewModel.ActivePlaylistId)) OnPropertyChanged(nameof(SidebarActivePlaylistId));
+            if (e.PropertyName == nameof(PlaylistViewModel.ActivePlaylistId))
+            {
+                OnPropertyChanged(nameof(SidebarActivePlaylistId));
+                UpdatePageWallpaper();
+            }
         };
 
         // A track removed from the library leaves every playlist too; Undo puts it back.
@@ -215,7 +230,7 @@ public partial class MainViewModel
             var dialog = new Views.CreateFolderDialog();
             return await DialogService.Instance.ShowDialogAsync<string?>(dialog);
         };
-        Export = new ExportViewModel(_library, _export);
+        Export = new ExportViewModel(_library, _export, _playlists);
         Detail = new TrackDetailViewModel(_library, _metadataLookup, _identity, _prefsService);
         Import = new ImportViewModel(_library, _metadata, _prefsService);
         Settings.ImportExistingLibraryRequested += () => Import.ImportFolderCommand.Execute(null);
@@ -230,6 +245,14 @@ public partial class MainViewModel
         Profile.Devices = Settings.Devices;
         Queue = new QueueViewModel(_library);
         Lyrics = new LyricsViewModel(new LyricsService(_providerRegistry, NullWavePaths.LyricsCacheDir));
+
+        ToastService.Instance.IsTypeEnabled = t => t switch
+        {
+            ToastType.Info => _prefsService.Current.ShowInfoToasts,
+            ToastType.Success => _prefsService.Current.ShowSuccessToasts,
+            ToastType.Warning => _prefsService.Current.ShowWarningToasts,
+            _ => true
+        };
 
         Nav = new NavigationViewModel(
             _prefsService, _playlists, smartPlaylistService,
@@ -249,6 +272,11 @@ public partial class MainViewModel
                 CurrentPage = "Playlists";
                 Playlist.SelectSmartPlaylist(smartId);
                 LogNav($"SmartPlaylist:{smartId}");
+            },
+            applySearch: query =>
+            {
+                NavigateLibraryCommand.Execute(null);
+                GlobalSearchQuery = query;
             });
 
         var oldAiPlaylists = _playlists.GetAll().Where(p => p.Name.StartsWith("AI: ", StringComparison.OrdinalIgnoreCase)).ToList();
@@ -281,6 +309,39 @@ public partial class MainViewModel
     private IScrobbleProvider? LastFmScrobbler =>
         _providerRegistry.Get("lastfm") is IScrobbleProvider { IsEnabled: true, State: PluginState.Available } s ? s : null;
 
+    /// <summary>W14: shows the open playlist's cover as the wallpaper (option off by default); other pages get the chosen wallpaper back.</summary>
+    internal void UpdatePageWallpaper() => WallpaperService.Instance.SetPageArt(WallpaperRules.PageArt(
+        _prefsService.Current.WallpaperPlaylistArt, CurrentPage, Playlist?.CurrentSmartPlaylistId != null, Playlist?.SelectedPlaylist?.ArtPath));
+
+    private System.Threading.CancellationTokenSource? _envelopeCts;
+    private string? _envelopePath;
+
+    /// <summary>W13: when scenes react to music, analyses the playing file in the background and gives the scenes its level at the playing position.</summary>
+    internal void UpdateLevelEnvelope()
+    {
+        var wallpaper = WallpaperService.Instance;
+        // Only while the shown scene can use the level: ffmpeg decodes the whole file, which is wasted work otherwise.
+        var path = wallpaper.WantsLevel ? Player.CurrentTrack?.FilePath : null;
+        if (path != null && path == _envelopePath && _envelopeCts is { IsCancellationRequested: false }) return;   // already analysed or being analysed
+        _envelopeCts?.Cancel();
+        _envelopePath = null;
+        wallpaper.LevelProvider = null;
+        if (string.IsNullOrEmpty(path)) return;
+        _envelopePath = path;
+        var cts = _envelopeCts = new System.Threading.CancellationTokenSource();
+        _ = Task.Run(async () =>
+        {
+            var envelope = await LevelEnvelope.ComputeAsync(path, cts.Token);
+            if (envelope == null) return;
+            Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+            {
+                if (cts.IsCancellationRequested) return;
+                wallpaper.LevelProvider = () => Player.State == PlaybackState.Playing
+                    ? envelope.At(Player.Position * Player.TrackDuration.TotalSeconds) : null;
+            });
+        });
+    }
+
     private int _musicAccentGeneration;
 
     /// <summary>W2: tint the accent with the cover's main colour. Never saved: the chosen accent returns on stop or when
@@ -308,7 +369,7 @@ public partial class MainViewModel
     private void RestoreSavedAccentIfStillStopped() => Avalonia.Threading.DispatcherTimer.RunOnce(() =>
     {
         if (Player.State == PlaybackState.Stopped && _prefsService.Current.AccentFollowsMusic) RestoreSavedAccent();
-    }, TimeSpan.FromMilliseconds(600));
+    }, TimeSpan.FromMilliseconds(1500)); // a crossfade's new track reports Playing later than a plain skip does
 
     private void RestoreSavedAccent()
     {
@@ -338,6 +399,48 @@ public partial class MainViewModel
              leaveFilters: !NullWave.Helpers.DevMode.ShowV07Features);
         _playbackService.SetOutputDevice(p.AudioOutputDevice);
         _playbackService.SetMono(p.MonoAudio);
+        _playbackService.TrackGainDb = p.LoudnessLeveling ? _loudness.TryGetGain : null;
+        StartLoudnessScan(p.LoudnessLeveling);
+    }
+
+    private DispatcherTimer? _streakReminderTimer;
+
+    /// <summary>Opt-in, in-app only: one message per streak day when the streak is alive and nothing valid was heard today.</summary>
+    private void StartStreakReminder()
+    {
+        _streakReminderTimer ??= new DispatcherTimer { Interval = TimeSpan.FromMinutes(15) };
+        _streakReminderTimer.Tick -= OnStreakReminderTick;
+        _streakReminderTimer.Tick += OnStreakReminderTick;
+        _streakReminderTimer.Start();
+        CheckStreakReminder();
+    }
+
+    private void OnStreakReminderTick(object? sender, EventArgs e) => CheckStreakReminder();
+
+    private void CheckStreakReminder()
+    {
+        var p = _prefsService.Current;
+        if (!p.StreakReminder || !p.ListeningStreakEnabled || _library == null) return;
+        _ = Task.Run(() =>
+        {
+            var streak = _library.GetListeningStreak();
+            if (!StreakReminder.ShouldRemind(streak, DateTime.UtcNow, TimeZoneInfo.Local, p.StreakReminderLastDay, out var day)) return;
+            Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+            {
+                _prefsService.Update(x => x.StreakReminderLastDay = day);
+                ToastService.Instance.Show(string.Format(LocalizationService.Instance["Toast_StreakReminder"], streak.Current), ToastType.Info, 12000);
+            });
+        });
+    }
+
+    private readonly LoudnessScanner _loudness = new();
+
+    /// <summary>Measures the loudness of library files that were not scanned yet (not on battery). One run at a time.</summary>
+    private void StartLoudnessScan(bool on)
+    {
+        if (!on || _library == null || PowerStateService.ReadPowerState() == PowerState.Battery) return;
+        var paths = _library.GetAll().Where(t => !string.IsNullOrEmpty(t.FilePath)).Select(t => t.FilePath!).ToList();
+        _ = Task.Run(() => _loudness.ScanAsync(paths));
     }
 
     private void WireCoreEvents()
@@ -430,6 +533,18 @@ public partial class MainViewModel
 
     private void WireIntegrationEvents()
     {
+        var pluginImport = new PluginImportService(_providerRegistry, _library, _playlists);
+        Input.PluginTakesLink = url => pluginImport.FindProvider(url) != null;
+        Input.PluginImportRequested += async url =>
+        {
+            ToastService.Instance.Show(LocalizationService.Instance["Main_PluginImport_Started"], ToastType.Info);
+            var result = await pluginImport.ImportAsync(url);
+            Dispatcher.UIThread.Post(() => Library.Refresh());
+            ToastService.Instance.Show(result == null
+                ? LocalizationService.Instance["Main_PluginImport_Failed"]
+                : string.Format(LocalizationService.Instance["Main_PluginImport_Done"], result.PlaylistName, result.Added + result.AlreadyHad),
+                result == null ? ToastType.Warning : ToastType.Success);
+        };
         Input.PlaylistImportRequested += async (playlistUrl, mixCount) =>
         {
             // Normalize URL for comparison (strip tracking params)
@@ -560,7 +675,14 @@ public partial class MainViewModel
                 _library.Add(track);
                 Dispatcher.UIThread.Post(() => { Library.Refresh(); RadioLibrary.Refresh(); });
                 return true;
-            }, IsAlreadyAdded);
+            }, IsAlreadyAdded, stationInfo => Dispatcher.UIThread.Post(() => Player.PlayTrack(new Track
+            {
+                Title = stationInfo.Name,
+                Artist = stationInfo.Genre ?? "Radio",
+                Url = stationInfo.StreamUrl,
+                Source = TrackSource.Unknown,
+                MediaType = MediaType.Radio
+            })));
 
             await DialogService.Instance.ShowDialogAsync<object?>(dialog);
         };
@@ -757,6 +879,7 @@ public partial class MainViewModel
         _powerState.StartPolling();
 
         Settings.MaxConcurrentDownloadsChanged += limit => _downloadService.UpdateConcurrencyLimit(limit);
+        Settings.MaxDownloadsPerSiteChanged += limit => _downloadService.UpdatePerSiteLimit(limit);
 
         _enrichment.BackfillCompleted += OnBackfillCompleted;
         Settings.AutoFetchMetadataEnabled += () => _enrichment.BackfillAsync();
@@ -766,6 +889,8 @@ public partial class MainViewModel
     private void StartPluginDependentWork()
     {
         _ = Settings.ProbeOllamaOnStartupAsync();
+        StartLoudnessScan(AudioSettings.Effective(_prefsService.Current).LoudnessLeveling);
+        StartStreakReminder();
 
         // A changed AI backend setting (e.g. its address) is checked at once, not on the next 5-minute retry.
         foreach (var backend in _providerRegistry.List(ProviderKind.Mood))

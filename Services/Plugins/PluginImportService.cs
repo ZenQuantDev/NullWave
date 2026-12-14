@@ -1,0 +1,83 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using NullWave.Models;
+using NullWave.Plugins.Contracts;
+using Serilog;
+
+namespace NullWave.Services.Plugins;
+
+/// <summary>What a plugin import produced.</summary>
+public sealed record PluginImportResult(string PlaylistName, int Added, int AlreadyHad, int Skipped, string Provider);
+
+/// <summary>
+/// Lets a plugin add a link type: a pasted link goes to the first enabled <see cref="IPlaylistImportProvider"/> that takes it,
+/// and its tracks become library tracks inside one new playlist. Everything the plugin returns is treated as untrusted text.
+/// </summary>
+public sealed class PluginImportService(ProviderRegistry registry, LibraryService library, PlaylistService playlists)
+{
+    public static readonly TimeSpan Timeout = TimeSpan.FromSeconds(45);
+    public const int MaxTracks = 1000, MaxTextLength = 300;
+
+    /// <summary>The provider that takes this link, or null. A provider that throws from <c>CanImport</c> counts as "no".</summary>
+    public IPlaylistImportProvider? FindProvider(string url) =>
+        registry.GetAllActive(ProviderKind.PlaylistImport).OfType<IPlaylistImportProvider>().FirstOrDefault(p => Takes(p, url));
+
+    private static bool Takes(IPlaylistImportProvider provider, string url)
+    {
+        try { return provider.CanImport(url); }
+        catch (Exception ex) { Log.Warning(ex, "[PluginImport] {Provider}.CanImport threw; treated as no", provider.Name); return false; }
+    }
+
+    /// <summary>Imports the link; null when no provider takes it or it returned nothing usable.</summary>
+    public async Task<PluginImportResult?> ImportAsync(string url, CancellationToken ct = default)
+    {
+        if (FindProvider(url) is not { } provider) return null;
+        var list = await ProviderCaller.CallAsync(provider, t => provider.ImportAsync(url, t), Timeout, ct);
+        if (list == null) return null;
+
+        var wanted = new List<(ImportedTrack Entry, string Url)>();
+        var skipped = 0;
+        foreach (var entry in list.Tracks.Take(MaxTracks))
+        {
+            if (string.IsNullOrWhiteSpace(entry.Title) || !IsWebUrl(entry.Url)) { skipped++; continue; }
+            wanted.Add((entry, entry.Url!));
+        }
+        if (wanted.Count == 0) return null;
+
+        var playlist = playlists.Create(Clean(list.Name, "Imported playlist")!);
+        int added = 0, had = 0;
+        foreach (var (entry, trackUrl) in wanted)
+        {
+            var track = new Track
+            {
+                Title = Clean(entry.Title, "Unknown")!, Artist = Clean(entry.Artist, "Unknown")!, Album = Clean(entry.Album, null),
+                Url = trackUrl, Source = TrackSource.Unknown, MediaType = MediaType.Music, DateAdded = DateTime.UtcNow,
+            };
+            var inLibrary = library.Add(track) ? track : library.GetAll().FirstOrDefault(t => Same(t, track));
+            if (inLibrary == null) { skipped++; continue; }
+            if (ReferenceEquals(inLibrary, track)) added++; else had++;
+            if (playlist.Tracks.Any(t => t.Id == inLibrary.Id)) continue;
+            playlist.Tracks.Add(inLibrary);
+            playlist.TrackDateAdded[inLibrary.Id] = DateTime.UtcNow;
+        }
+        playlists.UpdatePlaylist(playlist);   // one save, not one per track
+        Log.Information("[PluginImport] {Provider} imported {Added} new and {Had} known tracks into '{Name}'", provider.Name, added, had, playlist.Name);
+        return new PluginImportResult(playlist.Name, added, had, skipped, provider.Name);
+    }
+
+    private static bool IsWebUrl(string? url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var u) && (u.Scheme == Uri.UriSchemeHttp || u.Scheme == Uri.UriSchemeHttps);
+
+    private static bool Same(Track a, Track b) =>
+        string.Equals(a.Title, b.Title, StringComparison.OrdinalIgnoreCase) && string.Equals(a.Artist, b.Artist, StringComparison.OrdinalIgnoreCase);
+
+    private static string? Clean(string? text, string? fallback)
+    {
+        var t = new string((text ?? "").Where(c => !char.IsControl(c)).ToArray()).Trim();
+        if (t.Length == 0) return fallback;
+        return t.Length > MaxTextLength ? t[..MaxTextLength] : t;
+    }
+}

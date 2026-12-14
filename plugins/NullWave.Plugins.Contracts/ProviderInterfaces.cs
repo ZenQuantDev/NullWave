@@ -125,3 +125,29 @@ public enum LyricsKind { Instrumental = 0, Plain = 1, Synced = 2 }
 public sealed record Lyrics(LyricsKind Kind, IReadOnlyList<LyricsLine> Lines, string Source);
 
 public sealed record LyricsLine(TimeSpan Time, string Text);
+
+/// <summary>Turns a link into a list of tracks (a playlist, an album, a chart). The host asks every enabled import provider
+/// whether it takes a link the user pasted into the Add box, and gives the link to the first that does.</summary>
+public interface IPlaylistImportProvider : IProvider
+{
+    /// <summary>True when this provider can read the link. Quick and offline: look at the text, never call the network.</summary>
+    bool CanImport(string url);
+
+    /// <summary>Reads the list behind the link. Null when it cannot (private list, site down).</summary>
+    Task<ImportedPlaylist?> ImportAsync(string url, CancellationToken ct = default);
+}
+
+/// <param name="Name">The playlist's title; it becomes the name of the new NullWave playlist.</param>
+/// <param name="Tracks">In list order. The host keeps at most 1000.</param>
+public sealed record ImportedPlaylist(string Name, IReadOnlyList<ImportedTrack> Tracks);
+
+/// <param name="Url">An http or https page or stream NullWave can play or download from. Entries without one are skipped.</param>
+public sealed record ImportedTrack(string Title, string Artist, string? Album, string? Url);
+
+/// <summary>Suggests tracks to play after what the user has been listening to. One provider is active at a time.</summary>
+public interface IDiscoveryProvider : IProvider
+{
+    /// <summary>Up to <paramref name="limit"/> tracks similar to <paramref name="recent"/> (newest last). Tracks already in
+    /// <paramref name="recent"/> are removed by the host, so they need not be filtered here.</summary>
+    Task<IReadOnlyList<TrackInfo>> GetRecommendationsAsync(IReadOnlyList<TrackInfo> recent, int limit, CancellationToken ct = default);
+}

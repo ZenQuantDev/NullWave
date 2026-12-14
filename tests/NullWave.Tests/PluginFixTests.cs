@@ -192,7 +192,6 @@ public sealed class PluginFixTests : IDisposable
         public string Description => "d";
         public PluginState State { get; set; } = PluginState.Available;
         public bool IsEnabled { get; set; } = true;
-        public IPluginHost? Host;
 
         public Task<bool> InitializeAsync(IPluginHost host, CancellationToken ct = default)
         {

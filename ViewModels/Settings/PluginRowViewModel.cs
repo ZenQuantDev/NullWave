@@ -13,6 +13,7 @@ using NullWave.Helpers;
 using NullWave.Models;
 using NullWave.Services;
 using NullWave.Services.Plugins;
+using NullWave.Services.Plugins.Store;
 using Serilog;
 using NullWave.Plugins.Contracts;
 
@@ -73,6 +74,20 @@ public partial class PluginRowViewModel : ObservableObject, IDisposable
             "ollama" => "SmartFeatures",
             _ => HasSecretSettings ? "ApiKeys" : null
         };
+
+    /// <summary>Where the plugin runs and how far it is held back. Empty for the plugins that ship with NullWave.</summary>
+    public string IsolationText => IsolationKey is { } key ? LocalizationService.Instance[key] : "";
+    public string IsolationTip => IsolationKey is { } key ? LocalizationService.Instance[key + "_Tip"] : "";
+    public bool HasIsolationText => IsolationKey != null;
+
+    private string? IsolationKey => _plugin is OutOfProcessRadioProvider p
+        ? p.Tier switch
+        {
+            ConfinementTier.AppContainer => "Plugin_Isolation_Confined",
+            ConfinementTier.Job => "Plugin_Isolation_Limited",
+            _ => "Plugin_Isolation_Process",   // includes "not started yet": no claim is made before the process exists
+        }
+        : Manifest.BuiltIn ? null : "Plugin_Isolation_InApp";
 
     public bool NeedsAttention => IsEnabled && State == PluginState.Unavailable;
 
@@ -210,6 +225,9 @@ public partial class PluginRowViewModel : ObservableObject, IDisposable
 
     private void NotifyStatus()
     {
+        OnPropertyChanged(nameof(IsolationText));
+        OnPropertyChanged(nameof(IsolationTip));
+        OnPropertyChanged(nameof(HasIsolationText));
         OnPropertyChanged(nameof(StatusDotBrush));
         OnPropertyChanged(nameof(StatusText));
         OnPropertyChanged(nameof(SetupPage));

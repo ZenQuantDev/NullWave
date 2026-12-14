@@ -1,0 +1,15 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "NullWave",
+  "classifications": ["NullWave", "Plugin"],
+  "identity": "NullWave.Plugin.Template",
+  "name": "NullWave plugin",
+  "shortName": "nullwave-plugin",
+  "sourceName": "MyPlugin",
+  "preferNameDirectory": true,
+  "tags": { "language": "C#", "type": "solution" },
+  "primaryOutputs": [{ "path": "MyPlugin/MyPlugin.csproj" }],
+  "symbols": {
+    "ContractsVersion": { "type": "parameter", "datatype": "text", "defaultValue": "1.2.*", "replaces": "CONTRACTS_VERSION", "description": "NullWave.Plugins.Contracts version to build against." }
+  }
+}

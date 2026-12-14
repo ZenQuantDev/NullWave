@@ -4,6 +4,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <IsPackable>true</IsPackable>
+    <Version>1.2.0</Version>
     <PackageId>NullWave.Plugins.Contracts</PackageId>
     <Description>Public plugin contracts for the NullWave desktop application.</Description>
   </PropertyGroup>

@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>true</IsPackable>
+    <Version>1.2.0</Version>
+    <PackageId>NullWave.Plugins.Testing</PackageId>
+    <Description>A fake IPluginHost for unit-testing NullWave plugins without the app.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\NullWave.Plugins.Contracts\NullWave.Plugins.Contracts.csproj" />
+  </ItemGroup>
+</Project>

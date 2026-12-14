@@ -34,7 +34,19 @@ public sealed class TestRadio : IRadioProvider
             case "huge": return [Station(new string('x', 100_000))];
             case "file": return [new RadioStationInfo("1", "n", null, null, null, "file:///etc/passwd", null)];
             case "blocked": await _host.Http.GetAsync("https://not-allowed.invalid/", ct); break;
+            case var q when q.StartsWith("fetch:"): return [Station(await _host.Http.GetStringAsync(q[6..], ct))];
             case "env": return [Station(Environment.GetEnvironmentVariable("NULLWAVE_LASTFM_KEY") ?? "none")];
+            case var q when q.StartsWith("read:"):
+                try { return [Station("read " + System.IO.File.ReadAllText(q[5..]).Length)]; } catch (Exception) { return [Station("denied")]; }
+            case var q when q.StartsWith("connect:"):
+                try { using var c = new System.Net.Sockets.TcpClient(); using var cut = CancellationTokenSource.CreateLinkedTokenSource(ct); cut.CancelAfter(2000); await c.ConnectAsync("127.0.0.1", int.Parse(q[8..]), cut.Token); return [Station("connected")]; }
+                catch (Exception) { return [Station("denied")]; }
+            case "spawn":
+                try { using var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe", "/c exit 0") { CreateNoWindow = true }); p?.WaitForExit(3000); return [Station("spawned")]; }
+                catch (Exception) { return [Station("refused")]; }
+            case "memory":
+                try { var big = new byte[1_500_000_000]; Array.Fill(big, (byte)1); return [Station("allocated" + big[^1])]; }
+                catch (OutOfMemoryException) { return [Station("limited")]; }
         }
         return [Station(query)];
     }

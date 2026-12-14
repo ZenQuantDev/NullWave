@@ -84,10 +84,15 @@
                     <DataTemplate x:DataType="pvm:CategoryChipViewModel">
                         <Button Classes="chip"
                                 Margin="0,0,6,6"
-                                Content="{Binding Label}"
+                                Opacity="{Binding IsEmpty, Converter={StaticResource BoolToDouble}, ConverterParameter='1,0.55'}"
                                 attached:PseudoClass.Active="{Binding IsSelected}"
                                 Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).Hub.SetCategoryCommand}"
-                                CommandParameter="{Binding Key}"/>
+                                CommandParameter="{Binding Key}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <TextBlock Text="{Binding Label}"/>
+                                <TextBlock Text="{Binding Count}" Opacity="0.7"/>
+                            </StackPanel>
+                        </Button>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
@@ -184,12 +189,18 @@
                                     <TextBlock Classes="setting-desc" Text="{Binding Description}"
                                                TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Description}"/>
 
-                                    <StackPanel Orientation="Horizontal" Spacing="8">
-                                        <Ellipse Width="8" Height="8"
-                                                 Fill="{Binding StatusDotBrush}"
-                                                 VerticalAlignment="Center"/>
-                                        <TextBlock Classes="setting-note" Text="{Binding StatusText}"
-                                                   VerticalAlignment="Center"/>
+                                    <!-- Status and where it runs are badges; the buttons after them wrap on a narrow window -->
+                                    <WrapPanel ItemSpacing="8" LineSpacing="4" Margin="0,4,0,0">
+                                        <Border Background="{DynamicResource BrushBorder}" CornerRadius="{StaticResource RadiusFull}" Padding="8,2" VerticalAlignment="Center">
+                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                <Ellipse Width="8" Height="8" Fill="{Binding StatusDotBrush}" VerticalAlignment="Center"/>
+                                                <TextBlock Classes="setting-note" Text="{Binding StatusText}" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Background="{DynamicResource BrushBorder}" CornerRadius="{StaticResource RadiusFull}" Padding="8,2" VerticalAlignment="Center"
+                                                IsVisible="{Binding HasIsolationText}" ToolTip.Tip="{Binding IsolationTip}">
+                                            <TextBlock Classes="setting-note" Text="{Binding IsolationText}" VerticalAlignment="Center"/>
+                                        </Border>
                                         <Button Classes="ghost"
                                                 Content="{loc:Loc Settings_Plugins_SetUp}"
                                                 Padding="8,2"
@@ -238,7 +249,7 @@
                                                 IsVisible="{Binding CanUninstall}"
                                                 Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).UninstallPluginCommand}"
                                                 CommandParameter="{Binding}"/>
-                                    </StackPanel>
+                                    </WrapPanel>
 
                                     <!-- Settings declared in plugin.json, one control per kind -->
                                     <ItemsControl ItemsSource="{Binding Settings}"

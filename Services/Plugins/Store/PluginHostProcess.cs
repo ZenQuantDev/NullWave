@@ -29,10 +29,12 @@ public static class PluginHostProcess
         // A plugin's Console.WriteLine must not end up inside the protocol.
         Console.SetOut(Console.Error);
         IRadioProvider? plugin = null;
+        var calls = new ChildCalls(pipe);
         try
         {
             while (await pipe.ReadAsync() is { } request)
             {
+                if (request.TryGetProperty("rid", out _)) { calls.Complete(request); continue; }   // an answer to a call the plugin made
                 var id = request.GetProperty("id").GetInt32();
                 var method = request.GetProperty("method").GetString();
                 var args = request.GetProperty("args");
@@ -43,10 +45,19 @@ public static class PluginHostProcess
                 }
                 if (method == "init")
                 {
-                    var host = new ChildHost(pipe, pluginDir, args);
-                    plugin = Load(pluginDir, host.Manifest);
-                    var ok = await plugin.InitializeAsync(host);
-                    await pipe.WriteAsync(new { id, result = new { ok } });
+                    // Not awaited: init may itself call out (http), and the answer arrives through this loop.
+                    _ = Task.Run(async () =>
+                    {
+                        try
+                        {
+                            var host = new ChildHost(pipe, calls, pluginDir, args);
+                            var loaded = Load(pluginDir, host.Manifest);
+                            var ok = await loaded.InitializeAsync(host);
+                            plugin = loaded;
+                            await pipe.WriteAsync(new { id, result = new { ok } });
+                        }
+                        catch (Exception ex) { try { await pipe.WriteAsync(new { id, error = ex.Message }); } catch (IOException) { } }
+                    });
                     continue;
                 }
                 // Not awaited: a slow search must not hold up the next call.
@@ -98,28 +109,21 @@ public static class PluginHostProcess
                ?? throw new InvalidOperationException("The entry point is not a radio provider.");
     }
 
-    /// <summary>The host inside the child: HTTP limited to allowedDomains, logging, and a read-only settings snapshot.</summary>
+    /// <summary>The host inside the child: HTTP made by the app under allowedDomains, logging, and a read-only settings snapshot.</summary>
     private sealed class ChildHost : IPluginHost
     {
         private readonly PluginPipe _pipe;
         private readonly Dictionary<string, string> _settings;
 
-        public ChildHost(PluginPipe pipe, string pluginDir, JsonElement init)
+        public ChildHost(PluginPipe pipe, ChildCalls calls, string pluginDir, JsonElement init)
         {
             _pipe = pipe;
             Manifest = PluginTrust.ReadManifest(pluginDir, out var error) ?? throw new InvalidOperationException(error);
             HostVersion = AppVersionInfo.Current;
             _settings = init.GetProperty("settings").Deserialize<Dictionary<string, string>>() ?? [];
 
-            // The user's proxy setting (D7) applies here too; it must be set before the first request.
-            var proxy = new Preferences
-            {
-                ProxyMode = init.GetProperty("proxyMode").GetString() ?? "System",
-                ProxyUrl = init.GetProperty("proxyUrl").GetString() ?? "",
-                ProxyBypass = init.GetProperty("proxyBypass").GetString() ?? "",
-            };
-            HttpClient.DefaultProxy = new AppProxy(() => proxy, HttpClient.DefaultProxy);
-            Http = PluginHttpHandler.CreateClient(Manifest, HostVersion);
+            // The app makes the request: allowedDomains, redirects, the proxy setting and the circuit breaker are applied there.
+            Http = new HttpClient(new ChildCalls.RpcHttpHandler(calls), disposeHandler: true) { Timeout = TimeSpan.FromSeconds(20) };
         }
 
         public string HostVersion { get; }

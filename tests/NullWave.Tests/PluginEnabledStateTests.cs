@@ -76,7 +76,8 @@ public class PluginEnabledStateTests
     [InlineData("1.0", true)]
     [InlineData("1", true)]
     [InlineData("1.1", true)]
-    [InlineData("1.2", false)] // built for a newer host: may use members this one lacks
+    [InlineData("1.2", true)]
+    [InlineData("1.3", false)] // built for a newer host: may use members this one lacks
     [InlineData("2.0", false)]
     [InlineData("0.9", false)]
     [InlineData("x", false)]
