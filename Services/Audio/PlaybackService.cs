@@ -39,6 +39,8 @@ public class PlaybackService : IDisposable
     public Track? CurrentTrack { get; set; }
     private bool _disposed;                // guarded by _initLock
     private CancellationTokenSource? _fadeCts;
+    private readonly object _fadeLock = new();   // guards _fadeCts and _fadingOut across fade-pause and fade-resume
+    private bool _fadingOut;                      // a fade-pause is running and has not paused the player yet
     private CancellationTokenSource? _crossfadeCts;
     private volatile bool _isCrossfading;
     private volatile bool _pausePending;
@@ -123,10 +125,36 @@ public class PlaybackService : IDisposable
     {
         _equalizer = (enabled, preamp, bands);
         _leaveFilters = leaveFilters;
-        if (_ready) ApplyEqualizerNow();
+        if (!_ready) return;
+        // A slider drag sends many values a second and each one reaches the native equalizer; at most one per
+        // EqualizerMinGapMs goes through, and the last value always does.
+        var wait = EqualizerMinGapMs - (Environment.TickCount64 - Volatile.Read(ref _equalizerAppliedAt));
+        if (wait <= 0) { ApplyEqualizerNow(); return; }
+        if (Interlocked.Exchange(ref _equalizerPending, 1) == 1) return;
+        _ = Task.Delay((int)wait).ContinueWith(_ => _uiPost(() => { Volatile.Write(ref _equalizerPending, 0); ApplyEqualizerNow(); }));
     }
 
-    private void ApplyEqualizerNow()
+    internal const int EqualizerMinGapMs = 200;
+    private long _equalizerAppliedAt;
+    private int _equalizerPending;
+
+    /// <summary>Per-track loudness gain in dB (0 or lower) for a local file, or null for none. Set by the app.</summary>
+    public Func<string, double?>? TrackGainDb { get; set; }
+    private float _gainA, _gainB;   // dB, one per player: during a crossfade each plays its own track
+
+    /// <summary>The gain rides on the equalizer preamp: changing a preamp does not restart VLC's output, and a volume
+    /// scale would have to be repeated in every fade. Called before a player starts a track.</summary>
+    private void SetTrackGain(MediaPlayer player, string path)
+    {
+        var isUrl = path.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || path.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
+        var db = isUrl ? 0f : (float)Math.Clamp(TrackGainDb?.Invoke(path) ?? 0, -12, 0);
+        ref var slot = ref (ReferenceEquals(player, _playerA) ? ref _gainA : ref _gainB);
+        if (slot == db) return;
+        slot = db;
+        if (_ready) ApplyEqualizerNow(player);
+    }
+
+    private void ApplyEqualizerNow(MediaPlayer? only = null)
     {
         var (enabled, preamp, bands) = _equalizer;
         try
@@ -135,13 +163,17 @@ public class PlaybackService : IDisposable
             // that list restarts the audio output (on Linux about 0.5 s of silence, and the music in it is lost).
             // New bands or preamp on an equalizer that is already there do not restart it. So the equalizer is
             // installed once and "off" means flat at VLC's neutral preamp, never removed.
-            if (!enabled && _leaveFilters && !_equalizerSet) return;
+            if (!enabled && _leaveFilters && !_equalizerSet && _gainA == 0 && _gainB == 0) return;
             _equalizerSet = true;
-            using var eq = new Equalizer();
-            eq.SetPreamp(AudioSettings.VlcPreamp(enabled ? preamp : 0));
-            for (uint i = 0; i < Math.Min(eq.BandCount, (uint)bands.Length); i++) eq.SetAmp(enabled ? AudioSettings.Clamp(bands[i]) : 0, i);
-            _playerA.SetEqualizer(eq); // VLC copies the values, so the native equalizer can be freed now
-            _playerB.SetEqualizer(eq);
+            Volatile.Write(ref _equalizerAppliedAt, Environment.TickCount64);
+            foreach (var (player, gain) in new[] { (_playerA, _gainA), (_playerB, _gainB) })
+            {
+                if (only != null && !ReferenceEquals(only, player)) continue;
+                using var eq = new Equalizer();
+                eq.SetPreamp(Math.Max(-AudioSettings.MaxDb, AudioSettings.VlcPreamp(enabled ? preamp : 0) + gain));
+                for (uint i = 0; i < Math.Min(eq.BandCount, (uint)bands.Length); i++) eq.SetAmp(enabled ? AudioSettings.Clamp(bands[i]) : 0, i);
+                player.SetEqualizer(eq); // VLC copies the values, so the native equalizer can be freed now
+            }
         }
         catch (Exception ex) { Log.Warning(ex, "[PlaybackService] Equalizer could not be applied"); }
     }
@@ -581,6 +613,7 @@ public class PlaybackService : IDisposable
 
                 _activePlayer.Media = _currentMedia;
                 _activePlayer.Volume = _targetVolume;
+                SetTrackGain(_activePlayer, path);
                 _activePlayer.Play();
                 t.Step("play");
                 t.Done();
@@ -783,18 +816,27 @@ public class PlaybackService : IDisposable
             }
         }
 
-        _fadeCts?.Cancel();
-        var cts = new CancellationTokenSource();   // keep a local: _fadeCts may be replaced while we await
-        _fadeCts = cts;
+        CancellationTokenSource cts;   // keep a local: _fadeCts may be replaced while we await
+        lock (_fadeLock)
+        {
+            _fadeCts?.Cancel();
+            cts = _fadeCts = new CancellationTokenSource();
+            _fadingOut = true;
+        }
 
         try
         {
             float currentFadeVolume = _activePlayer.Volume / 100f;
             await FadeVolumeAsync(_activePlayer, currentFadeVolume, 0f, durationMs, cts.Token);
-            if (!cts.Token.IsCancellationRequested)
+            // Under the lock, so a resume cannot slip in between the check and the pause and leave a "playing" button on a paused player.
+            lock (_fadeLock)
             {
-                _activePlayer.SetPause(true);
-                _activePlayer.Volume = _targetVolume;
+                if (!cts.Token.IsCancellationRequested)
+                {
+                    _fadingOut = false;
+                    _activePlayer.SetPause(true);
+                    _activePlayer.Volume = _targetVolume;
+                }
             }
         }
         catch (OperationCanceledException) { }
@@ -804,24 +846,23 @@ public class PlaybackService : IDisposable
     {
         if (!_ready) return;
         _pausePending = false;
-        _fadeCts?.Cancel();
-        var cts = new CancellationTokenSource();
-        _fadeCts = cts;
+        CancellationTokenSource cts;
+        bool midFadeOut;
+        lock (_fadeLock)
+        {
+            _fadeCts?.Cancel();
+            cts = _fadeCts = new CancellationTokenSource();
+            midFadeOut = _fadingOut;   // our own flag: IsPlaying still says true for a moment after SetPause(true)
+            _fadingOut = false;
+        }
 
         try
         {
             float targetVolume = _targetVolume / 100f;
-            float startVolume;
-            if (_activePlayer.IsPlaying)
-            {
-                startVolume = _activePlayer.Volume / 100f;   // resumed in the middle of a fade-out
-            }
-            else
-            {
-                startVolume = 0f;
-                _activePlayer.Volume = 0;
-                _activePlayer.Play();
-            }
+            float startVolume = 0f;
+            if (midFadeOut) startVolume = _activePlayer.Volume / 100f;   // resumed in the middle of a fade-out
+            else _activePlayer.Volume = 0;
+            _activePlayer.Play();   // a no-op while playing; resumes a player that was just paused
             await FadeVolumeAsync(_activePlayer, startVolume, targetVolume, durationMs, cts.Token);
         }
         catch (OperationCanceledException) { }
@@ -867,6 +908,7 @@ public class PlaybackService : IDisposable
         try
         {
             incoming.Volume = 0;
+            SetTrackGain(incoming, nextPath);
             incoming.Play();
             incoming.Volume = incoming.Volume;
 

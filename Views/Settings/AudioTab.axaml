@@ -61,6 +61,14 @@
                                   VerticalAlignment="Center"/>
             <TextBlock Grid.Column="1" Text="{Binding CrossfadeDurationDisplay}" Width="60" TextAlignment="Right" Foreground="{StaticResource BrushTextMuted}" VerticalAlignment="Center" Margin="12,0,0,0"/>
           </Grid>
+          <Border IsVisible="{Binding ShowNewAudio}" Height="1" Background="{StaticResource BrushBorder}" Margin="{StaticResource MarginSm}"/>
+          <Grid ColumnDefinitions="*,Auto" IsEnabled="{Binding !CrossfadeEnabled}" IsVisible="{Binding ShowNewAudio}">
+            <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
+              <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Audio_Gapless_Title}"/>
+              <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Audio_Gapless_Desc}" TextWrapping="Wrap"/>
+            </StackPanel>
+            <ToggleSwitch Grid.Column="1" IsChecked="{Binding GaplessEnabled}" VerticalAlignment="Center" AutomationProperties.Name="{loc:Loc Settings_Audio_Gapless_Title}"/>
+          </Grid>
         </StackPanel>
       </Border>
 
@@ -77,7 +85,11 @@
             <ToggleSwitch Grid.Column="1" x:Name="EqualizerSwitch" IsChecked="{Binding EqualizerEnabled}" VerticalAlignment="Center"
                           AutomationProperties.Name="{loc:Loc Settings_Audio_Eq_Title}"/>
           </Grid>
-          <StackPanel Spacing="14" IsEnabled="{Binding EqualizerEnabled}">
+          <!-- Off: the bands are greyed so the state reads at a glance, not only when you try to drag one -->
+          <StackPanel Classes="eq-bands" Spacing="14" IsEnabled="{Binding EqualizerEnabled}">
+            <StackPanel.Styles>
+              <Style Selector="StackPanel.eq-bands:disabled"><Setter Property="Opacity" Value="0.45"/></Style>
+            </StackPanel.Styles>
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
               <ComboBox ItemsSource="{Binding EqualizerPresets}" SelectedItem="{Binding SelectedEqualizerPreset}" HorizontalAlignment="Stretch"/>
               <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc Settings_Audio_Eq_Reset}" Command="{Binding ResetEqualizerCommand}"/>
@@ -89,11 +101,16 @@
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:EqBand">
                   <StackPanel Spacing="4" HorizontalAlignment="Center">
+                    <TextBlock Classes="setting-note" Text="{Binding Value, StringFormat='{}{0:+0;-0;0}'}" HorizontalAlignment="Center" FontWeight="SemiBold"/>
+                    <Panel HorizontalAlignment="Center">
+                    <!-- 0 dB mark: the same height on every band, so together they read as a line -->
+                    <Border Width="22" Height="1" Background="{DynamicResource BrushTextMuted}" Opacity="0.6" VerticalAlignment="Center" HorizontalAlignment="Center"/>
                     <LayoutTransformControl HorizontalAlignment="Center">
                       <LayoutTransformControl.LayoutTransform><RotateTransform Angle="-90"/></LayoutTransformControl.LayoutTransform>
                       <controls:WaveSeekBar Minimum="-12" Maximum="12" Value="{Binding Value}" Width="120" Height="32" IsPlaying="False" WaveBrush="{DynamicResource BrushAccent}" GrooveBrush="{DynamicResource BrushBorder}" ThumbBrush="{DynamicResource BrushAccent}"
                                             AutomationProperties.Name="{Binding Label}" ToolTip.Tip="{Binding Value, StringFormat='{}{0:+0;-0;0} dB'}"/>
                     </LayoutTransformControl>
+                    </Panel>
                     <TextBlock Classes="setting-note" Text="{Binding Label}" HorizontalAlignment="Center"/>
                   </StackPanel>
                 </DataTemplate>
@@ -128,6 +145,14 @@
                                   IsPlaying="False" WaveBrush="{DynamicResource BrushAccent}" GrooveBrush="{DynamicResource BrushBorder}" ThumbBrush="{DynamicResource BrushAccent}"
                                   AutomationProperties.Name="{loc:Loc Settings_Audio_Rg_Preamp}"/>
             <TextBlock Grid.Column="2" Text="{Binding ReplayGainPreampDisplay}" Width="60" TextAlignment="Right" Foreground="{StaticResource BrushTextMuted}" VerticalAlignment="Center"/>
+          </Grid>
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
+              <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Audio_Level_Title}"/>
+              <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Audio_Level_Desc}"/>
+            </StackPanel>
+            <ToggleSwitch Grid.Column="1" IsChecked="{Binding LoudnessLeveling}" VerticalAlignment="Center"
+                          AutomationProperties.Name="{loc:Loc Settings_Audio_Level_Title}"/>
           </Grid>
           <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Audio_Restart_Note}"/>
         </StackPanel>

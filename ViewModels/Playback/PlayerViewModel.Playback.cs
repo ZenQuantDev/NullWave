@@ -471,14 +471,16 @@ public partial class PlayerViewModel
     private void CheckCrossfade(float pos)
     {
         if (_currentTrack?.MediaType is MediaType.Radio or MediaType.Audiobook) return;
-        if (!_settings.CrossfadeEnabled || _isCrossfading || _hasTriggeredCrossfade || _currentTrack == null) return;
+        var fadeSeconds = AudioSettings.TransitionSeconds(_settings.CrossfadeEnabled, _settings.CrossfadeDurationSeconds, _settings.GaplessEnabled);
+        var gapless = !_settings.CrossfadeEnabled; // fadeSeconds > 0 and no crossfade: the short overlap that hides the gap
+        if (fadeSeconds <= 0 || _isCrossfading || _hasTriggeredCrossfade || _currentTrack == null) return;
         if (_navigator.ShouldRepeatCurrent()) return;
         
         // Patch A: use cached duration.
         var duration = TrackDuration.TotalSeconds;
-        if (duration <= 0 || duration < 2 * _settings.CrossfadeDurationSeconds) return; // too short to fade
+        if (duration <= 0 || duration < 2 * fadeSeconds) return; // too short to fade
         var remaining = duration - (pos * duration);
-        if (remaining <= _settings.CrossfadeDurationSeconds)
+        if (remaining <= fadeSeconds)
         {
             _hasTriggeredCrossfade = true;
             // Peek without side effects (queue head, or the next track of an unshuffled playlist); the normal
@@ -486,7 +488,8 @@ public partial class PlayerViewModel
             var peek = _library.GetQueue() is { Count: > 0 } q ? q[0].Track
                 : _activePlaylist is { } pl && !IsShuffle && PlaylistPosition() is var i && i >= 0 && i < pl.Tracks.Count - 1 ? pl.Tracks[i + 1]
                 : null;
-            if (peek != null && AudioSettings.ContinuesAlbum(_currentTrack.Album, _currentTrack.TrackNumber, peek.Album, peek.TrackNumber))
+            // A crossfade would cut into an album meant to run on; the gapless overlap is made for exactly that case.
+            if (!gapless && peek != null && AudioSettings.ContinuesAlbum(_currentTrack.Album, _currentTrack.TrackNumber, peek.Album, peek.TrackNumber))
             {
                 Log.Debug("[Crossfade] Skipped: {Next} continues the album", peek.Title);
                 return;
@@ -537,7 +540,7 @@ public partial class PlayerViewModel
                 _library.TryRelink(next);
 
             // A song that would end while still fading in is left to the normal end-of-track path.
-            var tooShort = next != null && next.Duration > TimeSpan.Zero && next.Duration.TotalSeconds < 2 * _settings.CrossfadeDurationSeconds;
+            var tooShort = next != null && next.Duration > TimeSpan.Zero && next.Duration.TotalSeconds < 2 * fadeSeconds;
 
             if (next != null && !tooShort && !string.IsNullOrEmpty(next.FilePath)
                 && File.Exists(next.FilePath) && PlaybackService.CanOpenLocal(next.FilePath))
@@ -556,7 +559,7 @@ public partial class PlayerViewModel
                 AlbumArtPath = next.AlbumArtPath;
                 Log.Information("Starting crossfade transition to {NextTitle}", next.Title);
                 var sessionId = _playSessionId;
-                var crossfadeTask = _playback.CrossfadeToAsync(next.FilePath, _settings.CrossfadeDurationSeconds * 1000, _volume);
+                var crossfadeTask = _playback.CrossfadeToAsync(next.FilePath, (int)(fadeSeconds * 1000), _volume);
                 _ = crossfadeTask.ContinueWith(t =>
                 {
                     Dispatcher.UIThread.Post(() =>

@@ -174,7 +174,7 @@
         </StackPanel>
 
         <!-- RIGHT: Speed + Sleep Timer + Queue + Volume -->
-        <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Spacing="6"
+        <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Spacing="10"
                     Classes="idle-gate"
                     IsEnabled="{Binding Player.CurrentTrack, Converter={x:Static ObjectConverters.IsNotNull}}">
             <Button Classes="player-btn" MinWidth="32" Padding="6,0" ToolTip.Tip="{loc:Loc MiniPlayer_Tooltip_Speed}" IsVisible="{Binding Player.IsAudiobook}">

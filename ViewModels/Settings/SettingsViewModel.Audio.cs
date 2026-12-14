@@ -117,6 +117,12 @@ public partial class SettingsViewModel
         set { _prefsService.Update(p => p.MonoAudio = value); OnPropertyChanged(); }
     }
 
+    public bool LoudnessLeveling
+    {
+        get => _prefsService.Current.LoudnessLeveling;
+        set { _prefsService.Update(p => p.LoudnessLeveling = value); OnPropertyChanged(); }
+    }
+
     private IReadOnlyList<SettingOption>? _audioOutputs;
     /// <summary>"System default" first, then the devices VLC lists. A saved device that is gone stays listed, marked.</summary>
     public IReadOnlyList<SettingOption> AudioOutputs => _audioOutputs is { Count: > 1 } cached ? cached : _audioOutputs = BuildAudioOutputs(); // rebuilt while the engine has not listed devices yet

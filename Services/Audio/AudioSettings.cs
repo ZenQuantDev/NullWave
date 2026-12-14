@@ -50,6 +50,13 @@ public static class AudioSettings
 
     public static float Clamp(float db) => float.IsFinite(db) ? Math.Clamp(db, -MaxDb, MaxDb) : 0;
 
+    /// <summary>Overlap used for near-gapless playback: long enough to hide the player start-up gap, too short to hear as a fade.</summary>
+    public const double GaplessSeconds = 0.4;
+
+    /// <summary>How long one song blends into the next: the crossfade length, else the short gapless overlap, else 0 (off).</summary>
+    public static double TransitionSeconds(bool crossfade, int crossfadeSeconds, bool gapless) =>
+        crossfade ? crossfadeSeconds : gapless ? GaplessSeconds : 0;
+
     /// <summary>True when the next track continues the same album (live albums, DJ mixes): crossfading there
     /// would cut into music that was meant to run on, so the tracks play back to back instead.</summary>
     public static bool ContinuesAlbum(string? album, int trackNumber, string? nextAlbum, int nextTrackNumber) =>
