@@ -99,10 +99,13 @@ public sealed class ListenBrainzPlugin : IScrobbleProvider
     /// <summary>The user name the token belongs to, or null when it is not valid.</summary>
     private async Task<string?> ValidateAsync(CancellationToken ct)
     {
+        // A slow server must not hold up every plugin at start; a timeout counts as "could not ask".
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        limit.CancelAfter(TimeSpan.FromSeconds(4));
         using var request = Request(HttpMethod.Get, "/validate-token");
         HttpResponseMessage response;
-        try { response = await _host!.Http.SendAsync(request, ct); }
-        catch (HttpRequestException ex)
+        try { response = await _host!.Http.SendAsync(request, limit.Token); }
+        catch (Exception ex) when (ex is HttpRequestException || (ex is OperationCanceledException && !ct.IsCancellationRequested))
         {
             _host!.Log(LogLevel.Warning, $"Token check failed: {ex.Message}");
             _unchecked = true;

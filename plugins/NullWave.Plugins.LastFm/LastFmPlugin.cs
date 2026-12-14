@@ -33,7 +33,7 @@ public sealed class LastFmPlugin : IMetadataProvider, IScrobbleProvider
 
     public string Id => "lastfm";
     public string Name => "Last.fm";
-    public string Description => "Metadata enrichment, artist bios, and scrobbling";
+    public string Description => "Metadata, artist bios and scrobbling. Needs a Last.fm API key from a Pro account (Last.fm rule from 1 Dec 2026); off by default.";
     public PluginState State { get; set; } = PluginState.Unavailable;
     public bool IsEnabled { get; set; } = true;
 

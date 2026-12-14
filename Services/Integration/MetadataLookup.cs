@@ -10,7 +10,7 @@ using NullWave.Services.Plugins;
 namespace NullWave.Services.Integration;
 
 /// <summary>
-/// The app's way to ask the active metadata provider (Settings → Integrations, Last.fm by default) for track
+/// The app's way to ask the active metadata provider (Settings → Integrations; the first free source, MusicBrainz, unless the user picks another) for track
 /// and artist information. Every call goes through <see cref="ProviderCaller"/>; NullWave's own tag policy
 /// (denylist, at most <see cref="MaxTags"/>) is applied here, whichever provider answered.
 /// </summary>
@@ -22,14 +22,19 @@ public sealed class MetadataLookup
 
     private readonly Func<IEnumerable<IMetadataProvider>> _others;
 
-    public MetadataLookup(Func<IMetadataProvider?> provider, Func<IEnumerable<IMetadataProvider>>? others = null)
+    private readonly Func<string, CancellationToken, Task<string?>>? _bioFallback;
+
+    public MetadataLookup(Func<IMetadataProvider?> provider, Func<IEnumerable<IMetadataProvider>>? others = null,
+        Func<string, CancellationToken, Task<string?>>? bioFallback = null)
     {
         _provider = provider;
         _others = others ?? (() => []);
+        _bioFallback = bioFallback;
     }
 
     public MetadataLookup(ProviderRegistry registry)
-        : this(() => Usable(registry), () => Working(registry)) { }
+        // Wikipedia answers for the biography when no provider has one (Last.fm refuses keys without Pro).
+        : this(() => Usable(registry), () => Working(registry), WikipediaBio.FetchAsync) { }
 
     private static IEnumerable<IMetadataProvider> Working(ProviderRegistry registry) =>
         registry.List(ProviderKind.Metadata).OfType<IMetadataProvider>()
@@ -75,10 +80,10 @@ public sealed class MetadataLookup
     /// </summary>
     public async Task<ArtistDetails?> GetArtistInfoAsync(string artist, CancellationToken ct = default, Action<ArtistDetails>? onPartial = null)
     {
-        if (string.IsNullOrWhiteSpace(artist) || _provider() is not { } active) return null;
+        if (string.IsNullOrWhiteSpace(artist)) return null;
         var wanted = TrackNormalizer.NormalizeForCompare(artist); // "Beyonce" is "Beyoncé", "Елка" is "Ёлка"
 
-        var running = _others().Prepend(active).Distinct()
+        var running = (_provider() is { } active ? _others().Prepend(active) : _others()).Distinct()
             .Where(p => p.Capabilities.HasFlag(MetadataCapabilities.ArtistInfo))
             .Select((p, i) => (Index: i, Task: ProviderCaller.CallAsync(p, t => p.GetArtistInfoAsync(artist, t), ct: ct)))
             .ToList();
@@ -94,6 +99,9 @@ public sealed class MetadataLookup
             merged = Merge(results);
             if (merged != null && running.Count > 0) onPartial?.Invoke(merged);
         }
+        if (string.IsNullOrWhiteSpace(merged?.Bio) && _bioFallback != null
+            && await _bioFallback(artist, ct) is { Length: > 0 } bio)
+            merged = (merged ?? new ArtistDetails(artist)) with { Bio = bio };
         return merged;
     }
 

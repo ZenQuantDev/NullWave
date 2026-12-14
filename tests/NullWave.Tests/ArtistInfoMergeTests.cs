@@ -64,7 +64,7 @@ public class ArtistInfoMergeTests
 
         Assert.Same(seen.Task, await Task.WhenAny(seen.Task, Task.Delay(3000))); // reported while "b" is still silent
         Assert.False(final.IsCompleted);
-        Assert.Equal("UK rock band", seen.Task.Result.Bio);
+        Assert.Equal("UK rock band", (await seen.Task).Bio);
 
         hold.SetResult(new ArtistDetails("Muse") { ImageUrl = "https://example.test/muse.jpg" });
         Assert.Equal("https://example.test/muse.jpg", (await final)?.ImageUrl);
