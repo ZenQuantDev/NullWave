@@ -12,7 +12,7 @@ public sealed class DevControlException(string message) : Exception(message);
 public sealed record Discovery(string Pipe, int Pid, string? Version, string? StartedUtc);
 
 /// <summary>
-/// Client for the app's dev control pipe (docs/DEV-CONTROL.md): finds the app through its discovery file,
+/// Client for the app's dev control pipe (docs/GUIDE.md (dev control section)): finds the app through its discovery file,
 /// keeps one connection open, sends one request per call and reconnects when the app or the pipe changed.
 /// </summary>
 public sealed class PipeClient(string? home) : IDisposable

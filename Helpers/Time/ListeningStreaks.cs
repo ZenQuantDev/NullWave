@@ -6,7 +6,7 @@ using System.Linq;
 namespace NullWave.Helpers;
 
 /// <summary>
-/// Pure listening-streak rules (docs/research/04-listening-streaks.md). Input is measured seconds per
+/// Pure listening-streak rules (docs/RESEARCH.md). Input is measured seconds per
 /// immutable day key; the clock and zone are arguments, so nothing here reads the machine state.
 /// </summary>
 public static class ListeningStreaks

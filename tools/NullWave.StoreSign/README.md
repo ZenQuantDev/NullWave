@@ -15,4 +15,4 @@ dotnet run --project tools/NullWave.StoreSign -- sign-index plugins.json --key-f
 ```
 
 The signature covers the exact bytes of `plugins.json`: do not reformat it or change its line endings afterwards
-(add `plugins.json -text` to the index repository's `.gitattributes`). See `docs/PLUGIN-STORE.md`.
+(add `plugins.json -text` to the index repository's `.gitattributes`). See `docs/PLUGINS.md`.

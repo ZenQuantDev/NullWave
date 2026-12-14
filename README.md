@@ -57,7 +57,7 @@ NullWave lets you save, organize, download, and play music from YouTube, Last.fm
 - **Duplicate Import Guard**: YouTube tracking params (`&pp=`, `&si=`) are stripped on import; re-pasting an existing link shows an "already in your library" toast instead of downloading twice
 - Track detail panel with editable title, artist, notes, and tags
 - Playlist management and source filters (YouTube, Last.fm, SoundCloud, Local)
-- Plugin system with bundled providers for weather, radio, metadata, scrobbling and local AI ([writing a plugin](docs/PLUGIN-AUTHORING-GUIDE.md)); a user-installed plugin cannot replace a bundled one. Install a plugin from its folder in Settings → Integrations (or uninstall one there); NullWave shows its declared permissions and asks before it runs, and asks again if its files change. Plugins execute in-process, so only install plugins you trust.
+- Plugin system with bundled providers for weather, radio, metadata, scrobbling and local AI ([writing a plugin](docs/PLUGINS.md#writing-a-nullwave-plugin)); a user-installed plugin cannot replace a bundled one. Install a plugin from its folder in Settings → Integrations (or uninstall one there); NullWave shows its declared permissions and asks before it runs, and asks again if its files change. Plugins execute in-process, so only install plugins you trust.
 - Searchable Radio Browser directory, curated offline stations, and repairable radio stream references
 
 ### 🎧 Player

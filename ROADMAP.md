@@ -142,7 +142,7 @@
 - ✅ Cache key: `SHA256(Artist + Album)` truncated to 16 chars (currently uses URL/ID hashing)
 - ✅ Fallback: `Assets/placeholder-art.png`
 - 🔄 `BlurredArtBackground.axaml` - reusable UserControl: `IBitmap?` in, blurred+darkened surface out
-- ✅ Letterbox-crop YouTube thumbnails before caching (`ThumbnailCropper.TrimLetterboxInPlace`, see [docs/V0.6.6-TRACKER.md](docs/archive/V0.6.6-TRACKER.md))
+- ✅ Letterbox-crop YouTube thumbnails before caching (`ThumbnailCropper.TrimLetterboxInPlace`, see docs/V0.6.6-TRACKER.md)
 - ❌ (not in the code; replaced by the Track details panel) `NowPlayingPanelView.axaml` - album art (240×240), title, artist, like/more buttons, Last.fm bio, tag chips
 - ❌ (not in the code) `NowPlayingPanelViewModel` - binds to `PlayerViewModel.CurrentTrack`, loads art + bio async
 - 📋 Replaces or sits alongside `TrackDetailView` (decision pending)
@@ -534,11 +534,11 @@ The `v0.6.5` tag will be recreated after final verification.
 
 **Goal:** Survive the first impression on Reddit.
 
-- 🔄 **Plugin system (main focus)** (steps 1-4 done, 5-7 open): Nuclear comparison and the ordered plan (debt, Contracts 1.0 with every provider kind public, settings/HTTP/events host API, lyrics/playlist-import/discovery kinds, store with signed builds, SDK and template) in [docs/PLUGIN-ROADMAP.md](docs/PLUGIN-ROADMAP.md).
-- ✅ **Wallpaper system**: decode width from the window, wallpaper history, high-contrast suppression, album-art background, accent from the music, readability guard, auto mode, shareable looks; see [docs/WALLPAPER-ROADMAP.md](docs/WALLPAPER-ROADMAP.md).
-- 🔄 **Expanded audio** (loudness scan and near-gapless not built): equal-power crossfade, 10-band equalizer, ReplayGain and loudness scan, output-device picker, smart crossfade and near-gapless, mono/balance; see [docs/AUDIO-ROADMAP.md](docs/AUDIO-ROADMAP.md).
+- 🔄 **Plugin system (main focus)** (steps 1-4 done, 5-7 open): Nuclear comparison and the ordered plan (debt, Contracts 1.0 with every provider kind public, settings/HTTP/events host API, lyrics/playlist-import/discovery kinds, store with signed builds, SDK and template) in [plugin system nullwave vs nuclear and the v066 plan](docs/PLUGINS.md#plugin-system-nullwave-vs-nuclear-and-the-v066-plan).
+- ✅ **Wallpaper system**: decode width from the window, wallpaper history, high-contrast suppression, album-art background, accent from the music, readability guard, auto mode, shareable looks; see [wallpaper system what exists and the v066 plan](docs/PLANS.md#wallpaper-system-what-exists-and-the-v066-plan).
+- 🔄 **Expanded audio** (loudness scan and near-gapless not built): equal-power crossfade, 10-band equalizer, ReplayGain and loudness scan, output-device picker, smart crossfade and near-gapless, mono/balance; see [audio system what exists and the v066 plan](docs/PLANS.md#audio-system-what-exists-and-the-v066-plan).
 
-- 🔄 **First-wave status**: per-item stage, code evidence and what remains is in [docs/V0.6.6-TRACKER.md](docs/archive/V0.6.6-TRACKER.md).
+- 🔄 **First-wave status**: per-item stage, code evidence and what remains is in docs/V0.6.6-TRACKER.md.
 - 🔄 **Documentation**:
   - ✅ `docs/ARCHITECTURE.md` draft landed
   - ✅ `docs/INSTALL.md` draft landed, updated
@@ -546,7 +546,7 @@ The `v0.6.5` tag will be recreated after final verification.
   - ✅ `docs/TROUBLESHOOTING.md` draft landed, redaction wording updated
   - ✅ `docs/MOOD-MIX.md` added by this task
   - ✅ `docs/README.md` added by this task
-  - ✅ `docs/PROJECT-STATE.md` added by this task
+  - ✅ `docs/PROJECT.md` added by this task
 - ✅ **Repo Hygiene**: issue templates added and `.gitignore` ignores `TestResults/`.
 - ✅ **Repo Hygiene**: issue templates, `THIRD-PARTY-NOTICES.md`, and bundled license texts landed; license verification items remain listed in the notices.
 - 🟡 **Release Packaging**: `release.yml` scaffold landed, but workflow_dispatch smoke is needed (`fetch-depth: 0` is already set).
@@ -555,8 +555,8 @@ The `v0.6.5` tag will be recreated after final verification.
 - 📋 Portable-build audio verification: local mp3/flac/m4a, https radio, first-try YouTube import on a clean data dir.
 - ✅ _(motion + launch-hardening landed in v0.6.5)_
 - 🔄 **Installer matrix**: Windows (Setup.exe + portable zip) and Linux (AppImage + portable tar.gz), x64 and ARM64 each, all come from `build-release.ps1` in one workflow matrix with SHA256SUMS and CHANGELOG-filled draft notes and delta updates; still open: signing, a post-build smoke launch; macOS (.dmg) still pending and must build on its own runner — do not attempt from a Windows host (the reverted `hdiutil`/`tar`/`packId` failures were exactly this).
-- 📋 **Follow-ups from maintainer answers (2026-12-07, [docs/OPEN-QUESTIONS.md](docs/OPEN-QUESTIONS.md))**:
-  - ✅ Licence decision and README/CONTRIBUTING wording ([docs/research/09-license-review.md](docs/research/09-license-review.md)); replace the hand-written SDL licence texts with upstream ones
+- 📋 **Follow-ups from maintainer answers (2026-12-07, [maintainer answers 2026 12 07](docs/PROJECT.md#maintainer-answers-2026-12-07))**:
+  - ✅ Licence decision and README/CONTRIBUTING wording ([nullwave licence review 2026 12 07](docs/RESEARCH.md#nullwave-licence-review-2026-12-07)); replace the hand-written SDL licence texts with upstream ones
   - ✅ Version bump to 0.6.6
   - ✅ Space always plays/pauses (text boxes excepted); key labels as "← Left"
   - ✅ Streak: Profile only, hover-only fire icon by the home-page avatar (replaces the toolbar dot)
@@ -567,7 +567,7 @@ The `v0.6.5` tag will be recreated after final verification.
   - ✅ Accessible names on icon-only buttons (tooltip text becomes the name: `Helpers/AccessibleNames.cs`)
   - 📋 CI smoke test through the dev channel; library performance check at 5k/10k tracks
   - 📋 Test the gamepad with a GameSir Tegenaria Lite; first Fedora run
-  - ✅ Media keys and OS media controls (moved from Phase 30): SMTC on Windows (verified live), MPRIS on Linux (not run yet), on by default ([D16](docs/research/DECISIONS.md))
+  - ✅ Media keys and OS media controls (moved from Phase 30): SMTC on Windows (verified live), MPRIS on Linux (not run yet), on by default ([D16](docs/PROJECT.md#research-decisions-and-implementation-order))
 
 ---
 
@@ -576,7 +576,7 @@ The `v0.6.5` tag will be recreated after final verification.
 **Goal:** Highly requested features deferred to ensure a stable v0.6 launch.
 
 - ✅ **Synced Lyrics**: built in v0.6.6 (LRCLIB, lyrics panel), released in v0.7.0.
-- 📋 **Advanced Audio**: moved into v0.6.6, see [docs/AUDIO-ROADMAP.md](docs/AUDIO-ROADMAP.md).
+- 📋 **Advanced Audio**: moved into v0.6.6, see [audio system what exists and the v066 plan](docs/PLANS.md#audio-system-what-exists-and-the-v066-plan).
 - ✅ **M3U Import/Export**: M3U/M3U8 import and export (shipped in beta.1).
 - ✅ **Smart Playlists**: SQL-driven dynamic playlists (forgotten, most played, recently added).
 - ✅ **More Sources**: Bandcamp, Audiomack, Archive.org, and Mixcloud shipped in beta.1.
@@ -600,7 +600,7 @@ The `v0.6.5` tag will be recreated after final verification.
 - 💡 **macOS Build**: Test-only via friend's Mac + CI, replace Linux-specific code, map Ctrl to Cmd.
 - 💡 **Subsonic Server**: Opt-in, LAN-only, authenticated server for downloaded tracks.
 - 💡 **Multi-Source Search**: `IMusicSearchProvider` plugin interface to query YouTube/SoundCloud/Bandcamp in parallel.
-- 💡 **From maintainer answers (2026-12-07)**, research first (R3-R14 in [docs/research/DECISIONS.md](docs/research/DECISIONS.md)): unified search / Ctrl+K palette, track editor (split, crop, merge; chapters for mixes and audiobooks), duplicate resolver, visual keymap editor with conflict checker, internet library sync between NullWave apps, phone library sync, plugin store with verified and unverified plugins, wallpaper catalog on the website, download queue improvements. Later: TV mode, community translations.
+- 💡 **From maintainer answers (2026-12-07)**, research first (R3-R14 in [research decisions and implementation order](docs/PROJECT.md#research-decisions-and-implementation-order)): unified search / Ctrl+K palette, track editor (split, crop, merge; chapters for mixes and audiobooks), duplicate resolver, visual keymap editor with conflict checker, internet library sync between NullWave apps, phone library sync, plugin store with verified and unverified plugins, wallpaper catalog on the website, download queue improvements. Later: TV mode, community translations.
 
 ---
 

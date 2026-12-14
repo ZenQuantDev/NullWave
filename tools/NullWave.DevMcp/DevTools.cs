@@ -7,7 +7,7 @@ using ModelContextProtocol.Server;
 
 namespace NullWave.DevMcp;
 
-/// <summary>One MCP tool per dev control command (docs/DEV-CONTROL.md). Each returns the command's JSON result as text.</summary>
+/// <summary>One MCP tool per dev control command (docs/GUIDE.md (dev control section)). Each returns the command's JSON result as text.</summary>
 [McpServerToolType]
 public sealed class DevTools(PipeClient pipe)
 {

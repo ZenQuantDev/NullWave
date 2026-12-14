@@ -16,7 +16,7 @@ using Xunit;
 
 namespace NullWave.Tests;
 
-/// <summary>Phase 0 priority fixes P1-P7 (docs/research/DECISIONS.md).</summary>
+/// <summary>Phase 0 priority fixes P1-P7 (docs/PROJECT.md).</summary>
 [Collection("ProxyCredentials")] // ProxyCredentials.SetLookup is static
 public class Phase0SecurityTests : IDisposable
 {

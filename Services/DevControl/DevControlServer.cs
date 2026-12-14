@@ -17,7 +17,7 @@ public delegate Task<object?> DevCommandHandler(string cmd, JsonElement args, Ca
 
 /// <summary>
 /// Dev control channel transport: a current-user-only named pipe speaking newline-delimited JSON.
-/// One client at a time; see docs/DEV-CONTROL.md for the protocol.
+/// One client at a time; see docs/GUIDE.md (dev control section) for the protocol.
 /// </summary>
 public sealed class DevControlServer : IDisposable
 {

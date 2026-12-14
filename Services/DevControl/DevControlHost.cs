@@ -10,7 +10,7 @@ using Serilog;
 
 namespace NullWave.Services.DevControl;
 
-/// <summary>Start-up flags (see docs/DEV-CONTROL.md). Unknown flags are ignored.</summary>
+/// <summary>Start-up flags (see docs/GUIDE.md (dev control section)). Unknown flags are ignored.</summary>
 public sealed record DevStartupFlags(string? Home, string? Page, int? Seed, string? Screenshot, bool Exit)
 {
     public bool HasDevOnlyWork => Page != null || Seed != null || Screenshot != null || Exit;

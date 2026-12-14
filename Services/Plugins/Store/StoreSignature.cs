@@ -12,7 +12,7 @@ namespace NullWave.Services.Plugins.Store;
 public static class StoreSignature
 {
     // !!! PLACEHOLDER: no store key exists yet. Replace with the base64 public key printed by
-    // `NullWave.StoreSign keygen` (docs/PLUGIN-STORE.md). Never put a private key in this repository.
+    // `NullWave.StoreSign keygen` (docs/PLUGINS.md). Never put a private key in this repository.
     public const string PublicKey = "PLACEHOLDER-NO-STORE-KEY-YET";
 
     /// <summary>True only for a base64 value of exactly 32 bytes, so the placeholder refuses everything.</summary>

@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Dev-only MCP server for the dev control pipe (docs/DEV-CONTROL.md). Never shipped: not referenced by
+  <!-- Dev-only MCP server for the dev control pipe (docs/GUIDE.md (dev control section)). Never shipped: not referenced by
        NullWave.csproj (which also does Compile Remove="tools/**"), and release builds publish NullWave.csproj only. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
