@@ -121,10 +121,12 @@ public sealed class ThumbnailButtons : IDisposable
         foreach (var icon in new[] { _prev, _next, _play, _pause }) if (icon != 0) DestroyIcon(icon);
     }
 
+    internal const string ThemeKey = @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
+
     private static bool SystemUsesLightTheme()
     {
         if (!OperatingSystem.IsWindows()) return false;
-        try { return Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "SystemUsesLightTheme", 0) is 1; }
+        try { return Microsoft.Win32.Registry.GetValue(ThemeKey, "SystemUsesLightTheme", 0) is 1; }
         catch { return false; }
     }
 
