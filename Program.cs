@@ -71,6 +71,10 @@ class Program
             return;
         }
 
+        // A "Wipe everything" from the last run finishes here, before the settings, logs or database are opened.
+        try { if (NullWave.Services.SecureDeleteService.FinishPendingWipe(NullWavePaths.DataDir)) NullWavePaths.EnsureDirectories(); }
+        catch (Exception ex) { Console.WriteLine($"Could not finish the wipe: {ex.Message}"); }
+
         NullWaveLogConfig.Initialize(PreferencesService.Shared.Current.VerboseLogging);
         // Before any HTTP request: handlers take HttpClient.DefaultProxy on their first send (D7 unified proxy).
         AppProxy.Install(PreferencesService.Shared);

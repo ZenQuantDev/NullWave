@@ -135,10 +135,13 @@ public partial class SettingsViewModel
     {
         // Permanent and includes downloads: ask first, like Reset preferences does.
         if (!await DialogService.Instance.ShowDialogAsync<bool>(new Views.ConfirmDialog(L("Settings_Advanced_Wipe_Title"), L("Settings_Advanced_Wipe_Desc")))) return;
+        var backup = _secureDelete.BackupBeforeWipe();
         _secureDelete.DeleteEverything();
+        _secureDelete.ScheduleLeftoverWipe();   // what the running app still holds open goes at the next start
         YouTubeApiKey = SpotifyClientId = SpotifyClientSecret = SoundCloudClientId = LastFmApiKey = LastFmApiSecret = OpenWeatherApiKey = string.Empty;
         RefreshKeyStorageNotice();
         ReinitializeKeyedPlugins();
+        ToastService.Instance.Show(backup == null ? L("Settings_Advanced_Wipe_NoBackup") : string.Format(L("Settings_Advanced_Wipe_BackedUp"), backup), backup == null ? ToastType.Warning : ToastType.Info);
     }
 
     // Plugins read their keys when they initialize, so a key change takes effect by initializing them again.

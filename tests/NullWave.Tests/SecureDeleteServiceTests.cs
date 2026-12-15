@@ -68,6 +68,53 @@ public class SecureDeleteServiceTests : IDisposable
     }
 
     [Fact]
+    public void A_pending_wipe_empties_the_folder_at_the_next_start_but_keeps_the_lock()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "nw-pending-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(Path.Combine(dir, "art"));
+        try
+        {
+            File.WriteAllText(Path.Combine(dir, "library.db"), "db");
+            File.WriteAllText(Path.Combine(dir, "art", "a.jpg"), "x");
+            File.WriteAllText(Path.Combine(dir, "single.instance.lock"), "");
+            Assert.False(SecureDeleteService.FinishPendingWipe(dir));          // no marker: nothing is touched
+            Assert.True(File.Exists(Path.Combine(dir, "library.db")));
+
+            File.WriteAllText(Path.Combine(dir, "wipe.pending"), "1");
+            Assert.True(SecureDeleteService.FinishPendingWipe(dir));
+
+            Assert.Equal(["single.instance.lock"], Directory.GetFileSystemEntries(dir).Select(f => Path.GetFileName(f)).ToArray());
+        }
+        finally { try { Directory.Delete(dir, true); } catch (IOException) { } }
+    }
+
+    [Fact]
+    public void The_backup_before_a_wipe_copies_the_library_and_settings_but_not_keys()
+    {
+        var data = Path.Combine(Path.GetTempPath(), "nw-wipe-data-" + Guid.NewGuid().ToString("N"));
+        var root = Path.Combine(Path.GetTempPath(), "nw-wipe-root-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(data);
+        try
+        {
+            File.WriteAllText(Path.Combine(data, "library.db"), "db");
+            File.WriteAllText(Path.Combine(data, "library.db-wal"), "wal");
+            File.WriteAllText(Path.Combine(data, "prefs.json"), "{}");
+            File.WriteAllText(Path.Combine(data, "keys.enc"), "secret");
+
+            var target = SecureDeleteService.BackupBeforeWipe(data, root, new DateTime(2026, 12, 14, 18, 30, 0));
+
+            Assert.Equal(Path.Combine(root, "NullWave-before-wipe-20261214-183000"), target);
+            Assert.Equal(["library.db", "library.db-wal", "prefs.json"], Directory.GetFiles(target!).Select(f => Path.GetFileName(f)!).OrderBy(n => n).ToArray());
+            Assert.Null(SecureDeleteService.BackupBeforeWipe(Path.Combine(data, "nothing-here"), root));   // nothing to copy: no empty folder
+        }
+        finally
+        {
+            try { Directory.Delete(data, true); } catch (IOException) { }
+            try { Directory.Delete(root, true); } catch (IOException) { }
+        }
+    }
+
+    [Fact]
     public void DeleteEverything_removes_files_inside_subfolders_not_just_top_level()
     {
         Directory.CreateDirectory(NullWavePaths.BackupsDir);
