@@ -36,13 +36,15 @@ public sealed class TrackEditService
     }
 
     /// <summary>Splits at the cut points into parts titled "Title (part 1 of 3)". Returns the tracks made (empty when the cuts are wrong or ffmpeg failed; parts made before a failure are kept).</summary>
-    public async Task<IReadOnlyList<Track>> SplitAsync(Track source, IReadOnlyList<TimeSpan> cuts, CancellationToken ct = default)
+    /// <param name="titles">Names for the parts (chapter titles); a part with an empty or missing name keeps the "part 1 of 3" form.</param>
+    public async Task<IReadOnlyList<Track>> SplitAsync(Track source, IReadOnlyList<TimeSpan> cuts, CancellationToken ct = default, IReadOnlyList<string>? titles = null)
     {
         var made = new List<Track>();
         if (!CanEdit(source) || TrackEditor.PlanParts(cuts, source.Duration) is not { } parts) return made;
         for (var i = 0; i < parts.Count; i++)
         {
-            var track = await MakeAsync(source, $"part {i + 1} of {parts.Count}", parts[i].Start, parts[i].End, i + 1, ct);
+            var named = titles != null && i < titles.Count && !string.IsNullOrWhiteSpace(titles[i]) ? titles[i].Trim() : null;
+            var track = await MakeAsync(source, $"part {i + 1} of {parts.Count}", parts[i].Start, parts[i].End, i + 1, ct, named);
             if (track == null) break;
             made.Add(track);
         }
@@ -71,10 +73,10 @@ public sealed class TrackEditService
         return Register(merged, output);
     }
 
-    private async Task<Track?> MakeAsync(Track source, string label, TimeSpan start, TimeSpan end, int number, CancellationToken ct)
+    private async Task<Track?> MakeAsync(Track source, string label, TimeSpan start, TimeSpan end, int number, CancellationToken ct, string? ownTitle = null)
     {
         var extension = Path.GetExtension(source.FilePath!);
-        var title = $"{source.Title} ({label})";
+        var title = ownTitle ?? $"{source.Title} ({label})";
         var output = TrackEditor.FreePath(Path.GetDirectoryName(source.FilePath!)!, title, extension);
         if (!await _run(TrackEditor.CutArgs(source.FilePath!, output, start, end), output, ct)) return null;
         return Register(Describe(source, title, output, end - start, number), output);

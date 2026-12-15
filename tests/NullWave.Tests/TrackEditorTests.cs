@@ -152,6 +152,86 @@ public sealed class TrackEditServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Split_with_titles_names_the_parts_and_falls_back_for_empty_names()
+    {
+        if (!Ffmpeg) return;
+        var source = await MakeTrack("mix", 9);
+
+        var parts = await _editor.SplitAsync(source, [TimeSpan.FromSeconds(3), TimeSpan.FromSeconds(6)], default, ["Song A", "", "Song C"]);
+
+        Assert.Equal(["Song A", "mix (part 2 of 3)", "Song C"], parts.Select(p => p.Title).ToArray());
+    }
+
+    [Fact]
+    public void Chapters_are_read_from_ffprobe_json_and_turned_into_cuts()
+    {
+        const string json = """{"chapters":[{"start_time":"0.000000","tags":{"title":"One"}},{"start_time":"61.5","tags":{"title":" Two "}},{"start_time":"bad"},{"start_time":"120.0"}]}""";
+        var chapters = TrackEditor.ParseChapters(json);
+
+        Assert.Equal(["One", "Two", ""], chapters.Select(c => c.Title).ToArray());
+        var plan = TrackEditor.PlanChapterParts(chapters, TimeSpan.FromSeconds(180), "Intro")!.Value;
+        Assert.Equal([61.5, 120], plan.Cuts.Select(c => c.TotalSeconds).ToArray());
+        Assert.Equal(["One", "Two", ""], plan.Titles);
+        Assert.Empty(TrackEditor.ParseChapters("not json"));
+        Assert.Empty(TrackEditor.ParseChapters("""{"format":{}}"""));
+    }
+
+    [Fact]
+    public void A_late_first_chapter_gets_an_intro_part_and_bad_chapters_make_no_plan()
+    {
+        var late = new[] { new Chapter(TimeSpan.FromSeconds(30), "A"), new Chapter(TimeSpan.FromSeconds(90), "B") };
+        var plan = TrackEditor.PlanChapterParts(late, TimeSpan.FromSeconds(120), "Intro")!.Value;
+        Assert.Equal(["Intro", "A", "B"], plan.Titles);
+        Assert.Equal([30.0, 90.0], plan.Cuts.Select(c => c.TotalSeconds).ToArray());
+
+        Assert.Null(TrackEditor.PlanChapterParts([], TimeSpan.FromSeconds(60), "Intro"));
+        Assert.Null(TrackEditor.PlanChapterParts([new Chapter(TimeSpan.Zero, "only")], TimeSpan.FromSeconds(60), "Intro"));                       // one chapter is no split
+        Assert.Null(TrackEditor.PlanChapterParts([new Chapter(TimeSpan.Zero, "a"), new Chapter(TimeSpan.FromSeconds(90), "b")], TimeSpan.FromSeconds(60), "Intro"));   // past the end
+    }
+
+    [Fact]
+    public async Task Chapters_in_a_real_file_are_found()
+    {
+        if (!Ffmpeg || !await ProcessRunner.CheckExistsAsync("ffprobe", ["-version"], 3000)) return;
+        var source = await MakeTrack("chaptered", 6, ".m4a");
+        var meta = Path.Combine(_work, "chapters.txt");
+        File.WriteAllLines(meta, [";FFMETADATA1", "[CHAPTER]", "TIMEBASE=1/1000", "START=0", "END=3000", "title=First", "[CHAPTER]", "TIMEBASE=1/1000", "START=3000", "END=6000", "title=Second"]);
+        var output = Path.Combine(_work, "with-chapters.m4a");
+        var made = await ProcessRunner.RunAsync("ffmpeg", ["-hide_banner", "-y", "-i", source.FilePath!, "-i", meta, "-map_metadata", "1", "-c", "copy", output]);
+        Assert.Equal(0, made.ExitCode);
+
+        var chapters = await TrackEditor.ReadChaptersAsync(output);
+
+        Assert.Equal(["First", "Second"], chapters.Select(c => c.Title).ToArray());
+        Assert.Equal(3, chapters[1].Start.TotalSeconds, 1);
+    }
+
+    [Fact]
+    public void The_waveform_has_one_peak_per_bin_scaled_to_the_loudest()
+    {
+        var pcm = new byte[2000];   // 1000 samples: the first half quiet, the second half loud
+        for (var i = 0; i < 1000; i++) BitConverter.GetBytes((short)(i < 500 ? 1000 : 8000)).CopyTo(pcm, i * 2);
+
+        var peaks = Waveform.FromPcm(pcm, 4);
+
+        Assert.Equal(4, peaks.Length);
+        Assert.Equal(1f, peaks.Max(), 3);
+        Assert.Equal(0.125f, peaks[0], 3);
+        Assert.All(Waveform.FromPcm(new byte[400], 4), p => Assert.Equal(0f, p));   // silence stays flat
+        Assert.Empty(Waveform.FromPcm(pcm, 0));
+    }
+
+    [Fact]
+    public void A_click_on_the_picture_maps_to_a_time_inside_the_track()
+    {
+        var duration = TimeSpan.FromSeconds(200);
+        Assert.Equal(100, NullWave.Views.Controls.WaveformPicker.TimeAt(250, 500, duration).TotalSeconds);
+        Assert.Equal(0, NullWave.Views.Controls.WaveformPicker.TimeAt(-30, 500, duration).TotalSeconds);
+        Assert.Equal(200, NullWave.Views.Controls.WaveformPicker.TimeAt(900, 500, duration).TotalSeconds);
+        Assert.Equal(TimeSpan.Zero, NullWave.Views.Controls.WaveformPicker.TimeAt(10, 0, duration));
+    }
+
+    [Fact]
     public async Task Merge_joins_tracks_of_one_format_and_refuses_mixed_formats()
     {
         if (!Ffmpeg) return;

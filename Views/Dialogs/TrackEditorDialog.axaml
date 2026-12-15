@@ -1,9 +1,10 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:loc="using:NullWave.Helpers.Localization"
+        xmlns:controls="using:NullWave.Views.Controls"
         x:Class="NullWave.Views.Dialogs.TrackEditorDialog"
         Title="{loc:Loc TrackEdit_Title}"
-        Width="460" SizeToContent="Height" MinWidth="340"
+        Width="520" SizeToContent="Height" MinWidth="340"
         WindowStartupLocation="CenterOwner"
         CanResize="False"
         Background="{StaticResource BrushBase}">
@@ -13,6 +14,10 @@
             <Button x:Name="CropChip" Classes="chip" Margin="0,0,6,0" Content="{loc:Loc TrackEdit_Crop}" Click="OnCropMode"/>
             <Button x:Name="SplitChip" Classes="chip" Content="{loc:Loc TrackEdit_Split}" Click="OnSplitMode"/>
         </WrapPanel>
+        <Border Height="64" CornerRadius="6" Background="{StaticResource BrushSurface}" ClipToBounds="True">
+            <controls:WaveformPicker x:Name="Wave" Cursor="Hand" AutomationProperties.Name="{loc:Loc TrackEdit_Wave}"/>
+        </Border>
+        <TextBlock x:Name="WaveHint" Classes="setting-note" TextWrapping="Wrap"/>
         <StackPanel x:Name="CropPanel" Spacing="8">
             <TextBlock Classes="setting-desc" Text="{loc:Loc TrackEdit_CropDesc}" TextWrapping="Wrap"/>
             <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
@@ -29,6 +34,7 @@
         <StackPanel x:Name="SplitPanel" Spacing="8" IsVisible="False">
             <TextBlock Classes="setting-desc" Text="{loc:Loc TrackEdit_SplitDesc}" TextWrapping="Wrap"/>
             <TextBox x:Name="SplitBox" PlaceholderText="10:00, 25:30" AutomationProperties.Name="{loc:Loc TrackEdit_SplitAt}"/>
+            <Button x:Name="ChaptersButton" Classes="secondary" HorizontalAlignment="Left" IsVisible="False" Click="OnUseChapters"/>
         </StackPanel>
         <TextBlock Classes="setting-note" Text="{loc:Loc TrackEdit_Note}" TextWrapping="Wrap"/>
         <TextBlock x:Name="ErrorText" IsVisible="False" TextWrapping="Wrap" Foreground="{StaticResource BrushAmber}"/>

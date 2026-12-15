@@ -16,6 +16,9 @@ namespace NullWave.Services;
 /// Cuts and joins copy the audio as it is (no re-encoding), so they are fast and lose no quality; for the formats
 /// NullWave plays, every frame starts a decodable chunk, so a cut lands within a frame of the time asked for.
 /// </summary>
+/// <summary>A chapter of a file (a mix or an audiobook): where it starts and what it is called.</summary>
+public sealed record Chapter(TimeSpan Start, string Title);
+
 public static class TrackEditor
 {
     public const int MaxParts = 200;
@@ -68,6 +71,50 @@ public static class TrackEditor
         }
         parts.Add((start, duration));
         return parts;
+    }
+
+    /// <summary>The chapters in ffprobe's JSON (<c>-show_chapters</c>). Entries without a readable start are skipped; a missing title becomes empty.</summary>
+    public static List<Chapter> ParseChapters(string? json)
+    {
+        var chapters = new List<Chapter>();
+        if (string.IsNullOrWhiteSpace(json)) return chapters;
+        try
+        {
+            using var doc = System.Text.Json.JsonDocument.Parse(json);
+            if (!doc.RootElement.TryGetProperty("chapters", out var list) || list.ValueKind != System.Text.Json.JsonValueKind.Array) return chapters;
+            foreach (var c in list.EnumerateArray())
+            {
+                if (!c.TryGetProperty("start_time", out var s) || !TryParseTime(s.GetString(), out var start)) continue;
+                var title = c.TryGetProperty("tags", out var tags) && tags.TryGetProperty("title", out var t) ? t.GetString() ?? "" : "";
+                chapters.Add(new Chapter(start, title.Trim()));
+            }
+        }
+        catch (System.Text.Json.JsonException) { }
+        return chapters;
+    }
+
+    /// <summary>The cut points and part titles that follow from chapters: none when they do not rise or leave the track. A first chapter that
+    /// starts after the beginning gets an "intro" part before it, so the parts always cover the whole track.</summary>
+    public static (List<TimeSpan> Cuts, List<string> Titles)? PlanChapterParts(IReadOnlyList<Chapter> chapters, TimeSpan duration, string introTitle)
+    {
+        if (chapters.Count == 0) return null;
+        var cuts = new List<TimeSpan>();
+        var titles = new List<string>();
+        if (chapters[0].Start > TimeSpan.FromSeconds(1)) { titles.Add(introTitle); cuts.Add(chapters[0].Start); }
+        titles.Add(chapters[0].Title);
+        for (var i = 1; i < chapters.Count; i++) { cuts.Add(chapters[i].Start); titles.Add(chapters[i].Title); }
+        return cuts.Count > 0 && PlanParts(cuts, duration) != null ? (cuts, titles) : null;
+    }
+
+    /// <summary>Reads a file's chapters with ffprobe. Empty when there are none, or ffprobe is missing.</summary>
+    public static async Task<List<Chapter>> ReadChaptersAsync(string path, CancellationToken ct = default)
+    {
+        try
+        {
+            var result = await ProcessRunner.RunAsync("ffprobe", ["-v", "error", "-print_format", "json", "-show_chapters", path], TimeSpan.FromSeconds(30), ct);
+            return result.ExitCode == 0 ? ParseChapters(result.StandardOutput) : [];
+        }
+        catch (System.ComponentModel.Win32Exception) { return []; }
     }
 
     private static string Seconds(TimeSpan t) => t.TotalSeconds.ToString("0.###", CultureInfo.InvariantCulture);
