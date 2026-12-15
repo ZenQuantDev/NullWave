@@ -195,6 +195,18 @@ Replaces the earlier status analysis and handoff (their facts were stale after 1
 - Open on purpose: geo-proxy password on the yt-dlp command line; bundled and folder plugins run inside the app.
 - `LocalTagCache` may be stale on FAT's 2 s timestamps; `EnsureMono` runs a task per position event.
 
+### Bugs and loose ends found 14-15 Dec (not fixed yet)
+
+1. **ffmpeg tests pass without testing.** Tests that need ffmpeg or ffprobe do `if (!Ffmpeg) return;`, so a missing or stale ffmpeg (winget moved its folder on 15-Dec) makes them green and empty. Fix: skip with a visible reason, and have CI install ffmpeg so they run there. Check how many CI runs skip them today.
+2. **Tests with Windows paths** (`@"C:\..."`) pass on Windows and fail on Ubuntu. Three were fixed on 15-Dec; search the rest for drive-letter paths before the next CI run.
+3. **Cross-system file names:** only playlist export names were made portable. Other generated names (cover art, downloads, track editor parts) still avoid only the current system's forbidden characters.
+4. **`LibraryService.Add` silently drops a track whose file is missing** at that moment (found while writing the Rebuild test). Probably intended, but it surprises tests and the plugin API; confirm.
+5. **Unidentified flaky test:** one full run in about ten showed one red test that passed on rerun (not caught in 14 further runs). Keep the failing name next time.
+6. **Wipe everything** backs up and finishes at the next start, but the running app recreates a fresh `library.db` at once, so the data folder is not empty until the restart.
+7. **Dev tooling:** a running Debug `NullWave.exe` blocks any Debug build, including Stryker; use `--configuration Release`. The dev-control `exit` fails after a wipe because `dev-control.json` is removed.
+8. **Stryker covers one file at a time** (about 4 minutes) and no CI job runs it. Candidates for the next files: `TrackNormalizer`, `M3uWriter` and `M3uParser`, `DatabaseService` migrations, the download queue state.
+9. **MusicBrainz 503** (server load shedding) and **Last.fm Pro** are outside our control; see Known issues.
+
 ### Decided, do not redo
 
 - In-place file organising (rename or move originals) is not built on purpose: the rule "originals are immutable under export and organize" (see Architecture constants) forbids it until the Files-browser write path ships with consent, a retained backup and a journal. The track editor always writes new files next to the original.
