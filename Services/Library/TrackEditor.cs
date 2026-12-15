@@ -139,7 +139,7 @@ public static class TrackEditor
     /// <summary>A file name in this folder that does not exist yet: "stem.ext", then "stem (2).ext" and so on.</summary>
     public static string FreePath(string directory, string stem, string extension)
     {
-        stem = string.Concat(stem.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c)).Trim();
+        stem = string.Concat(stem.Select(c => FileNamer.InvalidChars.Contains(c) || c < 32 ? '_' : c)).Trim();
         if (stem.Length == 0) stem = "track";
         if (stem.Length > 120) stem = stem[..120];
         var path = Path.Combine(directory, stem + extension);

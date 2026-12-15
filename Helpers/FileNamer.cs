@@ -22,7 +22,7 @@ public static class FileNamer
     // FIXED invalid-char set: union of Windows invalid chars + Linux "/" + FAT/USB reserved.
     // Path.GetInvalidFileNameChars() on Linux only returns '/' and '\0', which would let
     // us write "Song: Title?.mp3" on Fedora and then fail on a USB stick or Windows share.
-    private static readonly HashSet<char> InvalidChars = new(
+    internal static readonly HashSet<char> InvalidChars = new(
         Path.GetInvalidFileNameChars()
             .Concat(new[] { '<', '>', ':', '"', '/', '\\', '|', '?', '*' })
             .Distinct());
@@ -79,13 +79,16 @@ public static class FileNamer
         return cleaned.Length >= 8 ? cleaned[..8] : cleaned.PadRight(8, '0');
     }
 
+    // Right-to-left overrides turn "song\u202Egnp.exe" into a name that looks like "songexe.png" in Explorer.
+    private static bool IsBidiControl(char c) => c is '\u200E' or '\u200F' or (>= '\u202A' and <= '\u202E') or (>= '\u2066' and <= '\u2069');
+
     internal static string Sanitize(string input)
     {
         if (string.IsNullOrWhiteSpace(input))
             return "Unknown";
 
         // Use the FIXED cross-platform set, not Path.GetInvalidFileNameChars().
-        var sanitized = new string(input.Where(c => !InvalidChars.Contains(c) && c >= 32).ToArray());
+        var sanitized = new string(input.Where(c => !InvalidChars.Contains(c) && c >= 32 && !IsBidiControl(c)).ToArray());
         sanitized = Regex.Replace(sanitized, @"\s+", " ").Trim();
         sanitized = sanitized.Trim('.', ' ');
 
