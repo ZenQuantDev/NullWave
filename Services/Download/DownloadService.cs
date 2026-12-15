@@ -116,8 +116,6 @@ public class DownloadService
 
     private static readonly Regex ProgressRegex = new(
         @"\[download\]\s+([\d.]+)%", RegexOptions.Compiled);
-    private static readonly Regex TopicSuffixRegex = new(
-        @"\s*-\s*Topic\s*$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
     private static readonly Regex SiParamRegex1 = new(@"&si=[^&]*", RegexOptions.Compiled | RegexOptions.IgnoreCase);
     private static readonly Regex SiParamRegex2 = new(@"\?si=[^&]*&", RegexOptions.Compiled | RegexOptions.IgnoreCase);
@@ -1053,14 +1051,14 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
                         artist = channelProp.GetString()!.Trim();
 
                     if (_prefsService.Current.AutoCleanMetadata)
-                        artist = TopicSuffixRegex.Replace(artist, string.Empty).Trim();
+                        artist = TrackNormalizer.StripTopicSuffix(artist);
 
                     if (string.IsNullOrWhiteSpace(artist) || artist.Equals("Unknown Artist", StringComparison.OrdinalIgnoreCase) || artist.Equals("Various Artists", StringComparison.OrdinalIgnoreCase))
                     {
                         if (root.TryGetProperty("channel", out var fallbackChannelProp) && !string.IsNullOrWhiteSpace(fallbackChannelProp.GetString()))
                         {
                             var channelName = fallbackChannelProp.GetString()!.Trim();
-                            if (!channelName.Equals("Various Artists", StringComparison.OrdinalIgnoreCase) && !channelName.EndsWith("- Topic", StringComparison.OrdinalIgnoreCase))
+                            if (!channelName.Equals("Various Artists", StringComparison.OrdinalIgnoreCase) && !TrackNormalizer.HasTopicSuffix(channelName))
                                 artist = channelName;
                         }
                     }
@@ -1218,8 +1216,7 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
 
                             if (_prefsService.Current.AutoCleanMetadata && !string.IsNullOrEmpty(dbTrack.Artist))
                             {
-                                var cleanArtist = System.Text.RegularExpressions.Regex.Replace(
-                                    dbTrack.Artist, @"\s*-\s*Topic\s*$", string.Empty, System.Text.RegularExpressions.RegexOptions.IgnoreCase).Trim();
+                                var cleanArtist = TrackNormalizer.StripTopicSuffix(dbTrack.Artist);
 
                                 if (string.IsNullOrWhiteSpace(cleanArtist) || cleanArtist.Equals("Unknown Artist", StringComparison.OrdinalIgnoreCase) || cleanArtist.Equals("Unknown", StringComparison.OrdinalIgnoreCase))
                                 {

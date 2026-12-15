@@ -48,8 +48,15 @@ public static partial class TrackNormalizer
     [GeneratedRegex(@"^(.+?)\s*(?:\/\/\/|\/\/|⧸|⧵|~|∞|·|•)\s*(.+)$", RegexOptions.Compiled)]
     private static partial Regex ExoticSeparatorRegex();
 
-    [GeneratedRegex(@"\s*-\s*Topic\s*$", RegexOptions.IgnoreCase | RegexOptions.Compiled)]
+    // YouTube names an auto-made artist channel "<Artist> - Topic" and translates the word for each viewer language.
+    [GeneratedRegex(@"\s*-\s*(?:Topic|Тема|Thema|Tema|Tópico|Temat|Argomento|Thème|トピック|주제)\s*$", RegexOptions.IgnoreCase | RegexOptions.Compiled)]
     private static partial Regex TopicSuffixRegex();
+
+    /// <summary>True for a channel name like "Artist - Topic" (or its translation).</summary>
+    public static bool HasTopicSuffix(string name) => TopicSuffixRegex().IsMatch(name);
+
+    /// <summary>"Artist - Topic" (or its translation) becomes "Artist".</summary>
+    public static string StripTopicSuffix(string name) => TopicSuffixRegex().Replace(name, "").Trim();
 
     // "Bad Bunny x Drake": a lone lowercase x or × between spaces is a collaboration (an upper-case X in a name is not).
     [GeneratedRegex(@"\s*(?:,|&|\bfeat\.?\b|\bft\.?\b|\bfeaturing\b|(?<=\s)(?-i:[x×])(?=\s))\s*", RegexOptions.IgnoreCase | RegexOptions.Compiled)]

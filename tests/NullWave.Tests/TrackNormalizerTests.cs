@@ -27,6 +27,10 @@ public class TrackNormalizerTests
     [InlineData("EminemMusic", "Eminem")]
     [InlineData("EminemVEVO", "Eminem")]
     [InlineData("Eminem - Topic", "Eminem")]
+    [InlineData("Любэ - Тема", "Любэ")]
+    [InlineData("Rammstein - Thema", "Rammstein")]
+    [InlineData("Shakira - Tema", "Shakira")]
+    [InlineData("YOASOBI - トピック", "YOASOBI")]
     [InlineData("Eminem", "Eminem")]
     public void CleanArtist_removes_suffixes(string input, string expected)
     {
