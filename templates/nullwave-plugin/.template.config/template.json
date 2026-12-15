@@ -8,6 +8,7 @@
   "sourceName": "MyPlugin",
   "preferNameDirectory": true,
   "tags": { "language": "C#", "type": "solution" },
+  "sources": [{ "modifiers": [{ "rename": { "MyPlugin/MyPlugin.csproj.tpl": "MyPlugin/MyPlugin.csproj", "MyPlugin.Tests/MyPlugin.Tests.csproj.tpl": "MyPlugin.Tests/MyPlugin.Tests.csproj" } }] }],
   "primaryOutputs": [{ "path": "MyPlugin/MyPlugin.csproj" }],
   "symbols": {
     "ContractsVersion": { "type": "parameter", "datatype": "text", "defaultValue": "1.2.*", "replaces": "CONTRACTS_VERSION", "description": "NullWave.Plugins.Contracts version to build against." }
