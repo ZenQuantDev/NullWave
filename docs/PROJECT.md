@@ -3,8 +3,7 @@
 > Merged from separate files on 14-Dec-2026. Contents:
 
 - [NullWave Project State](#nullwave-project-state)
-- [Status analysis, 14-Dec-2026 (branch dev/v0.6.6)](#status-analysis-14-dec-2026-branch-devv066)
-- [Handoff: NullWave v0.6.6 (branch dev/v0.6.6)](#handoff-nullwave-v066-branch-devv066)
+- [Where things stand, 14-Dec-2026 (branch dev/v0.6.6)](#where-things-stand-14-dec-2026-branch-devv066)
 - [Maintainer answers (2026-12-07)](#maintainer-answers-2026-12-07)
 - [Research decisions and implementation order](#research-decisions-and-implementation-order)
 - [NullWave Master Guide (living document)](#nullwave-master-guide-living-document)
@@ -13,9 +12,9 @@
 
 ## NullWave Project State
 
-- Updated: 13-Dec-2026 (plugin confinement, keymap editor, per-site download limit; before that: Linux packaging and Fedora follow-up; see [linux  fedora handoff for the windows session](LINUX.md#linux--fedora-handoff-for-the-windows-session))
-- Branch: dev/v0.6.6, Fedora audio work merged in; CI green on both systems at `5587808`
-- Local build/test: 1544/1544 green on Fedora; summary of that work: [fedora work the whole picture](LINUX.md#fedora-work-the-whole-picture)
+- Updated: 14-Dec-2026 (see "Where things stand, 14-Dec-2026" below for the current state; the rest of this section is older detail)
+- Branch: dev/v0.6.6, pushed at `12257ad`, a second batch is uncommitted
+- Local build/test (Windows, 14-Dec): 1789 passed, no warnings; Fedora work: [fedora work the whole picture](LINUX.md#fedora-work-the-whole-picture)
 
 ### Where v0.6.6 stands
 
@@ -32,20 +31,15 @@ replaces it.
 | ✅ | Audit fixes (scrobble backlog, export names, audio file types, audiobook crossfade, finished songs not counted as skips) |
 | ✅ | 10-Dec style fixes: Russian headers, queue alignment, wallpaper card, tooltips, missing art, lengths of imported tracks |
 | ✅ | 10-Dec review fixes: a locked image no longer breaks look export, look import lists only what it applies, Reset appearance turns off accent-from-music and weather scenes |
-| 🟡 | Hand tests: Appearance and audio boxes ticked; the Audit, 10-Dec and 11-Dec lists are still unticked (Fedora passed many, see its table). Open: see below |
+| 🟡 | Hand tests: see [TESTING.md](TESTING.md#v066-manual-tests-still-to-run) |
 | ✅ | Thread error on cover change/reset, title clean-up and file sync; ListenBrainz load failure |
 | ✅ | Plugin install, update, uninstall, loading and approval-prompt fixes; [authoring guide](PLUGINS.md#writing-a-nullwave-plugin) |
 | 📋 | Plugin steps 6, 7, and playlist import and discovery interfaces (table in [plugin system nullwave vs nuclear and the v066 plan](PLUGINS.md#plugin-system-nullwave-vs-nuclear-and-the-v066-plan) §4) |
 | 🟡 | Loudness scanner built (dev mode only: Settings > Audio > Level loud tracks; ffmpeg ebur128, lowers loud tracks, never raises; gain rides on the equalizer preamp; not yet heard). Near-gapless: not built, no part of it could be checked without listening |
 
-### Hand tests still open (docs/V0.6.6-MANUAL-TESTS.md)
+### Hand tests still open
 
-Most of the list was run on Fedora on 12-Dec (results under "Fedora agent run" in that file). Still open:
-
-- Needs hands: queue drag handle, tooltip corners, `.m4b` and other files dropped from a file manager
-- Needs Windows: high contrast
-- Not run: pairing (three items), offline scrobbling, playlist import with prevent-duplicates off, a slow artist photo source
-- To decide: "export to folder" has no menu item; there is no Download button for a track (only the retry on a failed download)
+The full, cleaned list is in [TESTING.md](TESTING.md#v066-manual-tests-still-to-run) (44 open boxes, grouped: work of 14-Dec first, then Windows-only, then older features, then release gates).
 
 ### Held back until v0.7.0
 
@@ -58,14 +52,14 @@ The plugin store has no tab yet, so there is nothing to hide for it.
 
 ### Next actions
 
-1. Run the open hand tests with a fresh build.
+1. Run the open hand tests with a fresh build (TESTING.md).
 2. Build the rest of the plans, in this order (small and unblocked first):
    - saved smart searches built 12-Dec in the search-box menu (no sidebar change). The M3U substring fallback was already removed on 11-Dec (`186796a`)
    - playlist-import and discovery interfaces, plugin template and testing package
    - per-site download limits (R14) built 13-Dec (Settings > Downloads, default 5 = off; back-off already existed). Built 12-Dec: duplicate review window, streak reminder, pause waiting downloads (Settings > Downloads)
    - notifications: streak reminder built (in-app only, 12-Dec); badge toasts built (12-Dec)
    - Ctrl+K palette built 12-Dec (R6; if keymap.json still gives Ctrl+K to FocusSearch, that wins and the palette uses Ctrl+Shift+P); keymap editor (R5) built 13-Dec as a plain list (no VIA-style keyboard picture; other apps' global hotkeys are not checked)
-   - wallpaper W10 (focal point) and W11 (folder slideshow) built 13-Dec; W14 (playlist cover, off by default) built 13-Dec; W9 (scenes as JSON data, docs/SCENES.md), W12 (slow scene motion) and W13 (music-reactive scenes via an ffmpeg loudness envelope) built 13-Dec, both options off by default, not on Minimal effects; live acrylic panels not built; then track editor (R3: cut, split and join built 13-Dec; chapters for mixes, a waveform picker and in-place file organising still to do)
+   - wallpaper W10 (focal point) and W11 (folder slideshow) built 13-Dec; W14 (playlist cover, off by default) built 13-Dec; W9 (scenes as JSON data, docs/SCENES.md), W12 (slow scene motion) and W13 (music-reactive scenes via an ffmpeg loudness envelope) built 13-Dec, both options off by default, not on Minimal effects; live acrylic panels not built; then track editor (R3: cut, split and join built 13-Dec; chapters and the waveform picker built 14-Dec; in-place file organising still to do)
    - playlist share and LAN sync, then phone sync (R8)
    - needs the maintainer first: plugin store (index, key, NuGet), image catalog, internet sync (R7),
      translations (R12), logo (R13), macOS, code signing, website
@@ -79,7 +73,6 @@ The plugin store has no tab yet, so there is nothing to hide for it.
      user removed; delete the file to get new defaults such as `Ctrl+K`); plugins are registered when all have started (the slowest,
      about 1 s, delays providers; fixing it needs registering from several threads); track links `nullwave://.../track/...` can be copied
      only with the off-by-default sharing switch, and opening one shows a "not supported" message
-   - MusicBrainz: a 503 without `Retry-After` still pauses lookups for 15 minutes (not checked whether it sends one)
    - unverified *store* installs (D13): decide together with the store. Folder and zip installs already leave the
      choice to the user, behind the permission warning
    - the two `Release` runs for the v0.6.5 tag failed on 6-Dec (that tag did not compile); since 12-Dec `release.yml` first runs the tests and checks that the tag matches the project version, but that job has not run on a real tag yet
@@ -111,9 +104,7 @@ Still open:
   Tracks imported earlier are not rewritten.
 - One wallpaper test (`Prune_wallpaper_cache_keeps_only_the_active_wallpaper`) failed once in five runs, then passed 20 in a
   row. Cause unknown; it uses the shared art cache folder.
-- MusicBrainz answered 503 on every launch late on 11-Dec, even with a 4-track library; cause not found (perhaps
-  this connection was limited after many launches). While paused (15 minutes) its details and covers fail. Try again
-  from a cold start. Signing in would not help: MusicBrainz documents no higher limit for signed-in reads.
+- MusicBrainz answered 503 on every launch on 11-Dec and 14-Dec: its search endpoint is shedding load (checked 14-Dec: `503`, `Retry-After: 1`, `X-RateLimit-Who: search-shed`, whatever the client sends). Not a NullWave fault; the 30 s breaker pause is right and lookups fall back to Deezer and Wikipedia.
 - `SpaceKeyTests` and `PluginManagerInitializationTests` (a 300 ms limit) each failed once in a few full runs on
   11-Dec and passed on rerun.
 - With 10,000 tracks start-up stays at about 2 s and paging under 0.2 s. Scrolling was not measured.
@@ -146,154 +137,86 @@ Still open:
 - Linux packaging (AppImage): `build-release.ps1 -Rid linux-x64` and `-Rid linux-arm64` run end to end on Fedora 45 (PowerShell 7.7 from the tarball, `vpk` 1.2.161); the checksums verify. Fixed: `libvlc.so.5` is found without symlinks (`LinuxLibVlcResolver`), the AppImage has a real icon and menu category (`packaging/linux/`), and the start-up log shows the libvlc version. Checked: the x64 AppImage starts and plays on Fedora with no symlinks and on Ubuntu 24.04 (container, only `libvlc5`); the Velopack self-update (0.6.6 to a scratch 0.6.7, replaced the AppImage and relaunched) works. Not tested: running the arm64 build (no qemu or ARM machine here), the update through the real GitHub feed, and the GitHub workflow itself.
 - Opening Profile or Settings the first time takes 0.3 to 0.5 s in a dev build (XAML load and JIT); the second open takes about 0.1 s and Linux release builds are ReadyToRun, so this is not a bug.
 - "Roses" stays at 0:00 after an import: not reproduced, no log of it. Needs a fresh log from a failing import.
-- Check the album-art background width (it stops short of the right edge); the maintainer has not said if that is intended.
+- Album-art background width (it seemed to stop short of the right edge): checked 14-Dec on a scratch app with a 6-colour test cover. The picture covers the full width (the last colour band is just very pale in the light theme); the details panel on the right is opaque on purpose. Not reproduced; if it shows again, keep the screenshot and the window size.
 - Pairing is not tested between two real machines yet: LAN first, then Tailscale.
 - Artist biography without Last.fm Pro and the app icon: see "Ideas for later". The release gate has not run on a real tag yet.
 
 ---
 
-## Status analysis, 14-Dec-2026 (branch dev/v0.6.6)
+## Where things stand, 14-Dec-2026 (branch dev/v0.6.6)
 
-Read from: PROJECT-STATE, OPEN-QUESTIONS, ROADMAP, PLUGIN-ROADMAP, V0.6.6-MANUAL-TESTS, CHANGELOG, HANDOFF, git status, builds and tests.
-Nothing here is committed. Untracked on purpose, like HANDOFF.md.
+Replaces the earlier status analysis and handoff (their facts were stale after 14-Dec).
 
-### 1. Facts
+### Facts
 
-- Branch is level with origin (0 commits ahead). Everything since `6c4ef52` is **uncommitted: 169 paths** (101 modified, 68 new), ~2900 lines added, 700 removed.
-- Release build and test build: no warnings. 1780 tests pass.
-- Manual tests file: 239 lines, 32 ticked, about 45 open items (grouped in section 3).
-- CHANGELOG 0.6.6 draft is current for the built features.
+- `origin/dev/v0.6.6` is at `12257ad` (pushed). 12 commits of 14-Dec are in it: line endings, the docs merge, tag-sync and cleaning, library health,
+  taskbar buttons, downloads, metadata and Last.fm, plugins, UI features, wallpaper, audio, shared wiring.
+- **Uncommitted** (waiting for the maintainer to say "commit"): the Rebuild id-match fix, the taskbar-theme test, the INBOX FOLDER heading, the track editor
+  chapters and waveform picker, the docs notes, the changelog line.
+- Build: no warnings. `dotnet test tests/NullWave.Tests -c Release`: 1788 passed. About 1 full run in 10 shows one unidentified red test that passes on rerun
+  (see "Known issues": the intermittent tests).
+- CI not looked at since 12-Dec. `release.yml` has not run on a real tag.
 
-### 2. What is done (built, tested by unit tests)
+### Done on 14-Dec
 
-| Area | Items |
-| --- | --- |
-| Library safety | Source passport (MP3 checked live; M4A/Opus/FLAC tested with ffmpeg files), file check, rebuild from files, health score, inbox folder, yt-dlp rollback |
-| Cleaning | Guest artist kept as second artist, collabs, native-name aliases, CJK/other-language garbage words, preview-before-apply for Force Clean; library is the source of truth for file tags (swap bug fixed), passport/rename race fixed |
-| Downloads | SponsorBlock, thumbnail format/size, per-site limit, pause queue, chapter split question, taskbar progress, thumbnail buttons |
-| Plugins | API 1.2 (playlist import, discovery), Job Object + AppContainer confinement, zip/folder install, testing package, template |
-| UI | Command palette, keymap editor, saved searches, duplicate review window, track editor (cut/split/join), Appearance and Downloads split into cards |
-| Wallpaper | W1-W14 except live acrylic |
-| Audio | Crossfade, EQ, ReplayGain, device, mono, near-gapless, loudness scanner (dev only) |
+- Cleaning: a guest in the title ("ft. X") becomes a second artist; collabs; native-name aliases; CJK and other-language garbage words; "A - B" with corner
+  quotes; cleaning is stable on a second pass. Force Clean shows a preview of every change before it applies.
+- Tag sync: the library is the source of truth. A file with title and artist swapped is repaired from the library, never copied into it (this was the
+  Minecraft/C418 bug). Tag writes, renames and the passport write are serialised (the passport race).
+- Rebuild matches a file to its song by the `[nw-xxxxxxxx]` id in its name before it looks at tags, so a swapped-tag file no longer comes back as a second song.
+- Last.fm: stays, off by default, never the default source; all its texts say a Pro key is needed. MusicBrainz is the default metadata source.
+- MusicBrainz 503: checked, the server sheds search load (`Retry-After: 1`, `search-shed`); not our fault.
+- Taskbar thumbnail buttons: the light-theme registry path was missing its backslashes, fixed, with a test on the key.
+- Passport tested in real M4A, Opus and FLAC files (ffmpeg).
+- Track editor: waveform picture to click for start, end and cuts; "Use the file's chapters" splits a mix at its chapters and names the parts; both checked live.
+- Docs: 51 markdown files became 7 in `docs/` plus the root files; links checked; finished records removed; `.gitattributes` added.
+- Live checks on a scratch app: Maintenance buttons, Appearance cards at 800 px, Downloads page maximized, command palette, track editor.
 
-### 3. What is not verified (needs hands, a real machine or a real tag)
+### Not verified (needs hands or a real machine)
 
-- Thumbnail buttons on a light taskbar: **found a bug today** (see 5).
-- Cleanup preview dialog with real titles (layout, scrolling); new cleaning on the real library.
-- Chapter split on a real mix; yt-dlp rollback on the WinGet copy.
-- Open manual tests: queue drag handle, tooltip corners, `.m4b` drop, high contrast, offline scrobbling, playlist import with prevent-duplicates off, pairing (LAN, Tailscale, refused guest), slow artist photo source, plugin confinement checks (Task Manager, proxy, AppContainer log line), per-site limit, plugin API 1.2 with a test plugin, playlist cover wallpaper, scenes, share-as-file, new card layouts, palette/shortcut/Integrations/Equalizer/Add Track/sidebar/track details visuals.
-- Release gates: clean-machine install, `release.yml` dispatch (never run on a real tag), SDL licence text comparison, gamepad on a real pad.
-- Linux: tray, drag and drop from a file manager, arm64 run, update through the real feed.
+- Thumbnail buttons on a light taskbar; cleanup preview dialog on real titles; real chapter split of a downloaded YouTube mix; yt-dlp rollback on the WinGet copy.
+- About 80 open items in [TESTING.md](TESTING.md): queue drag handle, `.m4b` drop, high contrast, offline scrobbling, pairing (LAN, Tailscale, refused guest), plugin
+  confinement checks, per-site limit, plugin API 1.2 with a test plugin, playlist cover, scenes, share-as-file, palette/shortcut/Integrations/Equalizer visuals.
+- Release gates: clean-machine install, `release.yml` dispatch, SDL licence texts, gamepad on a real pad, Linux tray and drag and drop, arm64.
+- Commits other than the last one probably do not build on their own (shared files such as `Locales.cs` are in the final commit); only HEAD is guaranteed.
 
-### 4. What is left to build (from PROJECT-STATE, ROADMAP, PLUGIN-ROADMAP)
+### Left to build
 
-Small, unblocked:
-- Wallpaper: live acrylic panels.
-- Track editor leftovers: chapters for mixes, waveform picker, in-place organising.
-- Playlist share and LAN sync, then phone sync (R8).
-- Notifications beyond in-app (ROADMAP Phase 25), tiered factory reset (Phase 26).
-- Sidebar section customization (the one `TODO(customize-sidebar)` in the code), MotionScale polish, stagger/peak-end delight.
-- Unverified plugin install for all users with warning (D13/38).
-- Localised "- Topic" suffixes (I left them out: could not confirm the strings).
-- Artist biography without Last.fm Pro is done (Wikipedia); app icon variants not started.
-- Files Browser v2 (Phase 32), Subsonic server, Discord presence, TV mode, portable mode: v0.7.0 ideas.
+- Small: live acrylic panels; sidebar section customization; MotionScale polish (localised "- Topic" suffixes built 14-Dec).
+- Medium: notifications beyond in-app (Phase 25); tiered factory reset (Phase 26); unverified plugin install with a warning; playlist LAN sync; app icon variants.
+- Needs the maintainer first: plugin store (index, key, NuGet), image catalog, internet sync, translations, logo, macOS, code signing, website.
+- Later (v0.7.0 ideas): Files Browser v2, Subsonic server, Discord presence, TV mode, portable mode, phone sync.
 
-Needs the maintainer first: plugin store (index, signing key, NuGet), image catalog, internet sync, translations (Weblate/Crowdin), logo, macOS, code signing, website.
+### Known issues
 
-### 5. Leftovers and problems found today
-
-1. **Bug, fixed:** `ThumbnailButtons.cs:127` read the registry path without backslashes, so the light-theme check always failed and icons stayed the dark-taskbar version. Fixed; no test covers it (registry read).
-2. Handoff listed two test warnings (`ArtistInfoMergeTests.cs:67`, `PluginFixTests.cs:195`): builds show none now, so they are gone or already fixed.
-3. 4. Known flaky tests (rerun passes): wallpaper cache prune, `SpaceKeyTests`, `PluginManagerInitializationTests`, headless UI order dependence.
-5. Security notes left open: geo-proxy password on the yt-dlp command line; bundled and folder plugins run inside the app.
-6. Process risk: 169 uncommitted paths in one tree. A bad checkout or disk problem loses a week of work.
-7. Line endings: working copy CRLF, repo LF; git warns on ~60 files. Harmless but noisy (a `.gitattributes` would silence it).
-
-### 6. Recommendation
-
-1. Commit first, by topic (rules: one commit per topic, no AI trailer). Suggested order: cleaning/multilingual + preview, tag-sync fixes, library health/passport/inbox, thumbnail buttons + SponsorBlock, downloads (site limit, pause), plugins (API 1.2, confinement), UI (palette, keymap, duplicates, track editor, cards), wallpaper, audio, docs.
-2. Then finish leftovers: item 5.1 test-by-hand, open decisions in 5.3, `.gitattributes`, the open manual tests you can do in one sitting.
-3. Then features, in this order: track editor chapters/waveform, notifications, unverified plugin install, sidebar customization. Hold store, translations, logo, signing for when you decide them.
-4. Before any release: manual tests, `release.yml` dispatch on the branch, then the tag.
-
----
-
-## Handoff: NullWave v0.6.6 (branch dev/v0.6.6)
-
-Notes for the next session.
-Written 2026-12-12 after `efc63d1`.
-
-### Start here
-
-- Branch `dev/v0.6.6`, HEAD `efc63d1`, **everything is committed and pushed**. Working tree clean except this file.
-- CI was green on Windows and Ubuntu at `5587808`; `efc63d1` only changes docs (not checked).
-- `dotnet test tests/NullWave.Tests`: 1544 passed (12-Dec, after merging Fedora's work).
-- Fedora session: **finished**. Its work is merged. Before starting, run `git fetch` and `git status -sb`; if it pushed
-  again, merge `origin/dev/v0.6.6` first (plain `git merge`, then build and test).
-- Read, in this order: [PROJECT-STATE.md](#nullwave-project-state) (status, open items), [linux  fedora handoff for the windows session](LINUX.md#linux--fedora-handoff-for-the-windows-session)
-  (what Fedora changed and what to check on Windows), [v066 manual tests still to run](TESTING.md#v066-manual-tests-still-to-run) (hand tests).
-  The doc index is [README.md](README.md). Finished records are in `docs/archive/`.
-
-### What was done in the last sessions (details in PROJECT-STATE.md and CHANGELOG.md)
-
-- Artist panel: all sources asked at once, filled in as they answer; expiring caches.
-- Pairing over Tailscale / VPN (100.64.0.0/10), invites with up to 4 addresses.
-- Tag backfill remembers tracks no source knew for a week; Downloading bar removed; error toasts for M3U import,
-  radio lookup, repeated Download click; nvidia-smi parser.
-- Equalizer preamp slider stops at +8 dB (it was dead above that); Mono works together with the equalizer.
-- Fedora: libvlc finder, output device kept, clean shutdown on SIGTERM, Mono start cuts, crossfade freeze, queue replay,
-  AppImage packaging (merged).
-- `release.yml`: new `verify` job (tests + tag must equal `<Version>` in `NullWave.csproj`) before any build. **Not yet run on a real tag.**
-- Docs cleaned: finished records moved to `docs/archive/`.
+- Last.fm refuses keys without Pro; lookups pause after 5 refusals. MusicBrainz search is shedding load at times; Deezer and Wikipedia cover it.
+- "Roses" at 0:00 after an import: not reproduced, needs a fresh log.
+- Intermittent tests (rerun passes): wallpaper cache prune, `SpaceKeyTests`, `PluginManagerInitializationTests`, headless UI order dependence, and one not yet identified.
+- Open on purpose: geo-proxy password on the yt-dlp command line; bundled and folder plugins run inside the app.
+- `LocalTagCache` may be stale on FAT's 2 s timestamps; `EnsureMono` runs a task per position event.
 
 ### Decided, do not redo
 
-- `keymap.json` keeps its own list (cannot tell an old default from a removed key); delete the file to get new defaults.
-- Plugin registration waits for the slowest plugin (~1 s); left as is.
-- Track links `nullwave://.../track/...`: sharing is off by default and opening a link shows "not supported"; left as is.
-- Last.fm key needs Pro: decided 14-Dec, it stays optional and off by default; MusicBrainz is the default.
+- In-place file organising (rename or move originals) is not built on purpose: the rule "originals are immutable under export and organize" (see Architecture constants) forbids it until the Files-browser write path ships with consent, a retained backup and a journal. The track editor always writes new files next to the original.
+- 14-Dec: native OS toasts (Phase 25) are not built: they need a WinRT/D-Bus layer that cannot be checked without a real desktop session, and in-app toasts plus per-kind switches cover the need for now. Sidebar section reordering (the `TODO(customize-sidebar)`) waits: the XAML is hand-written and the current order is the safe default. Unverified plugin install already works for folder and zip installs behind the permission warning; the store part waits for the store.
+- `keymap.json` keeps its own list (delete the file to get new defaults). Plugin registration waits for the slowest plugin (~1 s). Track links
+  `nullwave://.../track/...` stay off by default and show "not supported". Last.fm stays optional.
+- Palette not opening while Onboarding is open is the modal dialog, not a bug.
 
 ### Next, in order
 
-1. Hand tests on Windows with a fresh build: [v066 manual tests still to run](TESTING.md#v066-manual-tests-still-to-run) (open: queue drag handle, tooltip
-   corners, `.m4b` drop, high contrast; add: pairing LAN then Tailscale, artist panel with one slow source).
-2. Check Fedora's shared changes on Windows (LINUX-HANDOFF.md sections 0 and 4): Mono two tracks in a row, crossfade then Next,
-   queue double-click, output device, Appearance at the smallest width.
-3. Pairing on two real machines: LAN first, then Tailscale.
-4. Ask the user: album-art background stops short of the right edge (screenshot NullWave_Ehjgi4AnYj), intended?
-5. "Roses" at 0:00 after import: needs a fresh log from a failing import.
-6. Small leftovers: xUnit1031 warning in `ArtistInfoMergeTests.cs:67` (blocking `.Result`), unassigned field warning in
-   `PluginFixTests.cs:195`; `EnsureMono` runs a task per position event; `LocalTagCache` may be stale on FAT's 2 s timestamps.
-7. Plans (PROJECT-STATE "Next actions" 2): M3U fallback, discovery interfaces, duplicate resolver, notifications, Ctrl+K palette,
-   keymap editor, wallpaper W9-W14, track editor... Items needing the user first: plugin store, translations, logo, macOS, signing.
-8. Before a release: run the manual tests, a `release.yml` dispatch on the branch, then the tag (the gate checks the version).
+1. Maintainer: say "commit" (split by topic: Rebuild fix, track editor, taskbar test and heading, docs notes) and approve the push.
+2. Hand tests on Windows with a fresh build (TESTING.md): first the ones tied to today's work (cleanup preview, light taskbar, chapter split, Rebuild after the fix).
+3. Find the unidentified intermittent test (run the suite 10 times, keep the failing name).
+4. Pairing on two real machines: LAN, then Tailscale.
+5. Build the small items, then notifications, then unverified plugin install.
+6. Before a release: manual tests, a `release.yml` dispatch on the branch, then the tag (the gate checks the version).
 
-### Standing rules from the user
+### Standing rules
 
-- Do not commit or push until the user says so. Push through the gh login, never Git Credential Manager (it hangs):
-  `git -c credential.helper= -c "credential.helper=!gh auth git-credential" push origin dev/v0.6.6`.
-- Commit messages: **no Co-Authored-By or other AI lines**. Recently the user asked for "one commit" each time; otherwise one commit per topic.
-- Never open `.env` or touch API keys. Never touch `~/NullWaveDev` or real data.
-- Do not change the look of the main window. Only Profile, Settings and Help get redesigned.
-- Every layout must adapt to the window size: columns when wide, one column when narrow (`AutoFitPanel`).
-- After each task: build, then `dotnet test tests/NullWave.Tests`.
-- Before building, make sure no `NullWave.exe` of the user's is running, and never kill it. If it is running, build with
-  `-p:OutDir=<repo>\tests\NullWave.Tests\bin\Alt\net10.0\` and delete that folder afterwards.
-- Keep changes minimal, reuse existing helpers, prefer free providers that need no key. Say plainly what was not checked.
-- Many repo files use CRLF line endings: keep them when editing from scripts.
-
-### Handy facts
-
-- Headless UI tests have no UI loop: `Dispatcher.UIThread.InvokeAsync` never completes in a plain test; call the logic directly.
-- Tests are serial (`[Collection("Database")]`).
-- Screenshots: run the app with `--dev --home <scratch folder>` and drive it through the dev pipe (`docs/DEV-CONTROL.md`):
-  `navigate` with `settingsTab` (General, Appearance, Audio, Downloads, Integrations, ApiKeys, SmartFeatures, Maintenance,
-  Updates, About, Help, DevTools); wait about 0.5 s after switching tabs; check maximized and normal size.
-- Responsive layout piece: `Views/Controls/AutoFitPanel.cs` (masonry columns, `MinColumnWidth`, `GroupSections`; tests in `AutoFitPanelTests.cs`).
-- Design canvases (claude.ai): Pass 1 https://claude.ai/artifact/2y9qmUjpcZLr6NidcJMDWC, Pass 2 https://claude.ai/artifact/Dyf4W967mJXAM1zoaFHa8N,
-  Pass 3 https://claude.ai/artifact/FaXrNmm4GsjRxRMEqT62Sz, About https://claude.ai/artifact/FjoipgMs1KSYDWtVEfeuxr.
-
----
+- No commit or push until the maintainer says so; one commit per topic; no AI trailer; push through the gh login, never Git Credential Manager.
+- Never open `.env` or touch API keys or `~/NullWaveDev` real data. Do not change the look of the main window. Layouts must adapt to the window size.
+- After each task: build, then `dotnet test tests/NullWave.Tests`. Do not kill the maintainer's running `NullWave.exe`.
 
 ## Maintainer answers (2026-12-07)
 

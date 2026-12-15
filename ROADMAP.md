@@ -498,8 +498,8 @@
 **Branch:** `feature/20-factory-reset`
 **Goal:** Safe wipe with three tiers (Settings, Library, Factory).
 
-- 📋 **Reset on next start**: Marker file; delete according to allowlist at very start of launch.
-- 📋 **Always take backup**: Unless user opts out.
+- ✅ **Reset on next start**: Wipe everything leaves a `wipe.pending` marker; the next start empties the data folder (except the lock) before anything opens a file (14-Dec). The settings-only and library-only tiers stay separate buttons.
+- ✅ **Always take backup**: Wipe everything copies the library and settings (no keys) to Documents first (14-Dec). No opt-out.
 
 ---
 
