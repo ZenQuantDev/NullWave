@@ -1,3 +1,4 @@
+using System.Threading;
 using System;
 using System.IO;
 using System.Linq;
@@ -264,6 +265,26 @@ public sealed class SourcePassportTests : IDisposable
 
         Assert.Equal(TrackSource.Local, Assert.Single(library.GetAll(), t => t.FilePath == plain).Source);
         Assert.Single(library.GetAll(), t => t.FilePath == known.FilePath);
+    }
+
+    [Fact]
+    public void A_file_named_with_a_songs_id_goes_to_that_song_whatever_its_tags_say()
+    {
+        using var prefs = new PreferencesService();
+        using var library = RebuildLibrary(prefs);
+        var entry = new Track { Title = "Wet Hands", Artist = "C418", FilePath = Wav(), Source = TrackSource.Local };
+        library.Add(entry);
+        var first = entry.FilePath!;
+        entry.FilePath = Path.Combine(_work, "gone.wav");   // the entry exists, its file does not
+        library.Update(entry);
+        for (var tries = 0; File.Exists(first) && tries < 40; tries++) { try { File.Delete(first); } catch (IOException) { Thread.Sleep(50); } }   // Add may still be reading it
+        var path = Path.Combine(_work, $"C418 - Wet Hands [nw-{entry.Id.ToString("N")[..8]}].wav");
+        File.Move(Wav(), path);   // its tags know nothing of the song
+
+        var result = library.RebuildFromFiles();
+
+        Assert.Equal((1, 0, 0), (result.Relinked, result.Added, result.Skipped));
+        Assert.Equal(path, library.GetAll().Single(t => t.Id == entry.Id).FilePath);
     }
 
     [Fact]

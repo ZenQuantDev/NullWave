@@ -60,7 +60,13 @@ public partial class LibraryService
                 };
                 if (passport != null && passport.DownloadedUtc != default) track.DateAdded = passport.DownloadedUtc.ToUniversalTime();
 
-                if (FindEntryWithoutFile(track) is { } existing) { existing.FilePath = file; existing.SourceHash ??= track.SourceHash; Update(existing); relinked++; }
+                // The file name carries the id NullWave gave the song: it is the surest match, whatever the tags say
+                // (a file with title and artist swapped used to come back as a second, wrongly named song).
+                var named = FindEntryByFileId(file);
+                if (named != null && (string.IsNullOrEmpty(named.FilePath) || !File.Exists(named.FilePath)))
+                { named.FilePath = file; named.SourceHash ??= track.SourceHash; Update(named); relinked++; }
+                else if (named != null) { skipped++; if (remember) _notImported[file] = written; }
+                else if (FindEntryWithoutFile(track) is { } existing) { existing.FilePath = file; existing.SourceHash ??= track.SourceHash; Update(existing); relinked++; }
                 else if (IsDuplicate(track)) { skipped++; if (remember) _notImported[file] = written; }   // the library already has this song with a working file
                 else { Add(track); added++; }
             }
@@ -73,6 +79,17 @@ public partial class LibraryService
         }
         Log.Information("[Rebuild] added {Added}, relinked {Relinked}, skipped {Skipped}", added, relinked, skipped);
         return new RebuildResult(added, relinked, skipped);
+    }
+
+    /// <summary>The entry whose id starts with the "[nw-xxxxxxxx]" in the file name, if the name has one.</summary>
+    private Track? FindEntryByFileId(string file)
+    {
+        var name = Path.GetFileNameWithoutExtension(file);
+        var at = name.LastIndexOf("[nw-", StringComparison.OrdinalIgnoreCase);
+        if (at < 0 || name.Length < at + 12) return null;
+        var id8 = name.Substring(at + 4, 8);
+        return GetAll().FirstOrDefault(t => t.Id.ToString("N").StartsWith(id8, StringComparison.OrdinalIgnoreCase)
+                                          || t.Id.ToString().StartsWith(id8, StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>An entry for the same link (or the same artist and title) whose file no longer exists.</summary>
