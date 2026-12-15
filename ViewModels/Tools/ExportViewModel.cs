@@ -80,7 +80,8 @@ public class ExportViewModel : ViewModelBase
     /// <summary>File names for a batch of playlists: unsafe characters become _, an empty name becomes "Playlist", repeats get " (2)", " (3)"...</summary>
     public static List<string> PlaylistFileNames(IEnumerable<string> names)
     {
-        var bad = Path.GetInvalidFileNameChars();
+        // The folder may be copied to another system, so avoid what Windows forbids even when this OS allows it.
+        var bad = Path.GetInvalidFileNameChars().Concat("\\/:*?\"<>|").ToArray();
         var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var result = new List<string>();
         foreach (var name in names)

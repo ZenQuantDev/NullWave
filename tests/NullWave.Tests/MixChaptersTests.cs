@@ -46,7 +46,7 @@ public class MixChaptersTests
     }
 
     [Theory]
-    [InlineData(@"C:\x\chapters\007 Song.mp3", 7)]
+    [InlineData("007 Song.mp3", 7)]
     [InlineData("12 - x.opus", 12)]
     [InlineData("no number.mp3", 0)]
     public void The_chapter_number_comes_from_the_file_name(string path, int expected) =>

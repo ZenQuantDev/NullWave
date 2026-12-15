@@ -14,14 +14,14 @@ public class M3uShareTests
     [Fact]
     public void A_share_file_has_no_local_paths_and_keeps_every_track()
     {
-        var local = new Track { Title = "Звезда", Artist = "Кино", FilePath = @"C:\Users\Secret\Music\zvezda.mp3", Duration = TimeSpan.FromSeconds(200) };
+        var local = new Track { Title = "Звезда", Artist = "Кино", FilePath = Path.Combine(Path.GetTempPath(), "Secret", "Music", "zvezda.mp3"), Duration = TimeSpan.FromSeconds(200) };
         var web = new Track { Title = "Clip", Artist = "Band", FilePath = @"D:\x\clip.mp4", Url = "https://youtu.be/abc", Duration = TimeSpan.FromSeconds(90) };
         var gone = new Track { Title = "Gone", Artist = "Band" };   // no file, no link: still listed, by name
         var r = M3uWriter.Build(new[] { local, web, gone }, @"C:\out\mix.m3u8", new M3uWriteOptions(PlaylistName: "Mix", Share: true), _ => false);
 
         Assert.Equal((3, 0), (r.Written, r.SkippedMissing));
         Assert.DoesNotContain("Secret", r.Text);
-        Assert.DoesNotContain("C:", r.Text);
+        Assert.DoesNotContain(Path.GetTempPath(), r.Text);
         Assert.Contains("zvezda.mp3\n", r.Text);
         Assert.Contains("https://youtu.be/abc\n", r.Text);
         Assert.Contains("#EXTINF:-1,Band - Gone\nGone\n", r.Text);
