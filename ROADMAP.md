@@ -627,6 +627,22 @@ invariant.
 
 ---
 
+## Phase 33 - UI/UX pass across the whole app 💡 (proposal, to be discussed)
+
+Full reasoning, what to add, what not to add and the open questions: [docs/UX-REVIEW.md](docs/UX-REVIEW.md).
+- [x] Small logo master for 16-36 px (taskbar, title bars), used in the `.ico` and the runtime window icon (check on a real taskbar)
+- [x] Contrast: accent text colour, muted text, status colours and the danger button reach WCAG AA, with tests
+- [x] Hold-to-confirm on destructive actions (delete file, wipe, reset, orphan sweep, delete folder)
+- [ ] **Goal for 0.7.0: WCAG 2.2 AA** for contrast (text 4.5:1, icons 3:1) and keyboard access (every control reachable, visible focus, no keyboard traps), checked page by page and kept by tests
+- [x] One body font (Inter) and one mono font, four named weights, no literal sizes (open: whether to add a separate title face)
+- [x] Empty state on the track list (skeleton rows dropped on purpose: the library loads before the window opens, so they would only flash; open: empty states for the other pages)
+- [x] Focus ring everywhere, contrast audit (WCAG AA), follow the OS reduced-motion setting
+- [ ] Press feedback, staggered row entry on page change, interruptible transitions
+- [x] Rolling numbers (sidebar count), menu and flyout open motion, hold-to-confirm for Wipe everything
+- [ ] Shared cover transition (player bar to Now Playing): waits for a full Now Playing page
+- [x] Security and privacy checks that fit a desktop app: history scan, URL guard, file-name audit, Dependabot, vulnerable-package gate in CI (open: gitleaks in CI, connect-time guard, image size caps, pairing attempt limit)
+- [ ] README screenshots: Appearance in Light and Dark are in; Library and Now Playing wait for real covers
+
 ## Architecture Guidelines
 
 ### File size targets (advisory)

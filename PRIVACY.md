@@ -23,6 +23,7 @@ When you use certain features, NullWave may contact these external services:
 - **lrclib.net**: LRCLIB lyrics, only when the LRCLIB plugin is on (no key; off by default). Sends the playing track's title, artist, album and length
 - **open.spotify.com**: Spotify page metadata (public scraping, no API key)
 - **musicbrainz.org**: MusicBrainz track and artist lookups (no key). On by default, used when Last.fm is not set up; turn it off in Settings → Integrations
+- **en.wikipedia.org / ru.wikipedia.org**: Artist biography from Wikipedia (no key), used when no other metadata source has one. Sends the artist name only (the Russian site when the name is written in Cyrillic)
 - **coverartarchive.org**: Album covers for MusicBrainz matches
 - **api.listenbrainz.org**: ListenBrainz scrobbling, only when the plugin is on (your user token)
 - **libre.fm**: Libre.fm scrobbling, only when the plugin is on and connected

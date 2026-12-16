@@ -197,15 +197,67 @@ Replaces the earlier status analysis and handoff (their facts were stale after 1
 
 ### Bugs and loose ends found 14-15 Dec (not fixed yet)
 
-1. **ffmpeg tests pass without testing.** Tests that need ffmpeg or ffprobe do `if (!Ffmpeg) return;`, so a missing or stale ffmpeg (winget moved its folder on 15-Dec) makes them green and empty. Fix: skip with a visible reason, and have CI install ffmpeg so they run there. Check how many CI runs skip them today.
-2. **Tests with Windows paths** (`@"C:\..."`) pass on Windows and fail on Ubuntu. Three were fixed on 15-Dec; search the rest for drive-letter paths before the next CI run.
-3. **Cross-system file names:** only playlist export names were made portable. Other generated names (cover art, downloads, track editor parts) still avoid only the current system's forbidden characters.
-4. **`LibraryService.Add` silently drops a track whose file is missing** at that moment (found while writing the Rebuild test). Probably intended, but it surprises tests and the plugin API; confirm.
-5. **Unidentified flaky test:** one full run in about ten showed one red test that passed on rerun (not caught in 14 further runs). Keep the failing name next time.
-6. **Wipe everything** backs up and finishes at the next start, but the running app recreates a fresh `library.db` at once, so the data folder is not empty until the restart.
-7. **Dev tooling:** a running Debug `NullWave.exe` blocks any Debug build, including Stryker; use `--configuration Release`. The dev-control `exit` fails after a wipe because `dev-control.json` is removed.
-8. **Stryker covers one file at a time** (about 4 minutes) and no CI job runs it. Candidates for the next files: `TrackNormalizer`, `M3uWriter` and `M3uParser`, `DatabaseService` migrations, the download queue state.
+1. ~~**ffmpeg tests pass without testing.**~~ Fixed 16-Dec: they use `[FfmpegFact]` and show as Skipped with the reason; CI installs ffmpeg (non-blocking) so they run there. Check the first CI run: if the install fails or a test fails on the runner, that is new information, not a regression. Old text: Tests that need ffmpeg or ffprobe do `if (!Ffmpeg) return;`, so a missing or stale ffmpeg (winget moved its folder on 15-Dec) makes them green and empty. Fix: skip with a visible reason, and have CI install ffmpeg so they run there. Check how many CI runs skip them today.
+2. ~~**Tests with Windows paths**~~ Checked 16-Dec: the rest are pure string logic and passed on Ubuntu in CI (run 49622475712). Old text: **Tests with Windows paths** (`@"C:\..."`) pass on Windows and fail on Ubuntu. Three were fixed on 15-Dec; search the rest for drive-letter paths before the next CI run.
+3. ~~**Cross-system file names**~~ Fixed 16-Dec: one shared `FileNamer.ReplaceInvalid` now serves the track editor, the artist photo cache, sidebar exports and the plugin id check. Not checked: names that yt-dlp itself generates for downloads (that is yt-dlp's own sanitising).
+4. **`LibraryService.Add` drops a track whose file is missing** at that moment (found while writing the Rebuild test). Checked 16-Dec: it returns `false` (callers can tell) and now logs "Not added, the file does not exist" instead of the misleading "traversal" warning. Kept as is: adding a track with no file would make a dead row. Plugin authors should check the return value (worth a line in PLUGINS.md).
+5. **Flaky test, identified 16-Dec:** `SpaceKeyTests.Only_menus_and_dropdowns_keep_space` failed once in 8 s of a full run (1 failure in about 27 runs; 12 more runs with a trx log all passed, so the message was not captured). The test only builds controls and calls `MainWindow.ControlOwnsKey`, so the likely cause is the shared headless session (`SettingsViewBindingTests.Session`) being first used early in the run. Next time: run with `--logger trx` and read the message before changing anything. Old text: **Unidentified flaky test:** one full run in about ten showed one red test that passed on rerun (not caught in 14 further runs). Keep the failing name next time.
+6. **Wipe everything** (checked 16-Dec: by design, and the toast already says "close and reopen NullWave to finish", in en and ru; nothing to fix) backs up and finishes at the next start, but the running app recreates a fresh `library.db` at once, so the data folder is not empty until the restart.
+7. **Dev tooling:** a running Debug `NullWave.exe` blocks any Debug build, including Stryker; use `--configuration Release`. The dev-control `exit` used to fail after a wipe because `dev-control.json` is removed; fixed 16-Dec (the client keeps using a connection to a live app).
+8. **Stryker covers one file at a time** (about 4 minutes) and no CI job runs it. 16-Dec: `TrackNormalizer.cs` went from 68% to 77% with `TrackNormalizerRuleTests` (no bug found; some of the rest are equivalent mutants, the others are still untested). A first run looks as if it mutates the whole project: it creates all mutants, then drops those outside `--mutate`. Candidates for the next files: `M3uWriter` and `M3uParser`, `DatabaseService` migrations, the download queue state.
 9. **MusicBrainz 503** (server load shedding) and **Last.fm Pro** are outside our control; see Known issues.
+
+### 16-Dec, second round
+
+Fixed (uncommitted): the Cut or split waveform crash; black corners on menus and flyouts (cause: `LowLatencyDxgiSwapChain`
+gives popups no real transparency; default is now `winui`, menu, flyout and tooltip checked on screen; idle CPU
+no higher than before; scrolling smoothness not yet judged by the maintainer); saved artist bio and photo offline; paused services reset when the network returns (not tried
+by pulling the network).
+
+Fixed later the same day (uncommitted): removed tracks stay removed (`removed-files.txt` beside the database); the
+inbox waits for files still being copied (Windows only: Linux does not report that); bulk remove asks first;
+swapped-tag local copies show in Find duplicates; taskbar progress (`--print` had silenced yt-dlp's percentages);
+the mix split question waits for the video length; one logo in both sidebar states and no clipping in Settings; sidebar
+icons use the plain accent again; 29 fixed animation times now follow Animation speed; Start menu shortcut for
+non-installed runs; Radio Browser retries after a failed start; offline message in Add Track; no backfill offline;
+MPRIS sends `DesktopEntry`.
+
+Open, or not confirmed on screen:
+
+1. **Windows media flyout name**: the shortcut is written, but the flyout itself has not been looked at.
+2. **Mix split**: the question now appears, also when Add is pressed at once (without a YouTube key the length was never
+   known). The split itself was not seen to finish: YouTube refused the test downloads with its "not a bot" check.
+4. **Linux**: `DesktopEntry` points at the AppImage's `nullwave-url.desktop`, which has no icon; not tried on Linux.
+5. **High contrast** only hides the wallpaper; NullWave keeps its own colours. Real support = a palette from the system
+   colours.
+6. `dotnet run --dev` hang at Restore: not reproduced; `dotnet build-server shutdown` gets past it.
+
+### Reported by the maintainer, 16-Dec (the fixes are listed above)
+
+Screenshots are in `Documents\ShareX\Screenshots\2026-12\`: `NullWave_M6ebqkzbUQ.png` (yellows), `NullWave_nH9ZFG5ymk.png` and `Code_JOaCLSAz6Y.png` (collapsed sidebars). "Likely cause" lines are unverified guesses.
+
+1. **Bulk remove asks for no confirmation.** The log shows `BulkRemove count=2` going straight through.
+2. **Two different yellows** with the limited accent (Oxeye Daisy), Light theme: sidebar against the player bar. Likely cause: the darker `AccentText` added for contrast on 15-Dec is used on sidebar icons too; icons only need 3:1.
+3. **Local and YouTube copies of the same C418 songs cannot be merged, replaced or removed as duplicates.** The local ones are broken and Force clean cannot fix them; the YouTube ones are fine. Likely cause: the local files are tagged title "Minecraft Volume Alpha", artist = the song name (several in `downloads\_orphans`), so title+artist never matches.
+4. **Logo is clipped at the sides** (see the collapsed sidebar screenshots).
+5. **The expanded and collapsed sidebars show different logos.** The maintainer asks whether to use the main one for both; two different ones look bad. Likely cause: the small master used under 40 px (15-Dec).
+6. **`dotnet run --dev` hung for over a minute at "Restore"**; a new terminal fixed it (boot then normal). Likely cause, unconfirmed: build server processes left by the background test and Stryker runs. If it happens again: `dotnet build-server shutdown`.
+7. **No visible difference between animation speed settings.** The new motion is very short (150 ms); check the settings really change something a person can see.
+
+Seen in the same log (noticed by Claude, not reported):
+- Rebuild added three personal recordings from `Downloads\06_Documents` ("Comp Basic ...") to the library.
+- The redactor turns Deezer image hashes into `[REDACTED_API_KEY]` in the log (harmless false positive).
+- While MusicBrainz returns 503, a "skipped" line is logged about once a second for minutes.
+
+**Manual testing marks** (`x` works, `x-` works but not perfectly, `-` does not work, `?` unclear what to test): only five `x` boxes in `TESTING.md` section 1b and the queue drag handle were saved; no `x-`, `-` or `?` marks were in the file.
+
+**State:** nothing from 15-16 Dec is committed or pushed except `5b54f4d` and `68399b7`; last full run 1942/1942.
+
+### UI/UX review: decided, partly built (15-Dec)
+
+[docs/UX-REVIEW.md](UX-REVIEW.md): the logo melts into a blob at 24-32 px (needs its own small master), plus a ranked
+list of what to add, what not to add, the "looks vibecoded" check, and the security and legal lists mapped to a
+desktop app. Section 6 of that file says what is done (small logo, URL guard, contrast, hold-to-confirm, README) and what is next (fonts, skeletons, keyboard pass, motion, screenshots). Also seen on 15-Dec: one full-suite run right after a rebuild failed three times with exactly one failing test each time (its name was not captured, so it may or may not be the same test) and passed on every rerun, including three repeat runs, so it seems to show up on the first run after a build. Also: `P2PTests.Declined_or_unanswered_pairing_stores_nothing_and_uses_up_the_token` timed out once in a full run and passed alone and on rerun; it is probably the unidentified flaky test (open bug 5).
 
 ### Decided, do not redo
 

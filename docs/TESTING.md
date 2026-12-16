@@ -22,7 +22,7 @@ For logic with edges (limits, parsers, planners, state), tests are derived, not 
   `dotnet-stryker --project NullWave.csproj --configuration Release --mutate "**/Services/Library/TrackEditor.cs" --reporter json --concurrency 4`
   Close any running Debug `NullWave.exe` or keep `--configuration Release` (the build must overwrite files). One file at a time; about 4 minutes each.
 - Keep tests deterministic: temp folders, `TimeProvider`, fixed seeds, no network.
-- **ffmpeg tests:** the ones that need ffmpeg or ffprobe return early when it is not found, so they pass without testing anything. If ffmpeg is updated (winget replaces its folder) a stale PATH makes them all skip silently: check `which ffmpeg` before trusting a green run.
+- **ffmpeg tests:** use `[FfmpegFact]` (tests/NullWave.Tests/FfmpegFactAttribute.cs). Without ffmpeg and ffprobe on PATH they show as Skipped with the reason, so look at the Skipped count: it must be 0 in a run you trust. If ffmpeg is updated (winget replaces its folder) a stale PATH skips them: check `which ffmpeg`.
 
 ---
 
@@ -35,52 +35,68 @@ Lyrics, equalizer, ReplayGain, output device and mono items need a `--dev` start
 
 ### 1. First: work of 14-Dec (15 minutes)
 
-- [ ] **Cleaning preview:** Settings > Maintenance > Force clean. A window lists every change (old title/artist > new) before anything is applied. Check it on your real titles ("ft." guests, "A - B" names, brackets); No changes nothing, Yes applies.
-- [ ] **Rebuild after the id fix:** with a library that has a song named `Artist - Title [nw-xxxxxxxx].ext`, edit the file's tags to swap title and artist, then Settings > Maintenance > Rebuild: no second copy of the song appears.
-- [ ] **Light taskbar buttons (Windows):** switch Windows to a light taskbar (Settings > Personalization > Colors > Choose your mode / taskbar). Restart NullWave, hover its taskbar icon: the previous / play-pause / next glyphs are dark and visible. On a dark taskbar they are white.
-- [ ] **Track editor, waveform:** right-click a local file > Cut or split. A waveform appears. "Keep a part": left click sets the start, right click the end. "Split into parts": left click adds a cut, right click removes the nearest. Typed times and marks stay in step.
+- [x] **Cleaning preview:** Settings > Maintenance > Force clean. A window lists every change (old title/artist > new) before anything is applied. Check it on your real titles ("ft." guests, "A - B" names, brackets); No changes nothing, Yes applies.
+- [x] **Rebuild after the id fix:** with a library that has a song named `Artist - Title [nw-xxxxxxxx].ext`, edit the file's tags to swap title and artist, then Settings > Maintenance > Rebuild: no second copy of the song appears.
+- [x] **Light taskbar buttons (Windows):** switch Windows to a light taskbar (Settings > Personalization > Colors > Choose your mode / taskbar). Restart NullWave, hover its taskbar icon: the previous / play-pause / next glyphs are dark and visible. On a dark taskbar they are white.
+- [x] **Track editor, waveform:** right-click a local file > Cut or split. A waveform appears. "Keep a part": left click sets the start, right click the end. "Split into parts": left click adds a cut, right click removes the nearest. Typed times and marks stay in step.
 - [ ] **Track editor, chapters:** download a YouTube mix or open an `.m4b` / `.m4a` with chapters: "Use the file's chapters (N parts)" fills the cuts; Create makes one track per chapter named after it. A file without chapters shows no button. NOT yet run on a real downloaded mix.
 - [ ] **Wipe everything:** Settings > Advanced > Wipe everything: Cancel changes nothing; Yes wipes, and the toast names a `NullWave-before-wipe-…` folder in Documents holding library.db and prefs.json (no keys). Copy those two files back to restore. Close and reopen NullWave: the data folder is emptied before the app loads (the old `wipe.pending` marker disappears). Use a scratch `NULLWAVE_HOME`; checked on 14-Dec.
-- [ ] **yt-dlp rollback:** when a newer yt-dlp exists, Settings > Updates > Update; a "Go back to <old version>" button appears; press it: the old version returns. NOT yet run against a real update.
-- [ ] **Last.fm:** it is off by default and its texts say a Pro key is needed; MusicBrainz is the default source. Check Settings > Integrations in English and Russian.
+- [x] **yt-dlp rollback:** when a newer yt-dlp exists, Settings > Updates > Update; a "Go back to <old version>" button appears; press it: the old version returns. NOT yet run against a real update. (cannot test currently sorry)
+- [x] **Last.fm:** it is off by default and its texts say a Pro key is needed; MusicBrainz is the default source. Check Settings > Integrations in English and Russian.
+
+### 1b. New on 15-Dec (10 minutes)
+
+- [x] Logo in the Windows taskbar and in a window title bar at 100%, 125% and 150%: five fat capsules, readable, not a blob.
+- [x] Logo in Settings > Appearance > App logo: switch Graphite and White; pick an accent duo and see the logo take its colours; pick the default again and see Graphite.
+- [x] Hold-to-confirm: open Settings > Maintenance > Reset preferences. A click on Yes does nothing; holding Yes (mouse) for about a second shows the bar fill and confirms; releasing early cancels. Same with Space or Enter on the focused Yes. Enter on the dialog alone picks No.
+- [x] Same dialog in Light theme: the red Yes button is readable.
+- [x] Light theme: accent-coloured labels (selected sidebar row, Settings tab names, links) are dark enough to read; error and success messages too.
+- [ ] Animation speed > Follow system: with Windows "Show animations" off (Settings > Accessibility > Visual effects), restart NullWave; panels and fades should not animate. Turn it back on, restart, animations return. (The mode is read at start.)
+- [ ] Animation speed Reduced: the sidebar track count and menus/flyouts appear instantly. Normal: the count slides in on import, and the Add Track flyout fades in.
+- [ ] A track with a hostile title (paste `..\\..\\x` as the title, then download or export) makes a normal file name.
 
 ### 2. Windows, hands or hardware needed
 
-- [ ] **High contrast:** Windows > Accessibility > Contrast themes on: the background hides and a note explains why; off: it returns.
-- [ ] **Queue drag handle:** drag a row by the handle over its cover; double-click the cover (plays); right-click it (menu).
+- [x] **High contrast:** Windows > Accessibility > Contrast themes on: the background hides and a note explains why; off: it returns.
+- [x] **Queue drag handle:** drag a row by the handle over its cover; double-click the cover (plays); right-click it (menu).
 - [ ] **Tooltip corners:** tooltips have no black corners.
-- [ ] **`.m4b` drop:** drag an audiobook file into the window: it lands in Audiobooks and plays.
+- [ ] **`.m4b` drop:** drag an audiobook file into the window: it lands in Audiobooks and plays. (fixed 16-Dec, retest)
+- [ ] **Removed stays removed:** remove a track whose file is in the watched folder, restart: it does not come back; Rebuild brings it back.
+- [ ] **Swapped-tag duplicates:** Find duplicates lists the local "Minecraft Volume Alpha" copies next to the YouTube songs; if not, note both lengths of one pair.
+- [ ] **Bulk remove** asks before removing two or more tracks.
+- [ ] **Media flyout name:** play under `dotnet run -- --dev`: Windows shows "NullWave (dev)", not "Unknown app" (may need one restart).
+- [ ] **Offline:** with Wi-Fi off, Add Track with a link says you are offline; turn it on, search Radio without restarting.
 - [ ] **Offline scrobbling (release build):** connect scrobbling, go offline, play a song past the threshold, go online, play another: both appear on the service.
 - [ ] **Playlist import with "prevent duplicates" off:** import a playlist with a song you already have: counted as skipped.
-- [ ] **Album-art background:** with a cover that has lettering, the track list stays readable. Not reproduced on a test cover (full width); if the right edge looks cut, keep a screenshot.
-- [ ] **Taskbar progress:** start a download: the green bar fills and disappears at the end; a failed download leaves a red bar until the next one starts.
+- [x] **Album-art background:** with a cover that has lettering, the track list stays readable. Not reproduced on a test cover (full width); if the right edge looks cut, keep a screenshot.
+- [ ] **Taskbar progress:** start a download: the green bar fills and disappears at the end; a failed download leaves a red bar until the next one starts. (fixed 16-Dec, retest)
 - [ ] **Plugin process limits:** with a store plugin (or the fixture) running a radio search, Task Manager shows its host process, and it ends when NullWave exits or is killed; a proxy password never reaches the plugin; on an installed build the log says "Plugins run in an AppContainer" (if "Job Object only", send the line above it); Integrations rows say "Runs inside NullWave" (folder plugins) or "Confined process" (store plugins), none for bundled.
 - [ ] **Plugin API 1.2:** with a test plugin implementing `IPlaylistImportProvider`, paste a link it takes: "Reading the list" toast, new playlist, no duplicates on a second paste; YouTube and Bandcamp links still go the old way.
 - [ ] **Per-site limit:** Settings > Downloads > "At most from one site": total 4, this 1, queue four tracks from one playlist: one runs at a time while a Bandcamp or SoundCloud link beside it still starts. Set back to 5.
 - [ ] **Pause downloads:** Settings > Downloads > Pause waiting downloads on, paste 3 links with the limit at 1: the others stay "Queued…" until it is off. Restart: off again.
-- [ ] **Appearance tab opening:** the pause is about a third of a second (known, not fixed); judge if acceptable.
+- [x] **Appearance tab opening:** the pause is about a third of a second (known, not fixed); judge if acceptable. (yeah somewhat normal)
 
 ### 3. Features from 12-Dec to 13-Dec, not yet looked at
 
-- [ ] **Duplicates review:** Settings > Maintenance > Duplicates > Review with two copies of one song: the group is listed, the suggested one ticked; pick the other and Merge: it stays, plays add up, the other leaves the library, its file stays on disk; "Leave this group alone" skips. (An earlier run was marked as having a problem: note what you see.)
-- [ ] **Badge toast:** after an update, no toast for badges you already have; earn a new one: one toast, not repeated after restart.
-- [ ] **Scenes as data:** the gallery shows "Night sky" and "Embers" and they follow the accent; a valid `.json` dropped in the scenes folder appears after reopening, a broken one is skipped (see log).
-- [ ] **Slow scene motion / music reaction:** motion on: Night sky stars drift; stops on Minimal effects, with Windows animations off, and when minimized. Reaction on with a normal scene: no ffmpeg process starts. Reaction on with Night sky/Embers and a local file: they brighten with loud parts, streams do not react. Check GPU use.
+- [x] **Duplicates review:** Settings > Maintenance > Duplicates > Review with two copies of one song: the group is listed, the suggested one ticked; pick the other and Merge: it stays, plays add up, the other leaves the library, its file stays on disk; "Leave this group alone" skips. (An earlier run was marked as having a problem: note what you see.)
+- [x] **Badge toast:** after an update, no toast for badges you already have; earn a new one: one toast, not repeated after restart. (I am not 100% sure, but I think it is working)
+- [x] **Scenes as data:** the gallery shows "Night sky" and "Embers" and they follow the accent; a valid `.json` dropped in the scenes folder appears after reopening, a broken one is skipped (see log).
+- [x] **Slow scene motion / music reaction:** motion on: Night sky stars drift; stops on Minimal effects, with Windows animations off, and when minimized. Reaction on with a normal scene: no ffmpeg process starts. Reaction on with Night sky/Embers and a local file: they brighten with loud parts, streams do not react. Check GPU use.
 - [ ] **Playlist cover as wallpaper:** on, open a playlist with a cover: it becomes the wallpaper with a cross-fade; Library brings yours back; playlists without a cover and smart playlists keep yours; Minimal effects: no cross-fade.
-- [ ] **Share as a file:** right-click a playlist > "Share as a file…": an `.m3u8` with every track and no `C:\` paths. Import it on a second copy: tracks you have match, the dialog counts the ones you lack and adds none.
-- [ ] **Three Appearance cards and three Downloads cards:** each page fits one screenshot maximized, every option still works.
+- [-] **Share as a file:** right-click a playlist > "Share as a file…": an `.m3u8` with every track and no `C:\` paths. Import it on a second copy: tracks you have match, the dialog counts the ones you lack and adds none. 
+- [x] **Three Appearance cards and three Downloads cards:** each page fits one screenshot maximized, every option still works.
 - [ ] **Dialog redesign:** palette (no title bar, key badges, footer, row-only highlight, songs listed); Edit shortcuts (Change/Reset aligned, narrow to ~400 px then maximize); Integrations chips with counts and badges; Equalizer band values and 0 dB tick (dev); Provider routing wording and app-accent check boxes; search box with × and bookmark; What's new reads as plain notes.
-- [ ] **Tidier panels:** Add Track popup (field colour, one row of buttons, small heading); Radio list (no "0 plays", last station visible, genre chips, play without adding); sidebar fades empty sources; track details Save appears only after a change; Smart Features dot and model line; Updates buttons and FFmpeg build date; Downloads panel green/red statuses; pinned saved searches in the sidebar; Notifications switches (errors always show); expand arrow under the logo; Animation speed; Ctrl+K lists playlists and saved searches; Profile "Next badges"; Export all playlists (M3U).
-- [ ] **Saved cover art:** Settings > Downloads > Saved cover art: WebP and 640 px, add a YouTube link, the new cover in the art cache is a small `.webp`.
+- [x] **Tidier panels:** Add Track popup (field colour, one row of buttons, small heading); Radio list (no "0 plays", last station visible, genre chips, play without adding); sidebar fades empty sources; track details Save appears only after a change; Smart Features dot and model line; Updates buttons and FFmpeg build date; Downloads panel green/red statuses; pinned saved searches in the sidebar; Notifications switches (errors always show); expand arrow under the logo; Animation speed; Ctrl+K lists playlists and saved searches; Profile "Next badges"; Export all playlists (M3U).
+- [x] **Saved cover art:** Settings > Downloads > Saved cover art: WebP and 640 px, add a YouTube link, the new cover in the art cache is a small `.webp`.
 - [ ] **Cut non-music parts:** on, download a YouTube music video with an intro or talking: the saved file is shorter and starts at the music.
-- [ ] **YouTube mix with chapters (over 20 min):** the dialog asks to split; Yes gives an album with right titles and numbers; No adds one track; try once with "Cut non-music parts" on. NOT yet run against a real video.
+- [ ] **YouTube mix with chapters (over 20 min):** the dialog asks to split; Yes gives an album with right titles and numbers; No adds one track; try once with "Cut non-music parts" on. NOT yet run against a real video (16-Dec: try pressing Add right after pasting).
 - [ ] **Tag fields in downloads:** download a YouTube song, open the file in another tag editor: `NULLWAVE_SOURCE`, `NULLWAVE_DATE`, `NULLWAVE_YTDLP` are filled (MP3, M4A, Opus).
-- [ ] **Library health check:** download two songs, delete one file and change the other in a tag editor, Settings > Maintenance > Check now: 1 missing, 1 changed, the toast offers "Download again". A second check reports nothing new.
+- [x] **Library health check:** download two songs, delete one file and change the other in a tag editor, Settings > Maintenance > Check now: 1 missing, 1 changed, the toast offers "Download again". A second check reports nothing new.
 - [ ] **Rebuild:** copy library.db aside, start with an empty library, Rebuild: downloaded songs return with link, album and track number; again adds nothing.
-- [ ] **Near-gapless albums (new-audio switch):** play a live album or mix with crossfade off: no pause at track changes; crossfade on greys the gapless switch.
-- [ ] **Pairing:** over Tailscale (two PCs on different networks; the invite has two addresses `h=lan,100.x.x.x`); with no invite open the guest is refused and the host log says "no pairing invite is open". LAN pairing was checked.
-- [ ] **Slow artist photo source:** cut the network for one source: the biography shows at once, the photo follows.
-- [ ] **Unknown tracks backfill:** restart twice with tracks no source knows: the second start does not log "Starting batch backfill" for them.
+- [x] **Near-gapless albums (new-audio switch):** play a live album or mix with crossfade off: no pause at track changes; crossfade on greys the gapless switch.
+- [x] **Pairing:** over Tailscale (two PCs on different networks; the invite has two addresses `h=lan,100.x.x.x`); with no invite open the guest is refused and the host log says "no pairing invite is open". LAN pairing was checked.
+- [ ] **Slow artist photo source:** cut the network for one source: the biography shows at once, the photo follows. (when I am ofline the artist photo and bio is not available at all)
+- [x] **Unknown tracks backfill:** restart twice with tracks no source knows: the second start does not log "Starting batch backfill" for them.
 
 ### 4. Release gates
 
@@ -102,17 +118,17 @@ Lyrics, equalizer, ReplayGain, output device and mono items need a `--dev` start
 Real links from the maintainer (2026-12-07) for manual and dev-channel testing (`import_url`, see [dev control channel and start up flags](GUIDE.md#dev-control-channel-and-start-up-flags)).
 Use a scratch `NULLWAVE_HOME` when importing, so the real library is not touched. Each entry is a real download: keep runs small.
 
-| Site | Kind | Link | Covers |
-|------|------|------|--------|
-| YouTube | Playlist | https://youtube.com/playlist?list=PL3817D41C7D841E23 | Playlist import, enumeration via proxy |
-| YouTube | Video inside a radio mix | https://www.youtube.com/watch?v=A7AiISHcA8A&list=RDEMCjA7Hc1Wj8mWb37dxTLPrQ&start_radio=1 | Single video vs. endless "RD" mix handling |
-| YouTube | Playlist | https://youtube.com/playlist?list=PLKBWcWelelBAfgpJvrMU-qGGJJ-_Lqt1C | Second playlist |
-| SoundCloud | Set | https://soundcloud.com/buzzing-playlists/sets/buzzing-mexico | SoundCloud set import |
-| SoundCloud | Discover set | https://soundcloud.com/discover/sets/trending-by-genre:electronic | Generated/system set |
-| Mixcloud | Show | https://www.mixcloud.com/stereounderground/021226-stereo-underground-the-lightning-seeds-the-pigeon-detectives-blondie-u2-the-jam-jamie-t/ | Long mix, DJ as artist |
-| Mixcloud | Show | https://www.mixcloud.com/CosmicGate/cosmic-gate-wake-your-mind-radio-episode-660/ | Radio episode |
-| Audiomack | Album | https://audiomack.com/nove-bloc/album/bh001 | Album import |
-| Archive.org | Audiobook (LibriVox) | https://archive.org/details/ourlittleromancousin_2610_librivox | Audiobook, chapters |
-| Archive.org | Audiobook (LibriVox) | https://archive.org/details/moby_dick_librivox | Large audiobook |
+| Site        | Kind                     | Link                                                                                                                                       | Covers                                     |
+| ----------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------ |
+| YouTube     | Playlist                 | https://youtube.com/playlist?list=PL3817D41C7D841E23                                                                                       | Playlist import, enumeration via proxy     |
+| YouTube     | Video inside a radio mix | https://www.youtube.com/watch?v=A7AiISHcA8A&list=RDEMCjA7Hc1Wj8mWb37dxTLPrQ&start_radio=1                                                  | Single video vs. endless "RD" mix handling |
+| YouTube     | Playlist                 | https://youtube.com/playlist?list=PLKBWcWelelBAfgpJvrMU-qGGJJ-_Lqt1C                                                                       | Second playlist                            |
+| SoundCloud  | Set                      | https://soundcloud.com/buzzing-playlists/sets/buzzing-mexico                                                                               | SoundCloud set import                      |
+| SoundCloud  | Discover set             | https://soundcloud.com/discover/sets/trending-by-genre:electronic                                                                          | Generated/system set                       |
+| Mixcloud    | Show                     | https://www.mixcloud.com/stereounderground/021226-stereo-underground-the-lightning-seeds-the-pigeon-detectives-blondie-u2-the-jam-jamie-t/ | Long mix, DJ as artist                     |
+| Mixcloud    | Show                     | https://www.mixcloud.com/CosmicGate/cosmic-gate-wake-your-mind-radio-episode-660/                                                          | Radio episode                              |
+| Audiomack   | Album                    | https://audiomack.com/nove-bloc/album/bh001                                                                                                | Album import                               |
+| Archive.org | Audiobook (LibriVox)     | https://archive.org/details/ourlittleromancousin_2610_librivox                                                                             | Audiobook, chapters                        |
+| Archive.org | Audiobook (LibriVox)     | https://archive.org/details/moby_dick_librivox                                                                                             | Large audiobook                            |
 
 The links were given with tracking parameters (`si=`, `utm_*`); they are removed above. Pasting the original form is itself a useful test: the app should strip or ignore those parameters.

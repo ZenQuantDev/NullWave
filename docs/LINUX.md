@@ -107,8 +107,9 @@ on Windows**.
 - The x64 AppImage runs on Ubuntu 24.04 (container, only `libvlc5`) and on a Fedora with no libvlc symlinks. An
   AppImage needs FUSE 2 (`fuse-libs` on Fedora, `libfuse2` on Ubuntu 22.04+) or `--appimage-extract-and-run`.
 - The arm64 build is genuine aarch64 and its checksums verify, but it was **never run** (no ARM machine, no qemu).
-- The app icon is the in-app logo (Material "Waveform" glyph on the default accent gradient, 512 px), generated from
-  the vector in `packaging/linux/nullwave.svg`. There is still no `.ico` for Windows (open point since before).
+- The app icon is the NullWave logo (Graphite squircle, capsule wave, Swell water lines, 512 px). Everything is made by
+  `node tools/logo/make-logo.mjs` into `Assets/Logo/` (svg, png sizes, `.ico`, `.icns`) and `packaging/linux/`.
+  The Windows exe carries `Assets/Logo/nullwave.ico`.
 
 ### 6. What was checked and found fine (no change needed)
 

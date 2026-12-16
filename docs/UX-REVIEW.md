@@ -1,0 +1,165 @@
+# UI/UX review, 15-Dec-2026 (to discuss, nothing here is built yet)
+
+Source: two screenshots of the new logo in the app and seven saved short videos (UX and animation principles,
+"13 motion fixes" parts 1 and 2, three "things to do before launch" lists on security, law and "vibecoded" looks).
+They are written for web apps. This file keeps what fits a **desktop music player** and says what does not.
+Decide first, build later. The changes would touch the whole app, not one window.
+
+## 1. The logo at small sizes (a real problem, seen in the taskbar)
+
+What the screenshots show: at 24-32 px (taskbar, window title bars) the eleven thin capsules melt into one white
+blob. The water lines are gone (correct), but the wave has no shape left. In the sidebar (40 px) it is readable.
+
+Proposal (not done):
+- A **small master** for 16, 20, 24, 32 px: 5-7 fatter capsules, taller wave, no water lines, a bit more contrast in
+  the tile. Draw it separately; do not just scale the big one.
+- Put that master into `nullwave.ico` for the small entries and into the runtime window icon, which today is one
+  256 px picture that Windows shrinks (blurry at 24 px). Build 16/24/32/48/256 and hand them over.
+- Keep the big one (11 capsules + Swell) from 48 px up.
+- Check at 100%, 125%, 150% scaling on a light and a dark taskbar.
+
+## 2. UI/UX: what to add (ranked by value for a music player)
+
+Already there, so no work (checked in the code on 15-Dec, after the first draft of this file got some of it wrong):
+theme switching with fade, accent fade (350 ms), drag and drop, undo for deletes, a motion token file
+(`Themes/Motion.axaml`: press, fast, page, stagger and a 400 ms ceiling) scaled by the `MotionMode` setting, a global
+press scale on every button (0.97), page cross-fades, a keyboard and controller focus ring on every control
+(`ControlStyles.axaml`, "KEYBOARD FOCUS ADORNMENTS"), a type scale (`Themes/Typography.axaml`, only 4 literal font sizes
+left in all XAML), spacing and radius tokens (`Themes/Shapes.axaml`), automation names on 26 views.
+
+**Should add**
+1. **Skeleton and empty states.** No skeleton or shimmer exists. Library, Radio, Playlists and Search show nothing
+   while loading, then jump. Add row skeletons while the library or a radio list loads, and one real empty state per
+   page (picture, one sentence, one button: "Add Track", "Import a folder"). Highest value, low risk.
+2. **Keep the list steady.** Rows should not jump when art or metadata arrives: fixed row height, fixed art box,
+   fade the cover in. (Change blindness, layout stability.)
+3. **Staggered row entry**, 20-30 ms per row, only for the first screenful, only on page change, never on scroll.
+4. **Button press and focus.** Both exist. What is left: check the focus ring on custom controls (rows, chips, cards)
+   by tabbing through every page, and give the press scale to rows that are buttons.
+5. **Interruptible motion.** Page and sidebar transitions must be cancellable; a second click mid-animation
+   continues from the current state instead of waiting or snapping.
+6. **Shared element transition** for the cover: the small cover in the player bar grows into the Now Playing
+   detail view and back. The one animation that would be remembered.
+7. **Rolling numbers** for counts that change (track count, plays, listening stats). Cheap, and fits the stats pages.
+8. **Hold to confirm** for the destructive actions (Wipe everything, Delete from disk) instead of a second dialog.
+   We already back up first; a hold gives the same safety with less friction.
+9. **Floating bar for multi-select** (play, add to playlist, delete) when several rows are selected, plus a count that
+   rolls. Selection stacking for drag: show the first cover with a "+N" badge.
+10. **Origin awareness:** menus and popups open from the button that opened them (transform origin), not from the
+    window centre.
+11. **Toast/undo**: after "Delete" show "Deleted 3 tracks, Undo" for 6 s. Partly there; make it uniform.
+12. **Honour the OS**: reduced motion, high contrast, text scaling. Make "Normal / Reduced / Off" follow the system
+    value by default.
+
+**Can add (nice, after the above)**
+- Animated sorting (rows slide to the new order), smooth reorder in playlists and queue.
+- Icon morphing: play/pause, shuffle on/off, volume levels, favourite star (small scale-and-fill pop).
+- Slide direction on tabs and pages (left/right by tab order); tab indicator that slides between tabs.
+- Elastic end-of-list scroll (only where Avalonia allows it cheaply; skip if it needs custom scrolling).
+- Number counter for the volume and the seek time while dragging.
+- Particle feedback on "favourite": a few small dots, 300 ms, off in reduced motion.
+- Magnetic buttons, mouse spotlight, cursor beam: **skip**, see section 3.
+
+**Should NOT add**
+- Gradient text, gradient hero text, emoji in headings, "New" badges above headlines. (None exist today. Keep it so.)
+- Glassmorphism cards everywhere. The app has translucent chrome and wallpapers; do not add more blur layers
+  (cost on weak GPUs, and the Effects tier already exists).
+- Cursor-following beams, magnetic buttons, mouse spotlight: pure decoration, wasteful in a tool used for hours.
+- Fade-in on scroll for list rows: it makes long lists feel slow. Entry animation only on page change.
+- Buttons that fade on hover over 150 ms. Use instant hover, 80-100 ms at most.
+- Swipe actions: no touch screen is a target. (Maybe later for Linux tablets; not now.)
+- Colour-bordered cards, three icon boxes in a row, serif italic accents, grain over gradients.
+- A cookie banner, terms-of-service wall or login. The app is local; none is needed (see section 4).
+
+## 3. The "looks vibecoded" list, checked against NullWave
+
+| Tell | NullWave today | Action |
+|---|---|---|
+| Purple-to-blue gradient | Default is gold-to-green (Oxeye Daisy). Purple is one choice among many | none |
+| Gradient text, emoji in headings | none seen | keep |
+| **Inter font everywhere** | **No, but the font is not unified either.** Inter is registered (`WithInterFont`) but the app font stack in `App.axaml` is `Segoe UI, Roboto, Noto Sans, ...`, so Windows shows Segoe UI, Linux Roboto or Noto, and macOS would fall back to something unlisted. Weights: 100 SemiBold, 44 Bold, 8 Medium, 3 Black | pick one body face bundled with the app (so every OS looks the same), one title face, and four named weights; see section 6 |
+| Coloured-border cards, glass cards | settings cards use plain borders; panels are translucent | keep subtle; do not add |
+| Low-contrast dark mode | some muted text (`00:00`, "0 tracks", disabled player buttons) is pale on pale in Light and grey on dark | **audit contrast**, target 4.5:1 for text, 3:1 for icons; there is a unit test pattern in `LogoPaletteTests` to copy |
+| 3 icon boxes in a row, icons everywhere | the sidebar uses one icon tile per entry | acceptable; vary tile colour only by meaning (done: source colours) |
+| Inconsistent spacing | density presets exist (Comfortable/Compact) | add a spacing scale (4, 8, 12, 16, 24) in `Themes` and replace odd margins as files are touched |
+| Fade-in on scroll, buttons fade on hover | not present | keep it that way |
+| Em dashes, buzzword copy | check strings: no em dashes in docs by policy; Locale files not yet scanned | scan `Locales*.cs` for em dashes and filler words |
+| Untouched component library | Fluent theme with heavy custom styles | fine |
+| Grain over gradient | none | skip |
+
+## 4. Security and legal lists, mapped to a local desktop app
+
+Most items are web-only and **do not apply** (CSRF, CORS, XSS, cookies, row-level security, JWT, webhooks, payment
+checks, bot protection, login rate limits, HTTPS redirects, cookie banner, refund policy, age consent, unsubscribe
+links, business details). What does apply, and where it stands:
+
+| Item | NullWave | Status |
+|---|---|---|
+| Hide API keys, never in git | key store, `.env` never touched, log redaction (`ApiKeyRedactionEnricher`, `DiagnosticsRedactor`) | have; add a scan of the whole git history for secrets (gitleaks) before the first public release |
+| Encrypt sensitive data | keys in the keystore; library and prefs are plain files | decide if prefs need protection; the wipe feature exists |
+| Path traversal / unsafe file names | export names sanitised (fixed 14-Dec), Inbox, Rebuild, chapter split write new names | audit every place that builds a path from tags or URLs; add a Theory test with `..`, drive letters, reserved names |
+| Insecure uploads (= imports) | files from disk, yt-dlp, Inbox | cap sizes, check extensions and ffprobe results before trusting tags; add tests |
+| SSRF | the "import URL" fetch and radio/plugins call arbitrary URLs | block private and loopback ranges for user-supplied URLs unless it is a LAN feature; verify `NetworkHost` does it |
+| Exposed logs | log viewer and export | redaction exists; add a test that a fake key never reaches the exported log |
+| Scan dependencies | NuGet packages, yt-dlp, ffmpeg, libvlc | turn on Dependabot and `dotnet list package --vulnerable` in CI; the app already tracks yt-dlp updates |
+| Validate all input, parameterised queries | SQLite via the library service | verify every query is parameterised (grep for string-built SQL) |
+| Rate limits (local servers) | LAN pairing and share endpoints | verify pairing tokens are single-use (a test says they are) and add attempt limits |
+| Privacy policy | `PRIVACY.md` exists | link it in the app (About) and in the installer |
+| Terms, disclaimer, licences | `DISCLAIMER.md`, `LICENSE`, `THIRD-PARTY-NOTICES.md`, `LICENSES/` | keep current; re-check fonts and art licences (wallpapers, Oxeye art, the new logo is ours) |
+| Accessibility: alt text, contrast, keyboard | 26 automation names; contrast not audited; keyboard shortcuts exist | the biggest open item: audit and fix (also section 2, items 4 and 12) |
+| Remove dark patterns / hidden fees / fake reviews | none | keep: no nags, no upsell |
+| Data deletion request | "Wipe everything" with backup and finish-on-restart | have |
+| Third-party SDK audit | MusicBrainz, Last.fm, Deezer, LRCLIB, Met Norway, yt-dlp | list them in PRIVACY.md with what is sent (check it is complete) |
+
+## 5. Questions to settle before any change (answered 15-Dec, see section 6)
+
+1. Order: logo small master first, then skeleton/empty states, then focus and contrast, then motion?
+2. Fonts: keep Inter only, or add one title face? (If yes, which licence-safe one, bundled offline.)
+3. Motion budget: one global "Motion" setting (Normal / Reduced / Off) is there; do you want per-effect toggles?
+4. Hold to confirm: all destructive actions, or only Wipe everything?
+5. Shared cover transition: worth the extra code (Avalonia has no built-in shared element transition)?
+6. Accessibility target: do you want WCAG AA as a written goal for 0.7.0?
+7. README: which pages should the screenshots show (Library, Now Playing, Settings > Appearance, Radio, Profile),
+   in Dark and Light, one wallpaper scene, 1920x1080 and a narrow window? A script that takes them through the
+   dev MCP would keep them reproducible.
+
+## 6. Decisions and status, 15-Dec evening
+
+Decided with the maintainer: do the small logo, then security and legal, then the UI/UX list (all of it "to look more
+premium"), unify fonts and sizes across the whole project, hold-to-confirm for all destructive actions (dropped if it
+turns out painful), WCAG AA contrast and keyboard access as a written goal, rewrite the README without the "vibecoded" look.
+
+**Done (not committed)**
+- Small logo master (5 fat capsules, no water lines) under 40 px in the app, in `nullwave-16/24/32.png`, in the `.ico`,
+  and in the window icon (drawn at 64 px from the small master). Check it on a real taskbar at 100/125/150%.
+- Security: `UrlGuard` blocks loopback, private, link-local and non-http addresses for thumbnail and artist-image
+  downloads; file names lose right-to-left override characters (they could make `song.exe` look like `song.png`);
+  Dependabot (NuGet weekly, Actions monthly); CI fails on a known-vulnerable package; Wikipedia added to PRIVACY.md
+  and the network host list (it was contacted but not listed). Git history scanned for key shapes, private keys and
+  secret-like files: nothing found. SQL: no string-built queries (only two `PRAGMA user_version` with integers).
+- Contrast (WCAG AA): accent used as text now has its own colour (`ColorAccentText`, 5:1, darker in Light theme; gold
+  text on white was 1.9:1), muted text in Dark raised to 4.9:1, status colours red/green/amber/blue darkened in Light,
+  danger button readable. Tests now fail if any theme text colour, accent or status colour drops below 4.5:1.
+- Hold-to-confirm (0.8 s, mouse or Space/Enter, No is the default button) on: delete a library file to the Recycle Bin,
+  Wipe everything, Reset preferences, orphan sweep, delete a sidebar folder. One flag on `ConfirmDialog`, so more
+  call sites are one word each. A plain click on Yes does nothing (verified); the real 0.8 s hold has to be tried by hand.
+- README rewritten: logo on top, short pitch, grouped features, details folded; screenshots are a commented block
+  until they are taken.
+
+- Fonts: Inter first in the UI stack (`FontFamilyUi`) and one mono token (`FontFamilyMono`) replace the per-OS stack and seven hard-coded Consolas strings. No separate title face: titles are Inter at heavier weights.
+
+- Weights: Black and ExtraBold became Bold, so four weights remain (Normal, Medium, SemiBold, Bold). Library empty state added.
+
+- Empty states: Radio and Audiobooks reuse the library list, so they get the same one; Files already had its own. Skeleton rows dropped: the library loads before the window opens, so they would flash for milliseconds.
+- Keyboard focus ring: root cause found and fixed. The shared ring template used a negative margin, which made it draw shifted up-left so only the top-left corner showed on every control. It is now one bordered element on the control's own edge (round for player buttons, a dark ring on the filled play button). Checked: Add Track flyout, player bar, sidebar profile button, Settings sidebar, in Light, Dark and True Black. Not yet checked by keyboard: track rows, chips and cards on Settings pages, context menus.
+
+- Reduced motion: "Follow system" added to Animation speed (default for new installs; Windows only, other systems count as on).
+- Keyboard pass: Settings chips and cards show the ring (checked on Appearance); context menus use the standard menu highlight.
+- Motion: `RollingText` (the sidebar track count slides in when it changes) and `PopupMotion` (menus, flyouts and dropdowns grow from their top-left corner with a short fade). Both read `DurationFast`, so they follow the Animation speed setting and do nothing when animations are off. Origin is always top-left, which is right for the usual placement but not for popups that open upward or to the left.
+- Left out on purpose: the shared cover transition. There is no full Now Playing page to travel to (only the details side panel), so the animation would have nothing to land on; revisit if a Now Playing page is built.
+
+**Still to do, in this order**
+1. Title face: decide later (the app is Inter plus one mono now). The only literal font size left is the share-card badge in ProfileWindow, which is artwork and must not scale.
+2. Screenshots for the README (script through the dev MCP, Dark and Light, one wallpaper scene).
+3. Security: gitleaks job added to CI on 15-Dec (check its first run). Image size caps (10 MB) and per-IP pairing throttling already existed. The key-in-exported-log test exists (`SecretLeakTests`). Left open on purpose: a connect-time check in `UrlGuard` for names that resolve to private addresses. A `ConnectCallback` also sees the proxy address, so it would break users behind a corporate proxy, for a low-risk 8-second image fetch; revisit if the app ever serves others.
+

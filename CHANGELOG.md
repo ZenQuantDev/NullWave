@@ -8,6 +8,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 > Draft: collected while v0.6.6 is in development; dates and wording are finalised at release.
 
 ### Added
+- Small motion polish: the sidebar track count slides in when it changes, and menus, flyouts and dropdowns open with a short fade and grow. Both follow the Animation speed setting.
+- Keyboard focus: the focus ring is now drawn completely on every control (it was cut off, showing only its top-left corner). Round on player buttons, dark on the filled play button.
+- Dev tool: `screenshot` can capture the open flyout or menu (`window: Popup`), and `state` reports how many popups are open.
+- Toast buttons and messages for failed downloads, AI playlists ("Retry", "Play now") are translated.
+- Settings > Appearance > Animation speed has a new "Follow system" choice, the default for new installs: animations switch off when Windows "Show animations" is off. Your saved choice is kept.
+- The Library page shows a short empty state (instead of a blank list) when there is nothing to show, with a hint to add tracks or clear the search.
+- One typeface for the whole app: Inter for text everywhere (Windows, Linux and macOS now look the same), and one monospace for ids, paths and code. Both are named tokens in `Themes/Typography.axaml`.
+- Hold-to-confirm: deleting a file to the Recycle Bin, Wipe everything, Reset preferences, the orphan sweep and deleting a sidebar folder need Yes to be held for 0.8 s (mouse, or Space/Enter). No is the default button.
+- A smaller logo for tiny sizes (taskbar, title bars): five bold capsules instead of eleven thin ones.
+- New logo: a squircle tile with a row of joined capsules as the sound wave and water lines behind it. It replaces the placeholder in the sidebar, the rail, Settings, About and Onboarding, and is the window and exe icon (Windows `.ico`, macOS `.icns`, Linux PNG/SVG). It is Graphite by default, White can be picked in Settings > Appearance > App logo, and any accent duo dresses it in its own colours.
 - Settings > Updates: after a yt-dlp update, a "Go back to <version>" button undoes it if downloads break (uses yt-dlp's own --update-to).
 - Settings > Maintenance > Rebuild library from files: puts back songs found in the download folders that the library lost, using the source link and tags stored in the files. It also re-links entries whose file went missing. Nothing is deleted.
 - Settings > Maintenance > Check downloaded files: finds downloads that went missing or changed since NullWave saved them, and offers to download the missing ones again. Runs by itself once a week a minute after start (switchable) and only speaks up when something is wrong.
@@ -101,6 +111,25 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - One text style for setting titles, descriptions and notes across all Settings pages; every section heading in capitals.
 
 ### Fixed
+
+- Tracks removed from the library (file kept) no longer come back from the watched folder.
+- The watched folder leaves a file alone until it has finished copying, so audiobooks keep their names.
+- Removing several tracks at once asks first.
+- Find duplicates also lists local copies whose artist tag is really the song name.
+- The download bar on the Windows taskbar fills again.
+- "Split into tracks" is offered without a YouTube API key too, and when Add is pressed right after pasting.
+- YouTube links added without an API key get their real title and length.
+- The Settings logo is no longer clipped when its side bar is collapsed; the main side bar shows the same logo open and closed.
+- Side bar icons use the same accent colour as the player bar.
+- The Animation speed setting now reaches most transitions, not only some.
+- A copy run without installing is named in the Windows media controls (it adds its own Start menu shortcut).
+- Offline: radio works again once the network is back, adding a web track says you are offline, and the start-up tag lookup waits.
+- Cut or split: a file with a full-scale sample crashed the waveform (and reported a fatal error).
+- Windows: menus, flyouts and tooltips no longer have black corners. The default composition mode is now `winui` (`NULLWAVE_COMPOSE=lowlatency` brings the old one back).
+- Offline: the artist biography and photo seen before are shown again instead of nothing.
+- After the network comes back, services paused by errors are asked again at once instead of up to 15 minutes later.
+- File names made on Linux no longer keep characters that Windows forbids (artist photo cache, exports, track editor parts, plugin ids).
+- Text contrast now meets WCAG AA: accent-coloured text in the light theme, muted text in the dark theme, red/green/amber/blue status text in the light theme, and the red Yes/Delete button.
 - The Appearance wallpaper test no longer races a background decode of a junk file; a plugin can no longer send its own Host header through the app's web access.
 - "Wipe everything" (Advanced) now asks before it deletes keys, logs and downloads.
 - Mono: a new track no longer starts with two short cuts while Mono is on (measured on Linux; switching Mono while a track plays still pauses about half a second twice).
@@ -158,6 +187,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Style fixes: Russian column headers, queue alignment, wallpaper preview and recent images, tooltip corners, missing cover icon.
 
 ### Security
+- Thumbnails and artist photos are only downloaded from public http(s) addresses, never from localhost or a private network.
+- Right-to-left override characters are removed from generated file names.
+- Wikipedia (artist biographies) is now listed in PRIVACY.md. Dependabot and a vulnerable-package check were added.
 - Proxy passwords in the OS keystore; share links no longer logged; badge trust uses the full key hash; keystore fails closed without an OS secret store; plugin redirects stay inside allowed domains.
 
 ## [0.6.5] - 06-Dec-2026
