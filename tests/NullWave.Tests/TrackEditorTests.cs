@@ -102,7 +102,6 @@ public sealed class TrackEditServiceTests : IDisposable
         try { Directory.Delete(_work, true); } catch (IOException) { }
     }
 
-    private static bool Ffmpeg => ProcessRunner.CheckExistsAsync("ffmpeg", ["-version"], 3000).GetAwaiter().GetResult();
 
     private async Task<Track> MakeTrack(string name, int seconds, string ext = ".mp3")
     {
@@ -120,10 +119,9 @@ public sealed class TrackEditServiceTests : IDisposable
         return f.Properties.Duration.TotalSeconds;
     }
 
-    [Fact]
+    [FfmpegFact]
     public async Task Crop_makes_a_new_shorter_track_and_leaves_the_original_alone()
     {
-        if (!Ffmpeg) return;
         var source = await MakeTrack("long", 10);
         var before = File.ReadAllBytes(source.FilePath!);
 
@@ -137,10 +135,9 @@ public sealed class TrackEditServiceTests : IDisposable
         Assert.Equal(before, File.ReadAllBytes(source.FilePath!));   // the original is byte for byte the same
     }
 
-    [Fact]
+    [FfmpegFact]
     public async Task Split_makes_one_track_per_part_and_the_parts_add_up()
     {
-        if (!Ffmpeg) return;
         var source = await MakeTrack("mix", 12);
 
         var parts = await _editor.SplitAsync(source, [TimeSpan.FromSeconds(4), TimeSpan.FromSeconds(9)]);
@@ -151,10 +148,9 @@ public sealed class TrackEditServiceTests : IDisposable
         Assert.Equal([1, 2, 3], parts.Select(p => p.TrackNumber).ToArray());
     }
 
-    [Fact]
+    [FfmpegFact]
     public async Task Split_with_titles_names_the_parts_and_falls_back_for_empty_names()
     {
-        if (!Ffmpeg) return;
         var source = await MakeTrack("mix", 9);
 
         var parts = await _editor.SplitAsync(source, [TimeSpan.FromSeconds(3), TimeSpan.FromSeconds(6)], default, ["Song A", "", "Song C"]);
@@ -189,10 +185,9 @@ public sealed class TrackEditServiceTests : IDisposable
         Assert.Null(TrackEditor.PlanChapterParts([new Chapter(TimeSpan.Zero, "a"), new Chapter(TimeSpan.FromSeconds(90), "b")], TimeSpan.FromSeconds(60), "Intro"));   // past the end
     }
 
-    [Fact]
+    [FfmpegFact]
     public async Task Chapters_in_a_real_file_are_found()
     {
-        if (!Ffmpeg || !await ProcessRunner.CheckExistsAsync("ffprobe", ["-version"], 3000)) return;
         var source = await MakeTrack("chaptered", 6, ".m4a");
         var meta = Path.Combine(_work, "chapters.txt");
         File.WriteAllLines(meta, [";FFMETADATA1", "[CHAPTER]", "TIMEBASE=1/1000", "START=0", "END=3000", "title=First", "[CHAPTER]", "TIMEBASE=1/1000", "START=3000", "END=6000", "title=Second"]);
@@ -231,10 +226,9 @@ public sealed class TrackEditServiceTests : IDisposable
         Assert.Equal(TimeSpan.Zero, NullWave.Views.Controls.WaveformPicker.TimeAt(10, 0, duration));
     }
 
-    [Fact]
+    [FfmpegFact]
     public async Task Merge_joins_tracks_of_one_format_and_refuses_mixed_formats()
     {
-        if (!Ffmpeg) return;
         var a = await MakeTrack("one", 3);
         var b = await MakeTrack("two", 4);
         var other = await MakeTrack("three", 2, ".wav");

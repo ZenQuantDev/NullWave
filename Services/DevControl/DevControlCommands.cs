@@ -277,6 +277,7 @@ public sealed partial class DevControlCommands
             page = vm.CurrentPage,
             settingsPage = settingsOpen ? vm.Settings.CurrentSettingsPage : null,
             windows = Windows().Select(w => w.GetType().Name).ToArray(),
+            openPopups = OpenPopups().Count(),
             nowPlaying = track == null ? null : new
             {
                 title = track.Title,
@@ -515,8 +516,11 @@ public sealed partial class DevControlCommands
 
     internal static object Screenshot(string path, string? windowName)
     {
-        var window = windowName == null ? MainWindow() : FindWindow(windowName);
-        if (window == null) throw new DevCommandException(windowName == null ? "no main window" : $"no open window '{windowName}' (type name or title)");
+        // "Popup" is the newest open flyout, menu or dropdown: they are separate top levels that a window screenshot leaves out.
+        TopLevel? window = string.Equals(windowName, "Popup", StringComparison.OrdinalIgnoreCase)
+            ? OpenPopups().LastOrDefault()
+            : windowName == null ? MainWindow() : FindWindow(windowName);
+        if (window == null) throw new DevCommandException(windowName == null ? "no main window" : $"no open window '{windowName}' (type name or title, or \"Popup\" for the open flyout)");
         var scale = window.RenderScaling;
         var size = new PixelSize(Math.Max(1, (int)(window.Bounds.Width * scale)), Math.Max(1, (int)(window.Bounds.Height * scale)));
         using var bitmap = new RenderTargetBitmap(size, new Vector(96 * scale, 96 * scale));

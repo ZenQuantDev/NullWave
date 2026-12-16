@@ -163,12 +163,10 @@ public class TrackEditorBoundaryTests
 
     // --- running ffmpeg for real (skipped where it is not installed) ---
 
-    private static bool Ffmpeg => ProcessRunner.CheckExistsAsync("ffmpeg", ["-version"], 10000).GetAwaiter().GetResult();
 
-    [Fact]
+    [FfmpegFact]
     public async Task Running_ffmpeg_says_true_for_a_made_file_and_false_and_leaves_nothing_for_a_failed_one()
     {
-        if (!Ffmpeg) return;
         var dir = Path.Combine(Path.GetTempPath(), "nw-run-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(dir);
         try

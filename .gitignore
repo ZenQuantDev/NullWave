@@ -473,3 +473,5 @@ scripts/publish-artifacts/
 TestResults/
 
 .claude
+# Stryker.NET mutation reports
+StrykerOutput/

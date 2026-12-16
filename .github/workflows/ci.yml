@@ -16,6 +16,18 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Scans the whole history for committed keys and tokens. Separate job: a finding must not hide test results.
+  secret-scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
   build-and-test:
     strategy:
       fail-fast: false
@@ -35,8 +47,26 @@ jobs:
       - name: Restore dependencies
         run: dotnet restore
 
+      # Known-vulnerable packages fail the run (direct and transitive).
+      - name: Vulnerable packages
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          dotnet list NullWave.slnx package --vulnerable --include-transitive 2>&1 | tee vuln.txt
+          ! grep -q "has the following vulnerable packages" vuln.txt
+
       - name: Build
         run: dotnet build --no-restore -warnaserror:RS0030
+
+      # The track-editor tests need ffmpeg. If the install fails they show as Skipped (with the reason), not as passed.
+      - name: Install ffmpeg
+        continue-on-error: true
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = "Linux" ]; then sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          elif [ "$RUNNER_OS" = "Windows" ]; then choco install ffmpeg -y --no-progress
+          fi
+          ffmpeg -version | head -1 || echo "ffmpeg not available: its tests will be skipped"
 
       - name: Test
         run: dotnet test --no-build --verbosity normal --logger trx --results-directory TestResults --filter "Category!=NeedsVlc"

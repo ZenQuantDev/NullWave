@@ -29,6 +29,9 @@ public sealed partial class DevControlCommands
             Popups.Add(new WeakReference<PopupRoot>(popup));
         });
 
+    private static IEnumerable<PopupRoot> OpenPopups() =>
+        Popups.Select(r => r.TryGetTarget(out var p) ? p : null).Where(p => p is { IsVisible: true }).Select(p => p!);
+
     private static IEnumerable<TopLevel> Roots()
     {
         foreach (var window in Windows()) yield return window;

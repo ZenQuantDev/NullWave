@@ -26,6 +26,7 @@ public sealed class PipeClient(string? home) : IDisposable
     private StreamReader? _reader;
     private string? _pipeName;
     private int _nextId;
+    private Discovery? _known;
 
     /// <summary>Data dir to look in; null = NULLWAVE_HOME of this process, else the default data dirs.</summary>
     public string? Home { get; set; } = home;
@@ -91,6 +92,16 @@ public sealed class PipeClient(string? home) : IDisposable
             "(and start this MCP server with --home <scratch dir> or NULLWAVE_HOME, or call launch with that home).");
     }
 
+    /// <summary>
+    /// FindApp, except that a still-running app we are connected to stays reachable when its discovery file is gone
+    /// (Wipe everything deletes the data folder, so without this even exit would fail afterwards).
+    /// </summary>
+    private Discovery FindOrKeep()
+    {
+        try { return _known = FindApp(); }
+        catch (DevControlException) when (_known is { } k && _pipe is { IsConnected: true } && IsAlive(k.Pid)) { return k; }
+    }
+
     /// <summary>Sends one command and returns its result. Throws DevControlException with the app's error text on failure.</summary>
     public async Task<JsonElement> CallAsync(string cmd, IReadOnlyDictionary<string, object?>? args = null, TimeSpan? timeout = null, CancellationToken ct = default)
     {
@@ -98,7 +109,7 @@ public sealed class PipeClient(string? home) : IDisposable
         await _gate.WaitAsync(ct);
         try
         {
-            var app = FindApp();
+            var app = FindOrKeep();
             var id = ++_nextId;
             var line = JsonSerializer.Serialize(new { id, cmd, args = args ?? new Dictionary<string, object?>() }) + "\n";
             using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);

@@ -175,7 +175,7 @@ public sealed class DevTools(PipeClient pipe)
 
     [McpServerTool(Name = "screenshot", ReadOnly = true), Description("Render a window to PNG at its current size and DPI. Returns {path, width, height, window} plus the image itself (if under 2 MB). Default: the main window, saved under <data dir>/dev-screenshots/.")]
     public async Task<IEnumerable<ContentBlock>> Screenshot(
-        [Description("Window type name (e.g. SettingsWindow) or title; default the main window.")] string? window = null,
+        [Description("Window type name (e.g. SettingsWindow) or title; default the main window. 'Popup' is the newest open flyout, menu or dropdown (a window screenshot leaves those out).")] string? window = null,
         [Description("Output .png path; must lie under the app's data dir or the system temp dir.")] string? path = null,
         CancellationToken ct = default)
     {
