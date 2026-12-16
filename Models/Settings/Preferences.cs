@@ -26,6 +26,8 @@ public class Preferences
     public bool AutoCleanMetadata { get; set; } = true;
     public bool PreventDuplicateDownloads { get; set; } = true;
     public string AccentColor    { get; set; } = "Oxeye Daisy";
+    /// <summary>Colour of the NullWave logo: Graphite (default) or White. A paired accent overrides it.</summary>
+    public string LogoLook       { get; set; } = "Graphite";
     public string TrackRowStyle  { get; set; } = "Comfortable";
     public string FontScale      { get; set; } = "Medium";
     public bool   CompactMode    { get; set; } = false;
@@ -92,8 +94,8 @@ public class Preferences
     public bool AutoSuggestPinEnabled { get; set; } = true;
     public bool ShowSidebarFilters { get; set; } = true;
     public bool ShowSidebarSources { get; set; } = true;
-    /// <summary>Animation speed: "reduced" (none), "normal" or "relaxed" (longer).</summary>
-    public string MotionMode { get; set; } = "normal";
+    /// <summary>Animation speed: "system" (follow the OS, the default), "reduced" (none), "normal" or "relaxed" (longer).</summary>
+    public string MotionMode { get; set; } = "system";
     // Notification kinds shown as toasts; errors always show.
     public bool ShowInfoToasts { get; set; } = true;
     public bool ShowSuccessToasts { get; set; } = true;
@@ -119,7 +121,7 @@ public class Preferences
     public bool AutoEffectsTier { get; set; } = true;
     public bool AutoHealRadioStreams { get; set; } = true;
     public string EffectsTier { get; set; } = "Standard"; // Parsed as EffectsTier enum at runtime
-    public string ComposeMode { get; set; } = "lowlatency";
+    public string ComposeMode { get; set; } = "winui";
     public string WallpaperStyle { get; set; } = "None";
     public string WallpaperPath { get; set; } = string.Empty;
     public int WallpaperOpacity { get; set; } = 40;   // percent
