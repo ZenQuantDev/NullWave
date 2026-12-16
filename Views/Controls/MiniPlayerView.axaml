@@ -32,8 +32,8 @@
         <Style Selector="Border.already-playing-toast">
             <Setter Property="Transitions">
                 <Transitions>
-                    <DoubleTransition Property="Opacity" Duration="0:0:0.2" Easing="CubicEaseOut"/>
-                    <DoubleTransition Property="TranslateTransform.Y" Duration="0:0:0.2" Easing="CubicEaseOut"/>
+                    <DoubleTransition Property="Opacity" Duration="{DynamicResource DurationBase}" Easing="CubicEaseOut"/>
+                    <DoubleTransition Property="TranslateTransform.Y" Duration="{DynamicResource DurationBase}" Easing="CubicEaseOut"/>
                 </Transitions>
             </Setter>
         </Style>
@@ -43,7 +43,7 @@
             <Setter Property="Opacity" Value="1.0"/>
             <Setter Property="Transitions">
                 <Transitions>
-                    <DoubleTransition Property="Opacity" Duration="0:0:0.2" Easing="CubicEaseOut"/>
+                    <DoubleTransition Property="Opacity" Duration="{DynamicResource DurationBase}" Easing="CubicEaseOut"/>
                 </Transitions>
             </Setter>
         </Style>
@@ -218,7 +218,7 @@
                             </MenuFlyout>
                         </Button.Flyout>
                     </Button>
-                    <TextBlock Text="{Binding Player.SleepTimerDisplay}" Foreground="{StaticResource BrushAccent}" FontSize="{DynamicResource FontSizeXs}" FontWeight="SemiBold" VerticalAlignment="Center" IsVisible="{Binding Player.IsSleepTimerActive}"/>
+                    <TextBlock Text="{Binding Player.SleepTimerDisplay}" Foreground="{StaticResource BrushAccentText}" FontSize="{DynamicResource FontSizeXs}" FontWeight="SemiBold" VerticalAlignment="Center" IsVisible="{Binding Player.IsSleepTimerActive}"/>
                 </StackPanel>
             </Grid>
 

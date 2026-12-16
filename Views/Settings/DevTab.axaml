@@ -74,7 +74,7 @@
                                     <TextBlock Grid.Column="1" Text="{Binding Name}" FontWeight="SemiBold"
                                                FontSize="{DynamicResource FontSizeSm}" VerticalAlignment="Center"/>
                                     <TextBlock Grid.Column="2" Text="{Binding Status}" Foreground="{StaticResource BrushTextMuted}"
-                                               FontSize="{DynamicResource FontSizeXs}" FontFamily="Consolas, monospace"
+                                               FontSize="{DynamicResource FontSizeXs}" FontFamily="{DynamicResource FontFamilyMono}"
                                                TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Status}" VerticalAlignment="Center"/>
                                 </Grid>
                             </DataTemplate>
@@ -95,7 +95,7 @@
                                 Command="{Binding RefreshCircuitBreakersCommand}"/>
                     </Grid>
                     <Border Background="{StaticResource BrushSurface}" CornerRadius="{StaticResource RadiusMd}" Padding="10,8">
-                        <TextBlock Text="{Binding CircuitBreakerStatus}" FontFamily="Consolas, monospace"
+                        <TextBlock Text="{Binding CircuitBreakerStatus}" FontFamily="{DynamicResource FontFamilyMono}"
                                    FontSize="{DynamicResource FontSizeSm}" Foreground="{StaticResource BrushTextSecondary}"
                                    TextWrapping="Wrap"/>
                     </Border>
@@ -126,7 +126,7 @@
                         <Button Classes="secondary" Content="Run System Probe" Command="{Binding DevRunProbeCommand}" Margin="0,0,8,8"/>
                     </WrapPanel>
                     <Border Background="{StaticResource BrushSurface}" CornerRadius="{StaticResource RadiusMd}" Padding="10,8">
-                        <TextBlock Text="{Binding DevProbeResult}" FontFamily="Consolas, monospace" FontSize="{DynamicResource FontSizeXs}"
+                        <TextBlock Text="{Binding DevProbeResult}" FontFamily="{DynamicResource FontFamilyMono}" FontSize="{DynamicResource FontSizeXs}"
                                    Foreground="{StaticResource BrushTextSecondary}" TextWrapping="Wrap"/>
                     </Border>
                 </StackPanel>

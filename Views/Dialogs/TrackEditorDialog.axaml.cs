@@ -36,7 +36,11 @@ public partial class TrackEditorDialog : Window
         FromBox.TextChanged += (_, _) => ShowMarks();
         ToBox.TextChanged += (_, _) => ShowMarks();
         SplitBox.TextChanged += (_, _) => ShowMarks();
-        Opened += async (_, _) => await LoadAsync();
+        Opened += async (_, _) =>
+        {
+            try { await LoadAsync(); }
+            catch (Exception ex) { Serilog.Log.Warning(ex, "[TrackEditor] Waveform or chapters could not be read"); }
+        };
         KeyDown += (_, e) => { if (e.Key == Key.Escape) OnCancel(null, null!); };
         Closed += (_, _) => _cts.Cancel();
     }

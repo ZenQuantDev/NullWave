@@ -36,10 +36,10 @@
                                Stretch="UniformToFill"
                                IsVisible="{Binding Playlist.SelectedPlaylist?.ArtPath, Converter={x:Static ObjectConverters.IsNotNull}}"/>
                         <material:MaterialIcon Kind="Sparkles" Width="64" Height="64"
-                                               Foreground="{StaticResource BrushAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                               Foreground="{StaticResource BrushAccentText}" HorizontalAlignment="Center" VerticalAlignment="Center"
                                                IsVisible="{Binding Playlist.IsSmartPlaylistActive}"/>
                         <material:MaterialIcon Kind="PlaylistMusic" Width="48" Height="48"
-                                               Foreground="{StaticResource BrushAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                               Foreground="{StaticResource BrushAccentText}" HorizontalAlignment="Center" VerticalAlignment="Center"
                                                IsVisible="{Binding Playlist.SelectedPlaylist?.ArtPath, Converter={x:Static ObjectConverters.IsNull}}"/>
                         <StackPanel Orientation="Horizontal" Spacing="4"
                                     HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="6"
@@ -66,7 +66,7 @@
                                FontSize="{DynamicResource FontSizeXs}" FontWeight="SemiBold" LetterSpacing="1"
                                IsVisible="{Binding Playlist.IsSmartPlaylistActive}"/>
                     <TextBlock Text="{Binding Playlist.HeaderTitle}" Foreground="{StaticResource BrushTextPrimary}"
-                               FontSize="{DynamicResource FontSize3xl}" FontWeight="Black" TextTrimming="CharacterEllipsis"/>
+                               FontSize="{DynamicResource FontSize3xl}" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
                     <StackPanel Orientation="Horizontal" Spacing="4">
                         <TextBlock Text="{Binding Playlist.HeaderCount, Mode=OneWay}" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeSm}"/>
                         <TextBlock Text="{loc:Loc Playlist_Label_Tracks}" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeSm}"/>
@@ -212,7 +212,7 @@
                               DragDrop.Drop="OnRowDrop">
                             <Grid.Transitions>
                                 <Transitions>
-                                    <BrushTransition Property="Background" Duration="0:0:0.15" Easing="CubicEaseOut"/>
+                                    <BrushTransition Property="Background" Duration="{DynamicResource DurationFast}" Easing="CubicEaseOut"/>
                                 </Transitions>
                             </Grid.Transitions>
                             <Grid.ColumnDefinitions>
@@ -267,7 +267,7 @@
                                 <TextBlock Text="{Binding Artist}" Foreground="{StaticResource BrushTextSecondary}"
                                            FontSize="{DynamicResource RowSubSize}" TextTrimming="CharacterEllipsis"/>
                                 <TextBlock Text="{Binding $parent[Window].((vm:MainViewModel)DataContext).Player.NowPlayingDisplay}"
-                                           Foreground="{StaticResource BrushAccent}" FontSize="{DynamicResource RowSubSize}" TextTrimming="CharacterEllipsis">
+                                           Foreground="{StaticResource BrushAccentText}" FontSize="{DynamicResource RowSubSize}" TextTrimming="CharacterEllipsis">
                                     <TextBlock.IsVisible>
                                         <MultiBinding Converter="{StaticResource RadioNowPlaying}">
                                             <Binding Path="Id"/>

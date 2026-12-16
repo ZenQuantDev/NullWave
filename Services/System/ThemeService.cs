@@ -183,8 +183,25 @@ public partial class ThemeService : ObservableObject
         });
     }
 
+    /// <summary>Bumped when the logo must be drawn again: the accent or the logo look changed.</summary>
+    [ObservableProperty] private int _logoVersion;
+    private string _logoLook = Helpers.Imaging.LogoPalette.Graphite;
+    public string LogoLook => _logoLook;
+    public Helpers.Imaging.LogoColors LogoColors => Helpers.Imaging.LogoPalette.Resolve(_logoLook, _lastAccentName);
+
+    public void SetLogoLook(string look)
+    {
+        _logoLook = NormalizeLook(look);
+        LogoVersion++;
+    }
+
+    private static string NormalizeLook(string? look) =>
+        string.Equals(look, Helpers.Imaging.LogoPalette.White, StringComparison.OrdinalIgnoreCase)
+            ? Helpers.Imaging.LogoPalette.White : Helpers.Imaging.LogoPalette.Graphite;
+
     public void ApplyAll(Preferences p)
     {
+        _logoLook = NormalizeLook(p.LogoLook);
         ApplyThemeMode(p.ThemeMode);
         ApplyAccent(p.AccentColor);
         ApplyFontScale(p.FontScale);
@@ -197,6 +214,7 @@ public partial class ThemeService : ObservableObject
     {
         _lastAccentName = name;
         ApplyAccentCore(Lookup(name));
+        LogoVersion++;
     }
 
     public void ApplyAccent(AccentDef def) => ApplyAccentCore(def);
@@ -296,6 +314,7 @@ public partial class ThemeService : ObservableObject
             ["ColorAccent2Dim"] = palette.Accent2Dim,
             ["ColorAccent2Glow"] = palette.Accent2Glow,
             ["ColorTextOnAccent"] = palette.TextOnAccent,
+            ["ColorAccentText"] = palette.AccentText,
             ["SliderTrackValueFill"] = new LinearGradientBrush
             {
                 StartPoint = new RelativePoint(0, 0.5, RelativeUnit.Relative),

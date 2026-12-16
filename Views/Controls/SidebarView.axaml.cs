@@ -586,8 +586,7 @@ public partial class SidebarView : Border
 
     private static string SafeFileName(string name, string fallbackName)
     {
-        var invalidChars = Path.GetInvalidFileNameChars();
-        var safeName = new string(name.Select(c => invalidChars.Contains(c) ? '_' : c).ToArray()).Trim().TrimEnd('.');
+        var safeName = NullWave.Helpers.FileNamer.ReplaceInvalid(name).Trim().TrimEnd('.');
         return string.IsNullOrWhiteSpace(safeName) ? fallbackName : safeName;
     }
 }

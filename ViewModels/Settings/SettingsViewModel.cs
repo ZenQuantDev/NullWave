@@ -457,6 +457,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
 
     [RelayCommand] private void SetThemeMode(string mode) => ThemeMode = mode;
     [RelayCommand] private void SetAccent(string name) => AccentColor = name;
+    [RelayCommand] private void SetLogoLook(string look) => LogoLook = look;
     [RelayCommand] private void SetRowStyle(string style) => TrackRowStyle = style;
     [RelayCommand] private void SetFontScale(string v) => FontScale = v;
     [RelayCommand] private void SetSidebarWidth(string v) => SidebarWidth = v;

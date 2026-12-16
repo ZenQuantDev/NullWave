@@ -147,7 +147,7 @@
                           Classes="track-row">
                         <Grid.Transitions>
                             <Transitions>
-                                <BrushTransition Property="Background" Duration="0:0:0.15" Easing="CubicEaseOut"/>
+                                <BrushTransition Property="Background" Duration="{DynamicResource DurationFast}" Easing="CubicEaseOut"/>
                             </Transitions>
                         </Grid.Transitions>
                         
@@ -212,7 +212,7 @@
                                        FontSize="{DynamicResource RowSubSize}"
                                        TextTrimming="CharacterEllipsis"/>
                             <TextBlock Text="{Binding $parent[Window].((vm:MainViewModel)DataContext).Player.NowPlayingDisplay}"
-                                       Foreground="{StaticResource BrushAccent}"
+                                       Foreground="{StaticResource BrushAccentText}"
                                        FontSize="{DynamicResource RowSubSize}"
                                        TextTrimming="CharacterEllipsis">
                                 <TextBlock.IsVisible>
@@ -317,6 +317,16 @@
             </ListBox.ItemTemplate>
         </ListBox>
         
+        <!-- Empty state: nothing in the list (new library, or a search or filter that matches nothing) -->
+        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" Margin="24"
+                    IsHitTestVisible="False" IsVisible="{Binding !Tracks.Count}">
+            <material:MaterialIcon Kind="MusicNote" Width="48" Height="48" Foreground="{StaticResource BrushTextMuted}" HorizontalAlignment="Center"/>
+            <TextBlock Text="{loc:Loc Library_Empty_Title}" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeMd}"
+                       FontWeight="SemiBold" HorizontalAlignment="Center"/>
+            <TextBlock Text="{loc:Loc Library_Empty_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"
+                       HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="360"/>
+        </StackPanel>
+
         <!-- FLOATING BULK ACTION BAR (multi-select) -->
         <Border HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,12"
                 Background="{StaticResource BrushElevated}" BorderBrush="{StaticResource BrushBorder}"

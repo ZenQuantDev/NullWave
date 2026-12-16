@@ -11,7 +11,7 @@
     <DockPanel Margin="16" MaxWidth="760">
         <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,10">
             <TextBlock Classes="setting-desc" Text="{loc:Loc Keymap_Editor_Desc}" TextWrapping="Wrap"/>
-            <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Foreground="{DynamicResource BrushAccent}" MinHeight="18"/>
+            <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Foreground="{DynamicResource BrushAccentText}" MinHeight="18"/>
         </StackPanel>
         <ScrollViewer>
             <ItemsControl ItemsSource="{Binding Rows}" Grid.IsSharedSizeScope="True" Margin="0,0,16,0">
@@ -35,7 +35,7 @@
                                 <TextBlock Text="{Binding Label}" TextWrapping="Wrap"/>
                                 <Panel>
                                     <controls:KeyCapsView Keys="{Binding Keys}" IsVisible="{Binding !Capturing}"/>
-                                    <TextBlock Text="..." IsVisible="{Binding Capturing}" Foreground="{DynamicResource BrushAccent}"/>
+                                    <TextBlock Text="..." IsVisible="{Binding Capturing}" Foreground="{DynamicResource BrushAccentText}"/>
                                 </Panel>
                             </StackPanel>
                             <Button Grid.Column="1" Classes="secondary" Padding="10,3" HorizontalAlignment="Stretch" VerticalAlignment="Center" HorizontalContentAlignment="Center" Content="{loc:Loc Keymap_Change}"

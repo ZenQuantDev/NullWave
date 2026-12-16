@@ -10,7 +10,7 @@
              BorderThickness="1,0,0,0">
     <UserControl.Styles>
         <Style Selector="TextBlock.lyric">
-            <Setter Property="FontSize" Value="17"/>
+            <Setter Property="FontSize" Value="{DynamicResource FontSizeLg}"/>
             <Setter Property="FontWeight" Value="Bold"/>
             <Setter Property="Foreground" Value="{StaticResource BrushTextPrimary}"/>
             <Setter Property="TextWrapping" Value="Wrap"/>
@@ -25,20 +25,20 @@
         </Style>
         <!-- The sung line is bigger as well as coloured, so colour is not the only cue. -->
         <Style Selector="TextBlock.lyric.current">
-            <Setter Property="Foreground" Value="{DynamicResource BrushAccent}"/>
+            <Setter Property="Foreground" Value="{DynamicResource BrushAccentText}"/>
             <Setter Property="RenderTransform" Value="scale(1.18)"/>
             <Setter Property="Opacity" Value="1"/>
         </Style>
         <!-- Unsynced lyrics have no sung line: show them all at full strength. -->
         <Style Selector="ItemsControl:not(.synced) TextBlock.lyric"><Setter Property="Opacity" Value="1"/></Style>
-        <Style Selector="ItemsControl.large TextBlock.lyric"><Setter Property="FontSize" Value="21"/></Style>
+        <Style Selector="ItemsControl.large TextBlock.lyric"><Setter Property="FontSize" Value="{DynamicResource FontSizeXl}"/></Style>
         <!-- Off on the Minimal effects tier (see LyricsView.axaml.cs). -->
         <Style Selector="ItemsControl.motion TextBlock.lyric">
             <Setter Property="Transitions">
                 <Transitions>
-                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.35" Easing="CubicEaseOut"/>
-                    <DoubleTransition Property="Opacity" Duration="0:0:0.35"/>
-                    <BrushTransition Property="Foreground" Duration="0:0:0.35"/>
+                    <TransformOperationsTransition Property="RenderTransform" Duration="{DynamicResource DurationProgress}" Easing="CubicEaseOut"/>
+                    <DoubleTransition Property="Opacity" Duration="{DynamicResource DurationProgress}"/>
+                    <BrushTransition Property="Foreground" Duration="{DynamicResource DurationProgress}"/>
                 </Transitions>
             </Setter>
         </Style>

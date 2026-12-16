@@ -243,8 +243,8 @@ public partial class LibraryViewModel
                 AiPlaylistRequested?.Invoke(query, rankedTracks);
                 if (activity != null)
                 {
-                    ToastService.Instance.CompleteLiveActivity(activity, $"AI playlist '{query}' created with {rankedTracks.Count} tracks!", lingerMs: 6000,
-                        actionText: "Play Now", actionCallback: () => { if (rankedTracks.Count > 0) PlayTrackRequested?.Invoke(rankedTracks[0]); });
+                    ToastService.Instance.CompleteLiveActivity(activity, string.Format(LocalizationService.Instance["Toast_AiPlaylist_Created"], query, rankedTracks.Count), lingerMs: 6000,
+                        actionText: LocalizationService.Instance["Common_PlayNow"], actionCallback: () => { if (rankedTracks.Count > 0) PlayTrackRequested?.Invoke(rankedTracks[0]); });
                 }
             });
         }

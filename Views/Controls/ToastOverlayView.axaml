@@ -38,8 +38,8 @@
                                 <Setter Property="RenderTransform" Value="scale(1,1) translate(0,0)"/>
                                 <Setter Property="Transitions">
                                     <Transitions>
-                                        <DoubleTransition Property="Opacity" Duration="0:0:0.2" Easing="CubicEaseIn"/>
-                                        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.2" Easing="CubicEaseIn"/>
+                                        <DoubleTransition Property="Opacity" Duration="{DynamicResource DurationBase}" Easing="CubicEaseIn"/>
+                                        <TransformOperationsTransition Property="RenderTransform" Duration="{DynamicResource DurationBase}" Easing="CubicEaseIn"/>
                                     </Transitions>
                                 </Setter>
                                 <Style.Animations>

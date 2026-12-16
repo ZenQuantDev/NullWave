@@ -24,7 +24,7 @@
         <Style Selector="Panel.art-host > StackPanel.cover-actions">
             <Setter Property="Opacity" Value="0"/>
             <Setter Property="Transitions">
-                <Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.15"/></Transitions>
+                <Transitions><DoubleTransition Property="Opacity" Duration="{DynamicResource DurationFast}"/></Transitions>
             </Setter>
         </Style>
         <Style Selector="Panel.art-host:pointerover > StackPanel.cover-actions, Panel.art-host > StackPanel.cover-actions:focus-within">
@@ -312,7 +312,7 @@
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
                             <TextBlock Grid.Column="0"
                                        Text="{Binding Detail.DisplayUrl}"
-                                       FontFamily="Consolas, monospace"
+                                       FontFamily="{DynamicResource FontFamilyMono}"
                                        FontSize="{DynamicResource FontSizeXs}"
                                        Foreground="{StaticResource BrushTextSecondary}"
                                        TextWrapping="Wrap"

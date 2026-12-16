@@ -104,7 +104,7 @@
                 <StackPanel Orientation="Horizontal" Spacing="8">
                     <material:MaterialIcon Kind="InformationOutline"
                                            Width="16" Height="16"
-                                           Foreground="{StaticResource BrushAccent}"
+                                           Foreground="{StaticResource BrushAccentText}"
                                            VerticalAlignment="Center"/>
                     <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Plugins_StorePreview}"
                                TextWrapping="Wrap"/>
@@ -143,7 +143,7 @@
             <Border Opacity="{Binding Hub.IsInstalledTab, Converter={StaticResource BoolToDouble}, ConverterParameter='0,1'}">
                 <Border.Transitions>
                     <Transitions>
-                        <DoubleTransition Property="Opacity" Duration="0:0:0.18" Easing="CubicEaseOut"/>
+                        <DoubleTransition Property="Opacity" Duration="{DynamicResource DurationBase}" Easing="CubicEaseOut"/>
                     </Transitions>
                 </Border.Transitions>
                 <ItemsControl ItemsSource="{Binding Hub.VisibleGroups}"
@@ -171,7 +171,7 @@
                                         VerticalAlignment="Top">
                                     <material:MaterialIcon Kind="{Binding PrimaryIcon}"
                                                            Width="20" Height="20"
-                                                           Foreground="{StaticResource BrushAccent}"
+                                                           Foreground="{StaticResource BrushAccentText}"
                                                            HorizontalAlignment="Center"
                                                            VerticalAlignment="Center"/>
                                 </Border>
@@ -320,7 +320,7 @@
             <Border Opacity="{Binding Hub.IsStoreTab, Converter={StaticResource BoolToDouble}, ConverterParameter='0,1'}">
                 <Border.Transitions>
                     <Transitions>
-                        <DoubleTransition Property="Opacity" Duration="0:0:0.18" Easing="CubicEaseOut"/>
+                        <DoubleTransition Property="Opacity" Duration="{DynamicResource DurationBase}" Easing="CubicEaseOut"/>
                     </Transitions>
                 </Border.Transitions>
                 <ItemsControl ItemsSource="{Binding Hub.VisibleStore}"

@@ -76,4 +76,28 @@ public class AccentPaletteTests
         var black = AccentPalette.ContrastRatio(Colors.Black, mid);
         Assert.Equal(white >= black ? Colors.White : Colors.Black, palette.TextOnAccent);
     }
+
+    // WCAG AA: accent used as text or icon colour must read against the page of every theme, for every accent in the app.
+    [Theory]
+    [InlineData(ThemeKind.Dark, "#1C2333")]
+    [InlineData(ThemeKind.TrueBlack, "#000000")]
+    [InlineData(ThemeKind.Light, "#FFFFFF")]
+    public void Accent_text_reaches_AA_on_the_page_for_every_accent(ThemeKind kind, string page)
+    {
+        var bg = Color.Parse(page);
+        var all = ThemeService.BaseAccents.Concat(ThemeService.DuotoneAccents).Append(ThemeService.CodenameAccent);
+        foreach (var a in all)
+        {
+            var p = AccentPalette.Compute(a.PrimaryColor, a.SecondaryColor, kind);
+            Assert.True(AccentPalette.ContrastRatio(p.AccentText, bg) >= 4.5, $"{a.Name} on {kind}: {AccentPalette.ContrastRatio(p.AccentText, bg):F2}");
+            Assert.True(AccentPalette.ContrastRatio(p.TextOnAccent, p.Accent) >= 4.5, $"{a.Name} text on accent: {AccentPalette.ContrastRatio(p.TextOnAccent, p.Accent):F2}");
+        }
+    }
+
+    [Fact]
+    public void A_colour_that_already_reads_is_left_alone()
+    {
+        var c = Color.Parse("#0A3D8F");
+        Assert.Equal(c, AccentPalette.EnsureContrast(c, Colors.White, 4.5, Colors.Black));
+    }
 }

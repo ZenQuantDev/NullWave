@@ -13,6 +13,10 @@ public class MotionScaleTests
     public void Scale_multiplies_the_designed_duration(int ms, double factor, int expectedMs)
         => Assert.Equal(TimeSpan.FromMilliseconds(expectedMs), MotionScale.Scale(TimeSpan.FromMilliseconds(ms), factor));
 
+    [Fact]
+    public void System_mode_is_normal_or_reduced_never_relaxed()
+        => Assert.Contains(MotionScale.FromMode("system"), new[] { 0.0, 1.0 });
+
     [Theory]
     [InlineData("reduced", 0)]
     [InlineData("Relaxed", 1.5)]

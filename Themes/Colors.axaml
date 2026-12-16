@@ -21,7 +21,7 @@
             <Color x:Key="ColorTextPrimary">#F0F4FF</Color>
             <Color x:Key="ColorTextSecondary">#A8B4CC</Color>
             <!-- WCAG Boost: Increased from #6B7A99 for better contrast over wallpapers -->
-            <Color x:Key="ColorTextMuted">#8290AE</Color>
+            <Color x:Key="ColorTextMuted">#909DBA</Color>
             <Color x:Key="ColorStarOn">#F59E0B</Color>
             <Color x:Key="ColorStarOff">#6B7280</Color>
             <Color x:Key="ColorAmberDark">#FCD34D</Color>
@@ -32,7 +32,11 @@
             <Color x:Key="ColorAmberDim">#451A03</Color>
             <Color x:Key="ColorGreenDim">#064E3B</Color>
             <Color x:Key="ColorRedDim">#450A0A</Color>
-            <Color x:Key="ColorShuffle">#A78BFA</Color>
+            <Color x:Key="ColorRed">#F87171</Color>
+            <Color x:Key="ColorBlue">#60A5FA</Color>
+            <Color x:Key="ColorAmber">#FCD34D</Color>
+            <Color x:Key="ColorGreen">#34D399</Color>
+                    <Color x:Key="ColorShuffle">#A78BFA</Color>
             <Color x:Key="ColorShuffleSmart">#FCD34D</Color>
             
             <!-- Subtle Accent Hover Tint -->
@@ -66,6 +70,11 @@
             <Color x:Key="ColorAmberDim">#FEF3C7</Color>
             <Color x:Key="ColorGreenDim">#D1FAE5</Color>
             <Color x:Key="ColorRedDim">#FEE2E2</Color>
+            <!-- AA on white and on the dim red -->
+            <Color x:Key="ColorRed">#B91C1C</Color>
+            <Color x:Key="ColorBlue">#1D4ED8</Color>
+            <Color x:Key="ColorAmber">#92400E</Color>
+            <Color x:Key="ColorGreen">#047857</Color>
             <Color x:Key="ColorShuffle">#6D28D9</Color>
             <Color x:Key="ColorShuffleSmart">#A16207</Color>
             <Color x:Key="ColorStarOn">#F59E0B</Color>
@@ -84,11 +93,8 @@
     <Color x:Key="ColorAccent2Dim">#3E3864</Color>
     <Color x:Key="ColorAccent2Glow">#594C88</Color>
     <Color x:Key="ColorTextOnAccent">#FFFFFF</Color>
-    <Color x:Key="ColorBlue">#60A5FA</Color>
+    <Color x:Key="ColorAccentText">#4E9BFF</Color>
     <Color x:Key="ColorBlueDark">#2563EB</Color>
-    <Color x:Key="ColorAmber">#FCD34D</Color>
-    <Color x:Key="ColorGreen">#34D399</Color>
-    <Color x:Key="ColorRed">#F87171</Color>
     
     <!-- Status Colors -->
     <Color x:Key="ColorStatusSuccess">#34D399</Color>
@@ -128,6 +134,8 @@
     <SolidColorBrush x:Key="BrushSliderGroove" Color="{DynamicResource ColorSliderGroove}"/>
     <SolidColorBrush x:Key="BrushPlayerIcon" Color="{DynamicResource ColorPlayerIcon}"/>
     <SolidColorBrush x:Key="BrushAccent" Color="{DynamicResource ColorAccent}"/>
+    <!-- Accent used as text or icon colour; always 4.5:1 against the page (AccentPalette.AccentText) -->
+    <SolidColorBrush x:Key="BrushAccentText" Color="{DynamicResource ColorAccentText}"/>
     <SolidColorBrush x:Key="BrushAccentHover" Color="{DynamicResource ColorAccentHover}"/>
     <SolidColorBrush x:Key="BrushAccentDim" Color="{DynamicResource ColorAccentDim}"/>
     <SolidColorBrush x:Key="BrushAccentGlow" Color="{DynamicResource ColorAccentGlow}"/>

@@ -296,11 +296,11 @@ public partial class PlayerViewModel : ViewModelBase, IDisposable
                 if (failedTrack != null) { 
                     var retryTarget = failedTrack; 
                     ToastService.Instance.Show(
-                        message: $"Failed to download '{retryTarget?.Title ?? "Unknown Track"}'", 
+                        message: string.Format(LocalizationService.Instance["Toast_Download_Failed"], retryTarget?.Title ?? "?"), 
                         type: ToastType.Error, 
                         durationMs: 6000, 
-                        detailedMessage: error ?? "An unknown error occurred during download.", 
-                        actionText: "Retry", 
+                        detailedMessage: error ?? LocalizationService.Instance["Toast_Download_Failed_Unknown"], 
+                        actionText: LocalizationService.Instance["Common_Retry"], 
                         actionCallback: () => { if (retryTarget != null) DownloadTrackCommand?.Execute(retryTarget); }, 
                         scope: "download-fail"); 
                 } 

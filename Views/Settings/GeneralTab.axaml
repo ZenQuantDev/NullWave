@@ -83,7 +83,7 @@
                         <Grid ColumnDefinitions="*,*,*,*,*">
                             <TextBlock Classes="setting-note" Grid.Column="0" Text="10%" HorizontalAlignment="Left"/>
                             <TextBlock Classes="setting-note" Grid.Column="1" Text="30%" HorizontalAlignment="Center"/>
-                            <TextBlock Grid.Column="2" Text="50%" Foreground="{StaticResource BrushAccent}" FontSize="{DynamicResource FontSizeXs}" HorizontalAlignment="Center" FontWeight="SemiBold"/>
+                            <TextBlock Grid.Column="2" Text="50%" Foreground="{StaticResource BrushAccentText}" FontSize="{DynamicResource FontSizeXs}" HorizontalAlignment="Center" FontWeight="SemiBold"/>
                             <TextBlock Classes="setting-note" Grid.Column="3" Text="70%" HorizontalAlignment="Center"/>
                             <TextBlock Classes="setting-note" Grid.Column="4" Text="90%" HorizontalAlignment="Right"/>
                         </Grid>
@@ -129,7 +129,7 @@
                                 <StackPanel Spacing="6" Margin="0,4" IsVisible="{Binding ShowInScrobbleList}">
                                     <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
                                         <Border Grid.Column="0" Width="28" Height="28" CornerRadius="{StaticResource RadiusSm}" Background="{StaticResource BrushElevated}" VerticalAlignment="Center">
-                                            <material:MaterialIcon Kind="{Binding PrimaryIcon}" Width="16" Height="16" Foreground="{StaticResource BrushAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            <material:MaterialIcon Kind="{Binding PrimaryIcon}" Width="16" Height="16" Foreground="{StaticResource BrushAccentText}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                         </Border>
                                         <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
                                             <TextBlock Classes="setting-title" Text="{Binding Name}"/>
@@ -178,7 +178,7 @@
                                                 IsVisible="{Binding !IsSingleActive}">
                                             <TextBlock Text="{loc:Loc Settings_Integrations_Multi}"
                                                        FontSize="{DynamicResource FontSizeXs}"
-                                                       Foreground="{StaticResource BrushAccent}"/>
+                                                       Foreground="{StaticResource BrushAccentText}"/>
                                         </Border>
                                     </StackPanel>
                                     <TextBlock Classes="setting-note" Text="{Binding Description}"

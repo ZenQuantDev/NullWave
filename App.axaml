@@ -29,12 +29,12 @@
         <!-- Global Font Fallback for Non-English Characters -->
         <!-- TextBlock covers standalone text. -->
         <Style Selector="TextBlock">
-            <Setter Property="FontFamily" Value="Segoe UI, Roboto, Noto Sans, Microsoft YaHei, Apple Color Emoji, Segoe UI Emoji" />
+            <Setter Property="FontFamily" Value="{DynamicResource FontFamilyUi}" />
         </Style>
         <!-- TemplatedControl covers text inside Buttons, TextBoxes, Labels, etc. 
              It automatically cascades down to their internal TextPresenters. -->
         <Style Selector="TemplatedControl">
-            <Setter Property="FontFamily" Value="Segoe UI, Roboto, Noto Sans, Microsoft YaHei, Apple Color Emoji, Segoe UI Emoji" />
+            <Setter Property="FontFamily" Value="{DynamicResource FontFamilyUi}" />
         </Style>
     </Application.Styles>
 </Application>

@@ -27,22 +27,11 @@
                 </Border>
                 <!-- CONTENT LAYER: full opacity -->
                 <Grid ColumnDefinitions="Auto,*">
-                    <Border Grid.Column="0" Width="64" Height="64"
-                            CornerRadius="{StaticResource RadiusLg}" ClipToBounds="True">
-                        <Border.Background>
-                            <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
-                                <GradientStop Color="{DynamicResource ColorAccent}" Offset="0"/>
-                                <GradientStop Color="{DynamicResource ColorAccent2}" Offset="1"/>
-                            </LinearGradientBrush>
-                        </Border.Background>
-                        <material:MaterialIcon Kind="Waveform" Width="34" Height="34"
-                                               Foreground="White"
-                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                    </Border>
+                    <controls:LogoMark Grid.Column="0" Width="64" Height="64"/>
                     <StackPanel Grid.Column="1" Margin="16,0,0,0" Spacing="4" VerticalAlignment="Center">
                         <TextBlock Text="NullWave"
                                    Foreground="{StaticResource BrushTextPrimary}"
-                                   FontSize="{DynamicResource FontSize2xl}" FontWeight="Black"/>
+                                   FontSize="{DynamicResource FontSize2xl}" FontWeight="Bold"/>
                         <TextBlock Text="{loc:Loc Settings_About_Tagline}"
                                    Foreground="{StaticResource BrushTextSecondary}"
                                    FontSize="{DynamicResource FontSizeBody}"/>

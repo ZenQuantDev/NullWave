@@ -134,7 +134,7 @@ public partial class SettingsViewModel
     [RelayCommand] private async Task DeleteEverything()
     {
         // Permanent and includes downloads: ask first, like Reset preferences does.
-        if (!await DialogService.Instance.ShowDialogAsync<bool>(new Views.ConfirmDialog(L("Settings_Advanced_Wipe_Title"), L("Settings_Advanced_Wipe_Desc")))) return;
+        if (!await DialogService.Instance.ShowDialogAsync<bool>(new Views.ConfirmDialog(L("Settings_Advanced_Wipe_Title"), L("Settings_Advanced_Wipe_Desc"), holdToConfirm: true))) return;
         var backup = _secureDelete.BackupBeforeWipe();
         _secureDelete.DeleteEverything();
         _secureDelete.ScheduleLeftoverWipe();   // what the running app still holds open goes at the next start
@@ -163,7 +163,7 @@ public partial class SettingsViewModel
 
     [RelayCommand] private async Task ResetPreferences()
     {
-        if (!await DialogService.Instance.ShowDialogAsync<bool>(new Views.ConfirmDialog(L("Settings_Advanced_Reset_Title"), L("Settings_Advanced_Reset_Desc")))) return;
+        if (!await DialogService.Instance.ShowDialogAsync<bool>(new Views.ConfirmDialog(L("Settings_Advanced_Reset_Title"), L("Settings_Advanced_Reset_Desc"), holdToConfirm: true))) return;
         _prefsService.ResetToDefaults();
         ToastService.Instance.Show(L("Settings_Maintenance_Status_PreferencesReset"), ToastType.Success);
     }

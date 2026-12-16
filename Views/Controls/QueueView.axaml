@@ -26,14 +26,14 @@
         <Style Selector="ListBox.motion Grid.draggable-row Border.drop-line">
             <Setter Property="Transitions">
                 <Transitions>
-                    <DoubleTransition Property="Opacity" Duration="0:0:0.15"/>
-                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.2" Easing="CubicEaseOut"/>
+                    <DoubleTransition Property="Opacity" Duration="{DynamicResource DurationFast}"/>
+                    <TransformOperationsTransition Property="RenderTransform" Duration="{DynamicResource DurationBase}" Easing="CubicEaseOut"/>
                 </Transitions>
             </Setter>
         </Style>
         <Style Selector="ListBox.motion Grid.draggable-row">
             <Setter Property="Transitions">
-                <Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.15"/></Transitions>
+                <Transitions><DoubleTransition Property="Opacity" Duration="{DynamicResource DurationFast}"/></Transitions>
             </Setter>
         </Style>
         <Style Selector="ListBox.motion Grid.draggable-row.landed">

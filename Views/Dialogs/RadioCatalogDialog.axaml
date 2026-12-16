@@ -33,7 +33,7 @@
                             <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto">
                                 <TextBlock Grid.Column="0" Grid.Row="0" Text="{Binding Name}" FontWeight="SemiBold" FontSize="{DynamicResource FontSizeBody}" TextTrimming="CharacterEllipsis"/>
                                 <StackPanel Grid.Column="0" Grid.Row="1" Orientation="Horizontal" Spacing="8" Margin="0,2,0,0">
-                                    <TextBlock Text="{Binding Genre}" Foreground="{StaticResource BrushAccent}" FontSize="{DynamicResource FontSizeXs}" TextTrimming="CharacterEllipsis" MaxWidth="150"/>
+                                    <TextBlock Text="{Binding Genre}" Foreground="{StaticResource BrushAccentText}" FontSize="{DynamicResource FontSizeXs}" TextTrimming="CharacterEllipsis" MaxWidth="150"/>
                                     <TextBlock Text="{Binding Country}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" TextTrimming="CharacterEllipsis" MaxWidth="100"/>
                                     <TextBlock Text="{Binding PlaysLabel}" IsVisible="{Binding HasPlays}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
                                 </StackPanel>

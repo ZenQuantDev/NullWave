@@ -16,7 +16,7 @@
     <!-- Header: icon + title only; the version line now lives inside ChangelogView -->
     <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="10" Margin="0,0,0,16">
       <material:MaterialIcon Kind="PartyPopper" Width="24" Height="24"
-                             Foreground="{DynamicResource BrushAccent}"
+                             Foreground="{DynamicResource BrushAccentText}"
                              VerticalAlignment="Center"/>
       <TextBlock x:Name="TitleText" Text="{loc:Loc WhatsNew_Title}"
                  FontSize="{DynamicResource FontSize2xl}" FontWeight="Bold"

@@ -73,7 +73,7 @@
                     Opacity="0">
                 <Border.Transitions>
                     <Transitions>
-                        <DoubleTransition Property="Opacity" Duration="0:0:0.15" Easing="CubicEaseOut"/>
+                        <DoubleTransition Property="Opacity" Duration="{DynamicResource DurationFast}" Easing="CubicEaseOut"/>
                     </Transitions>
                 </Border.Transitions>
                 <controls:MenuBarView/>
@@ -179,7 +179,7 @@
                                         <Flyout Placement="BottomEdgeAlignedRight" Opening="OnAddFlyoutOpening">
                                             <StackPanel Spacing="12" Width="380" Margin="4">
                                                 <TextBlock Classes="section-label" Margin="0" Text="{loc:Loc MainWindow_AddFromUrl_Title}" Foreground="{DynamicResource BrushTextMuted}"/>
-                                                <TextBox Text="{Binding Input.InputUrl, Mode=TwoWay}"
+                                                <TextBox Text="{Binding Input.InputUrl, Mode=TwoWay}" x:Name="AddUrlBox" AutomationProperties.Name="{loc:Loc MainWindow_AddFromUrl_Title}"
                                                          PlaceholderText="{loc:Loc MainWindow_AddFromUrl_Placeholder}"
                                                          PlaceholderForeground="{DynamicResource BrushTextMuted}"/>
                                                 <Button Classes="primary" Content="{loc:Loc MainWindow_AddFromUrl_AddButton}" Command="{Binding Input.AddTrackCommand}"

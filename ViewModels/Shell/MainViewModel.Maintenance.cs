@@ -349,6 +349,6 @@ public partial class MainViewModel
         var message = string.Format(strings["Settings_Maintenance_Sweep_Confirm"], orphaned, scanned);
         // Runs inside RunMaintenanceTask's Task.Run, so the dialog is built on the UI thread.
         return await DialogService.Instance.ShowDialogAsync<bool>(
-            () => new Views.ConfirmDialog(strings["Settings_Maintenance_Sweep_Confirm_Title"], message));
+            () => new Views.ConfirmDialog(strings["Settings_Maintenance_Sweep_Confirm_Title"], message, holdToConfirm: true));
     }
 }

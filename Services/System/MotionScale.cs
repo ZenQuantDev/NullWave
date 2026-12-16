@@ -23,7 +23,14 @@ public static class MotionScale
 
     public static TimeSpan Scale(TimeSpan designed, double factor) => TimeSpan.FromTicks((long)(designed.Ticks * Math.Max(0, factor)));
 
-    public static double FromMode(string? mode) => mode?.ToLowerInvariant() switch { "reduced" => Reduced, "relaxed" => Relaxed, _ => Normal };
+    /// <summary>"system" follows the OS animation switch (Windows); an unknown value counts as normal.</summary>
+    public static double FromMode(string? mode) => mode?.ToLowerInvariant() switch
+    {
+        "reduced" => Reduced,
+        "relaxed" => Relaxed,
+        "system" => NullWave.Helpers.SystemMotion.AnimationsEnabled() ? Normal : Reduced,
+        _ => Normal
+    };
 
     /// <summary>Applies the factor on the UI thread. The designed values are read once, before the first change.</summary>
     public static void Apply(double factor)

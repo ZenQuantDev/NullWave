@@ -105,6 +105,42 @@
         </Border>
       </StackPanel>
 
+      <!-- APP LOGO -->
+      <StackPanel Spacing="0">
+        <TextBlock Classes="section-label" Text="{loc:Loc Settings_Appearance_Section_Logo}" Margin="{StaticResource MarginSectionLabel}"/>
+        <Border Classes="settings-card">
+          <StackPanel Spacing="10">
+            <WrapPanel>
+              <Button Classes="duo-chip" Margin="0,0,8,8" Command="{Binding SetLogoLookCommand}" CommandParameter="Graphite">
+                <attached:PseudoClass.Active>
+                  <MultiBinding Converter="{x:Static converters:StringEqualsMultiConverter.Instance}">
+                    <Binding Path="LogoLook"/>
+                    <Binding Source="Graphite"/>
+                  </MultiBinding>
+                </attached:PseudoClass.Active>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <controls:LogoMark Width="28" Height="28" Look="Graphite"/>
+                  <TextBlock Text="{loc:Loc Settings_Appearance_Logo_Graphite}" VerticalAlignment="Center"/>
+                </StackPanel>
+              </Button>
+              <Button Classes="duo-chip" Margin="0,0,8,8" Command="{Binding SetLogoLookCommand}" CommandParameter="White">
+                <attached:PseudoClass.Active>
+                  <MultiBinding Converter="{x:Static converters:StringEqualsMultiConverter.Instance}">
+                    <Binding Path="LogoLook"/>
+                    <Binding Source="White"/>
+                  </MultiBinding>
+                </attached:PseudoClass.Active>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <controls:LogoMark Width="28" Height="28" Look="White"/>
+                  <TextBlock Text="{loc:Loc Settings_Appearance_Logo_White}" VerticalAlignment="Center"/>
+                </StackPanel>
+              </Button>
+            </WrapPanel>
+            <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Appearance_Logo_Desc}" TextWrapping="Wrap"/>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+
       <controls:AppearanceThemeModeView/>
 
       <StackPanel Spacing="0">
@@ -132,6 +168,9 @@
               <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Appearance_Motion_Desc}" TextWrapping="Wrap"/>
             </StackPanel>
             <WrapPanel ItemSpacing="8" LineSpacing="8">
+              <Button Classes="chip" Command="{Binding SetMotionModeCommand}" CommandParameter="system" Content="{loc:Loc Settings_Appearance_Motion_System}">
+                <attached:PseudoClass.Active><Binding Path="MotionMode" Converter="{StaticResource StrEq}" ConverterParameter="system"/></attached:PseudoClass.Active>
+              </Button>
               <Button Classes="chip" Command="{Binding SetMotionModeCommand}" CommandParameter="reduced" Content="{loc:Loc Settings_Appearance_Motion_Reduced}">
                 <attached:PseudoClass.Active><Binding Path="MotionMode" Converter="{StaticResource StrEq}" ConverterParameter="reduced"/></attached:PseudoClass.Active>
               </Button>

@@ -49,7 +49,7 @@
             <Setter Property="Height" Value="44"/>
         </Style>
         <Style Selector="Button.nav material|MaterialIcon">
-            <Setter Property="Foreground" Value="{StaticResource BrushAccent}"/>
+            <Setter Property="Foreground" Value="{StaticResource BrushAccentText}"/>
         </Style>
         <Style Selector="Button.nav.active Border.art-tile">
             <Setter Property="BorderBrush" Value="{DynamicResource BrushAccent}"/>
@@ -87,7 +87,7 @@
             <Setter Property="Foreground" Value="{StaticResource BrushTextPrimary}"/>
         </Style>
         <Style Selector=".collapsed Button.nav.active material|MaterialIcon">
-            <Setter Property="Foreground" Value="{DynamicResource BrushAccent}"/>
+            <Setter Property="Foreground" Value="{DynamicResource BrushAccentText}"/>
         </Style>
 
         <Style Selector="Border.success, Border.error, Border.warning, Border.info">
@@ -102,6 +102,9 @@
         <Style Selector="Border.warning"><Setter Property="Background" Value="{DynamicResource BrushAmberDim}"/></Style>
         <Style Selector="Border.info"><Setter Property="Background" Value="{DynamicResource BrushBase}"/></Style>
 
+        <Style Selector="Border.settings-navrail Border.rail-header">
+            <Setter Property="Padding" Value="20,0"/>
+        </Style>
         <Style Selector="Border.settings-navrail.collapsed Border.rail-header">
             <Setter Property="Padding" Value="0,16"/>
         </Style>
@@ -125,24 +128,18 @@
                     BorderThickness="0,0,1,0">
                 <Border.Transitions>
                     <Transitions>
-                        <DoubleTransition Property="Width" Duration="0:0:0.2" Easing="CubicEaseOut"/>
+                        <DoubleTransition Property="Width" Duration="{DynamicResource DurationBase}" Easing="CubicEaseOut"/>
                     </Transitions>
                 </Border.Transitions>
                 <DockPanel>
                     <Border DockPanel.Dock="Top"
                             Classes="rail-header"
                             Height="{StaticResource SettingsHeaderHeight}"
-                            Padding="20,0"
                             BorderBrush="{StaticResource BrushBorder}"
                             BorderThickness="0,0,0,1">
                         <Panel>
                             <Grid ColumnDefinitions="Auto,*,Auto" IsVisible="{Binding IsSettingsSidebarExpanded}">
-                                <Border Grid.Column="0" Width="28" Height="28"
-                                        CornerRadius="{StaticResource RadiusMd}" ClipToBounds="True"
-                                        Background="{StaticResource BrushAccentGradient}">
-                                    <material:MaterialIcon Kind="Waveform" Width="16" Height="16" Foreground="White"
-                                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                </Border>
+                                <controls:LogoMark Grid.Column="0" Width="28" Height="28"/>
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="10,0,0,0">
                                     <TextBlock Text="NullWave"
                                                Foreground="{StaticResource BrushTextPrimary}"
@@ -163,11 +160,7 @@
                                     Command="{Binding ToggleSettingsSidebarCommand}"
                                     ToolTip.Tip="{loc:Loc Settings_ExpandSidebar}"
                                     IsVisible="{Binding IsSettingsSidebarCollapsed}">
-                                <Border Width="28" Height="28" CornerRadius="{StaticResource RadiusMd}" ClipToBounds="True"
-                                        Background="{StaticResource BrushAccentGradient}">
-                                    <material:MaterialIcon Kind="Waveform" Width="16" Height="16" Foreground="White"
-                                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                </Border>
+                                <controls:LogoMark Width="28" Height="28"/>
                             </Button>
                         </Panel>
                     </Border>
@@ -328,8 +321,8 @@
                                         Opacity="0">
                                     <Border.Transitions>
                                         <Transitions>
-                                            <DoubleTransition Property="Canvas.Top" Duration="0:0:0.22" Easing="CubicEaseOut"/>
-                                            <DoubleTransition Property="Opacity" Duration="0:0:0.15" Easing="CubicEaseOut"/>
+                                            <DoubleTransition Property="Canvas.Top" Duration="{DynamicResource DurationBase}" Easing="CubicEaseOut"/>
+                                            <DoubleTransition Property="Opacity" Duration="{DynamicResource DurationFast}" Easing="CubicEaseOut"/>
                                         </Transitions>
                                     </Border.Transitions>
                                 </Border>
@@ -349,7 +342,7 @@
                     <Panel>
                         <material:MaterialIcon Kind="{Binding CurrentSettingsPageIcon}" Width="120" Height="120" Opacity="0.05"
                                                HorizontalAlignment="Right" Margin="0,0,-12,0" IsHitTestVisible="False"
-                                               Foreground="{StaticResource BrushAccent}"/>
+                                               Foreground="{StaticResource BrushAccentText}"/>
                         <StackPanel Spacing="2" VerticalAlignment="Center">
                             <TextBlock Text="{Binding CurrentSettingsPageTitle}"
                                        Foreground="{StaticResource BrushTextPrimary}"

@@ -27,7 +27,7 @@
                             <Border Width="36" Height="36" CornerRadius="{StaticResource RadiusSm}"
                                     Background="{StaticResource BrushAccentDim}" Margin="0,0,10,0">
                                 <material:MaterialIcon Kind="PlaylistMusic" Width="18" Height="18"
-                                        Foreground="{StaticResource BrushAccent}"
+                                        Foreground="{StaticResource BrushAccentText}"
                                         HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">

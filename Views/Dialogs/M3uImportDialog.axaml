@@ -43,7 +43,7 @@
                                 </StackPanel>
                                 <TextBlock Grid.Column="2" 
                                            Text="{Binding MatchedTrack.Title}" 
-                                           Foreground="{DynamicResource BrushAccent}"
+                                           Foreground="{DynamicResource BrushAccentText}"
                                            VerticalAlignment="Center"
                                            IsVisible="{Binding MatchedTrack, Converter={x:Static ObjectConverters.IsNotNull}}"/>
                             </Grid>

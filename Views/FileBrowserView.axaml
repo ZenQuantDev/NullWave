@@ -20,7 +20,7 @@
     <Style Selector="Border.fb-row-actions">
       <Setter Property="Opacity" Value="0"/>
       <Setter Property="Transitions">
-        <Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.12"/></Transitions>
+        <Transitions><DoubleTransition Property="Opacity" Duration="{DynamicResource DurationHoverReveal}"/></Transitions>
       </Setter>
     </Style>
     <Style Selector="ListBoxItem:pointerover Border.fb-row-actions">
@@ -144,7 +144,7 @@
                       CommandParameter="{Binding}">
                 <StackPanel Orientation="Horizontal" Spacing="6">
                   <material:MaterialIcon Kind="{Binding Type, Converter={StaticResource NodeTypeToIcon}}"
-                                         Width="14" Height="14" Foreground="{StaticResource BrushAccent}"/>
+                                         Width="14" Height="14" Foreground="{StaticResource BrushAccentText}"/>
                   <TextBlock Text="{Binding Name}" FontSize="{DynamicResource FontSizeSm}"/>
                 </StackPanel>
               </Button>
@@ -183,7 +183,7 @@
     <!-- Row 3: listing (wallpaper-visible again) -->
     <Grid Grid.Row="3" x:Name="ListingArea">
       <Grid.Transitions>
-        <Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.12" Easing="CubicEaseOut"/></Transitions>
+        <Transitions><DoubleTransition Property="Opacity" Duration="{DynamicResource DurationHoverReveal}" Easing="CubicEaseOut"/></Transitions>
       </Grid.Transitions>
       <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsLoading}"
                    Height="2" VerticalAlignment="Top"/>
@@ -201,7 +201,7 @@
                       ClipToBounds="True" VerticalAlignment="Center" Margin="0,0,12,0">
                 <material:MaterialIcon Kind="{Binding Type, Converter={StaticResource NodeTypeToIcon}}"
                                        Width="20" Height="20"
-                                       Foreground="{StaticResource BrushAccent}"
+                                       Foreground="{StaticResource BrushAccentText}"
                                        HorizontalAlignment="Center" VerticalAlignment="Center"/>
               </Border>
 

@@ -407,6 +407,7 @@ public partial class SettingsViewModel
         {
             p.ThemeMode = defaults.ThemeMode;
             p.AccentColor = defaults.AccentColor;
+            p.LogoLook = defaults.LogoLook;
             p.TrackRowStyle = defaults.TrackRowStyle;
             p.FontScale = defaults.FontScale;
             p.CompactMode = defaults.CompactMode;
@@ -437,6 +438,7 @@ public partial class SettingsViewModel
         OnPropertyChanged(nameof(IsAutoWallpaper));
         OnPropertyChanged(nameof(ThemeMode));
         OnPropertyChanged(nameof(AccentColor));
+        OnPropertyChanged(nameof(LogoLook));
         OnPropertyChanged(nameof(TrackRowStyle));
         OnPropertyChanged(nameof(FontScale));
         OnPropertyChanged(nameof(CompactMode));
@@ -457,6 +459,17 @@ public partial class SettingsViewModel
         ThemeService.Instance.ApplyAll(_prefsService.Current);
         WallpaperService.Instance.ApplyFrom(_prefsService.Current);
 
+    }
+
+    public string LogoLook
+    {
+        get => _prefsService.Current.LogoLook;
+        set
+        {
+            _prefsService.Update(p => p.LogoLook = value);
+            OnPropertyChanged();
+            ThemeService.Instance.SetLogoLook(value);
+        }
     }
 
     public string AccentColor

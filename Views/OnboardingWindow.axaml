@@ -4,6 +4,7 @@
         xmlns:views="using:NullWave.Views"
         xmlns:converters="using:NullWave.Helpers.Converters"
         xmlns:material="using:Material.Icons.Avalonia"
+        xmlns:controls="using:NullWave.Views.Controls"
         xmlns:services="using:NullWave.Services"
         xmlns:attached="using:NullWave.Helpers.Attached"
         xmlns:loc="using:NullWave.Helpers.Localization"
@@ -35,8 +36,8 @@
             <Setter Property="Background" Value="{StaticResource BrushBorder}"/>
             <Setter Property="Transitions">
                 <Transitions>
-                    <BrushTransition Property="Background" Duration="0:0:0.3"/>
-                    <DoubleTransition Property="Width" Duration="0:0:0.3"/>
+                    <BrushTransition Property="Background" Duration="{DynamicResource DurationProgress}"/>
+                    <DoubleTransition Property="Width" Duration="{DynamicResource DurationProgress}"/>
                 </Transitions>
             </Setter>
         </Style>
@@ -52,8 +53,8 @@
             <Setter Property="Padding" Value="16"/>
         </Style>
         <Style Selector="TextBlock.install-cmd">
-            <Setter Property="FontFamily" Value="Consolas, 'DejaVu Sans Mono', monospace"/>
-            <Setter Property="FontSize" Value="10"/>
+            <Setter Property="FontFamily" Value="{DynamicResource FontFamilyMono}"/>
+            <Setter Property="FontSize" Value="{DynamicResource FontSizeXs}"/>
             <Setter Property="Foreground" Value="{StaticResource BrushTextMuted}"/>
             <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
@@ -65,9 +66,7 @@
                 BorderBrush="{StaticResource BrushBorder}" BorderThickness="0,0,0,1">
             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
                 <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                    <Border Width="32" Height="32" CornerRadius="{StaticResource RadiusMd}" Background="{StaticResource BrushAccentGradient}">
-                        <material:MaterialIcon Kind="Waveform" Width="18" Height="18" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                    </Border>
+                    <controls:LogoMark Width="32" Height="32"/>
                     <TextBlock Text="NullWave" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeLg}" FontWeight="Bold" VerticalAlignment="Center"/>
                 </StackPanel>
                 <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center" HorizontalAlignment="Center" MinWidth="0">
@@ -176,7 +175,7 @@
                                     <TextBlock Text="{loc:Loc OnboardingV2_Signature_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
                                 </StackPanel>
                                 <material:MaterialIcon Grid.Column="2" Kind="Check" Width="18" Height="18"
-                                                       Foreground="{StaticResource BrushAccent}" VerticalAlignment="Center"
+                                                       Foreground="{StaticResource BrushAccentText}" VerticalAlignment="Center"
                                                        IsVisible="{Binding AccentColor, Converter={StaticResource StrEq}, ConverterParameter='Oxeye Daisy'}"/>
                             </Grid>
                         </Button>
@@ -455,7 +454,7 @@
                         <StackPanel Spacing="12">
                             <StackPanel Orientation="Horizontal" Spacing="12">
                                 <Border Width="40" Height="40" CornerRadius="{StaticResource RadiusMd}" Background="{StaticResource BrushAccentDim}">
-                                    <material:MaterialIcon Kind="FolderMusic" Width="24" Height="24" Foreground="{StaticResource BrushAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    <material:MaterialIcon Kind="FolderMusic" Width="24" Height="24" Foreground="{StaticResource BrushAccentText}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Border>
                                 <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="{loc:Loc OnboardingV2_Directory_Title}" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}"/>

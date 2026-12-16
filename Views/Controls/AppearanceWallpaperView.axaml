@@ -84,7 +84,7 @@
               </Button>
             </StackPanel>
             <Border Background="{DynamicResource BrushAccentDim}" CornerRadius="{StaticResource RadiusSm}" Padding="6,2" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8">
-              <TextBlock Text="{Binding WallpaperStatusLabel}" FontSize="{DynamicResource FontSizeXs}" FontWeight="Bold" Foreground="{DynamicResource BrushAccent}"/>
+              <TextBlock Text="{Binding WallpaperStatusLabel}" FontSize="{DynamicResource FontSizeXs}" FontWeight="Bold" Foreground="{DynamicResource BrushAccentText}"/>
             </Border>
           </Grid>
         </Border>
@@ -427,4 +427,4 @@
       </StackPanel>
     </Border>
   </StackPanel>
-</UserControl>
+</UserControl>

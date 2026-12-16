@@ -54,7 +54,7 @@
           <StackPanel Spacing="6">
             <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
               <Border Width="24" Height="24" CornerRadius="{StaticResource RadiusFull}" Background="{StaticResource BrushAccentDim}">
-                <TextBlock Text="1" Foreground="{StaticResource BrushAccent}" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="{DynamicResource FontSizeSm}"/>
+                <TextBlock Text="1" Foreground="{StaticResource BrushAccentText}" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="{DynamicResource FontSizeSm}"/>
               </Border>
               <TextBlock Text="{loc:Loc Settings_Help_Step1_Title}" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeSm}" VerticalAlignment="Center"/>
             </StackPanel>
@@ -64,7 +64,7 @@
           <StackPanel Spacing="6">
             <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
               <Border Width="24" Height="24" CornerRadius="{StaticResource RadiusFull}" Background="{StaticResource BrushAccentDim}">
-                <TextBlock Text="2" Foreground="{StaticResource BrushAccent}" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="{DynamicResource FontSizeSm}"/>
+                <TextBlock Text="2" Foreground="{StaticResource BrushAccentText}" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="{DynamicResource FontSizeSm}"/>
               </Border>
               <TextBlock Text="{loc:Loc Settings_Help_Step2_Title}" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeSm}" VerticalAlignment="Center"/>
             </StackPanel>
@@ -74,7 +74,7 @@
           <StackPanel Spacing="6">
             <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
               <Border Width="24" Height="24" CornerRadius="{StaticResource RadiusFull}" Background="{StaticResource BrushAccentDim}">
-                <TextBlock Text="3" Foreground="{StaticResource BrushAccent}" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="{DynamicResource FontSizeSm}"/>
+                <TextBlock Text="3" Foreground="{StaticResource BrushAccentText}" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="{DynamicResource FontSizeSm}"/>
               </Border>
               <TextBlock Text="{loc:Loc Settings_Help_Step3_Title}" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeSm}" VerticalAlignment="Center"/>
             </StackPanel>
@@ -157,7 +157,7 @@
       <Border Classes="settings-card">
         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="24">
           <Border Width="132" Height="132" CornerRadius="{StaticResource RadiusLg}" Background="{StaticResource BrushAccentDim}" VerticalAlignment="Top">
-            <material:MaterialIcon Kind="MicrosoftXboxController" Width="84" Height="84" Foreground="{DynamicResource BrushAccent}"/>
+            <material:MaterialIcon Kind="MicrosoftXboxController" Width="84" Height="84" Foreground="{DynamicResource BrushAccentText}"/>
           </Border>
           <StackPanel Grid.Column="1" Spacing="12">
             <TextBlock Classes="setting-note" Text="{loc:Loc Help_Pad_Where}"/>
@@ -186,14 +186,14 @@
           <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
             <Border Classes="help-tile">
               <StackPanel Spacing="8">
-                <material:MaterialIcon Kind="QrcodeScan" Width="22" Height="22" HorizontalAlignment="Left" Foreground="{DynamicResource BrushAccent}"/>
+                <material:MaterialIcon Kind="QrcodeScan" Width="22" Height="22" HorizontalAlignment="Left" Foreground="{DynamicResource BrushAccentText}"/>
                 <TextBlock Classes="setting-title" Text="{loc:Loc Help_Share_Pass_Title}"/>
                 <TextBlock Classes="setting-desc" Text="{loc:Loc Help_Share_Pass_Desc}"/>
               </StackPanel>
             </Border>
             <Border Grid.Column="1" Classes="help-tile">
               <StackPanel Spacing="8">
-                <material:MaterialIcon Kind="Devices" Width="22" Height="22" HorizontalAlignment="Left" Foreground="{DynamicResource BrushAccent}"/>
+                <material:MaterialIcon Kind="Devices" Width="22" Height="22" HorizontalAlignment="Left" Foreground="{DynamicResource BrushAccentText}"/>
                 <TextBlock Classes="setting-title" Text="{loc:Loc Help_Share_Pair_Title}"/>
                 <TextBlock Classes="setting-desc" Text="{loc:Loc Help_Share_Pair_Steps}"/>
                 <TextBlock Classes="setting-note" Text="{loc:Loc Help_Share_Pair_Note}"/>
@@ -201,7 +201,7 @@
             </Border>
             <Border Grid.Column="2" Classes="help-tile">
               <StackPanel Spacing="8">
-                <material:MaterialIcon Kind="LinkVariant" Width="22" Height="22" HorizontalAlignment="Left" Foreground="{DynamicResource BrushAccent}"/>
+                <material:MaterialIcon Kind="LinkVariant" Width="22" Height="22" HorizontalAlignment="Left" Foreground="{DynamicResource BrushAccentText}"/>
                 <TextBlock Classes="setting-title" Text="{loc:Loc Help_Share_Links_Title}"/>
                 <TextBlock Classes="setting-desc" Text="{loc:Loc Help_Share_Links_Desc}"/>
               </StackPanel>
@@ -283,7 +283,7 @@
                      Text="{Binding LogViewer.FilteredLog, Mode=OneWay}"
                      AcceptsReturn="True"
                      TextWrapping="NoWrap"
-                     FontFamily="Consolas, monospace"
+                     FontFamily="{DynamicResource FontFamilyMono}"
                      FontSize="{DynamicResource FontSizeXs}"
                      Height="280"
                      Background="{StaticResource BrushSurface}"

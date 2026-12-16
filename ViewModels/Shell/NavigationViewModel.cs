@@ -459,7 +459,8 @@ public class NavigationViewModel : ViewModelBase
 
         var dialog = new Views.ConfirmDialog(
             L("Dialog_DeleteFolder_Title"),
-            string.Format(L("Dialog_DeleteFolder_Message"), node.Folder.Name)
+            string.Format(L("Dialog_DeleteFolder_Message"), node.Folder.Name),
+            holdToConfirm: true
         );
         var ok = await DialogService.Instance.ShowDialogAsync<bool>(dialog);
 
