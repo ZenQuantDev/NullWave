@@ -50,6 +50,32 @@ public sealed class DuplicateResolverTests : IDisposable
     }
 
     [Fact]
+    public void A_local_copy_whose_artist_is_the_song_name_is_grouped_when_the_length_matches()
+    {
+        var song = Add("Sweden", Audio("s.m4a"), seconds: 215);
+        var copy = new Track { Title = "Minecraft Volume Alpha", Artist = "Sweden", FilePath = Audio("c.mp3"), Source = TrackSource.Local, Duration = TimeSpan.FromSeconds(216) };
+        var other = new Track { Title = "Volume Beta", Artist = "Sweden", FilePath = Audio("o.mp3"), Source = TrackSource.Local, Duration = TimeSpan.FromSeconds(400) };
+        Assert.True(_library.Add(copy));
+        Assert.True(_library.Add(other));
+
+        var group = Assert.Single(_library.FindDuplicateGroups());
+
+        Assert.Equal([song.Id, copy.Id], group.Select(t => t.Id));
+    }
+
+    [Fact]
+    public void The_start_menu_shortcut_carries_the_app_id()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var path = Path.Combine(_dir, "app.lnk");
+
+        NullWave.Helpers.WindowsAppName.Write(path, Environment.ProcessPath!, "--dev", "NullWave.Test");
+
+        Assert.Contains("NullWave.Test", System.Text.Encoding.Unicode.GetString(File.ReadAllBytes(path))
+            + System.Text.Encoding.Unicode.GetString(File.ReadAllBytes(path).AsSpan(1)));
+    }
+
+    [Fact]
     public void Groups_suggest_the_track_with_a_file_first_and_leave_a_much_longer_version_out()
     {
         var (onDisk, link, live) = Trio();

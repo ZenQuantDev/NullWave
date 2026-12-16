@@ -9,7 +9,11 @@ using Serilog;
 
 namespace NullWave.Services;
 
-public sealed record RebuildResult(int Added, int Relinked, int Skipped);
+public sealed record RebuildResult(int Added, int Relinked, int Skipped)
+{
+    /// <summary>Files still being copied, left for the next scan.</summary>
+    public int Busy { get; init; }
+}
 
 public partial class LibraryService
 {
@@ -29,6 +33,47 @@ public partial class LibraryService
         return ImportAudioFiles(files, ct, remember);
     }
 
+    // Files whose entry the user removed but kept on disk. The inbox must not bring them back; a manual Rebuild still does.
+    // shortcut: kept by path only, so a different file that later gets the same name is skipped too; add the size if that happens.
+    private HashSet<string>? _removedFiles;
+    private readonly object _removedLock = new();
+    private string RemovedFilesPath => Path.Combine(Path.GetDirectoryName(_db.DbPath)!, "removed-files.txt");
+
+    private HashSet<string> LoadRemoved()
+    {
+        if (_removedFiles != null) return _removedFiles;
+        _removedFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        try { if (File.Exists(RemovedFilesPath)) _removedFiles.UnionWith(File.ReadAllLines(RemovedFilesPath)); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log.Warning(ex, "[Library] Could not read the removed-files list"); }
+        return _removedFiles;
+    }
+
+    private bool WasRemoved(string file) { lock (_removedLock) return LoadRemoved().Contains(file); }
+
+    private void RememberRemoved(string? file, bool removed)
+    {
+        if (string.IsNullOrEmpty(file)) return;
+        lock (_removedLock)
+        {
+            var set = LoadRemoved();
+            if (!(removed ? set.Add(file) : set.Remove(file))) return;
+            try
+            {
+                if (removed) File.AppendAllLines(RemovedFilesPath, [file]); // a bulk remove must not rewrite the list per track
+                else File.WriteAllLines(RemovedFilesPath, set);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log.Warning(ex, "[Library] Could not save the removed-files list"); }
+        }
+    }
+
+    /// <summary>True while another program still has the file open for writing (a copy or download in progress).</summary>
+    internal static bool IsBeingWritten(string file)
+    {
+        try { using var _ = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read); return false; }
+        catch (IOException) { return true; }
+        catch (UnauthorizedAccessException) { return false; } // not ours to judge; reading it will say why
+    }
+
     // shortcut: kept per run of the app and keyed by write time; a skipped song whose twin is later deleted is retried after a restart.
     private readonly Dictionary<string, DateTime> _notImported = new(StringComparer.OrdinalIgnoreCase);
 
@@ -37,13 +82,15 @@ public partial class LibraryService
     {
         if (_metadata == null) return new RebuildResult(0, 0, 0);
         var linked = GetAll().Where(t => !string.IsNullOrEmpty(t.FilePath)).Select(t => t.FilePath!).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        int added = 0, relinked = 0, skipped = 0;
+        int added = 0, relinked = 0, skipped = 0, busy = 0;
 
         foreach (var file in audioFiles.Where(f => !linked.Contains(f)).ToList())
         {
             ct.ThrowIfCancellationRequested();
+            if (remember && WasRemoved(file)) { skipped++; continue; }
             var written = remember ? File.GetLastWriteTimeUtc(file) : default;
             if (remember && _notImported.TryGetValue(file, out var seen) && seen == written) { skipped++; continue; }
+            if (IsBeingWritten(file)) { busy++; continue; }
             try
             {
                 var passport = SourcePassport.Read(file);
@@ -78,7 +125,7 @@ public partial class LibraryService
             }
         }
         Log.Information("[Rebuild] added {Added}, relinked {Relinked}, skipped {Skipped}", added, relinked, skipped);
-        return new RebuildResult(added, relinked, skipped);
+        return new RebuildResult(added, relinked, skipped) { Busy = busy };
     }
 
     /// <summary>The entry whose id starts with the "[nw-xxxxxxxx]" in the file name, if the name has one.</summary>

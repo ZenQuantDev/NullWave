@@ -645,6 +645,22 @@ public partial class LibraryService
             if (dups.Count > 0) result.Add([keeper, .. dups]);
         }
 
+        // A local file with swapped or album-name tags carries the song name as its "artist", so name matching
+        // misses it. Same song name and length within 2 s is close enough to ask the user in the review list.
+        var grouped = result.SelectMany(g => g).Select(t => t.Id).ToHashSet();
+        var all = GetAll().Where(t => t.Duration > TimeSpan.Zero && !grouped.Contains(t.Id)).ToList();
+        var byTitle = all.Where(t => !TrackNormalizer.IsPlaceholderTitle(t.Title))
+            .ToLookup(t => TrackNormalizer.NormalizeForCompare(t.Title));
+        foreach (var odd in all.Where(t => t.Source == TrackSource.Local))
+        {
+            var keeper = byTitle[TrackNormalizer.NormalizeForCompare(odd.Artist)]
+                .FirstOrDefault(k => k.Id != odd.Id && !grouped.Contains(k.Id) && (k.Duration - odd.Duration).Duration() <= TimeSpan.FromSeconds(2));
+            if (keeper == null) continue;
+            grouped.Add(keeper.Id);
+            grouped.Add(odd.Id);
+            result.Add([keeper, odd]);
+        }
+
         return result;
     }
 

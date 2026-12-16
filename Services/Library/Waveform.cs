@@ -22,7 +22,7 @@ public static class Waveform
         for (var i = 0; i < samples; i++)
         {
             var bin = (int)((long)i * peaks.Length / samples);
-            var v = Math.Abs(BitConverter.ToInt16(pcm.Slice(i * 2, 2))) / 32768f;
+            var v = Math.Abs(BitConverter.ToInt16(pcm.Slice(i * 2, 2)) / 32768f) /* divide first: Abs(short.MinValue) throws */;
             if (v > peaks[bin]) peaks[bin] = v;
             if (v > max) max = v;
         }

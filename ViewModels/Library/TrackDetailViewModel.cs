@@ -44,6 +44,47 @@ public class TrackDetailViewModel : ViewModelBase
     internal static void CacheImage(string artist, string? path) =>
         ArtistImagePathCache[artist] = (path, path != null ? DateTime.MaxValue : DateTime.UtcNow + PartialLifetime);
 
+    /// <summary>After an outage, the short-lived "nothing found" answers are asked again.</summary>
+    internal static void ForgetPartialAnswers()
+    {
+        foreach (var e in ArtistInfoCache.Where(e => e.Value.Expires != DateTime.MaxValue)) ArtistInfoCache.TryRemove(e.Key, out _);
+        foreach (var e in ArtistImagePathCache.Where(e => e.Value.Path == null)) ArtistImagePathCache.TryRemove(e.Key, out _);
+    }
+
+    // The last answer and photo are kept beside the covers, so the panel still has them offline.
+    private static string InfoFile(string dir, string artist) => Path.Combine(dir, $"artist_{NullWave.Helpers.FileNamer.ReplaceInvalid(artist)}.json");
+
+    internal static void SaveArtistInfo(string dir, string artist, ArtistDetails info)
+    {
+        try
+        {
+            Directory.CreateDirectory(dir);
+            File.WriteAllText(InfoFile(dir, artist), System.Text.Json.JsonSerializer.Serialize(info));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log.Debug(ex, "[TrackDetailViewModel] Artist info not saved"); }
+    }
+
+    internal static ArtistDetails? SavedArtistInfo(string dir, string artist)
+    {
+        try
+        {
+            var file = InfoFile(dir, artist);
+            return File.Exists(file) ? System.Text.Json.JsonSerializer.Deserialize<ArtistDetails>(File.ReadAllText(file)) : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException) { return null; }
+    }
+
+    internal static string? SavedArtistPhoto(string dir, string artist)
+    {
+        if (!Directory.Exists(dir)) return null;
+        // Exactly name + 8 hex: "artist_A_*" alone would also match the artist "A_B".
+        var name = new System.Text.RegularExpressions.Regex($"^artist_{System.Text.RegularExpressions.Regex.Escape(NullWave.Helpers.FileNamer.ReplaceInvalid(artist))}_[0-9A-F]{{8}}\\.jpg$");
+        return new DirectoryInfo(dir).EnumerateFiles("artist_*.jpg")
+            .Where(f => f.Length > 0 && name.IsMatch(f.Name))
+            .OrderByDescending(f => f.LastWriteTimeUtc)
+            .FirstOrDefault()?.FullName;
+    }
+
     private readonly LibraryService _library;
     private readonly MetadataLookup _metadata;
     private readonly IdentityService _identity;
@@ -459,6 +500,9 @@ public class TrackDetailViewModel : ViewModelBase
         {
             var info = await _metadata.GetArtistInfoAsync(primaryArtist, onPartial: d => Show(d, false));
             CacheInfo(primaryArtist, info);
+            var dir = NullWavePaths.ArtCacheDir;
+            if (!string.IsNullOrWhiteSpace(info?.Bio)) SaveArtistInfo(dir, primaryArtist, info);
+            else info = SavedArtistInfo(dir, primaryArtist) ?? info; // offline, or every source failed
             Show(info, true);
         }
         else Show(cached.Info, true);
@@ -482,7 +526,7 @@ public class TrackDetailViewModel : ViewModelBase
         // Memoize: if we already know the path (or know there isn't one), apply immediately.
         if (ArtistImagePathCache.TryGetValue(primaryArtist, out var cachedImage) && cachedImage.Expires >= DateTime.UtcNow)
         {
-            ArtistImagePath = cachedImage.Path;
+            ArtistImagePath = cachedImage.Path ?? SavedArtistPhoto(NullWavePaths.ArtCacheDir, primaryArtist);
             return;
         }
 
@@ -492,7 +536,7 @@ public class TrackDetailViewModel : ViewModelBase
             // The album cover is not a photo of the artist: show the person icon instead.
             Log.Debug("[TrackDetailViewModel] No artist photo for {Artist}", primaryArtist);
             if (info != null) CacheImage(primaryArtist, null);
-            ArtistImagePath = null;
+            ArtistImagePath = SavedArtistPhoto(NullWavePaths.ArtCacheDir, primaryArtist);
             return;
         }
 
@@ -504,7 +548,7 @@ public class TrackDetailViewModel : ViewModelBase
             {
                 var cacheDir = NullWavePaths.ArtCacheDir;
                 Directory.CreateDirectory(cacheDir);
-                var safeName = string.Join("_", primaryArtist.Split(Path.GetInvalidFileNameChars()));
+                var safeName = NullWave.Helpers.FileNamer.ReplaceInvalid(primaryArtist);
                 // The address is part of the name, so a corrected photo replaces a wrong one downloaded earlier.
                 var urlKey = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(url)))[..8];
                 var fileName = $"artist_{safeName}_{urlKey}.jpg";
@@ -512,6 +556,7 @@ public class TrackDetailViewModel : ViewModelBase
 
                 if (!File.Exists(localPath) || new FileInfo(localPath).Length == 0)
                 {
+                    if (!NullWave.Helpers.UrlGuard.IsPublicHttp(url)) return;
                     using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(8), MaxResponseContentBufferSize = 10 * 1024 * 1024 };
                     var bytes = await http.GetByteArrayAsync(url);
                     await File.WriteAllBytesAsync(localPath, bytes);
@@ -534,7 +579,7 @@ public class TrackDetailViewModel : ViewModelBase
                 await Dispatcher.UIThread.InvokeAsync(() =>
                 {
                     if (_currentTrack != null && _currentTrack.Id == trackId)
-                        ArtistImagePath = null;
+                        ArtistImagePath = SavedArtistPhoto(NullWavePaths.ArtCacheDir, primaryArtist);
                 });
             }
         });

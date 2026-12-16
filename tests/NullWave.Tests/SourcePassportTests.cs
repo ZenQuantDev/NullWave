@@ -369,6 +369,59 @@ public sealed class SourcePassportTests : IDisposable
         Assert.Equal(2, Volatile.Read(ref songs));
     }
 
+    [Fact]
+    public void A_removed_file_stays_removed_for_the_inbox_until_it_is_added_on_purpose()
+    {
+        var inbox = Path.Combine(_work, "removed");
+        Directory.CreateDirectory(inbox);
+        using var prefs = new PreferencesService(Path.Combine(_work, "prefs3.json"));
+        using var library = RebuildLibrary(prefs);
+        File.Move(Wav(), Path.Combine(inbox, "song.wav"));
+        Assert.Equal(1, library.ImportFolder(inbox, remember: true).Added);
+
+        library.Remove(Assert.Single(library.GetAll()).Id);
+        Assert.Equal(0, library.ImportFolder(inbox, remember: true).Added); // the inbox leaves it alone
+        Assert.Equal(1, library.ImportFolder(inbox).Added);                 // a manual import brings it back
+        Assert.True(File.Exists(Path.Combine(inbox, "song.wav")));
+    }
+
+    [Fact]
+    public void A_file_still_being_copied_waits_for_the_next_scan()
+    {
+        if (!OperatingSystem.IsWindows()) return; // only Windows refuses to share a file that is open for writing
+        var inbox = Path.Combine(_work, "copying");
+        Directory.CreateDirectory(inbox);
+        using var prefs = new PreferencesService(Path.Combine(_work, "prefs4.json"));
+        using var library = RebuildLibrary(prefs);
+        var file = Path.Combine(inbox, "half.wav");
+        File.Move(Wav(), file);
+        using (new FileStream(file, FileMode.Open, FileAccess.Write, FileShare.Read))
+        {
+            var during = library.ImportFolder(inbox, remember: true);
+            Assert.Equal((0, 1), (during.Added, during.Busy));
+        }
+        Assert.Equal(1, library.ImportFolder(inbox, remember: true).Added);
+    }
+
+    [Fact]
+    public async Task A_file_held_open_is_not_rescanned_forever()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var inbox = Path.Combine(_work, "held");
+        Directory.CreateDirectory(inbox);
+        using var prefs = new PreferencesService(Path.Combine(_work, "prefs5.json"));
+        prefs.Update(p => p.InboxFolder = inbox);
+        using var library = RebuildLibrary(prefs);
+        var file = Path.Combine(inbox, "held.wav");
+        File.Move(Wav(), file);
+        using var hold = new FileStream(file, FileMode.Open, FileAccess.Write, FileShare.Read);
+
+        using var watcher = new InboxWatcher(library, prefs, _ => { }, TimeSpan.FromMilliseconds(30));
+        await Task.Delay(2000);
+
+        Assert.InRange(watcher.BusyScans, 2, 11);
+    }
+
     private static async Task WaitFor(Func<bool> done)
     {
         for (var i = 0; i < 50 && !done(); i++) await Task.Delay(100);

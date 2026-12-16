@@ -64,7 +64,7 @@ public partial class LibraryViewModel
         if (!string.IsNullOrEmpty(target.FilePath) && File.Exists(target.FilePath))
         {
             var msg = string.Format(LocalizationService.Instance["Dialog_RemoveTrack_Message"], target.Title);
-            recycleFile = await DialogService.Instance.ShowDialogAsync<bool>(new Views.ConfirmDialog(LocalizationService.Instance["Dialog_RemoveTrack_Title"], msg));
+            recycleFile = await DialogService.Instance.ShowDialogAsync<bool>(new Views.ConfirmDialog(LocalizationService.Instance["Dialog_RemoveTrack_Title"], msg, holdToConfirm: true));
         }
 
         var memberships = GetPlaylistMemberships?.Invoke(targetId) ?? new List<Guid>();
@@ -95,6 +95,14 @@ public partial class LibraryViewModel
     {
         var targets = Targets(scope);
         if (targets.Count == 0) return;
+
+        if (targets.Count > 1)
+        {
+            var strings = LocalizationService.Instance;
+            if (!await DialogService.Instance.ShowDialogAsync<bool>(new Views.ConfirmDialog(strings["Dialog_RemoveMany_Title"],
+                    string.Format(strings["Dialog_RemoveMany_Message"], targets.Count))))
+                return;
+        }
 
         // 2.5 FIX: Capture memberships for all targets BEFORE removing
         var membershipsMap = targets.ToDictionary(t => t.Id, t => GetPlaylistMemberships?.Invoke(t.Id) ?? new List<Guid>());

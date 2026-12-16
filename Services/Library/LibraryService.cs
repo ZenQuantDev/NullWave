@@ -153,7 +153,7 @@ public partial class LibraryService : IDisposable
 
             if (!File.Exists(fullPath))
             {
-                Log.Warning("[LibraryService] Blocked invalid or traversal file path: {Path}", importedPath);
+                Log.Warning("[LibraryService] Not added, the file does not exist: {Path}", importedPath);
                 return false;
             }
             track.FilePath = fullPath;
@@ -172,6 +172,7 @@ public partial class LibraryService : IDisposable
         }
 
         _db.Insert(track);
+        RememberRemoved(track.FilePath, removed: false); // added on purpose: the inbox may see it again
         OnLibraryChanged();
 
         UpdateFileTags(track);
@@ -246,6 +247,7 @@ public partial class LibraryService : IDisposable
         if (removedFromQueue > 0) QueueChanged?.Invoke(this, EventArgs.Empty);
 
         _db.Delete(id);
+        if (!recycleFile) RememberRemoved(track.FilePath, removed: true);
         OnLibraryChanged();
         TrackRemovedFromLibrary?.Invoke(this, id);
 

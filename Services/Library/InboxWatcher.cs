@@ -18,6 +18,7 @@ public sealed class InboxWatcher : IDisposable
 {
     private readonly TimeSpan _quiet;
     private int _scanning;
+    internal int BusyScans { get; private set; }
     private readonly LibraryService _library;
     private readonly PreferencesService _prefs;
     private readonly Action<RebuildResult> _imported;
@@ -56,7 +57,7 @@ public sealed class InboxWatcher : IDisposable
             try
             {
                 _watcher = new FileSystemWatcher(_folder) { IncludeSubdirectories = true, EnableRaisingEvents = true,
-                    NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite | NotifyFilters.DirectoryName };
+                    NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite | NotifyFilters.Size | NotifyFilters.DirectoryName };
                 FileSystemEventHandler any = (_, _) => Kick();
                 _watcher.Created += any; _watcher.Changed += any;
                 _watcher.Renamed += (_, _) => Kick();
@@ -79,6 +80,10 @@ public sealed class InboxWatcher : IDisposable
         {
             var result = _library.ImportFolder(folder, remember: true);
             if (result.Added + result.Relinked > 0) _imported(result);
+            // Finishing a copy need not raise another event, so look again. Only a few times: a torrent or an open editor
+            // can hold a file for hours, and its own writes raise events anyway.
+            BusyScans = result.Busy > 0 ? BusyScans + 1 : 0;
+            if (BusyScans is > 0 and <= 10) Kick();
         }
         catch (Exception ex) { Log.Warning(ex, "[Inbox] scan of {Folder} failed", folder); }
         finally { Volatile.Write(ref _scanning, 0); }
