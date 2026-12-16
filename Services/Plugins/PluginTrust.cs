@@ -117,7 +117,7 @@ public static class PluginTrust
     /// <summary>Copies a plugin folder into the user plugins folder as &lt;id&gt; and returns the destination.</summary>
     public static string Install(string sourceDir, PluginManifest manifest, string userRoot)
     {
-        if (manifest.Id.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || manifest.Id is "." or "..")
+        if (NullWave.Helpers.FileNamer.ReplaceInvalid(manifest.Id) != manifest.Id || manifest.Id is "." or "..")
             throw new InvalidOperationException($"Plugin id '{manifest.Id}' is not a valid folder name.");
 
         if (BuiltInIds.Contains(manifest.Id))

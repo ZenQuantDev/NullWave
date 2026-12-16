@@ -81,6 +81,7 @@ public static class ThumbnailDownloader
             var artPath = Path.Combine(NullWavePaths.ArtCacheDir, $"{cacheKey}{ext}");
             if (File.Exists(artPath)) return artPath;
 
+            if (!UrlGuard.IsPublicHttp(url)) { Log.Debug("Refusing non-public thumbnail URL"); return null; }
             var bytes = await Http.GetByteArrayAsync(url);
 
             if (bytes.Length < 2048)
@@ -106,7 +107,7 @@ public static class ThumbnailDownloader
         }
         catch (Exception ex)
         {
-            Log.Warning(ex, "Thumbnail download failed for {Url}", url);
+            Log.Warning("Thumbnail download failed for {Url}: {Error}", url, ex.Message);
             return null;
         }
     }
@@ -127,6 +128,7 @@ public static class ThumbnailDownloader
 
             try
             {
+                if (!UrlGuard.IsPublicHttp(url)) continue;
                 var bytes = await Http.GetByteArrayAsync(url);
 
                 if (bytes.Length < 2048)
@@ -152,7 +154,7 @@ public static class ThumbnailDownloader
             }
             catch (Exception ex)
             {
-                Log.Warning(ex, "Thumbnail download failed for {Url}", url);
+                Log.Warning("Thumbnail download failed for {Url}: {Error}", url, ex.Message);
                 continue;
             }
         }

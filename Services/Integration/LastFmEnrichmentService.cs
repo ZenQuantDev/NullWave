@@ -86,9 +86,9 @@ public partial class LastFmEnrichmentService
 
     public void BackfillAsync(CancellationToken externalToken = default, bool manual = false)
     {
-        if (!manual && !_prefsService.Current.AutoFetchMetadata)
+        if (!manual && (!_prefsService.Current.AutoFetchMetadata || !System.Net.NetworkInformation.NetworkInterface.GetIsNetworkAvailable()))
         {
-            Log.Information("[LastFmEnrichment] Automatic online lookups are off; skipping backfill.");
+            Log.Information("[LastFmEnrichment] Automatic online lookups are off or there is no network; skipping backfill.");
             // Raise completion without touching _isBackfilling (a manual run may own it);
             // MainViewModel.OnBackfillCompleted starts the first Mood Mix run from this.
             _ = Dispatcher.UIThread.InvokeAsync(() => BackfillCompleted?.Invoke());

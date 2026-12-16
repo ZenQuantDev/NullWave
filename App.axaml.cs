@@ -33,6 +33,14 @@ public partial class App : Application
         LocalizationService.Instance.Initialize(prefs.Language);
 
         ThemeService.Instance.Initialize(prefs);
+        Helpers.Imaging.AppIcon.Install();
+        System.Net.NetworkInformation.NetworkChange.NetworkAddressChanged += (_, _) => // not AvailabilityChanged: a virtual adapter keeps it "available" all along
+        {
+            if (!System.Net.NetworkInformation.NetworkInterface.GetIsNetworkAvailable()) return;
+            NullWave.Helpers.CircuitBreakerRegistry.ResetAll();
+            NullWave.ViewModels.TrackDetailViewModel.ForgetPartialAnswers();
+        };
+        Helpers.Attached.PopupMotion.Install();
         var wallpaperBeforeApply = (prefs.WallpaperStyle, prefs.WallpaperPath, prefs.WallpaperSceneId, prefs.WallpaperBuiltInId);
         WallpaperService.Instance.ApplyFrom(prefs);
         if (wallpaperBeforeApply != (prefs.WallpaperStyle, prefs.WallpaperPath, prefs.WallpaperSceneId, prefs.WallpaperBuiltInId))

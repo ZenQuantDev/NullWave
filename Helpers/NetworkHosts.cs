@@ -15,6 +15,7 @@ public static class NetworkHosts
         new("api.deezer.com", "Deezer metadata and artwork", "deezer"),
         new("lrclib.net", "LRCLIB lyrics", "lrclib"),
         new("musicbrainz.org", "MusicBrainz metadata", "musicbrainz"),
+        new("wikipedia.org", "Artist biography fallback (en and ru sites)", null),
         new("coverartarchive.org", "Album covers for MusicBrainz matches", "musicbrainz"),
         new("api.listenbrainz.org", "ListenBrainz scrobbling", "listenbrainz", RequiresKey: true),
         new("libre.fm", "Libre.fm scrobbling", "librefm"),

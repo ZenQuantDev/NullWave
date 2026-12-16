@@ -79,6 +79,17 @@ public sealed class CircuitBreaker
         _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
+    /// <summary>Forgets past failures, for when the network comes back.</summary>
+    public void Reset()
+    {
+        lock (_gate)
+        {
+            _state = CircuitState.Closed;
+            _failureCount = 0;
+            _halfOpenProbeInFlight = false;
+        }
+    }
+
     public async Task<T?> ExecuteAsync<T>(Func<Task<T>> action, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(action);
@@ -219,6 +230,11 @@ public static class CircuitBreakerRegistry
 
     public static CircuitBreaker Get(string name, int failureThreshold = 3, TimeSpan? openDuration = null)
         => Breakers.GetOrAdd(name, key => new CircuitBreaker(key, failureThreshold, openDuration));
+
+    public static void ResetAll()
+    {
+        foreach (var breaker in Breakers.Values) breaker.Reset();
+    }
 
     public static IReadOnlyList<CircuitBreaker> GetAll()
         => Breakers.Values.OrderBy(breaker => breaker.Name, StringComparer.OrdinalIgnoreCase).ToArray();

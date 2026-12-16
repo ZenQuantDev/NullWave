@@ -59,10 +59,14 @@ public class RadioBrowserPlugin : IRadioProvider
         catch (Exception ex)
         {
             _host?.Log(LogLevel.Error, $"Radio Browser initialization failed: {ex.Message}");
-            State = PluginState.Error;
+            State = PluginState.Unavailable; // usually no network: ReadyAsync tries again
             return false;
         }
     }
+
+    /// <summary>A start without a network must not leave the radio dead until restart.</summary>
+    private async Task<bool> ReadyAsync(CancellationToken ct) =>
+        State == PluginState.Available || (_host != null && IsEnabled && await InitializeAsync(_host, ct));
 
     public Task ShutdownAsync(CancellationToken ct = default)
     {
@@ -76,7 +80,7 @@ public class RadioBrowserPlugin : IRadioProvider
     public async Task<List<RadioStationInfo>> SearchStationsAsync(
         string query, int limit = 50, CancellationToken ct = default)
     {
-        if (_host == null || State != PluginState.Available)
+        if (!await ReadyAsync(ct) || _host == null)
             return new List<RadioStationInfo>();
 
         try
@@ -114,7 +118,7 @@ public class RadioBrowserPlugin : IRadioProvider
 
     public async Task<List<RadioStationInfo>> GetTopStationsAsync(int limit = 50, CancellationToken ct = default)
     {
-        if (_host == null || State != PluginState.Available)
+        if (!await ReadyAsync(ct) || _host == null)
             return new List<RadioStationInfo>();
 
         try
@@ -150,7 +154,7 @@ public class RadioBrowserPlugin : IRadioProvider
 
     public async Task<RadioStationInfo?> GetStationAsync(string stationId, CancellationToken ct = default)
     {
-        if (_host == null || State != PluginState.Available)
+        if (!await ReadyAsync(ct) || _host == null)
             return null;
 
         try
@@ -189,7 +193,7 @@ public class RadioBrowserPlugin : IRadioProvider
 
     public async Task<string?> ResolveStreamUrlAsync(string stationId, CancellationToken ct = default)
     {
-        if (_host == null || State != PluginState.Available)
+        if (!await ReadyAsync(ct) || _host == null)
             return null;
 
         try

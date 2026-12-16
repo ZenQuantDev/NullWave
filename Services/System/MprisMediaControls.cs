@@ -94,8 +94,10 @@ internal sealed class MprisMediaControls : IMediaControlsBackend, IPathMethodHan
         catch (Exception ex) { Log.Debug(ex, "[MediaControls] MPRIS signal failed"); }
     }
 
+    // DesktopEntry ties the player to the .desktop file the AppImage writes, so the desktop can name it.
     internal static Dictionary<string, VariantValue> RootProperties() => new()
     {
+        ["DesktopEntry"] = VariantValue.String(System.IO.Path.GetFileNameWithoutExtension(NullWave.Helpers.UriSchemeRegistrar.DesktopFileName)),
         ["CanQuit"] = VariantValue.Bool(false),
         ["CanRaise"] = VariantValue.Bool(false),
         ["HasTrackList"] = VariantValue.Bool(false),
@@ -213,6 +215,7 @@ internal sealed class MprisMediaControls : IMediaControlsBackend, IPathMethodHan
           <method name="Raise"/><method name="Quit"/>
           <property name="CanQuit" type="b" access="read"/><property name="CanRaise" type="b" access="read"/>
           <property name="HasTrackList" type="b" access="read"/><property name="Identity" type="s" access="read"/>
+          <property name="DesktopEntry" type="s" access="read"/>
           <property name="SupportedUriSchemes" type="as" access="read"/><property name="SupportedMimeTypes" type="as" access="read"/>
         </interface>
         <interface name="org.mpris.MediaPlayer2.Player">

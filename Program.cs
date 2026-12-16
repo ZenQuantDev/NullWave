@@ -78,6 +78,8 @@ class Program
         NullWaveLogConfig.Initialize(PreferencesService.Shared.Current.VerboseLogging);
         // Before any HTTP request: handlers take HttpClient.DefaultProxy on their first send (D7 unified proxy).
         AppProxy.Install(PreferencesService.Shared);
+        if (OperatingSystem.IsWindows()) // before the first window: the app id is fixed once one exists
+            WindowsAppName.Ensure(Array.IndexOf(args, "--dev") >= 0 || Environment.GetEnvironmentVariable("NULLWAVE_DEV") == "1");
 
         try
         {
@@ -128,10 +130,11 @@ class Program
                 Environment.GetEnvironmentVariable("NULLWAVE_RENDER"), "software",
                 StringComparison.OrdinalIgnoreCase);
 
-            // Compose mode: lowlatency (default) correctly V-Syncs at display refresh rate.
+            // Compose mode: winui (default) is the only one that gives menus and flyouts real transparency;
+            // under lowlatency their rounded corners are black.
             // direct bypasses V-Sync entirely and produces uncapped render storms (confirmed
             // 40,000+ fps CPU churn) - do not use as a "smoother" alternative, it's the opposite.
-            var compose = (Environment.GetEnvironmentVariable("NULLWAVE_COMPOSE") ?? "lowlatency").Trim().ToLowerInvariant();
+            var compose = (Environment.GetEnvironmentVariable("NULLWAVE_COMPOSE") ?? "winui").Trim().ToLowerInvariant();
 
             if (forceSoftware)
             {

@@ -44,6 +44,7 @@ public class TrackInputViewModel : ViewModelBase
     
     public event Action? RadioCatalogRequested;
     private bool _isFetching;
+    private bool _adding;
     private bool _isUrlInputVisible;
     private string _statusMessage = string.Empty;
     private readonly HashSet<string> _fetchesInFlight = new();
@@ -220,12 +221,15 @@ public class TrackInputViewModel : ViewModelBase
 
     private async Task AddTrackSafeAsync()
     {
+        if (_adding) return; // Add can now take a few seconds; a second press must not add the track twice
+        _adding = true;
         try { await AddTrackAsync(); }
         catch (Exception ex)
         {
             NullActionLogger.Error(nameof(TrackInputViewModel), ex, "AddTrack failed");
             ToastService.Instance.Show(LocalizationService.Instance["Toast_AddTrack_Failed"], ToastType.Warning);
         }
+        finally { _adding = false; }
     }
 
     private async Task AddTrackAsync()
@@ -431,10 +435,25 @@ public class TrackInputViewModel : ViewModelBase
             return;
         }
 
+        // A web track cannot be fetched without a network; keep what was typed for later.
+        if (SourceDetector.IsYtDlpSource(source) && !System.Net.NetworkInformation.NetworkInterface.GetIsNetworkAvailable())
+        {
+            ToastService.Instance.Show(LocalizationService.Instance["Toast_AddTrack_Offline"], ToastType.Warning, durationMs: 5000);
+            return;
+        }
+
         // FIX: Check consent BEFORE adding to the library to prevent ghost rows on decline
         if (SourceDetector.IsYtDlpSource(source))
         {
             if (!await _download.EnsureConsentAsync()) return;
+        }
+
+        // The split question needs the length. Add pressed before it arrived must wait for it, not skip the question.
+        if (source == TrackSource.YouTube && _settings.OfferMixSplit && _download.DownloadsEnabled && _lastDurationUrl != url)
+        {
+            _fetchDebounce?.Cancel(); // Add can beat the typing delay, so start the lookup now or wait for the running one
+            if (!_fetchesInFlight.Contains(url)) await FetchMetadataAsync(url);
+            for (var i = 0; i < 150 && _fetchesInFlight.Contains(url); i++) await Task.Delay(100);
         }
 
         if (source == TrackSource.YouTube && _settings.OfferMixSplit && _lastDurationUrl == url

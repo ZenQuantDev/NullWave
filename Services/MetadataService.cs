@@ -64,12 +64,15 @@ public class MetadataService
         {
             var result = await _youTube.FetchAsync(url);
             // If the API returns placeholders or fails, use our yt-dlp fallback
-            if (result.Title == "Unknown Title" || string.IsNullOrWhiteSpace(result.Title))
+            // Without an API key there is no length and only a stand-in title, so yt-dlp is asked then too.
+            var noData = result.Title == "Unknown Title" || string.IsNullOrWhiteSpace(result.Title);
+            if (noData || result.Duration == TimeSpan.Zero)
             {
                 Log.Information("[MetadataService] YouTube API returned no data, falling back to yt-dlp for {Url}", url);
                 var fb = await _ytDlpFallback.FetchAsync(url);
                 // Keep the API's thumbnail if yt-dlp didn't find one
-                return (fb.Title, fb.Artist, fb.ThumbnailPath ?? result.ThumbnailPath, fb.Duration);
+                if (noData || fb.Duration > TimeSpan.Zero)
+                    return (fb.Title, fb.Artist, fb.ThumbnailPath ?? result.ThumbnailPath, fb.Duration);
             }
             return result;
         }

@@ -38,4 +38,12 @@ public class FileNamerHostileTests
         Assert.True(Encoding.UTF8.GetByteCount(name) <= 255);
         Assert.Contains("[nw-", name); // the id survives, so Relink can still find the file
     }
+
+    [Theory]
+    [InlineData("a|b", "a_b")]
+    [InlineData("AC/DC: Live?", "AC_DC_ Live_")]
+    [InlineData("fine name", "fine name")]
+    [InlineData("tab\there", "tab_here")]
+    public void ReplaceInvalid_uses_the_same_set_on_every_system(string input, string expected)
+        => Assert.Equal(expected, FileNamer.ReplaceInvalid(input));
 }

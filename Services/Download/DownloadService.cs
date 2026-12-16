@@ -545,7 +545,7 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
 
         var args = new List<string>
         {
-            "-f", formatSelector, "--output", outputTemplate, "--print", "after_move:filepath",
+            "-f", formatSelector, "--output", outputTemplate, "--print", "after_move:filepath", "--progress", "--newline", // --print alone is quiet: no percentages for the bar
             "--ignore-errors"
         };
 

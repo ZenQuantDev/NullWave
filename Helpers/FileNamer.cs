@@ -82,6 +82,10 @@ public static class FileNamer
     // Right-to-left overrides turn "song\u202Egnp.exe" into a name that looks like "songexe.png" in Explorer.
     private static bool IsBidiControl(char c) => c is '\u200E' or '\u200F' or (>= '\u202A' and <= '\u202E') or (>= '\u2066' and <= '\u2069');
 
+    /// <summary>Same text with every character that is forbidden on any supported system replaced, so a name made on Linux still opens on Windows.</summary>
+    internal static string ReplaceInvalid(string input, char with = '_') =>
+        new(input.Select(c => InvalidChars.Contains(c) || c < 32 ? with : c).ToArray());
+
     internal static string Sanitize(string input)
     {
         if (string.IsNullOrWhiteSpace(input))
