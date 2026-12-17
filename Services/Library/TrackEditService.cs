@@ -91,6 +91,10 @@ public sealed class TrackEditService
 
     private Track? Register(Track track, string path)
     {
+        // Cutting the same song again repeats the title, which the library would refuse: number it like the file.
+        var title = track.Title;
+        for (var n = 2; n < 100 && _library.IsDuplicate(track); n++) // capped: a stale entry for this path stays a duplicate under any title, Add then refuses it
+            track.Title = $"{title} ({n})";
         if (_library.Add(track)) return track;
         Log.Warning("[TrackEditor] The library refused the new track {Title}", track.Title);
         try { File.Delete(path); } catch (IOException) { }   // no track points at it, so do not leave the file behind

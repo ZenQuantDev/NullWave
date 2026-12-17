@@ -214,7 +214,21 @@ public class PlaybackNavigatorSequentialTests
     }
 
     [Fact]
-    public void Chapters_need_an_album()
+    public void Chapters_without_an_album_tag_follow_the_folder()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "bookA");
+        var c1 = NavTest.Audiobook("1", path: Path.Combine(dir, "1.mp3"));
+        var other = NavTest.Audiobook("2", path: Path.Combine(Path.GetTempPath(), "bookB", "2.mp3"));
+        var c2 = NavTest.Audiobook("3", path: Path.Combine(dir, "3.mp3"));
+        var nav = NavTest.Navigator(new() { c1, other, c2 });
+
+        Assert.Same(c2, nav.GetNextChapter(c1));
+        Assert.Same(c1, nav.GetPreviousChapter(c2));
+        Assert.Null(nav.GetNextChapter(c2));
+    }
+
+    [Fact]
+    public void Chapters_need_an_album_or_a_folder()
     {
         var loose = NavTest.Audiobook("Loose", album: null);
         var nav = NavTest.Navigator(new() { loose });

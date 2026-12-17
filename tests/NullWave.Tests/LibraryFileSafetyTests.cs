@@ -99,6 +99,31 @@ public sealed class LibraryFileSafetyTests : IDisposable
     }
 
     [Fact]
+    public void Relink_takes_no_used_file_and_only_the_own_id_when_the_folder_is_gone()
+    {
+        var downloads = Path.Combine(_root, "downloads");
+        Directory.CreateDirectory(downloads);
+        _preferences.Update(p => p.DownloadDirectory = downloads);
+        var used = Path.Combine(downloads, "Owner - Used.mp3");
+        File.WriteAllBytes(used, new byte[] { 1 });
+        Assert.True(_library.Add(new Track { Title = "Used", Artist = "Owner", FilePath = used, Source = TrackSource.Local }));
+        var copy = new Track { Title = "Used", Artist = "Owner", FilePath = Path.Combine(_root, "gone.mp3") };
+
+        Assert.False(_library.TryRelink(copy));
+
+        var away = new Track { Title = "Away", Artist = "Owner", FilePath = Path.Combine(_root, "no-drive", "away.mp3") };
+        File.WriteAllBytes(Path.Combine(downloads, "Owner - Away.mp3"), new byte[] { 1 });
+
+        Assert.False(_library.TryRelink(away));
+
+        var own = Path.Combine(downloads, FileNamer.Generate(away.Artist, away.Title, away.Id.ToString(), ".mp3"));
+        File.WriteAllBytes(own, new byte[] { 1 });
+
+        Assert.True(_library.TryRelink(away));
+        Assert.Equal(own, away.FilePath);
+    }
+
+    [Fact]
     public void Removing_unmanaged_track_deletes_only_the_library_row()
     {
         var configuredDownloads = Path.Combine(_root, "configured-downloads");

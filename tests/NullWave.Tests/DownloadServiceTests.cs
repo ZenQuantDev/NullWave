@@ -283,6 +283,107 @@ public class DownloadServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Skipping_cancels_the_play_download_but_not_one_added_by_hand()
+    {
+        Environment.SetEnvironmentVariable("FAKE_YTDLP_MODE", "hang");
+        var failed = new System.Collections.Concurrent.ConcurrentBag<string>();
+        _service.DownloadFailed += (id, _, _) => failed.Add(id);
+        var cts = new CancellationTokenSource();
+        var play = _service.DownloadAsync("play", "https://youtube.com/watch?v=SKIP1", ct: cts.Token, cancelOnSkip: true);
+        var added = _service.DownloadAsync("added", "https://youtube.com/watch?v=SKIP2", ct: cts.Token);
+        // A download is cancellable once its job exists; the first run probes the tools, which can take a while.
+        for (var waited = 0; _service.ActiveJobs.ToArray().Length < 2 && waited < 10000; waited += 50) await Task.Delay(50);
+
+        _service.CancelCurrentDownload();
+        await Task.WhenAny(play, Task.Delay(5000));
+
+        Assert.True(play.IsCompleted);
+        Assert.False(added.IsCompleted);
+        Assert.Equal(["play"], failed.ToArray());
+        cts.Cancel();
+        await added;
+    }
+
+    [Theory]
+    [InlineData("""{"id":"123","url":"https://artist.bandcamp.com/track/x"}""", TrackSource.Bandcamp, "https://artist.bandcamp.com/track/x", TrackSource.Bandcamp)]
+    [InlineData("""{"id":"9","url":"https://api.example.com/9","webpage_url":"https://soundcloud.com/a/b"}""", TrackSource.SoundCloud, "https://soundcloud.com/a/b", TrackSource.SoundCloud)]
+    [InlineData("""{"id":"abcdefghijk","url":"https://www.youtube.com/watch?v=abcdefghijk&pp=x"}""", TrackSource.YouTube, "https://www.youtube.com/watch?v=abcdefghijk", TrackSource.YouTube)]
+    [InlineData("""{"id":"abcdefghijk"}""", TrackSource.YouTube, "https://www.youtube.com/watch?v=abcdefghijk", TrackSource.YouTube)]
+    [InlineData("""{"id":"123"}""", TrackSource.Bandcamp, null, TrackSource.Unknown)]
+    [InlineData("""{"id":"123","url":"http://192.168.1.1/a"}""", TrackSource.Bandcamp, null, TrackSource.Unknown)]
+    public void Playlist_entries_keep_their_own_site(string json, TrackSource list, string? url, TrackSource source)
+    {
+        using var doc = System.Text.Json.JsonDocument.Parse(json);
+        var link = DownloadService.PlaylistEntryLink(doc.RootElement, list);
+        Assert.Equal(url, link?.Url);
+        if (link is not { } found) return;
+        Assert.Equal(source, found.Source);
+        Assert.Equal(source == TrackSource.YouTube, found.Thumbnail != null);
+    }
+
+    [Fact]
+    public async Task Playlist_listing_uses_the_browser_cookies()
+    {
+        var argsFile = Path.Combine(Path.GetTempPath(), $"fy-{Guid.NewGuid():N}.txt");
+        var previous = _prefs.Current.YtDlpBrowserCookies;
+        Environment.SetEnvironmentVariable("FAKE_YTDLP_ARGSFILE", argsFile);
+        Environment.SetEnvironmentVariable("FAKE_YTDLP_MODE", "no_output");
+        try
+        {
+            _prefs.Update(p => p.YtDlpBrowserCookies = "firefox");
+            await _service.DownloadPlaylistAsync("https://www.youtube.com/playlist?list=PLcookietest");
+            var args = File.ReadAllLines(argsFile);
+            Assert.Contains("--flat-playlist", args);
+            Assert.Equal("firefox", args[Array.IndexOf(args, "--cookies-from-browser") + 1]);
+        }
+        finally
+        {
+            _prefs.Update(p => p.YtDlpBrowserCookies = previous);
+            Environment.SetEnvironmentVariable("FAKE_YTDLP_ARGSFILE", null);
+            try { File.Delete(argsFile); } catch { }
+        }
+    }
+
+    [FfmpegFact]
+    public async Task A_mix_split_does_not_cut_with_SponsorBlock()
+    {
+        var argsFile = Path.Combine(Path.GetTempPath(), $"fy-{Guid.NewGuid():N}.txt");
+        var album = Path.Combine(Path.GetTempPath(), $"nw-album-{Guid.NewGuid():N}");
+        var previous = _prefs.Current.SkipNonMusicParts;
+        Environment.SetEnvironmentVariable("FAKE_YTDLP_ARGSFILE", argsFile);
+        Environment.SetEnvironmentVariable("FAKE_YTDLP_MODE", "no_output");
+        try
+        {
+            _prefs.Update(p => p.SkipNonMusicParts = true);
+            await _service.DownloadChaptersAsync("https://www.youtube.com/watch?v=dQw4w9WgXcQ", album, "best", "best");
+            var args = File.ReadAllLines(argsFile);
+            Assert.Contains("--split-chapters", args);
+            Assert.DoesNotContain("--sponsorblock-remove", args);
+        }
+        finally
+        {
+            _prefs.Update(p => p.SkipNonMusicParts = previous);
+            Environment.SetEnvironmentVariable("FAKE_YTDLP_ARGSFILE", null);
+            try { File.Delete(argsFile); } catch { }
+            try { Directory.Delete(album, true); } catch { }
+        }
+    }
+
+    [Fact]
+    public async Task A_missing_file_is_never_guessed_from_the_newest_one()
+    {
+        var other = Path.Combine(_downloadDir, $"unrelated-{Guid.NewGuid():N}.mp3");
+        File.WriteAllText(other, "audio");
+        try
+        {
+            var (completed, failed) = await GuessInFolderAsync(_downloadDir, "33333333-cccc");
+            Assert.Null(completed);
+            Assert.NotNull(failed);
+        }
+        finally { File.Delete(other); }
+    }
+
+    [Fact]
     public async Task Downloads_go_to_the_folder_chosen_in_settings()
     {
         var chosen = Path.Combine(Path.GetTempPath(), $"nw-chosen-{Guid.NewGuid():N}");
@@ -311,7 +412,7 @@ public class DownloadServiceTests : IDisposable
         }
     }
 
-    // yt-dlp exits 0 without printing a path, so the service has to guess the file.
+    // yt-dlp exits 0 without printing a path, so the service has to look for the file.
     private async Task<(string? Completed, string? Failed)> GuessInFolderAsync(string folder, string trackId)
     {
         var previous = _prefs.Current.DownloadDirectory;

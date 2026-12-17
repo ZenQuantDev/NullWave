@@ -90,6 +90,8 @@ public partial class YouTubeMetadataFetcher
 
     public static async Task<string?> FetchThumbnailAsync(string videoId)
     {
+        if (!SafeIdRegex().IsMatch(videoId)) return null; // it becomes a file name
+
         // Probe from highest quality (1080p) down to standard definition.
         // Includes both WebP and JPG formats. SkiaSharp handles decoding both.
         var urls = new[]
@@ -108,10 +110,14 @@ public partial class YouTubeMetadataFetcher
     [GeneratedRegex(@"(?:youtube\.com\/watch\?v=|youtu\.be\/)([^&\s\?#]+)", RegexOptions.IgnoreCase)]
     private static partial Regex YouTubeIdRegex();
 
+    // YouTube ids are letters, digits, "-" and "_"; anything else must not reach a file name or the API address.
+    [GeneratedRegex(@"^[A-Za-z0-9_-]+\z")]
+    private static partial Regex SafeIdRegex();
+
     public static string? ExtractYouTubeId(string url)
     {
         if (string.IsNullOrWhiteSpace(url)) return null;
         var match = YouTubeIdRegex().Match(url);
-        return match.Success ? match.Groups[1].Value : null;
+        return match.Success && SafeIdRegex().IsMatch(match.Groups[1].Value) ? match.Groups[1].Value : null;
     }
 }

@@ -63,7 +63,7 @@ public class TrackInputViewModel : ViewModelBase
     /// <summary>A list to import; the count is set when a Mix picker was already answered (0 = all).</summary>
     public event Action<string, int?>? PlaylistImportRequested;
     /// <summary>A plugin that reads links (IPlaylistImportProvider) may claim a pasted link; set by the shell.</summary>
-    public Func<string, bool>? PluginTakesLink { get; set; }
+    public Func<string, Task<bool>>? PluginTakesLink { get; set; }
     public event Action<string>? PluginImportRequested;
     public event Action<string, IReadOnlyList<RadioChannel>>? RadioSiteRequested;
 
@@ -217,6 +217,36 @@ public class TrackInputViewModel : ViewModelBase
         SourceDetector.Detect(url) == TrackSource.YouTube &&
         url.Contains("/playlist?", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>What happens after the online search dialog has put a track in the library.</summary>
+    internal void AfterSearchAdd(Track track, bool download)
+    {
+        NullActionLogger.TrackAdded(track.Id.ToString(), track.Url ?? "", nameof(TrackInputViewModel));
+        var thumbnail = track.AlbumArtPath; // a web address until it is cached below
+        TrackAdded?.Invoke();
+
+        if (download)
+        {
+            _ = Task.Run(() => _download.DownloadAsync(track.Id.ToString(), track.Url!, _settings.AudioFormat, _settings.AudioQuality,
+                title: track.Title, artist: track.Artist));
+        }
+        else if (!string.IsNullOrEmpty(thumbnail))
+        {
+            _ = CacheCoverAsync(track);
+        }
+    }
+
+    private async Task CacheCoverAsync(Track track)
+    {
+        try
+        {
+            if (await _albumArtService.GetArtPathAsync(track) is not { Length: > 0 } art) return;
+            track.AlbumArtPath = art;
+            _library.Update(track);
+            TrackMetadataUpdated?.Invoke();
+        }
+        catch (Exception ex) { Log.Warning(ex, "Cover for a searched track failed"); }
+    }
+
     public void AddTrack() => _ = AddTrackSafeAsync();
 
     private async Task AddTrackSafeAsync()
@@ -312,7 +342,7 @@ public class TrackInputViewModel : ViewModelBase
             return;
         }
 
-        if (PluginTakesLink?.Invoke(url) == true)
+        if (PluginTakesLink != null && await PluginTakesLink(url))
         {
             PluginImportRequested?.Invoke(url);
             ClearInputs();
@@ -542,7 +572,7 @@ public class TrackInputViewModel : ViewModelBase
                 _library.Add(track);
                 added++;
                 _library.StampPassport(track, ytDlp);
-                NullActionLogger.TrackAdded(track.Id.ToString(), track.Url, nameof(TrackInputViewModel));
+                NullActionLogger.TrackAdded(track.Id.ToString(), track.Url ?? "", nameof(TrackInputViewModel));
             }
             Avalonia.Threading.Dispatcher.UIThread.Post(() => TrackAdded?.Invoke());
             ToastService.Instance.CompleteLiveActivity(activity, skipped == 0 ? string.Format(loc["Toast_SplitMix_Done"], added) : string.Format(loc["Toast_SplitMix_DoneSkipped"], added, skipped));
@@ -719,34 +749,20 @@ public class TrackInputViewModel : ViewModelBase
         TrackAdded?.Invoke();
     }
 
-    private Task AddFolderPathAsync(string folderPath)
+    private async Task AddFolderPathAsync(string folderPath)
     {
-        var files = Directory.EnumerateFiles(folderPath, "*.*", SearchOption.AllDirectories)
-            .Where(NullWave.Helpers.AudioFiles.IsAudio);
-
-        foreach (var file in files)
-        {
-            var (t, a, duration) = _metadata.FetchFromLocalFile(file);
-            var track = new Track
-            {
-                Title = t,
-                Artist = a,
-                FilePath = file,
-                Source = TrackSource.Local,
-                Duration = duration,
-                MediaType = _metadata.DetectLocalMediaType(file)
-            };
-            var (album, trackNum) = _metadata.FetchAlbumAndTrackNumber(file);
-            track.Album = album;
-            track.TrackNumber = trackNum;
-            _library.Add(track);
-            NullActionLogger.TrackAdded(track.Id.ToString(), file, nameof(TrackInputViewModel));
-        }
-
         ClearInputs();
         IsUrlInputVisible = false;
-        TrackAdded?.Invoke();
-        return Task.CompletedTask;
+        try
+        {
+            await Task.Run(() => _library.ImportFolder(folderPath));
+            TrackAdded?.Invoke();
+        }
+        catch (Exception ex)
+        {
+            NullActionLogger.Error(nameof(TrackInputViewModel), ex, $"Folder import failed for {folderPath}");
+            ToastService.Instance.Show(string.Format(LocalizationService.Instance["Import_FolderFailed"], ex.Message), ToastType.Error);
+        }
     }
 
     private async Task HandleSpotifyUrlAsync(string spotifyUrl)

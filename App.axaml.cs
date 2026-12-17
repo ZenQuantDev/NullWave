@@ -108,6 +108,12 @@ public partial class App : Application
             mainWindow.Opened += (_, _) =>
             {
                 if (mainWindow.DataContext is not NullWave.ViewModels.MainViewModel vm) return;
+                // LibVLC itself is left to the process exit: stopping its players here could hang the quit.
+                desktop.Exit += (_, _) =>
+                {
+                    try { vm.SaveOnExit(); }
+                    catch (Exception ex) { Log.Warning(ex, "[App] Could not save playback state at exit"); }
+                };
                 var media = MediaControlsService.Start(vm.Player, mainWindow.TryGetPlatformHandle()?.Handle ?? 0);
                 desktop.Exit += (_, _) => media.Dispose();
                 var taskbar = TaskbarProgress.Start(vm.Downloads, mainWindow.TryGetPlatformHandle()?.Handle ?? 0);

@@ -122,7 +122,6 @@ public class DownloadService
     private static readonly Regex SiParamRegex3 = new(@"\?si=[^&]*$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
     
     private static readonly Regex ListParamRegex = new(@"[?&]list=[^&]*", RegexOptions.Compiled);
-    private static readonly Regex YtIdRegex = new(@"(?:[?&]v=|youtu\.be/)([A-Za-z0-9_-]{11})", RegexOptions.Compiled);
     private static readonly string[] AudioExts = { ".mp3", ".m4a", ".ogg", ".opus", ".wav", ".flac" };
 
     private readonly HashSet<string> _activeDownloads = new();
@@ -421,13 +420,14 @@ public class DownloadService
                 );
                 window.DataContext = vm;
 
-                var mainWindow = Application.Current?.ApplicationLifetime is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop
-                    ? desktop.MainWindow
+                // Over the window in use (the online search dialog is modal), else it would open behind it.
+                var owner = Application.Current?.ApplicationLifetime is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop
+                    ? desktop.Windows.FirstOrDefault(w => w.IsActive) ?? desktop.MainWindow
                     : null;
 
-                if (mainWindow != null)
+                if (owner != null)
                 {
-                    accepted = await window.ShowDialog<bool>(mainWindow);
+                    accepted = await window.ShowDialog<bool>(owner);
                 }
             });
 
@@ -473,7 +473,8 @@ public class DownloadService
         bool isInteractive = true,
         string? title = null,
         string? artist = null,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        bool cancelOnSkip = false) // only the download started by pressing play is dropped when the user skips on
     {
         if (DownloadsAllowed?.Invoke() == false)
         {
@@ -550,7 +551,6 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
         };
 
         var src = SourceDetector.Detect(url);
-        var videoId = src == TrackSource.YouTube && YtIdRegex.Match(url) is { Success: true } idm ? idm.Groups[1].Value : null;
 
         if (src is TrackSource.YouTube or TrackSource.SoundCloud)
         {
@@ -610,7 +610,7 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
         lock (this)
         {
             cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            if (isInteractive) _currentDownloadCts = cts; // Stop button still targets the latest
+            if (cancelOnSkip) _currentDownloadCts = cts;
         }
 
         ct = cts.Token; // the 20-minute limit starts once the download gets a slot, so a pause cannot use it up
@@ -708,7 +708,7 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
 
             // Seen once: exit 0, a path printed, no file; the same video worked on the next try.
             if (result.ExitCode == 0 && !result.Canceled && !result.TimedOut && !File.Exists(outputFilePath)
-                && FindMostRecentUnlinkedDownload(title, videoId, trackHash) == null)
+                && FindUnlinkedDownload(trackHash) == null)
             {
                 Log.Warning("[DownloadService] No file after yt-dlp succeeded, trying once more. Printed: {Path}. stderr: {Err}",
                     outputFilePath, string.Join(" | ", recentStdErr));
@@ -741,7 +741,7 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
                 if (outputFilePath != null)
                     Log.Warning("[DownloadService] yt-dlp printed a path that doesn't exist: {Path}", outputFilePath);
                     
-                var recent = FindMostRecentUnlinkedDownload(title, videoId, trackHash);
+                var recent = FindUnlinkedDownload(trackHash);
                 if (recent != null)
                 {
                     Log.Information("[DownloadService] output located via fallback: {Path}", recent);
@@ -885,7 +885,8 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
             };
             if (!string.Equals(audioFormat, "best", StringComparison.OrdinalIgnoreCase))
                 args.AddRange(["--extract-audio", "--audio-format", audioFormat.Equals("ogg", StringComparison.OrdinalIgnoreCase) ? "vorbis" : audioFormat, "--audio-quality", q]);
-            args.AddRange(SponsorBlockArgs(_prefsService.Current.SkipNonMusicParts, SourceDetector.Detect(url), true));
+            // No SponsorBlock here: yt-dlp cuts before it splits and drops chapters that fall inside a cut,
+            // so the files get renumbered and no longer match the probed chapter titles.
             var env = await AppendSpeedAndAuthArgsAsync(args, false);
             args.Add("--");
             args.Add(url);
@@ -953,6 +954,28 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
         }
     }
 
+    /// <summary>Where one entry of a flat playlist listing lives. The thumbnail is known up front for YouTube only.</summary>
+    internal static (string Url, TrackSource Source, string? Thumbnail)? PlaylistEntryLink(System.Text.Json.JsonElement entry, TrackSource listSource)
+    {
+        string? Str(string name) => entry.TryGetProperty(name, out var v) && v.ValueKind == System.Text.Json.JsonValueKind.String ? v.GetString() : null;
+
+        // The listing comes from the site, so a link into the local network is not followed.
+        var link = new[] { Str("webpage_url"), Str("url") }.FirstOrDefault(UrlGuard.IsPublicHttp);
+        var source = link == null ? listSource : SourceDetector.Detect(link);
+        if (source == TrackSource.Unknown) source = listSource;
+
+        if (source == TrackSource.YouTube)
+        {
+            var id = Str("id");
+            if (string.IsNullOrEmpty(id) && link != null && Regex.Match(link, @"(?:[?&]v=|youtu\.be/|/shorts/)([^&?/]+)") is { Success: true } m)
+                id = m.Groups[1].Value;
+            return string.IsNullOrEmpty(id) ? null
+                : ($"https://www.youtube.com/watch?v={id}", source, $"https://img.youtube.com/vi/{id}/hqdefault.jpg");
+        }
+
+        return link == null ? null : (link, source, null);
+    }
+
     private async Task DownloadPlaylistCoreAsync(
         string playlistUrl,
         int mixLimit,
@@ -990,26 +1013,40 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
             {
                 metaArgs.AddRange(new[] { "--playlist-end", mixLimit.ToString(System.Globalization.CultureInfo.InvariantCulture) });
             }
-            var proxyEnv = YtDlpArgs.AppendNetworkArgs(metaArgs, _prefsService.Current);
+            var proxyEnv = await AppendSpeedAndAuthArgsAsync(metaArgs, false);
             metaArgs.Add("--"); // the URL is never read as an option
             metaArgs.Add(playlistUrl);
 
-            var metadataResult = await ProcessRunner.RunAsync(
+            var list = () => ProcessRunner.RunAsync(
                 "yt-dlp",
                 metaArgs,
                 timeout: TimeSpan.FromMinutes(5),
                 ct: ct,
                 resolveViaPath: true,
                 environment: proxyEnv);
+            var metadataResult = await list();
 
-            if (metadataResult.ExitCode != 0 || metadataResult.TimedOut || metadataResult.Canceled)
+            // Same fallback as a single download: browser cookies that cannot be read must not block a public list.
+            if (metadataResult.ExitCode != 0 && !metadataResult.Canceled && !metadataResult.TimedOut
+                && metaArgs.IndexOf("--cookies-from-browser") is var cookieAt && cookieAt >= 0
+                && DownloadFailureClassifier.Classify(metadataResult.StandardError, HasAnyJsRuntime()) == DownloadFailureKind.CookiesUnusable)
             {
-                Log.Error("Failed to fetch playlist metadata");
+                DisableCookiesForSession(metadataResult.StandardError);
+                metaArgs.RemoveRange(cookieAt, 2);
+                metadataResult = await list();
+            }
+
+            if (metadataResult.Canceled) return;
+            if (metadataResult.ExitCode != 0 || metadataResult.TimedOut)
+            {
+                Log.Error("Failed to fetch playlist metadata: {Error}", metadataResult.StandardError);
+                PostToUiThread(() => ToastService.Instance.Show(LocalizationService.Instance["Toast_Download_PlaylistFailed"], ToastType.Warning, scope: "download"));
                 return;
             }
 
             var metadataOutput = metadataResult.StandardOutput;
-            var tracks = new List<(string Title, string Artist, string Url, string VideoId)>();
+            var tracks = new List<(string Title, string Artist, string Url, TrackSource Source, string? Thumbnail)>();
+            var listSource = SourceDetector.Detect(playlistUrl);
             string[] lines = metadataOutput.Split(new[] { '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries);
 
             var libraryArtists = TrackNormalizer.ArtistKeys(_libraryService.GetAll().Select(t => t.Artist));
@@ -1020,25 +1057,19 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
                     using var doc = System.Text.Json.JsonDocument.Parse(line);
                     var root = doc.RootElement;
 
-                    var rawTitle = root.TryGetProperty("title", out var titleProp)
-                        ? titleProp.GetString() ?? "Unknown Track" : "Unknown Track";
+                    var rawTitle = root.TryGetProperty("title", out var titleProp) ? titleProp.GetString() : null;
 
-                    string videoId = root.TryGetProperty("id", out var idProp)
-                        ? (idProp.GetString() ?? "") : "";
-
-                    if (string.IsNullOrEmpty(videoId) && root.TryGetProperty("url", out var urlProp))
+                    if (PlaylistEntryLink(root, listSource) is not { } entry)
                     {
-                        var rawUrl = urlProp.GetString() ?? "";
-                        var vMatch = Regex.Match(rawUrl, @"[?&]v=([^&]+)");
-                        if (vMatch.Success) videoId = vMatch.Groups[1].Value;
-                        else if (rawUrl.Contains("youtu.be/")) videoId = rawUrl.Split("youtu.be/")[1].Split('?')[0];
-                    }
-
-                    if (string.IsNullOrEmpty(videoId))
-                    {
-                        Log.Warning("[DownloadService] Skipping playlist track with missing video ID: {Title}", rawTitle);
+                        Log.Warning("[DownloadService] Skipping playlist track without a link: {Title}", rawTitle);
                         continue;
                     }
+
+                    var (trackUrl, trackSource, thumbnail) = entry;
+
+                    // Some sites list only links. A shared "Unknown Track" would make every entry a duplicate of the first.
+                    if (string.IsNullOrWhiteSpace(rawTitle))
+                        rawTitle = Uri.UnescapeDataString(trackUrl.TrimEnd('/').Split('/')[^1]).Replace('-', ' ');
 
                     string artist = "Unknown Artist";
                     if (root.TryGetProperty("artist", out var artistProp) && !string.IsNullOrWhiteSpace(artistProp.GetString()))
@@ -1070,8 +1101,7 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
                             (artist, cleanTitle) = TrackNormalizer.ResolveArtistTitle(rawTitle, null, libraryArtists);
                     }
 
-                    var trackUrl = $"https://www.youtube.com/watch?v={videoId}";
-                    tracks.Add((cleanTitle, artist, trackUrl, videoId));
+                    tracks.Add((cleanTitle, artist, trackUrl, trackSource, thumbnail));
                 }
                 catch (Exception ex)
                 {
@@ -1091,12 +1121,11 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
             {
                 if (ct.IsCancellationRequested) break;
 
-                var (title, artist, url, videoId) = tracks[i];
+                var (title, artist, cleanUrl, trackSource, thumbnail) = tracks[i];
                 onTrackStarted?.Invoke(title, i + 1, tracks.Count);
                 PlaylistTrackStarted?.Invoke(title, i + 1, tracks.Count);
 
                 var trackId = Guid.NewGuid();
-                var cleanUrl = url.Split('&')[0];
                 string? finalFilePath = null;
 
                 var newTrack = new Track
@@ -1105,8 +1134,8 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
                     Title = title ?? "Unknown Track",
                     Artist = artist ?? "Unknown Artist",
                     Url = cleanUrl,
-                    Source = TrackSource.YouTube,
-                    AlbumArtPath = $"https://img.youtube.com/vi/{videoId}/hqdefault.jpg",
+                    Source = trackSource,
+                    AlbumArtPath = thumbnail,
                     DateAdded = DateTime.UtcNow
                 };
 
@@ -1299,64 +1328,23 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
         }
     }
 
-    private string? FindMostRecentUnlinkedDownload(string? expectedTitle = null, string? videoId = null, string? trackHash = null)
+    // Only the file carrying this track's "[nw-id8" marker is taken: a guess by title or age can link someone else's song.
+    private string? FindUnlinkedDownload(string trackHash)
     {
         var dir = new DirectoryInfo(DownloadDirectory);
-        if (!dir.Exists) return null;
+        if (!dir.Exists || string.IsNullOrEmpty(trackHash)) return null;
 
-        // In a user-picked folder, only files NullWave wrote (the "[nw-" marker every download gets)
-        // may be guessed; otherwise a download could be linked to one of the user's own songs.
-        var onlyMarked = !NullWavePaths.IsDefaultDownloadsDir(dir.FullName);
-        var candidates = dir.GetFiles()
-            .Where(f => AudioExts.Contains(f.Extension.ToLowerInvariant()))
-            .Where(f => !onlyMarked || f.Name.Contains(TagWritePolicy.RecoveryMarker, StringComparison.OrdinalIgnoreCase))
-            .ToList();
+        var linkedPaths = _libraryService.LinkedFiles();
 
-        var linkedPaths = _libraryService.GetAll()
-            .Where(t => !string.IsNullOrEmpty(t.FilePath))
-            .Select(t => Path.GetFullPath(t.FilePath!))
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
-
-        // FIX: Try to find by NullWave Track Hash first (Works for ALL sources)
-        if (!string.IsNullOrEmpty(trackHash))
-        {
-            var tag = $"[nw-{trackHash}";
-            var byHash = candidates
-                .Where(f => f.Name.Contains(tag, StringComparison.OrdinalIgnoreCase)
-                            && !linkedPaths.Contains(f.FullName))
-                .OrderByDescending(f => f.LastWriteTimeUtc)
-                .FirstOrDefault();
-            if (byHash != null)
-            {
-                Log.Information("[DownloadService] Recovered output by track hash: {Path}", byHash.FullName);
-                return byHash.FullName;
-            }
-        }
-
-        FileInfo? newest = null;
-        foreach (var file in candidates)
-        {
-            if (linkedPaths.Contains(file.FullName)) continue;
-            if (newest == null || file.LastWriteTimeUtc > newest.LastWriteTimeUtc) newest = file;
-        }
-
-        if (newest == null) return null;
-
-        if (!string.IsNullOrWhiteSpace(expectedTitle))
-        {
-            static string Norm(string s) => new string(s.Where(char.IsLetterOrDigit).ToArray());
-            var want = Norm(expectedTitle);
-            var match = candidates
-                .Where(f => !linkedPaths.Contains(f.FullName))
-                .FirstOrDefault(f => Norm(Path.GetFileNameWithoutExtension(f.Name)) == want);
-            if (match != null) return match.FullName;
-        }
-
-        if (Volatile.Read(ref _activeDownloadCount) <= 1)
-            return newest.FullName;
-
-        Log.Warning("[DownloadService] filepath not captured and multiple downloads in flight; refusing ambiguous fallback");
-        return null;
+        var tag = TagWritePolicy.RecoveryMarker + trackHash;
+        var found = dir.GetFiles()
+            .Where(f => AudioExts.Contains(f.Extension.ToLowerInvariant())
+                        && f.Name.Contains(tag, StringComparison.OrdinalIgnoreCase)
+                        && !linkedPaths.Contains(f.FullName))
+            .OrderByDescending(f => f.LastWriteTimeUtc)
+            .FirstOrDefault();
+        if (found != null) Log.Information("[DownloadService] Recovered output by track hash: {Path}", found.FullName);
+        return found?.FullName;
     }
 
     private static void PostToUiThread(Action action)

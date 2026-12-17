@@ -329,7 +329,7 @@ public sealed class SourcePassportTests : IDisposable
     {
         var inbox = Path.Combine(_work, "inbox");
         Directory.CreateDirectory(inbox);
-        var prefs = new PreferencesService(Path.Combine(_work, "prefs.json"));
+        using var prefs = new PreferencesService(Path.Combine(_work, "prefs.json"));
         using var library = RebuildLibrary(prefs);
         var file = Path.Combine(inbox, "dropped.wav");
         File.Move(Wav(), file);

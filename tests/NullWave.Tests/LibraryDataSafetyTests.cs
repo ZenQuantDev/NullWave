@@ -72,6 +72,44 @@ public sealed class LibraryDataSafetyTests : IDisposable
     }
 
     [Fact]
+    public void Merging_same_name_playlists_saves_the_moved_tracks_with_their_dates()
+    {
+        var first = Add("First");
+        var second = Add("Second");
+        var third = Add("Third");
+        var a = _playlists.Create("Merge me");
+        _playlists.AddTrack(a.Id, first);
+        _playlists.AddTrack(a.Id, third);   // the longer one is kept
+        var b = _playlists.Create("Merge me");
+        _playlists.AddTrack(b.Id, second);
+        var added = new DateTime(2024, 3, 1, 12, 0, 0, DateTimeKind.Utc);
+        b.TrackDateAdded[second.Id] = added;
+        _db.SavePlaylist(b);
+
+        _ = new PlaylistService(_db, _library); // merges on load
+        var reloaded = Assert.Single(new PlaylistService(_db, _library).GetAll(), p => p.Name == "Merge me");
+
+        Assert.Equal(3, reloaded.Tracks.Count);
+        Assert.Equal(added.Ticks, reloaded.GetDateAdded(second.Id).Ticks);
+    }
+
+    [Fact]
+    public void Reimport_needs_the_artist_in_the_file_or_folder_name()
+    {
+        var lost = Add("Love", artist: "Queen");
+        lost.FilePath = Path.Combine(_dir, "gone.m4a");
+        Audio("Love.m4a");
+
+        Assert.Equal(0, _library.ReimportAssets(_dir));
+
+        Directory.CreateDirectory(Path.Combine(_dir, "Queen"));
+        var right = Audio(Path.Combine("Queen", "Love.m4a"));
+
+        Assert.Equal(1, _library.ReimportAssets(_dir));
+        Assert.Equal(right, lost.FilePath);
+    }
+
+    [Fact]
     public void Reimport_takes_no_linked_file_and_leaves_unplugged_tracks_alone()
     {
         var file = Audio("The Night We Met.m4a");
@@ -140,7 +178,7 @@ public sealed class LibraryDataSafetyTests : IDisposable
         using var reopened = new DatabaseService();
 
         using var check = new SQLiteConnection(NullWavePaths.DatabasePath);
-        Assert.Equal(11, check.ExecuteScalar<int>("PRAGMA user_version;"));
+        Assert.Equal(12, check.ExecuteScalar<int>("PRAGMA user_version;"));
         Assert.Equal(TimeZoneInfo.ConvertTimeToUtc(local, TimeZoneInfo.Local).Ticks,
             reopened.LoadAll().Single(t => t.Id == track.Id).LastPlayed!.Value.Ticks);
     }

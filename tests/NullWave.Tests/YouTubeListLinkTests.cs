@@ -36,4 +36,12 @@ public class YouTubeListLinkTests
         Assert.DoesNotContain("list=", SourceDetector.NormalizeUrl(mix));
         Assert.Contains("list=RDabc123DEF45", SourceDetector.NormalizeUrl(mix, keepListParam: true));
     }
+
+    // The id becomes a file name (yt_<id>.jpg), so path characters are refused, not trimmed.
+    [Theory]
+    [InlineData("https://www.youtube.com/watch?v=abc-DEF_123", "abc-DEF_123")]
+    [InlineData("https://www.youtube.com/watch?v=../../x", null)]
+    [InlineData(@"https://youtu.be/a\b", null)]
+    public void Only_safe_video_ids_are_accepted(string url, string? expected)
+        => Assert.Equal(expected, NullWave.Services.Metadata.YouTubeMetadataFetcher.ExtractYouTubeId(url));
 }

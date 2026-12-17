@@ -315,6 +315,16 @@ public partial class ThemeService : ObservableObject
             ["ColorAccent2Glow"] = palette.Accent2Glow,
             ["ColorTextOnAccent"] = palette.TextOnAccent,
             ["ColorAccentText"] = palette.AccentText,
+            // Fluent draws radio buttons, check boxes and list selection with the Windows accent unless told otherwise.
+            ["SystemAccentColor"] = palette.Accent,
+            ["SystemAccentColorLight1"] = AccentPalette.Mix(palette.Accent, Colors.White, 0.15),
+            ["SystemAccentColorLight2"] = AccentPalette.Mix(palette.Accent, Colors.White, 0.3),
+            ["SystemAccentColorLight3"] = AccentPalette.Mix(palette.Accent, Colors.White, 0.45),
+            ["SystemAccentColorDark1"] = AccentPalette.Mix(palette.Accent, Colors.Black, 0.15),
+            ["SystemAccentColorDark2"] = AccentPalette.Mix(palette.Accent, Colors.Black, 0.3),
+            ["SystemAccentColorDark3"] = AccentPalette.Mix(palette.Accent, Colors.Black, 0.45),
+            ["RadioButtonCheckGlyphFill"] = new SolidColorBrush(palette.TextOnAccent),
+            ["CheckBoxCheckGlyphForegroundChecked"] = new SolidColorBrush(palette.TextOnAccent),
             ["SliderTrackValueFill"] = new LinearGradientBrush
             {
                 StartPoint = new RelativePoint(0, 0.5, RelativeUnit.Relative),

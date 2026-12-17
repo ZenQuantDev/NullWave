@@ -158,7 +158,9 @@ public partial class LibraryService
     internal int SweepUnusedUserArt()
     {
         var dir = NullWavePaths.ArtCacheDir;
-        if (_db.LoadFailed || !Directory.Exists(dir)) return 0; // an unread library would make every cover look unused
+        // An unread or just-restored (older) library would make covers it does not know about look unused.
+        if (_db.LoadFailed || _db.RecentlyReplaced || !Directory.Exists(dir)) return 0;
+        lock (_tracksLock) if (_tracks.Count == 0) return 0; // an empty library would make every cover look unused
         // Files first, tracks second: a cover saved while this runs is either not listed or already in use.
         var files = Directory.GetFiles(dir);
         HashSet<string> inUse;

@@ -70,6 +70,12 @@ public class ImportViewModel : ViewModelBase
 
         int added = 0, skipped = 0, failed = 0;
 
+        // "Song - Album" files with no artist tag: the ending they share is the album, not the title.
+        var albums = TrackNormalizer.SharedAlbumSuffixes(await Task.Run(() => files
+            .Select(f => _metadata.FetchFromLocalFile(f))
+            .Where(m => TrackNormalizer.IsPlaceholderArtist(m.Artist))
+            .Select(m => m.Title).ToList()));
+
         for (int i = 0; i < files.Count; i++)
         {
             var originalPath = files[i];
@@ -79,9 +85,11 @@ public class ImportViewModel : ViewModelBase
                 string title = rawTitle;
                 string artist = rawArtist;
 
+                string? sharedAlbum = null;
                 if (string.IsNullOrWhiteSpace(artist) || artist == "Unknown")
                 {
-                    var split = TrackNormalizer.TrySplit(rawTitle);
+                    if (TrackNormalizer.StripAlbumSuffix(rawTitle, albums) is { } tail) (title, sharedAlbum) = tail;
+                    var split = TrackNormalizer.TrySplit(title);
                     if (split != null) { artist = split.Value.Artist; title = split.Value.Title; }
                 }
 
@@ -94,7 +102,7 @@ public class ImportViewModel : ViewModelBase
                     Duration = duration
                 };
                 var (album, trackNum) = _metadata.FetchAlbumAndTrackNumber(originalPath);
-                track.Album = album;
+                track.Album = album ?? sharedAlbum;
                 track.TrackNumber = trackNum;
 
                 if (_library.IsDuplicate(track))

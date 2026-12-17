@@ -218,9 +218,9 @@ public class PlaylistService
                     if (!keep.Tracks.Any(t => t.Id == track.Id))
                     {
                         keep.Tracks.Add(track);
-                        if (dup.TrackDateAdded.TryGetValue(track.Id, out var dateAdded))
-                            keep.TrackDateAdded[track.Id] = dateAdded;
+                        keep.TrackDateAdded[track.Id] = dup.GetDateAdded(track.Id);
                         mergedTracks++;
+                        mergedInGroup++;
                     }
                 }
                 

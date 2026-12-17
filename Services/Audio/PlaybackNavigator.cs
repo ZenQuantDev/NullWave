@@ -388,37 +388,23 @@ public partial class PlaybackNavigator : ObservableObject
 
     public Track? GetNextChapter(Track current)
     {
-        if (current == null || string.IsNullOrEmpty(current.Album)) return null;
-
-        var chapters = _getAllTracks()
-            .Where(t =>
-                t.MediaType == MediaType.Audiobook &&
-                t.Album == current.Album &&
-                t.Artist == current.Artist)
-            .OrderBy(t => t.TrackNumber)
-            .ThenBy(t => t.Title)
-            .ToList();
-
+        if (current == null) return null;
+        var chapters = Chapters(current);
         var idx = chapters.FindIndex(t => t.Id == current.Id);
         return (idx >= 0 && idx < chapters.Count - 1) ? chapters[idx + 1] : null;
     }
 
     public Track? GetPreviousChapter(Track current)
     {
-        if (current == null || string.IsNullOrEmpty(current.Album)) return null;
-
-        var chapters = _getAllTracks()
-            .Where(t =>
-                t.MediaType == MediaType.Audiobook &&
-                t.Album == current.Album &&
-                t.Artist == current.Artist)
-            .OrderBy(t => t.TrackNumber)
-            .ThenBy(t => t.Title)
-            .ToList();
-
+        if (current == null) return null;
+        var chapters = Chapters(current);
         var idx = chapters.FindIndex(t => t.Id == current.Id);
         return idx > 0 ? chapters[idx - 1] : null;
     }
+
+    // The same grouping as next/previous: album and author, or the folder for files without those tags.
+    private List<Track> Chapters(Track current) =>
+        BuildPool(current, MediaType.Audiobook).OrderBy(t => t.TrackNumber).ThenBy(t => t.Title).ToList();
 
     public bool ShouldRepeatCurrent() => RepeatMode == RepeatMode.One;
 }

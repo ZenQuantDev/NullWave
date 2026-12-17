@@ -65,8 +65,9 @@ public partial class LibraryService : IDisposable
             List<Track> targets;
             lock (_tracksLock)
             {
-                targets = _tracks.Where(t => !string.IsNullOrEmpty(t.AlbumArtPath) && File.Exists(t.AlbumArtPath)).ToList();
+                targets = _tracks.Where(t => !string.IsNullOrEmpty(t.AlbumArtPath)).ToList();
             }
+            targets = targets.Where(t => File.Exists(t.AlbumArtPath)).ToList();
             if (targets.Count == 0) return;
 
             var warmed = new List<Avalonia.Media.IImage>(targets.Count);
@@ -296,7 +297,7 @@ public partial class LibraryService : IDisposable
         });
     }
 
-    private static IReadOnlyList<Track> SortTracks(IEnumerable<Track> source, SortField field, bool ascending)
+    internal static IReadOnlyList<Track> SortTracks(IEnumerable<Track> source, SortField field, bool ascending)
     {
         if (field == SortField.Length)
         {

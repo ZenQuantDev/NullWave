@@ -313,7 +313,14 @@ public partial class UserProfileViewModel : ViewModelBase, IDisposable
             string filePath = NullWavePaths.ProfilePath;
             var data = new ProfileData(Username, Bio, string.IsNullOrEmpty(_avatarPath) ? null : Path.GetFileName(_avatarPath), string.IsNullOrEmpty(_bannerImagePath) ? null : Path.GetFileName(_bannerImagePath), _installId, _createdAt);
             string json = JsonSerializer.Serialize(data, new JsonSerializerOptions { WriteIndented = true });
-            await File.WriteAllTextAsync(filePath, json);
+            // Written aside and swapped in: a crash half way must not leave a cut-off profile, which loads as blank.
+            var temp = $"{filePath}.{Guid.NewGuid():N}.tmp";
+            try
+            {
+                await File.WriteAllTextAsync(temp, json);
+                File.Move(temp, filePath, overwrite: true);
+            }
+            finally { if (File.Exists(temp)) File.Delete(temp); }
             _savedUsername = Username; _savedBio = Bio; _savedHasAvatar = HasAvatar; _savedAvatarPath = _avatarPath; _savedBannerImagePath = _bannerImagePath;
             MarkDirty();
             if (showToast) { await Dispatcher.UIThread.InvokeAsync(() => ShowSaveToast = true); await Task.Delay(2500); await Dispatcher.UIThread.InvokeAsync(() => ShowSaveToast = false); }

@@ -72,6 +72,7 @@ public partial class PlayerViewModel : ViewModelBase, IDisposable
     {
         get
         {
+            if (_currentTrack == null) return TimeSpan.Zero; // the engine still knows the length of what was stopped
             var now = Environment.TickCount64;
             if (_durationCache <= TimeSpan.Zero || now - _durationCacheAt > 5000)
             {
@@ -122,6 +123,7 @@ public partial class PlayerViewModel : ViewModelBase, IDisposable
 
     public void Dispose()
     {
+        SaveAudiobookProgress(); // while the engine is still there to say how long the file is
         StopListeningTracking();
         _playback.PositionChanged -= OnPlaybackPositionChanged;
         _playback.StateChanged -= OnPlaybackStateChanged;
@@ -141,7 +143,7 @@ public partial class PlayerViewModel : ViewModelBase, IDisposable
 
     private void OnPlaybackPositionChanged(float pos) 
     {
-        void Apply() { Position = pos; CheckPlayRecorded(); CheckCrossfade(pos); }
+        void Apply() { CountHeard(pos); Position = pos; CheckPlayRecorded(); CheckCrossfade(pos); }
         if (Dispatcher.UIThread.CheckAccess()) Apply(); 
         else Dispatcher.UIThread.Post(Apply);
     }
@@ -171,6 +173,7 @@ public partial class PlayerViewModel : ViewModelBase, IDisposable
 
     private void OnPlaybackDurationDiscovered(TimeSpan duration) 
         => Dispatcher.UIThread.Post(() => { 
+            _durationCache = TimeSpan.Zero; 
             var track = CurrentTrack; 
             if (track != null && track.Duration == TimeSpan.Zero && duration > TimeSpan.Zero) { 
                 track.Duration = duration; 

@@ -138,6 +138,7 @@ public partial class SettingsViewModel
             catch (Exception ex)
             {
                 Log.Warning(ex, "[Settings] Could not update the proxy password");
+                ToastService.Instance.Show(LocalizationService.Instance["Settings_Keys_RemoveFailed"], ToastType.Error, 10000);
             }
             OnPropertyChanged();
             ProxyTestResult = string.Empty;

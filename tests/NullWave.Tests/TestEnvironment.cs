@@ -20,6 +20,14 @@ internal static class TestEnvironment
         Directory.CreateDirectory(dir);
         Environment.SetEnvironmentVariable("NULLWAVE_HOME", dir);
 
+        // Folders holding a test DLL stay locked until that run exits, so a later run removes them.
+        foreach (var pattern in new[] { "nw-roots-*", "nw-problems-*" })
+            foreach (var old in Directory.GetDirectories(Path.GetTempPath(), pattern))
+            {
+                if (Directory.GetCreationTimeUtc(old) > DateTime.UtcNow.AddHours(-1)) continue;
+                try { Directory.Delete(old, recursive: true); } catch { /* still in use */ }
+            }
+
         AppDomain.CurrentDomain.ProcessExit += (_, _) =>
         {
             try { Directory.Delete(dir, recursive: true); } catch { /* best effort */ }

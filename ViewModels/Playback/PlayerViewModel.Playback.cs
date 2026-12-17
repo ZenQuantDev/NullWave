@@ -20,14 +20,44 @@ public partial class PlayerViewModel
     private System.Collections.Generic.List<Guid> _playlistDeck = new();
     private int _playlistDeckPos;
 
-    public void PlayPlaylist(Playlist playlist)
+    /// <summary>A song picked from the whole library: forget any list that was playing.</summary>
+    public void PlayFromLibrary(Track track)
+    {
+        var hadList = _activePlaylist != null;
+        _activePlaylist = null;
+        PlayTrack(track);
+        if (hadList) RebuildAutoQueue();
+    }
+
+    /// <summary>A clip heard from a dialog: the list that was playing stays.</summary>
+    public void PlayPreview(Track preview)
+    {
+        _queueInterrupt = true;
+        PlayTrack(preview);
+    }
+
+    /// <summary>A track removed from the library also leaves the copy of the list being played.</summary>
+    public void ForgetTrack(Guid id)
+    {
+        if (_activePlaylist == null) return;
+        var index = -1;
+        for (var i = 0; i < _activePlaylist.Tracks.Count; i++)
+            if (_activePlaylist.Tracks[i].Id == id) { index = i; break; }
+        if (index < 0) return;
+        _activePlaylist.Tracks.RemoveAt(index);
+        if (index <= _activePlaylistIndex && _activePlaylistIndex > 0) _activePlaylistIndex--;
+        RebuildAutoQueue();
+    }
+
+    /// <summary>Plays a list from <paramref name="start"/> (or its top); Next and Previous stay inside it.</summary>
+    public void PlayPlaylist(Playlist playlist, Track? start = null)
     {
         if (playlist.Tracks.Count == 0) return;
         _activePlaylist = playlist;
         _activePlaylistIndex = 0;
         _playlistDeck.Clear();
         _playlistDeckPos = 0;
-        PlayTrack(playlist.Tracks[0]);
+        PlayTrack(start ?? playlist.Tracks[0]);
     }
 
     public void PlayTrack(Track? track)
@@ -101,6 +131,7 @@ public partial class PlayerViewModel
             _playSessionId = Guid.NewGuid();
             CurrentTrack = track;
             _playback.CurrentTrack = track;
+            Position = 0; // or the old track's position counts for this one until its first report
             t.Step("setCurrentTrack");
             _navigator.CurrentTrack = track;
             if (contextChanged) _navigator.InvalidateDeck();
@@ -110,6 +141,7 @@ public partial class PlayerViewModel
 
             _playRecorded = false;
             _scrobbled = false;
+            ResetHeard();
             if (track.MediaType == MediaType.Radio && !string.IsNullOrEmpty(track.Url))
             {
                 _pendingResumeTicks = 0;
@@ -164,7 +196,7 @@ public partial class PlayerViewModel
                 NullActionLogger.ImportStarted(track.Url, nameof(PlayerViewModel));
                 t.Step("log");
                 _ = _download.DownloadAsync(track.Id.ToString(), track.Url, _settings.AudioFormat, _settings.AudioQuality,
-                    title: track.Title, artist: track.Artist);
+                    title: track.Title, artist: track.Artist, cancelOnSkip: true);
                 t.Step("startDownload");
                 return;
             }
@@ -239,6 +271,18 @@ public partial class PlayerViewModel
         if (_currentTrack != null) NullActionLogger.TrackStopped(_currentTrack.Id.ToString(), nameof(PlayerViewModel));
     }
 
+    /// <summary>Stops a listen-before-adding clip and takes it out of the player bar, so Play cannot reach a file or address that is gone.</summary>
+    public void EndPreview(Track preview)
+    {
+        if (CurrentTrack?.Id != preview.Id) return; // something else was started since
+        Stop();
+        CurrentTrack = null;
+        _playback.CurrentTrack = null;
+        _navigator.CurrentTrack = null;
+        AlbumArtPath = null;
+        Position = 0;
+    }
+
     private void SaveAudiobookProgress()
     {
         if (_currentTrack?.MediaType != MediaType.Audiobook) return;
@@ -263,7 +307,8 @@ public partial class PlayerViewModel
             _currentTrack.PlaybackPositionTicks = 0;
             _library.Update(_currentTrack);
         }
-        if (!_playRecorded) _library.RecordPlay(_currentTrack.Id);
+        var duration = TrackDuration.TotalSeconds;
+        if (!_playRecorded && (duration <= 0 || HeardSeconds(playedToEnd: true) >= PlayCountSeconds(duration))) _library.RecordPlay(_currentTrack.Id);
         NullActionLogger.TrackStopped(_currentTrack.Id.ToString(), nameof(PlayerViewModel));
         TryScrobble(playedToEnd: true); // position ticks may stop just short of 100%
         _trackStartTime = DateTime.MinValue; // it finished, so moving on is not a skip
@@ -548,10 +593,14 @@ public partial class PlayerViewModel
                 if (nextFromQueue)
                     _library.DequeueNext();
 
-                TryScrobble(playedToEnd: true); // the outgoing track is finishing
+                _heardSeconds += remaining; // the outgoing track is finishing, and the fade-out is still heard
+                TryScrobble();
+                ResetHeard(); // here, not after the fade: the fade-in is already listening to the next one
                 _isCrossfading = true;
                 var left = _currentTrack;
                 CurrentTrack = next;
+                _playback.CurrentTrack = next; // or a playback error names the previous song
+                Position = 0;
                 _navigator.CurrentTrack = next;
                 // After the dequeue: rebuilt before it, a shuffled playlist dropped a different song than the one playing.
                 if (hadPlaylist) RebuildAutoQueue(); // also drops the entries of a playlist just left
@@ -597,7 +646,7 @@ public partial class PlayerViewModel
         var track = _currentTrack;
         if (track == null || _scrobbled || track.MediaType == MediaType.Audiobook) return;
         var duration = TrackDuration.TotalSeconds;
-        var played = playedToEnd ? duration : Position * duration;
+        var played = HeardSeconds(playedToEnd);
         if (!ScrobbleRule.ShouldScrobble(played, duration, _settings.ScrobbleThreshold)) return;
 
         _scrobbled = true;
@@ -619,9 +668,36 @@ public partial class PlayerViewModel
         // Patch A: use cached duration.
         var duration = TrackDuration.TotalSeconds;
         if (duration <= 0) return;
-        var elapsed = Position * duration;
-        if (elapsed >= Math.Min(30, duration * _settings.ScrobbleThreshold)) { _playRecorded = true; _library.RecordPlay(_currentTrack.Id); }
+        if (HeardSeconds() >= PlayCountSeconds(duration)) { _playRecorded = true; _library.RecordPlay(_currentTrack.Id); }
     }
+
+    private double PlayCountSeconds(double duration) => Math.Min(30, duration * _settings.ScrobbleThreshold);
+
+    // Seconds really heard, unlike Position: seeking past a part is not listening to it.
+    private double _heardSeconds;
+    private float _heardFrom = -1; // the last reported position; -1 before the first one
+
+    private void ResetHeard() { _heardSeconds = 0; _heardFrom = -1; }
+
+    private void CountHeard(float pos)
+    {
+        // Until something was heard, the cached duration may still be the previous track's.
+        if (_heardSeconds <= 0) _durationCache = TimeSpan.Zero;
+        _heardSeconds += HeardStep(_heardFrom, pos, TrackDuration.TotalSeconds);
+        _heardFrom = pos;
+    }
+
+    /// <summary>Seconds between two position reports. A jump (seek, resume) or a step back counts as nothing.</summary>
+    internal static double HeardStep(float from, float to, double duration)
+    {
+        if (from < 0) return 0;
+        var step = (to - from) * duration;
+        return step > 0 && step <= 3 ? step : 0;
+    }
+
+    // Reports stop just short of the end, so a finished track is credited the last moments.
+    private double HeardSeconds(bool playedToEnd = false)
+        => _heardSeconds + (playedToEnd && _heardFrom >= 0 ? Math.Clamp((1 - _heardFrom) * TrackDuration.TotalSeconds, 0, 3) : 0);
 
     private void StartSleepTimer(int minutes)
     {

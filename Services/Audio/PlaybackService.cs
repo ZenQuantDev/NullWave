@@ -47,6 +47,7 @@ public class PlaybackService : IDisposable
     private int _crossfadeGeneration;
     private int _targetVolume = 80;
     private int _playRequestGeneration;
+    private volatile int _mediaGeneration;  // the request whose media is on the player; behind it, reports are the old track's
     private readonly object _playLock = new();
 
     public int CrossfadeGeneration => Volatile.Read(ref _crossfadeGeneration);
@@ -472,7 +473,14 @@ public class PlaybackService : IDisposable
         {
             if (!ReferenceEquals(player, _activePlayer)) return;
         }
-        _uiPost(() => PositionChanged?.Invoke(e.Position));
+        var media = _mediaGeneration;
+        if (media != Volatile.Read(ref _playRequestGeneration)) return; // a skip is loading: this is still the old track
+        _uiPost(() =>
+        {
+            // Checked again on delivery: a skip or a crossfade may have started while this was queued.
+            if (media == Volatile.Read(ref _playRequestGeneration) && ReferenceEquals(player, PositionSource))
+                PositionChanged?.Invoke(e.Position);
+        });
     }
 
     private void OnPlaying(MediaPlayer player, EventArgs e)
@@ -531,6 +539,7 @@ public class PlaybackService : IDisposable
     private void OnEncounteredError(MediaPlayer player, EventArgs e)
     {
         if (!ReferenceEquals(player, _activePlayer)) return;
+        if (_isCrossfading) return; // the outgoing track no longer matters; the incoming one is checked after the fade
         var failedTrack = CurrentTrack;
         SetBuffering(false);
         _icyTimer?.Dispose();
@@ -588,7 +597,7 @@ public class PlaybackService : IDisposable
                 if (Stale()) return;
 
                 // EFS/locked local files never reach LibVLC: no phantom EndReached => no auto-next cascade.
-                if (!CanOpenLocal(path)) { FailLocalUnreadable(path); return; }
+                if (!CanOpenLocal(path)) { _activePlayer.Stop(); FailLocalUnreadable(path); return; }
 
                 _activePlayer.Stop();
                 t.Step("stop");
@@ -612,13 +621,14 @@ public class PlaybackService : IDisposable
                 if (Stale()) { SetBuffering(false); return; } // Stop was pressed while the media was prepared
 
                 _activePlayer.Media = _currentMedia;
+                _mediaGeneration = playRequest;
                 _activePlayer.Volume = _targetVolume;
                 SetTrackGain(_activePlayer, path);
                 _activePlayer.Play();
                 t.Step("play");
                 t.Done();
 
-                Log.Information("Playback started: {Path}", path);
+                Log.Information("Playback started: {Path}", isUrl ? path.Split('?')[0] : path);
 
                 _ = Task.Run(async () =>
                 {
@@ -917,14 +927,22 @@ public class PlaybackService : IDisposable
             await Task.WhenAll(fadeOutTask, fadeInTask);
 
             var promoted = false;
+            var failed = false;
+            var playedOut = false;
             lock (_standbyLock)
             {
                 if (!ct.IsCancellationRequested)
                 {
+                    // A file VLC cannot decode reports only here: the standby player's events are ignored.
+                    // One that ended with a length was only shorter than the fade: it moves on to the next track.
+                    var state = incoming.State;
+                    failed = state == VLCState.Error || (state == VLCState.Ended && incoming.Length <= 0);
+                    playedOut = state == VLCState.Ended && !failed;
                     incoming.Volume = (int)Math.Clamp(targetVolume * 100, 0, 100);
                     _activePlayer = incoming;
                     _standbyPlayer = outgoing;
                     _currentMedia = incoming.Media;
+                    _isCrossfading = false; // with the swap, so PositionSource never points back at the outgoing player
                     promoted = true;
                 }
             }
@@ -943,6 +961,18 @@ public class PlaybackService : IDisposable
                     }
                 });
 
+                if (failed)
+                {
+                    var failedTrack = CurrentTrack;
+                    Log.Warning("[Crossfade] the incoming track could not be played: {Path}", nextPath);
+                    _uiPost(() =>
+                    {
+                        if (failedTrack != null) PlaybackFailed?.Invoke(failedTrack);
+                        StateChanged?.Invoke(PlaybackState.Stopped);
+                    });
+                    return generation;
+                }
+
                 Log.Information("[Crossfade] promoted: vol={Vol} target={Target} vmRequested={Req} mute={Mute} playing={Playing}",
                 _activePlayer.Volume, _targetVolume, targetVolume, _activePlayer.Mute, _activePlayer.IsPlaying);
                 // The incoming player's Playing/DurationDiscovered events fired while it
@@ -951,6 +981,12 @@ public class PlaybackService : IDisposable
                 // Stopped state and the play/pause button shows the wrong icon.
                 _uiPost(() =>
                 {
+                    if (playedOut)
+                    {
+                        StateChanged?.Invoke(PlaybackState.Stopped);
+                        TrackFinished?.Invoke();
+                        return;
+                    }
                     StateChanged?.Invoke(PlaybackState.Playing);
                     if (_ready && _activePlayer.Length > 0)
                         DurationDiscovered?.Invoke(TimeSpan.FromMilliseconds(_activePlayer.Length));

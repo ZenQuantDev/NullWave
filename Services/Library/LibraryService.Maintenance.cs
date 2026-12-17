@@ -42,18 +42,14 @@ public partial class LibraryService
         var missing = GetAll().Where(t => !string.IsNullOrEmpty(t.FilePath) && !File.Exists(t.FilePath)).ToList();
         if (missing.Count == 0) return 0;
 
-        var orphans = EnumerateDownloadedAudio().ToList();
+        var orphans = EnumerateUnlinkedAudio().ToList();
         if (orphans.Count == 0) return 0;
 
         int relinked = 0;
 
         foreach (var track in missing)
         {
-            var urlId = ExtractYouTubeId(track.Url);
-            var id8 = track.Id.ToString("N")[..8];
-            var wanted = TrackNormalizer.NormalizeForCompare($"{track.Artist} - {track.Title}");
-
-            var match = orphans.FirstOrDefault(f => MatchesRelinkCandidate(f, id8, urlId, wanted));
+            var match = orphans.FirstOrDefault(RelinkMatcher(track));
 
             if (match != null)
             {
@@ -75,11 +71,7 @@ public partial class LibraryService
         if (track == null || string.IsNullOrEmpty(track.FilePath) || File.Exists(track.FilePath))
             return false;
 
-        var urlId = ExtractYouTubeId(track.Url);
-        var id8 = track.Id.ToString("N")[..8];
-        var wanted = TrackNormalizer.NormalizeForCompare($"{track.Artist} - {track.Title}");
-
-        var match = EnumerateDownloadedAudio().FirstOrDefault(f => MatchesRelinkCandidate(f, id8, urlId, wanted));
+        var match = EnumerateUnlinkedAudio().FirstOrDefault(RelinkMatcher(track));
 
         if (match == null) return false;
 
@@ -89,6 +81,28 @@ public partial class LibraryService
 
         Log.Information("[LibraryService] TryRelink repaired {Title} -> {Path}", track.Title, match);
         return true;
+    }
+
+    /// <summary>Full paths of every file a track points at.</summary>
+    internal HashSet<string> LinkedFiles() =>
+        GetAll().Where(t => !string.IsNullOrEmpty(t.FilePath)).Select(t => Path.GetFullPath(t.FilePath!)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Downloaded audio that no track points at: a file belongs to one track.</summary>
+    private IEnumerable<string> EnumerateUnlinkedAudio()
+    {
+        var linked = LinkedFiles();
+        return EnumerateDownloadedAudio().Where(f => !linked.Contains(Path.GetFullPath(f)));
+    }
+
+    private Func<string, bool> RelinkMatcher(Track track)
+    {
+        // A missing folder usually means an unplugged drive: then only a file carrying this track's own id or video id may
+        // replace the path (that still repairs a moved folder), never a look-alike name.
+        var folderThere = Directory.Exists(Path.GetDirectoryName(track.FilePath));
+        var urlId = ExtractYouTubeId(track.Url);
+        var id8 = track.Id.ToString("N")[..8];
+        var wanted = folderThere ? TrackNormalizer.NormalizeForCompare($"{track.Artist} - {track.Title}") : string.Empty;
+        return f => MatchesRelinkCandidate(f, id8, urlId, wanted);
     }
 
     /// <summary>
@@ -156,9 +170,9 @@ public partial class LibraryService
         lock (_tracksLock)
         {
             targets = _tracks.Where(t => string.IsNullOrEmpty(t.AlbumArtPath) &&
-                                         !string.IsNullOrEmpty(t.FilePath) &&
-                                         File.Exists(t.FilePath)).ToList();
+                                         !string.IsNullOrEmpty(t.FilePath)).ToList();
         }
+        targets = targets.Where(t => File.Exists(t.FilePath)).ToList(); // disk checks stay outside the lock
         if (targets.Count == 0) return;
 
         await Task.Delay(1500);
@@ -372,7 +386,7 @@ public partial class LibraryService
         foreach (var f in files)
         {
             var name = Path.GetFileNameWithoutExtension(f);
-            var exact = candidates.FirstOrDefault(t => !matchedIds.Contains(t.Id) && string.Equals(t.Title, name, StringComparison.OrdinalIgnoreCase));
+            var exact = candidates.FirstOrDefault(t => !matchedIds.Contains(t.Id) && string.Equals(t.Title, name, StringComparison.OrdinalIgnoreCase) && NamesArtist(f, t.Artist));
             if (exact != null) { exact.FilePath = f; matchedIds.Add(exact.Id); matchedFiles.Add(f); toUpdate.Add(exact); continue; }
         }
 
@@ -382,13 +396,22 @@ public partial class LibraryService
             if (matchedFiles.Contains(f)) continue;
             var fTok = Tokenize(Path.GetFileNameWithoutExtension(f));
             if (fTok.Count == 0) continue;
-            var match = titleWords.FirstOrDefault(c => !matchedIds.Contains(c.Track.Id) && c.Words.IsSubsetOf(fTok)).Track;
+            var match = titleWords.FirstOrDefault(c => !matchedIds.Contains(c.Track.Id) && c.Words.IsSubsetOf(fTok) && NamesArtist(f, c.Track.Artist)).Track;
             if (match != null) { match.FilePath = f; matchedIds.Add(match.Id); matchedFiles.Add(f); toUpdate.Add(match); }
         }
 
         foreach (var t in toUpdate) _db.Update(t);
         if (toUpdate.Count > 0) StateVersion++;
         return toUpdate.Count;
+    }
+
+    /// <summary>A known artist must be named by the file or its folder, else two songs with one title get swapped.</summary>
+    private static bool NamesArtist(string file, string artist)
+    {
+        if (TrackNormalizer.IsPlaceholderArtist(artist)) return true;
+        var words = Tokenize($"{Path.GetFileName(Path.GetDirectoryName(file))} {Path.GetFileNameWithoutExtension(file)}");
+        // shortcut: an artist of only 1-2 Latin letters has no words to compare, so is not checked.
+        return TrackNormalizer.SplitArtistCredits(artist).Any(a => Tokenize(a).IsSubsetOf(words));
     }
 
     public (int Checked, List<LinkMismatch> Mismatches) VerifyLinks()
@@ -429,6 +452,39 @@ public partial class LibraryService
         return toUpdate.Count;
     }
 
+    /// <summary>Fills albums that are empty; a tag already there is never replaced.</summary>
+    public int SetMissingAlbums(IReadOnlyList<(Track Track, string Album)> found)
+    {
+        var count = 0;
+        foreach (var (track, album) in found)
+        {
+            if (!string.IsNullOrWhiteSpace(track.Album) || string.IsNullOrWhiteSpace(album)) continue;
+            track.Album = album.Trim();
+            _db.Update(track);
+            count++;
+        }
+        if (count > 0) StateVersion++;
+        return count;
+    }
+
+    /// <summary>Repairs one mislabelled album: the old title is the album, the old artist is the song.</summary>
+    public int FixMislabelledAlbum(MislabelledAlbum group, string artist)
+    {
+        var name = string.IsNullOrWhiteSpace(artist) ? "Unknown" : artist.Trim();
+        foreach (var t in group.Tracks)
+        {
+            (t.Title, t.Artist) = (t.Artist, name);
+            if (string.IsNullOrWhiteSpace(t.Album)) t.Album = group.Album;
+            t.TitleForceCleaned = true;
+            // The file has them the wrong way round, so the swap check is skipped. With no artist typed the file is
+            // left alone: "Unknown" must never be written into it.
+            if (!string.IsNullOrWhiteSpace(artist)) UpdateFileTags(t, userEdit: true);
+            _db.Update(t);
+        }
+        StateVersion++;
+        return group.Tracks.Count;
+    }
+
     public sealed record TitleChange(Track Track, string NewTitle, string NewArtist, string? NewAlbum)
     {
         public string Before => $"{Track.Artist} - {Track.Title}";
@@ -447,8 +503,18 @@ public partial class LibraryService
         var album = all.ToDictionary(t => t.Id, t => t.Album);
         var changed = new HashSet<Guid>();
         var unchanged = new List<Track>();
+        var untagged = TrackNormalizer.SharedAlbumSuffixes(
+            all.Where(t => TrackNormalizer.IsPlaceholderArtist(t.Artist)).Select(t => TrackNormalizer.CleanTitle(t.Title)));
         foreach (var t in all)
         {
+            if (!t.TitleForceCleaned && TrackNormalizer.IsPlaceholderArtist(t.Artist)
+                && TrackNormalizer.StripAlbumSuffix(TrackNormalizer.CleanTitle(t.Title), untagged) is { } shared)
+            {
+                title[t.Id] = shared.Title;
+                if (string.IsNullOrWhiteSpace(album[t.Id])) album[t.Id] = shared.Album;
+                changed.Add(t.Id);
+                continue;
+            }
             if (t.TitleForceCleaned && !TrackNormalizer.HasExoticSeparator(t.Title)) continue;
             var cleanedTitle = TrackNormalizer.CleanTitle(t.Title);
             var parsed = TrackNormalizer.TrySplit(cleanedTitle);
@@ -590,7 +656,7 @@ public partial class LibraryService
     public (int Scanned, int DuplicateGroups, int Removed) RemoveDuplicates(bool dryRun = true)
     {
         var scanned = GetAll().Count;
-        var groups = FindDuplicateGroups();
+        var groups = FindDuplicateGroups(includeLoose: false); // loose pairs are guesses: only Review may merge them
         if (dryRun) return (scanned, groups.Count, 0);
         var removed = 0;
         foreach (var group in groups) removed += MergeDuplicates(group[0], group.Skip(1));
@@ -618,7 +684,7 @@ public partial class LibraryService
 
     /// <summary>Tracks that look like the same song. In each group the first is the suggested one to keep (a verified file,
     /// then a file on disk, then most played, favourite, oldest); the rest are its duplicates.</summary>
-    public List<List<Track>> FindDuplicateGroups()
+    public List<List<Track>> FindDuplicateGroups(bool includeLoose = true)
     {
         var result = new List<List<Track>>();
         var groups = GetAll()
@@ -644,6 +710,8 @@ public partial class LibraryService
             var dups = ordered.Skip(1).Where(d => SameRecording(keeper, d)).ToList();
             if (dups.Count > 0) result.Add([keeper, .. dups]);
         }
+
+        if (!includeLoose) return result;
 
         // A local file with swapped or album-name tags carries the song name as its "artist", so name matching
         // misses it. Same song name and length within 2 s is close enough to ask the user in the review list.
