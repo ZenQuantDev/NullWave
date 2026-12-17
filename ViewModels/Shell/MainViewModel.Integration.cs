@@ -73,6 +73,15 @@ public partial class MainViewModel
         _spotifyBridge = new SpotifyBridgeService(_config);
 
         var dbService = new DatabaseService(_prefsService);
+        if (dbService.FromNewerVersion)
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => ToastService.Instance.Show(
+                LocalizationService.Instance["Toast_LibraryFromNewerVersion"], ToastType.Warning, 20000));
+        if (dbService.Recovery is { } recovery)
+        {
+            var key = recovery.FromBackup ? "Toast_LibraryRecovered" : "Toast_LibraryReset";
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => ToastService.Instance.Show(
+                LocalizationService.Instance[key], ToastType.Warning, 20000));
+        }
         _library = new LibraryService(dbService, _metadata, _prefsService);
         _library.LibraryChanged += OnLibraryChanged;
         _playlists = new PlaylistService(dbService, _library);
@@ -143,6 +152,7 @@ public partial class MainViewModel
                     Library?.Refresh();
                     RadioLibrary?.Refresh();
                     AudiobookLibrary?.Refresh();
+                    ActiveCollections?.Refresh(); // here, so an import regroups once and not per track
                     OnPropertyChanged(nameof(ActiveTrackCount));
                 };
             }
@@ -180,6 +190,14 @@ public partial class MainViewModel
         Library.ExcludedMediaTypes.Add(MediaType.Radio);
         Library.ExcludedMediaTypes.Add(MediaType.Audiobook);
         Library.Refresh();
+        Library.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(LibraryViewModel.IsCollectionView)) OnPropertyChanged(nameof(HasTrackSort)); };
+        Albums = new CollectionsViewModel(true, _library, OpenCollection, _metadataLookup, ConfirmAlbumsAsync);
+        Artists = new CollectionsViewModel(false, _library, OpenCollection);
+        foreach (var page in new[] { Albums, Artists })
+        {
+            page.Review = ReviewMislabelledAsync;
+            page.TracksChanged = () => Library.Refresh();
+        }
         
         RadioLibrary = new LibraryViewModel(_library, _localAI, _prefsService, _identity) { MediaTypeFilter = MediaType.Radio };
         AudiobookLibrary = new LibraryViewModel(_library, _localAI, _prefsService, _identity) { MediaTypeFilter = MediaType.Audiobook };
@@ -217,7 +235,9 @@ public partial class MainViewModel
         _library.TrackMerged += (oldId, kept) => Dispatcher.UIThread.Post(() => _playlists.ReplaceTrack(oldId, kept));
         _library.TrackRemovedFromLibrary += (_, id) => Dispatcher.UIThread.Post(() =>
         {
+            Player?.ForgetTrack(id);
             if (_playlists.RemoveTrackFromAllPlaylists(id)) Playlist.Refresh();
+            Detail?.CloseIfShowing(id);
         });
         Playlist.RequestCreatePlaylistName = async () =>
         {
@@ -259,6 +279,8 @@ public partial class MainViewModel
             () => NavigateLibraryCommand, 
             () => NavigatePlaylistsCommand, 
             () => NavigateRadioCommand, 
+            () => NavigateAlbumsCommand,
+            () => NavigateArtistsCommand,
             () => NavigateAudiobooksCommand,
             navigateToPlaylist: playlistId =>
             {
@@ -499,9 +521,8 @@ public partial class MainViewModel
                 ToastType.Info, durationMs: 2500, scope: "queue-add");
         };
 
-        Library.NavigateToLibraryRequested += () => CurrentPage = "Library";
         Library.TrackDetailRequested += track => Detail.OpenFor(track);
-        Import.ImportCompleted += () => { Library.Refresh(); Library.RefreshArtistGroups(); };
+        Import.ImportCompleted += () => Library.Refresh();
         Input.TrackMetadataUpdated += Library.Refresh;
 
         Settings.SeedLibraryRequested += count =>
@@ -534,7 +555,7 @@ public partial class MainViewModel
     private void WireIntegrationEvents()
     {
         var pluginImport = new PluginImportService(_providerRegistry, _library, _playlists);
-        Input.PluginTakesLink = url => pluginImport.FindProvider(url) != null;
+        Input.PluginTakesLink = async url => await pluginImport.FindProviderAsync(url) != null;
         Input.PluginImportRequested += async url =>
         {
             ToastService.Instance.Show(LocalizationService.Instance["Main_PluginImport_Started"], ToastType.Info);
@@ -727,8 +748,12 @@ public partial class MainViewModel
 
         Settings.LastFmDisconnectRequested += async () =>
         {
-            if (LastFmScrobbler is { } scrobbler)
-                await ProviderCaller.CallAsync(scrobbler, async t => { await scrobbler.DisconnectAsync(t); return true; }, fallback: false);
+            if (LastFmScrobbler is { } scrobbler
+                && !await ProviderCaller.CallAsync(scrobbler, async t => { await scrobbler.DisconnectAsync(t); return true; }, fallback: false))
+            {
+                ToastService.Instance.Show(LocalizationService.Instance["Settings_Keys_RemoveFailed"], ToastType.Error, 10000); // the saved login is still there
+                return;
+            }
             Settings.ReportLastFmDisconnected();
         };
 
@@ -759,10 +784,10 @@ public partial class MainViewModel
             var results = new ExternalAITagService().ParseImportedJson(jsonContent);
             if (results.Count == 0) { Settings.ReportImportFailed("No valid entries."); return null; }
             int applied = 0;
+            var byId = _library.GetAll().ToDictionary(t => t.Id);
             foreach (var result in results)
             {
-                var track = _library.GetAll().FirstOrDefault(t => t.Id == result.Id);
-                if (track == null || result.Tags.Count == 0) continue;
+                if (!byId.TryGetValue(result.Id, out var track) || result.Tags.Count == 0) continue;
                 track.Tags ??= new List<string>();
                 foreach (var tag in result.Tags) if (!track.Tags.Contains(tag, StringComparer.OrdinalIgnoreCase)) track.Tags.Add(tag);
                 _library.Update(track); applied++;
@@ -800,7 +825,7 @@ public partial class MainViewModel
     {
         Dispatcher.UIThread.Post(() =>
         {
-            Library.Refresh(); Library.RefreshArtistGroups();
+            Library.Refresh();
             if (isInteractive) ToastService.Instance.Show(LocalizationService.Instance["Main_TrackDownloadComplete"], ToastType.Success, scope: "download");
         });
     }

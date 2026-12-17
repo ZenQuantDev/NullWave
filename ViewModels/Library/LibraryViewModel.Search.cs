@@ -4,7 +4,6 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Threading;
-using CommunityToolkit.Mvvm.Input;
 using Serilog;
 using NullWave.Models;
 using NullWave.Services;
@@ -14,50 +13,8 @@ namespace NullWave.ViewModels;
 
 public partial class LibraryViewModel
 {
-    public void RefreshArtistGroups()
-    {
-        var buckets = new Dictionary<string, (string DisplayName, HashSet<Guid> TrackIds)>();
-        foreach (var track in _library.GetAll())
-        {
-            if (string.IsNullOrWhiteSpace(track.Artist) || track.Artist == "Unknown") continue;
-            foreach (var name in NullWave.Helpers.TrackNormalizer.SplitArtistCredits(track.Artist))
-            {
-                var key = NullWave.Helpers.TrackNormalizer.NormalizeArtistKey(name);
-                if (!buckets.TryGetValue(key, out var bucket))
-                {
-                    bucket = (name, new HashSet<Guid>());
-                    buckets[key] = bucket;
-                }
-                bucket.TrackIds.Add(track.Id);
-            }
-        }
-
-        var groups = buckets.Values.Select(b => new ArtistGroup(b.DisplayName, b.TrackIds.Count)).OrderBy(g => g.Name).ToList();
-        ArtistGroups.Clear();
-        foreach (var g in groups) ArtistGroups.Add(g);
-    }
-
-    [RelayCommand]
-    private void SelectArtist(ArtistGroup? group)
-    {
-        if (group == null) return;
-        _selectedArtistFilter = group.Name;
-        
-        _isProgrammaticClear = true;
-        SearchQuery = string.Empty;
-        _isProgrammaticClear = false;
-        
-        NavigateToLibraryRequested?.Invoke();
-        TriggerRefresh(debounce: false);
-    }
-
     partial void OnSearchQueryChanged(string value)
     {
-        if (!_isProgrammaticClear)
-        {
-            _selectedArtistFilter = null;
-        }
-        
         try { _aiPromptCts?.Cancel(); _aiPromptCts?.Dispose(); }
         catch (ObjectDisposedException) { Log.Verbose("[LibraryViewModel] CTS already disposed"); }
 
@@ -85,7 +42,11 @@ public partial class LibraryViewModel
 
     partial void OnCurrentSortChanged(SortField value) => TriggerRefresh(debounce: false);
     partial void OnSortAscendingChanged(bool value) => TriggerRefresh(debounce: false);
-    partial void OnCurrentViewChanged(LibraryView value) => TriggerRefresh(debounce: false);
+    partial void OnCurrentViewChanged(LibraryView value)
+    {
+        OnPropertyChanged(nameof(IsCollectionView));
+        TriggerRefresh(debounce: false);
+    }
     partial void OnActiveSourceFilterChanged(TrackSource? value) => TriggerRefresh(debounce: false);
 
     private IEnumerable<Track> ApplySmartSearch(IEnumerable<Track> tracks, string query)
@@ -154,29 +115,31 @@ public partial class LibraryViewModel
     }
 
     private (IEnumerable<Track> Results, bool WasSearchExecuted) FetchLibraryDataInternal(
-        string? query, string? artistFilter, SortField sort, bool ascending, LibraryView view, TrackSource? filter, MediaType? mediaTypeFilter)
+        string? query, SortField sort, bool ascending, LibraryView view, TrackSource? filter, MediaType? mediaTypeFilter)
     {
         IEnumerable<Track> baseSet = view switch
         {
             LibraryView.Favorites => _library.GetFavorites(),
             LibraryView.Recent    => _library.GetRecentlyAdded(),
             LibraryView.Source    => filter.HasValue ? _library.FilterBySource(filter.Value) : _library.GetAll(),
+            LibraryView.Album     => _library.GetAll().Where(t => TrackCollections.AlbumKey(t) == _collectionKey),
+            LibraryView.Artist    => _library.GetAll().Where(t => TrackCollections.ArtistKey(t) == _collectionKey),
             _                     => _library.GetAll()
         };
-
-        if (!string.IsNullOrEmpty(artistFilter))
-        {
-            var normalizedFilter = NullWave.Helpers.TrackNormalizer.NormalizeArtistKey(artistFilter);
-            baseSet = baseSet.Where(t => NullWave.Helpers.TrackNormalizer.SplitArtistCredits(t.Artist).Any(name => NullWave.Helpers.TrackNormalizer.NormalizeArtistKey(name) == normalizedFilter));
-        }
 
         bool wasSearch = false;
         if (!string.IsNullOrWhiteSpace(query) && !query.StartsWith("ai:", StringComparison.OrdinalIgnoreCase))
         { baseSet = ApplySmartSearch(baseSet, query); wasSearch = true; }
-        else if (!string.IsNullOrEmpty(artistFilter)) wasSearch = true;
 
         if (mediaTypeFilter.HasValue) baseSet = baseSet.Where(t => t.MediaType == mediaTypeFilter.Value);
         else if (ExcludedMediaTypes.Count > 0) baseSet = baseSet.Where(t => !ExcludedMediaTypes.Contains(t.MediaType));
+
+        // An album reads in its own order.
+        if (view == LibraryView.Album && !wasSearch)
+            return (baseSet.OrderBy(t => t.TrackNumber <= 0).ThenBy(t => t.TrackNumber).ThenBy(t => t.Title).ToList(), wasSearch);
+
+        // Unknown lengths stay last in both directions, so this sort cannot be reversed like the others.
+        if (sort == SortField.Length) return (LibraryService.SortTracks(baseSet, sort, ascending), wasSearch);
 
         IEnumerable<Track> sorted = sort switch
         {
@@ -186,7 +149,6 @@ public partial class LibraryViewModel
             SortField.Source     => baseSet.OrderBy(t => t.Source).ThenBy(t => t.Title),
             SortField.PlayCount  => baseSet.OrderBy(t => t.PlayCount).ThenBy(t => t.Title),
             SortField.LastPlayed => baseSet.OrderBy(t => t.LastPlayed).ThenBy(t => t.Title),
-            SortField.Length     => baseSet.OrderBy(t => t.Duration == TimeSpan.Zero ? 1 : 0).ThenBy(t => t.Duration).ThenBy(t => t.Title),
             _ => baseSet
         };
 

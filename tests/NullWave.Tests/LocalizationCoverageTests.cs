@@ -196,13 +196,9 @@ public class LocalizationCoverageTests
         "OnboardingV2_Vlc_Label",
         "OnboardingV2_YouTube_Placeholder",
         "OnboardingV2_YouTube_Title",
-        "Onboarding_LastFm_Title",
-        "Onboarding_Weather_Title",
-        "Onboarding_YouTube_Title",
         "Profile_Source_SoundCloud",
         "Profile_Source_YouTube",
         "Radio_MoodDialog_StreamPlaceholder",
-        "Settings_ApiKeys_SoundCloud_Title",
         "Settings_ApiKeys_Weather_Title",
         "Settings_ApiKeys_YouTube_Desc",
         "Settings_ApiKeys_YouTube_Placeholder",
@@ -218,10 +214,7 @@ public class LocalizationCoverageTests
         "Settings_Integrations_Provider_LastFm",
         "Settings_Integrations_Provider_OpenWeather",
         "Settings_Integrations_Provider_YtDlp",
-        "Settings_Updates_Section_App",
-        "Sidebar_Source_LastFm",
-        "Sidebar_Source_SoundCloud",
-        "Sidebar_Source_YouTube"
+        "Settings_Updates_Section_App"
     };
 
     [Fact]

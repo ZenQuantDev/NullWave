@@ -26,7 +26,7 @@ public partial class PlaylistsView : DockPanel
         AddHandler(KeyDownEvent, (_, e) =>
         {
             if (e is not { Key: Key.Enter, KeyModifiers: KeyModifiers.None, Source: ListBoxItem { DataContext: Track track } }) return;
-            (DataContext as MainViewModel)?.Player.PlayTrack(track);
+            if (DataContext is MainViewModel vm) vm.Player.PlayPlaylist(vm.Playlist.Listed(), track);
             e.Handled = true;
         }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
     }
@@ -123,7 +123,7 @@ public partial class PlaylistsView : DockPanel
         var track = (e.Source as Control)?.DataContext as Track
                     ?? (sender as ListBox)?.SelectedItem as Track;
         if (track != null && DataContext is not null && DataContext is MainViewModel vm)
-            vm.Player.PlayTrack(track);
+            vm.Player.PlayPlaylist(vm.Playlist.Listed(), track);
     }
 
     private async void OnDragHandlePressed(object? sender, PointerPressedEventArgs e)

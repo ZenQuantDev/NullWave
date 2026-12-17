@@ -37,7 +37,7 @@
   </Style>
 
   <Style Selector="Button:focus-visible">
-    <Setter Property="BorderBrush" Value="{DynamicResource BrushAccent}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource BrushAccentText}"/>
     <Setter Property="BorderThickness" Value="2"/>
   </Style>
 
@@ -99,6 +99,33 @@
   <Style Selector="Window.wallpaper-active Border.playlist-hero">
     <Setter Property="Background" Value="{DynamicResource BrushRowBackdrop}"/>
   </Style>
+  <!--  HERO: one header for a playlist, an album and an artist  -->
+  <Style Selector="Border.hero-cover">
+    <Setter Property="Width" Value="192"/>
+    <Setter Property="Height" Value="192"/>
+    <Setter Property="Margin" Value="0,0,24,0"/>
+    <Setter Property="ClipToBounds" Value="True"/>
+    <Setter Property="Background" Value="{DynamicResource BrushElevated}"/>
+    <Setter Property="BoxShadow" Value="0 12 32 0 #90000000"/>
+  </Style>
+  <Style Selector="TextBlock.hero-kind">
+    <Setter Property="Foreground" Value="{DynamicResource BrushTextSecondary}"/>
+    <Setter Property="FontSize" Value="{DynamicResource FontSizeSm}"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+  </Style>
+  <Style Selector="TextBlock.hero-title">
+    <Setter Property="Foreground" Value="{DynamicResource BrushTextPrimary}"/>
+    <Setter Property="FontSize" Value="44"/>
+    <Setter Property="FontWeight" Value="ExtraBold"/>
+    <Setter Property="TextWrapping" Value="Wrap"/>
+    <Setter Property="MaxLines" Value="2"/>
+    <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+  </Style>
+  <Style Selector="TextBlock.hero-meta">
+    <Setter Property="Foreground" Value="{DynamicResource BrushTextSecondary}"/>
+    <Setter Property="FontSize" Value="{DynamicResource FontSizeSm}"/>
+  </Style>
+
   <Style Selector="Border.wallpaper-scrim">
     <Setter Property="Background" Value="{DynamicResource BrushBaseTranslucent}"/>
     <Setter Property="IsHitTestVisible" Value="False"/>
@@ -300,8 +327,20 @@
     <Setter Property="CornerRadius" Value="{StaticResource RadiusMd}"/>
     <Setter Property="Cursor"       Value="Hand"/>
   </Style>
-  <Style Selector="Button.primary:pointerover /template/ ContentPresenter">
+  <Style Selector="Button.primary:pointerover /template/ ContentPresenter, Button.primary:pressed /template/ ContentPresenter">
     <Setter Property="Background" Value="{StaticResource BrushAccentHover}"/>
+    <!-- or Fluent's own light text colour washes out a button that holds only an icon -->
+    <Setter Property="Foreground" Value="{StaticResource BrushTextOnAccent}"/>
+  </Style>
+
+  <!-- After Button.primary: the later style wins, so its padding and corners would replace these. -->
+  <Style Selector="Button.hero-play">
+    <Setter Property="Width" Value="52"/>
+    <Setter Property="Height" Value="52"/>
+    <Setter Property="CornerRadius" Value="26"/>
+    <Setter Property="Padding" Value="0"/>
+    <Setter Property="HorizontalContentAlignment" Value="Center"/>
+    <Setter Property="VerticalContentAlignment" Value="Center"/>
   </Style>
 
   <!--  SPLIT BUTTON PRIMARY  -->
@@ -328,7 +367,7 @@
   </Style>
   <Style Selector="Button.chip.active">
     <Setter Property="Background" Value="{StaticResource BrushAccentDim}"/>
-    <Setter Property="Foreground" Value="{StaticResource BrushAccentHover}"/>
+    <Setter Property="Foreground" Value="{StaticResource BrushAccentText}"/>
     <Setter Property="BorderBrush" Value="{StaticResource BrushAccent}"/>
   </Style>
 
@@ -900,7 +939,7 @@
   <Style Selector=":is(Control)">
     <Setter Property="FocusAdorner">
       <FocusAdornerTemplate>
-        <Border BorderThickness="2" CornerRadius="8" BorderBrush="{DynamicResource BrushAccent}"/>
+        <Border BorderThickness="2" CornerRadius="8" BorderBrush="{DynamicResource BrushAccentText}"/>
       </FocusAdornerTemplate>
     </Setter>
   </Style>
@@ -908,7 +947,7 @@
   <Style Selector="Button.player-btn">
     <Setter Property="FocusAdorner">
       <FocusAdornerTemplate>
-        <Border BorderThickness="2" CornerRadius="20" BorderBrush="{DynamicResource BrushAccent}"/>
+        <Border BorderThickness="2" CornerRadius="20" BorderBrush="{DynamicResource BrushAccentText}"/>
       </FocusAdornerTemplate>
     </Setter>
   </Style>

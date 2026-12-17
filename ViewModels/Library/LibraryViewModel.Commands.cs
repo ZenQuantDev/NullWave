@@ -17,6 +17,7 @@ public partial class LibraryViewModel
 {
     private void SetSort(SortField field)
     {
+        if (CurrentView == LibraryView.Album) return; // an album reads in its own order
         if (CurrentSort == field) SortAscending = !SortAscending;
         else { CurrentSort = field; SortAscending = true; }
     }
@@ -260,7 +261,7 @@ public partial class LibraryViewModel
     [RelayCommand] private void FocusSearch() => SearchQuery = string.Empty;
     [RelayCommand] private void ClearSearchText() => SearchQuery = string.Empty;
     [RelayCommand] private void ToggleSortDirection() => SortAscending = !SortAscending;
-    [RelayCommand] private void ClearSearch() { SearchQuery = string.Empty; _selectedArtistFilter = null; CurrentView = LibraryView.All; ActiveSourceFilter = null; }
+    [RelayCommand] private void ClearSearch() { SearchQuery = string.Empty; CurrentView = LibraryView.All; ActiveSourceFilter = null; }
     [RelayCommand] private void ShowFavorites() { CurrentView = LibraryView.Favorites; ActiveSourceFilter = null; }
     [RelayCommand] private void ShowRecent() { CurrentView = LibraryView.Recent; ActiveSourceFilter = null; }
     [RelayCommand] private void FilterBySource(TrackSource source) => SetSourceFilter(source);
@@ -274,7 +275,11 @@ public partial class LibraryViewModel
             // Don't log TrackPlayed here. PlayerViewModel.PlayTrack logs
             // it after the track actually starts playing in LibVLC. Logging in
             // both places was double-counting every play in the DB.
-            PlayTrackRequested?.Invoke(t);
+            // Artist, album, favorites, recent and source pages are lists of their own.
+            if (CurrentView != LibraryView.All && PlayListRequested != null && Tracks.Contains(t))
+                PlayListRequested.Invoke(new Playlist { Name = CollectionName, Tracks = new(Tracks) }, t);
+            else
+                PlayTrackRequested?.Invoke(t);
         }
     }
 

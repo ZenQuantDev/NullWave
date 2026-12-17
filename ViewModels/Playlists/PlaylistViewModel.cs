@@ -39,7 +39,6 @@ public class PlaylistViewModel : ViewModelBase
             OnPropertyChanged();
             OnPropertyChanged(nameof(HasActivePlaylist));
             OnPropertyChanged(nameof(HeaderTitle));
-            OnPropertyChanged(nameof(HeaderCount));
         }
     }
 
@@ -63,7 +62,15 @@ public class PlaylistViewModel : ViewModelBase
     };
 
     public string HeaderTitle => IsSmartPlaylistActive ? SmartPlaylistTitle : SelectedPlaylist?.Name ?? string.Empty;
-    public int HeaderCount => IsSmartPlaylistActive ? FilteredTracks.Count : SelectedPlaylist?.Tracks.Count ?? 0;
+    public string HeaderMeta
+    {
+        get
+        {
+            var loc = LocalizationService.Instance;
+            var form = PluralRules.GetCategory(FilteredTracks.Count, loc.CurrentLanguage) switch { "one" => "One", "few" => "Few", _ => "Format" };
+            return TrackCollections.Summary(FilteredTracks, string.Format(loc[$"Library_ResultCount_{form}"], FilteredTracks.Count));
+        }
+    }
 
     public async Task ImportM3uPlaylistAsync(M3uImportPreview preview, string playlistName)
     {
@@ -127,22 +134,6 @@ public class PlaylistViewModel : ViewModelBase
     public bool IsDragReorderEnabled => CurrentSort == SortField.Custom && string.IsNullOrEmpty(SearchQuery) && !IsSmartPlaylistActive;
 
     public BulkObservableCollection<Track> FilteredTracks { get; } = new();
-    public string ResultCountLabel
-    {
-        get
-        {
-            var category = PluralRules.GetCategory(FilteredTracks.Count, LocalizationService.Instance.CurrentLanguage);
-            var key = category switch
-            {
-                "one" => "Playlist_RESULTCount_One",
-                "few" => "Playlist_RESULTCount_Few",
-                _ => "Playlist_RESULTCount_Format"
-            };
-            var format = LocalizationService.Instance[key];
-            if (string.IsNullOrEmpty(format) || format.StartsWith("[")) format = "{0} tracks";
-            return string.Format(format, FilteredTracks.Count);
-        }
-    }
     public ObservableCollection<Playlist> Playlists { get; } = new();
     private ObservableCollection<Track> _selectedTracks = new();
     public ObservableCollection<Track> SelectedTracks
@@ -208,8 +199,7 @@ public class PlaylistViewModel : ViewModelBase
             _selectedPlaylist = value;
             OnPropertyChanged();
             OnPropertyChanged(nameof(HeaderTitle));
-            OnPropertyChanged(nameof(HeaderCount));
-            // The page is hidden while this is false; without it the first click showed an empty page.
+                // The page is hidden while this is false; without it the first click showed an empty page.
             OnPropertyChanged(nameof(HasActivePlaylist));
             OnPropertyChanged(nameof(ActivePlaylistId));
             RefreshFilteredTracks();
@@ -273,7 +263,7 @@ public class PlaylistViewModel : ViewModelBase
         SortByLengthCommand = new RelayCommand(() => SetSort(SortField.Length));
         SortByPlayCountCommand = new RelayCommand(() => SetSort(SortField.PlayCount));
         ToggleSortDirectionCommand = new RelayCommand(() => SortAscending = !SortAscending);
-        PlayAllCommand = new RelayCommand(() => { if (SelectedPlaylist != null) PlayAllRequested?.Invoke(SelectedPlaylist); });
+        PlayAllCommand = new RelayCommand(() => { if (FilteredTracks.Count > 0) PlayAllRequested?.Invoke(Listed()); });
 
         BulkQueueCommand = new RelayCommand(() => BulkQueueRequested?.Invoke(SelectedTracks.ToList()));
         BulkRemoveCommand = new SafeRelayCommand(async () =>
@@ -486,12 +476,18 @@ public class PlaylistViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsDragReorderEnabled));
     }
 
+    /// <summary>What the page lists, in the order shown. A smart playlist has no playlist object of its own.</summary>
+    public Playlist Listed() =>
+        !IsSmartPlaylistActive && SelectedPlaylist is { } own && FilteredTracks.SequenceEqual(own.Tracks)
+            ? own
+            : new Playlist { Name = HeaderTitle, Tracks = new(FilteredTracks) };
+
     public void RefreshFilteredTracks()
     {
         if (SelectedPlaylist == null && !IsSmartPlaylistActive)
         {
             FilteredTracks.Clear();
-            OnPropertyChanged(nameof(ResultCountLabel));
+            OnPropertyChanged(nameof(HeaderMeta));
             return;
         }
 
@@ -517,8 +513,7 @@ public class PlaylistViewModel : ViewModelBase
 
         var sorted = SortTracks(tracks, SelectedPlaylist, CurrentSort, SortAscending);
         FilteredTracks.ReplaceAll(sorted);
-        OnPropertyChanged(nameof(ResultCountLabel));
-        OnPropertyChanged(nameof(HeaderCount));
+        OnPropertyChanged(nameof(HeaderMeta));
         OnPropertyChanged(nameof(IsDragReorderEnabled));
     }
 

@@ -353,7 +353,7 @@
                 BorderBrush="{StaticResource BrushBorder}" BorderThickness="0,1,0,0" Padding="8,6,8,10">
             <StackPanel Spacing="6">
                 <StackPanel Classes="expand-only" Orientation="Horizontal" Spacing="4" Margin="8,0,0,0" IsVisible="{Binding IsSidebarExpanded}">
-                    <controls:RollingText Text="{Binding Library.Tracks.Count}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
+                    <controls:RollingText Text="{Binding Library.SidebarCount}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
                     <TextBlock Text="{loc:Loc Sidebar_Label_Tracks}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
                 </StackPanel>
 

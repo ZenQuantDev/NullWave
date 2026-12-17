@@ -3,8 +3,12 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Avalonia;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
+using Avalonia.LogicalTree;
+using Avalonia.VisualTree;
 using Avalonia.Threading;
 using NullWave.Helpers;
 using NullWave.Helpers.Logging;
@@ -95,6 +99,27 @@ public sealed class SettingsViewBindingTests
         });
         Assert.Empty(changed);
     }
+
+    // What a screen reader is told, asked the way it asks. Every tab, also the sections that are hidden today.
+    [Theory]
+    [MemberData(nameof(Tabs))]
+    public async Task Every_setting_has_a_name_for_screen_readers(string tab)
+    {
+        var unnamed = new List<string>();
+        await CollectBindingErrors(vm =>
+        {
+            var view = (Control)Activator.CreateInstance(typeof(App).Assembly.GetType("NullWave.Views.Settings." + tab)!)!;
+            view.DataContext = vm;
+            return new Window { Width = 1200, Height = 900, Content = view };
+        }, (_, window) => unnamed.AddRange(window.GetVisualDescendants().OfType<Control>()
+            .Where(x => x is ToggleSwitch or ComboBox or TextBox or RangeBase and not (ScrollBar or ProgressBar) && x.TemplatedParent == null)
+            .Where(x => string.IsNullOrWhiteSpace(ControlAutomationPeer.CreatePeerForElement(x).GetName()))
+            .Select(x => $"{x.GetType().Name} {x.Name} near '{Near(x)}'")));
+        Assert.True(unnamed.Count == 0, $"{tab}: {unnamed.Count} without a name\n" + string.Join("\n", unnamed));
+    }
+
+    private static string Near(Control c) => c.GetLogicalAncestors().Take(4)
+        .SelectMany(a => a.GetLogicalDescendants().OfType<TextBlock>()).Select(t => t.Text).FirstOrDefault(t => !string.IsNullOrWhiteSpace(t)) ?? "";
 
     [Fact]
     public Task Onboarding_window_has_no_binding_errors() => AssertNoBindingErrors(vm => new OnboardingWindow(vm));

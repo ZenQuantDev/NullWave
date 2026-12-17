@@ -25,6 +25,31 @@
         <helpers:BoolToStarGeometryConverter x:Key="BoolToStarGeom"/>
     </DockPanel.Resources>
 
+    <!-- One album or artist, opened from its card. -->
+    <Border DockPanel.Dock="Top" Classes="playlist-hero" Padding="24,20" IsVisible="{Binding IsCollectionView}">
+        <Grid ColumnDefinitions="Auto,*">
+            <Border Classes="hero-cover" CornerRadius="{Binding CollectionCorner}">
+                <Panel>
+                    <material:MaterialIcon Kind="MusicNote" Width="64" Height="64" Foreground="{DynamicResource BrushTextMuted}"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <Image attached:AsyncImage.SourcePath="{Binding CollectionArt}" attached:AsyncImage.DecodeWidth="384"
+                           Stretch="UniformToFill"/>
+                </Panel>
+            </Border>
+            <StackPanel Grid.Column="1" VerticalAlignment="Bottom" Spacing="8">
+                <TextBlock Classes="hero-kind" Text="{loc:Loc Collections_Album}" IsVisible="{Binding IsAlbumView}"/>
+                <TextBlock Classes="hero-kind" Text="{loc:Loc Collections_Artist}" IsVisible="{Binding IsArtistView}"/>
+                <TextBlock Classes="hero-title" Text="{Binding CollectionName}"/>
+                <TextBlock Classes="hero-meta" Text="{Binding CollectionMeta}"/>
+                <Button Classes="primary hero-play" HorizontalAlignment="Left" Margin="0,8,0,0"
+                        Command="{Binding PlayCollectionCommand}" ToolTip.Tip="{loc:Loc Collections_Play}"
+                        AutomationProperties.Name="{loc:Loc Collections_Play}">
+                    <material:MaterialIcon Kind="Play" Width="26" Height="26"/>
+                </Button>
+            </StackPanel>
+        </Grid>
+    </Border>
+
     <!-- COLUMN HEADERS -->
     <Border DockPanel.Dock="Top" Classes="wallpaper-row-header">
         <!-- Margin matched to ListBox Margin="8,0,8,8" -->
@@ -109,7 +134,7 @@
 
     <!-- List + floating bulk bar -->
     <Panel>
-        <ListBox x:Name="TrackList"
+        <ListBox AutomationProperties.Name="{loc:Loc A11y_Tracks}" x:Name="TrackList"
                  ItemsSource="{Binding Tracks}"
                  SelectedItem="{Binding SelectedTrack}"
                  SelectionMode="Multiple"

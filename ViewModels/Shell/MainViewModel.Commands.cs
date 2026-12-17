@@ -71,6 +71,8 @@ public partial class MainViewModel
         });
 
         NavigateLibraryCommand = new RelayCommand(() => { Library.ShowAll(); CurrentPage = "Library"; LogNav("Library"); });
+        NavigateAlbumsCommand = new RelayCommand(() => { CurrentPage = "Albums"; LogNav("Albums"); });
+        NavigateArtistsCommand = new RelayCommand(() => { CurrentPage = "Artists"; LogNav("Artists"); });
         NavigateRadioCommand = new RelayCommand(() => { CurrentPage = "Radio"; LogNav("Radio"); });
         NavigateAudiobooksCommand = new RelayCommand(() => { CurrentPage = "Audiobooks"; LogNav("Audiobooks"); });
         NavigateToFileBrowserCommand = new RelayCommand(() => { CurrentPage = "FileBrowser"; LogNav("FileBrowser"); });

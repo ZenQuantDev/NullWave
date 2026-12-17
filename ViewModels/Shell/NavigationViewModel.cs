@@ -28,6 +28,8 @@ public class NavigationViewModel : ViewModelBase
     private readonly Func<ICommand> _navigateLibrary;
     private readonly Func<ICommand> _navigateRadio;
     private readonly Func<ICommand> _navigateAudiobooks;
+    private readonly Func<ICommand> _navigateAlbums;
+    private readonly Func<ICommand> _navigateArtists;
 
     private List<string> _liveOrder = new();
 
@@ -65,12 +67,16 @@ public class NavigationViewModel : ViewModelBase
         Func<ICommand> navigateLibrary,
         Func<ICommand> navigatePlaylists,
         Func<ICommand> navigateRadio,
+        Func<ICommand> navigateAlbums,
+        Func<ICommand> navigateArtists,
         Func<ICommand> navigateAudiobooks,
         Action<Guid> navigateToPlaylist,
         Action<string> navigateToSmartPlaylist,
         Action<string>? applySearch = null)
     {
         _applySearch = applySearch;
+        _navigateAlbums = navigateAlbums;
+        _navigateArtists = navigateArtists;
         _prefs = prefs;
         _playlists = playlists;
         _smartPlaylists = smartPlaylists;
@@ -212,6 +218,22 @@ public class NavigationViewModel : ViewModelBase
                 {
                     _navigateLibrary()?.Execute(null);
                     SetActivePage("Library");
+                })
+            },
+            new("Albums", L("Nav_Albums"), MaterialIconKind.Album, NavItemType.Core)
+            {
+                Command = new RelayCommand(() =>
+                {
+                    _navigateAlbums()?.Execute(null);
+                    SetActivePage("Albums");
+                })
+            },
+            new("Artists", L("Nav_Artists"), MaterialIconKind.AccountMusic, NavItemType.Core)
+            {
+                Command = new RelayCommand(() =>
+                {
+                    _navigateArtists()?.Execute(null);
+                    SetActivePage("Artists");
                 })
             },
             new("Radio", L("Nav_Radio"), MaterialIconKind.Radio, NavItemType.Core)

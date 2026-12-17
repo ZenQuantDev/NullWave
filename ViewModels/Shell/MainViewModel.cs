@@ -117,6 +117,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             // Route only to the visible library page + playlists.
             ActiveLibraryVM.SearchQuery = value;
             Playlist.SearchQuery = value;
+            if (ActiveCollections != null) ActiveCollections.SearchQuery = value;
         }
     }
     public bool HasGlobalSearchQuery => !string.IsNullOrEmpty(GlobalSearchQuery);
@@ -134,6 +135,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             if (_currentPage == value) return;
             _currentPage = value;
             _isChangingPage = true;
+            if (Library != null) Library.ShowsWholeLibrary = value != "Library";
             
             OnPropertyChanged();
             OnPropertyChanged(nameof(IsOnLibraryPage));
@@ -146,6 +148,13 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             OnPropertyChanged(nameof(ToolbarSortAscending));
             OnPropertyChanged(nameof(ToolbarToggleSortDirectionCommand));
             
+            OnPropertyChanged(nameof(HasTrackSort));
+            if (ActiveCollections is { } collections)
+            {
+                collections.SearchQuery = _globalSearchQuery;
+                collections.Refresh();
+            }
+
             // Start/stop drive watcher based on current page
             if (value == "FileBrowser") FileBrowser?.StartDriveWatch();
             else FileBrowser?.StopDriveWatch();
@@ -181,6 +190,36 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     public bool IsOnLibraryPage => CurrentPage == "Library";
     public bool IsOnRadioPage => CurrentPage == "Radio";
     public bool IsFileBrowserPage => CurrentPage == "FileBrowser";
+
+    public CollectionsViewModel Albums { get; private set; } = null!;
+    public CollectionsViewModel Artists { get; private set; } = null!;
+    public CollectionsViewModel? ActiveCollections => CurrentPage switch { "Albums" => Albums, "Artists" => Artists, _ => null };
+    /// <summary>The toolbar's sort applies to track lists only.</summary>
+    public bool HasTrackSort => !IsFileBrowserPage && ActiveCollections == null
+        && !(CurrentPage == "Library" && Library?.CurrentView == LibraryViewModel.LibraryView.Album);
+
+    private static async System.Threading.Tasks.Task<bool> ConfirmAlbumsAsync(string message)
+    {
+        if (Avalonia.Application.Current?.ApplicationLifetime is not Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime { MainWindow: { } owner })
+            return false;
+        return await new Views.ConfirmDialog(LocalizationService.Instance["Collections_Find"], message).Safe().ShowDialog<bool>(owner);
+    }
+
+    private static async System.Threading.Tasks.Task<bool> ReviewMislabelledAsync(System.Collections.Generic.IReadOnlyList<MislabelledGroupViewModel> groups)
+    {
+        if (Avalonia.Application.Current?.ApplicationLifetime is not Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime { MainWindow: { } owner })
+            return false;
+        return await new Views.MislabelledDialog(groups).ShowDialog<bool>(owner);
+    }
+
+    private void OpenCollection(CollectionsViewModel from, CollectionCard card)
+    {
+        var page = CurrentPage;
+        GlobalSearchQuery = "";
+        CurrentPage = "Library";
+        Library.ShowCollection(from.IsAlbums, card.Source.Key, card.Name, card.Source.ArtPath);
+        Nav?.SetActivePage(page);
+    }
 
     private LibraryViewModel ActiveLibraryVM => CurrentPage switch
     {
@@ -257,6 +296,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     public ICommand NavigateLibraryCommand { get; private set; } = null!;
     public ICommand NavigatePlaylistsCommand { get; private set; } = null!;
     public ICommand NavigateRadioCommand { get; private set; } = null!;
+    public ICommand NavigateAlbumsCommand { get; private set; } = null!;
+    public ICommand NavigateArtistsCommand { get; private set; } = null!;
     public ICommand NavigateAudiobooksCommand { get; private set; } = null!;
     public ICommand NavigateToFileBrowserCommand { get; private set; } = null!;
     public ICommand NavigateToPlaylistCommand { get; private set; } = null!;
@@ -280,7 +321,6 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         WireAIAndPowerEvents();
         WirePlayerEvents();
         Nav.SetActivePage(CurrentPage);
-        Library.RefreshArtistGroups();
         CurrentPage = "Library";
         StartupTimeline.Mark("ViewModel constructed");
     }
@@ -308,18 +348,27 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             disposablePlayer.Dispose();
     }
 
+    /// <summary>At quit: saves the audiobook position and the last listening segment, then writes queued changes to disk.</summary>
+    public void SaveOnExit()
+    {
+        Player.Dispose();
+        // Flushes the queued position write. Bounded: a backup holding the database must not hang the quit.
+        Task.Run(_library.Dispose).Wait(TimeSpan.FromSeconds(2));
+    }
+
     /// <summary>Immediate-eval player subscriptions.</summary>
     private void WirePlayerEvents()
     {
-        Library.PlayTrackRequested += Player.PlayTrack;
+        Library.PlayTrackRequested += Player.PlayFromLibrary;
+        Library.PlayListRequested += Player.PlayPlaylist;
         RadioLibrary.PlayTrackRequested += Player.PlayTrack;
         AudiobookLibrary.PlayTrackRequested += Player.PlayTrack;
         Queue.PlayTrackRequested = t => { Player.PlayTrack(t); return Player.CurrentTrack?.Id == t.Id; };
 
         Player.PlaySelectedTrackRequested += () =>
         {
-            if (Library.SelectedTrack != null) Player.PlayTrack(Library.SelectedTrack);
-            else if (Library.Tracks.Count > 0) Player.PlayTrack(Library.Tracks[0]);
+            var pick = Library.SelectedTrack ?? (Library.Tracks.Count > 0 ? Library.Tracks[0] : null);
+            Library.PlayTrackCommand.Execute(pick); // same list rules as a double-click
         };
 
         var backlog = new ScrobbleBacklog(System.IO.Path.Combine(NullWavePaths.DataDir, "scrobble-backlog.json"));

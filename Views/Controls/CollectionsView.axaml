@@ -1,0 +1,64 @@
+<DockPanel xmlns="https://github.com/avaloniaui"
+           xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+           xmlns:vm="using:NullWave.ViewModels"
+           xmlns:material="using:Material.Icons.Avalonia"
+           xmlns:attached="using:NullWave.Helpers.Attached"
+           xmlns:loc="using:NullWave.Helpers.Localization"
+           x:Class="NullWave.Views.Controls.CollectionsView"
+           x:DataType="vm:CollectionsViewModel">
+    <Border DockPanel.Dock="Top" Classes="chrome" Margin="16,12,16,0" Padding="12,6" CornerRadius="8" BorderThickness="1"
+            BorderBrush="{DynamicResource BrushBorder}" IsVisible="{Binding HasNotices}">
+        <StackPanel Spacing="4">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" MinHeight="40" IsVisible="{Binding HasSwaps}">
+                <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" FontSize="{DynamicResource FontSizeSm}" Foreground="{DynamicResource BrushTextSecondary}" Text="{Binding SwapText}"/>
+                <Button Grid.Column="1" Classes="secondary" MinWidth="128" HorizontalContentAlignment="Center" VerticalAlignment="Center"
+                        Content="{loc:Loc Swap_Review}" Command="{Binding ReviewSwapsCommand}"/>
+            </Grid>
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" MinHeight="40" IsVisible="{Binding HasMissing}">
+                <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" FontSize="{DynamicResource FontSizeSm}" Foreground="{DynamicResource BrushTextSecondary}" Text="{Binding MissingText}"/>
+                <Button Grid.Column="1" Classes="secondary" MinWidth="128" HorizontalContentAlignment="Center" VerticalAlignment="Center"
+                        Content="{loc:Loc Collections_Find}" Command="{Binding FindAlbumsCommand}" ToolTip.Tip="{loc:Loc Collections_Find_Tooltip}"/>
+            </Grid>
+        </StackPanel>
+    </Border>
+    <Panel>
+        <TextBlock Classes="setting-note" HorizontalAlignment="Center" VerticalAlignment="Center"
+                   IsVisible="{Binding IsEmpty}" Text="{Binding EmptyText}"/>
+        <!-- shortcut: a WrapPanel builds every card; make it virtual if a very large library opens slowly. -->
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+            <ItemsControl ItemsSource="{Binding Cards}" Margin="8">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel/>
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:CollectionCard">
+                        <Button Classes="ghost" Width="176" Margin="6" Padding="10"
+                                HorizontalContentAlignment="Stretch" VerticalContentAlignment="Top"
+                                Background="{DynamicResource BrushElevated}"
+                                AutomationProperties.Name="{Binding Name}"
+                                Command="{Binding $parent[ItemsControl].((vm:CollectionsViewModel)DataContext).OpenCommand}"
+                                CommandParameter="{Binding}">
+                            <StackPanel Spacing="4">
+                                <Border Width="156" Height="156" ClipToBounds="True" CornerRadius="{Binding Corner}"
+                                        Background="{DynamicResource BrushSurface2}">
+                                    <Panel>
+                                        <material:MaterialIcon Kind="MusicNote" Width="48" Height="48"
+                                                               Foreground="{DynamicResource BrushTextMuted}"
+                                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        <Image attached:AsyncImage.SourcePath="{Binding Source.ArtPath}"
+                                               attached:AsyncImage.DecodeWidth="312" Stretch="UniformToFill"/>
+                                    </Panel>
+                                </Border>
+                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Classes="setting-note" Text="{Binding Subtitle}" TextWrapping="NoWrap"
+                                           TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </Panel>
+</DockPanel>

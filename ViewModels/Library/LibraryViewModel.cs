@@ -28,15 +28,12 @@ public partial class LibraryViewModel : ObservableObject
     private readonly IdentityService _identity;  
     private CancellationTokenSource? _stateCts;
     private CancellationTokenSource? _aiPromptCts;
-    private string? _selectedArtistFilter;
-    private bool _isProgrammaticClear;
     private MediaType? _mediaTypeFilter;
     private List<Track> _currentSelection = new();
 
     // last values used by the previous TriggerRefresh, so we can tell a filter/view/source
     // SWITCH (fade the list) from a SEARCH keystroke or a SORT change (stay instant).
     private string _lastQuery = string.Empty;
-    private string? _lastArtistFilter;
     private LibraryView _lastView = LibraryView.All;
     private TrackSource? _lastSourceFilter;
     private MediaType? _lastMediaTypeFilter;
@@ -118,7 +115,43 @@ public partial class LibraryViewModel : ObservableObject
     public string SelectionCountLabel =>
         string.Format(LocalizationService.Instance["Common_SelectedCount"], SelectionCount);
 
-    public enum LibraryView { All, Favorites, Recent, Source }
+    public enum LibraryView { All, Favorites, Recent, Source, Album, Artist }
+
+    private string _collectionKey = "";
+    public string CollectionName { get; private set; } = "";
+    public string? CollectionArt { get; private set; }
+    public bool IsCollectionView => CurrentView is LibraryView.Album or LibraryView.Artist;
+
+    /// <summary>"Artist · 12 tracks · 41 min" under the title of an opened album or artist.</summary>
+    public string CollectionMeta => TrackCollections.Summary(Tracks, ResultCountLabel,
+        CurrentView == LibraryView.Album && Tracks.Count > 0 ? TrackCollections.MainArtist(Tracks[0].Artist) : null);
+    public bool IsAlbumView => CurrentView == LibraryView.Album;
+    public bool IsArtistView => CurrentView == LibraryView.Artist;
+    public Avalonia.CornerRadius CollectionCorner => new(IsArtistView ? 100 : 8);
+
+    public void ShowCollection(bool album, string key, string name, string? art)
+    {
+        _collectionKey = key;
+        CollectionName = name;
+        CollectionArt = art;
+        ActiveSourceFilter = null;
+        foreach (var filter in SourceFilters) filter.IsActive = false;
+        CurrentView = album ? LibraryView.Album : LibraryView.Artist;
+        OnPropertyChanged(nameof(IsCollectionView));
+        OnPropertyChanged(nameof(CollectionName));
+        OnPropertyChanged(nameof(CollectionArt));
+        OnPropertyChanged(nameof(IsAlbumView));
+        OnPropertyChanged(nameof(IsArtistView));
+        OnPropertyChanged(nameof(CollectionCorner));
+        TriggerRefresh(debounce: false);
+    }
+
+    [RelayCommand] private void PlayCollection()
+    {
+        if (Tracks.Count > 0) PlayTrack(Tracks[0]);
+    }
+
+
 
     public BulkObservableCollection<Track> Tracks { get; } = new();
     public ObservableCollection<SourceFilterViewModel> SourceFilters { get; } = new();
@@ -129,7 +162,7 @@ public partial class LibraryViewModel : ObservableObject
     public bool IsFavoritesView => CurrentView == LibraryView.Favorites;
     public bool IsRecentView => CurrentView == LibraryView.Recent;
 
-    public bool HasSearchQuery => !string.IsNullOrEmpty(SearchQuery) || !string.IsNullOrEmpty(_selectedArtistFilter);
+    public bool HasSearchQuery => !string.IsNullOrEmpty(SearchQuery);
 
     public bool IsSortedByTitle => CurrentSort == SortField.Title;
     public bool IsSortedByArtist => CurrentSort == SortField.Artist;
@@ -137,6 +170,25 @@ public partial class LibraryViewModel : ObservableObject
     public bool IsSortedByPlayCount => CurrentSort == SortField.PlayCount;
     public bool IsSortedByDate => CurrentSort == SortField.DateAdded;
     public bool IsSortedByLength => CurrentSort == SortField.Length;
+
+    private bool _showsWholeLibrary;
+    /// <summary>True away from the Library page: the track list is hidden, so its filter says nothing about what is shown.</summary>
+    public bool ShowsWholeLibrary
+    {
+        set { _showsWholeLibrary = value; OnPropertyChanged(nameof(SidebarCount)); }
+        get => _showsWholeLibrary;
+    }
+
+    /// <summary>The sidebar's track count; "50 of 343" while the page lists only part of the music.</summary>
+    public string SidebarCount
+    {
+        get
+        {
+            var total = _library.GetAll().Count(t => t.MediaType is not (MediaType.Radio or MediaType.Audiobook));
+            return ShowsWholeLibrary || Tracks.Count >= total ? total.ToString()
+                : string.Format(LocalizationService.Instance["Sidebar_CountOf"], Tracks.Count, total);
+        }
+    }
 
     public string ResultCountLabel
     {
@@ -161,11 +213,10 @@ public partial class LibraryViewModel : ObservableObject
     /// <summary>2.5: Callback to restore a track to its playlists after an Undo.</summary>
     public Action<Track, List<Guid>>? RestorePlaylistMemberships { get; set; }
 
-    public ObservableCollection<ArtistGroup> ArtistGroups { get; } = new();
-    
-    public event Action? NavigateToLibraryRequested;
+
     public event Action<Track>? TrackDetailRequested;
     public event Action<Track>? PlayTrackRequested;
+    public event Action<Playlist, Track>? PlayListRequested;
     public event Action<string, System.Collections.Generic.List<Track>>? AiPlaylistRequested;
     public event Action<List<Track>>? BulkAddToPlaylistRequested;
     public event Action<Track>? AddToPlaylistRequested;
@@ -177,7 +228,11 @@ public partial class LibraryViewModel : ObservableObject
         _prefs = prefs;
         _identity = identity; 
         TriggerRefresh(debounce: false);
-        RefreshArtistGroups();
+        Tracks.CollectionChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(CollectionMeta));
+            OnPropertyChanged(nameof(SidebarCount));
+        };
         BuildSourceFilters();
         UpdateSourceCounts();
     }
@@ -315,23 +370,20 @@ public partial class LibraryViewModel : ObservableObject
         var token = _stateCts.Token;
 
         string query = SearchQuery;
-        string? artistFilter = _selectedArtistFilter;
         SortField sort = CurrentSort;
         bool ascending = SortAscending;
         LibraryView view = CurrentView;
         TrackSource? filter = ActiveSourceFilter;
         MediaType? mediaTypeFilter = MediaTypeFilter;
 
-        // A "switch" = view/source/mediatype/artist changed. Search text and sort direction
+        // A "switch" = view/source/mediatype changed. Search text and sort direction
         // deliberately do NOT count, so typing and re‑sorting stay instant.
         _listSwitchPending =
             view != _lastView ||
             filter != _lastSourceFilter ||
-            mediaTypeFilter != _lastMediaTypeFilter ||
-            artistFilter != _lastArtistFilter;
+            mediaTypeFilter != _lastMediaTypeFilter;
 
         _lastQuery = query;
-        _lastArtistFilter = artistFilter;
         _lastView = view;
         _lastSourceFilter = filter;
         _lastMediaTypeFilter = mediaTypeFilter;
@@ -342,7 +394,7 @@ public partial class LibraryViewModel : ObservableObject
             {
                 if (debounce) await Task.Delay(300, token);
 
-                var (results, wasSearch) = FetchLibraryDataInternal(query, artistFilter, sort, ascending, view, filter, mediaTypeFilter);
+                var (results, wasSearch) = FetchLibraryDataInternal(query, sort, ascending, view, filter, mediaTypeFilter);
                 if (token.IsCancellationRequested) return;
 
                 Avalonia.Threading.Dispatcher.UIThread.Post(() =>
@@ -367,7 +419,7 @@ public partial class LibraryViewModel : ObservableObject
                         _pendingSwitchList = list as IList<Track> ?? list?.ToList();
                         _pendingPreviousSelectedId = SelectedTrack?.Id;
                         _pendingWasSearch = wasSearch;
-                        _pendingSearchLog = wasSearch ? (query ?? artistFilter ?? string.Empty) : null;
+                        _pendingSearchLog = wasSearch ? (query ?? string.Empty) : null;
                         IsListFadingOut = true;   // view fades OLD out, then calls CompleteListFadeOut
                         OnPropertyChanged(nameof(ListSwitchSeq)); // supersede signal: fires even when IsListFadingOut was already true
                         return;                  // do NOT touch Tracks here
@@ -390,7 +442,7 @@ public partial class LibraryViewModel : ObservableObject
                         }
                     }
 
-                    if (wasSearch) NullActionLogger.SearchPerformed(query ?? artistFilter ?? string.Empty, Tracks.Count, "LibraryViewModel");
+                    if (wasSearch) NullActionLogger.SearchPerformed(query ?? string.Empty, Tracks.Count, "LibraryViewModel");
                 });
             }
             catch (TaskCanceledException) { }

@@ -62,7 +62,6 @@ public class SettingsLocalizationTests
             requiredPrefixes.Any(prefix => key.StartsWith(prefix, StringComparison.Ordinal)));
         var requiredKeys = referencedKeys
             .Concat(dynamicallyUsedKeys)
-            .Append("Playlist_RESULTCount_Format")
             .Append("M3uImport_Summary")
             .Append("M3uImport_MissingStatus")
             .Append("M3uImport_AllFoundStatus")
