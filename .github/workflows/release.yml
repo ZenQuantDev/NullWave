@@ -88,7 +88,7 @@ jobs:
                   awk -v h="## [$v]" 'index($0,h)==1{on=1;next} on&&/^## \[/{exit} on' CHANGELOG.md > notes.md
                   test -s notes.md || { echo "CHANGELOG has no section for $v"; exit 1; }
               shell: bash
-            - uses: softprops/action-gh-release@v3
+            - uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
               with:
                   files: assets/**
                   draft: true
