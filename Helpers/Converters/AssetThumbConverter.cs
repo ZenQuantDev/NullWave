@@ -47,11 +47,3 @@ public class AssetThumbConverter : IValueConverter
     public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
         => throw new NotSupportedException();
 }
-
-public class IsBuiltInLockedConverter : IMultiValueConverter
-{
-    public static readonly IsBuiltInLockedConverter Instance = new();
-
-    public object? Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture) =>
-        values.Count >= 2 && values[0] is true && values[1] is false;
-}
