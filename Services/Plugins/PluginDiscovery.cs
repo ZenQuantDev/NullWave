@@ -313,6 +313,7 @@ public class PluginDiscovery
         using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeoutCts.CancelAfter(_initTimeout);
         Task<bool>? initTask = null;
+        Task<IPlugin?>? createTask = null;
         try
         {
             var assembly = context.LoadFromAssemblyPath(fullDllPath);
@@ -335,7 +336,9 @@ public class PluginDiscovery
                 return null;
             }
 
-            plugin = (IPlugin?)Activator.CreateInstance(pluginType);
+            // Off this thread and limited: a constructor that hangs must not hold up the other plugins.
+            createTask = Task.Run(() => (IPlugin?)Activator.CreateInstance(pluginType));
+            plugin = await createTask.WaitAsync(_initTimeout, ct);
             if (plugin == null)
             {
                 Log.Warning("[PluginDiscovery] Failed to instantiate {Type} in {PluginId}",
@@ -391,6 +394,7 @@ public class PluginDiscovery
             timeoutCts.Cancel();
             Log.Warning("[PluginDiscovery] Plugin {Name} initialization timed out after {Seconds}s",
                 manifest.Name, _initTimeout.TotalSeconds);
+            ObserveLateFailure(createTask);
             ObserveLateFailure(initTask);
             AbandonContext();
             Failed(pluginDir, manifest, "TimedOut");
@@ -400,6 +404,7 @@ public class PluginDiscovery
         {
             timeoutCts.Cancel();
             Log.Warning("[PluginDiscovery] Plugin {Name} initialization timed out", manifest.Name);
+            ObserveLateFailure(createTask);
             ObserveLateFailure(initTask);
             AbandonContext();
             Failed(pluginDir, manifest, "TimedOut");
@@ -407,6 +412,7 @@ public class PluginDiscovery
         }
         catch (OperationCanceledException)
         {
+            ObserveLateFailure(createTask);
             ObserveLateFailure(initTask);
             AbandonContext();
             throw;
@@ -414,6 +420,7 @@ public class PluginDiscovery
         catch (Exception ex)
         {
             Log.Error(ex, "[PluginDiscovery] Failed to load {PluginId} from {Dir}", manifest.Id, pluginDir);
+            ObserveLateFailure(createTask);
             ObserveLateFailure(initTask);
             AbandonContext();
             Failed(pluginDir, manifest, "Start", ex.Message);
@@ -429,6 +436,7 @@ public class PluginDiscovery
         {
             Log.Warning("[PluginDiscovery] {PluginId} came from the store, where only radio plugins are supported; not loaded",
                 manifest.Id);
+            Failed(pluginDir, manifest, "StoreKind");
             return null;
         }
 

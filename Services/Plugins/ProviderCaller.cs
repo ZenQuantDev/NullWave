@@ -16,6 +16,8 @@ public static class ProviderCaller
 {
     public static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(8);
 
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, DateTime> SkipLogged = new();
+
     public static Task<T?> CallAsync<T>(
         IPlugin provider,
         Func<CancellationToken, Task<T?>> action,
@@ -37,7 +39,9 @@ public static class ProviderCaller
         Task<T>? call = null;
         try
         {
-            call = action(timeoutCts.Token);
+            // Off this thread: a plugin that blocks before its first await must not freeze the window.
+            var token = timeoutCts.Token; // read now: the source may be disposed before a queued call starts
+            call = Task.Run(() => action(token));
             return await call.WaitAsync(effectiveTimeout, ct);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -54,7 +58,12 @@ public static class ProviderCaller
         }
         catch (RequestsPausedException ex)
         {
-            Log.Debug("[ProviderCaller] Provider {Id} skipped: {Message}", provider.Id, ex.Message);
+            var now = DateTime.UtcNow;
+            if (!SkipLogged.TryGetValue(provider.Id, out var last) || now - last >= TimeSpan.FromSeconds(30))
+            {
+                SkipLogged[provider.Id] = now;
+                Log.Debug("[ProviderCaller] Provider {Id} skipped: {Message}", provider.Id, ex.Message);
+            }
             return fallback;
         }
         catch (System.Net.Http.HttpRequestException ex)

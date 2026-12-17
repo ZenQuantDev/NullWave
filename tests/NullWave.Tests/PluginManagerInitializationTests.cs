@@ -201,10 +201,28 @@ public class PluginManagerInitializationTests
         var secondShutdown = manager.ShutdownAllAsync();
 
         Assert.Same(firstShutdown, secondShutdown);
-        Assert.Equal(1, plugin.ShutdownCalls);
 
         shutdownGate.SetResult();
         await Task.WhenAll(firstShutdown, secondShutdown);
+        Assert.Equal(1, plugin.ShutdownCalls);
+    }
+
+    [Fact]
+    public async Task A_plugin_whose_shutdown_blocks_does_not_block_the_caller_or_the_others()
+    {
+        using var release = new ManualResetEventSlim(false);
+        var otherStopped = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var blocking = new FakePlugin("blocking", (_, _) => Task.FromResult(true),
+            shutdown: _ => { release.Wait(TimeSpan.FromSeconds(5)); return Task.CompletedTask; });
+        var other = new FakePlugin("other", (_, _) => Task.FromResult(true),
+            shutdown: _ => { otherStopped.SetResult(); return Task.CompletedTask; });
+
+        var shutdown = NewManager(blocking, other).ShutdownAllAsync();
+
+        Assert.False(shutdown.IsCompleted, "The blocking shutdown ran on the caller's thread");
+        await otherStopped.Task.WaitAsync(TimeSpan.FromSeconds(3));
+        release.Set();
+        await shutdown;
     }
 }
 

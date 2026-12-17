@@ -79,11 +79,16 @@ public class PluginHostTests
     public void GetApiKey_refuses_undeclared_key_even_with_permission()
     {
         var prefs = new PreferencesService();
-        var keyStore = new KeyStoreService(Path.Combine(Path.GetTempPath(), $"nw-undeclared-{Guid.NewGuid():N}.enc"));
-        var host = new PluginHost(prefs, keyStore, CreateTestManifest(accessApiKeys: true));
-        keyStore.SaveKey("LastFm:SessionKey", "secret");
+        var file = Path.Combine(Path.GetTempPath(), $"nw-undeclared-{Guid.NewGuid():N}.enc");
+        try
+        {
+            var keyStore = new KeyStoreService(file);
+            var host = new PluginHost(prefs, keyStore, CreateTestManifest(accessApiKeys: true));
+            keyStore.SaveKey("LastFm:SessionKey", "secret");
 
-        Assert.Null(host.GetApiKey("LastFm:SessionKey"));
+            Assert.Null(host.GetApiKey("LastFm:SessionKey"));
+        }
+        finally { File.Delete(file); }
     }
 
     [Fact]

@@ -66,6 +66,21 @@ public class ProviderCallerTests
     }
 
     [Fact]
+    public async Task A_provider_that_blocks_does_not_block_the_caller()
+    {
+        using var release = new ManualResetEventSlim(false);
+        var call = ProviderCaller.CallAsync<string>(new Stub(), _ =>
+        {
+            release.Wait(TimeSpan.FromSeconds(5));
+            return Task.FromResult<string?>("ok");
+        });
+
+        Assert.False(call.IsCompleted, "The provider's blocking work ran on the caller's thread");
+        release.Set();
+        Assert.Equal("ok", await call);
+    }
+
+    [Fact]
     public async Task A_normal_answer_passes_through()
     {
         Assert.Equal("ok", await ProviderCaller.CallAsync<string>(new Stub(), _ => Task.FromResult<string?>("ok")));

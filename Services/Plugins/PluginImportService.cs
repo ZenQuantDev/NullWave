@@ -16,25 +16,41 @@ public sealed record PluginImportResult(string PlaylistName, int Added, int Alre
 /// Lets a plugin add a link type: a pasted link goes to the first enabled <see cref="IPlaylistImportProvider"/> that takes it,
 /// and its tracks become library tracks inside one new playlist. Everything the plugin returns is treated as untrusted text.
 /// </summary>
-public sealed class PluginImportService(ProviderRegistry registry, LibraryService library, PlaylistService playlists)
+public sealed class PluginImportService(ProviderRegistry registry, LibraryService library, PlaylistService playlists, TimeSpan? canImportTimeout = null)
 {
     public static readonly TimeSpan Timeout = TimeSpan.FromSeconds(45);
+    /// <summary>How long one provider may take to say whether a link is its own.</summary>
+    public static readonly TimeSpan CanImportTimeout = TimeSpan.FromSeconds(1);
     public const int MaxTracks = 1000, MaxTextLength = 300;
 
-    /// <summary>The provider that takes this link, or null. A provider that throws from <c>CanImport</c> counts as "no".</summary>
-    public IPlaylistImportProvider? FindProvider(string url) =>
-        registry.GetAllActive(ProviderKind.PlaylistImport).OfType<IPlaylistImportProvider>().FirstOrDefault(p => Takes(p, url));
-
-    private static bool Takes(IPlaylistImportProvider provider, string url)
+    /// <summary>The provider that takes this link, or null. A provider whose <c>CanImport</c> throws or takes too long counts as "no".</summary>
+    public async Task<IPlaylistImportProvider?> FindProviderAsync(string url)
     {
-        try { return provider.CanImport(url); }
+        foreach (var provider in registry.GetAllActive(ProviderKind.PlaylistImport).OfType<IPlaylistImportProvider>().ToList())
+            if (await TakesAsync(provider, url)) return provider;
+        return null;
+    }
+
+    private async Task<bool> TakesAsync(IPlaylistImportProvider provider, string url)
+    {
+        try
+        {
+            // shortcut: a hung check keeps its pool thread and costs the limit again on the next link; remember it if that shows up.
+            var check = Task.Run(() => provider.CanImport(url));
+            return await check.WaitAsync(canImportTimeout ?? CanImportTimeout); // the window stays usable meanwhile
+        }
+        catch (TimeoutException)
+        {
+            Log.Warning("[PluginImport] {Provider}.CanImport did not answer; treated as no", provider.Name);
+            return false;
+        }
         catch (Exception ex) { Log.Warning(ex, "[PluginImport] {Provider}.CanImport threw; treated as no", provider.Name); return false; }
     }
 
     /// <summary>Imports the link; null when no provider takes it or it returned nothing usable.</summary>
     public async Task<PluginImportResult?> ImportAsync(string url, CancellationToken ct = default)
     {
-        if (FindProvider(url) is not { } provider) return null;
+        if (await FindProviderAsync(url) is not { } provider) return null;
         var list = await ProviderCaller.CallAsync(provider, t => provider.ImportAsync(url, t), Timeout, ct);
         if (list == null) return null;
 

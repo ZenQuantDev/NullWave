@@ -44,7 +44,8 @@ public class DiscoveryServiceTests
     [Fact]
     public async Task A_registered_provider_answers_and_no_provider_means_empty()
     {
-        var prefs = new PreferencesService(Path.Combine(Path.GetTempPath(), "nw-disc-" + Guid.NewGuid().ToString("N") + ".json"));
+        var file = Path.Combine(Path.GetTempPath(), "nw-disc-" + Guid.NewGuid().ToString("N") + ".json");
+        var prefs = new PreferencesService(file);
         var registry = new ProviderRegistry(prefs);
         var service = new DiscoveryService(registry);
         var recent = new[] { new TrackInfo("t", "a") };
@@ -54,6 +55,7 @@ public class DiscoveryServiceTests
         Assert.True(service.IsAvailable);
         Assert.Equal("Found", Assert.Single(await service.RecommendAsync(recent, 5)).Title);
         prefs.Dispose();
+        File.Delete(file);
     }
 }
 
@@ -84,7 +86,7 @@ public class PluginImportServiceTests : IDisposable
         try { Directory.Delete(_root, true); } catch { }
     }
 
-    private sealed class FakeImport(ImportedPlaylist? answer, bool throwsInCanImport = false) : IPlaylistImportProvider
+    private sealed class FakeImport(ImportedPlaylist? answer, bool throwsInCanImport = false, ManualResetEventSlim? hang = null) : IPlaylistImportProvider
     {
         public ProviderDescriptor Descriptor { get; } = new("fake-imp", ProviderKind.PlaylistImport, "i");
         public string Id => "fake-imp"; public string Name => "i"; public string Description => "i";
@@ -92,7 +94,11 @@ public class PluginImportServiceTests : IDisposable
         public bool IsEnabled { get; set; } = true;
         public Task<bool> InitializeAsync(IPluginHost host, CancellationToken ct = default) => Task.FromResult(true);
         public Task ShutdownAsync(CancellationToken ct = default) => Task.CompletedTask;
-        public bool CanImport(string url) => throwsInCanImport ? throw new InvalidOperationException("boom") : url.StartsWith("https://lists.example/");
+        public bool CanImport(string url)
+        {
+            hang?.Wait(TimeSpan.FromSeconds(10));
+            return throwsInCanImport ? throw new InvalidOperationException("boom") : url.StartsWith("https://lists.example/");
+        }
         public Task<ImportedPlaylist?> ImportAsync(string url, CancellationToken ct = default) => Task.FromResult(answer);
     }
 
@@ -108,11 +114,25 @@ public class PluginImportServiceTests : IDisposable
             new("File", "D", null, "file:///C:/secret.mp3"),
             new("", "E", null, "https://cdn.example/5"),
         ])));
-        var service = new PluginImportService(_registry, _library, _playlists);
+        var service = new PluginImportService(_registry, _library, _playlists, TimeSpan.FromSeconds(30)); // a slow CI thread pool
         var result = await service.ImportAsync("https://lists.example/abc");
         Assert.NotNull(result);
         Assert.Equal((2, 0, 3), (result!.Added, result.AlreadyHad, result.Skipped));
         Assert.Equal(2, _playlists.GetAll().Single(p => p.Name == name).Tracks.Count);
+    }
+
+    [Fact]
+    public async Task A_provider_whose_check_hangs_counts_as_no()
+    {
+        using var release = new ManualResetEventSlim(false);
+        _registry.Register(new FakeImport(null, hang: release));
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        try
+        {
+            Assert.Null(await new PluginImportService(_registry, _library, _playlists).FindProviderAsync("https://lists.example/abc"));
+            Assert.True(clock.Elapsed < TimeSpan.FromSeconds(5), $"Took {clock.Elapsed}");
+        }
+        finally { release.Set(); }
     }
 
     [Fact]
@@ -121,7 +141,7 @@ public class PluginImportServiceTests : IDisposable
         var service = new PluginImportService(_registry, _library, _playlists);
         Assert.Null(await service.ImportAsync("https://lists.example/abc"));
         _registry.Register(new FakeImport(null, throwsInCanImport: true));
-        Assert.Null(service.FindProvider("https://lists.example/abc"));
+        Assert.Null(await service.FindProviderAsync("https://lists.example/abc"));
         Assert.Null(await service.ImportAsync("https://lists.example/abc"));
     }
 }

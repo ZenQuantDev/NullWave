@@ -72,6 +72,15 @@ public class PluginManagerManifestTests
         Assert.Equal(1, count);
     }
 
+    [Fact]
+    public async Task A_plugin_that_loads_after_shutdown_began_is_not_added()
+    {
+        var manager = new PluginManager();
+        await manager.ShutdownAllAsync();
+        manager.Register(new NamedPlugin("late", "Late"));
+        Assert.Empty(manager.Plugins);
+    }
+
     private sealed class NamedPlugin(string id, string name) : IPlugin
     {
         public string Id => id;

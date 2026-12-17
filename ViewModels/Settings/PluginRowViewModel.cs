@@ -174,7 +174,8 @@ public partial class PluginRowViewModel : ObservableObject, IDisposable
     private async Task DisconnectAsync()
     {
         if (Scrobbler is not { } scrobbler) return;
-        await ProviderCaller.CallAsync(scrobbler, async t => { await scrobbler.DisconnectAsync(t); return true; }, false);
+        if (!await ProviderCaller.CallAsync(scrobbler, async t => { await scrobbler.DisconnectAsync(t); return true; }, false))
+            ToastService.Instance.Show(LocalizationService.Instance["Settings_Keys_RemoveFailed"], ToastType.Error, 10000); // the saved login is still there
         NotifyStatus();
     }
 

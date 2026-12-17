@@ -142,6 +142,40 @@ public class PluginRootOrderTests : IDisposable
         discovery.UnloadAll();
     }
 
+    [Fact]
+    public async Task A_constructor_that_hangs_does_not_keep_the_other_plugins_from_loading()
+    {
+        var root = Path.Combine(_root, "hanging");
+        var assemblyPath = typeof(HangingConstructorFixture).Assembly.Location;
+        var assemblyName = Path.GetFileName(assemblyPath);
+        foreach (var (id, type) in new[] { ("hangs", nameof(HangingConstructorFixture)), ("shared.plugin", nameof(PluginRootPrecedenceFixture)) })
+        {
+            var dir = Path.Combine(root, id);
+            Directory.CreateDirectory(dir);
+            File.Copy(assemblyPath, Path.Combine(dir, assemblyName));
+            await File.WriteAllTextAsync(Path.Combine(dir, "plugin.json"), CreateManifest(id, assemblyName, id, type));
+        }
+
+        using var release = new ManualResetEventSlim(false);
+        AppContext.SetData(HangingConstructorFixture.Key, release);
+        var discovery = new PluginDiscovery(new[] { root }, TimeSpan.FromSeconds(5)) { BuiltInRoot = root };
+        try
+        {
+            var plugins = await discovery.DiscoverAndLoadAsync(
+                manifest => new PluginHost(new NullWave.Services.PreferencesService(),
+                    new NullWave.Services.Security.KeyStoreService(Path.Combine(_root, "keys.enc")), manifest),
+                enabledState: _ => true).WaitAsync(TimeSpan.FromSeconds(30));
+
+            Assert.Equal("shared.plugin", Assert.Single(plugins).Manifest.Id);
+            Assert.Equal("TimedOut", Assert.Single(discovery.Failures).Reason);
+        }
+        finally
+        {
+            release.Set();
+            discovery.UnloadAll();
+        }
+    }
+
     private static string CreateManifest(string name, string assemblyFile,
         string id = "shared.plugin", string type = nameof(PluginRootPrecedenceFixture))
     {
@@ -173,6 +207,23 @@ public sealed class PluginRootPrecedenceFixture : IPlugin
     public Task<bool> InitializeAsync(IPluginHost host, CancellationToken ct = default)
         => Task.FromResult(true);
 
+    public Task ShutdownAsync(CancellationToken ct = default) => Task.CompletedTask;
+}
+
+/// <summary>Its constructor blocks until the test lets go.</summary>
+public sealed class HangingConstructorFixture : IPlugin
+{
+    public const string Key = "nullwave.tests.hanging"; // AppContext data is shared across load contexts
+
+    public HangingConstructorFixture() => (AppContext.GetData(Key) as ManualResetEventSlim)?.Wait(TimeSpan.FromSeconds(20));
+
+    public string Id => "hangs";
+    public string Name => "Hanging fixture";
+    public string Description => "Plugin discovery test fixture";
+    public PluginState State { get; set; }
+    public bool IsEnabled { get; set; }
+
+    public Task<bool> InitializeAsync(IPluginHost host, CancellationToken ct = default) => Task.FromResult(true);
     public Task ShutdownAsync(CancellationToken ct = default) => Task.CompletedTask;
 }
 

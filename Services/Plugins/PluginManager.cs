@@ -22,7 +22,10 @@ public class PluginManager
     private readonly object _shutdownLock = new();
     private Task? _shutdownTask;
 
-    public IReadOnlyList<IPlugin> Plugins => _plugins.AsReadOnly();
+    public IReadOnlyList<IPlugin> Plugins => Snapshot();
+
+    // A plugin can finish loading while the app exits, so the list is only touched under _shutdownLock.
+    private List<IPlugin> Snapshot() { lock (_shutdownLock) return _plugins.ToList(); }
     public event Action<IPlugin, PluginManifest?>? PluginRegistered;
 
     public PluginManager(ILogger? logger = null)
@@ -33,14 +36,26 @@ public class PluginManager
     /// <summary>Register a plugin. A second plugin with the same Id is ignored with a warning; names may repeat.</summary>
     public void Register<T>(T plugin, PluginManifest? manifest = null) where T : IPlugin
     {
-        if (GetById(plugin.Id) != null)
+        bool late;
+        lock (_shutdownLock)
         {
-            _logger.Warning("Plugin {PluginId} ({PluginName}) already registered, skipping", plugin.Id, plugin.Name);
+            if (GetById(plugin.Id) != null)
+            {
+                _logger.Warning("Plugin {PluginId} ({PluginName}) already registered, skipping", plugin.Id, plugin.Name);
+                return;
+            }
+            late = _shutdownTask != null;
+            if (!late)
+            {
+                _plugins.Add(plugin);
+                if (manifest != null) _manifests[plugin.Id] = manifest;
+            }
+        }
+        if (late)
+        {
+            _ = ShutdownOneAsync(plugin, CancellationToken.None); // it loaded after shutdown began
             return;
         }
-
-        _plugins.Add(plugin);
-        if (manifest != null) _manifests[plugin.Id] = manifest;
         _logger.Debug("Registered plugin: {PluginName} ({PluginType})",
             plugin.Name, typeof(T).Name);
 
@@ -60,25 +75,30 @@ public class PluginManager
         {
             _logger.Warning(ex, "Error shutting down plugin: {PluginName}", plugin.Name);
         }
-        _plugins.Remove(plugin);
-        _manifests.Remove(plugin.Id);
+        lock (_shutdownLock)
+        {
+            _plugins.Remove(plugin);
+            _manifests.Remove(plugin.Id);
+        }
         PluginRemoved?.Invoke(plugin);
     }
 
     /// <summary>The discovery manifest for an external plugin, or null for built-ins.</summary>
-    public PluginManifest? GetManifest(IPlugin plugin) =>
-        _manifests.TryGetValue(plugin.Id, out var manifest) ? manifest : null;
+    public PluginManifest? GetManifest(IPlugin plugin)
+    {
+        lock (_shutdownLock) return _manifests.GetValueOrDefault(plugin.Id);
+    }
 
     /// <summary>Lookup a plugin by its <see cref="IPlugin.Id"/> (case-insensitive).</summary>
     public IPlugin? GetById(string id) =>
-        _plugins.FirstOrDefault(p => string.Equals(p.Id, id, StringComparison.OrdinalIgnoreCase));
+        Snapshot().FirstOrDefault(p => string.Equals(p.Id, id, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
     /// Get the first enabled, non-error plugin of type <typeparamref name="T"/>.
     /// </summary>
     public T? Get<T>() where T : class, IPlugin
     {
-        return _plugins
+        return Snapshot()
             .OfType<T>()
             .FirstOrDefault(p => p.IsEnabled && p.State == PluginState.Available);
     }
@@ -88,7 +108,7 @@ public class PluginManager
     /// </summary>
     public IEnumerable<T> GetAll<T>() where T : class, IPlugin
     {
-        return _plugins
+        return Snapshot()
             .OfType<T>()
             .Where(p => p.IsEnabled && p.State != PluginState.Error);
     }
@@ -96,7 +116,7 @@ public class PluginManager
     /// <summary>Lookup a plugin by its <see cref="IPlugin.Name"/>.</summary>
     public IPlugin? GetByName(string name)
     {
-        return _plugins.FirstOrDefault(p =>
+        return Snapshot().FirstOrDefault(p =>
             p.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
     }
 
@@ -112,7 +132,7 @@ public class PluginManager
     {
         var timeout = perPluginTimeout ?? DefaultInitTimeout;
         // Plugins with a discovery manifest were already initialized by PluginDiscovery.
-        var pending = _plugins.Where(p => p.IsEnabled && p.State != PluginState.Available && GetManifest(p) == null).ToList();
+        var pending = Snapshot().Where(p => p.IsEnabled && p.State != PluginState.Available && GetManifest(p) == null).ToList();
         await Task.WhenAll(pending.Select(p => InitializeOneAsync(p, hostFactory(p), timeout, ct)));
     }
 
@@ -189,19 +209,21 @@ public class PluginManager
         }
     }
 
-    private async Task ShutdownCoreAsync(CancellationToken ct)
+    // All at once: the window waits only briefly at exit, so one slow plugin must not keep the others from stopping.
+    private Task ShutdownCoreAsync(CancellationToken ct) =>
+        Task.WhenAll(Snapshot().Select(plugin => ShutdownOneAsync(plugin, ct)));
+
+    private async Task ShutdownOneAsync(IPlugin plugin, CancellationToken ct)
     {
-        foreach (var plugin in _plugins)
+        try
         {
-            try
-            {
-                _logger.Information("Shutting down plugin: {PluginName}", plugin.Name);
-                await plugin.ShutdownAsync(ct);
-            }
-            catch (Exception ex)
-            {
-                _logger.Error(ex, "Error shutting down plugin: {PluginName}", plugin.Name);
-            }
+            _logger.Information("Shutting down plugin: {PluginName}", plugin.Name);
+            // ConfigureAwait: the exit path blocks the window thread while it waits for this.
+            await Task.Run(() => plugin.ShutdownAsync(ct)).WaitAsync(DefaultInitTimeout).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(ex, "Error shutting down plugin: {PluginName}", plugin.Name);
         }
     }
 }

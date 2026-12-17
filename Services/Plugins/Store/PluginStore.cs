@@ -54,14 +54,27 @@ public sealed class PluginStore(string userRoot, string bundledRoot, string publ
             throw new StoreException("The store index signature does not match; nothing from it is used.");
         try
         {
-            var index = JsonSerializer.Deserialize<StoreIndex>(json, PluginDiscovery.ManifestJsonOptions);
+            var index = JsonSerializer.Deserialize<RawIndex>(json, PluginDiscovery.ManifestJsonOptions);
             if (index is not { FormatVersion: 1, Plugins: not null })
                 throw new StoreException("This store index format is not supported by this NullWave.");
-            return index;
+            return new StoreIndex(index.FormatVersion, index.Plugins.Select(ReadEntry).OfType<StoreEntry>().ToList());
         }
         catch (JsonException ex)
         {
             throw new StoreException($"The store index is not valid JSON: {ex.Message}");
+        }
+    }
+
+    private sealed record RawIndex(int FormatVersion, JsonElement[]? Plugins);
+
+    // One entry this version cannot read (say, a newer plugin kind) must not hide the others.
+    private static StoreEntry? ReadEntry(JsonElement item)
+    {
+        try { return item.Deserialize<StoreEntry>(PluginDiscovery.ManifestJsonOptions); }
+        catch (JsonException ex)
+        {
+            Log.Warning("[PluginStore] Skipped a store entry this NullWave cannot read: {Message}", ex.Message);
+            return null;
         }
     }
 

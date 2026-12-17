@@ -151,7 +151,12 @@ internal static class PluginInstallFlow
             await runtime.UnloadAsync(manifest.Id); // before its keys go, so it cannot save them again
             foreach (var dir in dirs) PluginTrust.MarkForUninstall(dir);
             PluginTrust.Revoke(prefs, manifest.Id);
-            keyStore.DeleteKeys($"Plugin:{manifest.Id}:"); // its secret settings and its own API keys
+            try { keyStore.DeleteKeys($"Plugin:{manifest.Id}:"); } // its secret settings and its own API keys
+            catch (IOException ex)
+            {
+                Log.Warning(ex, "[Plugins] The keys of {Id} could not be removed", manifest.Id);
+                ToastService.Instance.Show(LocalizationService.Instance["Settings_Keys_RemoveFailed"], ToastType.Error, 10000); // the plugin itself is gone
+            }
             ToastService.Instance.Show(F("Settings_Plugins_Uninstalled", manifest.Name), ToastType.Success);
             return true;
         }

@@ -73,10 +73,10 @@ public class PluginStoreTests : IDisposable
         (await Assert.ThrowsAsync<StoreException>(() => Store.InstallAsync(entry, package, Yes))).Message;
 
     [Fact]
-    public async Task Placeholder_key_refuses_everything()
+    public async Task A_missing_key_refuses_everything()
     {
-        Assert.False(StoreSignature.IsPublicKey(StoreSignature.PublicKey));
-        var store = new PluginStore(User, Bundled);
+        Assert.True(StoreSignature.IsPublicKey(StoreSignature.PublicKey));
+        var store = new PluginStore(User, Bundled, "not-a-key");
         var json = "{\"formatVersion\":1,\"plugins\":[]}"u8.ToArray();
         var index = Assert.Throws<StoreException>(() => store.ReadIndex(json, StoreSignature.Sign(json, _key.Private)));
         Assert.Equal(PluginStore.NotConfigured, index.Message);
@@ -97,6 +97,32 @@ public class PluginStoreTests : IDisposable
         Assert.Throws<StoreException>(() => Store.ReadIndex(tampered, signature));
         Assert.Throws<StoreException>(() => Store.ReadIndex(json, StoreSignature.Sign(json, StoreSignature.GenerateKeyPair().PrivateKey)));
         Assert.Throws<StoreException>(() => Store.ReadIndex(json, "not base64"));
+    }
+
+    [Fact]
+    public void An_index_entry_with_an_unknown_kind_is_skipped_and_the_rest_are_kept()
+    {
+        var good = JsonSerializer.Serialize(Entry(Package(Manifest())), PluginDiscovery.ManifestJsonOptions);
+        var newer = good.Replace("\"testradio\"", "\"newer\"").Replace("\"Radio\"", "\"Teleport\"");
+        var json = Encoding.UTF8.GetBytes($"{{\"formatVersion\":1,\"plugins\":[{newer},{good}]}}");
+
+        var index = Store.ReadIndex(json, StoreSignature.Sign(json, _key.Private));
+
+        Assert.Equal("testradio", Assert.Single(index.Plugins).Id);
+    }
+
+    [Fact]
+    public async Task A_store_install_that_is_not_radio_only_is_listed_as_a_problem()
+    {
+        var dir = Path.Combine(User, "testradio");
+        Directory.CreateDirectory(dir);
+        File.WriteAllText(Path.Combine(dir, "plugin.json"), Manifest(kind: "Lyrics"));
+        File.WriteAllText(Path.Combine(dir, PluginStore.Marker), "");
+        var discovery = new PluginDiscovery(User);
+
+        Assert.Empty(await discovery.DiscoverAndLoadAsync(_ => throw new InvalidOperationException()));
+
+        Assert.Equal("StoreKind", Assert.Single(discovery.Failures).Reason);
     }
 
     [Fact]

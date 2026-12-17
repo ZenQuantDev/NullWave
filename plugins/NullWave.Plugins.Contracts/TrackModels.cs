@@ -13,6 +13,7 @@ public sealed record TrackDetails(string Title, string Artist)
 {
     public IReadOnlyList<string> Tags { get; init; } = Array.Empty<string>();
     public string? AlbumArtUrl { get; init; }
+    public string? Album { get; init; }
     public string? Summary { get; init; }
     public long? Listeners { get; init; }
     public long? PlayCount { get; init; }

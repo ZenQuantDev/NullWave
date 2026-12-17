@@ -6,6 +6,8 @@ using System.Linq;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
+using Avalonia;
+using Avalonia.Threading;
 using NullWave.Helpers;
 using NullWave.Plugins.Contracts;
 using NullWave.Services.Security;
@@ -189,7 +191,10 @@ public class PluginHost : IPluginHost
             _ => Models.ToastType.Info
         };
 
-        ToastService.Instance.Show(message, toastType, durationMs, scope: _manifest.Id);
+        void Show() => ToastService.Instance.Show(message, toastType, durationMs, scope: _manifest.Id);
+        // Plugin code runs on pool threads; the toast list belongs to the window thread.
+        if (Application.Current == null || Dispatcher.UIThread.CheckAccess()) Show();
+        else Dispatcher.UIThread.Post(Show);
     }
 
     public async Task<bool> ConfirmAsync(string title, string message)

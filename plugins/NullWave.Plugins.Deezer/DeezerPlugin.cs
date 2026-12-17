@@ -91,7 +91,8 @@ public sealed class DeezerPlugin : IMetadataProvider
         if (string.IsNullOrWhiteSpace(title) || string.IsNullOrWhiteSpace(artist)) return null;
 
         var cover = track.TryGetProperty("album", out var album) ? Text(album, "cover_xl") ?? Text(album, "cover_big") : null;
-        return new TrackDetails(title, artist) { AlbumArtUrl = cover };
+        var albumName = track.TryGetProperty("album", out var al) ? Text(al, "title") : null;
+        return new TrackDetails(title, artist) { AlbumArtUrl = cover, Album = albumName };
     }
 
     internal static (long Id, ArtistDetails Details)? ParseArtist(JsonElement root)
