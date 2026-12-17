@@ -75,22 +75,7 @@ public partial class DatabaseService
 
                     if (ver < 9)
                     {
-                        foreach (var r in _db.Table<TrackRecord>().ToList())
-                        {
-                            var f = PathHelper.Tokenize(r.FilePath);
-                            var a = PathHelper.Tokenize(r.AlbumArtPath);
-                            if (f == r.FilePath && a == r.AlbumArtPath) continue;
-                            r.FilePath = f;
-                            r.AlbumArtPath = a;
-                            SaveTrackRecord(r);
-                        }
-                        foreach (var p in _db.Table<PlaylistRecord>().ToList())
-                        {
-                            var art = PathHelper.Tokenize(p.CustomArtPath);
-                            if (art == p.CustomArtPath) continue;
-                            p.CustomArtPath = art;
-                            _db.InsertOrReplace(p);
-                        }
+                        TokenizeStoredPaths();
                         _db.Execute("PRAGMA user_version = 9;");
                         ver = 9;
                         Log.Information("[DatabaseService] Migration 9: paths tokenized");
@@ -127,6 +112,39 @@ public partial class DatabaseService
                 }
             }
             catch (Exception ex) { Log.Warning(ex, "[DatabaseService] Schema migration 11 failed"); }
+
+            // 0.6.5 took 0.6.4 libraries to 11 without step 9. Tokenizing again changes nothing where it already ran.
+            // Their local-time LastPlayed values (step 10) stay: converting twice would shift the correct ones.
+            try
+            {
+                if (_db.ExecuteScalar<int>("PRAGMA user_version;") == 11)
+                    _db.RunInTransaction(() =>
+                    {
+                        TokenizeStoredPaths();
+                        _db.Execute("PRAGMA user_version = 12;");
+                    });
+            }
+            catch (Exception ex) { Log.Warning(ex, "[DatabaseService] Schema migration 12 failed"); }
+        }
+    }
+
+    private void TokenizeStoredPaths()
+    {
+        foreach (var r in _db.Table<TrackRecord>().ToList())
+        {
+            var f = PathHelper.Tokenize(r.FilePath);
+            var a = PathHelper.Tokenize(r.AlbumArtPath);
+            if (f == r.FilePath && a == r.AlbumArtPath) continue;
+            r.FilePath = f;
+            r.AlbumArtPath = a;
+            SaveTrackRecord(r);
+        }
+        foreach (var p in _db.Table<PlaylistRecord>().ToList())
+        {
+            var art = PathHelper.Tokenize(p.CustomArtPath);
+            if (art == p.CustomArtPath) continue;
+            p.CustomArtPath = art;
+            _db.InsertOrReplace(p);
         }
     }
 

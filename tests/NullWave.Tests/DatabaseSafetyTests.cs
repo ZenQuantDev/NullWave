@@ -32,6 +32,7 @@ public class DatabaseSafetyTests : IDisposable
 
     private void Cleanup()
     {
+        File.Delete(Path.Combine(Path.GetDirectoryName(_dbPath)!, "keep-covers"));
         foreach (var file in Directory.GetFiles(Path.GetDirectoryName(_dbPath)!, "library.db*"))
             try { File.Delete(file); } catch { }
     }
@@ -65,7 +66,8 @@ public class DatabaseSafetyTests : IDisposable
         using var db = new DatabaseService();
 
         Assert.Equal("Restored", db.LoadAll().Single().Title);
-        Assert.True(DatabaseService.IsValidDatabase(_dbPath + ".pre-restore"));
+        Assert.True(DatabaseService.IsValidDatabase(
+            Directory.GetFiles(Path.Combine(Path.GetDirectoryName(_dbPath)!, "backups"), "before-restore-*.db").Last()));
     }
 
     private string Touch(string path, DateTime lastWrite)
@@ -106,6 +108,170 @@ public class DatabaseSafetyTests : IDisposable
         Assert.Equal(0, library.SweepUnusedUserArt());
         Assert.True(File.Exists(cover));
         File.Delete(cover);
+    }
+
+    [Fact]
+    public void A_damaged_library_is_set_aside_and_the_newest_good_backup_opens()
+    {
+        var backups = NullWavePaths.BackupsDir;
+        Directory.CreateDirectory(backups);
+        var good = Path.Combine(backups, "library-30000101-000000.db");
+        var bad = Path.Combine(backups, "library-30000102-000000.db");
+        try
+        {
+            CreateDbWithTrack(good, "From backup");
+            File.WriteAllText(bad, "newer, but not a database");
+            File.WriteAllText(_dbPath, new string('x', 20000));
+
+            using var db = new DatabaseService();
+
+            Assert.True(db.Recovery!.FromBackup);
+            Assert.Equal("From backup", db.LoadAll().Single().Title);
+            Assert.Single(Directory.GetFiles(Path.GetDirectoryName(_dbPath)!, "library.db.damaged-*"));
+        }
+        finally { File.Delete(good); File.Delete(bad); }
+    }
+
+    [Fact]
+    public void A_backup_brings_its_settings_back_and_writes_only_known_files()
+    {
+        var root = Directory.CreateTempSubdirectory("nw-snap-").FullName;
+        try
+        {
+            var data = Directory.CreateDirectory(Path.Combine(root, "data")).FullName;
+            var backup = Path.Combine(root, "mine.db");
+            CreateDbWithTrack(backup, "Saved");
+            Directory.CreateDirectory(Path.Combine(data, "art"));
+            File.WriteAllText(Path.Combine(data, "prefs.json"), "old");
+            File.WriteAllText(Path.Combine(data, "art", "custom_1.jpg"), "cover");
+            File.WriteAllText(Path.Combine(data, "art", "thumb.jpg"), "downloadable");
+            File.WriteAllText(Path.Combine(data, "keys.enc"), "secret");
+            Assert.True(SettingsSnapshot.Write(data, SettingsSnapshot.PathFor(backup)));
+
+            using (var zip = System.IO.Compression.ZipFile.Open(SettingsSnapshot.PathFor(backup), System.IO.Compression.ZipArchiveMode.Update))
+            {
+                Assert.Equal(["art/custom_1.jpg", "prefs.json"], zip.Entries.Select(e => e.FullName).Order());
+                zip.CreateEntry("../outside.txt");
+                zip.CreateEntry("keys.enc");
+            }
+
+            File.WriteAllText(Path.Combine(data, "prefs.json"), "new");
+            File.Delete(Path.Combine(data, "art", "custom_1.jpg"));
+            Assert.Equal(RestoreCheck.Ready, DatabaseService.StageRestore(backup, Path.Combine(data, "library.db.restoring")));
+            SettingsSnapshot.ApplyPending(data);
+
+            Assert.Equal("old", File.ReadAllText(Path.Combine(data, "prefs.json")));
+            Assert.Equal("cover", File.ReadAllText(Path.Combine(data, "art", "custom_1.jpg")));
+            Assert.Equal("secret", File.ReadAllText(Path.Combine(data, "keys.enc")));
+            Assert.False(File.Exists(Path.Combine(root, "outside.txt")));
+            Assert.Single(Directory.GetFiles(Path.Combine(data, "backups"), "before-restore-*.settings.zip"));
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
+    [Fact]
+    public void A_read_only_settings_copy_and_an_earlier_restore_are_both_left_alone()
+    {
+        var root = Directory.CreateTempSubdirectory("nw-ro-").FullName;
+        var zip = SettingsSnapshot.PathFor(Path.Combine(root, "mine.db"));
+        try
+        {
+            File.WriteAllText(zip, "not a zip");
+            File.SetAttributes(zip, FileAttributes.ReadOnly);
+            SettingsSnapshot.Stage(Path.Combine(root, "mine.db"), root);
+            SettingsSnapshot.ApplyPending(root); // must not throw
+            Assert.False(File.Exists(Path.Combine(root, "settings.restoring.zip")));
+
+            var earlier = Path.Combine(root, "before-restore-1.db");
+            File.WriteAllText(earlier, "db");
+            File.WriteAllText(SettingsSnapshot.PathFor(earlier), "its settings");
+            SettingsSnapshot.PairWith(Path.Combine(root, "before-restore-2.db"));
+            Assert.True(File.Exists(SettingsSnapshot.PathFor(earlier)));
+        }
+        finally
+        {
+            File.SetAttributes(zip, FileAttributes.Normal);
+            Directory.Delete(root, true);
+        }
+    }
+
+    [Fact]
+    public void Recovery_prefers_automatic_backups_over_a_manual_one()
+    {
+        var dir = Directory.CreateTempSubdirectory("nw-pick-").FullName;
+        try
+        {
+            var db = Path.Combine(dir, "library.db");
+            var backups = Directory.CreateDirectory(Path.Combine(dir, "backups")).FullName;
+            CreateDbWithTrack(Path.Combine(backups, "nullwave_backup_20260101_0900.db"), "Old manual");
+            CreateDbWithTrack(Path.Combine(backups, "library-20261201-000000.db"), "Automatic");
+            File.WriteAllText(db, "damaged");
+
+            Assert.True(DatabaseService.ReplaceDamaged(db, backups).FromBackup);
+
+            using var conn = new SQLiteConnection(db);
+            Assert.Equal("Automatic", conn.Table<TrackRecord>().Single().Title);
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    [Theory]
+    [InlineData(99, RestoreCheck.NewerVersion)]
+    [InlineData(null, RestoreCheck.Damaged)]
+    public void A_backup_that_cannot_be_used_is_refused_when_chosen(int? version, RestoreCheck expected)
+    {
+        var backup = _dbPath + ".chosen";
+        var staged = _dbPath + ".restoring";
+        if (version is null) File.WriteAllText(backup, "not a database");
+        else
+        {
+            CreateDbWithTrack(backup, "Future");
+            using var conn = new SQLiteConnection(backup);
+            conn.Execute($"PRAGMA user_version = {version};");
+        }
+
+        Assert.Equal(expected, DatabaseService.StageRestore(backup, staged));
+        Assert.False(File.Exists(staged));
+    }
+
+    [Fact]
+    public void A_library_with_damaged_pages_is_recovered_too()
+    {
+        using (var conn = new SQLiteConnection(_dbPath))
+        {
+            conn.CreateTable<TrackRecord>();
+            conn.RunInTransaction(() =>
+            {
+                for (var i = 0; i < 500; i++)
+                    conn.Insert(new TrackRecord { Id = Guid.NewGuid().ToString(), Title = new string('t', 200), Artist = "A" });
+            });
+        }
+        // Keep the start (the schema), junk the rest: what a half-finished copy or a sync tool leaves.
+        var bytes = File.ReadAllBytes(_dbPath);
+        Array.Fill(bytes, (byte)0x5A, bytes.Length / 2, bytes.Length - bytes.Length / 2);
+        File.WriteAllBytes(_dbPath, bytes);
+
+        using var db = new DatabaseService();
+
+        Assert.NotNull(db.Recovery);
+    }
+
+    [Fact]
+    public void A_library_left_at_version_11_with_full_paths_gets_them_tokenized()
+    {
+        var full = Path.Combine(NullWavePaths.DataDir, "downloads", "a.mp3");
+        using (var conn = new SQLiteConnection(_dbPath))
+        {
+            conn.CreateTable<TrackRecord>();
+            conn.Insert(new TrackRecord { Id = Guid.NewGuid().ToString(), Title = "Old", Artist = "A", FilePath = full });
+            conn.Execute("PRAGMA user_version = 11;");
+        }
+
+        using var db = new DatabaseService();
+
+        Assert.Equal(12, db.SchemaVersion);
+        using var check = new SQLiteConnection(_dbPath);
+        Assert.StartsWith(PathHelper.DataToken, check.Table<TrackRecord>().Single().FilePath);
     }
 
     [Fact]

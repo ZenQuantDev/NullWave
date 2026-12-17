@@ -250,6 +250,11 @@
                         </StackPanel>
                         <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc Settings_Advanced_Backup_Button}" Command="{Binding BackupDatabaseCommand}"/>
                     </Grid>
+                    <StackPanel Spacing="8" Margin="{StaticResource MarginCardInternal}" MaxWidth="360" HorizontalAlignment="Left">
+                        <TextBox PasswordChar="●" Text="{Binding BackupPassword}" PlaceholderText="{loc:Loc Settings_Maintenance_Backup_Password}" AutomationProperties.Name="{loc:Loc Settings_Maintenance_Backup_Password}" MinWidth="280"/>
+                        <TextBox PasswordChar="●" Text="{Binding BackupPasswordRepeat}" IsVisible="{Binding HasBackupPassword}" PlaceholderText="{loc:Loc Settings_Maintenance_Backup_PasswordRepeat}" AutomationProperties.Name="{loc:Loc Settings_Maintenance_Backup_PasswordRepeat}"/>
+                        <TextBlock Classes="setting-desc" TextWrapping="Wrap" Text="{loc:Loc Settings_Maintenance_Backup_PasswordNote}"/>
+                    </StackPanel>
                     <Border Height="1" Background="{StaticResource BrushBorder}" Margin="{StaticResource MarginSm}"/>
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">

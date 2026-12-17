@@ -12,8 +12,19 @@ using Serilog;
 
 namespace NullWave.Services;
 
+/// <param name="FromBackup">False: there was no usable backup, so the library started empty.</param>
+public sealed record DatabaseRecovery(bool FromBackup);
+
+public enum RestoreCheck { Ready, Damaged, NewerVersion }
+
 public partial class DatabaseService : IDisposable
 {
+    /// <summary>The user_version this build writes. Raise it with every migration.</summary>
+    internal const int CurrentSchemaVersion = 12;
+
+    /// <summary>The library was last written by a newer NullWave.</summary>
+    public bool FromNewerVersion { get; private set; }
+
     private readonly SQLiteConnection _db;
     private readonly PreferencesService? _prefs;
     private bool _disposed;
@@ -46,23 +57,50 @@ public partial class DatabaseService : IDisposable
         BackupBeforeUpgrade(path, NullWavePaths.BackupsDir, NullWave.Helpers.AppVersionInfo.Current);
         CreateRollingBackupIfNeeded(path);
 
-        _db = new SQLiteConnection(path);
+        try { _db = Open(path); }
+        catch (SQLiteException ex) when (ex.Result is SQLite3.Result.Corrupt or SQLite3.Result.NonDBFile)
+        {
+            Log.Error(ex, "[DatabaseService] The library database is damaged");
+            Recovery = ReplaceDamaged(path, NullWavePaths.BackupsDir);
+            _db = Open(path);
+        }
 
-        _db.ExecuteScalar<string>("PRAGMA journal_mode=WAL;");
-        _db.Execute("PRAGMA synchronous=NORMAL;");
-
-        _db.CreateTable<TrackRecord>();
-        _db.CreateTable<PlaylistRecord>();
-        _db.CreateTable<PlaylistTrackRecord>();
-        _db.CreateTable<PlaylistFolderRecord>();
-        _db.CreateTable<ListeningSegmentRecord>();
-
+        FromNewerVersion = SchemaVersion > CurrentSchemaVersion;
         MigrateSchema();
         EnsureFts5Index();
 
         Log.Information("[DatabaseService] Opened DB at {Path} with WAL mode enabled", path);
         
         _writerTask = Task.Run(WriterLoop);
+    }
+
+    /// <summary>Set when a damaged database was moved aside at this start.</summary>
+    public DatabaseRecovery? Recovery { get; }
+
+    private static SQLiteConnection Open(string path)
+    {
+        var db = new SQLiteConnection(path);
+        try
+        {
+            db.ExecuteScalar<string>("PRAGMA journal_mode=WAL;");
+            db.Execute("PRAGMA synchronous=NORMAL;");
+
+            db.CreateTable<TrackRecord>();
+            db.CreateTable<PlaylistRecord>();
+            db.CreateTable<PlaylistTrackRecord>();
+            db.CreateTable<PlaylistFolderRecord>();
+            db.CreateTable<ListeningSegmentRecord>();
+
+            // A half-written file still opens; only reading its pages shows it. Table by table, so that a broken
+            // search index (rebuildable) does not send the library back to an older backup.
+            if (!TablesPass(db)) throw SQLiteException.New(SQLite3.Result.Corrupt, "a table did not pass its check");
+            return db;
+        }
+        catch
+        {
+            db.Dispose(); // the file must be free to move aside
+            throw;
+        }
     }
 
     public void UpdateAsync(Track track)

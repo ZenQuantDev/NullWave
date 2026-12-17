@@ -75,6 +75,9 @@ class Program
         try { if (NullWave.Services.SecureDeleteService.FinishPendingWipe(NullWavePaths.DataDir)) NullWavePaths.EnsureDirectories(); }
         catch (Exception ex) { Console.WriteLine($"Could not finish the wipe: {ex.Message}"); }
 
+        // A restore chosen in the last run brings its settings back here, before they are read.
+        SettingsSnapshot.ApplyPending(NullWavePaths.DataDir);
+
         NullWaveLogConfig.Initialize(PreferencesService.Shared.Current.VerboseLogging);
         // Before any HTTP request: handlers take HttpClient.DefaultProxy on their first send (D7 unified proxy).
         AppProxy.Install(PreferencesService.Shared);

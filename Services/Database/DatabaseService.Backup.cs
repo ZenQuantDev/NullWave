@@ -15,7 +15,8 @@ public partial class DatabaseService
         var restorePath = currentPath + ".restoring";
         if (!File.Exists(restorePath)) return;
 
-        var preRestore = currentPath + ".pre-restore";
+        var backups = Path.Combine(Path.GetDirectoryName(currentPath)!, "backups");
+        var preRestore = Path.Combine(backups, $"before-restore-{UtcTime.FileStamp()}.db");
         try
         {
             if (!IsValidDatabase(restorePath))
@@ -28,12 +29,16 @@ public partial class DatabaseService
 
             if (File.Exists(currentPath))
             {
+                Directory.CreateDirectory(backups);
                 File.Move(currentPath, preRestore, overwrite: true);
                 MoveIfExists(currentPath + "-wal", preRestore + "-wal");
                 MoveIfExists(currentPath + "-shm", preRestore + "-shm");
             }
 
+            KeepCovers(currentPath);
             File.Move(restorePath, currentPath);
+            MergeWal(preRestore);
+            SettingsSnapshot.PairWith(preRestore);
             Log.Information("[DatabaseService] Restore applied. Previous database kept at {Path}", preRestore);
         }
         catch (Exception ex)
@@ -71,13 +76,32 @@ public partial class DatabaseService
         }
     }
 
-    /// <summary>Copies a backup next to the database, to be swapped in at the next start.</summary>
-    internal static void StageRestore(string backupFile, string stagedPath)
+    /// <summary>Copies a database with what is still in its journal, as one complete file.</summary>
+    private static void CopyDatabase(string from, string to)
     {
-        File.Delete(stagedPath + "-wal");
-        File.Copy(backupFile, stagedPath, overwrite: true);
-        if (File.Exists(backupFile + "-wal")) File.Copy(backupFile + "-wal", stagedPath + "-wal");
-        MergeWal(stagedPath);
+        File.Delete(to + "-wal"); // a stale one would be read into the copy
+        File.Copy(from, to, overwrite: true);
+        if (File.Exists(from + "-wal")) File.Copy(from + "-wal", to + "-wal");
+        MergeWal(to);
+    }
+
+    /// <summary>Copies a backup next to the database, to be swapped in at the next start.</summary>
+    internal static RestoreCheck StageRestore(string backupFile, string stagedPath)
+    {
+        CopyDatabase(backupFile, stagedPath);
+
+        var check = !IsValidDatabase(stagedPath) ? RestoreCheck.Damaged
+            : ReadSchemaVersion(stagedPath) > CurrentSchemaVersion ? RestoreCheck.NewerVersion
+            : RestoreCheck.Ready;
+        SettingsSnapshot.Stage(check == RestoreCheck.Ready ? backupFile : null, Path.GetDirectoryName(stagedPath)!);
+        if (check != RestoreCheck.Ready) File.Delete(stagedPath);
+        return check;
+    }
+
+    private static int ReadSchemaVersion(string path)
+    {
+        using var conn = new SQLiteConnection(path, SQLiteOpenFlags.ReadOnly);
+        return conn.ExecuteScalar<int>("PRAGMA user_version;");
     }
 
     private static void MoveIfExists(string from, string to)
@@ -85,15 +109,19 @@ public partial class DatabaseService
         if (File.Exists(from)) File.Move(from, to, overwrite: true);
     }
 
+    /// <summary>Table by table, so that a broken search index (it is rebuilt) does not condemn the library.</summary>
+    private static bool TablesPass(SQLiteConnection db) =>
+        db.QueryScalars<string>("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'TracksFts%' AND name NOT LIKE 'sqlite_%';")
+            .All(table => db.ExecuteScalar<string>($"PRAGMA quick_check(\"{table}\");") == "ok");
+
     internal static bool IsValidDatabase(string path)
     {
         try
         {
             using var conn = new SQLiteConnection(path, SQLiteOpenFlags.ReadOnly);
-            var integrity = conn.ExecuteScalar<string>("PRAGMA integrity_check;");
             var hasTracks = conn.ExecuteScalar<int>(
                 "SELECT count(*) FROM sqlite_master WHERE type='table' AND name='Tracks';");
-            return string.Equals(integrity, "ok", StringComparison.OrdinalIgnoreCase) && hasTracks == 1;
+            return hasTracks == 1 && TablesPass(conn);
         }
         catch (Exception ex)
         {
@@ -146,10 +174,14 @@ public partial class DatabaseService
                 Directory.CreateDirectory(backupDir);
                 var target = Path.Combine(backupDir, $"before-{version}-{UtcTime.FileStamp()}.db");
                 var temp = target + ".tmp";
-                File.Copy(dbPath, temp, overwrite: true);
-                if (File.Exists(dbPath + "-wal")) File.Copy(dbPath + "-wal", temp + "-wal", overwrite: true);
-                MergeWal(temp);
+                CopyDatabase(dbPath, temp);
+                if (!IsValidDatabase(temp))
+                {
+                    File.Delete(temp); // damaged: the file itself is set aside when it is opened
+                    return;
+                }
                 File.Move(temp, target, overwrite: true);
+                SettingsSnapshot.Write(Path.GetDirectoryName(dbPath)!, SettingsSnapshot.PathFor(target));
                 Log.Information("[DatabaseService] Backed up the library before running {Version}: {Backup}", version, target);
             }
             File.WriteAllText(marker, version);
@@ -159,6 +191,47 @@ public partial class DatabaseService
             Log.Warning(ex, "[DatabaseService] Could not back up the library before running {Version}", version);
         }
     }
+
+    /// <summary>
+    /// Sets a damaged database aside (nothing is deleted) and puts the newest backup that passes its check in its
+    /// place. Without one the app starts with an empty library.
+    /// </summary>
+    internal static DatabaseRecovery ReplaceDamaged(string dbPath, string backupDir)
+    {
+        // Automatic backups by the UTC stamp their names end in; anything else (manual, replaced by a restore) last.
+        var all = Directory.Exists(backupDir) ? Directory.GetFiles(backupDir, "*.db") : [];
+        var good = all.OrderByDescending(f => IsAutomaticBackup(f))
+            .ThenByDescending(f => IsAutomaticBackup(f) ? Path.GetFileNameWithoutExtension(f)[^15..] : File.GetLastWriteTimeUtc(f).ToString("yyyyMMdd-HHmmss"), StringComparer.Ordinal)
+            .FirstOrDefault(IsValidDatabase);
+
+        // Ready before the damaged file moves: a copy that fails (full disk) leaves everything as it was.
+        var ready = dbPath + ".recovering";
+        if (good != null)
+        {
+            CopyDatabase(good, ready);
+        }
+
+        var damaged = $"{dbPath}.damaged-{UtcTime.FileStamp()}";
+        KeepCovers(dbPath);
+        File.Move(dbPath, damaged);
+        MoveIfExists(dbPath + "-wal", damaged + "-wal");
+        if (File.Exists(dbPath + "-shm")) File.Delete(dbPath + "-shm");
+        if (good != null) File.Move(ready, dbPath);
+
+        Log.Warning("[DatabaseService] Damaged library kept as {Damaged}; restored from {Backup}", damaged, good ?? "nothing");
+        return new DatabaseRecovery(good != null);
+    }
+
+    private static bool IsAutomaticBackup(string path) =>
+        System.Text.RegularExpressions.Regex.IsMatch(Path.GetFileName(path), @"^(library|before-\d[\w.+-]*)-\d{8}-\d{6}\.db$");
+
+    // 2: an older library does not know about newer covers, so the sweep would delete them.
+    private static string KeepCoversMarker(string dbPath) => Path.Combine(Path.GetDirectoryName(dbPath)!, "keep-covers");
+    private static void KeepCovers(string dbPath) => File.WriteAllText(KeepCoversMarker(dbPath), "");
+
+    /// <summary>True for a month after the library was replaced by a backup.</summary>
+    public bool RecentlyReplaced => File.Exists(KeepCoversMarker(DbPath))
+        && DateTime.UtcNow - File.GetLastWriteTimeUtc(KeepCoversMarker(DbPath)) < TimeSpan.FromDays(30);
 
     private void CreateRollingBackupIfNeeded(string dbPath)
     {
@@ -177,10 +250,16 @@ public partial class DatabaseService
             string backupFileName = $"library-{UtcTime.FileStamp()}.db";
             string backupPath = Path.Combine(backupDir, backupFileName);
 
-            File.Copy(dbPath, backupPath, overwrite: false);
-            if (File.Exists(dbPath + "-wal")) File.Copy(dbPath + "-wal", backupPath + "-wal", overwrite: false);
-            MergeWal(backupPath);
+            CopyDatabase(dbPath, backupPath);
+            // A damaged copy must not count as the newest backup or push a good one out.
+            if (!IsValidDatabase(backupPath))
+            {
+                File.Delete(backupPath);
+                Log.Warning("[DatabaseService] The library did not pass its check; older backups are kept");
+                return;
+            }
 
+            SettingsSnapshot.Write(Path.GetDirectoryName(dbPath)!, SettingsSnapshot.PathFor(backupPath));
             Log.Information("[DatabaseService] Created rolling backup: {BackupFile}", backupFileName);
             PruneOldBackups(backupDir, retention);
         }
@@ -237,6 +316,7 @@ public partial class DatabaseService
                     file.Delete();
                     if (File.Exists(file.FullName + "-wal")) File.Delete(file.FullName + "-wal");
                     if (File.Exists(file.FullName + "-shm")) File.Delete(file.FullName + "-shm");
+                    File.Delete(SettingsSnapshot.PathFor(file.FullName));
                     Log.Debug("[DatabaseService] Pruned old backup: {FileName}", file.Name);
                 }
             }
@@ -277,6 +357,7 @@ public partial class DatabaseService
                 _db.Execute($"VACUUM INTO '{tmp.Replace("'", "''")}';");
                 if (!IsValidDatabase(tmp)) throw new InvalidOperationException("Backup validation failed.");
                 File.Move(tmp, targetPath, overwrite: true);
+                SettingsSnapshot.Write(Path.GetDirectoryName(DbPath)!, SettingsSnapshot.PathFor(targetPath));
             }
             finally
             {

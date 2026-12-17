@@ -81,7 +81,7 @@ public partial class MainViewModel
         Settings.RemoveDuplicatesRequested += dryRun => RunMaintenanceTask("RemoveDuplicates", dryRun, async () =>
         {
             var (scanned, groups, removed) = await Task.Run(() => _library.RemoveDuplicates(dryRun));
-            return () => { Settings.ReportDedupeComplete(scanned, groups, removed, dryRun); Library.Refresh(); Library.RefreshArtistGroups(); };
+            return () => { Settings.ReportDedupeComplete(scanned, groups, removed, dryRun); Library.Refresh(); };
         });
 
         Settings.ReviewDuplicatesRequested += async () =>
@@ -92,7 +92,7 @@ public partial class MainViewModel
             var dialog = new Views.Dialogs.DuplicateResolverDialog { DataContext = vm };
             vm.CloseRequested += () => dialog.Close();
             await DialogService.Instance.ShowDialogAsync(dialog);
-            if (vm.Removed > 0) { Library.Refresh(); Library.RefreshArtistGroups(); }
+            if (vm.Removed > 0) { Library.Refresh(); }
         };
 
         Settings.ForceCleanTitlesRequested += () => RunMaintenanceTask("ForceCleanTitles", false, async () =>
@@ -101,7 +101,7 @@ public partial class MainViewModel
             // Nothing to show means nothing to confirm; the tracks are still marked as checked.
             var approved = plan.Changes.Count == 0 || await ConfirmTitleCleanupAsync(plan);
             var cleaned = approved ? await Task.Run(() => _library.ApplyTitleCleanup(plan)) : -1;
-            return () => { Settings.ReportForceCleanComplete(cleaned); Library.Refresh(); Library.RefreshArtistGroups(); };
+            return () => { Settings.ReportForceCleanComplete(cleaned); Library.Refresh(); };
         });
 
         Settings.MergeSimilarArtistsRequested += () => RunMaintenanceTask("MergeSimilarArtists", false, async () =>
@@ -109,7 +109,7 @@ public partial class MainViewModel
             var groups = await Task.Run(() => _library.FindSimilarArtistGroups());
             int merged = 0;
             foreach (var group in groups) merged += _library.MergeArtistGroup(group);
-            return () => { Settings.ReportArtistMergeComplete(groups.Count, merged); Library.Refresh(); Library.RefreshArtistGroups(); };
+            return () => { Settings.ReportArtistMergeComplete(groups.Count, merged); Library.Refresh(); };
         });
 
         Settings.ClearThumbnailsRequested += () => RunMaintenanceTask("ClearThumbnails", false, async ct =>
@@ -188,7 +188,7 @@ public partial class MainViewModel
                     {
                         Title = LocalizationService.Instance["Settings_Maintenance_Restore_Picker_Title"],
                         AllowMultiple = false,
-                        FileTypeFilter = new[] { new Avalonia.Platform.Storage.FilePickerFileType(LocalizationService.Instance["Settings_Maintenance_Restore_FileType"]) { Patterns = new[] { "*.db" } } }
+                        FileTypeFilter = new[] { new Avalonia.Platform.Storage.FilePickerFileType(LocalizationService.Instance["Settings_Maintenance_Restore_FileType"]) { Patterns = new[] { "*.db", "*" + EncryptedBackup.Extension } } }
                     });
                     if (files.Count > 0) selectedFile = files[0].Path.LocalPath;
                 }
@@ -198,13 +198,57 @@ public partial class MainViewModel
 
             string targetPath = NullWavePaths.DatabasePath;
             string tempPath = targetPath + ".restoring";
-            DatabaseService.StageRestore(selectedFile, tempPath);
+            RestoreCheck check;
+            if (selectedFile.EndsWith(EncryptedBackup.Extension, StringComparison.OrdinalIgnoreCase))
+            {
+                // Asked here, not read from the Backup boxes: what is left in them may belong to another file.
+                var password = await Dispatcher.UIThread.InvokeAsync(async () =>
+                {
+                    if (Application.Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime { MainWindow: { } main }) return null;
+                    var dialog = new Views.ConfirmDialog(LocalizationService.Instance["Settings_Maintenance_Restore_Picker_Title"],
+                        string.Format(LocalizationService.Instance["Settings_Maintenance_Restore_PasswordPrompt"], Path.GetFileName(selectedFile))).AskPassword();
+                    return await dialog.ShowDialog<bool>(main) ? dialog.Password : null;
+                });
+                if (password == null) return () => ToastService.Instance.Show(LocalizationService.Instance["Settings_Maintenance_Status_RestoreCancelled"], ToastType.Info);
+                var folder = Path.Combine(NullWavePaths.DataDir, "restore-" + Guid.NewGuid().ToString("N"));
+                try
+                {
+                    var opened = await Task.Run(() => EncryptedBackup.Open(selectedFile, password, folder));
+                    if (opened == null)
+                        return () => ToastService.Instance.Show(LocalizationService.Instance["Settings_Maintenance_Status_RestoreBadPassword"], ToastType.Error, 10000, scope: "maintenance");
+                    check = DatabaseService.StageRestore(opened, tempPath);
+                }
+                finally { if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true); }
+            }
+            else check = DatabaseService.StageRestore(selectedFile, tempPath);
+            if (check != RestoreCheck.Ready)
+            {
+                var key = check == RestoreCheck.Damaged ? "Settings_Maintenance_Status_RestoreDamaged" : "Settings_Maintenance_Status_RestoreNewer";
+                return () => ToastService.Instance.Show(LocalizationService.Instance[key], ToastType.Error, 10000, scope: "maintenance");
+            }
             return () => ToastService.Instance.Show(LocalizationService.Instance["Settings_Maintenance_Status_RestoreStaged"], ToastType.Success, 10000, scope: "maintenance");
         });
 
         Settings.BackupDatabaseRequested += path => RunMaintenanceTask("BackupDatabase", false, async () =>
         {
-            await Task.Run(() => _library.BackupDatabase(path));
+            var password = Settings.BackupPassword;
+            await Task.Run(() =>
+            {
+                if (!path.EndsWith(EncryptedBackup.Extension, StringComparison.OrdinalIgnoreCase))
+                {
+                    _library.BackupDatabase(path);
+                    return;
+                }
+                // The plain copy stays inside the data folder and only until it is encrypted.
+                var folder = Directory.CreateDirectory(Path.Combine(NullWavePaths.DataDir, "backup-" + Guid.NewGuid().ToString("N"))).FullName;
+                try
+                {
+                    var plain = Path.Combine(folder, "library.db");
+                    _library.BackupDatabase(plain);
+                    EncryptedBackup.Create(plain, path, password);
+                }
+                finally { Directory.Delete(folder, recursive: true); }
+            });
             return () => Settings.ReportBackupComplete(Path.GetFileName(path));
         });
     }

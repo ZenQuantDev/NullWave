@@ -440,19 +440,44 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     [RelayCommand] private void ToggleSettingsSidebar() => IsSettingsSidebarCollapsed = !IsSettingsSidebarCollapsed;
     [RelayCommand] private void NavigateSettings(string page) { if (!string.IsNullOrWhiteSpace(page)) CurrentSettingsPage = page; }
     
+    private string _backupPassword = "", _backupPasswordRepeat = "";
+    /// <summary>Never saved anywhere. Set: a backup is encrypted with it, and an encrypted one is opened with it.</summary>
+    public string BackupPassword
+    {
+        get => _backupPassword;
+        set { _backupPassword = value ?? ""; OnPropertyChanged(); OnPropertyChanged(nameof(HasBackupPassword)); }
+    }
+    public string BackupPasswordRepeat
+    {
+        get => _backupPasswordRepeat;
+        set { _backupPasswordRepeat = value ?? ""; OnPropertyChanged(); }
+    }
+    public bool HasBackupPassword => BackupPassword.Length > 0;
+
     [RelayCommand] private async Task BackupDatabaseAsync()
     {
+        var encrypt = HasBackupPassword;
+        if (encrypt && (BackupPassword.Length < EncryptedBackup.MinPasswordLength || BackupPassword != BackupPasswordRepeat))
+        {
+            ToastService.Instance.Show(LocalizationService.Instance["Settings_Maintenance_Backup_PasswordRules"], ToastType.Warning, 8000, scope: "maintenance");
+            return;
+        }
+        var extension = encrypt ? EncryptedBackup.Extension : ".db";
         if (Application.Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop || desktop.MainWindow == null) return;
         var file = await desktop.MainWindow.StorageProvider.SaveFileAsync(new FilePickerSaveOptions
         {
             Title = LocalizationService.Instance["Settings_Maintenance_Backup_Picker_Title"],
-            SuggestedFileName = $"nullwave_backup_{DateTime.UtcNow:yyyyMMdd_HHmm}.db",
-            FileTypeChoices = new[] { new FilePickerFileType(LocalizationService.Instance["Settings_Maintenance_Backup_FileType"]) { Patterns = new[] { "*.db" } } }
+            SuggestedFileName = $"nullwave_backup_{DateTime.UtcNow:yyyyMMdd_HHmm}{extension}",
+            FileTypeChoices = new[] { new FilePickerFileType(LocalizationService.Instance["Settings_Maintenance_Backup_FileType"]) { Patterns = new[] { "*" + extension } } }
         });
-        if (file != null)
+        if (file == null) return;
+        // The ending decides whether the copy is encrypted, so a typed one must not contradict the password.
+        if (!file.Path.LocalPath.EndsWith(extension, StringComparison.OrdinalIgnoreCase))
         {
-            BackupDatabaseRequested?.Invoke(file.Path.LocalPath);
+            ToastService.Instance.Show(string.Format(LocalizationService.Instance["Settings_Maintenance_Backup_Ending"], extension), ToastType.Warning, 8000, scope: "maintenance");
+            return;
         }
+        BackupDatabaseRequested?.Invoke(file.Path.LocalPath);
     }
 
     [RelayCommand] private void SetThemeMode(string mode) => ThemeMode = mode;
