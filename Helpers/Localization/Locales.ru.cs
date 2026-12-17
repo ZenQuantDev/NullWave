@@ -189,6 +189,7 @@ public static partial class Locales
         ["Settings_About_Link_Issues"] = "Сообщить о проблеме",
         ["Settings_About_Link_Changelog"] = "Список изменений",
         ["Settings_About_Link_License"] = "Лицензия (MIT)",
+        ["Settings_About_AiNotice"] = "NullWave создаётся с помощью ИИ: значительная часть кода и документации написана или отредактирована с Claude.",
         ["Settings_About_ThirdPartyNotice"] = "NullWave использует библиотеки под LGPL; см. уведомления о сторонних компонентах.",
         ["Settings_About_Link_ThirdPartyNotices"] = "Уведомления о сторонних компонентах",
         ["Settings_About_CopyDebug"] = "Скопировать отладочную информацию",

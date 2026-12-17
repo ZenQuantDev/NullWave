@@ -76,6 +76,39 @@ public class DatabaseSafetyTests : IDisposable
     }
 
     [Fact]
+    public void A_new_version_gets_its_own_backup_once()
+    {
+        var path = Path.Combine(_tempDir, "library.db");
+        var backups = Path.Combine(_tempDir, "backups");
+        CreateDbWithTrack(path, "Old");
+
+        DatabaseService.BackupBeforeUpgrade(path, backups, "0.6.6");
+        DatabaseService.BackupBeforeUpgrade(path, backups, "0.6.6");
+        var first = Assert.Single(Directory.GetFiles(backups));
+        DatabaseService.BackupBeforeUpgrade(path, backups, "0.7.0");
+
+        Assert.True(DatabaseService.IsValidDatabase(first));
+        Assert.Equal(2, Directory.GetFiles(backups, "before-*.db").Length);
+        Assert.Null(DatabaseService.TryParseBackupTime(first)); // so pruning leaves it alone
+    }
+
+    [Fact]
+    public void Covers_are_kept_when_the_library_could_not_be_read()
+    {
+        using var db = new DatabaseService();
+        using (var other = new SQLiteConnection(_dbPath)) other.Execute("DROP TABLE Tracks");
+        using var library = new LibraryService(db, null, null, startBackgroundWork: false);
+        Directory.CreateDirectory(NullWavePaths.ArtCacheDir);
+        var cover = Path.Combine(NullWavePaths.ArtCacheDir, "custom_keep.jpg");
+        File.WriteAllText(cover, "x");
+
+        Assert.True(db.LoadFailed);
+        Assert.Equal(0, library.SweepUnusedUserArt());
+        Assert.True(File.Exists(cover));
+        File.Delete(cover);
+    }
+
+    [Fact]
     public void No_backup_yet_means_one_is_due()
     {
         var db = Touch(Path.Combine(_tempDir, "library.db"), new DateTime(2026, 9, 1));

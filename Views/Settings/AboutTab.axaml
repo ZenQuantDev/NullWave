@@ -161,6 +161,7 @@
       <TextBlock Classes="section-label" Text="{loc:Loc Settings_About_Section_Links}"/>
       <Border Classes="settings-card">
         <StackPanel Spacing="8">
+          <TextBlock Classes="setting-note" Text="{loc:Loc Settings_About_AiNotice}" TextWrapping="Wrap"/>
           <TextBlock Classes="setting-note" Text="{loc:Loc Settings_About_ThirdPartyNotice}"
                      TextWrapping="Wrap"/>
           <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"

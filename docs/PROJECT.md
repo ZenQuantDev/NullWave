@@ -282,6 +282,60 @@ desktop app. Section 6 of that file says what is done (small logo, URL guard, co
 - Never open `.env` or touch API keys or `~/NullWaveDev` real data. Do not change the look of the main window. Layouts must adapt to the window size.
 - After each task: build, then `dotnet test tests/NullWave.Tests`. Do not kill the maintainer's running `NullWave.exe`.
 
+## Release plan and next work (17-Dec-2026)
+
+**Done:** everything up to `07ffa6c` is pushed to `dev/v0.6.6` and passed CI on Windows and Ubuntu: new logo,
+contrast and motion work, library fixes (removed tracks stay removed, half-copied files, bulk-remove question,
+swapped-tag duplicates), offline fixes, taskbar progress, mix split without a YouTube key. Not yet committed: the
+"built with AI assistance" note (README, About, changelog).
+
+**Releases (maintainer, 16-Dec):** v0.6.6 about 20-Dec: bug fixes, some audio improvements and a list still to come.
+v0.7.0 about 2-3 Jan 2027, the bigger one. No public betas. The older "everything ships as v0.6.6" line is left as is
+for now; keep building and fixing.
+
+**Suggested path to 20-Dec:** list of 0.6.6 features (17th), no new features after the 18th, run `release.yml` by
+hand (it publishes nothing; 18-19th), update a real 0.6.5 install to that build and check the library survives (19th),
+merge to `main`, tag, check the draft, publish (20th). One code base; give each held-back feature a target version
+beside `DevMode.ShowV07Features`.
+
+**To decide:** which audio features ship; the rest of the 0.6.6 list; who tests on Linux.
+
+**Later:** DeepWiki badge (https://deepwiki.com/ZenQuantDev/NullWave, after the merge to `main`); GitHub About text.
+
+**Database safety (17-Dec):** built: a `before-<version>` backup when the app version changes, and no cover
+cleanup when the library cannot be read. Still open (from a code read, not reproduced): v0.6.4 libraries that went
+through v0.6.5 may have skipped migrations 9 and 10 (path index, `LastPlayed` to UTC); a corrupt database stops
+start-up before Restore is reachable; rolling backups are not validated; `profile.json` is not written atomically.
+
+**Plugin system plan (17-Dec, from a code read):**
+
+1. Stability, for v0.6.6: a plugin that blocks can freeze the window (`ProviderCaller`, `CanImport`), hang exit
+   (`ShutdownCoreAsync`) or stop all plugins registering (constructor without a time limit); a non-radio store plugin
+   is dropped without a problem row; an unknown kind would fail the whole store index. Then fix the stale docs.
+2. Store, for v0.7.0: signing key and index repo (maintainer), URL, download, browse/install/update UI, rollback
+   protection, yank. NuGet publish of Contracts and Testing (maintainer) so the template builds outside the repo.
+3. Later: discovery providers wired to the player, child RPC for non-radio kinds, Linux confinement, unverified
+   installs (needs legal text).
+
+**Look at later (noted 17-Dec):**
+
+- Avalonia 12.2 (we are on 12.1.4, 12.2.2 is current per `dotnet list package --outdated`): upgrade after 0.6.6.
+  [Release post](https://avaloniaui.net/blog/release-12-2); check the GitHub release notes for breaking changes.
+- YouTube "Sign in to confirm you're not a bot" (seen 16-Dec on test downloads): options are a PO Token provider plugin
+  for yt-dlp ([guide](https://github.com/yt-dlp/yt-dlp/wiki/PO-Token-Guide), e.g. bgutil-ytdlp-pot-provider, third-party
+  code, not guaranteed) or browser cookies (NullWave already has the setting).
+- `release.yml` rehearsal by hand, a little later.
+
+**Next, in order:**
+
+1. Gate everything not in 0.6.6.
+2. Back up the library before the first start of a new version (today's backup is only time-based).
+3. Release workflow rehearsal and upgrade test; the open boxes in TESTING.md.
+4. Offline pass with the network off.
+5. Polish from UX-REVIEW.md: loading placeholders, keyboard pass, fonts, README screenshots.
+6. v0.7.0: plugin store download and tab, unverified-plugin install, notifications, factory reset, library
+   reorganise with undo, Files browser v2.
+
 ## Maintainer answers (2026-12-07)
 
 The 52 questions from 2026-12-07 with the maintainer's answers, condensed, plus what follows from each.

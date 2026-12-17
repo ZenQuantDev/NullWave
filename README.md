@@ -240,6 +240,10 @@ See [ROADMAP.md](ROADMAP.md) for the full phased development plan.
 
 ---
 
+## AI assistance
+
+NullWave is built with AI assistance (Claude, by Anthropic): much of its code, tests and documentation was written or edited with it, under the maintainer's direction. This is about how the app is made. The app's own AI features are separate: they run on your computer and stay off until you set them up.
+
 ## Author
 
 ZenQuant

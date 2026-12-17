@@ -112,6 +112,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
+- The library is backed up before a new version first opens it.
+- A library that cannot be read no longer causes hand-picked covers to be deleted.
+- About and the README now say that NullWave is built with AI assistance.
 - Tracks removed from the library (file kept) no longer come back from the watched folder.
 - The watched folder leaves a file alone until it has finished copying, so audiobooks keep their names.
 - Removing several tracks at once asks first.

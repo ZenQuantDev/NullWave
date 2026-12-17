@@ -43,6 +43,7 @@ public partial class DatabaseService : IDisposable
 
         ApplyPendingRestore(path);
         MigrateLegacyDatabaseIfNeeded(path);
+        BackupBeforeUpgrade(path, NullWavePaths.BackupsDir, NullWave.Helpers.AppVersionInfo.Current);
         CreateRollingBackupIfNeeded(path);
 
         _db = new SQLiteConnection(path);
@@ -100,16 +101,23 @@ public partial class DatabaseService : IDisposable
         lock (_dbLock) { }
     }
 
+    /// <summary>True when the library could not be read, so "no track uses this file" must not be trusted.</summary>
+    public bool LoadFailed { get; private set; }
+
     public List<Track> LoadAll()
     {
         lock (_dbLock)
         {
             try
             {
-                return _db.Table<TrackRecord>().ToList().Select(r => r.ToTrack()).ToList();
+                var tracks = _db.Table<TrackRecord>().ToList().Select(r => r.ToTrack()).ToList();
+                // sqlite-net ends a query quietly on a read error, so a short list is the only sign. COUNT does throw.
+                LoadFailed = tracks.Count < _db.ExecuteScalar<int>("SELECT COUNT(*) FROM Tracks");
+                return tracks;
             }
             catch (Exception ex)
             {
+                LoadFailed = true;
                 Log.Error(ex, "[DatabaseService] Failed to load tracks");
                 return new List<Track>();
             }

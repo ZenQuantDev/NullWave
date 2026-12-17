@@ -129,6 +129,37 @@ public partial class DatabaseService
         }
     }
 
+    /// <summary>
+    /// A copy of the library before a different app version first opens it, whatever the rolling-backup settings say.
+    /// The "before-" name keeps it out of pruning. The version is only recorded once the copy is good, so a failed
+    /// copy (full disk) is tried again on the next start.
+    /// </summary>
+    // shortcut: one file per version change, never pruned; prune if that ever adds up.
+    internal static void BackupBeforeUpgrade(string dbPath, string backupDir, string version)
+    {
+        var marker = Path.Combine(Path.GetDirectoryName(dbPath)!, "last-version.txt");
+        try
+        {
+            if (File.Exists(marker) && File.ReadAllText(marker).Trim() == version) return;
+            if (File.Exists(dbPath))
+            {
+                Directory.CreateDirectory(backupDir);
+                var target = Path.Combine(backupDir, $"before-{version}-{UtcTime.FileStamp()}.db");
+                var temp = target + ".tmp";
+                File.Copy(dbPath, temp, overwrite: true);
+                if (File.Exists(dbPath + "-wal")) File.Copy(dbPath + "-wal", temp + "-wal", overwrite: true);
+                MergeWal(temp);
+                File.Move(temp, target, overwrite: true);
+                Log.Information("[DatabaseService] Backed up the library before running {Version}: {Backup}", version, target);
+            }
+            File.WriteAllText(marker, version);
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "[DatabaseService] Could not back up the library before running {Version}", version);
+        }
+    }
+
     private void CreateRollingBackupIfNeeded(string dbPath)
     {
         try
