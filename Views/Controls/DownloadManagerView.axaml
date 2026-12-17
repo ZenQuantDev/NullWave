@@ -65,7 +65,7 @@
                                     </Button>
                                 </Grid>
                                 
-                                <ProgressBar Value="{Binding Progress}" Maximum="100" IsIndeterminate="{Binding IsIndeterminate}" Height="4"/>
+                                <ProgressBar AutomationProperties.Name="{loc:Loc A11y_DownloadProgress}" Value="{Binding Progress}" Maximum="100" IsIndeterminate="{Binding IsIndeterminate}" Height="4"/>
                                 
                                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
                                     <material:MaterialIcon Kind="CheckCircle" Foreground="{DynamicResource BrushGreen}" IsVisible="{Binding IsCompleted}" Width="14" Height="14"/>

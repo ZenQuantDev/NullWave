@@ -124,6 +124,12 @@ public partial class MiniPlayerView : Border
             vm.Player.SeekTo((float)bar.Value);
     }
 
+    private void OnSeekCommitted(object? sender, EventArgs e)
+    {
+        if (sender is RangeBase bar && DataContext is MainViewModel vm && vm.Player != null)
+            vm.Player.SeekTo((float)bar.Value);
+    }
+
     private void OnVolumeWheelChanged(object? sender, PointerWheelEventArgs e)
     {
         if (DataContext is not MainViewModel vm || e.Delta.Y == 0) return;

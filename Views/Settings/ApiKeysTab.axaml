@@ -24,7 +24,7 @@
                                     <TextBlock Classes="setting-note" Text="{loc:Loc Settings_ApiKeys_YouTube_Desc}" TextWrapping="Wrap"/>
                                 </StackPanel>
                             </StackPanel>
-                            <TextBox Text="{Binding YouTubeApiKey, Mode=TwoWay}" PlaceholderText="{loc:Loc Settings_ApiKeys_YouTube_Placeholder}" PasswordChar="●"/>
+                            <TextBox Text="{Binding YouTubeApiKey, Mode=TwoWay}" AutomationProperties.Name="{loc:Loc Settings_ApiKeys_YouTube_Title}" PlaceholderText="{loc:Loc Settings_ApiKeys_YouTube_Placeholder}" PasswordChar="●"/>
                         </StackPanel>
                         <Border Grid.Column="2" VerticalAlignment="Bottom" Margin="0,0,0,4" Background="{StaticResource BrushGreenDim}" CornerRadius="{StaticResource RadiusSm}" Padding="8,6"
                                 IsVisible="{Binding YouTubeApiKey, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" ToolTip.Tip="{loc:Loc Settings_ApiKeys_KeySaved}">
@@ -81,7 +81,7 @@
                                             <TextBlock Classes="setting-note" Text="{loc:Loc Settings_ApiKeys_Weather_Desc}" TextWrapping="Wrap"/>
                                         </StackPanel>
                                     </StackPanel>
-                                    <TextBox Text="{Binding OpenWeatherApiKey, Mode=TwoWay}" PlaceholderText="{loc:Loc Settings_ApiKeys_Weather_Placeholder}" PasswordChar="●"/>
+                                    <TextBox Text="{Binding OpenWeatherApiKey, Mode=TwoWay}" AutomationProperties.Name="{loc:Loc Settings_ApiKeys_Weather_Title}" PlaceholderText="{loc:Loc Settings_ApiKeys_Weather_Placeholder}" PasswordChar="●"/>
                                 </StackPanel>
                                 <Border Grid.Column="2" VerticalAlignment="Bottom" Margin="0,0,0,4" Background="{StaticResource BrushGreenDim}" CornerRadius="{StaticResource RadiusSm}" Padding="8,6"
                                         IsVisible="{Binding OpenWeatherApiKey, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" ToolTip.Tip="{loc:Loc Settings_ApiKeys_KeySaved}">

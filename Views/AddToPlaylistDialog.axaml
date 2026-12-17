@@ -20,7 +20,7 @@
         </Grid>
         <Border Background="{StaticResource BrushSurface}" BorderBrush="{StaticResource BrushBorder}"
                 BorderThickness="1" CornerRadius="{StaticResource RadiusMd}">
-            <ListBox x:Name="PlaylistList" Background="Transparent" BorderThickness="0">
+            <ListBox AutomationProperties.Name="{loc:Loc A11y_Playlists}" x:Name="PlaylistList" Background="Transparent" BorderThickness="0">
                 <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="models:Playlist">
                         <Grid ColumnDefinitions="Auto,*" Margin="2,4">

@@ -2,27 +2,61 @@ using System.Linq;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Data;
 using Avalonia.LogicalTree;
 
 namespace NullWave.Helpers;
 
-/// <summary>Icon-only buttons say nothing to a screen reader: their tooltip is used as the name.</summary>
+/// <summary>
+/// Gives a screen reader a name for controls that have none of their own: an icon button its tooltip, a button with a
+/// panel its text, a setting its title, a text box its placeholder. Labels are linked, not copied, so they follow
+/// language changes and recycled list rows. A name written on the control itself wins.
+/// </summary>
 internal static class AccessibleNames
 {
     public static void Register()
     {
-        // Loaded for the first name (the icon is in place by then), tooltip changes for a new language.
+        // Loaded for the first name (the content is in place by then), tooltip changes for a new language.
         Control.LoadedEvent.AddClassHandler<Button>((button, _) => Apply(button));
         ToolTip.TipProperty.Changed.AddClassHandler<Button>((button, _) => { if (button.IsLoaded) Apply(button); });
+        Control.LoadedEvent.AddClassHandler<ToggleSwitch>((c, _) => Label(c));
+        Control.LoadedEvent.AddClassHandler<ComboBox>((c, _) => Label(c));
+        Control.LoadedEvent.AddClassHandler<TextBox>((c, _) => Label(c));
+        Control.LoadedEvent.AddClassHandler<RangeBase>((c, _) => { if (c is not (ScrollBar or ProgressBar)) Label(c); });
     }
 
-    // Style priority: a name written on the control itself wins. A button with text keeps its text.
     private static void Apply(Button button)
     {
-        var hasText = button.Content is string or TextBlock
-            || button.Content is Panel panel && panel.GetLogicalDescendants().OfType<TextBlock>().Any();
-        if (!hasText && ToolTip.GetTip(button) is string tip)
+        if (button.Content is string or TextBlock) return;
+        var text = (button.Content as Panel)?.GetLogicalDescendants().OfType<TextBlock>().ToList();
+        if (text is { Count: > 0 })
+            Link(button, text.FirstOrDefault(t => t.IsVisible && !string.IsNullOrWhiteSpace(t.Text)) ?? text[0]);
+        else if (ToolTip.GetTip(button) is string tip)
             button.SetValue(AutomationProperties.NameProperty, tip, BindingPriority.Style);
     }
+
+    private static void Label(Control control)
+    {
+        if (control.TemplatedParent != null || control.IsSet(AutomationProperties.NameProperty)
+            || control.IsSet(AutomationProperties.LabeledByProperty)) return;
+
+        if (control is TextBox box && !string.IsNullOrWhiteSpace(box.PlaceholderText))
+        {
+            box.Bind(AutomationProperties.NameProperty, box.GetObservable(TextBox.PlaceholderTextProperty), BindingPriority.Style);
+            return;
+        }
+
+        // The title of the settings card around it. Two titles in the same box would be a guess, so then none.
+        var parent = control.GetLogicalParent();
+        for (var level = 0; parent != null && level < 4; level++, parent = parent.GetLogicalParent())
+        {
+            var titles = parent.GetLogicalDescendants().OfType<TextBlock>().Where(t => t.Classes.Contains("setting-title")).Take(2).ToList();
+            if (titles.Count == 1) Link(control, titles[0]);
+            if (titles.Count > 0) return;
+        }
+    }
+
+    private static void Link(Control control, TextBlock label) =>
+        control.SetValue(AutomationProperties.LabeledByProperty, label, BindingPriority.Style);
 }

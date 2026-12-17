@@ -41,7 +41,7 @@
             </WrapPanel>
         </Border>
 
-        <ListBox x:Name="Rows" ItemsSource="{Binding Items}" SelectedItem="{Binding Selected, Mode=TwoWay}" Margin="8,4">
+        <ListBox AutomationProperties.Name="{loc:Loc A11y_Results}" x:Name="Rows" ItemsSource="{Binding Items}" SelectedItem="{Binding Selected, Mode=TwoWay}" Margin="8,4">
             <!-- The highlight sits on the row only, not on the group heading above it -->
             <ListBox.Styles>
                 <Style Selector="ListBoxItem"><Setter Property="Padding" Value="0"/></Style>

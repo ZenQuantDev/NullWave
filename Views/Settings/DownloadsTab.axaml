@@ -240,11 +240,11 @@
                         </ComboBox>
                     </Grid>
                     <StackPanel Spacing="8" IsVisible="{Binding IsCustomProxy}">
-                        <TextBox x:Name="ProxyUrlBox" Text="{Binding ProxyUrl, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" PlaceholderText="{loc:Loc Settings_Advanced_Proxy_Placeholder}"/>
+                        <TextBox x:Name="ProxyUrlBox" AutomationProperties.Name="{loc:Loc Settings_Advanced_Proxy_Title}" Text="{Binding ProxyUrl, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" PlaceholderText="{loc:Loc Settings_Advanced_Proxy_Placeholder}"/>
                         <TextBlock Text="{Binding ProxyUrlError}" IsVisible="{Binding ProxyUrlError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Foreground="{StaticResource BrushRed}" FontSize="{DynamicResource FontSizeSm}" TextWrapping="Wrap"/>
                         <TextBox x:Name="ProxyPasswordBox" Text="{Binding ProxyPassword, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" PlaceholderText="{loc:Loc Settings_Proxy_Password_Placeholder}" PasswordChar="●"/>
                         <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Proxy_Bypass_Title}"/>
-                        <TextBox x:Name="ProxyBypassBox" Text="{Binding ProxyBypass, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" PlaceholderText="localhost;127.0.0.1;::1"/>
+                        <TextBox x:Name="ProxyBypassBox" AutomationProperties.Name="{loc:Loc Settings_Proxy_Bypass_Title}" Text="{Binding ProxyBypass, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" PlaceholderText="localhost;127.0.0.1;::1"/>
                     </StackPanel>
                     <Grid ColumnDefinitions="*,Auto">
                         <TextBlock Classes="setting-desc" Grid.Column="0" Text="{Binding ProxyTestResult}" TextWrapping="Wrap" VerticalAlignment="Center"/>
@@ -257,7 +257,7 @@
                             <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Advanced_Geo_Desc}" TextWrapping="Wrap"/>
                         </StackPanel>
                     </Grid>
-                    <TextBox Text="{Binding YtDlpGeoProxy, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" PlaceholderText="{loc:Loc Settings_Advanced_Geo_Placeholder}"/>
+                    <TextBox Text="{Binding YtDlpGeoProxy, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{loc:Loc Settings_Advanced_Geo_Title}" PlaceholderText="{loc:Loc Settings_Advanced_Geo_Placeholder}"/>
                 </StackPanel>
             </Border>
 

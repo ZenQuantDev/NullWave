@@ -177,7 +177,7 @@
                 <TextBlock Grid.Column="1" Text="{Binding WallpaperOpacity, StringFormat='{}{0}%'}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeXs}" FontWeight="SemiBold"/>
               </Grid>
               <controls:WaveSeekBar Minimum="0" Maximum="100"
-                                    Value="{Binding WallpaperOpacity, Mode=TwoWay}"
+                                    Value="{Binding WallpaperOpacity, Mode=TwoWay}" AutomationProperties.Name="{loc:Loc Settings_Appearance_Wallpaper_Opacity}"
                                     IsPlaying="False"
                                     WaveBrush="{DynamicResource BrushAccent}"
                                     GrooveBrush="{DynamicResource BrushBorder}"
@@ -191,7 +191,7 @@
                 <TextBlock Grid.Column="1" Text="{Binding WallpaperSoftness}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeXs}" FontWeight="SemiBold"/>
               </Grid>
               <controls:WaveSeekBar Minimum="0" Maximum="5"
-                                    Value="{Binding WallpaperSoftness, Mode=TwoWay}"
+                                    Value="{Binding WallpaperSoftness, Mode=TwoWay}" AutomationProperties.Name="{loc:Loc Settings_Appearance_Wallpaper_Blur}"
                                     IsPlaying="False"
                                     WaveBrush="{DynamicResource BrushAccent}"
                                     GrooveBrush="{DynamicResource BrushBorder}"

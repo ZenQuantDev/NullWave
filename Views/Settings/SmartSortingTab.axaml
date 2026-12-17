@@ -24,7 +24,7 @@
                         </StackPanel>
                         <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Smart_Master_Desc}" TextWrapping="Wrap"/>
                     </StackPanel>
-                    <ToggleSwitch Grid.Column="1" IsChecked="{Binding AIFeaturesEnabled, Mode=TwoWay}" VerticalAlignment="Center"/>
+                    <ToggleSwitch Grid.Column="1" IsChecked="{Binding AIFeaturesEnabled, Mode=TwoWay}" AutomationProperties.Name="{loc:Loc Settings_Smart_Master_Title}" VerticalAlignment="Center"/>
                 </Grid>
             </Border>
 
@@ -72,7 +72,7 @@
                             </StackPanel>
                             <TextBlock Classes="setting-desc" Text="{Binding AIStatusDescription}" TextWrapping="Wrap"/>
                             <StackPanel Spacing="6" IsVisible="{Binding IsDownloadingModel}" Margin="0,4,0,0">
-                                <ProgressBar Value="{Binding ModelDownloadProgress}" Maximum="100" Height="4"/>
+                                <ProgressBar AutomationProperties.Name="{loc:Loc A11y_DownloadProgress}" Value="{Binding ModelDownloadProgress}" Maximum="100" Height="4"/>
                                 <TextBlock Classes="setting-note" Text="{Binding ModelDownloadStatus}"/>
                             </StackPanel>
                         </StackPanel>
@@ -140,7 +140,7 @@
                                                         IsVisible="{Binding IsRecommended}" VerticalAlignment="Center">
                                                     <TextBlock Text="{loc:Loc Settings_Smart_Recommended}" Foreground="{StaticResource BrushGreen}" FontSize="{DynamicResource FontSizeXs}"/>
                                                 </Border>
-                                            <ProgressBar Height="6" Maximum="100" Value="{Binding FitPercent}" IsVisible="{Binding HasFit}" Classes.too-big="{Binding !Fits}"/>
+                                            <ProgressBar AutomationProperties.Name="{Binding Name}" Height="6" Maximum="100" Value="{Binding FitPercent}" IsVisible="{Binding HasFit}" Classes.too-big="{Binding !Fits}"/>
                                             <TextBlock Classes="setting-note" Text="{Binding Note}" TextWrapping="Wrap"/>
                                         </StackPanel>
                                     </Button>
@@ -256,11 +256,11 @@
                         <Grid ColumnDefinitions="*,16,*">
                             <StackPanel Grid.Column="0" Spacing="6">
                                 <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Smart_Lat}"/>
-                                <TextBox Text="{Binding Latitude, Mode=TwoWay}" PlaceholderText="{loc:Loc Settings_Smart_Lat_Placeholder}"/>
+                                <TextBox Text="{Binding Latitude, Mode=TwoWay}" AutomationProperties.Name="{loc:Loc Settings_Smart_Lat}" PlaceholderText="{loc:Loc Settings_Smart_Lat_Placeholder}"/>
                             </StackPanel>
                             <StackPanel Grid.Column="2" Spacing="6">
                                 <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Smart_Lon}"/>
-                                <TextBox Text="{Binding Longitude, Mode=TwoWay}" PlaceholderText="{loc:Loc Settings_Smart_Lon_Placeholder}"/>
+                                <TextBox Text="{Binding Longitude, Mode=TwoWay}" AutomationProperties.Name="{loc:Loc Settings_Smart_Lon}" PlaceholderText="{loc:Loc Settings_Smart_Lon_Placeholder}"/>
                             </StackPanel>
                         </Grid>
                         <Border Classes="separator"/>

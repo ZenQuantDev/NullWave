@@ -288,11 +288,11 @@
                 <Separator Background="{StaticResource BrushBorder}"/>
                 <StackPanel Spacing="5">
                     <TextBlock Classes="section-label" Text="{loc:Loc Detail_Section_Title}" Margin="0"/>
-                    <TextBox Text="{Binding Detail.EditTitle, Mode=TwoWay}"/>
+                    <TextBox AutomationProperties.Name="{loc:Loc Detail_Section_Title}" Text="{Binding Detail.EditTitle, Mode=TwoWay}"/>
                 </StackPanel>
                 <StackPanel Spacing="5">
                     <TextBlock Classes="section-label" Text="{loc:Loc Detail_Section_Artist}" Margin="0"/>
-                    <TextBox Text="{Binding Detail.EditArtist, Mode=TwoWay}"/>
+                    <TextBox AutomationProperties.Name="{loc:Loc Detail_Section_Artist}" Text="{Binding Detail.EditArtist, Mode=TwoWay}"/>
                 </StackPanel>
                 
                 <StackPanel Spacing="6">

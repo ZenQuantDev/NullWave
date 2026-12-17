@@ -335,13 +335,13 @@
                 <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Appearance_FontScale_Desc}"/>
               </StackPanel>
               <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
-                <Button Classes="chip" Command="{Binding SetFontScaleCommand}" CommandParameter="Small" Content="S">
+                <Button Classes="chip" Command="{Binding SetFontScaleCommand}" CommandParameter="Small" Content="S" AutomationProperties.Name="{loc:Loc Settings_Appearance_FontScale_Small}">
                   <attached:PseudoClass.Active><Binding Path="FontScale" Converter="{StaticResource StrEq}" ConverterParameter="Small"/></attached:PseudoClass.Active>
                 </Button>
-                <Button Classes="chip" Command="{Binding SetFontScaleCommand}" CommandParameter="Medium" Content="M">
+                <Button Classes="chip" Command="{Binding SetFontScaleCommand}" CommandParameter="Medium" Content="M" AutomationProperties.Name="{loc:Loc Settings_Appearance_FontScale_Medium}">
                   <attached:PseudoClass.Active><Binding Path="FontScale" Converter="{StaticResource StrEq}" ConverterParameter="Medium"/></attached:PseudoClass.Active>
                 </Button>
-                <Button Classes="chip" Command="{Binding SetFontScaleCommand}" CommandParameter="Large" Content="L">
+                <Button Classes="chip" Command="{Binding SetFontScaleCommand}" CommandParameter="Large" Content="L" AutomationProperties.Name="{loc:Loc Settings_Appearance_FontScale_Large}">
                   <attached:PseudoClass.Active><Binding Path="FontScale" Converter="{StaticResource StrEq}" ConverterParameter="Large"/></attached:PseudoClass.Active>
                 </Button>
               </StackPanel>

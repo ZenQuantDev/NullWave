@@ -5,6 +5,7 @@
              xmlns:material="using:Material.Icons.Avalonia"
              xmlns:loc="using:NullWave.Helpers.Localization"
              x:Class="NullWave.Views.Controls.ToastOverlayView"
+             AutomationProperties.LiveSetting="Polite"
              x:DataType="services:ToastService">
     
     <StackPanel DataContext="{x:Static services:ToastService.Instance}"
@@ -81,7 +82,7 @@
                                            FontSize="{DynamicResource FontSizeXs}"
                                            Foreground="{StaticResource BrushTextSecondary}" TextWrapping="Wrap"
                                            />
-                                <ProgressBar IsVisible="{Binding ShowProgressBar}" Value="{Binding ProgressValue}"
+                                <ProgressBar AutomationProperties.Name="{loc:Loc A11y_Progress}" IsVisible="{Binding ShowProgressBar}" Value="{Binding ProgressValue}"
                                              IsIndeterminate="{Binding IsIndeterminate}" Height="4" Margin="0,2,0,0"
                                              CornerRadius="{StaticResource RadiusFull}" Background="{StaticResource BrushBorder}"
                                              Foreground="{Binding NotificationBrush}"/>

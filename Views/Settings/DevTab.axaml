@@ -20,7 +20,7 @@
                         <TextBlock Text="{loc:Loc Settings_General_ForceAll_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
                         <TextBlock Text="{loc:Loc Settings_General_ForceAll_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}" TextWrapping="Wrap"/>
                     </StackPanel>
-                    <ToggleSwitch Grid.Column="1" IsChecked="{Binding ForceAllFeatures, Mode=TwoWay}" VerticalAlignment="Center"/>
+                    <ToggleSwitch Grid.Column="1" IsChecked="{Binding ForceAllFeatures, Mode=TwoWay}" AutomationProperties.Name="{loc:Loc Settings_General_ForceAll_Title}" VerticalAlignment="Center"/>
                 </Grid>
             </Border>
 
@@ -164,7 +164,7 @@
                             <TextBlock Text="Log control class under cursor (adds minor overhead)" 
                                        Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
                         </StackPanel>
-                        <ToggleSwitch Grid.Column="1" IsChecked="{Binding DevHoverTagEnabled}" HorizontalAlignment="Right"/>
+                        <ToggleSwitch Grid.Column="1" IsChecked="{Binding DevHoverTagEnabled}" AutomationProperties.Name="Hover Tagging" HorizontalAlignment="Right"/>
                     </Grid>
                     
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
@@ -173,7 +173,7 @@
                             <TextBlock Text="Warn when controls redraw >5 times per hover" 
                                        Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
                         </StackPanel>
-                        <ToggleSwitch Grid.Column="1" IsChecked="{Binding DevStormDetectorEnabled}" HorizontalAlignment="Right"/>
+                        <ToggleSwitch Grid.Column="1" IsChecked="{Binding DevStormDetectorEnabled}" AutomationProperties.Name="Invalidation Storm Detector" HorizontalAlignment="Right"/>
                     </Grid>
                     
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
@@ -191,7 +191,7 @@
                             <TextBlock Text="lowlatency = V-Sync | direct = uncapped" 
                                        Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
                         </StackPanel>
-                        <ComboBox Grid.Column="1" ItemsSource="{Binding DevComposeOptions}" SelectedItem="{Binding DevSelectedComposeMode}" MinWidth="140"/>
+                        <ComboBox Grid.Column="1" ItemsSource="{Binding DevComposeOptions}" SelectedItem="{Binding DevSelectedComposeMode}" AutomationProperties.Name="Compose Mode" MinWidth="140"/>
                     </Grid>
                 </StackPanel>
             </Border>

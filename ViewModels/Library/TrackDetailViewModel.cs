@@ -28,6 +28,8 @@ namespace NullWave.ViewModels;
 public class TrackDetailViewModel : ViewModelBase
 {
 
+    private static readonly HttpClient ArtistHttp = NullWave.Helpers.UrlGuard.CreateImageClient();
+
     // Per-artist memoization: clicking several tracks of one artist asks the sources once. Only a complete answer
     // (bio and photo) is kept for the session; a partial one, or "no photo", expires so a one-off outage heals.
     private static readonly TimeSpan PartialLifetime = TimeSpan.FromMinutes(10);
@@ -280,6 +282,11 @@ public class TrackDetailViewModel : ViewModelBase
         {
             if (_currentTrack is { } track) await Task.Run(() => _library.ResetArt(new[] { track }));
         });
+    }
+
+    public void CloseIfShowing(Guid id)
+    {
+        if (_currentTrack?.Id == id) IsOpen = false;
     }
 
     public void OpenFor(Track track)
@@ -556,9 +563,8 @@ public class TrackDetailViewModel : ViewModelBase
 
                 if (!File.Exists(localPath) || new FileInfo(localPath).Length == 0)
                 {
-                    if (!NullWave.Helpers.UrlGuard.IsPublicHttp(url)) return;
-                    using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(8), MaxResponseContentBufferSize = 10 * 1024 * 1024 };
-                    var bytes = await http.GetByteArrayAsync(url);
+                    var bytes = await NullWave.Helpers.UrlGuard.GetPublicBytesAsync(ArtistHttp, url);
+                    if (bytes == null) return;
                     await File.WriteAllBytesAsync(localPath, bytes);
                     Log.Information("[TrackDetailViewModel] Downloaded artist image for {Artist} ({Bytes} bytes)", primaryArtist, bytes.Length);
                 }

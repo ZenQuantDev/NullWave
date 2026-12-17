@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using Avalonia;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Media;
@@ -64,6 +65,43 @@ public class WaveSeekBar : RangeBase
     private double _p1, _p2, _p3, _p4, _p5;
     private double _amp;
     private bool _dragging;
+
+    /// <summary>The value was set from the keyboard or a screen reader (a drag ends with PointerReleased instead).</summary>
+    public event EventHandler? Committed;
+
+    static WaveSeekBar() => FocusableProperty.OverrideDefaultValue<WaveSeekBar>(true);
+
+    protected override AutomationPeer OnCreateAutomationPeer() => new Peer(this);
+
+    // Steps are shares of the range: it is 0..1 for seek and volume and 100..2000 for a fade time.
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        var range = Maximum - Minimum;
+        double? next = e.Key switch
+        {
+            Key.Right or Key.Up => Value + range / 20,
+            Key.Left or Key.Down => Value - range / 20,
+            Key.PageUp => Value + range / 5,
+            Key.PageDown => Value - range / 5,
+            Key.Home => Minimum,
+            Key.End => Maximum,
+            _ => null,
+        };
+        if (next is { } value && e.KeyModifiers == KeyModifiers.None) { Commit(value); e.Handled = true; }
+        base.OnKeyDown(e);
+    }
+
+    private void Commit(double value)
+    {
+        Value = Math.Clamp(value, Minimum, Maximum);
+        Committed?.Invoke(this, EventArgs.Empty);
+    }
+
+    private sealed class Peer(WaveSeekBar bar) : RangeBaseAutomationPeer(bar), Avalonia.Automation.Provider.IRangeValueProvider
+    {
+        void Avalonia.Automation.Provider.IRangeValueProvider.SetValue(double value) => bar.Commit(value);
+        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Slider;
+    }
 
     public WaveSeekBar()
     {

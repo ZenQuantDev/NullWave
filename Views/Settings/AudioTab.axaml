@@ -32,7 +32,7 @@
           <Grid ColumnDefinitions="*,Auto" IsEnabled="{Binding FadeOnPauseEnabled}" Margin="0,4,0,0">
             <controls:WaveSeekBar Grid.Column="0"
                                   Minimum="100" Maximum="2000"
-                                  Value="{Binding FadeOnPauseDurationMs, Mode=TwoWay}"
+                                  Value="{Binding FadeOnPauseDurationMs, Mode=TwoWay}" AutomationProperties.Name="{loc:Loc Settings_Audio_Fade_Title}"
                                   IsPlaying="False"
                                   WaveBrush="{DynamicResource BrushAccent}"
                                   GrooveBrush="{DynamicResource BrushBorder}"
@@ -52,7 +52,7 @@
           <Grid ColumnDefinitions="*,Auto" IsEnabled="{Binding CrossfadeEnabled}" Margin="0,4,0,0">
             <controls:WaveSeekBar Grid.Column="0"
                                   Minimum="1" Maximum="12"
-                                  Value="{Binding CrossfadeDurationSeconds, Mode=TwoWay}"
+                                  Value="{Binding CrossfadeDurationSeconds, Mode=TwoWay}" AutomationProperties.Name="{loc:Loc Settings_Audio_Crossfade_Title}"
                                   IsPlaying="False"
                                   WaveBrush="{DynamicResource BrushAccent}"
                                   GrooveBrush="{DynamicResource BrushBorder}"

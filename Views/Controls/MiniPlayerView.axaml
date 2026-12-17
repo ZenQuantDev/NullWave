@@ -151,7 +151,9 @@
                                     VerticalAlignment="Center"
                                     PointerPressed="OnSeekPressed"
                                     PointerReleased="OnSeekReleased"
-                                    PointerCaptureLost="OnSeekCaptureLost"/>
+                                    PointerCaptureLost="OnSeekCaptureLost"
+                                    Committed="OnSeekCommitted"
+                                    AutomationProperties.Name="{loc:Loc MiniPlayer_Seek_Name}"/>
 
                 <TextBlock Grid.Column="2" MinWidth="42" Text="{Binding Player.DurationDisplay}"
                            Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"
@@ -246,7 +248,8 @@
                                 Width="120" Height="32"
                                 VerticalAlignment="Center"
                                 PointerWheelChanged="OnVolumeWheelChanged"
-                                ToolTip.Tip="{loc:Loc MiniPlayer_Tooltip_Volume}"/>
+                                ToolTip.Tip="{loc:Loc MiniPlayer_Tooltip_Volume}"
+                                AutomationProperties.Name="{loc:Loc MiniPlayer_Tooltip_Volume}"/>
         </StackPanel>
     </Grid>
 </Border>

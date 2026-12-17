@@ -229,7 +229,7 @@
                                                         Background="{StaticResource BrushElevated}">
                                                     <Grid ColumnDefinitions="Auto,*,Auto">
                                                         <CheckBox Grid.Column="0"
-                                                                  IsChecked="{Binding IsActive}"
+                                                                  IsChecked="{Binding IsActive}" AutomationProperties.Name="{Binding DisplayName}"
                                                                   VerticalAlignment="Center"
                                                                   Margin="0,0,8,0"/>
                                                         <StackPanel Grid.Column="1"

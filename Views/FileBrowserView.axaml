@@ -103,15 +103,15 @@
               <StackPanel Spacing="12" Width="300" Margin="4">
                 <Grid ColumnDefinitions="*,Auto">
                   <TextBlock Text="{loc:Loc Files_ShowHidden}" VerticalAlignment="Center"/>
-                  <ToggleSwitch Grid.Column="1" IsChecked="{Binding ShowHidden, Mode=TwoWay}"/>
+                  <ToggleSwitch AutomationProperties.Name="{loc:Loc Files_ShowHidden}" Grid.Column="1" IsChecked="{Binding ShowHidden, Mode=TwoWay}"/>
                 </Grid>
                 <Grid ColumnDefinitions="*,Auto">
                   <TextBlock Text="{loc:Loc Files_SearchRecursive_Tooltip}" TextWrapping="Wrap" VerticalAlignment="Center"/>
-                  <ToggleSwitch Grid.Column="1" IsChecked="{Binding SearchRecursive, Mode=TwoWay}"/>
+                  <ToggleSwitch AutomationProperties.Name="{loc:Loc Files_SearchRecursive_Tooltip}" Grid.Column="1" IsChecked="{Binding SearchRecursive, Mode=TwoWay}"/>
                 </Grid>
                 <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding SearchRecursive}">
                   <TextBlock Text="{loc:Loc Files_SearchDepth}" VerticalAlignment="Center"/>
-                  <ComboBox Grid.Column="1" ItemsSource="{Binding SearchDepthOptions}"
+                  <ComboBox AutomationProperties.Name="{loc:Loc Files_SearchDepth}" Grid.Column="1" ItemsSource="{Binding SearchDepthOptions}"
                             SelectedItem="{Binding SearchDepth}" MinWidth="70"/>
                 </Grid>
                 <Border Height="1" Background="{DynamicResource BrushBorder}"/>
@@ -154,7 +154,7 @@
       </ScrollViewer>
 
       <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" Margin="12,0,0,0">
-        <ComboBox ItemsSource="{Binding FileSortOptions}"
+        <ComboBox AutomationProperties.Name="{loc:Loc A11y_SortBy}" ItemsSource="{Binding FileSortOptions}"
                   SelectedItem="{Binding SelectedSortOption}" MinWidth="140">
           <ComboBox.ItemTemplate>
             <DataTemplate x:DataType="vm:FileSortOption">
@@ -185,10 +185,10 @@
       <Grid.Transitions>
         <Transitions><DoubleTransition Property="Opacity" Duration="{DynamicResource DurationHoverReveal}" Easing="CubicEaseOut"/></Transitions>
       </Grid.Transitions>
-      <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsLoading}"
+      <ProgressBar AutomationProperties.Name="{loc:Loc A11y_Progress}" IsIndeterminate="True" IsVisible="{Binding IsLoading}"
                    Height="2" VerticalAlignment="Top"/>
 
-      <ListBox x:Name="FileList" ItemsSource="{Binding CurrentNodes}"
+      <ListBox AutomationProperties.Name="{loc:Loc A11y_Files}" x:Name="FileList" ItemsSource="{Binding CurrentNodes}"
                SelectedItem="{Binding SelectedNode}" SelectionMode="Multiple"
                Background="Transparent"
                DoubleTapped="OnListDoubleTapped" KeyDown="OnListKeyDown" ContextRequested="OnListContextRequested"

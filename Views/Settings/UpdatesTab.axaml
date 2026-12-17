@@ -39,7 +39,7 @@
                       HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
             </StackPanel>
           </Grid>
-          <ProgressBar Minimum="0" Maximum="100" Value="{Binding DownloadProgress}"
+          <ProgressBar AutomationProperties.Name="{loc:Loc A11y_DownloadProgress}" Minimum="0" Maximum="100" Value="{Binding DownloadProgress}"
                        Height="4" IsVisible="{Binding IsStagingUpdate}"/>
           <Border Background="{StaticResource BrushAccentDim}" CornerRadius="{StaticResource RadiusMd}"
                   Padding="14,12" IsVisible="{Binding CanSelfUpdate}">

@@ -15,7 +15,7 @@
         </Grid>
         <Border Background="{StaticResource BrushSurface}" BorderBrush="{StaticResource BrushBorder}"
                 BorderThickness="1" CornerRadius="{StaticResource RadiusMd}">
-            <ListBox x:Name="FolderList" Background="Transparent" BorderThickness="0">
+            <ListBox AutomationProperties.Name="{loc:Loc A11y_Folders}" x:Name="FolderList" Background="Transparent" BorderThickness="0">
                 <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="views:FolderOption">
                         <StackPanel Orientation="Horizontal" Spacing="10" Margin="2,6">
