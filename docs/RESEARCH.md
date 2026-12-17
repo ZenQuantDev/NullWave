@@ -2726,3 +2726,351 @@ Known small gap: the child runs a few milliseconds before it is placed in the jo
 - Whether the store stays Radio-only until stage 3.
 - Whether bundled plugins should ever leave the process (they are first-party and signed by being bundled).
 - Who holds the store signing key (still unset).
+
+## 14. Online search and import (17-Dec-2026)
+
+Idea: search several sources from inside NullWave and add tracks in a couple of clicks. Already on the roadmap for
+v0.7.0+ ("Multi-source search plugin", `IMusicSearchProvider`).
+
+### What we already have
+
+- `yt-dlp` is bundled and updated by the app. `SpotifyBridgeService` already searches with `ytsearch1:`.
+- A download queue, the Add box for links, duplicate detection, source badges, the Ctrl+K palette (library only).
+- The plugin manifest accepts a `Search` kind, but there is no interface for it yet (`docs/PLUGINS.md`).
+
+### Measured here (yt-dlp 2026.12.12, one query, one run)
+
+| Search | Result |
+| ------ | ------ |
+| `ytsearch5:` with `--flat-playlist` | title, uploader, length, link in about 3 s; no key |
+| `scsearch5:` with `--flat-playlist` | the same in about 5 s; the first hit was a **30-second preview** |
+| Bandcamp | yt-dlp has no Bandcamp search |
+
+### Sources
+
+| Source | Search without a key | Notes |
+| ------ | -------------------- | ----- |
+| YouTube (yt-dlp) | yes | can hit the "not a bot" check; covered by yt-dlp updates, not guaranteed |
+| SoundCloud (yt-dlp) | yes | hide or mark previews (30 s); official API keys need a paid Artist Pro account (secondary sources) |
+| YouTube Data API | user's key | daily search limit is small; sources disagree on the exact cost, so keep it optional |
+| Bandcamp | no official public search | only scraping, which may break its terms: keep "paste a link" |
+| Jamendo | free client id | Creative Commons music, legal to download; terms need reading before use |
+| Internet Archive, Audius | not checked | candidates for legal sources |
+| Deezer, iTunes | not checked here | useful for clean titles and covers, not for full tracks |
+
+### Other projects
+
+- **Nuclear** (the closest): every source is a plugin (streaming, metadata, lyrics, playlists, dashboard), with a
+  plugin store. AGPL-3.0, so take ideas only, never code (NullWave is MIT).
+- **Muffon**: merges several sources and metadata services; AGPL-3.0.
+- **Moosync**: local files plus YouTube and Spotify in one playlist; GPL-3.0.
+
+### Suggested design
+
+1. A "Search online" view, or a second tab in Ctrl+K: one box, results appear per source as each answers.
+2. A row shows title, artist, length, source badge, and "Already in library" when it is.
+3. Two actions: **Add** (keeps the link, streams) and **Download**; multi-select for several at once. Both reuse the
+   existing add and download paths.
+4. Ranking: push "official audio" and matching length up; mark previews, live versions and covers.
+5. First version: YouTube and SoundCloud through yt-dlp, built in, no keys. Then turn it into the `Search` plugin
+   interface so other sources are plugins (store plugins need child RPC first).
+
+Built (17-Dec, hidden until v0.7.0): Ctrl+K "Search online" opens a dialog that searches YouTube and SoundCloud, with
+Add / Download for several rows. Left: run it in the app (incl. Linux), ranking, live and cover marks, a mix-split offer
+for long results, and the `Search` plugin interface.
+
+Later: preview before adding, "find a better version" for a dead link, search for a whole album, paste a track list and
+match it.
+
+Risks: search is slower than paste (seconds), results change with yt-dlp updates, downloading may be against a site's
+terms (the README and DISCLAIMER already say this is the user's responsibility).
+
+Not checked: Nuclear's search interface code and screens, result quality over many queries, Linux.
+
+Sources: [Nuclear](https://github.com/nukeop/nuclear),
+[Nuclear overview](https://hysenlabs.com/projects/nukeop-nuclear),
+[SoundCloud API access issue](https://github.com/soundcloud/api/issues/628),
+[YouTube quota overview](https://dev.to/pikacho/youtube-api-quota-in-2026-what-10000-units-buy-and-how-to-get-more-data-3j4e),
+[Jamendo API](https://developer.jamendo.com/v3.0/docs),
+[open-source client list](https://github.com/chayotic/Open-Source-Music-Streaming-Apps).
+
+## 15. Song recognition (17-Dec-2026)
+
+Goal: hear what plays (PC output or microphone), name it, and send it to the online search so it can be added in one click.
+
+**Bottom line:** no option is free, needs no key, is clean on terms and also works on a short clip from the middle of a song. The first version below gives up "free and keyless" to stay clean on terms.
+
+### Recognition options
+
+| Option | Short clip of unknown song | Cost and key | Licence / risk |
+|---|---|---|---|
+| AcoustID + Chromaprint | No | Free for open-source apps | Built for whole files |
+| Shazam protocol (SongRec, ShazamIO) | Yes | Free, no key | Unofficial, terms risk |
+| AudD | Yes | 300 free, then paid; own token | Official API |
+| ACRCloud | Yes | 14-day trial, then paid; own project | Official API |
+| ShazamKit | Yes | Apple developer setup | No Windows or Linux |
+| Self-hosted fingerprinting | Only songs you indexed | Free | Cannot name new songs |
+
+- **AcoustID:** "designed for identifying full audio files"; noisy phone recordings are not the intended use ([FAQ](https://acoustid.org/faq)). A clean capture starting mid-song should fail too (inferred, not tested). It could still serve the "audio fingerprint duplicates" item for local files.
+- **SongRec:** [GPL-3.0](https://github.com/marin-m/SongRec), sends only a fingerprint to Shazam. NullWave is MIT, so its code cannot be copied or ported in. No takedown found (unverified that none happened).
+- **ShazamIO:** [MIT, reverse-engineered API](https://github.com/shazamio/ShazamIO), Python. [shazamio-core](https://github.com/shazamio/shazamio-core) releases up to 2.0.0 contain GPL code from SongRec.
+- **Shazam terms:** [Apple Media Services terms](https://www.apple.com/legal/internet-services/itunes/us/terms.html) list Shazam as a Service and say "You may access our Services only using Apple's software". Whether Apple enforces this against unofficial clients is unverified.
+- **AudD:** [300 free requests](https://docs.audd.io/llms.txt), usable within 14 days, no card; then [$5 a month for 1,000, extra $0.005 each](https://audd.io/). A public `test` token allows 10 a day and must not ship in the app. Standard uploads are [up to 10 MB](https://docs.audd.io/).
+- **ACRCloud:** [14-day trial without a card](https://docs.acrcloud.com/tutorials/recognize-music), then pay per use; rates and trial caps sit behind the login. A small ongoing free allowance is reported [by Audile](https://github.com/aleksey-saenko/MusicRecognizer) (unverified).
+- **ShazamKit:** [Apple platforms](https://developer.apple.com/shazamkit) and an [Android library](https://developer.apple.com/shazamkit/android/) only.
+- **Self-hosted:** [SoundFingerprinting](https://github.com/addictedcs/soundfingerprinting) (.NET, MIT), [Panako](https://github.com/JorenSix/Panako) (AGPL), [Olaf](https://github.com/JorenSix/Olaf) (C, licence not checked). All match against your own index, so they do not solve this feature.
+
+### What similar apps do
+
+- [Mousai](https://github.com/SeaDve/Mousai) (Linux, GPL-3.0): microphone or desktop audio, uses AudD; logging in to AudD gives more tries.
+- [Audile](https://github.com/aleksey-saenko/MusicRecognizer) (Android, GPL-3.0): AudD, ACRCloud or Shazam; own AudD token, or a heavily limited keyless mode.
+- [SongRec](https://github.com/marin-m/SongRec): microphone and command line (`recognize`, `--json`); Linux first, Windows only by building it.
+
+### Capturing audio
+
+- **Windows output:** [WASAPI loopback](https://learn.microsoft.com/en-us/windows/win32/coreaudio/loopback-recording) records the whole system mix, shared mode only; protected content may be blocked.
+- **Windows library:** [NAudio `WasapiLoopbackCapture`](https://github.com/naudio/NAudio/blob/master/Docs/WasapiLoopbackCapture.md) (new dependency; marked obsolete in NAudio 3, unverified). ffmpeg has [no WASAPI input](https://trac.ffmpeg.org/ticket/9408) (ticket state not re-checked).
+- **SDL3** (already a dependency, `ppy.SDL3-CS`): records microphones. Its [monitor hint](https://wiki.libsdl.org/SDL3/SDL_HINT_AUDIO_INCLUDE_MONITORS) works with the PulseAudio driver only and must be set before SDL starts. Windows loopback in SDL3 was not confirmed.
+- **Linux output:** record the default sink's [monitor source](https://wiki.debian.org/audio-loopback), for example `pactl get-default-sink`, then `ffmpeg -f pulse -i <sink>.monitor -t 12 clip.wav`. Should also work on PipeWire through pipewire-pulse (command unverified; needs `pactl` and an ffmpeg with PulseAudio).
+- **Microphone:** SDL3 on both systems, or the default capture device with the same tools as above.
+- Loopback also hears NullWave itself and notification sounds.
+
+### Privacy
+
+- AudD receives the **recorded audio**. SongRec and Shazam send a fingerprint. AudD's retention period is not stated in the pages read (unverified).
+- Shazam also receives the [IP address with the fingerprint](https://www.apple.com/legal/privacy/data/en/music-recognition/).
+- A microphone picks up speech in the room. Record only on a button press, show that it is recording, keep the microphone opt-in, delete the clip afterwards, and name the service in the privacy notes.
+
+### Recommended first version
+
+1. A "Recognise" button, hidden until the user adds their **own AudD token**. Store it with `KeyStoreService`, send it in the POST body, keep it out of logs.
+2. Record about 12 seconds (length unverified, tune by testing) of **PC output** by default; microphone as a second, opt-in choice.
+3. Windows: NAudio loopback and microphone. Linux: ffmpeg with the PulseAudio monitor or default source.
+4. Put "artist title" into the existing online search and let the user pick and add. No automatic download.
+5. Handle "no match", silence, bad token and used-up quota with clear messages.
+
+**Not in the first version:** built-in Shazam protocol, continuous listening, recognition history, ACRCloud (needs host, key, secret and request signing), local fingerprint index.
+
+**Decision for the maintainer:** if "free and keyless" matters more than terms risk, the only route found is the Shazam protocol. It would conflict with the Apple clause quoted above, and GPL code could not be bundled; an optional user-installed SongRec on Linux is the narrowest form of it.
+
+## 16. Music for the game you are playing (17-Dec-2026)
+
+Idea: NullWave notices the running game and offers a fitting playlist (say, a calm mix for a 3-hour ACC drive),
+later maybe with an in-game overlay. Nothing here is built. **(unverified)** marks what no source or check confirmed.
+
+### How Discord and Steam know
+
+- **Discord** has a public list of games with executable names per OS
+  ([unofficial docs](https://discord-userdoccers.pages.dev/resources/game)). It answered without a key here; ACC is in it
+  as `win64/ac2-win64-shipping.exe`, Steam id 805550. The exact matching rules are not published **(unverified)**.
+  The list is undocumented by Discord and we found no licence to reuse it: do not ship or depend on it.
+- **Steam** knows its own launches. On Linux it wraps the game in a `reaper` process and sets `SteamAppId` in the game's
+  environment ([compat tool interface](https://gitlab.steamos.cloud/steamrt/steam-runtime-tools/-/blob/0cc0c2cea1234ece877629343a0955fd2606fbb8/docs/steam-compat-tool-interface.md)).
+
+### Detection options
+
+| Way | How | Notes |
+|---|---|---|
+| Steam, Windows | `HKCU\Software\Valve\Steam`, value `RunningAppID` | The value exists on a Windows PC with Steam (0 when no game runs). Behaviour during a game not tested. Not a documented API. |
+| Steam, Linux and Proton | read `SteamAppId` from `/proc/<pid>/environ` ([used by VN Presence](https://jayng9663.github.io/blog/p/vn-presence/)) | Works for native and Proton per the doc above. Flatpak Steam or NullWave may block it **(unverified)**. `~/.steam/registry.vdf` with `RunningAppID` is **(unverified)**. |
+| Steam names | `libraryfolders.vdf`, `appmanifest_<id>.acf` | [Gameloop.Vdf](https://github.com/shravan2x/Gameloop.Vdf) (MIT) parses them; reading just `name` may not need a package. |
+| Epic | `C:\ProgramData\Epic\EpicGamesLauncher\Data\Manifests\*.item` ([reader](https://docs.rs/crate/game-detector/0.2.1/source/src/epic_games.rs)) | Gives install folders; match the running process path. |
+| GOG, Windows | registry keys under `GOG.com\Games` **(unverified)** | Same path matching. |
+| Heroic, Linux | `installed.json` under Heroic's `legendary` and `gog_store` folders ([1](https://github.com/DavidoTek/ProtonUp-Qt/pull/271), [2](https://docs.rs/crate/ludusavi/0.18.0/source/src/scan/launchers/heroic.rs)) | Lutris not checked. |
+| Anything else | user picks a running program once | Process list only; no shared database needed. |
+
+### Game genres without a key
+
+- **Wikidata**: data is [CC0](https://www.wikidata.org/wiki/Wikidata:Data_access); a game is found by Steam id (property
+  P1733); genre is P136 and requests should carry a plain app User-Agent **(both from memory)**. Coverage not measured. Best choice.
+- **Steam store `appdetails`**: returns genres with no key, but is undocumented and rate limited (about 200 calls per
+  5 minutes, community figure, **unverified**). The [Web API terms](https://steamcommunity.com/dev/apiterms) do not name
+  it, so whether they cover it is unclear. Avoid at first.
+- IGDB and RAWG need keys **(from memory)**: left out, per the free and keyless rule.
+
+### From game to mood
+
+1. The user's own choice for that game (a mood or a playlist), saved and never overwritten.
+2. Otherwise a small genre table: racing to energetic, puzzle or simulator to calm, horror to dark, story RPG to
+   melancholic. These are guesses, so show the reason ("Racing, so: energetic") and let one click change it.
+3. Later: learn from what gets played and skipped while each game runs, stored locally. Plain counts are enough.
+
+The same game can want different moods (a long endurance drive against a sprint), so the user's choice beats genre. `MoodPlaylistService.GenerateAsync` takes a location and reads the weather, so it needs a new entry point that takes a mood and reuses the ranking behind it.
+
+### Telemetry (later)
+
+- ACC publishes shared memory pages `acpmf_physics`, `acpmf_graphics`, `acpmf_static`
+  ([pyaccsharedmemory](https://libraries.io/pypi/pyaccsharedmemory)). It could tell a long
+  race from a hotlap or a pause **(field details unverified)**. Read only, no injection.
+- Under Proton a [bridge program](https://github.com/gotzl/pyacc) or [simapi](https://spacefreak18.github.io/simapi/simd_usage)
+  is needed to see those pages from Linux. One reader per game: worth it only if people ask.
+
+### Overlay options
+
+| Option | Reach | Ban risk and cost |
+|---|---|---|
+| Always-on-top mini player | borderless or windowed games; usually not exclusive fullscreen ([FAQ](https://www.th.gl/faq/overlay-not-visible-fullscreen)) | No injection, so the lowest risk **(no vendor guarantee)**. New window: `MiniPlayerView` today is the bottom bar of the main window. |
+| Xbox Game Bar widget | Windows only | Must be a [UWP app](https://learn.microsoft.com/en-us/gaming/game-bar/overview) published [through the Store](https://learn.microsoft.com/en-us/gaming/game-bar/guide/distribution): a second app. |
+| DLL injection | also exclusive fullscreen | Anti-cheat may block the DLL or the game ([EAC report](https://learn.microsoft.com/en-us/answers/questions/5840101/easy-anti-cheat-untrusted-system-file-globalrootde)); [VAC](https://developer.valvesoftware.com/wiki/Valve_Anti-Cheat) restricts injected code and [its bans are permanent](https://help.steampowered.com/faqs/view/571A-97DA-70E9-FF74). **Do not do this.** |
+
+Media keys and the Windows and Linux media controls already let players skip tracks without any overlay.
+
+### Privacy
+
+- Off by default, with one switch and a plain sentence on what is read.
+- Read only what is needed: the Steam app id first. The process list is never stored or logged; diagnostics leave
+  game names out.
+- Choices and play counts stay on the PC and can be cleared. No game data goes to Last.fm, ListenBrainz or cloud AI.
+- A genre lookup sends a game id to Wikidata, so say so in PRIVACY and give it its own switch.
+
+### Similar projects
+
+- [PlayniteSound](https://github.com/joyrider3774/PlayniteSound) (MIT): music per game event inside the Playnite
+  launcher. Borrow the idea of a per-game choice with a fallback.
+- [Playnite](https://github.com/JosefNemec/Playnite) (MIT): its library add-ons cover Steam, Epic and GOG; a reference for
+  where each store keeps installs.
+- [game-detector](https://docs.rs/crate/game-detector/0.2.1/source/src/steam.rs) and
+  [gamekit](https://pkg.go.dev/github.com/ApolloF/gamekit): other languages, ideas only; licences not checked.
+- No player that suggests a playlist from the running game turned up in one search (not proof that none exists).
+
+### Recommended first version (hidden until v0.7.0)
+
+1. Opt-in, **Steam only**: `RunningAppID` on Windows, `SteamAppId` on Linux, checked about every 15 seconds.
+2. A quiet in-app notice: "Playing X. Start a calm mix?" with Play, Change and Never for this game. Never switch or
+   interrupt music by itself.
+3. The user picks a mood or playlist per game; the pick is remembered. No genre lookup needed yet.
+4. Test the game-to-choice logic with a fake detector; try detection with a real game on Windows and Linux.
+
+Then, in order: Wikidata genre defaults, Epic, GOG and manual programs, learning from listening, always-on-top mini
+player, ACC telemetry. No injection.
+
+## 17. Voice search and accessibility (17-Dec-2026)
+
+Read-only research. Nothing was run in the app and no screen reader was tried. "(unverified)" means no source was checked.
+
+### A. Offline speech-to-text
+
+| Option | Licence | Model size (English / Russian) | Platforms | Verdict |
+|---|---|---|---|---|
+| [Whisper.net](https://github.com/sandrohanea/whisper.net) (whisper.cpp) | MIT; [ggml models](https://huggingface.co/ggerganov/whisper.cpp) MIT | one multilingual file: tiny 75, base 142, small 466 MiB; base q5 57, small q5 181 | Windows and Linux x64 | **Use this** |
+| [Vosk](https://alphacephei.com/vosk/models) | Apache 2.0 ([NuGet](https://www.nuget.org/packages/Vosk) too) | small: 40 MB / 45 MB; big: 1.8 GB each | Windows and Linux x64 (unverified) | Fallback |
+| [Windows.Media.SpeechRecognition](https://learn.microsoft.com/en-us/windows/uwp/ui-input/speech-recognition) | part of Windows | none to ship | Windows only | No |
+| System.Speech (SAPI) | part of Windows | none to ship | Windows only; no Russian recogniser (unverified) | No |
+
+- Whisper.net 1.9.1 needs AVX, AVX2, FMA and F16C on x86/x64; older CPUs need the `Whisper.net.Runtime.NoAvx` package. It accepts a GBNF grammar.
+- Russian support comes from the multilingual models (not the `.en` ones). Accuracy on artist names, or English names spoken inside Russian, is untested: try base q5 and small q5 on real library names before choosing.
+- Vosk is small and streams partial results, but needs one model per language, and its NuGet package was last updated in May 2022. Small Russian error rates are 12-32% depending on the test set.
+- Windows: free dictation goes to an online service and needs a network. [Voice Access](https://support.microsoft.com/en-us/topic/set-up-voice-access-9fc44e29-12bf-4d86-bc4e-e9bb69df9a0e) is a system tool, not an API, and does not list Russian. Neither API helps Linux.
+
+**Push-to-talk design (proposal)**
+- Off by default. Turning it on asks before downloading the model, with the size shown; pin the file's SHA-256.
+- Hold a rebindable key (a new `KeyAction` in `Helpers/UI/Keymap.cs`; needs key-up handling) or hold a mic button beside search. Offer press-to-start, press-to-stop too, for people who cannot hold.
+- Window focus only, no global hotkey. No wake word, no always-open mic.
+- Capture 16 kHz mono with SDL3, already a dependency (`ppy.SDL3-CS`; [recording API](https://wiki.libsdl.org/SDL3/SDL_OpenAudioDeviceStream), unverified in this app). Keep audio in memory; never write or log it.
+- Pause or duck playback while listening. Cap a take at about 10 s; Escape cancels.
+- Put the text in the search box, editable. Search only; spoken commands can come later.
+- Show a visible "listening" state and announce it with `AutomationProperties.LiveSetting`.
+- Add the model and library licences to the notices, and one line about the microphone to the privacy text.
+
+### B. Accessibility: what the platform gives
+
+- Avalonia [documents](https://docs.avaloniaui.net/docs/app-development/accessibility) UI Automation on Windows and AT-SPI2 on Linux (new in [12.0](https://avaloniaui.net/blog/avalonia-12)). The app is on 12.1.4.
+- **Linux is not dependable yet.** [#22697](https://github.com/AvaloniaUI/Avalonia/issues/22697) (open, reported on 12.1.5, Fedora 45 with GNOME 51): Orca ignores Avalonia apps, even on X11; the [fix](https://github.com/AvaloniaUI/Avalonia/pull/22705) is still a draft. [#22696](https://github.com/AvaloniaUI/Avalonia/issues/22696) (open): the Wayland backend exposes nothing (NullWave does not opt into it). The latter page also says a missing-main-window bug on X11 (#22376) was fixed in 12.1.5, so 12.1.4 likely has it too (inferred). Do not claim Linux screen-reader support.
+- A tooltip is only help text, [not the name](https://raw.githubusercontent.com/AvaloniaUI/Avalonia/12.1.4/src/Avalonia.Controls/Automation/Peers/ControlAutomationPeer.cs). `Helpers/AccessibleNames.cs` already copies it into the name for buttons.
+- A button whose content is a panel [does not collect the panel's text](https://raw.githubusercontent.com/AvaloniaUI/Avalonia/12.1.4/src/Avalonia.Controls/Automation/Peers/ContentControlAutomationPeer.cs) into its name.
+
+**WCAG 2.2 for desktop** ([WCAG2ICT](https://www.w3.org/TR/wcag2ict-22/), an informative W3C note)
+
+| Point | Meaning here |
+|---|---|
+| 1.4.3 / 1.4.11 contrast | 4.5:1 text; 3:1 large text and the parts needed to see a control |
+| 1.4.4 resize text | 200%, or what the platform's text-size setting offers |
+| 2.1.1 / 2.1.2 keyboard | everything works by keyboard; no traps |
+| 2.1.4 character keys | single-letter shortcuts can be turned off or changed (see "Keyboard-only navigation and shortcuts", 3.4) |
+| 2.4.7 / 2.4.11 focus | visible, and not hidden behind overlays or toasts |
+| 2.5.7 dragging | a non-drag way to do every drag |
+| 2.5.8 target size | 24x24 device-independent units, or enough spacing |
+| 4.1.2 / 4.1.3 | name, role, value; status messages are announced |
+| 2.3.3 motion (AAA) | animations can be reduced |
+
+### Repo check (XML scan of 60 tracked .axaml files; runtime names not verified)
+
+| Finding | Count | Examples |
+|---|---|---|
+| Custom slider `WaveSeekBar`: no focus or key handling, no peer of its own (nor in its base [RangeBase](https://raw.githubusercontent.com/AvaloniaUI/Avalonia/12.1.4/src/Avalonia.Controls/Primitives/RangeBase.cs)) | 10 uses; seek and volume have global keys, the 8 settings sliders have none found | `Views/Settings/AudioTab.axaml:33`, `:110` (EQ), `AppearanceWallpaperView.axaml:179` |
+| Buttons with panel content and no name or tooltip: likely read as the panel's class name | 53 | `Views/Controls/PlaylistsView.axaml:140-169` (sort), `SidebarView.axaml:362` |
+| `ToggleSwitch` with no name (label is a separate text) | 34 of 57 | `FileBrowserView.axaml:106`, `:110`; `OnboardingWindow.axaml:501` |
+| `ComboBox` with no name | 26 of 33 | `PlaylistsView.axaml:96`, `FileBrowserView.axaml:114` |
+| `TextBox` with no name | 40 of 48 (36 have placeholder text) | `TrackDetailView.axaml:275` |
+| `ProgressBar` / `ListBox` with no name | 11 of 11 / 8 of 9 | `DownloadManagerView.axaml:68`, `QueueView.axaml:112` |
+| `Image` with no name (some are decorative) | 22 of 23 | `LyricsView.axaml:90` |
+| Live regions, headings, landmarks | 0 / 0 / 0 | toasts and download progress are likely silent |
+| Explicit button size under 24 | 2 | `AppearanceWallpaperView.axaml:114`, `TrackDetailView.axaml:248` |
+
+- Icon-only buttons are in good shape: of 130 buttons without visible text, 29 are named, 95 get the tooltip and 3 have text set in code.
+- The text-size buttons are named only "S", "M", "L" (`Views/Settings/AppearanceTab.axaml:338-344`).
+- Focus: one 2 px ring on every control (`Themes/ControlStyles.axaml`, "KEYBOARD FOCUS ADORNMENTS"), but it uses the raw accent. The default `#4E9BFF` is 2.82:1 on white, so the Light theme ring (and accent slider thumbs) fail 3:1.
+- Contrast (static `Colors.axaml` values only): dark muted text is 4.20:1 on `ColorElevated` and 3.69:1 on `ColorHover`, below 4.5 (which views put muted text there was not checked). Borders and slider grooves are 1.5-1.7:1, which matters where they are the only sign of a control. Accent text is computed to meet 4.5:1. Wallpapers not measured.
+- Text size: the app's Small/Medium/Large is 92-110%, far short of 200%; no code reading the Windows text-size setting was found.
+- High contrast: the wallpaper hides, but there is no high-contrast palette (only Dark and Light dictionaries).
+- Reduced motion: followed on Windows; `Helpers/Platform/SystemMotion.cs` always says "on" on Linux.
+- Dragging: the queue has Alt+Up/Down. Sidebar playlist reordering by drag needs a keyboard or menu route checked.
+
+### Tasks, in order
+
+1. Teach `AccessibleNames` to join a panel button's `TextBlock` texts (fixes the 53); name S, M, L.
+2. Make `WaveSeekBar` focusable, with arrow, Page, Home and End keys and a range-value automation peer. One fix covers all 10 uses.
+3. Name switches, combo boxes, text boxes and lists (`AutomationProperties.Name`, or `LabeledBy` pointing at the existing label). Add a headless test that fails on an unnamed control.
+4. Set `LiveSetting="Polite"` on toasts, track changes and download status.
+5. Pass with Narrator and NVDA on Windows, keyboard only, every window: tab order, traps, sidebar reorder.
+6. Draw the focus ring with `BrushAccentText` (at least 5:1 by design); fix the muted-text pairs and the two small buttons.
+7. Larger text steps (up to 200%) and check layouts, normal and maximised.
+8. Linux: move to Avalonia 12.1.5 or later, retest Orca once #22705 lands, and read the desktop's animation setting.
+9. Voice search: prototype Whisper.net, measure English and Russian accuracy and delay, then build the design above.
+
+Built 17-Dec (after this research): tasks 1, 2 and 6's focus ring, names for every control on the Settings tabs (with a
+test), and announced toasts. Then names for the lists, switches, boxes and progress bars in the rest of the app. Not tried
+with Narrator. Left: images, muted-text colour pairs, the two small buttons, larger text, Linux.
+
+## 18. Several audio outputs at once (17-Dec-2026)
+
+Question: play through several devices (say 3 Bluetooth and 2 wired) in sync, or different music on each.
+Nothing is built or tried. Today NullWave plays through one chosen device (`PlaybackService.SetOutputDevice`, on the
+two crossfade players; the picker is held back until v0.7.0).
+
+### What is possible
+
+| Goal | Possible | How good |
+|---|---|---|
+| Different music on different devices | Yes | Reliable: each extra "zone" is its own player set to its own device |
+| Same music on several wired devices | Yes | Close, after a delay setting per device; drift has to be corrected |
+| Same music on wired and Bluetooth together | Partly | Bluetooth adds its own delay (reports of 200-500 ms on one headset) that differs per device and may change |
+| Three Bluetooth devices on one adapter | Uncertain | Shared bandwidth; stutter likely. A second USB adapter may help |
+
+Sample-exact sync cannot be promised. In one room a small offset is heard as an echo.
+
+### Ways to play the same music
+
+1. **The system does it.** Windows 11 [Shared Audio](https://techcommunity.microsoft.com/blog/windowsosplatform/share-the-moment-listen-together-with-shared-audio/4522401):
+   two Bluetooth LE Audio devices on supported PCs, nothing for NullWave to do. Linux: a PipeWire or PulseAudio
+   combined output; NullWave could list it like any device. Reports of
+   [Bluetooth bandwidth and sync trouble](https://gitlab.freedesktop.org/pipewire/pipewire/-/issues/2401) remain.
+2. **One player per device**, started together (as [vlc-sync-play](https://github.com/cardinalby/vlc-sync-play) does with
+   VLC). Quick to try, but the players drift apart. A prototype only.
+3. **Decode once, copy to every device**: LibVLC audio callbacks feeding one SDL3 stream per device (SDL3 is already a
+   dependency), each with a delay slider and small speed corrections for drift. The real solution, and a large one: LibVLC
+   no longer handles device, volume or mute on that path, so crossfade, volume and mute have to work there too.
+   Whether the equalizer still applies with callbacks is unverified.
+
+LibVLC has no built-in way to send one stream to several devices
+([closest upstream ticket](https://code.videolan.org/videolan/vlc/-/issues/19984)).
+
+### How it would fit NullWave
+
+1. **Zones first** (different music): a "Play on another device" action on a playlist. One plain extra player with its own
+   device, queue, volume and stop button. No crossfade, no scrobbling, media keys stay with the main player.
+2. **Then a throwaway test** of way 3 with two devices, to hear the sync before any interface is designed.
+3. **Then "Play on several devices"** in Settings > Audio: ticked devices, a delay slider each, a test click to line them
+   up. Off by default; the normal path stays as it is.
+
+Hidden until v0.7.0 or later. Needs real hardware to test.

@@ -556,7 +556,7 @@ The `v0.6.5` tag will be recreated after final verification.
 - ✅ _(motion + launch-hardening landed in v0.6.5)_
 - 🔄 **Installer matrix**: Windows (Setup.exe + portable zip) and Linux (AppImage + portable tar.gz), x64 and ARM64 each, all come from `build-release.ps1` in one workflow matrix with SHA256SUMS and CHANGELOG-filled draft notes and delta updates; still open: signing, a post-build smoke launch; macOS (.dmg) still pending and must build on its own runner — do not attempt from a Windows host (the reverted `hdiutil`/`tar`/`packId` failures were exactly this).
 - 📋 **Follow-ups from maintainer answers (2026-12-07, [maintainer answers 2026 12 07](docs/PROJECT.md#maintainer-answers-2026-12-07))**:
-  - ✅ Licence decision and README/CONTRIBUTING wording ([nullwave licence review 2026 12 07](docs/RESEARCH.md#nullwave-licence-review-2026-12-07)); replace the hand-written SDL licence texts with upstream ones
+  - ✅ Licence decision and README/CONTRIBUTING wording ([nullwave licence review 2026 12 07](docs/RESEARCH.md#nullwave-licence-review-2026-12-07)); the hand-written SDL licence texts match upstream (checked 17-Dec)
   - ✅ Version bump to 0.6.6
   - ✅ Space always plays/pauses (text boxes excepted); key labels as "← Left"
   - ✅ Streak: Profile only, hover-only fire icon by the home-page avatar (replaces the toolbar dot)
@@ -588,7 +588,7 @@ The `v0.6.5` tag will be recreated after final verification.
 - 💡 **True two-layer filter crossfade**: the shipped dip is a floored pulse; a literal old+new overlap needs re-instantiating the list per filter (throws away scroll/selection/realization) — only if the pulse still reads off after living with it.
 - 💡 **MotionScale preference** (0 reduced / 1 normal / 1.5 relaxed) wired through `EffectsTierResolver`, respecting OS reduce-motion.
 - 💡 **Stagger + follow-through + peak-end principles** (3, 11, 19): per-item entrance offset via a `StaggerStep` token; a small completion pulse on undo / "added to library".
-- 💡 **Ctrl+K command palette** (jump to any track/playlist/folder/command).
+- ✅ **Ctrl+K command palette** (jump to any track/playlist/folder/command), built 12-Dec.
 
 ---
 
@@ -599,7 +599,7 @@ The `v0.6.5` tag will be recreated after final verification.
 - 💡 **OS Integration**: Discord Rich Presence, portable mode. (Media keys moved to v0.6.6, Phase 28.)
 - 💡 **macOS Build**: Test-only via friend's Mac + CI, replace Linux-specific code, map Ctrl to Cmd.
 - 💡 **Subsonic Server**: Opt-in, LAN-only, authenticated server for downloaded tracks.
-- 💡 **Multi-Source Search**: `IMusicSearchProvider` plugin interface to query YouTube/SoundCloud/Bandcamp in parallel.
+- 🔄 **Multi-Source Search**: YouTube and SoundCloud search with add or download built 17-Dec (hidden; [research 14](docs/RESEARCH.md#14-online-search-and-import-17-dec-2026)). Left: ranking, the `IMusicSearchProvider` plugin interface.
 - 💡 **From maintainer answers (2026-12-07)**, research first (R3-R14 in [research decisions and implementation order](docs/PROJECT.md#research-decisions-and-implementation-order)): unified search / Ctrl+K palette, track editor (split, crop, merge; chapters for mixes and audiobooks), duplicate resolver, visual keymap editor with conflict checker, internet library sync between NullWave apps, phone library sync, plugin store with verified and unverified plugins, wallpaper catalog on the website, download queue improvements. Later: TV mode, community translations.
 
 ---
@@ -636,12 +636,24 @@ Full reasoning, what to add, what not to add and the open questions: [docs/UX-RE
 - [ ] **Goal for 0.7.0: WCAG 2.2 AA** for contrast (text 4.5:1, icons 3:1) and keyboard access (every control reachable, visible focus, no keyboard traps), checked page by page and kept by tests
 - [x] One body font (Inter) and one mono font, four named weights, no literal sizes (open: whether to add a separate title face)
 - [x] Empty state on the track list (skeleton rows dropped on purpose: the library loads before the window opens, so they would only flash; open: empty states for the other pages)
-- [x] Focus ring everywhere, contrast audit (WCAG AA), follow the OS reduced-motion setting
+- [x] Focus ring everywhere, contrast audit (WCAG AA), follow the OS reduced-motion setting (17-Dec: the Light focus ring now uses the readable accent; Linux motion is still not read; see research 17)
 - [ ] Press feedback, staggered row entry on page change, interruptible transitions
 - [x] Rolling numbers (sidebar count), menu and flyout open motion, hold-to-confirm for Wipe everything
 - [ ] Shared cover transition (player bar to Now Playing): waits for a full Now Playing page
 - [x] Security and privacy checks that fit a desktop app: history scan, URL guard, file-name audit, Dependabot, vulnerable-package gate in CI (open: gitleaks in CI, connect-time guard, image size caps, pairing attempt limit)
 - [ ] README screenshots: Appearance in Light and Dark are in; Library and Now Playing wait for real covers
+
+## Phase 34 - Listen, play along, speak 💡 (asked for 17-Dec; only accessibility is started)
+
+Order suggested: accessibility first (it helps people now), then recognition, game mood, voice.
+
+- 🔄 **Accessibility for everyone**: built 17-Dec: names across the app, keys for the seek, volume and settings sliders, announced toasts, visible focus in Light. Left: larger text, a Narrator and NVDA pass. Task list in [research 17](docs/RESEARCH.md#17-voice-search-and-accessibility-17-dec-2026). Linux screen readers wait for an Avalonia fix.
+- 💡 **Song recognition** ("what is playing?") that feeds the online search: [research 15](docs/RESEARCH.md#15-song-recognition-17-dec-2026). Needs a decision: a user's own AudD token (paid after 300 tries) or the unofficial Shazam protocol (terms risk).
+- 💡 **Music for the game you are playing**: opt-in, Steam first, suggests and never switches by itself: [research 16](docs/RESEARCH.md#16-music-for-the-game-you-are-playing-17-dec-2026). Later an always-on-top mini player; no injected overlay (anti-cheat bans).
+- 💡 **Several audio outputs**: different music per device first, then the same music on several with a delay per device: [research 18](docs/RESEARCH.md#18-several-audio-outputs-at-once-17-dec-2026).
+- 💡 **Voice search**: offline, push-to-talk, Whisper.net: [research 17](docs/RESEARCH.md#17-voice-search-and-accessibility-17-dec-2026).
+
+---
 
 ## Architecture Guidelines
 

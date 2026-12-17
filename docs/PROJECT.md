@@ -78,7 +78,7 @@ The plugin store has no tab yet, so there is nothing to hide for it.
    - the two `Release` runs for the v0.6.5 tag failed on 6-Dec (that tag did not compile); since 12-Dec `release.yml` first runs the tests and checks that the tag matches the project version, but that job has not run on a real tag yet
    - keep the CI smoke step non-blocking until it has passed a few times
 4. Release checks: gamepad on a real pad, Fedora run, pairing between two PCs, clean-machine install,
-   `release.yml` smoke run, upstream SDL licence texts, release name.
+   `release.yml` smoke run, release name.
 
 ### Known issues
 
@@ -109,10 +109,13 @@ Still open:
   11-Dec and passed on rerun.
 - With 10,000 tracks start-up stays at about 2 s and paging under 0.2 s. Scrolling was not measured.
 
+Decided 17-Dec: the wallpaper catalog needs no per-redirect check (https only and a pinned SHA-256; nothing calls it
+yet). The database and wipe code keep their similar-looking copy steps: each differs, and this is data-safety code.
+Wiping a custom data folder removes NullWave-named folders whole, `downloads` included.
+
 ### Known deferred items
 
-- A plugin that blocks inside a search or lookup (not at start) can still hold the window: `ProviderCaller` calls
-  it directly. The timeout only works once the plugin's method has returned its task.
+- Fixed: a plugin that blocks in a search, lookup or link check no longer holds the window (`ProviderCaller` and the link check run off it).
 - Sidebar section customization
 - True two-layer filter crossfade
 - MotionScale preference
@@ -177,7 +180,7 @@ Replaces the earlier status analysis and handoff (their facts were stale after 1
 - Thumbnail buttons on a light taskbar; cleanup preview dialog on real titles; real chapter split of a downloaded YouTube mix; yt-dlp rollback on the WinGet copy.
 - About 80 open items in [TESTING.md](TESTING.md): queue drag handle, `.m4b` drop, high contrast, offline scrobbling, pairing (LAN, Tailscale, refused guest), plugin
   confinement checks, per-site limit, plugin API 1.2 with a test plugin, playlist cover, scenes, share-as-file, palette/shortcut/Integrations/Equalizer visuals.
-- Release gates: clean-machine install, `release.yml` dispatch, SDL licence texts, gamepad on a real pad, Linux tray and drag and drop, arm64.
+- Release gates: clean-machine install, `release.yml` dispatch, gamepad on a real pad, Linux tray and drag and drop, arm64.
 - Commits other than the last one probably do not build on their own (shared files such as `Locales.cs` are in the final commit); only HEAD is guaranteed.
 
 ### Left to build
@@ -246,8 +249,8 @@ Screenshots are in `Documents\ShareX\Screenshots\2026-12\`: `NullWave_M6ebqkzbUQ
 
 Seen in the same log (noticed by Claude, not reported):
 - Rebuild added three personal recordings from `Downloads\06_Documents` ("Comp Basic ...") to the library.
-- The redactor turns Deezer image hashes into `[REDACTED_API_KEY]` in the log (harmless false positive).
-- While MusicBrainz returns 503, a "skipped" line is logged about once a second for minutes.
+- The redactor turns Deezer image hashes into `[REDACTED_API_KEY]` in the log (harmless false positive). Fixed 17-Dec.
+- While MusicBrainz returns 503, a "skipped" line is logged about once a second for minutes. Fixed 17-Dec: once per 30 s.
 
 **Manual testing marks** (`x` works, `x-` works but not perfectly, `-` does not work, `?` unclear what to test): only five `x` boxes in `TESTING.md` section 1b and the queue drag handle were saved; no `x-`, `-` or `?` marks were in the file.
 
@@ -282,12 +285,42 @@ desktop app. Section 6 of that file says what is done (small logo, URL guard, co
 - Never open `.env` or touch API keys or `~/NullWaveDev` real data. Do not change the look of the main window. Layouts must adapt to the window size.
 - After each task: build, then `dotnet test tests/NullWave.Tests`. Do not kill the maintainer's running `NullWave.exe`.
 
+## Handoff (18-Dec-2026): start here
+
+**State:** branch `dev/v0.6.6`, committed by topic and pushed on 18-Dec. Release of v0.6.6 is about 20-Dec. Only the
+tip of the pushed commits is known to build: shared files (`Locales*.cs`, `MainViewModel*.cs`) were not split.
+
+**Built** (details in [CHANGELOG.md](../CHANGELOG.md)): Albums and Artists pages with one header for playlist, album
+and artist, playback that stays inside the open list, "Review" for files read with title and artist swapped, redesigned
+radio catalog, cut or split (with "Listen to"), duplicates and online search dialogs (online search is hidden until
+v0.7.0), password-protected backups, accessibility and plugin stability fixes, dead code removed, and the findings of
+two code reviews.
+
+**Verified:** 2026 tests pass. By hand on scratch data: the new pages with a wallpaper in dark and light, list playback,
+"Review" writing title and artist into files, the details panel closing when its track is removed, YouTube preview,
+"Listen to the cut".
+
+**Not verified by hand:** the review fixes (crossfade with a very short next track, removing a queued track from a
+playing list, backup file ending, Play button hover), hold-to-confirm buttons, SoundCloud preview from the search
+window, "Find albums" online, the open boxes in [TESTING.md](TESTING.md). Check the CI run of the push.
+
+**Open:**
+
+1. Folder import and the watched folder do not split "Song - Album" endings; adding files through the Add box does.
+2. A preview that ends by itself leaves the stop icon or "Stop listening" showing until the next click.
+3. Albums page takes about 200 ms to open; not measured properly.
+4. Waiting on the maintainer: the GitHub website link, the song recognition route, whether "Wipe everything" keeps
+   `downloads` in a custom data folder, marking [RELEASE-FEATURES.md](RELEASE-FEATURES.md).
+
+**Behaviour to know:** "Review" changes title and artist in files (only if the tag-writing setting allows); the album is
+kept in the library only. A preview shows "LIVE STREAM" in the player bar because it plays like radio. YouTube
+previews ask for m4a first: the webm address answers 403 to the player.
+
 ## Release plan and next work (17-Dec-2026)
 
 **Done:** everything up to `07ffa6c` is pushed to `dev/v0.6.6` and passed CI on Windows and Ubuntu: new logo,
 contrast and motion work, library fixes (removed tracks stay removed, half-copied files, bulk-remove question,
-swapped-tag duplicates), offline fixes, taskbar progress, mix split without a YouTube key. Not yet committed: the
-"built with AI assistance" note (README, About, changelog).
+swapped-tag duplicates), offline fixes, taskbar progress, mix split without a YouTube key. The "built with AI assistance" note is in README, About and the changelog.
 
 **Releases (maintainer, 16-Dec):** v0.6.6 about 20-Dec: bug fixes, some audio improvements and a list still to come.
 v0.7.0 about 2-3 Jan 2027, the bigger one. No public betas. The older "everything ships as v0.6.6" line is left as is
@@ -300,22 +333,30 @@ beside `DevMode.ShowV07Features`.
 
 **To decide:** which audio features ship; the rest of the 0.6.6 list; who tests on Linux.
 
-**Later:** DeepWiki badge (https://deepwiki.com/ZenQuantDev/NullWave, after the merge to `main`); GitHub About text.
+**GitHub page (checked 17-Dec):** the DeepWiki badge is on `main` and the About text is set. The README on this
+branch reaches GitHub with the merge to `main`.
 
-**Database safety (17-Dec):** built: a `before-<version>` backup when the app version changes, and no cover
-cleanup when the library cannot be read. Still open (from a code read, not reproduced): v0.6.4 libraries that went
-through v0.6.5 may have skipped migrations 9 and 10 (path index, `LastPlayed` to UTC); a corrupt database stops
-start-up before Restore is reachable; rolling backups are not validated; `profile.json` is not written atomically.
+**Database safety (17-Dec):** built: a `before-<version>` backup when the app version changes; no cover cleanup
+when the library cannot be read; a damaged library (unreadable file or pages) is set aside and the newest good backup
+restored; damaged copies no longer count as backups; `profile.json` is written atomically; schema 12 tokenizes the paths
+0.6.4 libraries skipped (their `LastPlayed` stays local time on purpose: converting twice would shift correct values).
+Every backup has a `.settings.zip` beside it (settings, profile, badges, shortcuts, profile pictures, chosen covers;
+never keys); restore validates first, refuses newer databases, and keeps what it replaced as `before-restore-*`.
+Not tried on a real 0.6.4 library. These are for v0.6.6 (maintainer, 17-Dec).
 
 **Plugin system plan (17-Dec, from a code read):**
 
-1. Stability, for v0.6.6: a plugin that blocks can freeze the window (`ProviderCaller`, `CanImport`), hang exit
+1. Stability, for v0.6.6 (built 17-Dec): a plugin that blocks can freeze the window (`ProviderCaller`, `CanImport`), hang exit
    (`ShutdownCoreAsync`) or stop all plugins registering (constructor without a time limit); a non-radio store plugin
    is dropped without a problem row; an unknown kind would fail the whole store index. Then fix the stale docs.
-2. Store, for v0.7.0: signing key and index repo (maintainer), URL, download, browse/install/update UI, rollback
+2. Store, for v0.7.0 (key made and public half in the app; index repo `ZenQuantDev/NullWave-plugins` started, SHA-256
+   object format): URL, download, browse/install/update UI, rollback
    protection, yank. NuGet publish of Contracts and Testing (maintainer) so the template builds outside the repo.
 3. Later: discovery providers wired to the player, child RPC for non-radio kinds, Linux confinement, unverified
    installs (needs legal text).
+
+**New ideas (maintainer, 17-Dec), after v0.6.6:** song recognition, music for the running game (maybe an overlay),
+voice search, accessibility (first fixes built 17-Dec). Scoped in [ROADMAP.md](../ROADMAP.md) Phase 34 with research 15-17. Also built 17-Dec: password-protected backups (visible) and online search (hidden).
 
 **Look at later (noted 17-Dec):**
 
@@ -329,7 +370,7 @@ start-up before Restore is reachable; rolling backups are not validated; `profil
 **Next, in order:**
 
 1. Gate everything not in 0.6.6.
-2. Back up the library before the first start of a new version (today's backup is only time-based).
+2. Done 17-Dec: the library is backed up before a new version first opens it.
 3. Release workflow rehearsal and upgrade test; the open boxes in TESTING.md.
 4. Offline pass with the network off.
 5. Polish from UX-REVIEW.md: loading placeholders, keyboard pass, fonts, README screenshots.

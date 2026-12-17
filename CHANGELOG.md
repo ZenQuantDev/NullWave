@@ -8,6 +8,20 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 > Draft: collected while v0.6.6 is in development; dates and wording are finalised at release.
 
 ### Added
+
+- **Albums and Artists** pages in the sidebar: cards for every album and artist in your library (round for artists).
+  A card opens its tracks in the usual track list; an album is listed in track order, and guests stay on the first
+  artist's card.
+- **Review** button on Albums and Artists when files named "Song - Album" were read as artist and title: every change is
+  previewed, you type the artist, and each album can be left alone. Importing a folder and title cleanup no longer read
+  such names that way.
+- Radio catalog: station tiles and a country filter. Cut or split: the kept part is shaded, with a time ruler and "Listen" to hear it before creating it. Duplicates: keep the local, most played or oldest copy in every group at once. Albums notices share one card, and the sidebar count says "N of M" while a page lists only part of your music.
+- Play and Next stay inside the artist, album, playlist, favorites, recent or source page you started from; Play on a smart
+  playlist works. The details panel closes when its track is removed.
+- **Find albums**: fills in missing albums from your files' tags first, then from your music info sources, which get
+  the song and artist names. Online matches are shown before they are saved; your files are not changed.
+- Playlists, albums and artists share a new header: large cover, big title, track count and length, round Play button.
+- Backups can be password-protected: type a password next to Backup database and the file is encrypted. Restoring it asks for the password.
 - Small motion polish: the sidebar track count slides in when it changes, and menus, flyouts and dropdowns open with a short fade and grow. Both follow the Animation speed setting.
 - Keyboard focus: the focus ring is now drawn completely on every control (it was cut off, showing only its top-left corner). Round on player buttons, dark on the filled play button.
 - Dev tool: `screenshot` can capture the open flyout or menu (`window: Popup`), and `state` reports how many popups are open.
@@ -112,8 +126,53 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
+- With crossfade on, a track shorter than the fade no longer counts as unplayable.
+- Removing a track also takes it out of the list being played; listening to a preview keeps that list.
+- A backup whose typed ending does not match the password choice is refused instead of saved the other way.
+- A read-only settings file in a restored backup cannot stop the start; "Wipe everything" also removes older restore copies.
+- The round Play button no longer washes out under the pointer.
+
+- Radio buttons, check boxes and list selection used your Windows accent colour instead of NullWave's.
+
+- Screen readers: settings, lists, progress bars, text boxes and buttons with icons and text now have names, the S, M and L text sizes say what they are, and new pop-up messages are announced.
+- The seek, volume and settings sliders work from the keyboard (arrows, Page Up and Down, Home and End).
+- The keyboard focus outline uses the readable accent colour, so it shows in the Light theme.
+
+- A plugin that is slow to check a pasted link no longer pauses the window.
+- Logs no longer hide picture addresses as if they were API keys, or repeat the "skipped" line while a service is paused.
+
 - The library is backed up before a new version first opens it.
+- Merging two playlists with the same name no longer loses the tracks from one of them.
+- One-click duplicate removal no longer merges uncertain matches; they stay in Review.
+- Repairing missing files no longer takes a file that belongs to another song, or one by a different artist.
+- Rebuilding the library and importing AI tags are much faster with large libraries, and slow drives no longer hold it up.
+- Sorting by length, longest first, no longer puts songs of unknown length at the top.
+- "Wipe everything" in a data folder you chose yourself now deletes only NullWave's own files and never follows folder links.
+- Removing a saved key while the system key store is unavailable no longer weakens the protection of your other keys; you are told it was not removed.
+- Picture downloads now check every redirect and refuse local network addresses.
+- Crash and diagnostic reports now hide paths on removable and network drives on Linux.
+- A malformed YouTube link can no longer affect the name of a saved cover file.
+- Skipping a song no longer counts the previous song's position as listening to the new one.
+- Jumping ahead in a song no longer counts as listening for play counts or scrobbles.
+- Quitting now saves your audiobook position and the last bit of listening time.
+- A radio station repair no longer brings back a station you have already left.
+- Next and previous chapter now work for audiobooks without an album tag, using their folder.
+- A damaged file during a crossfade now shows an error instead of silently appearing to play.
+- Playback errors after a crossfade now name the right song.
+- Skipping or finishing a song no longer cancels a download you added yourself.
+- Importing Bandcamp albums and other non-YouTube playlists now downloads from the right site.
+- Splitting a mix no longer mixes up track names when "skip non-music parts" is on; split tracks are no longer trimmed.
+- You can cut, split or join the same song again; the new track gets a number.
+- A download whose file cannot be found now reports an error instead of linking some other file.
+- You now get a message when a playlist cannot be read, and playlist import uses your browser cookies.
+- Pasting a folder no longer freezes the app or stops at a folder you cannot open.
+- A damaged library file no longer stops NullWave from starting: the latest good backup is restored, and the damaged file is kept.
+- A damaged copy no longer replaces good backups, and the profile is saved so that a crash cannot blank it.
+- Libraries that came from 0.6.4 get the storage update they skipped.
+- Backups now include your settings, profile, shortcuts and chosen covers, and restoring one brings them back.
+- Restoring refuses a damaged or newer backup instead of reporting success, and keeps what it replaced in the backups folder.
 - A library that cannot be read no longer causes hand-picked covers to be deleted.
+- A misbehaving plugin can no longer freeze the window, stall start-up or exit, or silently disappear.
 - About and the README now say that NullWave is built with AI assistance.
 - Tracks removed from the library (file kept) no longer come back from the watched folder.
 - The watched folder leaves a file alone until it has finished copying, so audiobooks keep their names.

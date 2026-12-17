@@ -42,7 +42,7 @@
 
 ## What it is
 
-NullWave lets you save, organize, download, and play music from YouTube, Last.fm, SoundCloud, radio streams, and local files in one unified library. It features context-aware playlist generation using local weather and on-device AI. Organizer-first, player second.
+NullWave lets you save, organize, download, and play music from YouTube, SoundCloud, Bandcamp, radio streams, and local files in one unified library. It features context-aware playlist generation using local weather and on-device AI. Organizer-first, player second.
 
 New in v0.6.6 (in development): album-art and shareable wallpapers, gamepad and media keys, listening streaks, track editor with waveform and chapter splitting, a new logo that follows your accent. Synced lyrics, the equalizer and ReplayGain are built and arrive in v0.7.0.
 

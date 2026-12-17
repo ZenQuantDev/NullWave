@@ -33,6 +33,22 @@ Playback, screens, languages and window sizes are also covered by the automated 
 [dev control channel and start up flags](GUIDE.md#dev-control-channel-and-start-up-flags)); the boxes below need hands.
 Lyrics, equalizer, ReplayGain, output device and mono items need a `--dev` start (held back until v0.7.0).
 
+### 0. New on 17-Dec
+
+- [x] Online search works (`--dev`, Ctrl+K, Search online).
+- [x] A backup with a password can be made.
+- [x] Playback works.
+- [ ] Paste a playlist or track link in Add Track: it behaves as before and the window does not pause.
+- [ ] Tab to the seek bar: the arrow keys move the song. Click it with the mouse instead: the arrows still skip 5 s as before.
+- [ ] Settings > Audio, Tab to a slider: arrows move the slider and do not seek the song.
+- [ ] Light theme: the focus outline is easy to see while tabbing.
+- [ ] Narrator (Ctrl+Win+Enter): settings switches, sliders and new pop-up messages are read out.
+- [ ] Restore that backup: it asks for the password; a wrong one changes nothing; the right one applies after a restart.
+- [ ] Online search at the smallest window size; the download consent question shows in front of it.
+- [ ] Long crossfade: the song still counts as played. Jumping to the end does not count.
+- [ ] Quit in the middle of an audiobook: it resumes there.
+- [ ] Update a real 0.6.4 or 0.6.5 library to this build: tracks, playlists and covers survive.
+
 ### 1. First: work of 14-Dec (15 minutes)
 
 - [x] **Cleaning preview:** Settings > Maintenance > Force clean. A window lists every change (old title/artist > new) before anything is applied. Check it on your real titles ("ft." guests, "A - B" names, brackets); No changes nothing, Yes applies.
@@ -102,7 +118,7 @@ Lyrics, equalizer, ReplayGain, output device and mono items need a `--dev` start
 
 - [ ] Clean-machine install: Setup.exe on a PC or VM with no .NET and no VLC; the app starts and plays.
 - [ ] `release.yml` dispatch on the branch: the `verify` job, the Windows, Linux x64 and arm64 builds, the checksums.
-- [ ] Compare the two hand-written SDL and SDL3-CS licence texts in `LICENSES/components` with upstream.
+- [x] Compare the two hand-written SDL and SDL3-CS licence texts in `LICENSES/components` with upstream (identical, 17-Dec).
 - [ ] Linux: tray and drag and drop on a real file manager.
 
 ### Passed, kept for the record
@@ -112,6 +128,15 @@ Lyrics, equalizer, ReplayGain, output device and mono items need a `--dev` start
 - Dev-channel `screenshot` leaves out the sidebar icons on Linux; the real window draws them. There is no "export to folder" menu item; it was run through the dev channel.
 
 ---
+
+- [ ] Albums and Artists on a real library: covers, names, a card opens its tracks, Play continues with that album only.
+- [ ] Albums or Artists > Review on the real library: only mislabelled tracks are listed; Cancel changes nothing.
+- [ ] Light and dark: Albums notices, Radio catalog (country and genre together), Cut or split (shaded part), Review duplicates (quick picks, "Leave this group alone").
+- [ ] Cut or split: "Listen to" plays the cut; closing the window clears it from the player bar. Online search (dev): listen on a result plays; closing clears it.
+- [ ] Press Play on an artist, a playlist and a smart playlist, then Next a few times: only listed songs play.
+- [ ] Find albums on a real library: the online matches look right before you accept; Cancel saves nothing.
+- [ ] Playlist, album and artist headers: maximized and small window, both themes, wallpaper on, collapsed sidebar.
+- [ ] With another accent in NullWave, the radio directory tags and duplicate choices follow it, not Windows.
 
 ## Test links
 

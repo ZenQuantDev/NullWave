@@ -23,8 +23,9 @@
   font assets in the distributed package.
 
 - `components/ppy.SDL3-CS-2026.1002.1.txt` (MIT, copyright line from the nuspec) and
-  `components/SDL-3.5.0.txt` (the standard SDL zlib notice) were written by hand: the
-  `ppy.SDL3-CS` package contains no license file. Compare them with upstream before a release.
+  `components/SDL-3.5.0.txt` (the SDL zlib notice): the `ppy.SDL3-CS` package contains no
+  license file. Both match upstream (checked 17-Dec-2026): `LICENCE` of ppy/SDL3-CS at `442a5a2` and
+  `LICENSE.txt` of libsdl-org/SDL at `ea7a2da`, the commit that SDL3-CS pins.
 
 Other files in `components/` are verbatim byte copies of matching license, copying, or notice
 entries from the corresponding NuGet package archives. The notices table maps each bundled
