@@ -116,6 +116,7 @@ public partial class MainWindow : Window
             {
                 "Library" => new Controls.TrackListView(),
                 "Radio" => new Controls.TrackListView(),
+                "Albums" or "Artists" => new Controls.CollectionsView(),
                 "Audiobooks" => new Controls.TrackListView(),
                 "Playlists" => new Controls.PlaylistsView(),
                 "FileBrowser" => new FileBrowserView(),
@@ -134,6 +135,8 @@ public partial class MainWindow : Window
             {
                 "Library" => vm.Library,
                 "Radio" => vm.RadioLibrary,
+                "Albums" => vm.Albums,
+                "Artists" => vm.Artists,
                 "Audiobooks" => vm.AudiobookLibrary,
                 "Playlists" => vm, // PlaylistsView binds Playlist.* and root commands: x:DataType is MainViewModel
                 "FileBrowser" => vm.FileBrowser,
@@ -302,7 +305,8 @@ public partial class MainWindow : Window
         if (source is not Visual v) return false;
         return v.GetSelfAndVisualAncestors().Any(a => key == Key.Space
             ? a is ComboBoxItem or MenuItem or ComboBox { IsDropDownOpen: true }
-            : a is Slider or ComboBox or MenuItem or Avalonia.Controls.Primitives.ScrollBar);
+            : a is Slider or ComboBox or MenuItem or Avalonia.Controls.Primitives.ScrollBar
+              || a is NullWave.Views.Controls.WaveSeekBar bar && bar.Classes.Contains(":focus-visible"));
     }
 
     // A focused button clicks on Space release, so the release of a Space that ran a shortcut is swallowed too.
@@ -429,8 +433,21 @@ public partial class MainWindow : Window
             foreach (var t in vm.LibraryService.Search(q).Take(15))
                 yield return new NullWave.ViewModels.Dialogs.PaletteItem($"{t.Title} - {t.Artist}", "", () => vm.Player.PlayTrack(t), IsTrack: true, Group: loc["Palette_Group_Songs"]);
         }
+        if (DevMode.ShowV07Features) // held back until v0.7.0
+            commands.Add(new NullWave.ViewModels.Dialogs.PaletteItem(loc["OnlineSearch_Title"], "", () => OpenOnlineSearch(vm), Group: loc["Palette_Group_App"]));
         var dialog = new NullWave.Views.Dialogs.CommandPaletteDialog { DataContext = new NullWave.ViewModels.Dialogs.CommandPaletteViewModel(commands, Tracks) };
         await dialog.ShowDialog(this);
+    }
+
+    private async void OpenOnlineSearch(MainViewModel vm)
+    {
+        var search = new NullWave.ViewModels.Dialogs.OnlineSearchViewModel(vm.LibraryService, OnlineSearch.RunAsync,
+            vm.Downloads.EnsureConsentAsync, vm.Input.AfterSearchAdd, vm.Downloads.DownloadsEnabled)
+        {
+            Play = vm.Player.PlayPreview,
+            Stop = vm.Player.EndPreview
+        };
+        await new NullWave.Views.Dialogs.OnlineSearchDialog { DataContext = search }.ShowDialog(this);
     }
 
     private void SetMenuBarVisible(bool visible)

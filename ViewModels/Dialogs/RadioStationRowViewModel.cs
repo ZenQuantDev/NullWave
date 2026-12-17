@@ -1,5 +1,6 @@
 using System;
 using System.ComponentModel;
+using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using NullWave.Plugins.Contracts;
 using NullWave.Services;
@@ -26,6 +27,9 @@ public partial class RadioStationRowViewModel : ObservableObject, IDisposable
 
     public string Id => Station.Id;
     public string Name => Station.Name;
+    /// <summary>Two letters for the tile: the first of each of the first two words.</summary>
+    public string Initials => string.Concat(Name.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+        .Where(w => char.IsLetterOrDigit(w[0])).Take(2).Select(w => char.ToUpperInvariant(w[0])));
     public string? Genre => Station.Genre;
     public string? Country => Station.Country;
     public int ClickCount => Station.ClickCount;

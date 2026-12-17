@@ -4,7 +4,6 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
 using NullWave.Helpers;
 using NullWave.Models;
@@ -65,6 +64,9 @@ public partial class RadioCatalogDialog : Window
                 .ToList()
             : new List<RadioStationInfo>();
 
+        // The built-in stations need no network: show them while the directory is still answering.
+        if (featured.Count > 0 && _allRows.Count == 0) SetStationRows(Rows(featured));
+
         List<RadioStationInfo> stations;
         if (_radioProvider == null)
         {
@@ -89,10 +91,11 @@ public partial class RadioCatalogDialog : Window
 
         if (ct.IsCancellationRequested) return;
 
-        SetStationRows(stations
-            .Select(s => new RadioStationRowViewModel(s, _isAlreadyAdded?.Invoke(s) ?? false))
-            .ToList());
+        SetStationRows(Rows(stations));
     }
+
+    private List<RadioStationRowViewModel> Rows(List<RadioStationInfo> stations) =>
+        stations.Select(s => new RadioStationRowViewModel(s, _isAlreadyAdded?.Invoke(s) ?? false)).ToList();
 
     private void SetStationRows(List<RadioStationRowViewModel> rows)
     {
@@ -100,7 +103,28 @@ public partial class RadioCatalogDialog : Window
         _allRows = rows;
         _genre = null;
         BuildGenreChips();
-        StationList.ItemsSource = rows;
+        BuildCountries();
+        ApplyFilters();
+    }
+
+    private void BuildCountries()
+    {
+        var countries = _allRows.Select(r => r.Country).Where(c => !string.IsNullOrWhiteSpace(c)).Select(c => c!)
+            .Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.CurrentCultureIgnoreCase).ToList();
+        CountryBox.ItemsSource = countries.Prepend(LocalizationService.Instance["Radio_Catalog_AnyCountry"]).ToList();
+        CountryBox.SelectedIndex = 0;
+        CountryBox.IsVisible = countries.Count > 1;
+    }
+
+    private void OnCountryChanged(object? sender, SelectionChangedEventArgs e) => ApplyFilters();
+
+    private void ApplyFilters()
+    {
+        var country = CountryBox.SelectedIndex > 0 ? CountryBox.SelectedItem as string : null;
+        StationList.ItemsSource = _allRows
+            .Where(r => _genre == null || r.Genre?.Contains(_genre, StringComparison.OrdinalIgnoreCase) == true)
+            .Where(r => country == null || string.Equals(r.Country, country, StringComparison.OrdinalIgnoreCase))
+            .ToList();
     }
 
     /// <summary>Up to six most common first genres ("rock, indie" counts as rock), as toggle chips.</summary>
@@ -108,32 +132,28 @@ public partial class RadioCatalogDialog : Window
     {
         var top = _allRows.Select(r => r.Genre?.Split([',', ';', '/'])[0].Trim().ToLowerInvariant())
             .Where(g => !string.IsNullOrEmpty(g)).GroupBy(g => g!).OrderByDescending(g => g.Count()).Take(6).Select(g => g.Key);
-        GenreChips.ItemsSource = top.Select(g =>
+        var chips = top.Select(g =>
         {
-            var chip = new ToggleButton { Content = g, Margin = new Avalonia.Thickness(0, 0, 6, 6), Padding = new Avalonia.Thickness(10, 4) };
-            chip.IsCheckedChanged += (_, _) => OnGenreChip(chip, g!);
+            var chip = new Button { Content = g, Tag = g, Classes = { "chip" }, Margin = new Avalonia.Thickness(0, 0, 6, 6) };
+            chip.Click += (_, _) => OnGenreChip(g!);
             return chip;
         }).ToList();
-        GenreChips.IsVisible = GenreChips.ItemsSource is List<ToggleButton> { Count: > 0 };
+        GenreChips.ItemsSource = chips;
+        GenreChips.IsVisible = chips.Count > 0;
     }
 
-    private void OnGenreChip(ToggleButton chip, string genre)
+    /// <summary>One genre at a time; clicking the chosen one again shows everything.</summary>
+    private void OnGenreChip(string genre)
     {
-        // Switching another chip off (below) fires this handler for that chip; it must not clear the new choice.
-        if (chip.IsChecked != true && _genre != genre) return;
-        _genre = chip.IsChecked == true ? genre : null;
-        foreach (var other in (List<ToggleButton>)GenreChips.ItemsSource!) if (other != chip && _genre != null) other.IsChecked = false;
-        StationList.ItemsSource = _genre == null ? _allRows
-            : _allRows.Where(r => r.Genre?.Contains(_genre, StringComparison.OrdinalIgnoreCase) == true).ToList();
+        _genre = _genre == genre ? null : genre;
+        foreach (var chip in (List<Button>)GenreChips.ItemsSource!) chip.Classes.Set("active", (string?)chip.Tag == _genre);
+        ApplyFilters();
     }
 
     private void DisposeStationRows()
     {
-        if (StationList.ItemsSource is IEnumerable<RadioStationRowViewModel> rows)
-        {
-            foreach (var row in rows)
-                row.Dispose();
-        }
+        foreach (var row in _allRows) // every row, not only the filtered ones on screen
+            row.Dispose();
     }
 
     private async void OnAddStationClicked(object? sender, RoutedEventArgs e)

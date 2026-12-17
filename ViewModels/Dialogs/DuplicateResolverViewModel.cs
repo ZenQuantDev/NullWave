@@ -61,6 +61,33 @@ public sealed partial class DuplicateResolverViewModel : ObservableObject
         _library = library;
         Groups = groups.Select(g => new DuplicateGroupViewModel(g)).ToList();
         Summary = string.Format(CultureInfo.CurrentCulture, LocalizationService.Instance["Dup_Summary"], Groups.Count);
+        foreach (var g in Groups)
+            g.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName != nameof(DuplicateGroupViewModel.Skip)) return;
+                OnPropertyChanged(nameof(ApplyText));
+                OnPropertyChanged(nameof(CanApply));
+            };
+    }
+
+    public string ApplyText => string.Format(CultureInfo.CurrentCulture, LocalizationService.Instance["Dup_Apply"], Groups.Count(g => !g.Skip));
+    public bool CanApply => Groups.Any(g => !g.Skip);
+
+    /// <summary>Ticks the same kind of copy in every group that is not left alone. "local", "played" or "oldest".</summary>
+    [RelayCommand]
+    private void Keep(string rule)
+    {
+        foreach (var g in Groups.Where(g => !g.Skip))
+        {
+            var pick = rule switch
+            {
+                "local" => g.Members.FirstOrDefault(m => !string.IsNullOrEmpty(m.Track.FilePath) && System.IO.File.Exists(m.Track.FilePath)),
+                "played" => g.Members.MaxBy(m => m.Track.PlayCount),
+                _ => g.Members.MinBy(m => m.Track.DateAdded)
+            };
+            if (pick == null) continue; // no copy of that kind: the tick stays where it was
+            foreach (var m in g.Members) m.IsKeep = m == pick;
+        }
     }
 
     public IReadOnlyList<DuplicateGroupViewModel> Groups { get; }

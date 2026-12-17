@@ -23,15 +23,23 @@ public partial class TrackEditorDialog : Window
 
     public TrackEditorDialog() : this(new Track(), null!) { }   // the designer
 
-    public TrackEditorDialog(Track track, TrackEditService service)
+    private readonly Action<Track>? _play;
+    private readonly Action<Track>? _stop;
+    private Track? _listening;
+    private readonly List<string> _previews = [];
+
+    public TrackEditorDialog(Track track, TrackEditService service, Action<Track>? play = null, Action<Track>? stop = null)
     {
         InitializeComponent();
+        _play = play;
+        _stop = stop;
         _track = track;
         _service = service;
         Heading.Text = $"{track.Title}  ·  {TrackEditor.FormatTime(track.Duration)}";
         ToBox.PlaceholderText = TrackEditor.FormatTime(track.Duration);
         Select(split: false);
         Wave.Duration = track.Duration;
+        BuildRuler();
         Wave.Picked += OnWavePicked;
         FromBox.TextChanged += (_, _) => ShowMarks();
         ToBox.TextChanged += (_, _) => ShowMarks();
@@ -42,7 +50,7 @@ public partial class TrackEditorDialog : Window
             catch (Exception ex) { Serilog.Log.Warning(ex, "[TrackEditor] Waveform or chapters could not be read"); }
         };
         KeyDown += (_, e) => { if (e.Key == Key.Escape) OnCancel(null, null!); };
-        Closed += (_, _) => _cts.Cancel();
+        Closed += (_, _) => { _cts.Cancel(); StopListening(); DeletePreviews(); };
     }
 
     private void Select(bool split)
@@ -91,6 +99,64 @@ public partial class TrackEditorDialog : Window
             if (TrackEditor.TryParseTime(ToBox.Text, out var to)) marks.Add(to);
         }
         Wave.Marks = marks;
+
+        TimeSpan start = TimeSpan.Zero, end = _track.Duration;
+        if (TrackEditor.TryParseTime(FromBox.Text, out var a)) start = a;
+        if (TrackEditor.TryParseTime(ToBox.Text, out var z)) end = z;
+        Wave.Region = _split ? null : (start, end);
+
+        StopListening(); // the times changed: what was playing is no longer the chosen part
+        ListenButton.IsVisible = _play != null && _track.FilePath != null && end > start && end <= _track.Duration;
+        ListenButton.Content = string.Format(LocalizationService.Instance["TrackEdit_Listen"], TrackEditor.FormatTime(end - start));
+    }
+
+    /// <summary>Cuts the chosen part to a temporary file, the same way Create does, and plays that.</summary>
+    private async void OnListen(object? sender, RoutedEventArgs e)
+    {
+        if (_listening != null) { ShowMarks(); return; }
+        if (Wave.Region is not { } region || _track.FilePath is not { } source) return;
+        ListenButton.IsEnabled = false;
+        var file = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "nullwave-listen-" + Guid.NewGuid().ToString("N") + System.IO.Path.GetExtension(source));
+        var ok = false;
+        try { ok = await TrackEditor.RunAsync(TrackEditor.CutArgs(source, file, region.From, region.To), file, _cts.Token); }
+        catch (Exception ex) { Serilog.Log.Warning(ex, "[TrackEditor] Preview could not be cut"); }
+        ListenButton.IsEnabled = true;
+        if (_cts.IsCancellationRequested) return;
+        if (!ok) { Fail("TrackEdit_Failed"); return; }
+        _previews.Add(file);
+        if (Wave.Region != region) return; // the times changed while it was being cut
+        // Marked as radio: not scrobbled or counted, and it ends without moving on.
+        _listening = new Track { Title = _track.Title, Artist = _track.Artist, Url = file, MediaType = MediaType.Radio, AlbumArtPath = _track.AlbumArtPath };
+        _play!(_listening);
+        ListenButton.Content = LocalizationService.Instance["TrackEdit_ListenStop"];
+    }
+
+    private void StopListening()
+    {
+        if (_listening is not { } track) return;
+        _listening = null;
+        _stop?.Invoke(track);
+    }
+
+    // shortcut: a file the player still holds stays in the temp folder until the system clears it.
+    private void DeletePreviews()
+    {
+        foreach (var file in _previews)
+            try { System.IO.File.Delete(file); }
+            catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException) { Serilog.Log.Debug(ex, "[TrackEditor] Preview file left behind"); }
+    }
+
+    /// <summary>Five times under the waveform: start, quarters and end.</summary>
+    private void BuildRuler()
+    {
+        for (var i = 0; i < 5; i++)
+        {
+            var label = new TextBlock { Text = TrackEditor.FormatTime(_track.Duration * i / 4.0), Classes = { "setting-note" } };
+            label.HorizontalAlignment = i == 0 ? Avalonia.Layout.HorizontalAlignment.Left
+                : i == 4 ? Avalonia.Layout.HorizontalAlignment.Right : Avalonia.Layout.HorizontalAlignment.Center;
+            Grid.SetColumn(label, i);
+            Ruler.Children.Add(label);
+        }
     }
 
     private void OnWavePicked(TimeSpan time, bool secondary)

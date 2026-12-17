@@ -50,6 +50,21 @@ public sealed class DuplicateResolverTests : IDisposable
     }
 
     [Fact]
+    public void Keep_rules_tick_one_copy_in_each_group_and_skipped_groups_are_not_counted()
+    {
+        var (onDisk, link, live) = Trio();
+        var vm = new DuplicateResolverViewModel(_library, [new[] { live, link, onDisk }]);
+
+        vm.KeepCommand.Execute("local");
+        Assert.Equal(onDisk.Id, vm.Groups[0].Keeper.Id);
+        vm.KeepCommand.Execute("played");
+        Assert.Equal(link.Id, vm.Groups[0].Keeper.Id);
+
+        vm.Groups[0].Skip = true;
+        Assert.False(vm.CanApply);
+    }
+
+    [Fact]
     public void A_local_copy_whose_artist_is_the_song_name_is_grouped_when_the_length_matches()
     {
         var song = Add("Sweden", Audio("s.m4a"), seconds: 215);
@@ -61,6 +76,7 @@ public sealed class DuplicateResolverTests : IDisposable
         var group = Assert.Single(_library.FindDuplicateGroups());
 
         Assert.Equal([song.Id, copy.Id], group.Select(t => t.Id));
+        Assert.Equal(0, _library.RemoveDuplicates(dryRun: false).Removed);   // a guess: only Review may merge it
     }
 
     [Fact]

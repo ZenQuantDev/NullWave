@@ -106,6 +106,7 @@ public partial class MainViewModel
             {
                 Dispatcher.UIThread.Post(() =>
                 {
+                    if (Player.CurrentTrack?.Id != track.Id) return; // another station or song since
                     Player.RetryTrack(track);
                     ToastService.Instance.Show(
                         string.Format(LocalizationService.Instance["RadioHeal_StreamMoved"], track.Title),

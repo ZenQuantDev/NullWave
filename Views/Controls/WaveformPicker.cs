@@ -17,7 +17,16 @@ public sealed class WaveformPicker : Control
     public static readonly StyledProperty<TimeSpan> DurationProperty = AvaloniaProperty.Register<WaveformPicker, TimeSpan>(nameof(Duration));
     public static readonly StyledProperty<IReadOnlyList<TimeSpan>?> MarksProperty = AvaloniaProperty.Register<WaveformPicker, IReadOnlyList<TimeSpan>?>(nameof(Marks));
 
-    static WaveformPicker() => AffectsRender<WaveformPicker>(PeaksProperty, DurationProperty, MarksProperty);
+    public static readonly StyledProperty<(TimeSpan From, TimeSpan To)?> RegionProperty = AvaloniaProperty.Register<WaveformPicker, (TimeSpan From, TimeSpan To)?>(nameof(Region));
+
+    static WaveformPicker() => AffectsRender<WaveformPicker>(PeaksProperty, DurationProperty, MarksProperty, RegionProperty);
+
+    public WaveformPicker() => ActualThemeVariantChanged += (_, _) => InvalidateVisual();
+
+    /// <summary>The part that will be kept, shaded behind the waveform.</summary>
+    public (TimeSpan From, TimeSpan To)? Region { get => GetValue(RegionProperty); set => SetValue(RegionProperty, value); }
+
+    private IBrush ThemeBrush(string key) => this.TryFindResource(key, ActualThemeVariant, out var v) && v is IBrush b ? b : Brushes.Gray;
 
     public IReadOnlyList<float>? Peaks { get => GetValue(PeaksProperty); set => SetValue(PeaksProperty, value); }
     public TimeSpan Duration { get => GetValue(DurationProperty); set => SetValue(DurationProperty, value); }
@@ -46,7 +55,13 @@ public sealed class WaveformPicker : Control
         var h = Bounds.Height;
         context.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, w, h));   // so the whole area takes clicks
         var mid = h / 2;
-        var wave = new Pen(this.TryFindResource("BrushAccent", ActualThemeVariant, out var accent) && accent is IBrush b ? b : Brushes.Goldenrod, 1);
+        if (Region is { } region && Duration > TimeSpan.Zero)
+        {
+            var left = Math.Clamp(region.From / Duration, 0, 1) * w;
+            var right = Math.Clamp(region.To / Duration, 0, 1) * w;
+            if (right > left) context.DrawRectangle(ThemeBrush("BrushAccentDim"), null, new Rect(left, 0, right - left, h));
+        }
+        var wave = new Pen(ThemeBrush("BrushAccent"), 1);
         if (Peaks is { Count: > 0 } peaks && w > 0)
         {
             for (var x = 0; x < (int)w; x++)
@@ -55,10 +70,10 @@ public sealed class WaveformPicker : Control
                 context.DrawLine(wave, new Point(x + 0.5, mid - amp), new Point(x + 0.5, mid + amp + 1));
             }
         }
-        else context.DrawLine(new Pen(Brushes.Gray, 1), new Point(0, mid), new Point(w, mid));
+        else context.DrawLine(new Pen(ThemeBrush("BrushTextMuted"), 1), new Point(0, mid), new Point(w, mid));
         if (Marks is { } marks && Duration > TimeSpan.Zero)
         {
-            var markPen = new Pen(Brushes.OrangeRed, 2);
+            var markPen = new Pen(ThemeBrush("BrushRed"), 2);
             foreach (var m in marks)
             {
                 var x = Math.Clamp(m / Duration, 0, 1) * w;

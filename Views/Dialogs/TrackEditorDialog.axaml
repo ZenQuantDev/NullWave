@@ -14,9 +14,10 @@
             <Button x:Name="CropChip" Classes="chip" Margin="0,0,6,0" Content="{loc:Loc TrackEdit_Crop}" Click="OnCropMode"/>
             <Button x:Name="SplitChip" Classes="chip" Content="{loc:Loc TrackEdit_Split}" Click="OnSplitMode"/>
         </WrapPanel>
-        <Border Height="64" CornerRadius="6" Background="{StaticResource BrushSurface}" ClipToBounds="True">
+        <Border Height="96" CornerRadius="6" Background="{StaticResource BrushSurface}" ClipToBounds="True">
             <controls:WaveformPicker x:Name="Wave" Cursor="Hand" AutomationProperties.Name="{loc:Loc TrackEdit_Wave}"/>
         </Border>
+        <Grid x:Name="Ruler" ColumnDefinitions="*,*,*,*,*" Margin="0,-6,0,0"/>
         <TextBlock x:Name="WaveHint" Classes="setting-note" TextWrapping="Wrap"/>
         <StackPanel x:Name="CropPanel" Spacing="8">
             <TextBlock Classes="setting-desc" Text="{loc:Loc TrackEdit_CropDesc}" TextWrapping="Wrap"/>
@@ -30,6 +31,7 @@
                     <TextBox x:Name="ToBox" AutomationProperties.Name="{loc:Loc TrackEdit_To}"/>
                 </StackPanel>
             </Grid>
+            <Button x:Name="ListenButton" Classes="secondary" HorizontalAlignment="Left" IsVisible="False" Click="OnListen"/>
         </StackPanel>
         <StackPanel x:Name="SplitPanel" Spacing="8" IsVisible="False">
             <TextBlock Classes="setting-desc" Text="{loc:Loc TrackEdit_SplitDesc}" TextWrapping="Wrap"/>

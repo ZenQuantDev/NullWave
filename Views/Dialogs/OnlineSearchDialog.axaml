@@ -1,0 +1,115 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:NullWave.ViewModels.Dialogs"
+        xmlns:loc="using:NullWave.Helpers.Localization"
+        xmlns:material="using:Material.Icons.Avalonia"
+        xmlns:attached="using:NullWave.Helpers.Attached"
+        xmlns:converters="using:NullWave.Helpers.Converters"
+        xmlns:services="using:NullWave.Services"
+        x:Class="NullWave.Views.Dialogs.OnlineSearchDialog"
+        x:DataType="vm:OnlineSearchViewModel"
+        Title="{loc:Loc OnlineSearch_Title}"
+        Width="720" Height="560" MinWidth="360" MinHeight="300"
+        Background="{DynamicResource BrushBase}"
+        WindowStartupLocation="CenterOwner"
+        CanResize="True"
+        ShowInTaskbar="False">
+    <DockPanel Margin="16">
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <TextBox x:Name="QueryBox" Text="{Binding Query, Mode=TwoWay}" PlaceholderText="{loc:Loc OnlineSearch_Placeholder}"
+                     AutomationProperties.Name="{loc:Loc OnlineSearch_Placeholder}"/>
+            <Button x:Name="SearchButton" Grid.Column="1" Classes="secondary" Content="{loc:Loc OnlineSearch_Search}"/>
+        </Grid>
+        <WrapPanel DockPanel.Dock="Top" Margin="0,8,0,2">
+            <Button Classes="chip" Classes.active="{Binding IsAll}" Margin="0,0,6,6" Content="{loc:Loc OnlineSearch_All}"
+                    IsVisible="{Binding HasRows}" Command="{Binding FilterCommand}" CommandParameter=""/>
+            <!-- Each source's chip carries its status: searching, found or failed -->
+            <Button Classes="chip" Classes.active="{Binding IsYouTube}" Margin="0,0,6,6" Content="{Binding YouTubeStatus}"
+                    IsVisible="{Binding YouTubeStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                    Command="{Binding FilterCommand}" CommandParameter="YouTube"/>
+            <Button Classes="chip" Classes.active="{Binding IsSoundCloud}" Margin="0,0,0,6" Content="{Binding SoundCloudStatus}"
+                    IsVisible="{Binding SoundCloudStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                    Command="{Binding FilterCommand}" CommandParameter="SoundCloud"/>
+        </WrapPanel>
+
+        <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0" Spacing="8">
+            <TextBlock Text="{Binding ResultText}" IsVisible="{Binding ResultText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                       TextWrapping="Wrap" FontSize="{DynamicResource FontSizeSm}"/>
+            <TextBlock Text="{loc:Loc OnlineSearch_AddHint}" TextWrapping="Wrap"
+                       Foreground="{DynamicResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
+            <TextBlock Text="{loc:Loc OnlineSearch_DownloadsOff}" IsVisible="{Binding !DownloadsEnabled}" TextWrapping="Wrap"
+                       Foreground="{DynamicResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
+            <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Text="{Binding SelectedText}" VerticalAlignment="Center" Foreground="{DynamicResource BrushTextSecondary}"/>
+            <WrapPanel Grid.Column="1" HorizontalAlignment="Right">
+                <Button x:Name="AddButton" Classes="secondary" Margin="0,0,8,0" Content="{loc:Loc OnlineSearch_Add}" IsEnabled="{Binding CanAdd}"/>
+                <Button x:Name="DownloadButton" Classes="primary" Content="{Binding DownloadText}" IsEnabled="{Binding CanDownload}"/>
+            </WrapPanel>
+            </Grid>
+        </StackPanel>
+
+        <Border BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1" CornerRadius="8">
+            <ListBox AutomationProperties.Name="{loc:Loc A11y_Results}" ItemsSource="{Binding Rows}" SelectedItems="{Binding Selected}" SelectionMode="Multiple,Toggle"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled" Background="Transparent">
+                <ListBox.Styles>
+                    <Style Selector="ListBoxItem" x:DataType="vm:OnlineSearchRow">
+                        <Setter Property="IsVisible" Value="{Binding IsShown}"/>
+                        <Setter Property="IsEnabled" Value="{Binding !InLibrary}"/>
+                    </Style>
+                </ListBox.Styles>
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:OnlineSearchRow">
+                        <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="4">
+                            <!-- Shows the row's selection; the row itself takes the click and the keyboard -->
+                            <CheckBox Grid.RowSpan="2" MinWidth="0" Margin="4,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False" Focusable="False"
+                                      IsChecked="{Binding $parent[ListBoxItem].IsSelected, Mode=OneWay}"
+                                      AutomationProperties.AccessibilityView="Raw"/>
+                            <Border Grid.Column="1" Grid.RowSpan="2" Width="64" Height="48" CornerRadius="6" ClipToBounds="True"
+                                    Background="{DynamicResource BrushSurface2}" VerticalAlignment="Center">
+                                <Image attached:AsyncImage.SourcePath="{Binding Thumb}" attached:AsyncImage.DecodeWidth="128" Stretch="UniformToFill"/>
+                            </Border>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="{Binding Track.Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                           ToolTip.Tip="{Binding Track.Title}"/>
+                                <TextBlock Text="{Binding Track.Artist}" TextTrimming="CharacterEllipsis"
+                                           Foreground="{DynamicResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeSm}"/>
+                            </StackPanel>
+                            <Button Grid.Column="3" Grid.RowSpan="2" Classes="icon-btn" VerticalAlignment="Center"
+                                    Command="{Binding $parent[ListBox].((vm:OnlineSearchViewModel)DataContext).ListenCommand}" CommandParameter="{Binding}"
+                                    ToolTip.Tip="{loc:Loc OnlineSearch_Listen}" AutomationProperties.Name="{loc:Loc OnlineSearch_Listen}">
+                                <Panel>
+                                    <material:MaterialIcon Kind="PlayCircleOutline" Width="22" Height="22" IsVisible="{Binding !IsListening}"/>
+                                    <material:MaterialIcon Kind="StopCircleOutline" Width="22" Height="22" IsVisible="{Binding IsListening}"/>
+                                </Panel>
+                            </Button>
+                            <TextBlock Grid.Column="4" Margin="0,0,10,0" Text="{Binding Length}" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
+                            <WrapPanel Grid.Row="1" Grid.Column="2">
+                                <Border CornerRadius="{StaticResource RadiusFull}" Padding="10,2" Margin="0,0,8,0">
+                                    <Border.Background>
+                                        <MultiBinding Converter="{x:Static converters:SourceBadgeBrushConverter.Instance}" ConverterParameter="Bg">
+                                            <Binding Path="Track.Source"/>
+                                            <Binding Source="{x:Static services:ThemeService.Instance}" Path="IsLightTheme"/>
+                                        </MultiBinding>
+                                    </Border.Background>
+                                    <TextBlock Text="{Binding Track.Source}" FontSize="{DynamicResource FontSizeXs}" FontWeight="SemiBold">
+                                        <TextBlock.Foreground>
+                                            <MultiBinding Converter="{x:Static converters:SourceBadgeBrushConverter.Instance}" ConverterParameter="Fg">
+                                                <Binding Path="Track.Source"/>
+                                                <Binding Source="{x:Static services:ThemeService.Instance}" Path="IsLightTheme"/>
+                                            </MultiBinding>
+                                        </TextBlock.Foreground>
+                                    </TextBlock>
+                                </Border>
+                                <TextBlock Text="{loc:Loc OnlineSearch_Preview}" IsVisible="{Binding IsPreview}" Margin="0,0,8,0" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource BrushRed}" FontSize="{DynamicResource FontSizeXs}" FontWeight="SemiBold"/>
+                                <TextBlock Text="{loc:Loc OnlineSearch_InLibrary}" IsVisible="{Binding InLibrary}" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource BrushAccentText}" FontSize="{DynamicResource FontSizeXs}" FontWeight="SemiBold"/>
+                            </WrapPanel>
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Border>
+    </DockPanel>
+</Window>

@@ -97,7 +97,9 @@ public static class TrackMenu
     private static async System.Threading.Tasks.Task CutAsync(MainViewModel root, Track track)
     {
         var service = new TrackEditService(root.LibraryService);
-        var made = await DialogService.Instance.ShowDialogAsync<int?>(() => new Dialogs.TrackEditorDialog(track, service));
+        var made = await DialogService.Instance.ShowDialogAsync<int?>(() => new Dialogs.TrackEditorDialog(track, service,
+            root.Player.PlayPreview,
+            root.Player.EndPreview));
         if (made is > 0) ToastService.Instance.Show(string.Format(LocalizationService.Instance["TrackEdit_Done"], made), Models.ToastType.Success);
     }
 

@@ -257,6 +257,20 @@ public sealed class TrackEditServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Cutting_the_same_song_twice_numbers_the_second_title()
+    {
+        var editor = new TrackEditService(_library, (_, output, _) => { File.WriteAllBytes(output, [1]); return Task.FromResult(true); });
+        var track = new Track { Title = "x", Artist = "y", FilePath = Path.Combine(_work, "x.mp3"), Duration = TimeSpan.FromSeconds(10) };
+        File.WriteAllBytes(track.FilePath, [1]);
+
+        var first = await editor.CropAsync(track, TimeSpan.Zero, TimeSpan.FromSeconds(5));
+        var second = await editor.CropAsync(track, TimeSpan.FromSeconds(5), null);
+
+        Assert.Equal("x (cut)", first?.Title);
+        Assert.Equal("x (cut) (2)", second?.Title);
+    }
+
+    [Fact]
     public async Task When_ffmpeg_fails_no_track_and_no_file_is_left()
     {
         var editor = new TrackEditService(_library, (_, _, _) => Task.FromResult(false));
