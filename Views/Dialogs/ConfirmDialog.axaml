@@ -29,6 +29,8 @@
                        Text="{loc:Loc Dialog_HoldToConfirm}"
                        Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeSm}"/>
         </StackPanel>
+        <TextBox x:Name="PasswordBox" DockPanel.Dock="Bottom" IsVisible="False" PasswordChar="●" Margin="0,12,0,0"
+                 PlaceholderText="{loc:Loc Settings_Maintenance_Restore_Password}" AutomationProperties.Name="{loc:Loc Settings_Maintenance_Restore_Password}"/>
         <!-- The window grows with the text; a fixed height cut off the plugin permission warning. -->
         <ScrollViewer VerticalAlignment="Center">
             <TextBlock Name="MessageText"

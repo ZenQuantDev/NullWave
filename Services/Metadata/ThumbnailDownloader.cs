@@ -12,11 +12,7 @@ namespace NullWave.Services.Metadata;
 
 public static class ThumbnailDownloader
 {
-    private static readonly HttpClient Http = new()
-    {
-        Timeout = TimeSpan.FromSeconds(8),
-        MaxResponseContentBufferSize = 10 * 1024 * 1024 // a cover is far smaller
-    };
+    private static readonly HttpClient Http = UrlGuard.CreateImageClient();
     
     // Remembers URLs that returned 404 so we don't probe them again.
     private static readonly ConcurrentDictionary<string, bool> NegativeCache = new();
@@ -81,8 +77,8 @@ public static class ThumbnailDownloader
             var artPath = Path.Combine(NullWavePaths.ArtCacheDir, $"{cacheKey}{ext}");
             if (File.Exists(artPath)) return artPath;
 
-            if (!UrlGuard.IsPublicHttp(url)) { Log.Debug("Refusing non-public thumbnail URL"); return null; }
-            var bytes = await Http.GetByteArrayAsync(url);
+            var bytes = await UrlGuard.GetPublicBytesAsync(Http, url);
+            if (bytes == null) { Log.Debug("Refusing non-public thumbnail URL"); return null; }
 
             if (bytes.Length < 2048)
             {
@@ -128,8 +124,8 @@ public static class ThumbnailDownloader
 
             try
             {
-                if (!UrlGuard.IsPublicHttp(url)) continue;
-                var bytes = await Http.GetByteArrayAsync(url);
+                var bytes = await UrlGuard.GetPublicBytesAsync(Http, url);
+                if (bytes == null) continue;
 
                 if (bytes.Length < 2048)
                 {

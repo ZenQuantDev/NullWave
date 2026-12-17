@@ -32,6 +32,12 @@ public static class DiagnosticsRedactor
         "(?<dir>/home/[^/\\r\\n]+/.*[/])(?<file>[^/:\\r\\n]+)(?<suffix>:\\s*line\\s*\\d+)?",
         RegexOptions.Compiled);
 
+    // Removable and network drives on Linux: the user or drive name right after /media/ is hidden too.
+    // The lookbehind leaves "https://host/media/..." alone.
+    private static readonly Regex UnixMediaPath = new Regex(
+        "(?<![\\w.-])(?:/run)?/media/[^/\\r\\n]+(?:(?:/.*)?/(?<file>[^/:\\r\\n]+)(?<suffix>:\\s*line\\s*\\d+)?)?",
+        RegexOptions.Compiled);
+
     private static readonly Regex WindowsBarePath = new Regex(
     @"[A-Za-z]:\\[^\\/:*?""<>|\r\n]+",
     RegexOptions.Compiled);
@@ -80,6 +86,10 @@ public static class DiagnosticsRedactor
         text = UnixHomePath.Replace(
             text,
             "[HOME]/${file}${suffix}");
+
+        text = UnixMediaPath.Replace(
+            text,
+            "[MEDIA]/${file}${suffix}");
 
         if (!string.IsNullOrEmpty(userProfile))
         {

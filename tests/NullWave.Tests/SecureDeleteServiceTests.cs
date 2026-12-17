@@ -81,6 +81,7 @@ public class SecureDeleteServiceTests : IDisposable
             Assert.True(File.Exists(Path.Combine(dir, "library.db")));
 
             File.WriteAllText(Path.Combine(dir, "wipe.pending"), "1");
+            File.WriteAllText(Path.Combine(dir, "library.db.pre-restore-wal"), "old");
             Assert.True(SecureDeleteService.FinishPendingWipe(dir));
 
             Assert.Equal(["single.instance.lock"], Directory.GetFileSystemEntries(dir).Select(f => Path.GetFileName(f)).ToArray());
@@ -104,7 +105,7 @@ public class SecureDeleteServiceTests : IDisposable
             var target = SecureDeleteService.BackupBeforeWipe(data, root, new DateTime(2026, 12, 14, 18, 30, 0));
 
             Assert.Equal(Path.Combine(root, "NullWave-before-wipe-20261214-183000"), target);
-            Assert.Equal(["library.db", "library.db-wal", "prefs.json"], Directory.GetFiles(target!).Select(f => Path.GetFileName(f)!).OrderBy(n => n).ToArray());
+            Assert.Equal(["library.db", "library.db-wal", "library.settings.zip", "prefs.json"], Directory.GetFiles(target!).Select(f => Path.GetFileName(f)!).OrderBy(n => n).ToArray());
             Assert.Null(SecureDeleteService.BackupBeforeWipe(Path.Combine(data, "nothing-here"), root));   // nothing to copy: no empty folder
         }
         finally
@@ -134,7 +135,7 @@ public class SecureDeleteServiceTests : IDisposable
     [Fact]
     public void DeleteEverything_handles_large_files_without_throwing()
     {
-        var bigFile = Path.Combine(_dataDir, "big.bin");
+        var bigFile = Path.Combine(_dataDir, "library.db");
         File.WriteAllBytes(bigFile, new byte[3 * 1024 * 1024]);
         var service = new SecureDeleteService(MakeStore());
 
@@ -142,6 +143,47 @@ public class SecureDeleteServiceTests : IDisposable
 
         Assert.Null(ex);
         Assert.False(File.Exists(bigFile));
+    }
+
+    [Fact]
+    public void A_folder_the_user_chose_loses_only_NullWave_files_and_links_are_not_followed()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "nw-shared-" + Guid.NewGuid().ToString("N"));
+        var outside = Path.Combine(Path.GetTempPath(), "nw-outside-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(Path.Combine(dir, "Album"));
+        Directory.CreateDirectory(Path.Combine(dir, "art"));
+        Directory.CreateDirectory(outside);
+        try
+        {
+            string[] mine = [Path.Combine(dir, "my.mp3"), Path.Combine(dir, "library.m3u"), Path.Combine(dir, "Album", "x.mp3"), Path.Combine(outside, "far.mp3")];
+            foreach (var file in mine) File.WriteAllText(file, "x");
+            File.WriteAllText(Path.Combine(dir, "library.db"), "db");
+            File.WriteAllText(Path.Combine(dir, "wipe.pending"), "1");
+            File.WriteAllText(Path.Combine(dir, "library.db.pre-restore-wal"), "old");
+            LinkFolder(Path.Combine(dir, "art", "link"), outside);
+
+            Assert.True(SecureDeleteService.FinishPendingWipe(dir));
+
+            Assert.All(mine, file => Assert.True(File.Exists(file), file));
+            Assert.False(File.Exists(Path.Combine(dir, "library.db")));
+            Assert.False(Directory.Exists(Path.Combine(dir, "art")));
+            Assert.False(File.Exists(Path.Combine(dir, "library.db.pre-restore-wal")));
+        }
+        finally
+        {
+            try { Directory.Delete(dir, true); } catch (IOException) { }
+            try { Directory.Delete(outside, true); } catch (IOException) { }
+        }
+    }
+
+    // A junction on Windows, which unlike a symbolic link needs no extra rights.
+    private static void LinkFolder(string link, string target)
+    {
+        if (!OperatingSystem.IsWindows()) { Directory.CreateSymbolicLink(link, target); return; }
+        using var mklink = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe", $"/c mklink /J \"{link}\" \"{target}\"")
+            { CreateNoWindow = true, UseShellExecute = false })!;
+        mklink.WaitForExit();
+        Assert.True(Directory.Exists(link));
     }
 
     [Fact]

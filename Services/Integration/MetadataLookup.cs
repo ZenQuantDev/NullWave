@@ -72,6 +72,28 @@ public sealed class MetadataLookup
         };
     }
 
+    /// <summary>The album of this song, from the first source that knows one for the same artist and title.</summary>
+    public async Task<string?> FindAlbumAsync(string title, string artist, CancellationToken ct = default)
+    {
+        var wantedTitle = TrackNormalizer.NormalizeForCompare(TrackNormalizer.CleanTitle(title));
+        var wantedArtist = TrackNormalizer.NormalizeForCompare(TrackCollections.MainArtist(artist));
+        if (wantedTitle.Length == 0 || wantedArtist.Length == 0) return null;
+
+        var sources = (_provider() is { } active ? _others().Prepend(active) : _others()).Distinct()
+            .Where(p => p.Capabilities.HasFlag(MetadataCapabilities.TrackInfo));
+        foreach (var p in sources)
+        {
+            var d = await ProviderCaller.CallAsync(p, t => p.GetTrackInfoAsync(title, artist, t), ct: ct);
+            if (string.IsNullOrWhiteSpace(d?.Album)) continue;
+            // Search returns the closest hit, not "nothing": keep it only when it is the same song.
+            var foundTitle = TrackNormalizer.NormalizeForCompare(TrackNormalizer.CleanTitle(d.Title));
+            if (TrackNormalizer.NormalizeForCompare(d.Artist) == wantedArtist
+                && (foundTitle.Contains(wantedTitle) || wantedTitle.Contains(foundTitle)) && foundTitle.Length > 0)
+                return d.Album.Trim();
+        }
+        return null;
+    }
+
     /// <summary>
     /// The active source first, then the other enabled ones for whatever it left empty (a photo, a bio, fans).
     /// Sources are asked together; <paramref name="onPartial"/> gets the merged answer each time one more source has

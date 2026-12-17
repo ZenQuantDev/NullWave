@@ -37,6 +37,25 @@ public partial class ConfirmDialog : Window
         YesButton.LostFocus += (_, _) => CancelHold();
     }
 
+    /// <summary>What was typed, after <see cref="AskPassword"/>.</summary>
+    public string Password => PasswordBox.Text ?? "";
+
+    /// <summary>For a Yes that deletes nothing: the accent button instead of the red one.</summary>
+    public ConfirmDialog Safe()
+    {
+        YesButton.Classes.Remove("danger");
+        YesButton.Classes.Add("primary");
+        return this;
+    }
+
+    public ConfirmDialog AskPassword()
+    {
+        PasswordBox.IsVisible = true;
+        YesButton.IsDefault = true; // Enter in the box confirms
+        Opened += (_, _) => PasswordBox.Focus();
+        return this;
+    }
+
     private void OnYesKeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Key is not (Key.Space or Key.Enter)) return;

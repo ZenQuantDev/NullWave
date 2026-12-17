@@ -90,6 +90,8 @@ public sealed class CircuitBreaker
         }
     }
 
+    private DateTime _skipLogged;
+
     public async Task<T?> ExecuteAsync<T>(Func<Task<T>> action, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(action);
@@ -97,7 +99,11 @@ public sealed class CircuitBreaker
 
         if (!TryBeginRequest(out var isHalfOpenProbe))
         {
-            Log.Debug("[CircuitBreaker:{Name}] Circuit is open; skipping request", Name);
+            if (DateTime.UtcNow - _skipLogged >= TimeSpan.FromSeconds(30)) // one line, not one per skipped request
+            {
+                _skipLogged = DateTime.UtcNow;
+                Log.Debug("[CircuitBreaker:{Name}] Circuit is open; skipping requests", Name);
+            }
             return default;
         }
 

@@ -1,3 +1,9 @@
+using System;
+using System.Collections.Generic;
+using System.Net;
+using System.Net.Http;
+using System.Threading;
+using System.Threading.Tasks;
 using NullWave.Helpers;
 using Xunit;
 
@@ -17,6 +23,7 @@ public class UrlGuardTests
 
     [Theory]
     [InlineData("http://localhost/a")]
+    [InlineData("http://localhost./a")]
     [InlineData("http://LOCALHOST:8080/a")]
     [InlineData("http://printer.local/a")]
     [InlineData("http://127.0.0.1/a")]
@@ -39,4 +46,37 @@ public class UrlGuardTests
     [InlineData("")]
     [InlineData(null)]
     public void Private_odd_or_non_http_addresses_are_refused(string? url) => Assert.False(UrlGuard.IsPublicHttp(url));
+
+    [Fact]
+    public async Task Each_redirect_hop_is_checked_before_it_is_requested()
+    {
+        var server = new Redirects(new() { ["https://a.example/x"] = "https://b.example/y", ["https://b.example/y"] = null });
+        Assert.Equal(new byte[] { 1, 2, 3 }, await UrlGuard.GetPublicBytesAsync(new HttpClient(server), "https://a.example/x"));
+
+        server = new Redirects(new() { ["https://a.example/x"] = "https://169.254.169.254/meta" });
+        Assert.Null(await UrlGuard.GetPublicBytesAsync(new HttpClient(server), "https://a.example/x"));
+        Assert.Equal(["https://a.example/x"], server.Requested);
+
+        server = new Redirects(new() { ["https://a.example/x"] = "/x" }); // a loop
+        Assert.Null(await UrlGuard.GetPublicBytesAsync(new HttpClient(server), "https://a.example/x"));
+        Assert.Equal(6, server.Requested.Count);
+    }
+
+    private sealed class Redirects(Dictionary<string, string?> map) : HttpMessageHandler
+    {
+        public List<string> Requested { get; } = [];
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            var url = request.RequestUri!.AbsoluteUri;
+            Requested.Add(url);
+            var response = new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent([1, 2, 3]) };
+            if (map[url] is { } to)
+            {
+                response.StatusCode = HttpStatusCode.Found;
+                response.Headers.Location = new Uri(to, UriKind.RelativeOrAbsolute);
+            }
+            return Task.FromResult(response);
+        }
+    }
 }

@@ -1,6 +1,8 @@
 using System;
 using System.Net;
+using System.Net.Http;
 using System.Net.Sockets;
+using System.Threading.Tasks;
 
 namespace NullWave.Helpers;
 
@@ -18,13 +20,44 @@ public static class UrlGuard
     public static bool IsPublicHttp(Uri uri)
     {
         if (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps) return false;
-        var host = uri.IdnHost;
+        var host = uri.IdnHost.TrimEnd('.'); // "localhost." is localhost
         if (string.IsNullOrEmpty(host)) return false;
         if (host.Equals("localhost", StringComparison.OrdinalIgnoreCase) || host.EndsWith(".localhost", StringComparison.OrdinalIgnoreCase)
             || host.EndsWith(".local", StringComparison.OrdinalIgnoreCase) || host.EndsWith(".internal", StringComparison.OrdinalIgnoreCase)) return false;
         if (!IPAddress.TryParse(host, out var ip)) return true; // a normal name
         if (ip.IsIPv4MappedToIPv6) ip = ip.MapToIPv4();
         return !IsPrivate(ip);
+    }
+
+    /// <summary>A client for <see cref="GetPublicBytesAsync"/>: redirects are left to it, so each hop is checked.</summary>
+    public static HttpClient CreateImageClient() => new(new SocketsHttpHandler { AllowAutoRedirect = false })
+    {
+        Timeout = TimeSpan.FromSeconds(8),
+        MaxResponseContentBufferSize = 10 * 1024 * 1024 // a picture is far smaller
+    };
+
+    /// <summary>
+    /// Downloads from a public address, following up to five redirects by hand. Null when any hop is not public http(s),
+    /// goes from https down to http, or there are too many. Other failures throw, as GetByteArrayAsync does.
+    /// </summary>
+    public static async Task<byte[]?> GetPublicBytesAsync(HttpClient http, string url)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri)) return null;
+        for (var hop = 0; hop <= 5; hop++)
+        {
+            if (!IsPublicHttp(uri)) return null;
+            using var response = await http.GetAsync(uri);
+            if ((int)response.StatusCode is 301 or 302 or 303 or 307 or 308 && response.Headers.Location is { } location)
+            {
+                var next = new Uri(uri, location.OriginalString); // as text: on Linux a parsed "/path" counts as a file address
+                if (uri.Scheme == Uri.UriSchemeHttps && next.Scheme == Uri.UriSchemeHttp) return null;
+                uri = next;
+                continue;
+            }
+            response.EnsureSuccessStatusCode();
+            return await response.Content.ReadAsByteArrayAsync();
+        }
+        return null;
     }
 
     private static bool IsPrivate(IPAddress ip)

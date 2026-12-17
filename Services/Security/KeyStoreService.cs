@@ -45,7 +45,7 @@ public class KeyStoreService
         Directory.CreateDirectory(Path.GetDirectoryName(_storePath)!);
         MigrateLegacyIfNeeded();
 
-        _encryptionKey = DeriveLegacyKey();
+        _encryptionKey = LegacyDerivedProtector.DeriveKey();
 
         if (OperatingSystem.IsWindows())
         {
@@ -131,23 +131,6 @@ public class KeyStoreService
             Log.Warning(ex, "[KeyStoreService] Could not re-encrypt fallback keys into {P}; they stay readable as before",
                 _activeProtector!.Name);
         }
-    }
-
-    private static byte[] DeriveLegacyKey()
-    {
-        var machineId = GetMachineId();
-        var username = Environment.UserName;
-        var raw = $"{machineId}:{username}:nullwave-keystore-v1";
-        return SHA256.HashData(Encoding.UTF8.GetBytes(raw));
-    }
-
-    private static string GetMachineId()
-    {
-        if (NullWavePaths.IsLinux)
-        {
-            try { return File.ReadAllText("/etc/machine-id").Trim(); } catch { }
-        }
-        return Environment.MachineName;
     }
 
     private bool MigrateV1ToV2IfNeeded()
@@ -450,8 +433,9 @@ public class KeyStoreService
     }
 
     // P6: without an OS secret store, new secrets are never written with the guessable machine-derived key.
-    // They live in memory for this session. Keys already on disk stay readable, and deleting one still
-    // reaches the file (re-encrypted under the same legacy key), so a removed key does not come back.
+    // They live in memory for this session. Keys already on disk stay readable. Deleting one reaches a file that already uses
+    // that key (or removes the file when nothing is left); a file under an OS store is never downgraded, so the delete is
+    // refused with an error and the caller can say the key is still there.
     private void KeepInMemory(Dictionary<string, string> keys)
     {
         var disk = new Dictionary<string, string>();
@@ -461,7 +445,10 @@ public class KeyStoreService
         if (disk.Count < _diskKeys.Count)
         {
             if (disk.Count == 0) File.Delete(_storePath);
-            else WriteBlob(disk, _legacyProtector!);
+            else if (_storedWithFallbackProtection || _activeProtector is { Id: LegacyProtectorId })
+                WriteBlob(disk, _legacyProtector!);
+            else
+                throw new IOException("The system key store is not available, so the key could not be removed. Unlock it and try again.");
             _diskKeys = disk;
         }
 
@@ -543,17 +530,7 @@ public class KeyStoreService
     {
         if (_encryptionKey == null)
             throw new InvalidOperationException("Encryption key not set");
-        if (blob.Length < 28) throw new CryptographicException("Invalid ciphertext size");
-
-        var nonce = blob.AsSpan(0, 12);
-        var tag = blob.AsSpan(12, 16);
-        var ciphertext = blob.AsSpan(28);
-        var plaintext = new byte[ciphertext.Length];
-
-        using var aes = new AesGcm(_encryptionKey, 16);
-        aes.Decrypt(nonce, ciphertext, tag, plaintext);
-
-        return plaintext;
+        return new AesGcmProtector(LegacyProtectorId, "legacy", _encryptionKey).Unprotect(blob);
     }
 }
 
@@ -577,13 +554,10 @@ internal sealed class LegacyDerivedProtector : ISecretProtector
 {
     private readonly byte[] _key;
 
-    public LegacyDerivedProtector(string storePath)
-    {
-        var machineId = GetMachineId();
-        var username = Environment.UserName;
-        var raw = $"{machineId}:{username}:nullwave-keystore-v1";
-        _key = SHA256.HashData(Encoding.UTF8.GetBytes(raw));
-    }
+    public LegacyDerivedProtector(string storePath) => _key = DeriveKey();
+
+    internal static byte[] DeriveKey() =>
+        SHA256.HashData(Encoding.UTF8.GetBytes($"{GetMachineId()}:{Environment.UserName}:nullwave-keystore-v1"));
 
     public byte Id => 1;
     public string Name => "Legacy (Machine ID)";

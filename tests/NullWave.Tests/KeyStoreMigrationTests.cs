@@ -186,6 +186,29 @@ public class KeyStoreMigrationTests : IDisposable
         Assert.Equal(blob, File.ReadAllBytes(StorePath));
     }
 
+    [Fact]
+    public void Removing_a_key_never_rewrites_an_OS_protected_file_with_the_fallback_key()
+    {
+        var blob = MakeV2Blob(2, "{\"A\":\"1\",\"B\":\"2\"}", _active);
+        File.WriteAllBytes(StorePath, blob);
+        var store = new KeyStoreService(StorePath, _legacy, new ReadOnlyStore(_active));
+
+        Assert.Throws<IOException>(() => store.DeleteKey("A"));
+
+        Assert.Equal(blob, File.ReadAllBytes(StorePath));
+        Assert.Equal("1", store.GetKey("A"));
+    }
+
+    /// <summary>An OS store that still decrypts but can no longer encrypt.</summary>
+    private sealed class ReadOnlyStore(byte[] key) : ISecretProtector
+    {
+        public byte Id => 2;
+        public string Name => "read-only";
+        public bool IsAvailable => true;
+        public byte[] Protect(byte[] p) => throw new IOException("keyring locked");
+        public byte[] Unprotect(byte[] p) => new AesGcmProtector(Id, Name, key).Unprotect(p);
+    }
+
     private sealed class BrokenProtector : ISecretProtector
     {
         public byte Id => 2;

@@ -41,7 +41,7 @@ public static class CrashHandler
         }
         catch (Exception handlerEx)
         {
-            try { File.WriteAllText("CRASH_HANDLER_FAILED.txt", handlerEx.ToString() + "\n\n" + ex.ToString()); } catch { }
+            try { File.WriteAllText("CRASH_HANDLER_FAILED.txt", DiagnosticsRedactor.RedactText(handlerEx.ToString() + "\n\n" + ex.ToString())); } catch { }
         }
         finally
         {
