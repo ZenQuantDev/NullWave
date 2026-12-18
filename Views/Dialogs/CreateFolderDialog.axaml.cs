@@ -2,7 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 
-namespace NullWave.Views;
+namespace NullWave.Views.Dialogs;
 
 public partial class CreateFolderDialog : Window
 {

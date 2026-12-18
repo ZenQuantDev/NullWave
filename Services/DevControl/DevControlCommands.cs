@@ -268,7 +268,7 @@ public sealed partial class DevControlCommands
     private object State()
     {
         var vm = Vm;
-        var settingsOpen = Windows().Any(w => w is Views.SettingsWindow);
+        var settingsOpen = Windows().Any(w => w is Views.Windows.SettingsWindow);
         var track = vm.Player.CurrentTrack;
         var duration = track?.Duration.TotalSeconds ?? 0;
         return new
@@ -319,10 +319,10 @@ public sealed partial class DevControlCommands
         {
             case "Settings":
                 if (tab != null) vm.Settings.NavigateSettingsCommand.Execute(tab);
-                if (!Windows().Any(w => w is Views.SettingsWindow)) vm.OpenSettingsCommand.Execute(null);
+                if (!Windows().Any(w => w is Views.Windows.SettingsWindow)) vm.OpenSettingsCommand.Execute(null);
                 break;
             case "Profile":
-                if (!Windows().Any(w => w is Views.ProfileWindow)) vm.OpenProfileCommand.Execute(null);
+                if (!Windows().Any(w => w is Views.Windows.ProfileWindow)) vm.OpenProfileCommand.Execute(null);
                 break;
             default:
                 var command = page switch

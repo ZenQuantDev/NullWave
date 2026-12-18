@@ -383,7 +383,7 @@ property); `import_url` with a stream URL adds a library entry rather than playi
 ### Files changed
 
 Modified: `Models/Settings/Preferences.cs`, `Services/Audio/AudioSettings.cs`, `Services/Audio/PlaybackService.cs`,
-`Services/Metadata/LocalMetadataFetcher.cs`, `Services/MetadataService.cs`, `Services/Radio/RadioStreamHealer.cs`,
+`Services/Metadata/LocalMetadataFetcher.cs`, `Services/Metadata/MetadataService.cs`, `Services/Radio/RadioStreamHealer.cs`,
 `Services/Security/SecretServiceProtector.cs`, `Services/SmartSorting/HardwareDetector.cs`,
 `ViewModels/Shell/MainViewModel.Integration.cs`, `tests/NullWave.Tests/AudioSettingsTests.cs`,
 `tests/NullWave.Tests/RadioStreamHealerTests.cs`, `tests/NullWave.Tests/SecretServiceProtectorTests.cs`.

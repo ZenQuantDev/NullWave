@@ -6,7 +6,7 @@ using Avalonia.Interactivity;
 using NullWave.Models;
 using NullWave.Services;
 
-namespace NullWave.Views;
+namespace NullWave.Views.Dialogs;
 
 public partial class AddToPlaylistDialog : Window
 {

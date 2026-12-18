@@ -219,9 +219,9 @@ ideal one; every claim cites the file it comes from.
 | `Program.cs` | Entry point: single-instance lock, platform render options, `StartWithClassicDesktopLifetime`. |
 | `App.axaml.cs` | Avalonia lifecycle bootstrap: merges theme dictionaries (incl. `Themes/Motion.axaml`), localization init, anti-crash handlers. |
 | `NullWave.csproj` | Main project: NuGet refs (Central Package Management via `Directory.Packages.props`), bundled-plugin copy targets, banned-API analyzer gate. |
-| `Services/` | Business logic: `Library`, `Database`, `Audio` (PlaybackService/LibVLC), `FileSystem` (FileBrowserService), `Plugins`, `Security` (KeyStoreService), `Localization`, `SmartSorting`, `Download`, `Identity`. |
+| `Services/` | Business logic: `Library`, `Database`, `Audio` (PlaybackService/LibVLC), `FileSystem` (FileBrowserService, FileOperationJournal), `Plugins`, `Security` (KeyStoreService), `System` (Toast, Dialog, Localization, EffectsTier), `Metadata`, `Integration`, `Radio`, `P2P`, `SmartSorting`, `Download`. No loose files at the top of `Services/`. Namespaces are per layer (`NullWave.Services`), not per folder. |
 | `ViewModels/` | MVVM state: `Shell` (Main/Navigation/FileBrowser/Playlist), `Playback`, `Library`, `Settings`, `Tools`, `Base` (NotifyBase/ViewModelBase). |
-| `Views/` | Avalonia XAML + code-behind: `Controls/` (Sidebar, TrackList, MiniPlayer, …), `Settings/` tabs, `FileBrowserView`, `MainWindow`, `ProfileWindow`, `SettingsWindow`. |
+| `Views/` | Avalonia XAML + code-behind: `Controls/` (Sidebar, TrackList, MiniPlayer, …), `Settings/` tabs, `Dialogs/` (every dialog), `Windows/` (Onboarding, Profile, Settings, WhatsNew), `Menus/`; `MainWindow` stays at the top. Code-behind only wires the view; state lives in `ViewModels/`. |
 | `Models/` | Data shapes: `Library` (Track, Playlist, …), `FileSystem` (FileSystemNode), enums (`TrackSource`, `MediaType`, `SortField`). |
 | `Helpers/` | Cross-cutting: `Localization` (Locales.cs/.ru.cs, LocExtension), `Diagnostics` (DiagnosticsRedactor, CrashHandler), `Converters`, `Attached` (AsyncImage, PixelShift, SmoothScroll, PseudoClass), `Logging` (NullActionLogger), `Imaging`. |
 | `Themes/` | Design system: `Colors`, `Typography`, `Shapes`, `ControlStyles`, `Motion` (timing tokens). |

@@ -20,7 +20,7 @@ public static class ScreenshotRun
     {
         Directory.CreateDirectory(outDir);
         var saved = new List<string>();
-        Task<JsonElement> Call(string cmd, object? args = null) => pipe.CallAsync(cmd, ToDictionary(args), TimeSpan.FromSeconds(30), ct);
+        Task<JsonElement> Call(string cmd, object? args = null) => pipe.CallAsync(cmd, SmokeRun.ToDictionary(args), TimeSpan.FromSeconds(30), ct);
 
         var theme = (await Call("get_setting", new { name = "ThemeMode" })).GetProperty("value").GetString()!;
         try
@@ -45,8 +45,4 @@ public static class ScreenshotRun
         finally { await Call("set_setting", new { name = "ThemeMode", value = theme }); }
         return [.. saved];
     }
-
-    private static Dictionary<string, object?>? ToDictionary(object? args) =>
-        args?.GetType().GetProperties().Where(p => p.GetValue(args) != null)
-            .ToDictionary(p => p.Name, p => p.GetValue(args));
 }

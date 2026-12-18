@@ -7,7 +7,7 @@
         xmlns:services="using:NullWave.Services"
         xmlns:material="using:Material.Icons.Avalonia"
         xmlns:loc="using:NullWave.Helpers.Localization"
-        x:Class="NullWave.Views.SettingsWindow"
+        x:Class="NullWave.Views.Windows.SettingsWindow"
         x:DataType="vm:SettingsViewModel"
         Title="{loc:Loc Settings_Window_Title}"
         Width="950" Height="680"

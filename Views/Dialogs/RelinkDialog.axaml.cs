@@ -4,7 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 
-namespace NullWave.Views;
+namespace NullWave.Views.Dialogs;
 
 /// <summary>Return value from RelinkDialog. One or both fields may be non-null.</summary>
 public struct RelinkResult

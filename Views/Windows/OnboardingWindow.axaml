@@ -9,7 +9,7 @@
         xmlns:attached="using:NullWave.Helpers.Attached"
         xmlns:loc="using:NullWave.Helpers.Localization"
         x:Name="Root"
-        x:Class="NullWave.Views.OnboardingWindow"
+        x:Class="NullWave.Views.Windows.OnboardingWindow"
         x:DataType="vm:SettingsViewModel"
         Title="{loc:Loc Onboarding_Title}"
         Width="680" Height="720"

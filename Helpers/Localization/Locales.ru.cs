@@ -262,6 +262,8 @@ public static partial class Locales
         ["Settings_Advanced_Wipe_KeptSettings"] = "Настройки и профиль будут сохранены.",
         ["Settings_Advanced_Wipe_NoCopy"] = "Копия не будет сохранена, отменить это нельзя.",
         ["Settings_Advanced_Wipe_Done"] = "Всё стёрто. Закройте и снова откройте NullWave, чтобы удалить файлы, которые сейчас заняты.",
+        ["Settings_ApiKeys_Deleted"] = "Все сохранённые API-ключи удалены.",
+        ["Settings_Logs_Deleted"] = "Файлы журнала удалены.",
         ["Settings_Advanced_Wipe_SongsLeft"] = "Песен, которые не удалось отправить в Корзину и которые остались на месте: {0}.",
         ["Settings_Advanced_Wipe_Button"] = "Стереть всё",
         ["Settings_Advanced_Wipe_BackedUp"] = "Всё стёрто. Копия библиотеки и настроек (без ключей) лежит в {0}. Закройте и снова откройте NullWave, чтобы удалить файлы, которые сейчас заняты.",

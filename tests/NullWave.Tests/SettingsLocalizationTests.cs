@@ -16,7 +16,7 @@ public class SettingsLocalizationTests
     {
         var viewPaths = new[]
         {
-            "Views/OnboardingWindow.axaml",
+            "Views/Windows/OnboardingWindow.axaml",
             "Views/Dialogs/DownloaderConsentView.axaml",
             "Views/Dialogs/M3uImportDialog.axaml",
             "Views/Dialogs/RadioMoodDialog.axaml",
@@ -28,13 +28,13 @@ public class SettingsLocalizationTests
             "Views/Controls/TrackDetailView.axaml",
             "Views/Controls/TrackListView.axaml",
             "Views/MainWindow.axaml",
-            "Views/ProfileWindow.axaml",
+            "Views/Windows/ProfileWindow.axaml",
             "Views/Settings/AboutTab.axaml",
             "Views/Settings/AppearanceTab.axaml",
             "Views/Settings/HelpTab.axaml",
             "Views/Settings/SmartSortingTab.axaml",
-            "Views/SettingsWindow.axaml",
-            "Views/WhatsNewWindow.axaml",
+            "Views/Windows/SettingsWindow.axaml",
+            "Views/Windows/WhatsNewWindow.axaml",
             "Views/Settings/DownloadsTab.axaml",
             "Views/Settings/IntegrationsTab.axaml",
             "Views/Settings/MaintenanceTab.axaml",

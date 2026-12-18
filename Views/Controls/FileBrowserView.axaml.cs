@@ -13,7 +13,7 @@ using NullWave.ViewModels;
 using NullWave.Models.FileSystem;
 using Serilog;
 
-namespace NullWave.Views;
+namespace NullWave.Views.Controls;
 
 public partial class FileBrowserView : UserControl
 {

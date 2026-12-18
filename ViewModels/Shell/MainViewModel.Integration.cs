@@ -241,13 +241,13 @@ public partial class MainViewModel
         });
         Playlist.RequestCreatePlaylistName = async () =>
         {
-            var dialog = new Views.CreatePlaylistDialog();
+            var dialog = new Views.Dialogs.CreatePlaylistDialog();
             return await DialogService.Instance.ShowDialogAsync<string?>(dialog);
         };
 
         Playlist.RequestCreateFolderName = async () =>
         {
-            var dialog = new Views.CreateFolderDialog();
+            var dialog = new Views.Dialogs.CreateFolderDialog();
             return await DialogService.Instance.ShowDialogAsync<string?>(dialog);
         };
         Export = new ExportViewModel(_library, _export, _playlists);
@@ -482,7 +482,7 @@ public partial class MainViewModel
             GlobalSearchQuery = "tag:" + tag;
             CurrentPage = "Library";
             if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime lt)
-                foreach (var w in lt.Windows.OfType<Views.ProfileWindow>().ToList()) w.Close(); // Close() edits lt.Windows
+                foreach (var w in lt.Windows.OfType<Views.Windows.ProfileWindow>().ToList()) w.Close(); // Close() edits lt.Windows
         };
         Profile.PlayTrackByIdRequested += id =>
         {

@@ -5,7 +5,7 @@
              xmlns:material="using:Material.Icons.Avalonia"
              xmlns:converters="using:NullWave.Helpers.Converters"
              xmlns:loc="using:NullWave.Helpers.Localization"
-             x:Class="NullWave.Views.FileBrowserView"
+             x:Class="NullWave.Views.Controls.FileBrowserView"
              x:DataType="vm:FileBrowserViewModel">
 
   <UserControl.Resources>

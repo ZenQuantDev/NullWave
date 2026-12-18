@@ -100,14 +100,14 @@ public partial class MainViewModel
 
     private void OpenSettings()
     {
-        var win = new Views.SettingsWindow { DataContext = Settings };
+        var win = new Views.Windows.SettingsWindow { DataContext = Settings };
         DialogService.Instance.ShowModal(win);
     }
 
     private void OpenProfileWindow()
     {
         Profile.UpdateStatistics(); // listening time grows without library changes
-        var win = new Views.ProfileWindow { DataContext = Profile };
+        var win = new Views.Windows.ProfileWindow { DataContext = Profile };
         DialogService.Instance.ShowModal(win);
     }
 
@@ -181,7 +181,7 @@ public partial class MainViewModel
     private async Task AddTracksToPlaylistAsync(List<Track> tracks)
     {
         if (tracks.Count == 0) return;
-        var playlist = await DialogService.Instance.ShowDialogAsync<Playlist?>(new Views.AddToPlaylistDialog(_playlists));
+        var playlist = await DialogService.Instance.ShowDialogAsync<Playlist?>(new Views.Dialogs.AddToPlaylistDialog(_playlists));
         if (playlist == null) return;
         int added = 0;
         foreach (var t in tracks)
@@ -196,7 +196,7 @@ public partial class MainViewModel
     private async Task AddTrackToPlaylistAsync(Track? track)
     {
         if (track == null) return;
-        var playlist = await DialogService.Instance.ShowDialogAsync<Playlist?>(new Views.AddToPlaylistDialog(_playlists));
+        var playlist = await DialogService.Instance.ShowDialogAsync<Playlist?>(new Views.Dialogs.AddToPlaylistDialog(_playlists));
         if (playlist == null) return;
         if (_playlists.AddTrack(playlist.Id, track))
         {
@@ -213,7 +213,7 @@ public partial class MainViewModel
     private async Task MovePlaylistToFolderAsync(Playlist? playlist)
     {
         if (playlist == null) return;
-        var choice = await DialogService.Instance.ShowDialogAsync<Views.FolderOption?>(new Views.MoveToFolderDialog(_playlists, playlist.FolderId));
+        var choice = await DialogService.Instance.ShowDialogAsync<Views.Dialogs.FolderOption?>(new Views.Dialogs.MoveToFolderDialog(_playlists, playlist.FolderId));
         if (choice == null) return;
         Nav.MovePlaylistToFolder(playlist.Id, choice.FolderId);
         ToastService.Instance.Show(choice.FolderId == null

@@ -14,7 +14,7 @@ using NullWave.Services;
 using NullWave.ViewModels;
 using NullWave.Views.Settings;
 
-namespace NullWave.Views;
+namespace NullWave.Views.Windows;
 
 public partial class SettingsWindow : Window
 {

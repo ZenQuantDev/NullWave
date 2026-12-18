@@ -6,7 +6,7 @@ using Avalonia.Interactivity;
 using Material.Icons;
 using NullWave.Services;
 
-namespace NullWave.Views;
+namespace NullWave.Views.Dialogs;
 
 public class FolderOption
 {

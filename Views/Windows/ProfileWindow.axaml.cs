@@ -15,7 +15,7 @@ using NullWave.Services;
 using NullWave.ViewModels;
 using Serilog;
 
-namespace NullWave.Views;
+namespace NullWave.Views.Windows;
 
 public partial class ProfileWindow : Window
 {

@@ -127,9 +127,14 @@ public partial class SettingsViewModel
         YouTubeApiKey = SpotifyClientId = SpotifyClientSecret = SoundCloudClientId = LastFmApiKey = LastFmApiSecret = OpenWeatherApiKey = string.Empty;
         RefreshKeyStorageNotice();
         ReinitializeKeyedPlugins();
+        ToastService.Instance.Show(L("Settings_ApiKeys_Deleted"), ToastType.Success);
     }
 
-    [RelayCommand] private void DeleteLogs() => _secureDelete.DeleteLogs();
+    [RelayCommand] private void DeleteLogs()
+    {
+        _secureDelete.DeleteLogs();
+        ToastService.Instance.Show(L("Settings_Logs_Deleted"), ToastType.Success);
+    }
     
     // The three choices next to the Wipe button; none is saved, each wipe starts from these defaults.
     [ObservableProperty] private bool _wipeSafetyCopy = true;

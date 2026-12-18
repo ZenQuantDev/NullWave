@@ -476,3 +476,4 @@ TestResults/
 # Stryker.NET mutation reports
 StrykerOutput/
 smoke-report.json
+.dev-scratch/

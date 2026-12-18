@@ -3,7 +3,7 @@
         xmlns:material="using:Material.Icons.Avalonia"
         xmlns:models="using:NullWave.Models"
         xmlns:loc="using:NullWave.Helpers.Localization"
-        x:Class="NullWave.Views.AddToPlaylistDialog"
+        x:Class="NullWave.Views.Dialogs.AddToPlaylistDialog"
         Title="{loc:Loc Dialog_AddToPlaylist_Title}" Width="380" Height="460"
         WindowStartupLocation="CenterScreen" CanResize="False"
         Background="{StaticResource BrushBase}">

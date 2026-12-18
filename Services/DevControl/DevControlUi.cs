@@ -62,7 +62,7 @@ public sealed partial class DevControlCommands
     /// <summary>A text box that may hold a key or password: its text is neither returned nor overwritten.</summary>
     private bool IsSecretBox(TextBox box) =>
         box.PasswordChar != default
-        || (_vm?.Settings.CurrentSettingsPage == "ApiKeys" && TopLevel.GetTopLevel(box) is Views.SettingsWindow)
+        || (_vm?.Settings.CurrentSettingsPage == "ApiKeys" && TopLevel.GetTopLevel(box) is Views.Windows.SettingsWindow)
         || IsSecretSetting($"{box.Name} {AutomationProperties.GetAutomationId(box)} {AutomationProperties.GetName(box)}");
 
     private object Controls(string kind, string? filter, string? windowName, int limit)

@@ -1,8 +1,8 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:loc="using:NullWave.Helpers.Localization"
-        x:Class="NullWave.Views.CreateFolderDialog"
-        Title="{loc:Loc Dialog_CreateFolder_Title}"
+        x:Class="NullWave.Views.Dialogs.CreatePlaylistDialog"
+        Title="{loc:Loc Dialog_CreatePlaylist_Title}"
         Width="360" Height="180"
         WindowStartupLocation="CenterScreen"
         CanResize="False"
@@ -24,11 +24,11 @@
         </StackPanel>
 
         <StackPanel Spacing="8" VerticalAlignment="Center">
-            <TextBlock Text="{loc:Loc Dialog_CreateFolder_NameLabel}"
+            <TextBlock Text="{loc:Loc Dialog_CreatePlaylist_NameLabel}"
                        Foreground="{StaticResource BrushTextPrimary}"
                        FontSize="{DynamicResource FontSizeBody}"/>
             <TextBox Name="NameInput"
-                     PlaceholderText="{loc:Loc Dialog_CreateFolder_NamePlaceholder}"
+                     PlaceholderText="{loc:Loc Dialog_CreatePlaylist_NamePlaceholder}"
                      KeyDown="OnNameInputKeyDown"/>
         </StackPanel>
     </DockPanel>

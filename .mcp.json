@@ -2,7 +2,7 @@
   "mcpServers": {
     "nullwave-dev": {
       "command": "dotnet",
-      "args": ["run", "--project", "tools/NullWave.DevMcp"]
+      "args": ["run", "--project", "tools/NullWave.DevMcp", "--", "--home", ".dev-scratch"]
     }
   }
 }

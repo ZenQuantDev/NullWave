@@ -3,7 +3,7 @@
         xmlns:controls="using:NullWave.Views.Controls"
         xmlns:material="using:Material.Icons.Avalonia"
         xmlns:loc="using:NullWave.Helpers.Localization"
-        x:Class="NullWave.Views.WhatsNewWindow"
+        x:Class="NullWave.Views.Windows.WhatsNewWindow"
         Title="{loc:Loc WhatsNew_Title}"
         Width="640" Height="560"
         WindowStartupLocation="CenterOwner"

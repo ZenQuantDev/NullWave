@@ -71,10 +71,9 @@ jobs:
       - name: Test
         run: dotnet test --no-build --verbosity normal --logger trx --results-directory TestResults --filter "Category!=NeedsVlc"
 
-      # Opens every page and settings tab on an empty library. Non-blocking until it has passed on a runner.
+      # Opens every page and settings tab on an empty library. Blocking since it passed on a runner (18-Dec).
       - name: Smoke test
         if: runner.os == 'Windows'
-        continue-on-error: true
         shell: pwsh
         run: dotnet run --project tools/NullWave.DevMcp -- --smoke --scratch | Tee-Object -FilePath smoke-report.json; exit $LASTEXITCODE
 

@@ -1,9 +1,9 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:material="using:Material.Icons.Avalonia"
-        xmlns:views="using:NullWave.Views"
+        xmlns:views="using:NullWave.Views.Dialogs"
         xmlns:loc="using:NullWave.Helpers.Localization"
-        x:Class="NullWave.Views.MoveToFolderDialog"
+        x:Class="NullWave.Views.Dialogs.MoveToFolderDialog"
         Title="{loc:Loc Dialog_MoveToFolder_Title}" Width="360" Height="400"
         WindowStartupLocation="CenterScreen" CanResize="False"
         Background="{StaticResource BrushBase}">

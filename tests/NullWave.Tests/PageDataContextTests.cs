@@ -14,7 +14,7 @@ public class PageDataContextTests
 {
     [Theory]
     [InlineData("Playlists", "Views/Controls/PlaylistsView.axaml", "vm")]
-    [InlineData("FileBrowser", "Views/FileBrowserView.axaml", "vm.FileBrowser")]
+    [InlineData("FileBrowser", "Views/Controls/FileBrowserView.axaml", "vm.FileBrowser")]
     public void Page_gets_the_DataContext_its_bindings_are_compiled_for(string pageKey, string view, string expected)
     {
         var root = FindRepoRoot();

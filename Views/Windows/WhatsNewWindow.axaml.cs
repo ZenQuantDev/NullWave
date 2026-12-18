@@ -2,7 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using NullWave.Services;
 
-namespace NullWave.Views;
+namespace NullWave.Views.Windows;
 
 public partial class WhatsNewWindow : Window
 {

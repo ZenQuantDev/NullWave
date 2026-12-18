@@ -12,7 +12,7 @@
 
 ## NullWave Project State
 
-- Updated: 18-Dec-2026. **Current state: [Handoff (18-Dec-2026)](#handoff-18-dec-2026-start-here).** Everything older in this
+- Updated: 19-Dec-2026. **Current state: [Handoff (18-Dec-2026)](#handoff-18-dec-2026-start-here).** Everything older in this
   file is history; where it says "uncommitted", that work has since been committed.
 - Branch: dev/v0.6.6
 - Fedora work (14-Dec): Fedora work: [fedora work the whole picture](LINUX.md#fedora-work-the-whole-picture)
@@ -290,6 +290,24 @@ desktop app. Section 6 of that file says what is done (small logo, URL guard, co
 
 **State:** branch `dev/v0.6.6`, committed by topic and pushed on 18-Dec. Release of v0.6.6 is about 20-Dec. Only the
 tip of the pushed commits is known to build: shared files (`Locales*.cs`, `MainViewModel*.cs`) were not split.
+
+**Update, 19-Dec-2026 (read this first; it overrides older lines below):**
+
+- **State:** `dev/v0.6.6` is pushed up to `b600496` and CI is green (Ubuntu, Windows, secret scan, Windows smoke test). Local and **not committed**:
+  the folder tidy-up (loose dialogs, windows and services moved into folders, namespaces `NullWave.Views.Dialogs/Windows/Controls`),
+  the blocking CI smoke step, a post-build smoke step in `release.yml` (non-blocking, never run), `CommandFeedbackAuditTests`, and two
+  new toasts (Delete API keys, Delete logs). 2055 tests pass. Commit them by topic when the maintainer says so.
+- **Maintainer to do:** [HOME-TESTS.md](HOME-TESTS.md) on Windows and Fedora (start Claude Code on Fedora from [LINUX.md](LINUX.md)
+  sections 4 and 7); send the screenshot changes noticed; answer the open questions at the end of HOME-TESTS.md.
+- **Built since 18-Dec:** paired-device access levels (read only, ask, full; host side and tests; picker hidden until v0.7.0),
+  README screenshot tool (`--screenshots`), release notes draft ([RELEASE-NOTES-0.6.6.md](RELEASE-NOTES-0.6.6.md)), foundations for v0.7.0
+  that nothing uses yet (`NotificationRouter`, `Tailscale`, `RemoteControl`, `StoreSafety`; table in [PLANS.md](PLANS.md#roadmap-leftovers-how-to-build-them-and-how-to-test-them-19-dec-2026)).
+- **Checked on 18-Dec:** a library of 5k and 10k tracks (no UI stall); the dev-channel smoke test (77 steps, 0 failures, also on CI).
+- **Corrections:** near-gapless and the loudness scanner were built on 14-Dec (hidden, never heard) - older lines that say "not built" are wrong.
+  Open items 1, 2 and 5 below are fixed. The README still has only the two Appearance pictures: the new ones need the maintainer's own dev data.
+- **Still open:** the unverified-plugin install warning, native notifications, signing, macOS `.dmg`, near-gapless and loudness listening test,
+  Tailscale pairing between two real machines (TESTING.md and this file disagree), store key (placeholder or real), macOS tarballs on the
+  release (README says Windows and Linux only), keyring entries and `nullwave://` after a wipe.
 
 **Built** (details in [CHANGELOG.md](../CHANGELOG.md)): Albums and Artists pages with one header for playlist, album
 and artist, playback that stays inside the open list, "Review" for files read with title and artist swapped, redesigned

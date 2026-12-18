@@ -466,7 +466,7 @@ public class NavigationViewModel : ViewModelBase
     {
         if (node == null) return;
 
-        var dialog = new Views.CreateFolderDialog(node.Folder.Name);
+        var dialog = new Views.Dialogs.CreateFolderDialog(node.Folder.Name);
         var name = await DialogService.Instance.ShowDialogAsync<string?>(dialog);
 
         if (string.IsNullOrWhiteSpace(name)) return;

@@ -441,7 +441,7 @@ public class TrackDetailViewModel : ViewModelBase
             ? desktop.MainWindow : null;
         if (window == null) return;
 
-        var result = await new Views.RelinkDialog(_currentTrack.Url ?? "").ShowDialog<Views.RelinkResult>(window);
+        var result = await new Views.Dialogs.RelinkDialog(_currentTrack.Url ?? "").ShowDialog<Views.Dialogs.RelinkResult>(window);
         if (result.Cancelled) return;
 
         string changes = "";

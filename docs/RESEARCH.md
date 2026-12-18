@@ -44,13 +44,13 @@ part of what exists. Nothing is remappable.
 | File (lines) | Scope | What it binds |
 |---|---|---|
 | `Views/MainWindow.axaml.cs:282-325` (`OnKeyDown`, wired at `Views/MainWindow.axaml:18`) | Main window, bubbling | `Esc` clears global search when it has focus. `Ctrl+L` focuses and selects search. `Alt` (either side) or `F10` toggles the menu bar. `Ctrl+B` collapses the sidebar. `F11` or `Alt+Enter` toggles fullscreen. `F3` toggles the perf overlay. Then, unless focus is in a text input (`IsWithinTextInput`): `Space` play/pause, `Left`/`Right` seek, `M` mute, `N` next, `P` previous. |
-| `Views/SettingsWindow.axaml.cs:45-48` | Settings window | `F3` only. |
-| `Views/ProfileWindow.axaml:51-54` and `Views/ProfileWindow.axaml.cs:57-69` | Profile window | `KeyBinding` `Ctrl+S` (manual save) and `Ctrl+E` (copy share string). Code-behind `F3`, `Esc`. |
-| `Views/OnboardingWindow.axaml.cs:189-199` | Onboarding | `Enter` (next), `Escape` (back, not on the last step). |
+| `Views/Windows/SettingsWindow.axaml.cs:45-48` | Settings window | `F3` only. |
+| `Views/Windows/ProfileWindow.axaml:51-54` and `Views/Windows/ProfileWindow.axaml.cs:57-69` | Profile window | `KeyBinding` `Ctrl+S` (manual save) and `Ctrl+E` (copy share string). Code-behind `F3`, `Esc`. |
+| `Views/Windows/OnboardingWindow.axaml.cs:189-199` | Onboarding | `Enter` (next), `Escape` (back, not on the last step). |
 | `Views/Dialogs` `CreateFolderDialog.axaml.cs:19-22`, `CreatePlaylistDialog.axaml.cs:19-22` | Dialogs | `Enter` confirms, `Esc` cancels. These are the only confirm/cancel keys found. |
 | `Views/Controls/TrackListView.axaml.cs:196-210` | Library list | `Delete` removes the selected track(s), or calls bulk remove when several are selected. Skipped when focus is in a text input. |
 | `Views/Controls/QueueView.axaml.cs:54-61` | Queue list | `Delete` removes the selected queue entry. Reorder exists only as drag and drop (`OnQueueItemDrop`, lines 86-95). |
-| `Views/FileBrowserView.axaml.cs:132-175` | File browser | `Enter` opens, `F5` refreshes, `Alt+Up` goes up one folder. Path editor: `Enter` commits, `Esc` cancels. |
+| `Views/Controls/FileBrowserView.axaml.cs:132-175` | File browser | `Enter` opens, `F5` refreshes, `Alt+Up` goes up one folder. Path editor: `Enter` commits, `Esc` cancels. |
 | `Views/Menus/TrackMenu.cs:86-87`, `Views/Controls/QueueView.axaml.cs:50` | Context menus | Show the text `Del` as a label only. No `InputGesture` or `HotKey` is attached, so the menu item does not fire from the key. |
 
 Searches with no hits in `*.cs` and `*.axaml` (whole repo, excluding `bin`): `RegisterHotKey`, `GlobalHotKey`,
@@ -78,7 +78,7 @@ Not listed although they work: `Ctrl+L`, `F10`, `F11`, `Alt+Enter`, `F3`, `Delet
 #### 1.4 Focus and tab order
 
 - I did not inspect `TabIndex`, `IsTabStop`, `Focusable`, or `FocusAdorner` usage in detail. They appeared in a count
-  search (for example `Themes/ControlStyles.axaml`, `Views/CreatePlaylistDialog.axaml`) but I did not read those hits.
+  search (for example `Themes/ControlStyles.axaml`, `Views/Dialogs/CreatePlaylistDialog.axaml`) but I did not read those hits.
   **(unverified)**
 - No `AccessKey` (mnemonic) use was found, so Alt+letter menu access is absent.
 - `Esc` clears search only when `GlobalSearchBox` is focused (`MainWindow.axaml.cs:286`). Elsewhere `Esc` does nothing.
@@ -319,7 +319,7 @@ Status: decided (D8 in [research decisions and implementation order](PROJECT.md#
 
 ### 1. Current state
 
-Bottom line: NullWave has **no controller input code at all**. There are no references to Gamepad, Joystick, XInput, SDL, HidSharp, GameInput, or HID APIs. The only `Controller` hits are unrelated class names (`Helpers/Diagnostics/PerfOverlayController.cs`, `Views/MainWindow.axaml.cs`, `Views/SettingsWindow.axaml.cs`, `Views/ProfileWindow.axaml.cs`, `Services/SmartSorting/HardwareDetector.cs`).
+Bottom line: NullWave has **no controller input code at all**. There are no references to Gamepad, Joystick, XInput, SDL, HidSharp, GameInput, or HID APIs. The only `Controller` hits are unrelated class names (`Helpers/Diagnostics/PerfOverlayController.cs`, `Views/MainWindow.axaml.cs`, `Views/Windows/SettingsWindow.axaml.cs`, `Views/Windows/ProfileWindow.axaml.cs`, `Services/SmartSorting/HardwareDetector.cs`).
 
 Relevant platform facts from the project files:
 
@@ -510,12 +510,12 @@ Approved in [research decisions and implementation order](PROJECT.md#research-de
 | Sign / export | `IdentityService.cs:67-68` (no null guard), `:70-83` static `Verify` | Working |
 | Keystore | `Services/Security/KeyStoreService.cs:42` (Windows: DPAPI), `:48` (Linux: Secret Service), `:52` (other), `:102-108` legacy key | Fallback key is guessable (see section 3) |
 | Signed badges | `Models/Profile/SignedBadge.cs`, `Helpers/Badges/*`, `tools/BadgeIssuer/Program.cs` | Working, local only. Bound to the 48-bit fingerprint |
-| Profile share string `NW1.` | `Services/ProfileShareService.cs:20-21` (limits), `:38-52` encode, `:54-111` decode (V must be 0 or 1, `:102`) | Working, unsigned |
+| Profile share string `NW1.` | `Services/Integration/ProfileShareService.cs:20-21` (limits), `:38-52` encode, `:54-111` decode (V must be 0 or 1, `:102`) | Working, unsigned |
 | Public code `NW-XXXX-XXXX` | `ProfileShareService.cs:26-36` (8 chars from SHA-256 of the fingerprint *string*, 40 bits) | Derived from the display string, so it cannot be verified |
 | Share URI `nullwave://p/...` | `Helpers/Sharing/ShareLink.cs:52-83` | Parsing only. Nothing is registered with the OS |
 | Track link `nullwave://{fp}/track/{guid}` | `ShareLink.cs:19-36`, `ViewModels/Library/TrackDetailViewModel.cs:327` | Dead end. The GUID is a local DB id |
 | Track link gate | `Helpers/Platform/ClipboardHelper.cs:20` (checks `EnableTrackSharing`), `TrackDetailViewModel.cs:158` (`IsTrackSharingEnabled`), `Models/Settings/Preferences.cs:66` (default false) | The Share Link button XAML binding was not re-verified (unverified) |
-| Paste routing | `ViewModels/Tools/TrackInputViewModel.cs:129, 250` (recognises `NW-`), `Views/ProfileWindow.axaml:729` (import box) | UI only |
+| Paste routing | `ViewModels/Tools/TrackInputViewModel.cs:129, 250` (recognises `NW-`), `Views/Windows/ProfileWindow.axaml:729` (import box) | UI only |
 | Sockets in code | `App.axaml.cs:14,116` (catch only), `Services/Plugins/PluginHttpHandler.cs:19` (outbound client), `tests/NullWave.Tests/ProviderPluginsTests.cs:280` (test-only loopback `TcpListener`) | No inbound listener in the app |
 
 Searched and not found in app code: `TcpListener`, `HttpListener`, `UdpClient`, `SslStream`, `QuicConnection`, Mdns, OS scheme registration. Searched terms also include Share, Peer, Pair, Badge, Identity, and Profile (results are in the classes above).
@@ -734,7 +734,7 @@ Each phase should ship with tests: tamper, wrong key, replay, oversize frame, tr
 ### 11. Sources
 
 Code (all paths relative to the repo):
-- `Services/System/IdentityService.cs`, `Services/Security/KeyStoreService.cs`, `Helpers/Sharing/ShareLink.cs`, `Services/ProfileShareService.cs`, `ViewModels/Library/TrackDetailViewModel.cs`, `Helpers/Platform/ClipboardHelper.cs`, `Models/Settings/Preferences.cs`, `tools/BadgeIssuer/Program.cs`, `ROADMAP.md`, `docs/MASTER-GUIDE.md`.
+- `Services/System/IdentityService.cs`, `Services/Security/KeyStoreService.cs`, `Helpers/Sharing/ShareLink.cs`, `Services/Integration/ProfileShareService.cs`, `ViewModels/Library/TrackDetailViewModel.cs`, `Helpers/Platform/ClipboardHelper.cs`, `Models/Settings/Preferences.cs`, `tools/BadgeIssuer/Program.cs`, `ROADMAP.md`, `docs/MASTER-GUIDE.md`.
 - Earlier survey: [p2p research v066](PLANS.md#p2p-research-v066).
 
 Web:
@@ -2029,9 +2029,9 @@ only".
 | yt-dlp metadata (`--print` for title, artist, thumbnail, duration) | `Services/Metadata/YtDlpMetadataFetcher.cs` (about line 54) | 15 s | None | Yes |
 | YouTube Data API | `Services/Metadata/YouTubeMetadataFetcher.cs` | 8 s, per-host circuit breaker | Circuit breaker, threshold 3, open 15 min (`Helpers/Resilience/CircuitBreaker.cs` defaults) | OS default only |
 | Thumbnails | `Services/Metadata/ThumbnailDownloader.cs` | 8 s | Session negative cache for 404 | OS default only |
-| Spotify page scrape | `Services/MetadataService.cs` (about line 147) | 10 s | None | OS default only |
+| Spotify page scrape | `Services/Metadata/MetadataService.cs` (about line 147) | 10 s | None | OS default only |
 | Spotify bridge | `Services/Integration/SpotifyBridgeService.cs` | 15 s | None found | OS default only |
-| Radio directory | `Services/RadioBrowserProvider.cs` | 15 s | Tries several hosts in turn | OS default only |
+| Radio directory | `Services/Radio/RadioBrowserProvider.cs` | 15 s | Tries several hosts in turn | OS default only |
 | Plugin `host.Http` | `Services/Plugins/PluginHttpHandler.cs` | 15 s | Circuit breaker per plugin and host | No explicit proxy; `SocketsHttpHandler` default (OS default unless changed) |
 | Local AI (Ollama, OpenAI-compatible) | `plugins/NullWave.Plugins.Ollama/OllamaPlugin.cs`, `plugins/Shared/OpenAICompatPlugin.cs` | 5 s quick, infinite for generation | None | Own `HttpClient`; should bypass proxy (see Security) |
 | yt-dlp self-update (GitHub API) | `Services/System/DependencyUpdateService.cs` | 8 s | None found | OS default only |

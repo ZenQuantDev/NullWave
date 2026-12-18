@@ -93,7 +93,7 @@ public static class SmokeRun
         return new { steps = steps.Count, failed = failed.Length, failures = failed, warnings = steps.Where(s => s.Ok && s.Problems.Length > 0), screenshots = steps.Where(s => s.Screenshot != null).Select(s => s.Screenshot) };
     }
 
-    private static Dictionary<string, object?>? ToDictionary(object? args) =>
+    internal static Dictionary<string, object?>? ToDictionary(object? args) =>
         args?.GetType().GetProperties().Where(p => p.GetValue(args) != null)
             .ToDictionary(p => p.Name, p => p.GetValue(args));
 }

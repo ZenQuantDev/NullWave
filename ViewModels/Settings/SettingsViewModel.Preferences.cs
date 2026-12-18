@@ -64,7 +64,7 @@ public partial class SettingsViewModel
             {
                 null => "",
                 true => LocalizationService.Instance["Settings_Aria2_Found"],
-                false => string.Format(LocalizationService.Instance["Settings_Aria2_Missing"], Views.OnboardingWindow.Aria2Command),
+                false => string.Format(LocalizationService.Instance["Settings_Aria2_Missing"], Views.Windows.OnboardingWindow.Aria2Command),
             };
         }
     }

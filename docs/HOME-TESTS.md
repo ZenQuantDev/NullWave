@@ -20,6 +20,8 @@ Use a scratch data folder for anything destructive: `NULLWAVE_HOME=<empty folder
 - [ ] Roadmap leftovers (Phase 27): drag files into the library; Storm Detector and Refresh weather (Settings > Integrations); page-change "dip" feels smooth; Help > Export support bundle: open the zip and check that no path, key or paired-device name is in it (the redaction is unit-tested, the zip itself is not).
 - [ ] Listen (start with `--dev`): near-gapless on an album recorded as one take, and Settings > Audio > Level loud tracks on two tracks of different loudness. Both are built but have never been heard.
 - [ ] Screenshots: send me the changes you noticed in the README pictures (I do not know which ones yet; you wanted to discuss them later), then run the command in PLANS.md "README screenshots" on your dev data.
+- [ ] Share as a file (TESTING.md marks it `[-]` without a reason; the M3U writer is unit-tested, the picker flow is not): right-click a playlist > Share as a file, open the `.m3u8` (no `C:\` paths), import it on a second copy. Tell me what, if anything, fails.
+- [ ] Artist bio and photo offline: open a track with the network ON (so this build saves them), then switch Wi-Fi off, restart, open the same track: bio and photo still show. A new artist offline shows nothing: that is expected.
 - [ ] Release rehearsal: tell Claude to dispatch `release.yml` (needs the branch pushed). Download the draft artifacts, unzip the portable build, start it on a clean data folder.
 
 ## Fedora

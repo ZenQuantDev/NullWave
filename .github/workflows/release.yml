@@ -48,6 +48,18 @@ jobs:
             - run: ./build-release.ps1 -Rid ${{ matrix.rid }}
               shell: pwsh
               env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" } # vpk download: previous release -> delta package
+            # Starts the packed portable build on an empty data folder and walks every screen through the dev channel.
+            # Not blocking until it has passed once on a release rehearsal (never run yet).
+            - name: Smoke launch of the portable build
+              if: matrix.rid == 'win-x64'
+              continue-on-error: true
+              shell: pwsh
+              run: |
+                  $zip = Get-ChildItem publish-artifacts -Filter "*-Portable.zip" | Select-Object -First 1
+                  Expand-Archive $zip.FullName -DestinationPath portable-smoke
+                  $env:NULLWAVE_EXE = (Resolve-Path portable-smoke/NullWave.exe).Path
+                  dotnet run --project tools/NullWave.DevMcp -- --smoke --scratch
+                  exit $LASTEXITCODE
             - uses: actions/upload-artifact@v7
               with: { name: "${{ matrix.rid }}", path: publish-artifacts/**, if-no-files-found: error }
 

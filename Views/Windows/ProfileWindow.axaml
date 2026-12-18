@@ -8,7 +8,7 @@
         xmlns:material="using:Material.Icons.Avalonia"
         xmlns:loc="using:NullWave.Helpers.Localization"
         xmlns:attached="using:NullWave.Helpers.Attached"
-        x:Class="NullWave.Views.ProfileWindow"
+        x:Class="NullWave.Views.Windows.ProfileWindow"
         x:DataType="vm:UserProfileViewModel"
         Title="NullWave - Profile"
         Width="820" Height="720"

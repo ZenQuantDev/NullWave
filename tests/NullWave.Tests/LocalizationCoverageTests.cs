@@ -369,7 +369,7 @@ public class LocalizationCoverageTests
 
     private static IEnumerable<string> GetSettingsPageIds()
     {
-        var path = Path.Combine(RepoRoot, "Views", "SettingsWindow.axaml");
+        var path = Path.Combine(RepoRoot, "Views", "Windows", "SettingsWindow.axaml");
         var text = File.ReadAllText(path);
         return Regex.Matches(text, "CommandParameter=\"([A-Za-z0-9_]+)\"", RegexOptions.CultureInvariant)
             .Select(match => match.Groups[1].Value)
