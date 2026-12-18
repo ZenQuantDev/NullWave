@@ -57,6 +57,14 @@
                                     <TextBlock Classes="setting-title" Text="{Binding Name}"/>
                                     <TextBlock Classes="setting-note" Text="{Binding PairedUtc, StringFormat='{}{0:yyyy-MM-dd}'}"/>
                                     <TextBlock Classes="setting-note" Text="{Binding KeyHash}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding KeyHash}"/>
+                                    <ComboBox MinWidth="200" HorizontalAlignment="Left" Margin="0,4,0,0"
+                                              IsVisible="{Binding $parent[ItemsControl].((pvm:DevicesViewModel)DataContext).ShowAccess}"
+                                              AutomationProperties.Name="{loc:Loc Settings_Devices_Access}"
+                                              Loaded="OnAccessLoaded" SelectionChanged="OnAccessChanged">
+                                        <ComboBoxItem Content="{loc:Loc Settings_Devices_Access_ReadOnly}"/>
+                                        <ComboBoxItem Content="{loc:Loc Settings_Devices_Access_Ask}"/>
+                                        <ComboBoxItem Content="{loc:Loc Settings_Devices_Access_Full}"/>
+                                    </ComboBox>
                                 </StackPanel>
                                 <Button Grid.Column="1" Classes="ghost" Content="{loc:Loc Settings_Devices_Remove}" VerticalAlignment="Center"
                                         Command="{Binding $parent[ItemsControl].((pvm:DevicesViewModel)DataContext).RemoveCommand}"

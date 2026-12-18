@@ -1,6 +1,7 @@
 using System;
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
@@ -25,6 +26,13 @@ public partial class DevicesViewModel : ObservableObject, IDisposable
 
     /// <summary>Set by MainViewModel; builds this user's profile card.</summary>
     public Func<ProfileSharePayload>? ProfileProvider { get; set; }
+
+    /// <summary>Set by MainViewModel; runs a whitelisted remote command (play, pause, next, previous).</summary>
+    public Func<string, Task<bool>>? RunCommand { get; set; }
+
+    /// <summary>Per-device access levels need a guest-side remote, which arrives in v0.7.0; hidden until then.</summary>
+    public bool ShowAccess => DevMode.ShowV07Features;
+    public DeviceAccess[] AccessLevels { get; } = [DeviceAccess.ReadOnly, DeviceAccess.Ask, DeviceAccess.Full];
 
     [ObservableProperty] private string _status = string.Empty;
     [ObservableProperty] private string _inviteText = string.Empty;
@@ -54,7 +62,12 @@ public partial class DevicesViewModel : ObservableObject, IDisposable
         get
         {
             if (_node != null) return _node;
-            _node = new PeerNode(Identity, _prefs, BuildProfileAsync) { ConfirmPair = AskToPairAsync };
+            _node = new PeerNode(Identity, _prefs, BuildProfileAsync)
+            {
+                ConfirmPair = AskToPairAsync,
+                ConfirmCommand = AskCommandAsync,
+                RunCommand = c => RunCommand?.Invoke(c) ?? Task.FromResult(false),
+            };
             _node.DevicePaired += device => Dispatcher.UIThread.Post(() =>
             {
                 Refresh();
@@ -89,6 +102,25 @@ public partial class DevicesViewModel : ObservableObject, IDisposable
             return tcs;
         });
         return await answer.Task;
+    }
+
+    private async Task<bool> AskCommandAsync(string name, string command, CancellationToken expired)
+    {
+        var tcs = await Dispatcher.UIThread.InvokeAsync(() =>
+        {
+            if (_pairAnswer != null) return null; // one question at a time; the second is a no
+            var t = _pairAnswer = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            PairPrompt = L("Settings_Devices_AskCommand", name, L("Settings_Devices_Cmd_" + command));
+            IsAskingToPair = true;
+            expired.Register(() => Dispatcher.UIThread.Post(() =>
+            {
+                if (_pairAnswer != t) return;
+                _pairAnswer = null; PairPrompt = string.Empty; IsAskingToPair = false;
+                t.TrySetResult(false);
+            }));
+            return t;
+        });
+        return tcs != null && await tcs.Task;
     }
 
     [RelayCommand]
@@ -181,6 +213,13 @@ public partial class DevicesViewModel : ObservableObject, IDisposable
             Status = L("Settings_Devices_JoinFailed", ex.Message);
         }
         finally { PairPrompt = string.Empty; }
+    }
+
+    public void SetAccess(PairedDevice device, DeviceAccess access)
+    {
+        if (device.Access == access) return;
+        Node.SetAccess(device.KeyHash, access);
+        Refresh();
     }
 
     [RelayCommand]

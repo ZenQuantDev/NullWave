@@ -12,7 +12,7 @@ using System.Threading.Tasks;
 namespace NullWave.Services.P2P;
 
 /// <summary>One protocol message. Wire form: 4-byte big-endian length, then UTF-8 JSON.</summary>
-public sealed record PeerMessage(string Type, string? Name = null, string? Token = null, string? Profile = null)
+public sealed record PeerMessage(string Type, string? Name = null, string? Token = null, string? Profile = null, string? Command = null)
 {
     public int V { get; init; } = PeerProtocol.Version;
 }
@@ -24,7 +24,11 @@ public static class PeerProtocol
     public const int MaxMessageBytes = 64 * 1024;
 
     public const string Pair = "pair", Paired = "paired", Declined = "declined", Hello = "hello",
-        GetProfile = "get_profile", Profile = "profile", Error = "error";
+        GetProfile = "get_profile", Profile = "profile", Error = "error",
+        Control = "control", Ok = "ok", Denied = "denied";
+
+    /// <summary>The only commands a remote device can send. Anything else is refused.</summary>
+    public static readonly string[] Commands = ["play", "pause", "next", "previous"];
 
     /// <summary>
     /// Short authentication string both screens show: SHA-256 of UTF-8 "NullWave-pair-v{Version}\n{host key hash}\n{guest key hash}\n{token}",

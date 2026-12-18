@@ -53,13 +53,23 @@ public sealed class P2PTests : IDisposable
     // The host user's answer to a pairing request; allow unless a test says otherwise.
     private Func<PairRequest, Task<bool>> _confirm = _ => Task.FromResult(true);
 
+    private readonly System.Collections.Generic.List<string> _ran = new();
+    private Func<string, CancellationToken, Task<bool>> _askCommand = (_, _) => Task.FromResult(true);
+
+    private async Task<bool> SendAsync(Peer host, Peer guest, string command)
+    {
+        await using var session = await guest.Node.ConnectAsync(IPAddress.Loopback, host.Node.LocalEndpoint!.Port, host.Id.PublicKeyHash);
+        return await session.SendCommandAsync(command);
+    }
+
     private Peer NewPeer(string name, bool listen = false, TimeSpan? confirmTimeout = null)
     {
         var id = Identity();
         var prefs = new PreferencesService(Path.Combine(_dir, name + Guid.NewGuid().ToString("N") + ".json"));
         var node = new PeerNode(id, prefs,
             () => Task.FromResult(ProfileShareService.Encode(new ProfileSharePayload { Name = name }, id)), _clock, name)
-        { Timeout = TimeSpan.FromSeconds(5), ConfirmTimeout = confirmTimeout ?? TimeSpan.FromSeconds(5), ConfirmPair = r => _confirm(r) };
+        { Timeout = TimeSpan.FromSeconds(5), ConfirmTimeout = confirmTimeout ?? TimeSpan.FromSeconds(5), ConfirmPair = r => _confirm(r),
+            RunCommand = c => { _ran.Add(c); return Task.FromResult(true); }, ConfirmCommand = (_, c, ct) => _askCommand(c, ct) };
         _owned.Add(prefs);
         _owned.Add(node);
         if (listen) node.Start(IPAddress.Loopback, 0);
@@ -98,6 +108,47 @@ public sealed class P2PTests : IDisposable
             await using var session = await guest.Node.ConnectAsync(IPAddress.Loopback, host.Node.LocalEndpoint!.Port, host.Id.PublicKeyHash);
             await session.RequestAsync(new(PeerProtocol.Hello), PeerProtocol.Hello);
         });
+    }
+
+    [Fact]
+    public async Task Remote_commands_follow_the_access_level_of_the_paired_device()
+    {
+        var host = NewPeer("host", listen: true);
+        var guest = NewPeer("guest");
+        await guest.Node.JoinAsync(host.Node.CreateInvite(), _ => { });
+        var key = guest.Id.PublicKeyHash;
+
+        Assert.Equal(DeviceAccess.ReadOnly, host.Prefs.Current.PairedDevices.Single().Access);
+        Assert.False(await SendAsync(host, guest, "pause")); // read-only: refused
+        Assert.Empty(_ran);
+
+        host.Node.SetAccess(key, DeviceAccess.Full);
+        Assert.True(await SendAsync(host, guest, "pause"));
+        Assert.False(await SendAsync(host, guest, "format-disk")); // not on the list
+        Assert.Equal(["pause"], _ran);
+
+        host.Node.SetAccess(key, DeviceAccess.Ask);
+        _askCommand = (_, _) => Task.FromResult(false);
+        Assert.False(await SendAsync(host, guest, "next"));
+        _askCommand = (_, _) => Task.FromResult(true);
+        Assert.True(await SendAsync(host, guest, "next"));
+        Assert.Equal(["pause", "next"], _ran);
+    }
+
+    [Fact]
+    public async Task An_unanswered_ask_is_a_denial_and_re_pairing_keeps_the_access_level()
+    {
+        var host = NewPeer("host", listen: true, confirmTimeout: TimeSpan.FromMilliseconds(300));
+        var guest = NewPeer("guest");
+        await guest.Node.JoinAsync(host.Node.CreateInvite(), _ => { });
+        host.Node.SetAccess(guest.Id.PublicKeyHash, DeviceAccess.Ask);
+        _askCommand = async (_, ct) => { await Task.Delay(Timeout.Infinite, ct); return true; };
+
+        Assert.False(await SendAsync(host, guest, "play"));
+        Assert.Empty(_ran);
+
+        await guest.Node.JoinAsync(host.Node.CreateInvite(), _ => { });
+        Assert.Equal(DeviceAccess.Ask, host.Prefs.Current.PairedDevices.Single().Access);
     }
 
     [Fact]

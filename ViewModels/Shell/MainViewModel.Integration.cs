@@ -262,6 +262,16 @@ public partial class MainViewModel
 
         Profile = new UserProfileViewModel(_library, _prefsService, _identity);
         Settings.Devices.ProfileProvider = Profile.BuildSharePayload;
+        Settings.Devices.RunCommand = command => Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() =>
+        {
+            switch (command)
+            {
+                case "play" when !Player.IsPlaying: case "pause" when Player.IsPlaying: Player.PlayPauseCommand.Execute(null); break;
+                case "next": Player.NextTrackCommand.Execute(null); break;
+                case "previous": Player.PreviousTrackCommand.Execute(null); break;
+            }
+            return true;
+        }).GetTask();
         Profile.Devices = Settings.Devices;
         Queue = new QueueViewModel(_library);
         Lyrics = new LyricsViewModel(new LyricsService(_providerRegistry, NullWavePaths.LyricsCacheDir));

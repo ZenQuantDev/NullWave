@@ -61,6 +61,12 @@ public sealed class PeerNode : IDisposable
     /// <summary>Raised after an incoming pairing succeeded, on the thread context that called Start.</summary>
     public event Action<PairedDevice>? DevicePaired;
 
+    /// <summary>Runs a whitelisted command on the UI thread; true if it ran.</summary>
+    public Func<string, Task<bool>>? RunCommand { get; init; }
+
+    /// <summary>Asks the person whether this device may run this command. No answer in <see cref="ConfirmTimeout"/> is a no.</summary>
+    public Func<string, string, CancellationToken, Task<bool>>? ConfirmCommand { get; init; }
+
     public PeerNode(IdentityService identity, PreferencesService prefs, Func<Task<string>> profile,
         TimeProvider? clock = null, string? name = null)
     {
@@ -97,10 +103,17 @@ public sealed class PeerNode : IDisposable
     // The list is replaced, never edited in place: the listener reads it from other threads.
     private PairedDevice Remember(string? name, string keyHash)
     {
-        var device = new PairedDevice(PeerProtocol.CleanName(name), keyHash, _clock.GetUtcNow().UtcDateTime);
+        var old = _prefs.Current.PairedDevices.FirstOrDefault(d => d.KeyHash == keyHash);
+        var device = new PairedDevice(PeerProtocol.CleanName(name), keyHash, _clock.GetUtcNow().UtcDateTime, old?.Access ?? DeviceAccess.ReadOnly);
         _prefs.Update(p => p.PairedDevices = [.. p.PairedDevices.Where(d => d.KeyHash != keyHash), device]);
         _prefs.Save();
         return device;
+    }
+
+    public void SetAccess(string keyHash, DeviceAccess access)
+    {
+        _prefs.Update(p => p.PairedDevices = [.. p.PairedDevices.Select(d => d.KeyHash == keyHash ? d with { Access = access } : d)]);
+        _prefs.Save();
     }
 
     public void Unpair(string keyHash)
@@ -301,6 +314,8 @@ public sealed class PeerNode : IDisposable
                 }
                 else if (request.Type == PeerProtocol.Hello && IsPaired(peer))
                     reply = new(PeerProtocol.Hello, Name: _name);
+                else if (request.Type == PeerProtocol.Control && IsPaired(peer))
+                    reply = new(await HandleControlAsync(peer, request.Command, cts));
                 else if (request.Type == PeerProtocol.GetProfile && IsPaired(peer))
                     reply = new(PeerProtocol.Profile, Profile: await _profile());
                 else
@@ -319,6 +334,31 @@ public sealed class PeerNode : IDisposable
             Log.Debug("[P2P] Connection dropped: {Error}", ex.GetType().Name);
         }
         finally { _slots.Release(); }
+    }
+
+    private async Task<string> HandleControlAsync(string peer, string? command, CancellationTokenSource connection)
+    {
+        var device = _prefs.Current.PairedDevices.FirstOrDefault(d => d.KeyHash == peer);
+        if (device == null || command == null || !PeerProtocol.Commands.Contains(command) || RunCommand == null) return PeerProtocol.Denied;
+        var allowed = device.Access switch
+        {
+            DeviceAccess.Full => true,
+            DeviceAccess.Ask => await AskCommandAsync(device.Name, command, connection),
+            _ => false,
+        };
+        Log.Information("[P2P] Remote command {Command}: {Result}", command, allowed ? "allowed" : "denied");
+        return allowed && await RunCommand(command) ? PeerProtocol.Ok : PeerProtocol.Denied;
+    }
+
+    private async Task<bool> AskCommandAsync(string name, string command, CancellationTokenSource connection)
+    {
+        if (ConfirmCommand == null) return false;
+        connection.CancelAfter(ConfirmTimeout + Timeout);
+        using var expiry = CancellationTokenSource.CreateLinkedTokenSource(connection.Token);
+        expiry.CancelAfter(ConfirmTimeout);
+        try { return await ConfirmCommand(name, command, expiry.Token).WaitAsync(expiry.Token); }
+        catch (OperationCanceledException) when (!connection.IsCancellationRequested) { return false; }
+        finally { expiry.Cancel(); connection.CancelAfter(Timeout); }
     }
 
     private async Task<bool> ConfirmAsync(string name, string code, CancellationTokenSource connection, Task gone)
@@ -441,6 +481,14 @@ public sealed class PeerSession(TcpClient client, SslStream ssl, CancellationTok
         if (reply?.Type == PeerProtocol.Declined) throw new PeerException(LocalizationService.Instance["Settings_Devices_Declined"]);
         if (reply?.Type != expectedType) throw new PeerException("The other device refused the request.");
         return reply;
+    }
+
+    /// <summary>True if the other device ran the command. Denied is a normal answer, not an error.</summary>
+    public async Task<bool> SendCommandAsync(string command)
+    {
+        await PeerProtocol.WriteAsync(ssl, new(PeerProtocol.Control, Command: command), cts.Token);
+        var reply = await PeerProtocol.ReadAsync(ssl, cts.Token);
+        return reply?.Type == PeerProtocol.Ok;
     }
 
     public void ExtendTimeout(TimeSpan fromNow) => cts.CancelAfter(fromNow);
