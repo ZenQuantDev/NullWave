@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -7,6 +8,15 @@ using NullWave.Services.Security;
 using Serilog;
 
 namespace NullWave.Services;
+
+/// <summary>What a wipe spares. Keys and logs always go.</summary>
+public sealed record WipeOptions(bool KeepMusic = false, bool KeepSettings = false)
+{
+    // shortcut: a new settings file has to be listed here too, or "keep settings" would not keep it.
+    private static readonly string[] SettingsNames = ["prefs.json", "keymap.json", "profile.json", "badges.json", "badges-override.json", "avatar.png", "profile-assets"];
+
+    public string[] KeepNames => [.. (KeepMusic ? new[] { "downloads" } : []), .. (KeepSettings ? SettingsNames : [])];
+}
 
 public class SecureDeleteService
 {
@@ -82,9 +92,10 @@ public class SecureDeleteService
     private const string LockFile = "single.instance.lock";
 
     /// <summary>Marks the data folder to be emptied again at the next start, for files the running app still holds open (the database, logs).</summary>
-    public void ScheduleLeftoverWipe()
+    public void ScheduleLeftoverWipe(WipeOptions? options = null)
     {
-        try { File.WriteAllText(Path.Combine(_nullwaveDir, PendingMarker), "1"); }
+        // The marker lists the names to spare, so the next start does not remove what the user chose to keep.
+        try { File.WriteAllLines(Path.Combine(_nullwaveDir, PendingMarker), (options ?? new WipeOptions()).KeepNames.Prepend("1")); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log.Warning(ex, "[SecureDeleteService] Could not leave the wipe marker"); }
     }
 
@@ -97,23 +108,65 @@ public class SecureDeleteService
         var marker = Path.Combine(dataDir, PendingMarker);
         if (!File.Exists(marker)) return false;
         EnsureSafeToWipe(dataDir);
-        EmptyDataDir(dataDir, PendingMarker, LockFile);
+        string[] spared;
+        try { spared = File.ReadAllLines(marker); } catch (IOException) { spared = []; }
+        EmptyDataDir(dataDir, [PendingMarker, LockFile, .. spared]);
         DeleteFile(marker);
         return true;
     }
 
-    public void DeleteEverything()
+    /// <param name="musicDirs">Folders whose songs go to the Recycle Bin (the data folder's own is always included).</param>
+    /// <returns>How many songs went to the Recycle Bin and how many could not (those stay where they are).</returns>
+    public (int Moved, int Failed) DeleteEverything(WipeOptions? options = null, IEnumerable<string>? musicDirs = null, Func<string, bool>? recycle = null)
     {
+        options ??= new WipeOptions();
         EnsureSafeToWipe(_nullwaveDir);
 
         DeleteApiKeys();
         DeleteLogs();
 
-        if (!Directory.Exists(_nullwaveDir)) return;
+        // Songs first, while their folders still exist; never hard-deleted.
+        var songs = options.KeepMusic ? (0, 0) : RecycleSongs(MusicFiles(MusicFolders(musicDirs)), recycle ?? RecycleBin.SendToRecycleBin);
 
-        EmptyDataDir(_nullwaveDir);
+        if (!Directory.Exists(_nullwaveDir)) return songs;
 
-        Log.Warning("NullWave data fully wiped");
+        // A song that could not go to the Recycle Bin must not be hard-deleted with its folder.
+        EmptyDataDir(_nullwaveDir, songs.Item2 > 0 ? [.. options.KeepNames, "downloads"] : options.KeepNames);
+
+        Log.Warning("NullWave data wiped: {Moved} songs to the Recycle Bin, {Failed} left in place", songs.Item1, songs.Item2);
+        return songs;
+    }
+
+    /// <summary>The data folder's own downloads folder plus the folders given, each only if it exists and is not a drive root or the home folder.</summary>
+    private IEnumerable<string> MusicFolders(IEnumerable<string>? extra)
+    {
+        var home = Path.TrimEndingDirectorySeparator(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
+        return (extra ?? []).Prepend(Path.Combine(_nullwaveDir, "downloads"))
+            .Select(d => Path.TrimEndingDirectorySeparator(Path.GetFullPath(d)))
+            .Where(d => Directory.Exists(d) && d != Path.TrimEndingDirectorySeparator(Path.GetPathRoot(d) ?? d)
+                        && !string.Equals(d, home, StringComparison.OrdinalIgnoreCase))
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
+    /// <summary>The songs under the folders: audio files only, links not followed.</summary>
+    public static List<string> MusicFiles(IEnumerable<string> folders) => folders
+        .SelectMany(d => Directory.EnumerateFiles(d, "*", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint }))
+        .Where(AudioFiles.IsAudio).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
+    /// <summary>What a wipe would move, for the question that asks first.</summary>
+    public (int Count, long Bytes) CountMusic(IEnumerable<string>? musicDirs)
+    {
+        var files = MusicFiles(MusicFolders(musicDirs));
+        long bytes = 0;
+        foreach (var f in files) try { bytes += new FileInfo(f).Length; } catch (IOException) { }
+        return (files.Count, bytes);
+    }
+
+    internal static (int Moved, int Failed) RecycleSongs(IEnumerable<string> files, Func<string, bool> recycle)
+    {
+        int moved = 0, failed = 0;
+        foreach (var file in files) { if (recycle(file)) moved++; else failed++; }
+        return (moved, failed);
     }
 
     // What NullWave creates at the top of its data folder (see NullWavePaths). NULLWAVE_HOME can point at a folder that also
@@ -122,7 +175,7 @@ public class SecureDeleteService
     private static readonly Regex OwnedFile = new(
         @"^(library\.db|keys\.enc|prefs\.json|profile\.json|badges\.json|badges-override\.json|keymap\.json|avatar\.png|loudness\.json" +
         @"|enrich-tried\.json|file-ops\.json|weather_cache\.json|scrobble-backlog\.json|thumb-404-cache\.json|dev-control\.json" +
-        @"|settings\.restoring\.zip|keep-covers|last-version\.txt|wipe\.pending|single\.instance\.lock)" +
+        @"|settings\.restoring\.zip|keep-covers|last-version\.txt|removed-files\.txt|wipe\.pending|single\.instance\.lock)" +
         @"(-wal|-shm|-journal|\.restoring|\.recovering|\.pre-restore|\.v1\.bak|\.v\d+-backup|\.(bad|damaged|rejected)-\d{8}-\d{6}|(\.[0-9a-f]{32})?\.tmp)*\z",
         RegexOptions.IgnoreCase);
 

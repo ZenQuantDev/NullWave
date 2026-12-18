@@ -126,10 +126,46 @@ public class SecureDeleteServiceTests : IDisposable
         File.WriteAllText(downloadFile, "fake mp3");
         var service = new SecureDeleteService(MakeStore());
 
-        service.DeleteEverything();
+        var recycled = new System.Collections.Generic.List<string>();
+
+        var (moved, failed) = service.DeleteEverything(recycle: f => { recycled.Add(f); File.Delete(f); return true; });
 
         Assert.False(File.Exists(backupFile));
         Assert.False(File.Exists(downloadFile));
+        Assert.Equal([downloadFile], recycled);
+        Assert.Equal((1, 0), (moved, failed)); // the song went through the Recycle Bin hook, not a hard delete
+    }
+
+    [Fact]
+    public void Kept_music_and_settings_survive_and_a_song_that_cannot_be_recycled_is_not_deleted()
+    {
+        Directory.CreateDirectory(NullWavePaths.DownloadsDir);
+        var song = Path.Combine(NullWavePaths.DownloadsDir, "a.mp3");
+        var prefs = Path.Combine(_dataDir, "prefs.json");
+        File.WriteAllText(song, "x"); File.WriteAllText(prefs, "{}"); File.WriteAllText(Path.Combine(_dataDir, "library.db"), "db");
+        var service = new SecureDeleteService(MakeStore());
+
+        service.DeleteEverything(new WipeOptions(KeepMusic: true, KeepSettings: true), recycle: _ => throw new InvalidOperationException("must not be called"));
+        Assert.True(File.Exists(song)); Assert.True(File.Exists(prefs)); Assert.False(File.Exists(Path.Combine(_dataDir, "library.db")));
+
+        var (moved, failed) = service.DeleteEverything(recycle: _ => false);   // the Recycle Bin refuses
+        Assert.Equal((0, 1), (moved, failed));
+        Assert.True(File.Exists(song));   // left in place, never hard-deleted
+        Assert.False(File.Exists(prefs));
+    }
+
+    [Fact]
+    public void The_wipe_marker_carries_what_to_spare_to_the_next_start()
+    {
+        var service = new SecureDeleteService(MakeStore());
+        File.WriteAllText(Path.Combine(_dataDir, "prefs.json"), "{}");
+        File.WriteAllText(Path.Combine(_dataDir, "library.db"), "db");
+        service.ScheduleLeftoverWipe(new WipeOptions(KeepSettings: true));
+
+        Assert.True(SecureDeleteService.FinishPendingWipe(_dataDir));
+
+        Assert.True(File.Exists(Path.Combine(_dataDir, "prefs.json")));
+        Assert.False(File.Exists(Path.Combine(_dataDir, "library.db")));
     }
 
     [Fact]
@@ -160,6 +196,7 @@ public class SecureDeleteServiceTests : IDisposable
             File.WriteAllText(Path.Combine(dir, "library.db"), "db");
             File.WriteAllText(Path.Combine(dir, "wipe.pending"), "1");
             File.WriteAllText(Path.Combine(dir, "library.db.pre-restore-wal"), "old");
+            File.WriteAllText(Path.Combine(dir, "removed-files.txt"), "x"); // or removed tracks stay hidden after a wipe
             LinkFolder(Path.Combine(dir, "art", "link"), outside);
 
             Assert.True(SecureDeleteService.FinishPendingWipe(dir));
@@ -168,6 +205,7 @@ public class SecureDeleteServiceTests : IDisposable
             Assert.False(File.Exists(Path.Combine(dir, "library.db")));
             Assert.False(Directory.Exists(Path.Combine(dir, "art")));
             Assert.False(File.Exists(Path.Combine(dir, "library.db.pre-restore-wal")));
+            Assert.False(File.Exists(Path.Combine(dir, "removed-files.txt")));
         }
         finally
         {

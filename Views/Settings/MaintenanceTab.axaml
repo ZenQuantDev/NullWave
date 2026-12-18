@@ -378,6 +378,11 @@
                         </StackPanel>
                         <Button Grid.Column="1" Classes="danger" Content="{loc:Loc Settings_Advanced_Wipe_Button}" Command="{Binding DeleteEverythingCommand}" Margin="16,0,0,0"/>
                     </Grid>
+                    <WrapPanel>
+                        <CheckBox IsChecked="{Binding WipeSafetyCopy}" Content="{loc:Loc Settings_Advanced_Wipe_OptCopy}" Margin="0,0,16,0"/>
+                        <CheckBox IsChecked="{Binding WipeKeepMusic}" Content="{loc:Loc Settings_Advanced_Wipe_OptMusic}" Margin="0,0,16,0"/>
+                        <CheckBox IsChecked="{Binding WipeKeepSettings}" Content="{loc:Loc Settings_Advanced_Wipe_OptSettings}"/>
+                    </WrapPanel>
                 </StackPanel>
             </Border>
             <Border Classes="BottomSpacer"/>
