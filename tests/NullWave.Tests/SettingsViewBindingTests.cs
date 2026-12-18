@@ -133,7 +133,8 @@ public sealed class SettingsViewBindingTests
         {
             var vm = (SettingsViewModel)window.DataContext!;
             var show = typeof(OnboardingWindow).GetMethod("ShowStep", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
-            var store = new KeyStoreService(Path.Combine(NullWavePaths.DataDir, "keys.enc"));
+            // The window's own store: a machine without a secret service keeps keys for the session only, so the file is no proof.
+            var store = (KeyStoreService)typeof(SettingsViewModel).GetField("_keyStore", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(vm)!;
             try
             {
                 store.DeleteKey("YouTube");
@@ -141,7 +142,7 @@ public sealed class SettingsViewBindingTests
                 show.Invoke(window, [4]);
                 Assert.Null(store.GetKey("YouTube"));          // still on the keys step
                 show.Invoke(window, [5]);
-                Assert.Equal("AIzaOnboardingTestKey", new KeyStoreService(Path.Combine(NullWavePaths.DataDir, "keys.enc")).GetKey("YouTube"));
+                Assert.Equal("AIzaOnboardingTestKey", store.GetKey("YouTube"));
             }
             finally { store.DeleteKey("YouTube"); }
         });
