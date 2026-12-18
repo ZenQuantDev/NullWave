@@ -106,7 +106,7 @@ public sealed class SourcePassportTests : IDisposable
     public void The_stored_hash_follows_later_tag_writes()
     {
         var path = Wav();
-        using var prefs = new PreferencesService();
+        using var prefs = new PreferencesService(Path.Combine(_work, Guid.NewGuid().ToString("N") + ".json"));
         prefs.Update(p => p.TagWriteMode = TagWriteMode.Always);
         using var library = new LibraryService(_db, null, prefs, startBackgroundWork: false);
         var track = new Track { Title = "t", Artist = "a", FilePath = path, Url = "https://www.youtube.com/watch?v=abc" };
@@ -124,7 +124,7 @@ public sealed class SourcePassportTests : IDisposable
     public void Nothing_is_written_where_tag_writes_are_off()
     {
         var path = Wav();
-        using var prefs = new PreferencesService();
+        using var prefs = new PreferencesService(Path.Combine(_work, Guid.NewGuid().ToString("N") + ".json"));
         prefs.Update(p => p.TagWriteMode = TagWriteMode.Never);
         using var library = new LibraryService(_db, null, prefs, startBackgroundWork: false);
         var track = new Track { Title = "t", Artist = "a", FilePath = path, Url = "https://www.youtube.com/watch?v=abc" };
@@ -145,7 +145,7 @@ public sealed class SourcePassportTests : IDisposable
     [Fact]
     public void The_check_reports_missing_and_changed_files_and_adopts_the_new_hash()
     {
-        using var prefs = new PreferencesService();
+        using var prefs = new PreferencesService(Path.Combine(_work, Guid.NewGuid().ToString("N") + ".json"));
         prefs.Update(p => p.TagWriteMode = TagWriteMode.Always);
         using var library = new LibraryService(_db, null, prefs, startBackgroundWork: false);
         var fine = Stamped(library, "fine");
@@ -183,7 +183,7 @@ public sealed class SourcePassportTests : IDisposable
     [Fact]
     public void A_file_with_swapped_tags_is_fixed_and_the_library_keeps_its_names()
     {
-        using var prefs = new PreferencesService();
+        using var prefs = new PreferencesService(Path.Combine(_work, Guid.NewGuid().ToString("N") + ".json"));
         using var library = RebuildLibrary(prefs);
         var path = Path.Combine(_work, "Wet Hands - Minecraft Volume Alpha [nw-0a1b2c3d].mp3");   // the marker makes it a managed download
         File.Move(Mp3(), path);
@@ -202,7 +202,7 @@ public sealed class SourcePassportTests : IDisposable
     [Fact]
     public void A_users_own_edit_repairs_a_swapped_file_too()
     {
-        using var prefs = new PreferencesService();
+        using var prefs = new PreferencesService(Path.Combine(_work, Guid.NewGuid().ToString("N") + ".json"));
         using var library = RebuildLibrary(prefs);
         var path = Path.Combine(_work, "x [nw-0a1b2c3d].mp3");
         File.Move(Mp3(), path);
@@ -219,7 +219,7 @@ public sealed class SourcePassportTests : IDisposable
     [Fact]
     public void The_cleanup_plan_changes_nothing_until_it_is_applied()
     {
-        using var prefs = new PreferencesService();
+        using var prefs = new PreferencesService(Path.Combine(_work, Guid.NewGuid().ToString("N") + ".json"));
         using var library = RebuildLibrary(prefs);
         prefs.Update(p => p.AutoCleanMetadata = false);   // keep Add from cleaning the title first
         var track = new Track { Title = "Eminem - Godzilla ft. Juice WRLD", Artist = "Eminem", Source = TrackSource.Local };
@@ -237,7 +237,7 @@ public sealed class SourcePassportTests : IDisposable
     [Fact]
     public void A_file_missing_from_the_library_comes_back_with_its_source_link()
     {
-        using var prefs = new PreferencesService();
+        using var prefs = new PreferencesService(Path.Combine(_work, Guid.NewGuid().ToString("N") + ".json"));
         using var library = RebuildLibrary(prefs);
         var path = Wav();
         SourcePassport.Write(path, new PassportInfo("https://www.youtube.com/watch?v=abc123", new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc), null));
@@ -254,7 +254,7 @@ public sealed class SourcePassportTests : IDisposable
     [Fact]
     public void A_file_with_no_passport_is_added_as_a_local_song_and_linked_files_are_left_alone()
     {
-        using var prefs = new PreferencesService();
+        using var prefs = new PreferencesService(Path.Combine(_work, Guid.NewGuid().ToString("N") + ".json"));
         using var library = RebuildLibrary(prefs);
         var plain = Wav();
         var known = new Track { Title = "known", Artist = "a", FilePath = Wav(), Source = TrackSource.Local };
@@ -270,7 +270,7 @@ public sealed class SourcePassportTests : IDisposable
     [Fact]
     public void A_file_named_with_a_songs_id_goes_to_that_song_whatever_its_tags_say()
     {
-        using var prefs = new PreferencesService();
+        using var prefs = new PreferencesService(Path.Combine(_work, Guid.NewGuid().ToString("N") + ".json"));
         using var library = RebuildLibrary(prefs);
         var entry = new Track { Title = "Wet Hands", Artist = "C418", FilePath = Wav(), Source = TrackSource.Local };
         library.Add(entry);
@@ -290,7 +290,7 @@ public sealed class SourcePassportTests : IDisposable
     [Fact]
     public void An_entry_whose_file_is_gone_gets_its_file_back_instead_of_a_second_entry()
     {
-        using var prefs = new PreferencesService();
+        using var prefs = new PreferencesService(Path.Combine(_work, Guid.NewGuid().ToString("N") + ".json"));
         using var library = RebuildLibrary(prefs);
         var path = Wav();
         SourcePassport.Write(path, new PassportInfo("https://www.youtube.com/watch?v=lost1", DateTime.UtcNow, null));
@@ -308,7 +308,7 @@ public sealed class SourcePassportTests : IDisposable
     [Fact]
     public void A_missing_folder_is_an_unplugged_drive_not_missing_files()
     {
-        using var prefs = new PreferencesService();
+        using var prefs = new PreferencesService(Path.Combine(_work, Guid.NewGuid().ToString("N") + ".json"));
         prefs.Update(p => p.TagWriteMode = TagWriteMode.Always);
         using var library = new LibraryService(_db, null, prefs, startBackgroundWork: false);
         var drive = Path.Combine(_work, "usb");
