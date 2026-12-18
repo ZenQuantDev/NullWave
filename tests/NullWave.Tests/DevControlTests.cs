@@ -104,6 +104,14 @@ public class DevControlTests
     }
 
     [Fact]
+    public void Set_setting_drops_quotes_wrapped_twice_around_text()
+    {
+        var s = new FakeSettings();
+        DevControlCommands.SetSetting(s, "Name", Parse("\"\\\"Light\\\"\""));
+        Assert.Equal("Light", s.Name);
+    }
+
+    [Fact]
     public void Set_setting_converts_json_to_the_property_type()
     {
         var s = new FakeSettings();

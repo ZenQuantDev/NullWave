@@ -188,7 +188,7 @@ public sealed partial class DevControlCommands
             {
                 var path = ResolveScreenshotPath(Str(args, "path"), restrict: true);
                 var window = Str(args, "window");
-                return Ui(() => Screenshot(path, window));
+                return ScreenshotWhenSettledAsync(path, window, ct);
             }
             case "logs":
             {
@@ -249,6 +249,14 @@ public sealed partial class DevControlCommands
     }
 
     // ---- UI-thread helpers -------------------------------------------------------------
+
+    /// <summary>Lets the UI queue drain and animations (theme and accent fades) finish first: a shot taken right after a change showed the old frame.</summary>
+    private static async Task<object?> ScreenshotWhenSettledAsync(string path, string? window, CancellationToken ct)
+    {
+        await WaitIdleAsync(TimeSpan.FromSeconds(3), ct);
+        await Task.Delay(450, ct);
+        return await Dispatcher.UIThread.InvokeAsync(() => Screenshot(path, window));
+    }
 
     private static async Task<object?> Ui(Func<object?> work) => await Dispatcher.UIThread.InvokeAsync(work);
     private static async Task<object?> UiAsync(Func<Task<object?>> work) => await Dispatcher.UIThread.InvokeAsync(work);
@@ -631,7 +639,9 @@ public sealed partial class DevControlCommands
             if (t == typeof(int) && value.ValueKind == JsonValueKind.Number) return value.GetInt32();
             if (t == typeof(double) && value.ValueKind == JsonValueKind.Number) return value.GetDouble();
             if (t == typeof(float) && value.ValueKind == JsonValueKind.Number) return value.GetSingle();
-            if (t == typeof(string) && value.ValueKind == JsonValueKind.String) return value.GetString();
+            // A value wrapped in quotes twice ("\"Light\"") is a client mistake, and would be saved with the quotes in it.
+            if (t == typeof(string) && value.ValueKind == JsonValueKind.String)
+                return value.GetString() is { Length: >= 2 } s && s[0] == '"' && s[^1] == '"' ? s[1..^1] : value.GetString();
             if (t.IsEnum && value.ValueKind == JsonValueKind.String && Enum.TryParse(t, value.GetString(), true, out var e) && Enum.IsDefined(t, e!)) return e;
             if (t.IsEnum && value.ValueKind == JsonValueKind.Number && Enum.IsDefined(t, value.GetInt32())) return Enum.ToObject(t, value.GetInt32());
         }
