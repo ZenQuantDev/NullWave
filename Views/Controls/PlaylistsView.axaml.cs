@@ -75,7 +75,7 @@ public partial class PlaylistsView : DockPanel
         if (window == null) return;
         var dialog = new Avalonia.Platform.Storage.FilePickerOpenOptions
         {
-            Title = "Select M3U Playlist",
+            Title = LocalizationService.Instance["Picker_M3u"],
             AllowMultiple = false,
             FileTypeFilter = new[]
             {

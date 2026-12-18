@@ -49,7 +49,7 @@ public class ExportViewModel : ViewModelBase
 
         var file = await window.StorageProvider.SaveFileAsync(new FilePickerSaveOptions
         {
-            Title = "Export Library",
+            Title = LocalizationService.Instance["Picker_ExportLibrary"],
             DefaultExtension = format,
             FileTypeChoices = new[] { new FilePickerFileType(format.ToUpper()) { Patterns = new[] { $"*.{format}" } } }
         });
@@ -126,7 +126,7 @@ public class ExportViewModel : ViewModelBase
 
         var folders = await window.StorageProvider.OpenFoldersAsync(new FolderPickerOpenOptions
         {
-            Title = "Select Destination Folder (e.g., USB Drive)",
+            Title = LocalizationService.Instance["Picker_ExportFolder"],
             AllowMultiple = false
         });
 

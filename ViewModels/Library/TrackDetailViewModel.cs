@@ -622,6 +622,17 @@ public class TrackDetailViewModel : ViewModelBase
     /// <summary>Fills one co-artist card: biography, listeners and photo, from the same cache and sources as the main artist.</summary>
     private async Task LoadCoArtistAsync(CoArtistCard card, Guid trackId)
     {
+        // Fire-and-forget caller: a failed lookup must not stay unobserved or leave the card loading.
+        try { await LoadCoArtistCoreAsync(card, trackId); }
+        catch (Exception ex)
+        {
+            Log.Debug(ex, "[TrackDetailViewModel] Co-artist lookup failed for {Artist}", card.Name);
+            await Dispatcher.UIThread.InvokeAsync(() => card.IsLoading = false);
+        }
+    }
+
+    private async Task LoadCoArtistCoreAsync(CoArtistCard card, Guid trackId)
+    {
         ArtistDetails? info;
         if (ArtistInfoCache.TryGetValue(card.Name, out var cached) && cached.Expires >= DateTime.UtcNow) info = cached.Info;
         else

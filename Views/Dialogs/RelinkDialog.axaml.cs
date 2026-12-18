@@ -32,7 +32,7 @@ public partial class RelinkDialog : Window
     {
         var files = await StorageProvider.OpenFilesAsync(new FilePickerOpenOptions
         {
-            Title = "Choose audio file",
+            Title = NullWave.Services.LocalizationService.Instance["Picker_RelinkAudio"],
             AllowMultiple = false,
             FileTypeFilter = new[] { new FilePickerFileType("Audio") { Patterns = NullWave.Helpers.AudioFiles.Patterns } }
         });

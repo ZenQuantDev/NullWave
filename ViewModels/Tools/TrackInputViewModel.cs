@@ -715,7 +715,7 @@ public class TrackInputViewModel : ViewModelBase
 
         var files = await window.StorageProvider.OpenFilesAsync(new FilePickerOpenOptions
         {
-            Title = "Select Audio File",
+            Title = LocalizationService.Instance["Picker_AudioFile"],
             AllowMultiple = false,
             FileTypeFilter = new[]
             {
