@@ -33,8 +33,13 @@ public partial class PlayerViewModel
     public void PlayPreview(Track preview)
     {
         _queueInterrupt = true;
+        _preview = preview;
         PlayTrack(preview);
     }
+
+    private Track? _preview;
+    /// <summary>A clip started with <see cref="PlayPreview"/> reached its end by itself, so its dialog can drop the stop icon.</summary>
+    public event Action<Track>? PreviewFinished;
 
     /// <summary>A track removed from the library also leaves the copy of the list being played.</summary>
     public void ForgetTrack(Guid id)
@@ -294,6 +299,7 @@ public partial class PlayerViewModel
     private void OnTrackFinished()
     {
         if (_isCrossfading) return;
+        if (_preview != null && ReferenceEquals(_currentTrack, _preview)) { var ended = _preview; _preview = null; PreviewFinished?.Invoke(ended); }
         FinishCurrentTrack();
         if (_navigator.ShouldRepeatCurrent() && _currentTrack != null) PlayTrack(_currentTrack); else PlayNext();
     }

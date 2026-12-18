@@ -325,6 +325,22 @@ public sealed class SourcePassportTests : IDisposable
     }
 
     [Fact]
+    public void Inbox_files_named_song_dash_album_get_the_shared_ending_as_album()
+    {
+        var inbox = Path.Combine(_work, "inbox-album");
+        Directory.CreateDirectory(inbox);
+        using var prefs = new PreferencesService(Path.Combine(_work, "prefs.json"));
+        using var library = RebuildLibrary(prefs);
+        foreach (var song in new[] { "Sweden", "Wet Hands", "Subwoofer Lullaby" })
+            File.Move(Wav(), Path.Combine(inbox, $"{song} - Minecraft Volume Alpha.wav"));
+
+        library.ImportFolder(inbox);
+
+        Assert.All(library.GetAll(), t => Assert.Equal("Minecraft Volume Alpha", t.Album));
+        Assert.Contains(library.GetAll(), t => t.Title == "Sweden");
+    }
+
+    [Fact]
     public void An_inbox_file_is_added_once_where_it_lies_and_other_files_are_ignored()
     {
         var inbox = Path.Combine(_work, "inbox");

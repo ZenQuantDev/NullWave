@@ -82,7 +82,7 @@ public partial class SettingsViewModel
     /// <summary>Index into original size / 640 px / 1280 px.</summary>
     public int ThumbnailSizeIndex { get => Math.Max(0, Array.IndexOf(ThumbSizes, _prefsService.Current.ThumbnailMaxSide)); set { if (value < 0) return; _prefsService.Update(p => p.ThumbnailMaxSide = ThumbSizes[value]); OnPropertyChanged(); } }
 
-    public bool OfferMixSplit { get => _prefsService.Current.OfferMixSplit; set { _prefsService.Update(p => p.OfferMixSplit = value); OnPropertyChanged(); } }
+    public bool OfferMixSplit { get => DevMode.ShowV07Features && _prefsService.Current.OfferMixSplit; set { _prefsService.Update(p => p.OfferMixSplit = value); OnPropertyChanged(); } }
     public bool SkipNonMusicParts { get => _prefsService.Current.SkipNonMusicParts; set { _prefsService.Update(p => p.SkipNonMusicParts = value); OnPropertyChanged(); } }
     public bool UseAria2c { get => _prefsService.Current.UseAria2c; set { _prefsService.Update(p => p.UseAria2c = value); OnPropertyChanged(); } }
     public string YtDlpBrowserCookies { get => _prefsService.Current.YtDlpBrowserCookies; set { _prefsService.Update(p => p.YtDlpBrowserCookies = value); OnPropertyChanged(); } }

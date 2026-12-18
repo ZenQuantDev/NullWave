@@ -84,7 +84,17 @@ public partial class LibraryService
         var linked = GetAll().Where(t => !string.IsNullOrEmpty(t.FilePath)).Select(t => t.FilePath!).ToHashSet(StringComparer.OrdinalIgnoreCase);
         int added = 0, relinked = 0, skipped = 0, busy = 0;
 
-        foreach (var file in audioFiles.Where(f => !linked.Contains(f)).ToList())
+        var pending = audioFiles.Where(f => !linked.Contains(f)).ToList();
+
+        // "Song - Album" files with no artist tag: the ending they share is the album, not the title (same rule as the Add box).
+        // Files the loop below will skip anyway are not read here, so the inbox scan stays cheap.
+        var albums = TrackNormalizer.SharedAlbumSuffixes(pending
+            .Where(f => !remember || (!WasRemoved(f) && !(_notImported.TryGetValue(f, out var s) && s == File.GetLastWriteTimeUtc(f))))
+            .Select(f => { try { return _metadata.FetchFromLocalFile(f); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or TagLib.CorruptFileException or TagLib.UnsupportedFormatException) { return default; } })
+            .Where(m => m.Title != null && TrackNormalizer.IsPlaceholderArtist(m.Artist))
+            .Select(m => m.Title).ToList());
+
+        foreach (var file in pending)
         {
             ct.ThrowIfCancellationRequested();
             if (remember && WasRemoved(file)) { skipped++; continue; }
@@ -95,11 +105,17 @@ public partial class LibraryService
             {
                 var passport = SourcePassport.Read(file);
                 var (title, artist, duration) = _metadata.FetchFromLocalFile(file);
+                string? sharedAlbum = null;
+                if (TrackNormalizer.IsPlaceholderArtist(artist))
+                {
+                    if (TrackNormalizer.StripAlbumSuffix(title, albums) is { } tail) (title, sharedAlbum) = tail;
+                    if (TrackNormalizer.TrySplit(title) is { } split) (artist, title) = (split.Artist, split.Title);
+                }
                 var (album, number) = _metadata.FetchAlbumAndTrackNumber(file);
                 var source = passport == null ? TrackSource.Local : SourceDetector.Detect(passport.SourceUrl);
                 var track = new Track
                 {
-                    Title = title, Artist = artist, Album = album, TrackNumber = number, Duration = duration,
+                    Title = title, Artist = artist, Album = album ?? sharedAlbum,TrackNumber = number, Duration = duration,
                     FilePath = file, Url = passport?.SourceUrl,
                     Source = source == TrackSource.Unknown ? TrackSource.Local : source,
                     MediaType = _metadata.DetectLocalMediaType(file),

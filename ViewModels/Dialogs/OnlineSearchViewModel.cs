@@ -108,6 +108,12 @@ public sealed partial class OnlineSearchViewModel : ObservableObject
         Stop?.Invoke(now.Track);
     }
 
+    /// <summary>The clip played to its end: the row goes back to its play icon.</summary>
+    public void PreviewEnded(Track track)
+    {
+        if (_listening is { } now && now.Track.Id == track.Id) { _listening = null; now.Row.IsListening = false; }
+    }
+
     [RelayCommand]
     private async Task Listen(OnlineSearchRow row)
     {

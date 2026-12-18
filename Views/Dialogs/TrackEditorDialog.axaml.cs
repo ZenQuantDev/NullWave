@@ -131,6 +131,12 @@ public partial class TrackEditorDialog : Window
         ListenButton.Content = LocalizationService.Instance["TrackEdit_ListenStop"];
     }
 
+    /// <summary>The clip played to its end: the button goes back to "Listen".</summary>
+    public void PreviewEnded(Track track)
+    {
+        if (_listening?.Id == track.Id) ShowMarks();
+    }
+
     private void StopListening()
     {
         if (_listening is not { } track) return;

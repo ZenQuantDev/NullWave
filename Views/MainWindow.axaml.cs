@@ -367,7 +367,7 @@ public partial class MainWindow : Window
             case KeyAction.VolumeDown: player.Volume = Math.Clamp(player.Volume - 0.05f, 0f, 1f); break;
             case KeyAction.Mute: player.ToggleMuteCommand.Execute(null); break;
             case KeyAction.FocusSearch: GlobalSearchBox.Focus(); GlobalSearchBox.SelectAll(); break;
-            case KeyAction.CommandPalette: OpenCommandPalette(vm); break;
+            case KeyAction.CommandPalette: if (!DevMode.ShowV07Features) return false; OpenCommandPalette(vm); break; // held back until v0.7.0
             case KeyAction.ClearSearch:
                 if (!GlobalSearchBox.IsFocused) return false;
                 vm.GlobalSearchQuery = string.Empty;
@@ -447,7 +447,9 @@ public partial class MainWindow : Window
             Play = vm.Player.PlayPreview,
             Stop = vm.Player.EndPreview
         };
-        await new NullWave.Views.Dialogs.OnlineSearchDialog { DataContext = search }.ShowDialog(this);
+        vm.Player.PreviewFinished += search.PreviewEnded;
+        try { await new NullWave.Views.Dialogs.OnlineSearchDialog { DataContext = search }.ShowDialog(this); }
+        finally { vm.Player.PreviewFinished -= search.PreviewEnded; }
     }
 
     private void SetMenuBarVisible(bool visible)

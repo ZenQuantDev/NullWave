@@ -51,9 +51,9 @@ public static class TrackMenu
         entries.Add(AppMenu.Item(L["ContextMenu_ChangeCover"], MaterialIconKind.ImageEditOutline, lib.ChangeCoverCommand, targets));
         if (targets.Any(t => NullWavePaths.IsCustomArt(t.AlbumArtPath)))
             entries.Add(AppMenu.Item(L["ContextMenu_ResetCover"], MaterialIconKind.ImageRefresh, lib.ResetCoverCommand, targets));
-        if (!many && TrackEditService.CanEdit(track) && track.Duration > TimeSpan.Zero)
+        if (DevMode.ShowV07Features && !many && TrackEditService.CanEdit(track) && track.Duration > TimeSpan.Zero)
             entries.Add(AppMenu.Action(L["ContextMenu_CutSplit"], MaterialIconKind.ContentCut, () => _ = CutAsync(root, track)));
-        if (many && targets.All(TrackEditService.CanEdit))
+        if (DevMode.ShowV07Features && many && targets.All(TrackEditService.CanEdit))
             entries.Add(AppMenu.Action(L["ContextMenu_Merge"], MaterialIconKind.CallMerge, () => _ = MergeAsync(root, targets)));
         // Only the conversion that changes something.
         if (targets.Any(t => t.MediaType != MediaType.Audiobook))
@@ -97,9 +97,17 @@ public static class TrackMenu
     private static async System.Threading.Tasks.Task CutAsync(MainViewModel root, Track track)
     {
         var service = new TrackEditService(root.LibraryService);
-        var made = await DialogService.Instance.ShowDialogAsync<int?>(() => new Dialogs.TrackEditorDialog(track, service,
-            root.Player.PlayPreview,
-            root.Player.EndPreview));
+        Dialogs.TrackEditorDialog? editor = null;
+        void Ended(Track t) => editor?.PreviewEnded(t);
+        root.Player.PreviewFinished += Ended;
+        int? made;
+        try
+        {
+            made = await DialogService.Instance.ShowDialogAsync<int?>(() => editor = new Dialogs.TrackEditorDialog(track, service,
+                root.Player.PlayPreview,
+                root.Player.EndPreview));
+        }
+        finally { root.Player.PreviewFinished -= Ended; }
         if (made is > 0) ToastService.Instance.Show(string.Format(LocalizationService.Instance["TrackEdit_Done"], made), Models.ToastType.Success);
     }
 

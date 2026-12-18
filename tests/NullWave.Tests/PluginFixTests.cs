@@ -219,7 +219,7 @@ public sealed class PluginFixTests : IDisposable
     [Fact]
     public Task A_blocking_initialize_does_not_hold_the_window() => SettingsViewBindingTests.Session.Dispatch(async () =>
     {
-        var plugin = new TestPlugin((_, _) => Thread.Sleep(2000));
+        var plugin = new TestPlugin((_, _) => Thread.Sleep(5000)); // a blocked window thread would take all 5 s; a loaded CI runner only a couple
         var manifest = Manifest();
         using var row = new PluginRowViewModel(plugin, _ => { }, manifest, Host(manifest));
 
@@ -227,8 +227,8 @@ public sealed class PluginFixTests : IDisposable
         row.Reinitialize();
         await Task.Delay(100); // only comes back on time while the window thread stays free
 
-        Assert.True(watch.ElapsedMilliseconds < 1000, $"{watch.ElapsedMilliseconds} ms");
-        await Task.Delay(2500); // let it finish before the row is disposed
+        Assert.True(watch.ElapsedMilliseconds < 3000, $"{watch.ElapsedMilliseconds} ms");
+        await Task.Delay(5500); // let it finish before the row is disposed
         return true;
     }, CancellationToken.None);
 
