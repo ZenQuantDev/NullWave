@@ -15,7 +15,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Review** button on Albums and Artists when files named "Song - Album" were read as artist and title: every change is
   previewed, you type the artist, and each album can be left alone. Importing a folder and title cleanup no longer read
   such names that way.
-- Radio catalog: station tiles and a country filter. Cut or split: the kept part is shaded, with a time ruler and "Listen" to hear it before creating it. Duplicates: keep the local, most played or oldest copy in every group at once. Albums notices share one card, and the sidebar count says "N of M" while a page lists only part of your music.
+- Radio catalog: station tiles and a country filter. Duplicates: keep the local, most played or oldest copy in every group at once. Albums notices share one card, and the sidebar count says "N of M" while a page lists only part of your music.
 - Play and Next stay inside the artist, album, playlist, favorites, recent or source page you started from; Play on a smart
   playlist works. The details panel closes when its track is removed.
 - **Find albums**: fills in missing albums from your files' tags first, then from your music info sources, which get
@@ -37,19 +37,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Settings > Maintenance > Check downloaded files: finds downloads that went missing or changed since NullWave saved them, and offers to download the missing ones again. Runs by itself once a week a minute after start (switchable) and only speaks up when something is wrong.
 - Downloaded files now carry a source passport in their own tags (source link, download date, yt-dlp version), so you can tell where a file came from even if the library database is lost. Written only where tag writing is allowed; the file hash is kept in the database and refreshed after every tag write.
 - Windows: the taskbar icon shows download progress (a red bar if the last download failed).
-- Pasting a long YouTube video (over 20 minutes, at least 3 chapters) asks whether to split it into one album, one track per chapter. Switch the question off in Settings > Downloads.
-- Settings > Downloads: "Cut non-music parts of YouTube videos" (SponsorBlock, needs FFmpeg), for new downloads.
 - Settings > Downloads: choose the format (original, JPEG, WebP) and largest size (original, 640 or 1280 px) of cover art saved from now on.
-- Near-gapless albums (Settings > Audio, behind the new-audio switch): starts the next song 0.4 s early so albums play without a pause. Off while crossfade is on.
 - Settings > Appearance: animation speed (Reduced, Normal, Relaxed) and show/hide for the sidebar Filters and Sources sections.
-- Ctrl+K also finds playlists and saved searches.
 - The profile lists the nearest badges still to earn, with progress bars.
 - File > Export all playlists (M3U): one M3U file per playlist into a folder you pick.
 - Saved searches can be pinned to the sidebar from the search-box menu; a click runs the search in the Library.
 - Settings > General > Notifications: switch information, success and warning toasts off (errors always show) and send a test toast.
 - `dotnet new nullwave-plugin` template (`templates/nullwave-plugin`): a plugin project with manifest, a sample lyrics provider and tests on the fake host. Install with `dotnet new install templates/nullwave-plugin`.
 - `NullWave.Plugins.Testing`: a fake plugin host (in-memory settings, recorded logs and toasts, scripted HTTP, hand-raised playback events) so plugin authors can unit-test without the app.
-- **Clearer dialogs:** the command palette groups its commands, shows keys as key badges and lists the keys you can use; Edit shortcuts lines up every row and always shows Reset; plugin filters show how many plugins each has; the equalizer shows each band's value and a 0 dB mark and greys out when off; saved searches have their own heading.
+- **Clearer dialogs:** Edit shortcuts lines up every row and always shows Reset; plugin filters show how many plugins each has; the equalizer shows each band's value and a 0 dB mark and greys out when off; saved searches have their own heading.
 - Downloads: the long Engine & behaviour card is split into three cards (Files & tags, Download queue, Download engine).
 - Appearance: the tall Background / Wallpaper box is split into three cards (wallpaper, behaviour, rotation and looks).
 - **Share a playlist as a file:** right-click a playlist > "Share as a file…". The file leaves out folders from your computer; the other person opens it with Import M3U.
@@ -60,8 +56,6 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Plugin API 1.2: `IPlaylistImportProvider` (a plugin takes a link type pasted into the Add box and its list becomes a new playlist, max 1000 tracks, http/https entries only) and `IDiscoveryProvider` (suggestions from recent plays; the host service exists, no screen uses it yet).
 - **Wallpaper slideshow from a folder:** Settings > Appearance > "Slideshow from a folder" uses the png, jpg and webp images of a folder as the background in name order, on the existing automatic-change schedule (15 minutes unless you set another), with the same crossfade. Choosing a single image ends it.
 - **Wallpaper focal point:** with Fill, click or drag on the preview to choose which part of a cropped picture stays visible; "Centre the picture" resets it.
-- **Track editor:** right-click a track > "Cut or split…" keeps a part of it or splits it into parts at the times you type; select two or more tracks of one file format > "Join into one track". New files are written next to the original with ffmpeg without re-encoding, and added to the library; the original is never changed.
-- Track editor: a waveform picture to click for the start, end or cuts, and a "Use the file's chapters" button that splits a mix or audiobook at its embedded chapters, naming each part after its chapter (needs ffmpeg and ffprobe).
 - Settings > Maintenance > Wipe everything first saves a copy of your library and settings (not your keys) in a new folder under Documents, and tells you where it is. Files the app still holds open are removed the next time it starts.
 - Cleaning removes YouTube's translated "- Topic" channel suffix too (Тема, Thema, Tema, Tópico, Temat, Argomento, Thème, トピック, 주제), in titles and in downloads.
 - Settings > Downloads: "At most from one site" caps how many downloads run at once from the same site (YouTube, Bandcamp and so on), on top of the total cap. 5 keeps the old behaviour.
@@ -71,20 +65,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Store plugins on Windows now run in an AppContainer: no network of their own, no access to your keys, library or other files. If the system cannot do that, they run in the Job Object only and the log says so.
 - Store plugins no longer make network requests themselves: NullWave makes them for the plugin (allowed domains, proxy and request pauses apply), which is the groundwork for confining the plugin process.
 - Store plugins now run in a Windows Job Object: they cannot start other processes, are capped at 1 GiB and end when NullWave exits. This is not a full sandbox yet.
-- Command palette (`Ctrl+K` or `Ctrl+Shift+P`): type to run an action (play, navigate, settings...) or find and play a song. `Ctrl+L` and `Ctrl+F` still focus the search box.
 - A toast when you earn a new profile badge (the first start only records badges you already have).
 - Saved searches: a bookmark button in the search box saves the current search and brings it back later (up to 20).
 - Duplicate review window (Settings > Maintenance > Duplicates > Review): pick which version of a song stays in each group; plays, favourites and playlist places move to it, music files are never deleted.
 - Pause waiting downloads switch (Settings > Downloads); downloads already running finish. Resets at restart.
 - Streak reminder (Settings > General, off by default): one in-app message on an evening when a streak is about to end.
 - File menu: Export as playlist (M3U) and Export to folder.
-- Level loud tracks (dev mode, Settings > Audio): a one-time ffmpeg scan turns loud tracks down; quiet ones are not raised.
 - Effects tier: Automatic / Standard / Minimal choice (before, Standard could not be undone).
-- Lyrics glide to the sung line and grow it smoothly; the queue shows where a dragged track will land (both off on the Minimal tier).
 - Track details: artist first, with photo and facts gathered from every enabled source; a differently named artist is ignored.
 - Quieter log: one warning when a service starts failing, longer pause, routine start-up lines moved to Debug.
 - Provider plugins: 12 bundled providers (weather, metadata, scrobbling, local AI) and a plugin host API (settings, HTTP rules, playback events).
-- Plugin store core: Ed25519-signed index and packages, store radio plugins in a separate process (not yet usable: no index published).
 - Keyboard: editable `keymap.json`, more shortcuts (seek, volume, sections, queue reorder, F1), switch for single-letter shortcuts, Help tab generated from the keymap with "← Left" style labels.
 - One proxy setting (Off / System / Custom) for all app traffic and yt-dlp, with a Test connection button.
 - Device pairing on the local network or over Tailscale and other VPNs (TLS 1.3, pinned keys, QR invite) and signed profile cards. An invite carries the LAN address and the VPN address; the app tries them in turn and never sends the invite code to a device with another key.
@@ -105,11 +95,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - aria2c status with the install command; an "Open plugins folder" button; screen-reader names for icon-only buttons.
 
 ### Changed
+- Wipe everything: your downloaded songs (also in a download folder outside NullWave's own folder) go to the Recycle Bin instead of being deleted for good, and the question says how many. Three choices sit next to the button: save a copy first (on), keep my songs, keep my settings and profile. A wipe of a custom data folder now also removes the list of removed files.
+- Listening streak: one automatic freeze per week, plus one shield saved after every 30 days in a row (one at most). The repair window and the 14-day shield are gone.
 - The collapsed sidebar rail shows an expand arrow under the logo.
 - Tidier panels: the Add Track popup keeps its link box the normal colour when focused and lists Files / Folder / Radio in one row; the radio directory hides "0 plays" and no longer cuts off the last station; empty sources in the sidebar are faded; Save Changes in track details shows only after you edit something; the AI status dot is visible; the model list says when the model in use is not one of the size cards; FFmpeg's git build reads as "build 2026-09-30"; "Check all dependencies" sits top right like "Check for updates"; download status text is green/red; the radio directory has genre chips.
 - Last.fm is off on a fresh install, and its description says that a Last.fm API key from a Pro account is needed (Last.fm rule from 1 Dec 2026).
-- The equalizer Preamp slider reaches the audio engine at most five times a second while dragged.
-- `Ctrl+K` focuses the search box (`Ctrl+L` and `Ctrl+F` still work).
 - A new accent colour fades in; the low-effects tier changes it at once.
 - Plugins start at the same time, so start-up waits for the slowest one instead of all of them in turn.
 - A plugin you installed yourself now has its own API keys; a key it saved before this change must be entered again.
@@ -125,6 +115,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - One text style for setting titles, descriptions and notes across all Settings pages; every section heading in capitals.
 
 ### Fixed
+- Files dropped into the inbox (watched) folder or imported as a folder with names like "Song - Album" now get the shared ending as the album, like the Add box does.
+- A listen-before-adding clip (Cut or split, online search) that plays to its end now puts its button back at once.
 
 - With crossfade on, a track shorter than the fade no longer counts as unplayable.
 - Removing a track also takes it out of the list being played; listening to a preview keeps that list.

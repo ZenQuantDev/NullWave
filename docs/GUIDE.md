@@ -137,7 +137,7 @@ per-plugin timeout, and a `minHostVersion` gate. They appear in Settings → Int
 real version/author/kind once loading finishes, and your on/off choice persists. A plugin you add
 yourself waits for your approval (its declared permissions are shown first) and is asked about
 again if its files change. (Isolation is an
-`AssemblyLoadContext`, **not** an OS process sandbox — see `ARCHITECTURE.md`.)
+`AssemblyLoadContext`, **not** an OS process sandbox — see the Architecture section below.)
 
 ---
 *Sources: startup logs (`Registered provider: yt-dlp (…)`, `OpenWeather … state=Unavailable`),

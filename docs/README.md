@@ -7,6 +7,7 @@ Search inside them; the longer ones start with a table of contents.
 | [GUIDE.md](GUIDE.md) | Install, sources and API keys, Mood Mix, architecture, troubleshooting, dev control channel |
 | [PROJECT.md](PROJECT.md) | Where the project stands, maintainer decisions, open questions, handoff notes |
 | [TESTING.md](TESTING.md) | Manual tests still to run before a release, test links |
+| [HOME-TESTS.md](HOME-TESTS.md) | Short list of what the maintainer tests by hand on Windows and Fedora before release |
 | [PLUGINS.md](PLUGINS.md) | Writing plugins, bundled providers, the store, the plugin plan |
 | [PLANS.md](PLANS.md) | Audio, wallpaper, scenes, settings cleanup, P2P |
 | [LINUX.md](LINUX.md) | Fedora and Linux work and checklist |

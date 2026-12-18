@@ -315,6 +315,31 @@ window, "Find albums" online, the open boxes in [TESTING.md](TESTING.md). Check 
 5. Flaky on CI: `PluginFixTests.A_blocking_initialize_does_not_hold_the_window` failed once on Ubuntu (1918 ms, limit 1000) and
    passed on rerun. Its limit is tight for a loaded runner.
 
+**Maintainer decisions, 18-Dec (after the handoff above):**
+
+- v0.6.6 also ships the keymap editor, gamepad support, the wallpaper features (slideshow, focal point, scenes, playlist
+  cover), a partial device pairing, and all bug fixes. Not yet answered: track editor, mix splitting, command palette
+  (see [RELEASE-FEATURES.md](RELEASE-FEATURES.md)).
+- Wipe everything wipes everything, without exceptions (the safety copy in Documents is still being discussed).
+- Plugin store index: GitHub Pages and the repo, both (not built; v0.7.0).
+- Streak: the "no freeze in the last 7 days" rule is dropped (it already is in code); one freeze if a day was missed.
+  The rest of the freeze logic is being discussed.
+- Built 18-Dec (uncommitted, 2034 tests pass): Wipe everything now sends songs to the Recycle Bin (never a hard delete; a
+  song that cannot be moved stays), includes songs in a download folder outside the data folder, and has three choices
+  next to the button (save a copy first, keep my songs, keep my settings and profile). The pending-wipe marker carries
+  what to spare. Not checked: keyring entries and the `nullwave://` registration after a wipe.
+- Streak rework (built 18-Dec): one automatic freeze per ISO week, plus one shield banked at every 30 days in a row
+  (held: 1 at most). The 14-day shield and the repair window are gone.
+- Plugin store hosting (for v0.7.0, nothing in the app yet): the signed `plugins.json` + `.sig` is published in the repo
+  `ZenQuantDev/NullWave-plugins` and mirrored on GitHub Pages; the app reads Pages first, the repo second. Needs both
+  hosts in `NetworkHosts.cs` and `PRIVACY.md`, and an index version that only goes up. Pages address: a project site
+  `zenquantdev.github.io/NullWave/` needs no new repo; `zenquantdev.github.io` alone needs a repo of exactly that name.
+- Fedora: the maintainer will run Claude Code on the Fedora side; start from [LINUX.md](LINUX.md) section 4 and 7.
+- T3 Code: unknown to this session; what it is and what "fully working with NullWave" means is still to be said.
+- Maintainer tests on Linux too.
+- Fixed 18-Dec (uncommitted): a wipe of a custom data folder left `removed-files.txt` behind; the inbox now splits
+  "Song - Album" endings; a preview that ends by itself resets its stop button; the plugin timing test has a wider margin.
+
 **Behaviour to know:** "Review" changes title and artist in files (only if the tag-writing setting allows); the album is
 kept in the library only. A preview shows "LIVE STREAM" in the player bar because it plays like radio. YouTube
 previews ask for m4a first: the webm address answers 403 to the player.
@@ -651,7 +676,7 @@ Each needs research and a plan before code. Details per item in [../OPEN-QUESTIO
 ### 4. Next: v0.6.6 "Launch Readiness"
 
 > Status 2026-12-10: the sections below predate the v0.6.6 work. Current status and next steps are in
-> [PROJECT-STATE.md](#nullwave-project-state) and V0.6.6-TRACKER.md.
+> [PROJECT-STATE.md](#nullwave-project-state) and the Handoff at the top of this file.
 
 Main focus: the plugin system. Comparison with Nuclear and the ordered plan live in
 [plugin system nullwave vs nuclear and the v066 plan](PLUGINS.md#plugin-system-nullwave-vs-nuclear-and-the-v066-plan) §4.

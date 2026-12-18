@@ -15,8 +15,8 @@ running programs, library access) before any of its code runs, both for **Settin
 Integrations → Install from folder…** and for a folder copied in by hand. The approval stores a
 SHA-256 fingerprint of every file in the plugin folder; if any file changes or a DLL is added,
 the plugin is not loaded and you are asked again. Bundled plugins ship with the app and need no
-approval. Manifests are not signed by their authors (there is no plugin store or signing key
-yet), so the prompt tells you what a plugin *declares*, not who it really comes from. The host
+approval. Manifests are not signed by their authors (there is no working plugin store yet, so nothing
+vouches for who wrote a plugin), so the prompt tells you what a plugin *declares*, not who it really comes from. The host
 checks declared permissions for host-mediated API-key access, but those checks cannot
 constrain arbitrary code running in-process. Initialization timeouts request cancellation but cannot forcibly
 stop a plugin that ignores its cancellation token.

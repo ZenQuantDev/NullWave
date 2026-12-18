@@ -76,8 +76,8 @@ Built in v0.6.6 since this list was first written: equalizer, ReplayGain, output
 crossfade, OS media keys (SMTC and MPRIS) and lyrics.
 
 Still missing:
-- No gapless playback: albums recorded as one take get a short gap between tracks.
-- No loudness scanner for files without ReplayGain tags.
+- Near-gapless: built 14-Dec (starts the next track 0.4 s early), hidden, never heard.
+- Loudness scanner for files without ReplayGain tags: built 14-Dec (`LoudnessScanner`), hidden, never heard.
 - No visualizer and no audio level available to the UI (blocks wallpaper W13).
 - No balance control.
 
@@ -120,14 +120,14 @@ Each step lands with tests, docs (CHANGELOG, this file, README features) and EN/
 - **Step 3, phase 1, is done.** The default is **Track**. VLC would play untagged files at −7 dB, so their gain is set to 0 dB. While audio settings are held back, ReplayGain stays off.
   - It is a start option, so changes apply at the next app start, and the setting says so.
   - `ReplayGainFallbackDb` is not added; untagged files play unchanged.
-  - Phase 2 (the loudness scanner) slipped.
+  - Phase 2 (the loudness scanner) was built 14-Dec.
 - **Step 4 is mostly done.**
   - Devices are listed with a refresh button, and the device applies live on both players.
   - A saved device that is gone stays in the list as "Saved device (not connected)" rather than showing a toast.
   - The WASAPI evaluation is not done.
 - **Step 5 is partly done.**
   - The smart crossfade rule is `AudioSettings.ContinuesAlbum`: no crossfade into the next track of the same album. Audiobooks and radio were already skipped.
-  - Near-gapless preload is not done.
+  - Near-gapless was built 14-Dec as an early start of the next track (not a standby-player preload).
 - **Step 6 is half done.**
   - Mono is set live through the player's stereo mode (libvlc channel 7), checked on every position update. The `mono` audio filter was dropped: VLC 3 never loads it inside a media player (found on Fedora, 2026-12-11), so `libmono_plugin.dll` is no longer needed.
   - The equalizer stays loaded and neutral when off (flat, VLC's +12 dB preamp), because changing the audio-filter list restarts the output and cuts about half a second. The preamp sent to VLC is the shown preamp plus 12 dB.
@@ -633,3 +633,67 @@ None of these is exploitable over the network today, because nothing listens. Th
 5. **Desktop-to-desktop TLS transport + QR/SAS pairing + trusted-peer store (M),** then **own-device sync (L)** on top.
 6. **Campfire / listening party (L).**
 7. **NAT traversal (L+):** only if users ask. Evaluate iroh via FFI or another MIT/Apache-2.0 WebRTC library at that point (SIPSorcery is excluded, D5).
+
+---
+
+## Paired devices: access levels and Tailscale (18-Dec-2026)
+
+Maintainer wish (18-Dec): three kinds of access for a paired device, and finish everything about them.
+
+| Level | What a device may do | Built? |
+|---|---|---|
+| Read only | See the profile card (`get_profile`) and `hello`. | Yes, the only level today (`Services/P2P/PeerNode.cs`). |
+| Ask every time | play, pause, next, previous. The host asks "Allow?" on each command; no answer in 60 s is Deny. | Host side and tests yes (19-Dec). Picker hidden until v0.7.0. |
+| Full control | The same without asking. Library sync later. | Host side and tests yes (19-Dec). Picker hidden until v0.7.0. |
+
+**Done:** pairing with a one-time invite and a 6-digit code shown on both screens, host must Allow within 60 s; TLS 1.3 with the
+full public-key hash pinned; the listener is off at every start; an invite works once and expires; the invite carries up to four
+addresses (LAN and Tailscale `100.64.0.0/10`), tried in turn; failed attempts throttle the address. LAN pairing was checked by
+hand. Tailscale pairing is ticked in TESTING.md section 3, while PROJECT.md still says it was not tried between two real machines: confirm which is true.
+
+**Built 19-Dec:** `PairedDevice.Access`, `control` message (whitelist play, pause, next, previous), host checks the level and logs each command, `PeerSession.SendCommandAsync`, per-device picker on the Devices page (visible only with `--dev`), Remove already revokes. Not built: the guest-side remote buttons (v0.7.0), volume, library sync.
+
+**Original plan (kept for reference):**
+
+1. One field per paired device: `Access` = ReadOnly (default) / Ask / Full, shown and changed on the Devices page, saved with the pairing.
+2. A small command set after the handshake (`status`, `play`, `pause`, `next`, `previous`, `volume`) that checks the level first. Ask
+   shows an Allow/Deny toast on the host and times out as Deny. Every command is logged without secrets.
+3. Revoke: one button removes a device and its pin.
+4. Tests: a ReadOnly device is refused a command, Ask without an answer is Deny, Full works, a revoked device is refused.
+
+**From Tailscale, worth doing (v0.7.0):**
+
+- Detect it: an address in `100.64.0.0/10` on a local interface, or `tailscale status --json` when the command exists. Show
+  "Tailscale connected" on the Devices page.
+- Find devices without copy and paste: list the peers from `tailscale status --json` and try the NullWave port on each. This is
+  the "pairing without copy and paste" idea in PROJECT.md. The pinned key still decides trust, never the peer name.
+- Optional: `tailscale whois <ip>` to show which Tailscale user owns a connecting address. Informational only.
+- Do not use Tailscale Funnel (it opens a service to the whole internet).
+
+**Not planned:** a relay for people with no VPN (cost and privacy; see R7 in PROJECT.md).
+
+## Roadmap leftovers: how to build them and how to test them (19-Dec-2026)
+
+Features are frozen for 0.6.6; these are for 0.6.7 / 0.7.0 unless noted. "Foundation" says what already exists in the repo.
+
+| # | Leftover | How to build | Tests | Foundation now |
+|---|---|---|---|---|
+| 1 | **Notifications router and native toasts** (Phase 25) | `NotificationRouter.Decide` picks the sinks; `ToastService.Show` asks it, then calls an `INativeToastSink` (Windows: `Microsoft.Toolkit.Uwp.Notifications` or a tray balloon; Linux: `org.freedesktop.Notifications` over D-Bus; macOS later). Window focus comes from `Window.IsActive`. Add a "Native notifications" switch next to the three type switches, off by default. | Unit: the router table (done). Unit: `ToastService` with a fake sink sees one call per route. Manual: unfocus the window, trigger Test toast. | `Services/System/NotificationRouter.cs` and `NotificationRouterTests.cs`, not wired. |
+| 2 | **Audit user actions for toasts** (Phase 9) | List every `RelayCommand` in `ViewModels/` that writes a file, changes the library or talks to the network and does not show a toast or an `[ACTION]` log. Decide per command: toast only if the result is not visible on screen. | A test that scans the command list (reflection over `[RelayCommand]` methods) against an allow-list file, so a new silent command fails the build until someone decides. | Nothing yet; `[ACTION]` logging exists in `NullActionLogger`. |
+| 3 | **Unverified plugin install, with warning and no-liability agreement** | In the install-from-zip flow, when the plugin is not store-signed, show a dialog: what it can reach (network hosts from its manifest), "runs inside NullWave" or "confined" (already shown in Settings > Integrations), and a hold-to-confirm Accept (same control as Wipe). Store the accepted manifest hash in prefs so it is asked once per version. | Unit: the hash is stored and a changed manifest asks again; a signed plugin never asks. UI smoke: the dialog opens and No is the default. | Install-from-zip and the confinement text exist; hold-to-confirm exists. |
+| 4 | **Plugin store and GitHub Pages** (0.7.0) | Pages project site `zenquantdev.github.io/NullWave/` serves `index.json` (signed), plugin zips from Releases. Add the hosts to `NetworkHosts.cs` and `PRIVACY.md` the day the store ships; refuse an index whose version number is lower than the saved one (rollback protection). | Existing docs-truth test covers hosts vs PRIVACY. New: rollback refused; bad signature refused; a zip whose hash differs from the index is refused. | `StoreSignature.cs`, signing notes in PLUGINS.md. The key question (placeholder or real) is open. |
+| 5 | **Paired-device remote** (0.7.0) | Guest side: a "Remote" card on the Devices page that calls `PeerSession.SendCommandAsync`; show "Denied" and "Waiting for the other device" states. Later: volume, library sync. | Host side is covered (`P2PTests`). Add a view-model test with a fake session for the three outcomes. Manual: two machines, all three access levels. | Access levels, `control` message and the host prompt (19-Dec). |
+| 6 | **Tailscale detection and peer list** (0.7.0) | Detect an address in `100.64.0.0/10` on a local interface; optionally read `tailscale status --json` and try the port on each peer. Pinned key still decides trust. | Unit: address detection from a fake interface list; JSON parse of a saved `status --json`. Manual: two machines on one tailnet. | Invite already carries the Tailscale address. |
+| 7 | **Hear the hidden audio features** | Near-gapless and the loudness scanner are built but never heard. Listen to an album recorded as one take with each on and off; compare track levels with Level loud tracks. | `GaplessTests`, `LoudnessScannerTests` exist; add an ffmpeg test with a generated sine file (`FfmpegFact` attribute exists) that scans to a known LUFS. | Both built, behind `DevMode.ShowV07Features`. |
+| 8 | **Linux path identity, MPRIS, first Fedora run** | No code; run [HOME-TESTS.md](HOME-TESTS.md) Fedora part and [LINUX.md](LINUX.md) sections 4 and 7. | Ubuntu CI already runs the path tests. | Checklist. |
+| 9 | **Signing and a post-build smoke launch** | Add a release.yml step that unzips each Windows artifact and runs `NullWave.exe --dev --home <tmp>` then `ping` and `exit` through the dev channel. Signing needs a certificate (Windows) and a Developer ID (macOS): maintainer decision and cost. | The step itself is the test. | `NullWave.DevMcp --smoke` runs in CI. |
+| 10 | **README screenshots** | `dotnet run --project tools/NullWave.DevMcp -- --screenshots <folder>` (your dev data; see below). | Look at the pictures; the run fails on any dev-channel error. | `tools/NullWave.DevMcp/ScreenshotRun.cs`. |
+
+### README screenshots (how to run)
+
+Seeded "Dev Seed" rows make poor pictures, so use your own dev data (`~/NullWaveDev`, the one `dotnet run -- --dev` opens), which holds real music with covers:
+
+1. Close your NullWave and set the wallpaper scene you want.
+2. Run `dotnet run --project tools/NullWave.DevMcp -- --screenshots docs/screenshots-new`. The tool backs your library and settings up first, changes only the theme and window size, and puts the theme back. Add `--home <folder>` to use a scratch folder instead.
+3. It writes `library`, `appearance` and `profile` in `-dark` and `-light` (1400x860), then puts the theme back. Pick the best, move them to `docs/screenshots/` and uncomment the block in README.md.
+4. Look at the pictures before publishing: your dev data may show real track names or paths.

@@ -142,7 +142,7 @@
 - ✅ Cache key: `SHA256(Artist + Album)` truncated to 16 chars (currently uses URL/ID hashing)
 - ✅ Fallback: `Assets/placeholder-art.png`
 - 🔄 `BlurredArtBackground.axaml` - reusable UserControl: `IBitmap?` in, blurred+darkened surface out
-- ✅ Letterbox-crop YouTube thumbnails before caching (`ThumbnailCropper.TrimLetterboxInPlace`, see docs/V0.6.6-TRACKER.md)
+- ✅ Letterbox-crop YouTube thumbnails before caching (`ThumbnailCropper.TrimLetterboxInPlace`)
 - ❌ (not in the code; replaced by the Track details panel) `NowPlayingPanelView.axaml` - album art (240×240), title, artist, like/more buttons, Last.fm bio, tag chips
 - ❌ (not in the code) `NowPlayingPanelViewModel` - binds to `PlayerViewModel.CurrentTrack`, loads art + bio async
 - 📋 Replaces or sits alongside `TrackDetailView` (decision pending)
@@ -499,7 +499,7 @@
 **Goal:** Safe wipe with three tiers (Settings, Library, Factory).
 
 - ✅ **Reset on next start**: Wipe everything leaves a `wipe.pending` marker; the next start empties the data folder (except the lock) before anything opens a file (14-Dec). The settings-only and library-only tiers stay separate buttons.
-- ✅ **Always take backup**: Wipe everything copies the library and settings (no keys) to Documents first (14-Dec). No opt-out.
+- ✅ **Backup**: Wipe everything copies the library and settings (no keys) to Documents first (14-Dec); since 18-Dec it is a box that is ticked by default. Two more boxes keep music or settings; songs go to the Recycle Bin, never hard-deleted.
 
 ---
 
@@ -520,7 +520,7 @@ The `v0.6.5` tag will be recreated after final verification.
 - ✅ **Smart-playlist correctness**: header gating, rename-reset, 30-day recency window, NameKey/locale parity (regression-tested).
 - ✅ **README badge cluster** + license/packaging wording.
 - ✅ **CI green**: run #46 passed on `windows-latest` and `ubuntu-latest`; the Linux symlink reparse-point regression test passed on Ubuntu.
-- 🟡 **Runtime verification pending**: dip feel and support-bundle redaction spot-check.
+- 🟡 **Runtime verification pending**: dip feel and a look inside an exported support bundle (the redaction itself is unit-tested incl. paired devices; listed in [HOME-TESTS.md](docs/HOME-TESTS.md)).
 - 🟡 **OS-aware path identity**: local implementation preserves path casing on non-Windows systems; Linux CI validation is pending.
 - ✅ **Unix symlink-loop guard**: `FileBrowserService.GetIsReparsePoint` uses `Directory.ResolveLinkTarget` on non-Windows; `Linux_symlink_back_to_parent_is_reparse_point` passed on Ubuntu CI.
 - ✅ **Library quality-of-life**: drag-and-drop import, M3U export from the sidebar, Delete key in library and queue, Open File Location / Copy File Path, volume wheel, Escape clears search, fading Alt menu bar.
@@ -536,21 +536,16 @@ The `v0.6.5` tag will be recreated after final verification.
 
 - 🔄 **Plugin system (main focus)** (steps 1-4 done, 5-7 open): Nuclear comparison and the ordered plan (debt, Contracts 1.0 with every provider kind public, settings/HTTP/events host API, lyrics/playlist-import/discovery kinds, store with signed builds, SDK and template) in [plugin system nullwave vs nuclear and the v066 plan](docs/PLUGINS.md#plugin-system-nullwave-vs-nuclear-and-the-v066-plan).
 - ✅ **Wallpaper system**: decode width from the window, wallpaper history, high-contrast suppression, album-art background, accent from the music, readability guard, auto mode, shareable looks; see [wallpaper system what exists and the v066 plan](docs/PLANS.md#wallpaper-system-what-exists-and-the-v066-plan).
-- 🔄 **Expanded audio** (loudness scan and near-gapless not built): equal-power crossfade, 10-band equalizer, ReplayGain and loudness scan, output-device picker, smart crossfade and near-gapless, mono/balance; see [audio system what exists and the v066 plan](docs/PLANS.md#audio-system-what-exists-and-the-v066-plan).
+- 🔄 **Expanded audio** (loudness scan and near-gapless built 14-Dec, hidden until v0.7.0, never heard): equal-power crossfade, 10-band equalizer, ReplayGain and loudness scan, output-device picker, smart crossfade and near-gapless, mono/balance; see [audio system what exists and the v066 plan](docs/PLANS.md#audio-system-what-exists-and-the-v066-plan).
 
-- 🔄 **First-wave status**: per-item stage, code evidence and what remains is in docs/V0.6.6-TRACKER.md.
+- 🔄 **Status**: the current state and what remains is in [docs/PROJECT.md](docs/PROJECT.md#handoff-18-dec-2026-start-here); which feature ships when is in [docs/RELEASE-FEATURES.md](docs/RELEASE-FEATURES.md).
 - 🔄 **Documentation**:
-  - ✅ `docs/ARCHITECTURE.md` draft landed
-  - ✅ `docs/INSTALL.md` draft landed, updated
-  - ✅ `docs/SOURCES.md` draft landed
-  - ✅ `docs/TROUBLESHOOTING.md` draft landed, redaction wording updated
-  - ✅ `docs/MOOD-MIX.md` added by this task
-  - ✅ `docs/README.md` added by this task
-  - ✅ `docs/PROJECT.md` added by this task
+  - ✅ Install, sources, Mood Mix, architecture and troubleshooting are sections of `docs/GUIDE.md` (merged 14-Dec; they were separate files before)
+  - ✅ `docs/README.md` (index) and `docs/PROJECT.md` (state and decisions)
 - ✅ **Repo Hygiene**: issue templates added and `.gitignore` ignores `TestResults/`.
 - ✅ **Repo Hygiene**: issue templates, `THIRD-PARTY-NOTICES.md`, and bundled license texts landed; license verification items remain listed in the notices.
 - 🟡 **Release Packaging**: `release.yml` scaffold landed, but workflow_dispatch smoke is needed (`fetch-depth: 0` is already set).
-- 📋 **Feature Freeze**: feature freeze pending.
+- 🔄 **Feature Freeze**: from 18-Dec only fixes; the feature list for v0.6.6 is in [docs/RELEASE-FEATURES.md](docs/RELEASE-FEATURES.md).
 - 📋 **Clean-machine verification**: install verification pending.
 - 📋 Portable-build audio verification: local mp3/flac/m4a, https radio, first-try YouTube import on a clean data dir.
 - ✅ _(motion + launch-hardening landed in v0.6.5)_
@@ -565,7 +560,8 @@ The `v0.6.5` tag will be recreated after final verification.
   - ✅ YouTube mix: choose how many tracks to import (after research R2)
   - 📋 Unverified plugin install for all users, with warning and no-liability agreement
   - ✅ Accessible names on icon-only buttons (tooltip text becomes the name: `Helpers/AccessibleNames.cs`)
-  - 📋 CI smoke test through the dev channel; library performance check at 5k/10k tracks
+  - 🔄 CI smoke test through the dev channel (open)
+  - ✅ Library performance at 5k and 10k tracks (18-Dec): seeding 10k blocks the UI 1.2 s once (dev tool only); page changes, search and Settings open show no hang warning; first Profile open 0.5 s (known first-open cost)
   - 📋 Test the gamepad with a GameSir Tegenaria Lite; first Fedora run
   - ✅ Media keys and OS media controls (moved from Phase 30): SMTC on Windows (verified live), MPRIS on Linux (not run yet), on by default ([D16](docs/PROJECT.md#research-decisions-and-implementation-order))
 

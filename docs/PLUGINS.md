@@ -388,7 +388,7 @@ Sources: [ListenBrainz JSON](https://listenbrainz.readthedocs.io/en/latest/users
 
 The working guide for the plugin plan in [PLUGIN-ROADMAP.md](#plugin-system-nullwave-vs-nuclear-and-the-v066-plan) §4. The roadmap says
 *what* and *why*; this file says *how*, in the order it is built, with the decisions taken on
-2026-12-06. Progress per step is tracked in V0.6.6-TRACKER.md.
+2026-12-06. Progress per step is in the Phase 28 notes of ROADMAP.md.
 
 ### 0. Decisions
 
@@ -812,7 +812,7 @@ Tests covering it today: `PluginDiscoveryTests`, `PluginHostTests`, `PluginManag
 > How each step is built, and the decisions of 2026-12-06 (OpenWeather, Last.fm and Ollama become external
 > plugins like Radio Browser; yt-dlp stays built-in; dead manifest members deleted),
 > are in [PLUGIN-IMPLEMENTATION-GUIDE.md](#plugin-system-implementation-guide-v066). Status per item:
-> V0.6.6-TRACKER.md.
+> ROADMAP.md (Phase 28).
 
 Each step ships on its own, keeps the app working, and lands with its tests and docs. "Done when"
 is the acceptance check. Sizes: S ≈ an evening, M ≈ a weekend, L ≈ a week+.

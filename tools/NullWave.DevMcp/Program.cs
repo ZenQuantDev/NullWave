@@ -21,6 +21,18 @@ if (args.Contains("--smoke"))
     return System.Text.Json.JsonDocument.Parse(report).RootElement.GetProperty("failed").GetInt32() == 0 ? 0 : 1;
 }
 
+// --screenshots <folder> [--home <data dir>]: README pictures (see ScreenshotRun). Without --home it uses your own dev data.
+var shotsIndex = Array.IndexOf(args, "--screenshots");
+if (shotsIndex >= 0 && shotsIndex + 1 < args.Length)
+{
+    var pipe = new PipeClient(null);
+    var tools = new DevTools(pipe);
+    await tools.Launch(home: home, real: home == null); // no --home: your own dev data (~/NullWaveDev), backed up first; close NullWave before
+    foreach (var file in await ScreenshotRun.RunAsync(pipe, Path.GetFullPath(args[shotsIndex + 1]), default)) Console.WriteLine(file);
+    await tools.Exit(default);
+    return 0;
+}
+
 var builder = Host.CreateApplicationBuilder(); // not given args: --home is ours, not host configuration
 builder.Logging.ClearProviders();
 // stdout is the MCP channel, so every log line goes to stderr.

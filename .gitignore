@@ -475,3 +475,4 @@ TestResults/
 .claude
 # Stryker.NET mutation reports
 StrykerOutput/
+smoke-report.json

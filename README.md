@@ -44,7 +44,7 @@
 
 NullWave lets you save, organize, download, and play music from YouTube, SoundCloud, Bandcamp, radio streams, and local files in one unified library. It features context-aware playlist generation using local weather and on-device AI. Organizer-first, player second.
 
-New in v0.6.6 (in development): Albums and Artists pages, password-protected backups, album-art and shareable wallpapers, gamepad and media keys, listening streaks, track editor with waveform and chapter splitting, a new logo that follows your accent. Synced lyrics, the equalizer and ReplayGain are built and arrive in v0.7.0.
+New in v0.6.6 (in development): Albums and Artists pages, password-protected backups, album-art and shareable wallpapers, gamepad and media keys, listening streaks, a new logo that follows your accent. Synced lyrics, the equalizer, ReplayGain, the track editor and the command palette are built and arrive in v0.7.0.
 
 ## Download
 
@@ -66,7 +66,6 @@ Needs the tools listed under [Requirements](#requirements) (libVLC, yt-dlp, a Ja
 - Favorites, play counts, queue, playlists with folders, M3U import and export, duplicate guard.
 - Multi-select with a floating action bar; Delete removes with Undo.
 - A Files page to browse and play local audio without importing it.
-- Track editor with waveform, tag editing and chapter splitting for long mixes.
 
 **Player**
 - LibVLC playback, shuffle, repeat, seek, sleep timer, optional crossfade (experimental).
