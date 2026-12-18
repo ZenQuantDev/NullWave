@@ -4,7 +4,7 @@ Findings from the Fedora 45 laptop (Wayland, .NET 10, system VLC 3.0.24, PipeWir
 One entry per finding: steps, expected, actual, fix status. Branch: `fedora/fixes`.
 
 Items 1 to 3 were fixed in commit `cd06f13` on `dev/v0.6.6` (pushed 2026-12-18, before the branch rule for this
-session). The Windows session gets them with a normal `git pull`; nothing on `fedora/fixes` repeats them.
+session). Item 4 is fixed on this branch. The Windows session gets them with a normal `git pull`; nothing on `fedora/fixes` repeats them.
 
 ## 1. Mono MP3 length reads about 15 % too long
 
@@ -42,27 +42,49 @@ session). The Windows session gets them with a normal `git pull`; nothing on `fe
   XDG folders in scratch: the file is valid (`desktop-file-validate`), the icon is a 256 px PNG, `xdg-mime` registered it.
   *Not verified:* a real AppImage in the GNOME media widget. Side effect: NullWave now shows in the app menu.
 
-## 4. Open: one UI stall at start
+## 4. Stream volume does not follow the slider (PipeWire)
+
+- **Found on:** Fedora (PipeWire 1.6, WirePlumber). Linux only.
+- **Steps:** play a track in NullWave and set the volume to 10 %; leave NullWave. Start it again (it does not save its
+  volume; the slider starts at 80 %), set the slider to 60 %, play a track. Look at
+  `pactl list sink-inputs | grep Volume:` and the app's volume.
+- **Expected:** the stream volume equals the slider (60 %).
+- **Actual:** the slider said 60 %, the stream was at 10 % (-60 dB, near silence) for the whole session until the
+  slider was moved. Measured: the same tone at -84 dB instead of about -35 dB.
+- **Cause:** WirePlumber remembers one volume per application, under the key `application.id:org.VideoLAN.VLC`, which
+  NullWave shares with a standalone VLC and with its own earlier sessions, and puts it back when a stream is created.
+  LibVLC ignores a volume set to the value it already holds and never sends its own at stream creation.
+- **Tried and dropped:** `PULSE_PROP=state.restore-props=false` (works, WirePlumber stops restoring) but the stream then
+  starts at 100 % until the first push: measured a 250 ms burst at -21 dB instead of -63 dB at a 20 % slider.
+- **Fix:** at the Playing event the volume is pushed with a one-step nudge (`PushVolume`), and again at 40, 80, 120, 160,
+  200, 300, 400, 600 and 800 ms while the stream appears. Measured with a 10 % remembered value against a 20 % slider:
+  the wrong level lasts about 100 ms, then the stream sits at the slider's value. **Fixed and verified.**
+- **Still true:** the first 100 ms can play at the remembered volume. Saving NullWave's own volume between sessions
+  (a setting, not Linux-only) would remove most mismatches; not done here.
+
+## 5. Open: one UI stall at start
 
 - **Steps:** start the dev build on an empty scratch folder; read the log.
 - **Expected:** no hang line.
-- **Actual:** `[UiHangDetector] UI thread was busy for 307 ms` right after start (a 1 s stall was seen on an earlier
-  run). Cause not found.
-- **Status:** **open**, minor.
+- **Actual:** `[UiHangDetector] UI thread was busy for 307 ms` right after start, before the first frame (a 1 s stall was
+  seen on an earlier run). It happens while the main window is built (XAML load and JIT in a dev build); `PROJECT.md`
+  records the same for the first Profile and Settings opens. Not reproduced in playback or later.
+- **Status:** **open**, minor; probably not a bug (release builds are ReadyToRun). Check a release build.
 
-## 5. Open: Orca does not read Avalonia apps
+## 6. Open: Orca does not read Avalonia apps
 
 - Upstream: AvaloniaUI/Avalonia issue 22697 (reported on 12.1.5, Fedora 45, GNOME 51). The project is on 12.1.4.
 - **Status:** **open**, not NullWave's code. Retest after an Avalonia upgrade.
 
-## 6. Tooling note (not a bug in the app)
+## 7. Tooling note (not a bug in the app)
 
 The dev channel's `screenshot` leaves out the sidebar icons on Linux; the real window draws them.
 
 ## Passed on Fedora, 2026-12-18 (for the record)
 
 `dotnet build` 0 warnings; `dotnet test` 2068 of 2068; smoke test 77 of 77; mp3, flac and m4a play at the same level;
-MPRIS play, pause, next, previous, seek, set position and volume over D-Bus; Mono switches (about 0.5 to 2 s disturbance
+MPRIS play, pause, next, previous, seek, set position and volume over D-Bus; ReplayGain (a -6 dB tag plays exactly 6.0 dB
+quieter); audiobook speed 1.5x and resume at the saved position after a restart; the Files page on Linux paths; Mono switches (about 0.5 to 2 s disturbance
 when toggled during a track, none when a track starts with Mono on); equalizer toggle without a dropout; crossfade then
 immediate Next without a freeze; Albums page, Rebuild, Ctrl+K.
 
