@@ -65,6 +65,7 @@ public class DownloadService
         return job;
     }
 
+    /// <summary>Updates the title and artist shown for a running download once they are known. Safe to call from any thread.</summary>
     public void UpdateJobMetadata(string trackId, string? title, string? artist)
     {
         void Apply()
@@ -167,6 +168,7 @@ public class DownloadService
             ToastType.Warning, scope: "download-cookies");
     }
 
+    /// <summary>Turns a "video in a playlist" link into the plain video link (drops list, index and start_radio) so one song is fetched, not the whole mix.</summary>
     internal static string StripListParam(string url)
     {
         if (!Uri.TryCreate(url, UriKind.Absolute, out var u)) return url;
@@ -180,9 +182,12 @@ public class DownloadService
 
     /// <summary>Downloads that have not started wait while paused; ones already running finish.</summary>
     public bool QueuePaused => Volatile.Read(ref _paused) != null;
+    /// <summary>Holds back waiting downloads; the ones already running finish.</summary>
     public void PauseQueue() => Interlocked.CompareExchange(ref _paused, new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously), null);
+    /// <summary>Lets the waiting downloads start again.</summary>
     public void ResumeQueue() => Interlocked.Exchange(ref _paused, null)?.TrySetResult();
 
+    /// <summary>Waits until the queue is not paused and a download slot is free.</summary>
     internal async Task WaitForSlotAsync(CancellationToken ct)
     {
         while (Volatile.Read(ref _paused) is { } paused) await paused.Task.WaitAsync(ct);
@@ -192,6 +197,7 @@ public class DownloadService
     /// <summary>Most downloads at once from a single site (1-5); 5 adds nothing to the total cap.</summary>
     public void UpdatePerSiteLimit(int limit) => _sites.Limit = limit;
 
+    /// <summary>Changes how many downloads may run at once (kept between 1 and 5); running ones are not interrupted.</summary>
     public void UpdateConcurrencyLimit(int newLimit)
     {
         newLimit = Math.Clamp(newLimit, 1, 5);
@@ -242,6 +248,7 @@ public class DownloadService
         _albumArtService = albumArtService;
     }
 
+    /// <summary>Cancels the download that is running now. Does nothing if there is none.</summary>
     public void CancelCurrentDownload()
     {
         var cts = _currentDownloadCts;
@@ -251,6 +258,7 @@ public class DownloadService
         Log.Debug("[DownloadService] Current download cancelled by caller");
     }
 
+    /// <summary>True while a download of this exact link is in progress.</summary>
     public bool IsDownloading(string url) 
     { 
         lock (_activeDownloads) return _activeDownloads.Contains(url); 
@@ -388,6 +396,7 @@ public class DownloadService
             : Random.Shared.Next(600, 1800);
     }
 
+    /// <summary>True if the person accepted the current downloader notice.</summary>
     public bool HasConsent() => _prefsService.Current.DownloaderConsent is { IsCurrent: true };
 
     private readonly object _consentGate = new();

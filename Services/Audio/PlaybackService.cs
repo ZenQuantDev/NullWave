@@ -552,6 +552,7 @@ public class PlaybackService : IDisposable
         });
     }
 
+    /// <summary>Starts a file. If the engine is still loading, remembers the path and plays it as soon as the engine is ready.</summary>
     public void Play(string path)
     {
         if (!_ready)
@@ -688,6 +689,7 @@ public class PlaybackService : IDisposable
         }
     }
 
+    /// <summary>Pauses at once (a fade in progress is cancelled).</summary>
     public void Pause()
     {
         if (!_ready) return;
@@ -723,6 +725,7 @@ public class PlaybackService : IDisposable
         }
     }
 
+    /// <summary>Continues a paused track.</summary>
     public void Resume()
     {
         if (!_ready) return;
@@ -736,6 +739,7 @@ public class PlaybackService : IDisposable
         }
     }
 
+    /// <summary>Stops playback and cancels any fade; a play request still starting up is dropped.</summary>
     public void Stop()
     {
         if (!_ready) return;
@@ -767,12 +771,14 @@ public class PlaybackService : IDisposable
         }
     }
 
+    /// <summary>Jumps to a place in the track: 0 is the start, 1 the end (values outside are clamped).</summary>
     public void Seek(float position)
     {
         if (!_ready) return;
         PositionSource.Position = Math.Clamp(position, 0f, 1f);
     }
 
+    /// <summary>Sets the playback speed (used by audiobooks). Kept for later if the engine is not ready yet.</summary>
     public void SetRate(float rate)
     {
         lock (_initLock)
@@ -788,6 +794,7 @@ public class PlaybackService : IDisposable
         try { _activePlayer.SetRate(rate); } catch { /* ignore native teardown */ }
     }
 
+    /// <summary>Re-sends the current state (playing, paused, stopped) so a screen that missed it can catch up.</summary>
     public void ResyncState()
     {
         if (!_ready)
@@ -802,6 +809,7 @@ public class PlaybackService : IDisposable
         _uiPost(() => StateChanged?.Invoke(snapshot));
     }
 
+    /// <summary>Lowers the volume over the given time, then pauses.</summary>
     public async Task FadeAndPauseAsync(int durationMs)
     {
         if (!_ready) return;
@@ -852,6 +860,7 @@ public class PlaybackService : IDisposable
         catch (OperationCanceledException) { }
     }
 
+    /// <summary>Resumes and raises the volume back over the given time; if a fade-out is still running it is turned around.</summary>
     public async Task FadeAndResumeAsync(int durationMs)
     {
         if (!_ready) return;
@@ -878,6 +887,7 @@ public class PlaybackService : IDisposable
         catch (OperationCanceledException) { }
     }
 
+    /// <summary>Starts the next file on the standby player and fades between the two. Returns the crossfade generation so the caller can tell a stale one.</summary>
     public async Task<int> CrossfadeToAsync(string nextPath, int durationMs, float targetVolume)
     {
         if (string.IsNullOrWhiteSpace(nextPath))

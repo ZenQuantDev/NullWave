@@ -127,11 +127,13 @@ public partial class LibraryService : IDisposable
             yield return $"ta:{normArtist}|{normTitle}";
     }
 
+    /// <summary>A snapshot copy of the whole library, safe to loop over while other threads add or remove tracks.</summary>
     public IReadOnlyList<Track> GetAll()
     {
         lock (_tracksLock) return _tracks.ToList().AsReadOnly();
     }
 
+    /// <summary>Adds a track. Returns false (and logs why) if the file path contains "..", the file is missing, or a track with the same identity (url, file or title and artist) already exists. Also writes tags, starts cover extraction and tidies the title.</summary>
     public bool Add(Track track)
     {
         if (!string.IsNullOrEmpty(track.FilePath))
@@ -269,6 +271,7 @@ public partial class LibraryService : IDisposable
         }
     }
 
+    /// <summary>Replaces the stored copy of the track and queues the database write. Bumps <see cref="StateVersion"/> so views refresh.</summary>
     public void Update(Track track)
     {
         _db.UpdateAsync(track);
@@ -282,6 +285,7 @@ public partial class LibraryService : IDisposable
         OnLibraryChanged();
     }
 
+    /// <summary>Same as <see cref="Update"/> but runs on a background thread, for metadata that arrives late.</summary>
     public Task UpdateTrackMetadataAsync(Track track)
     {
         return Task.Run(() =>
@@ -297,6 +301,7 @@ public partial class LibraryService : IDisposable
         });
     }
 
+    /// <summary>Sorts by the chosen field. For Length, tracks with an unknown length go last in both directions.</summary>
     internal static IReadOnlyList<Track> SortTracks(IEnumerable<Track> source, SortField field, bool ascending)
     {
         if (field == SortField.Length)
@@ -321,6 +326,7 @@ public partial class LibraryService : IDisposable
         return sorted.ThenBy(t => t.Title, StringComparer.OrdinalIgnoreCase).ToList();
     }
 
+    /// <summary>Plain "contains" search in title and artist (case ignored); an empty query returns everything sorted.</summary>
     public IReadOnlyList<Track> Search(string query, SortField field = SortField.DateAdded, bool ascending = true)
     {
         if (string.IsNullOrWhiteSpace(query)) return GetSorted(field, ascending);
@@ -330,18 +336,21 @@ public partial class LibraryService : IDisposable
         return SortTracks(results, field, ascending);
     }
 
+    /// <summary>Full-text search through the database index; the ids of matches, or null if the index cannot answer.</summary>
     public HashSet<Guid>? SearchFts(string query) => _db.SearchFts(query);
     public void RebuildFtsIndex() => _db.RebuildFtsIndex();
     public IReadOnlyList<Track> FilterBySource(TrackSource source) => GetAll().Where(t => t.Source == source).ToList();
     public IReadOnlyList<Track> GetFavorites() => GetAll().Where(t => t.IsFavorite).ToList();
     public IReadOnlyList<Track> GetRecentlyAdded(int count = 20) => GetAll().OrderByDescending(t => t.DateAdded).Take(count).ToList();
 
+    /// <summary>The whole library sorted by one field.</summary>
     public IReadOnlyList<Track> GetSorted(SortField field, bool ascending = true)
     {
         var snapshot = GetAll();
         return SortTracks(snapshot, field, ascending);
     }
 
+    /// <summary>Flips the favourite flag and saves. Unknown id: nothing happens.</summary>
     public void ToggleFavorite(Guid id)
     {
         Track? track;
@@ -352,6 +361,7 @@ public partial class LibraryService : IDisposable
         StateVersion++;
     }
 
+    /// <summary>Counts one play and stamps the last-played time. Unknown id: nothing happens.</summary>
     public void RecordPlay(Guid id)
     {
         Track? track;
@@ -364,6 +374,7 @@ public partial class LibraryService : IDisposable
         OnLibraryChanged();
     }
 
+    /// <summary>True if another track already has the same identity key (see <see cref="Add"/>).</summary>
     public bool IsDuplicate(Track newTrack)
     {
         lock (_tracksLock)
@@ -375,7 +386,9 @@ public partial class LibraryService : IDisposable
 
     // The queue is changed from background threads (Remove runs in Task.Run) and from the UI thread,
     // so every access holds this lock. GetQueue hands out a copy. Events fire after the lock is released.
+    /// <summary>A copy of the play queue, in order.</summary>
     public IReadOnlyList<QueueEntry> GetQueue() { lock (_queue) return _queue.ToList(); }
+    /// <summary>Appends a library track to the queue as a manual entry. A track already queued is not added twice.</summary>
     public void AddToQueue(Guid id)
     {
         Track? track;
@@ -391,6 +404,7 @@ public partial class LibraryService : IDisposable
         QueueChanged?.Invoke(this, EventArgs.Empty);
     }
     // By reference: the same track can sit in the queue twice (manual + auto-fill), and QueueEntry is a record.
+    /// <summary>Removes this exact queue entry (by reference), so two entries of one track are told apart.</summary>
     public void RemoveFromQueue(QueueEntry entry)
     {
         lock (_queue)
@@ -401,21 +415,25 @@ public partial class LibraryService : IDisposable
         }
         QueueChanged?.Invoke(this, EventArgs.Empty);
     }
+    /// <summary>Puts a saved queue back at start-up. Ignored if the queue already has entries.</summary>
     public void RestoreQueue(IEnumerable<QueueEntry> entries)
     {
         lock (_queue) { if (_queue.Count > 0) return; _queue.AddRange(entries); }
         QueueChanged?.Invoke(this, EventArgs.Empty);
     }
+    /// <summary>Empties the queue.</summary>
     public void ClearQueue()
     {
         lock (_queue) { if (_queue.Count == 0) return; _queue.Clear(); }
         QueueChanged?.Invoke(this, EventArgs.Empty);
     }
+    /// <summary>Removes the automatically filled entries and keeps the ones the person added.</summary>
     public void ClearAutoQueue()
     {
         lock (_queue) _queue.RemoveAll(e => !e.IsManual);
         QueueChanged?.Invoke(this, EventArgs.Empty);
     }
+    /// <summary>Takes the first track off the queue and returns it, or null when the queue is empty.</summary>
     public Track? DequeueNext()
     {
         QueueEntry next;
@@ -423,6 +441,7 @@ public partial class LibraryService : IDisposable
         QueueChanged?.Invoke(this, EventArgs.Empty);
         return next.Track;
     }
+    /// <summary>Tops up the automatic part of the queue to the "auto-fill size" setting (default 20) from the given candidates.</summary>
     public void FillQueue(IEnumerable<Track> autoTracks)
     {
         var target = _prefs?.Current.QueueAutoFillSize ?? 20;
@@ -435,6 +454,7 @@ public partial class LibraryService : IDisposable
         }
         QueueChanged?.Invoke(this, EventArgs.Empty);
     }
+    /// <summary>Moves one entry to a new position. False if either index is out of range.</summary>
     public bool MoveQueueItem(int from, int to)
     {
         lock (_queue)

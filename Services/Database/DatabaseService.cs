@@ -103,6 +103,7 @@ public partial class DatabaseService : IDisposable
         }
     }
 
+    /// <summary>Queues a save of the track. Writes to the same track merge, and a background loop writes them one at a time, so callers never wait on the disk.</summary>
     public void UpdateAsync(Track track)
     {
         bool signal;
@@ -129,6 +130,7 @@ public partial class DatabaseService : IDisposable
         }
     }
 
+    /// <summary>Blocks until every queued save has reached the database. Call before reading back or closing.</summary>
     public void FlushWrites()
     {
         while (true)
@@ -142,6 +144,7 @@ public partial class DatabaseService : IDisposable
     /// <summary>True when the library could not be read, so "no track uses this file" must not be trusted.</summary>
     public bool LoadFailed { get; private set; }
 
+    /// <summary>Reads every track. On a read error it returns an empty list and sets <see cref="LoadFailed"/> rather than throwing.</summary>
     public List<Track> LoadAll()
     {
         lock (_dbLock)
@@ -162,12 +165,14 @@ public partial class DatabaseService : IDisposable
         }
     }
 
+    /// <summary>Adds the track, or updates it if the id already exists. Errors are logged, not thrown.</summary>
     public void Insert(Track track)
     {
         try { SaveTrackRecord(TrackRecord.FromTrack(track)); }
         catch (Exception ex) { Log.Error(ex, "[DatabaseService] Insert failed for {Title}", track.Title); }
     }
 
+    /// <summary>Saves changes to an existing track. Never inserts, so a late background save cannot bring back a deleted track.</summary>
     public void Update(Track track)
     {
         try { UpdateTrackRecord(TrackRecord.FromTrack(track)); }
@@ -192,6 +197,7 @@ public partial class DatabaseService : IDisposable
         }
     }
 
+    /// <summary>Removes the track and drops any queued save for it.</summary>
     public void Delete(Guid id)
     {
         lock (_dbLock)
@@ -202,6 +208,7 @@ public partial class DatabaseService : IDisposable
         }
     }
 
+    /// <summary>Runs the action in one database transaction (all or nothing). A failure rolls back and is logged.</summary>
     public void RunInTransaction(Action action)
     {
         lock (_dbLock)

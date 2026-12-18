@@ -225,6 +225,7 @@ public class KeyStoreService
         }
     }
 
+    /// <summary>A copy of all stored keys (name to value). Changing the copy changes nothing on disk.</summary>
     public Dictionary<string, string> LoadKeys()
     {
         lock (_lock) return new Dictionary<string, string>(LoadLocked());
@@ -315,6 +316,7 @@ public class KeyStoreService
         }
     }
 
+    /// <summary>Stores or replaces one key and writes the encrypted file straight away.</summary>
     public void SaveKey(string name, string value)
     {
         lock (_lock)
@@ -324,6 +326,7 @@ public class KeyStoreService
         }
     }
 
+    /// <summary>Removes one key. Does nothing if it is not there.</summary>
     public void DeleteKey(string name)
     {
         lock (_lock)
@@ -352,11 +355,13 @@ public class KeyStoreService
         get { lock (_lock) return LoadLocked().Keys.Any(k => !k.StartsWith("Identity:", StringComparison.Ordinal)); }
     }
 
+    /// <summary>The stored value, or null if there is none.</summary>
     public string? GetKey(string name)
     {
         lock (_lock) return LoadLocked().TryGetValue(name, out var value) ? value : null;
     }
 
+    /// <summary>Deletes the encrypted key file itself (and with it every key).</summary>
     public void DeleteAllKeys()
     {
         lock (_lock)

@@ -84,9 +84,11 @@ public sealed class PeerNode : IDisposable
     public static IPAddress BindAddress(bool devMode, string? loopbackOverride) =>
         devMode && loopbackOverride == "1" ? IPAddress.Loopback : IPAddress.Any;
 
+    /// <summary>The address the listener binds to: all interfaces normally, loopback only for the dev override.</summary>
     public static IPAddress BindAddress() =>
         BindAddress(DevMode.IsEnabled, Environment.GetEnvironmentVariable("NULLWAVE_P2P_LOOPBACK"));
 
+    /// <summary>Throws if this system cannot do TLS 1.3, which pairing requires. Called before listening.</summary>
     public static void EnsureTls13Supported()
     {
         if (OperatingSystem.IsMacOS() || (OperatingSystem.IsWindows() && !OperatingSystem.IsWindowsVersionAtLeast(10, 0, 20348)))
@@ -98,6 +100,7 @@ public sealed class PeerNode : IDisposable
 
     // ---- Paired devices ----
 
+    /// <summary>True if a device with this public-key hash is in the paired list.</summary>
     public bool IsPaired(string keyHash) => _prefs.Current.PairedDevices.Any(d => d.KeyHash == keyHash);
 
     // The list is replaced, never edited in place: the listener reads it from other threads.
@@ -110,12 +113,14 @@ public sealed class PeerNode : IDisposable
         return device;
     }
 
+    /// <summary>Changes what a paired device may do (read only, ask, full). Saved at once.</summary>
     public void SetAccess(string keyHash, DeviceAccess access)
     {
         _prefs.Update(p => p.PairedDevices = [.. p.PairedDevices.Select(d => d.KeyHash == keyHash ? d with { Access = access } : d)]);
         _prefs.Save();
     }
 
+    /// <summary>Forgets a paired device; its next connection is refused.</summary>
     public void Unpair(string keyHash)
     {
         _prefs.Update(p => p.PairedDevices = [.. p.PairedDevices.Where(d => d.KeyHash != keyHash)]);
@@ -124,6 +129,7 @@ public sealed class PeerNode : IDisposable
 
     // ---- Listener ----
 
+    /// <summary>Starts listening for connections. Off at every app start; the person turns it on.</summary>
     public void Start(IPAddress address, int port = DefaultPort)
     {
         EnsureTls13Supported();
@@ -144,6 +150,7 @@ public sealed class PeerNode : IDisposable
         Log.Information("[P2P] Listening on {Address}:{Port}", address, LocalEndpoint!.Port);
     }
 
+    /// <summary>Stops listening and drops any open invite.</summary>
     public void Stop()
     {
         if (_listener == null) return;
@@ -474,6 +481,7 @@ public sealed class PeerNode : IDisposable
 /// <summary>An authenticated outgoing connection. The whole session shares one timeout.</summary>
 public sealed class PeerSession(TcpClient client, SslStream ssl, CancellationTokenSource cts, string keyHash) : IAsyncDisposable
 {
+    /// <summary>Sends one message and waits for the reply of the expected type. A decline or any other reply throws <see cref="PeerException"/>.</summary>
     public async Task<PeerMessage> RequestAsync(PeerMessage request, string expectedType)
     {
         await PeerProtocol.WriteAsync(ssl, request, cts.Token);
@@ -491,6 +499,7 @@ public sealed class PeerSession(TcpClient client, SslStream ssl, CancellationTok
         return reply?.Type == PeerProtocol.Ok;
     }
 
+    /// <summary>Gives the session more time, for a step where a person must answer.</summary>
     public void ExtendTimeout(TimeSpan fromNow) => cts.CancelAfter(fromNow);
 
     /// <summary>Null unless the profile is signed by the same key this session is pinned to.</summary>

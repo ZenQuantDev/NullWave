@@ -267,7 +267,12 @@ public class MetadataService
 
             tag.Title = title;
             tag.Performers = NullWave.Helpers.TrackNormalizer.SplitArtistCredits(artist ?? "").ToArray();
-            file.Save();
+            // A background reader (cover extraction right after Add) can hold the file for a moment; on Linux that makes Save throw.
+            for (var attempt = 1; ; attempt++)
+            {
+                try { file.Save(); break; }
+                catch (IOException) when (attempt < 4) { System.Threading.Thread.Sleep(150); }
+            }
             FileTagsWritten?.Invoke(filePath);
             Log.Information("[MetadataService] Wrote embedded tags to file: {Path}", filePath);
             return true;
