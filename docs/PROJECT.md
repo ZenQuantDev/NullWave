@@ -36,7 +36,7 @@ replaces it.
 | ✅ | Thread error on cover change/reset, title clean-up and file sync; ListenBrainz load failure |
 | ✅ | Plugin install, update, uninstall, loading and approval-prompt fixes; [authoring guide](PLUGINS.md#writing-a-nullwave-plugin) |
 | 📋 | Plugin steps 6, 7, and playlist import and discovery interfaces (table in [plugin system nullwave vs nuclear and the v066 plan](PLUGINS.md#plugin-system-nullwave-vs-nuclear-and-the-v066-plan) §4) |
-| 🟡 | Loudness scanner built (dev mode only: Settings > Audio > Level loud tracks; ffmpeg ebur128, lowers loud tracks, never raises; gain rides on the equalizer preamp; not yet heard). Near-gapless: not built, no part of it could be checked without listening |
+| 🟡 | Loudness scanner built (dev mode only: Settings > Audio > Level loud tracks; ffmpeg ebur128, lowers loud tracks, never raises; gain rides on the equalizer preamp; listened to by the maintainer 19-Dec: most of it works). Near-gapless: built 14-Dec, hidden, same listening |
 
 ### Hand tests still open
 
@@ -125,6 +125,7 @@ Wiping a custom data folder removes NullWave-named folders whole, `downloads` in
 
 ### Ideas for later (written down 2026-12-11, not started)
 
+- **One icon style for everything** (maintainer, 19-Dec): an option in Appearance that gives every icon and similar button the same style, accent tile or coloured. Today Favorites (amber star), Recently Added (blue clock) and the sources keep their own colours on purpose; the other sidebar rows use the accent tile. Colours were judged better, so the default stays coloured.
 - **Real app icon in place of the sidebar placeholder**, with variants that follow the look (dark, light, Oxeye Daisy and so on).
   One change to the mark: 5 to 9 translucent wave lines behind it, running from the bottom left corner to the top right.
   The number of lines depends on the look.
@@ -291,7 +292,19 @@ desktop app. Section 6 of that file says what is done (small logo, URL guard, co
 **State:** branch `dev/v0.6.6`, committed by topic and pushed on 18-Dec. Release of v0.6.6 is about 20-Dec. Only the
 tip of the pushed commits is known to build: shared files (`Locales*.cs`, `MainViewModel*.cs`) were not split.
 
-**Update, 19-Dec-2026 (read this first; it overrides older lines below):**
+**Update, 19-Dec-2026 evening (newest; read this first):** all of this is local and **not committed** (the maintainer asked for no commits yet; commit by topic, no AI trailer, push through the gh login).
+Debug and Release builds have 0 errors and 2102 tests pass.
+
+- **Done today:** six-step onboarding redesign (Appearance like Settings, new dependency detection, Guide link); holiday greeting switch; Last.fm scrobbling off by default;
+  file-picker titles; co-artist "loading" fix; sidebar polish and Create-new popup; smart playlists with their own icons, correct page title and a single header icon;
+  MusicBrainz retry for short rate-limit answers (`PluginHttpHandler`); audio status lines corrected after the maintainer listened; dev tool screenshot waits for the UI.
+- **MusicBrainz, what the log showed:** the 503s come from MusicBrainz's shared limit (`X-RateLimit-Zone: global` or `search-shed`, `Retry-After: 1`), not from NullWave's rate. About half of requests were refused even at 1.2 s spacing.
+- **Fixed after that (19-Dec):** `RememberTried` is skipped when any provider call failed during the run (`ProviderCaller.Failures`); sidebar filters (Favorites, Recently Added, sources) open the Library from any page (was blank on Playlists).
+- **Tested by the dev channel on a scratch home (60 seeded tracks):** smoke run 77 of 78 steps pass (the one failure is "a library track plays": seeded tracks have no audio file); light and dark sidebar; setup window steps 1 and 3 in light. 2103 unit tests pass, Debug and Release build clean.
+- **Still open:** maximized and Russian were not re-checked for the setup window after the last wrap fixes; the new README pictures need the maintainer's look.
+- **Maintainer to do:** [TESTING.md](TESTING.md) (section "New on 19-Dec" is the shortest start), then commit, CI, merge to `main` (this also makes the Guide link in setup work), CHANGELOG date, tag.
+
+**Update, 19-Dec-2026 (earlier; it overrides older lines below):**
 
 - **State:** `dev/v0.6.6` is pushed up to `b600496` and CI is green (Ubuntu, Windows, secret scan, Windows smoke test). Local and **not committed**:
   the folder tidy-up (loose dialogs, windows and services moved into folders, namespaces `NullWave.Views.Dialogs/Windows/Controls`),
@@ -303,9 +316,9 @@ tip of the pushed commits is known to build: shared files (`Locales*.cs`, `MainV
   README screenshot tool (`--screenshots`), release notes draft ([RELEASE-NOTES-0.6.6.md](RELEASE-NOTES-0.6.6.md)), foundations for v0.7.0
   that nothing uses yet (`NotificationRouter`, `Tailscale`, `RemoteControl`, `StoreSafety`; table in [PLANS.md](PLANS.md#roadmap-leftovers-how-to-build-them-and-how-to-test-them-19-dec-2026)).
 - **Checked on 18-Dec:** a library of 5k and 10k tracks (no UI stall); the dev-channel smoke test (77 steps, 0 failures, also on CI).
-- **Corrections:** near-gapless and the loudness scanner were built on 14-Dec (hidden, never heard) - older lines that say "not built" are wrong.
+- **Corrections:** near-gapless and the loudness scanner were built on 14-Dec (hidden; listened to by the maintainer 19-Dec: most of it works) - older lines that say "not built" are wrong.
   Open items 1, 2 and 5 below are fixed. The README still has only the two Appearance pictures: the new ones need the maintainer's own dev data.
-- **Still open:** the unverified-plugin install warning, native notifications, signing, macOS `.dmg`, near-gapless and loudness listening test,
+- **Still open:** the unverified-plugin install warning, native notifications, signing, macOS `.dmg`, near-gapless and loudness: one close listening test,
   Tailscale pairing between two real machines (TESTING.md and this file disagree), store key (placeholder or real), macOS tarballs on the
   release (README says Windows and Linux only), keyring entries and `nullwave://` after a wipe.
 

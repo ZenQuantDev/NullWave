@@ -19,7 +19,7 @@ Everything built since v0.6.5, from the changelog. The number is my suggestion; 
 | 10 | ReplayGain and "Level loud tracks" (**hidden**) | 0.7.0 | |
 | 11 | Output device picker (**hidden**) | your ear decides | |
 | 12 | Mono (**hidden**) | your ear decides | |
-| 13 | Near-gapless albums (**hidden**, never heard) | 0.7.0 | |
+| 13 | Near-gapless albums (**hidden**, heard 19-Dec) | 0.7.0 | |
 | 14 | Lyrics panel and LRCLIB plugin (**hidden**) | 0.7.0 | |
 | **Library and downloads** | | | |
 | 15 | Rebuild library from files, downloaded-file check, source tags in files | 0.6.6 | |

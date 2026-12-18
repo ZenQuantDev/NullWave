@@ -1,6 +1,6 @@
 # NullWave - Roadmap
 
-> Last updated: 05-Dec-2026
+> Last updated: 18-Dec-2026 (code cross-check: what is done, what was never started)
 
 ---
 
@@ -30,6 +30,45 @@
 | **v0.6.5**  | Hardening & File Safety | Stable tag is pending deletion/recreation; current main contains post-tag close-out. Landed work includes the motion pass (timing tokens, structural convergence, sidebar promotion, filter dip-dissolve, ControlStyles tokenization), smart-playlist fixes, Ubuntu overlay fix, README badges, Phase 28 docs, the release matrix scaffold, license compliance, library quality-of-life (drag-and-drop import, M3U export, Delete key), and the track-deletion/queue audit fixes. |
 | **v0.6.6**  | Launch Readiness        | Plugins, wallpaper system, expanded audio, keyboard, gamepad, media keys, pairing, streaks and lyrics, then docs, release smoke test, clean-machine check and feature freeze. In development. |
 | **v0.7.0+** | Ecosystem               | macOS build, Subsonic server, multi-source search plugin.                                                                                                                                                                                                                                                                                                                    |
+
+---
+
+## Never started (checked against the code, 18-Dec-2026)
+
+Grep of the code found no trace of these. Do not rebuild anything outside this list; everything else in the phases below already exists in some form.
+
+| Area | Item | Phase | Planned for |
+| ---- | ---- | ----- | ----------- |
+| UI | **Onboarding extras** (six-step redesign shipped in 0.6.6, 19-Dec; left for 0.7.0: "Run setup again" in Settings > Help, a "Finish later" checklist on Home, live preview on the Appearance step, translated accent names) | 28 | 0.7.0 |
+| UI | **Smart Features tab redesign** (model size cards vs the model in use are confusing) | 28 | 0.7.0 |
+| UI | **Full sidebar redesign** (only restyled: flat tiles, active ring, rounder rows) | 28 | 0.7.0 |
+| UI | **Light-theme accents** darker than intended (needs the user to name the control) | 33 | 0.6.6 fix if named |
+| UI | Press feedback, staggered row entry (`StaggerStep`), shared cover transition | 29, 33 | 0.7.0+ |
+| UI | Empty states for pages other than the track list; larger text mode | 33, 34 | 0.7.0 |
+| UI | README screenshots on demo data (Library, Now Playing, Profile with badges, Lyrics, Radio, Updates, pairing) | 33 | before release |
+| Updates | Stable / pre-release update channel | 28 | 0.7.0 |
+| Storage | `ILibraryStore` interface plus contract tests (today `DatabaseService` is concrete, 11 users; only an architecture test guards `using SQLite;`) | PLANS.md | 0.7.0 |
+| Notifications | `NotificationService` router, native OS sink, per-source categories | 25 | after 0.6.6 |
+| Settings | Settings-only and library-only reset tiers as one guided flow | 26 | after 0.6.6 |
+| Plugins | Unverified plugin install with warning and no-liability agreement | 28 | 0.7.0 |
+| Plugins | `IMusicSearchProvider` plugin interface, search ranking | 30 | 0.7.0 |
+| Sources | Discord Rich Presence, portable mode | 30 | 0.7.0 |
+| Server | Subsonic server (opt-in, LAN only) | 30 | 0.7.0+ |
+| Platform | macOS build (needs its own runner) | 30 | 0.7.0+ |
+| Library | Track editor (split, crop, merge, chapters), duplicate resolver, visual keymap editor, internet and phone library sync, wallpaper catalog, TV mode, community translations | 30 | 0.7.0+ |
+| Library | Batch export and archiving, P2P sharing, tag sync | 29 | later |
+| Badges | Locked badges with progress bars and unlock toasts | 29 | later |
+| Sidebar | Sections reorderable and hideable (`TODO(customize-sidebar)`) | 29 | later |
+| Files | Files Browser v2: write-ahead backup, volume-serial identity, read-only and cloud-placeholder warnings, tag-edit revert | 32 | later |
+| Listen | Song recognition, game-aware music, several audio outputs, voice search | 34 | later |
+| Accessibility | Narrator and NVDA pass; WCAG 2.2 AA goal | 33, 34 | 0.7.0 |
+| Security | gitleaks in CI, connect-time guard, image size caps, pairing attempt limit | 33 | 0.7.0 |
+| Polish | Update-option labels do not re-translate on a language change (file-picker titles and the seasonal-greeting switch done 18-Dec) | - | 0.6.6 fix |
+| Easter eggs | Only one exists (About, tap the version 7 / 14 / 21 times); more are open | - | 0.7.0 |
+
+### Started but not finished
+
+Playback hardening manual checks (27), Visual audit (27), Plugin system steps 5-7 (28), Expanded audio (hidden until 0.7.0; listened to by the maintainer 19-Dec: most of it works), Multi-source search (hidden), Accessibility (34), Release packaging signing and smoke launch (28), Clean-machine check (28), Gamepad and Fedora first run (28).
 
 ---
 
@@ -96,7 +135,7 @@
 - ✅ `ImportViewModel` - `NullActionLogger.ImportStarted/Completed/Failed` calls are wired
 - ✅ `LibraryViewModel` - add `TrackAdded`, `TrackRemoved`, `FavoriteToggled`, `SearchPerformed`
 - ✅ `TrackDetailViewModel` - add `TrackEdited` on save
-- 📋 `PlaylistViewModel` - add `PlaylistCreated`, `PlaylistDeleted`, `PlaylistTrackAdded`
+- ✅ `PlaylistViewModel` - add `PlaylistCreated`, `PlaylistDeleted`, `PlaylistTrackAdded`
 - ✅ `SettingsViewModel` - add `SettingChanged` on key save
 
 ---
@@ -117,13 +156,13 @@
 - ✅ Spotify-style `MiniPlayerView` - 3-column, art thumbnail, controls, volume slider
 - ✅ All hardcoded colors/sizes/radii replaced with theme tokens
 - ✅ Replace remaining emoji in nav buttons with proper SVG icon set (`Assets/Icons/Icons.axaml`)
-- 📋 `OpacityTransition` on menu bar show/hide (150ms fade)
+- ✅ `OpacityTransition` on menu bar show/hide (150ms fade)
 - ✅ Profile edit UI (inline in sidebar or dedicated Settings tab)
 - ✅ `AppearanceTab` - accent color, row style, font scale, sidebar width, compact mode
 - ✅ `PreferencesService` - auto-saves General + Appearance settings to the data-directory preferences file
 - ✅ Wire appearance settings to actual UI (live accent color, row height, font scale, sidebar width, density)
 - ✅ Logo placeholder in `SidebarView` - 32×32 accent square beside wordmark
-- 📋 Replace placeholder with real SVG logo (`Assets/Icons/logo.svg`)
+- ✅ Replace placeholder with real SVG logo (`Assets/Icons/logo.svg`)
 - ✅ `TrackListView` uses theme brush and dimension tokens; no hardcoded hex colors remain
 - ✅ `TrackDetailView` uses theme brush and dimension tokens; no hardcoded hex colors remain
 
@@ -141,13 +180,13 @@
 - ✅ `TrackTitleParser` - shared helper to clean messy YouTube titles for accurate Last.fm queries
 - ✅ Cache key: `SHA256(Artist + Album)` truncated to 16 chars (currently uses URL/ID hashing)
 - ✅ Fallback: `Assets/placeholder-art.png`
-- 🔄 `BlurredArtBackground.axaml` - reusable UserControl: `IBitmap?` in, blurred+darkened surface out
+- ❌ `BlurredArtBackground.axaml` never written (no file in the code); the wallpaper system's album-art background covers it
 - ✅ Letterbox-crop YouTube thumbnails before caching (`ThumbnailCropper.TrimLetterboxInPlace`)
 - ❌ (not in the code; replaced by the Track details panel) `NowPlayingPanelView.axaml` - album art (240×240), title, artist, like/more buttons, Last.fm bio, tag chips
 - ❌ (not in the code) `NowPlayingPanelViewModel` - binds to `PlayerViewModel.CurrentTrack`, loads art + bio async
 - 📋 Replaces or sits alongside `TrackDetailView` (decision pending)
 - ✅ "Now Playing" accent bar indicator on track rows via `TrackIdEqualsConverter` (persists across filtered views)
-- 📋 Full-width progress bar as accent underline beneath player bar
+- ❌ Full-width progress bar as accent underline beneath player bar
 - ✅ Tinted/dim source badges + offline indicator restyle
 - ✅ Art thumbnail in `MiniPlayerView` wired to `AlbumArtPath`
 
@@ -165,8 +204,8 @@
 - ✅ Implement: Queue track, Add to playlist, Open file location, Copy track info, clipboard support
 - ✅ Wire "About NullWave" → `AboutWindow`; "Check for updates" → `UpdateWindow`
 - ✅ `MetadataService` → `YouTubeMetadataFetcher`, `LastFmMetadataFetcher`, `LocalMetadataFetcher`
-- 💡 `TrackSource` enum → `Models/TrackSource.cs`
-- 💡 `Converters/` folder for all `IValueConverter` implementations
+- ✅ `TrackSource` enum (now `Models/Library/TrackSource.cs`)
+- ✅ Converters live in `Helpers/Converters/` (grouped Booleans, Formatting, Media, Profile)
 - 💡 Prefer splitting files when responsibilities become hard to maintain; line-count targets
   are advisory, not a merge gate.
 - ✅ Playlist CRUD - create, rename, delete; drag tracks into playlists
@@ -536,7 +575,7 @@ The `v0.6.5` tag will be recreated after final verification.
 
 - 🔄 **Plugin system (main focus)** (steps 1-4 done, 5-7 open): Nuclear comparison and the ordered plan (debt, Contracts 1.0 with every provider kind public, settings/HTTP/events host API, lyrics/playlist-import/discovery kinds, store with signed builds, SDK and template) in [plugin system nullwave vs nuclear and the v066 plan](docs/PLUGINS.md#plugin-system-nullwave-vs-nuclear-and-the-v066-plan).
 - ✅ **Wallpaper system**: decode width from the window, wallpaper history, high-contrast suppression, album-art background, accent from the music, readability guard, auto mode, shareable looks; see [wallpaper system what exists and the v066 plan](docs/PLANS.md#wallpaper-system-what-exists-and-the-v066-plan).
-- 🔄 **Expanded audio** (loudness scan and near-gapless built 14-Dec, hidden until v0.7.0, never heard): equal-power crossfade, 10-band equalizer, ReplayGain and loudness scan, output-device picker, smart crossfade and near-gapless, mono/balance; see [audio system what exists and the v066 plan](docs/PLANS.md#audio-system-what-exists-and-the-v066-plan).
+- 🔄 **Expanded audio** (loudness scan and near-gapless built 14-Dec, hidden until v0.7.0; listened to by the maintainer 19-Dec: most of it works): equal-power crossfade, 10-band equalizer, ReplayGain and loudness scan, output-device picker, smart crossfade and near-gapless, mono/balance; see [audio system what exists and the v066 plan](docs/PLANS.md#audio-system-what-exists-and-the-v066-plan).
 
 - 🔄 **Status**: the current state and what remains is in [docs/PROJECT.md](docs/PROJECT.md#handoff-18-dec-2026-start-here); which feature ships when is in [docs/RELEASE-FEATURES.md](docs/RELEASE-FEATURES.md).
 - 🔄 **Documentation**:
@@ -581,8 +620,9 @@ The `v0.6.5` tag will be recreated after final verification.
 - 💡 Locked badges with progress bars and unlock toasts (persisted seen-set).
 - ✅ yt-dlp child-process kill watchdog on cancel (no leaked processes): process tree killed, exit confirmed and logged (v0.6.5).
 - 💡 **Sidebar section customization**: promote Filters/Sources/Folders/Unpinned to a data-bound section collection (like `Nav.Items`) reusing the existing reorder/drag commands, so users can reorder/hide sections (the in-code `TODO(customize-sidebar)`).
+- 💡 **One icon style for all** (idea, 19-Dec): an Appearance option to give every icon and similar button the same style (accent tile, or the coloured one); today Favorites, Recently Added and sources keep their own colours on purpose, the rest use the accent tile.
 - 💡 **True two-layer filter crossfade**: the shipped dip is a floored pulse; a literal old+new overlap needs re-instantiating the list per filter (throws away scroll/selection/realization) — only if the pulse still reads off after living with it.
-- 💡 **MotionScale preference** (0 reduced / 1 normal / 1.5 relaxed) wired through `EffectsTierResolver`, respecting OS reduce-motion.
+- ✅ **MotionScale preference**: `Services/System/MotionScale.cs` plus the animation-speed setting (Phase 27). Reading the OS reduce-motion flag on Linux is still open.
 - 💡 **Stagger + follow-through + peak-end principles** (3, 11, 19): per-item entrance offset via a `StaggerStep` token; a small completion pulse on undo / "added to library".
 - ✅ **Ctrl+K command palette** (jump to any track/playlist/folder/command), built 12-Dec.
 

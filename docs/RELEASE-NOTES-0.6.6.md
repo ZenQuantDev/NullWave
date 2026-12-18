@@ -10,6 +10,7 @@ Short, reader-friendly text for the top of the GitHub release. The full list is 
 - **Gamepad support** (off by default): play, skip, move around and close windows from a controller, with a button legend on screen.
 - **Wallpapers that do more.** Slideshow from a folder, a focal point for cropped pictures, new animated scenes (drift or react to the
   music, off by default), and the open playlist's cover as the background.
+- **A new setup window:** six steps with a clickable rail, the same look pickers as Settings, a clear list of what is installed and what is missing, and which online sources need a key.
 - **Albums and Artists pages**, with a Review button that fixes "Song - Album" file names.
 - **Media keys and OS controls:** headset and keyboard keys, the Windows media flyout and Linux MPRIS.
 - **Pair two devices** on your network or over Tailscale: TLS 1.3, pinned keys, a code on both screens that the host must allow.

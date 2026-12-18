@@ -33,6 +33,19 @@ Playback, screens, languages and window sizes are also covered by the automated 
 [dev control channel and start up flags](GUIDE.md#dev-control-channel-and-start-up-flags)); the boxes below need hands.
 Lyrics, equalizer, ReplayGain, output device and mono items need a `--dev` start (held back until v0.7.0).
 
+### 0a. New on 19-Dec
+
+- [ ] Setup window (Settings > Help > or a fresh data folder): all six steps in English and Russian, normal size and maximized, dark, light and True Black; the left rail is clickable; Skip works.
+- [ ] Setup, System Dependencies: stop a tool (for example rename `ffmpeg`): it shows Missing with a copy button; Re-scan finds it again. Deno 2.3+ or Node 22+ counts as the JS runtime.
+- [ ] Setup, Appearance: the same choices as Settings > Appearance; picking a look changes the app at once.
+- [ ] Sidebar: Favorites (amber star) and Recently Added (blue clock) keep their colours in light and dark; playlist folders use the accent tile.
+- [ ] Open Recently Added, Most Played and Forgotten Favorites: each shows its own icon and its own name as the page title, and the header has one icon only.
+- [ ] Library > Add Track metadata lookups while MusicBrainz is busy: the log shows few warnings, and "Routing N failed tracks to bulk AI fallback" is rare.
+- [ ] Settings > General: the holiday greeting switch hides the greeting on 24-26 or 31 December.
+- [ ] Last.fm scrobbling is off on a fresh install.
+- [ ] On Playlists or Radio, click Favorites, Recently Added or a source in the sidebar: the Library opens with that filter.
+- [ ] Run a metadata backfill while MusicBrainz is busy, then restart: tracks it could not ask are asked again (no week-long wait).
+
 ### 0. New on 17-Dec
 
 - [x] Online search works (`--dev`, Ctrl+K, Search online).

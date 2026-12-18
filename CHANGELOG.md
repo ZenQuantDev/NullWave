@@ -9,6 +9,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
+- **New setup window** (six steps, wider, scrolls only when it must): language and eight feature switches first, then Appearance (the same
+  pickers as Settings > Appearance), System Dependencies (what is needed and what is optional, with a copy-install-command button), Services and
+  API keys (which sources need a key and which need none), Vault and Playback and Safety. The left rail is clickable and shrinks on narrow windows.
+- System Dependencies now also detect the JavaScript runtime (Deno 2.3+ or Node 22+), Ollama and the AI model in use, ffmpeg and aria2.
+- Settings > General: a switch for the one-time holiday greeting.
+- Smart playlists have their own icons: a clock for Recently Added, a rising arrow for Most Played, a broken heart for Forgotten Favorites.
 - Holiday touches: two profile badges (listen on Christmas Day, listen on New Year's Day; the day is your own local day and needs 10 minutes of listening) and a one-time greeting toast on 24-26 December and 31 December - 2 January.
 - **Albums and Artists** pages in the sidebar: cards for every album and artist in your library (round for artists).
   A card opens its tracks in the usual track list; an album is listed in track order, and guests stay on the first
@@ -297,6 +303,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Changed
 
+- Scrobbling to Last.fm is off until you turn it on (Last.fm needs a paid key; Libre.fm and ListenBrainz need none).
+- File pickers have clear titles (export, import, relink, profile picture).
+- Dev tool: `screenshot` waits for the UI and its fades to settle first (shots right after a change showed the old frame); `set_setting` accepts text wrapped in quotes twice.
 - **GitHub Actions**: `checkout` v7, `setup-dotnet` v6, `upload-artifact` v7, `download-artifact` v8, `action-gh-release` v3, all on Node.js 24 (the v4 steps ran on the deprecated Node.js 20).
 - **Removed dead code**: a stale copy of the yt-dlp fetcher in the test project, a duplicate plugin-manifest factory, four unused converters, two unused enums and an unused record.
 - **Removed 145 unused translation entries** (old onboarding, old What's New, retired Appearance options) from both languages.
@@ -327,6 +336,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
+- MusicBrainz lookups: the service answers 503 "Retry-After: 1" while its shared limit is full, even for clients that keep to one request a second. A refused GET is now repeated up to twice after the wait it asks for, so a short busy spell no longer fails the lookup, pauses the source for 30 s and sends hundreds of tracks to the AI fallback.
+- Favorites, Recently Added and the source filters in the sidebar now open the Library when you click them from another page (Playlists, Radio...); before, that page stayed and showed nothing.
+- Tracks that no source knew are no longer marked "tried" for a week when a source was down or paused during the run (they are asked again at the next start).
+- Opening a smart playlist showed the title "Smart Playlist" and two icons on top of each other; it now shows its own name and icon.
+- The co-artist cards on a track no longer stay on "loading".
 - **API keys can't reach the logs**: the log redactor skipped every value containing `://`, so a key inside a URL (the Last.fm sign-in link carries your `api_key`, and opened links are logged) was written in clear text, and `Uri` values were never checked. Key-bearing query parameters (`key`, `api_key`, `appid`, `api_sig`, `token`, `sk`, `secret`, …) and bare keys are now masked in every log value, in copied diagnostics and in the support bundle's logs (exception text included); the bundle's prefs also treat `sessionKey` as secret.
 - **Turning off the download provider now stops every download**: switching off yt-dlp (or another active download provider) in Settings → Integrations only stopped playlist imports; single tracks, play-to-download and the Download button kept downloading. All download paths now go through the provider registry, and metadata enrichment follows the active metadata provider.
 - **No more "Swapping models" line at startup**: choosing the AI model before any model is loaded is logged at Debug as "Model set", and the INF swap line appears only when a loaded model is really evicted.
