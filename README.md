@@ -35,10 +35,15 @@
   <img src="docs/screenshots/appearance-dark.png" alt="Settings, Appearance, dark theme" width="49%">
 </p>
 
-<!-- More screenshots to add once they are taken with real covers (see docs/UX-REVIEW.md):
 <p align="center"><img src="docs/screenshots/library-dark.png" alt="Library, dark theme" width="100%"></p>
-<p align="center"><img src="docs/screenshots/now-playing.png" alt="Now playing" width="49%"></p>
--->
+<p align="center">
+  <img src="docs/screenshots/now-playing.png" alt="Now playing with the artist panel" width="49%">
+  <img src="docs/screenshots/playlist-dark.png" alt="A playlist" width="49%">
+</p>
+<p align="center">
+  <img src="docs/screenshots/library-light.png" alt="Library, light theme" width="49%">
+  <img src="docs/screenshots/audio-dark.png" alt="Settings, Audio" width="49%">
+</p>
 
 ## What it is
 
