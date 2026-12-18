@@ -78,7 +78,7 @@ public sealed class InboxWatcher : IDisposable
         if (Interlocked.CompareExchange(ref _scanning, 1, 0) != 0) { Kick(); return; }
         try
         {
-            var result = _library.ImportFolder(folder, remember: true);
+            var result = _library.ImportFolder(folder, remember: true, settle: _quiet);
             if (result.Added + result.Relinked > 0) _imported(result);
             // Finishing a copy need not raise another event, so look again. Only a few times: a torrent or an open editor
             // can hold a file for hours, and its own writes raise events anyway.

@@ -115,6 +115,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - One text style for setting titles, descriptions and notes across all Settings pages; every section heading in capitals.
 
 ### Fixed
+- Mono MP3s (for example 64 kbps podcasts and audiobooks) no longer show a length about 15% too long in the list, the player and the media widget: the length now comes from the file's own frame count, and while a local song plays the player's measured length replaces a clearly wrong stored one.
+- Linux: the desktop media widget and dock can now name NullWave and show its logo. The AppImage's `nullwave-url.desktop` is visible in the app menu and has the logo as its icon (it was hidden and had none).
+- Linux: the watched folder no longer imports a song that is still being copied (Linux has no file lock for that); it waits until the file has not changed for 4 seconds.
 - Files dropped into the inbox (watched) folder or imported as a folder with names like "Song - Album" now get the shared ending as the album, like the Add box does.
 - A listen-before-adding clip (Cut or split, online search) that plays to its end now puts its button back at once.
 

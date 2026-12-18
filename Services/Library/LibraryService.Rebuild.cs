@@ -25,12 +25,12 @@ public partial class LibraryService
     public RebuildResult RebuildFromFiles(CancellationToken ct = default) => ImportAudioFiles(EnumerateDownloadedAudio(), ct);
 
     /// <summary>Adds the audio files in one folder (subfolders too) that the library does not know yet, where they lie.</summary>
-    public RebuildResult ImportFolder(string folder, CancellationToken ct = default, bool remember = false)
+    public RebuildResult ImportFolder(string folder, CancellationToken ct = default, bool remember = false, TimeSpan settle = default)
     {
         if (!Directory.Exists(folder)) return new RebuildResult(0, 0, 0);
         var files = Directory.EnumerateFiles(folder, "*.*", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true })
             .Where(AudioFiles.IsAudio);
-        return ImportAudioFiles(files, ct, remember);
+        return ImportAudioFiles(files, ct, remember, settle);
     }
 
     // Files whose entry the user removed but kept on disk. The inbox must not bring them back; a manual Rebuild still does.
@@ -66,9 +66,15 @@ public partial class LibraryService
         }
     }
 
-    /// <summary>True while another program still has the file open for writing (a copy or download in progress).</summary>
-    internal static bool IsBeingWritten(string file)
+    /// <summary>
+    /// True while another program still has the file open for writing (a copy or download in progress). Windows says so
+    /// through the file lock. Linux does not (locks are advisory and cp or a file manager takes none), so there a file
+    /// changed in the last <paramref name="settle"/> counts as still being written.
+    /// </summary>
+    internal static bool IsBeingWritten(string file, TimeSpan settle = default)
     {
+        if (settle > TimeSpan.Zero && !OperatingSystem.IsWindows()
+            && DateTime.UtcNow - File.GetLastWriteTimeUtc(file) < settle) return true;
         try { using var _ = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read); return false; }
         catch (IOException) { return true; }
         catch (UnauthorizedAccessException) { return false; } // not ours to judge; reading it will say why
@@ -78,7 +84,7 @@ public partial class LibraryService
     private readonly Dictionary<string, DateTime> _notImported = new(StringComparer.OrdinalIgnoreCase);
 
     /// <param name="remember">Skip files that were unreadable or already in the library last time and have not changed since (the inbox scans often).</param>
-    private RebuildResult ImportAudioFiles(IEnumerable<string> audioFiles, CancellationToken ct, bool remember = false)
+    private RebuildResult ImportAudioFiles(IEnumerable<string> audioFiles, CancellationToken ct, bool remember = false, TimeSpan settle = default)
     {
         if (_metadata == null) return new RebuildResult(0, 0, 0);
         var linked = GetAll().Where(t => !string.IsNullOrEmpty(t.FilePath)).Select(t => t.FilePath!).ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -100,7 +106,7 @@ public partial class LibraryService
             if (remember && WasRemoved(file)) { skipped++; continue; }
             var written = remember ? File.GetLastWriteTimeUtc(file) : default;
             if (remember && _notImported.TryGetValue(file, out var seen) && seen == written) { skipped++; continue; }
-            if (IsBeingWritten(file)) { busy++; continue; }
+            if (IsBeingWritten(file, settle)) { busy++; continue; }
             try
             {
                 var passport = SourcePassport.Read(file);

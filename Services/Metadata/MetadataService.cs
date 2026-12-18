@@ -131,6 +131,8 @@ public class MetadataService
                                  ? string.Join(", ", file.Tag.Performers)
                                  : null);
                 var duration = file.Properties.Duration;
+                if (filePath.EndsWith(".mp3", StringComparison.OrdinalIgnoreCase))
+                    duration = Helpers.Audio.Mp3Header.Prefer(duration, Helpers.Audio.Mp3Header.LengthFromFrameCount(filePath));
 
                 if (string.IsNullOrWhiteSpace(title))
                     title = Path.GetFileNameWithoutExtension(filePath);

@@ -11,14 +11,18 @@ public static class UriSchemeRegistrar
 {
     public const string WindowsKey = @"Software\Classes\nullwave";
     public const string DesktopFileName = "nullwave-url.desktop";
+    private const string IconResource = "NullWave.Assets.Logo.nullwave-256.png";
 
     public static string WindowsCommand(string exePath) => $"\"{exePath}\" \"%1\"";
 
     // Desktop entry spec quoting: backslash-escape " ` $ \ and double a literal %.
-    public static string DesktopEntry(string exePath) =>
-        "[Desktop Entry]\nType=Application\nName=NullWave\n" +
+    // The file is visible (no NoDisplay) and has an icon: the desktop's media widget (MPRIS DesktopEntry) and the
+    // dock look the app up by this file, and skip entries that are hidden or have no icon.
+    public static string DesktopEntry(string exePath, string? iconPath = null) =>
+        "[Desktop Entry]\nType=Application\nName=NullWave\nGenericName=Music Player\n" +
         $"Exec=\"{exePath.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("`", "\\`").Replace("$", "\\$").Replace("%", "%%")}\" %u\n" +
-        "NoDisplay=true\nTerminal=false\nMimeType=x-scheme-handler/nullwave;\n";
+        (string.IsNullOrEmpty(iconPath) ? "" : $"Icon={iconPath}\n") +
+        "Terminal=false\nCategories=AudioVideo;Audio;Player;Music;\nMimeType=x-scheme-handler/nullwave;\n";
 
     /// <summary>
     /// A link opened by the OS can smuggle extra arguments (a quote inside %1), so when a nullwave: argument
@@ -54,7 +58,7 @@ public static class UriSchemeRegistrar
         {
             var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "applications");
             var file = Path.Combine(dir, DesktopFileName);
-            var entry = DesktopEntry(appImage);
+            var entry = DesktopEntry(appImage, WriteIcon());
             if (File.Exists(file) && File.ReadAllText(file) == entry) return;
             Directory.CreateDirectory(dir);
             File.WriteAllText(file, entry);
@@ -63,6 +67,28 @@ public static class UriSchemeRegistrar
         catch (Exception ex)
         {
             Log.Warning(ex, "[UriScheme] Could not register nullwave://");
+        }
+    }
+
+    /// <summary>Copies the logo next to the .desktop file (an AppImage's own files vanish when it closes) and returns its path, or null.</summary>
+    private static string? WriteIcon()
+    {
+        try
+        {
+            var data = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            var path = Path.Combine(data, "icons", "hicolor", "256x256", "apps", "nullwave.png");
+            if (File.Exists(path)) return path;
+            using var stream = typeof(UriSchemeRegistrar).Assembly.GetManifestResourceStream(IconResource);
+            if (stream == null) return null;
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            using var file = File.Create(path);
+            stream.CopyTo(file);
+            return path;
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "[UriScheme] Could not write the app icon");
+            return null;
         }
     }
 }

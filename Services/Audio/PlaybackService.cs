@@ -453,6 +453,7 @@ public class PlaybackService : IDisposable
         player.PositionChanged += (s, e) => OnPositionChanged(player, e);
         player.Playing += (s, e) => OnPlaying(player, e);
         player.Paused += (s, e) => OnPaused(player, e);
+        player.LengthChanged += (s, e) => OnLengthChanged(player, e.Length);
         player.Stopped += (s, e) => OnStopped(player, e);
         player.EndReached += (s, e) => OnEndReached(player, e);
         player.EncounteredError += (s, e) => OnEncounteredError(player, e);
@@ -503,6 +504,16 @@ public class PlaybackService : IDisposable
             StateChanged?.Invoke(PlaybackState.Playing);
             if (player.Length > 0)
                 DurationDiscovered?.Invoke(TimeSpan.FromMilliseconds(player.Length));
+        });
+    }
+
+    /// <summary>VLC refines its length estimate while a file plays (a CBR MP3 starts as size / bitrate); pass the new value on.</summary>
+    private void OnLengthChanged(MediaPlayer player, long lengthMs)
+    {
+        if (lengthMs <= 0 || !ReferenceEquals(player, _activePlayer)) return;
+        _uiPost(() =>
+        {
+            if (ReferenceEquals(player, _activePlayer)) DurationDiscovered?.Invoke(TimeSpan.FromMilliseconds(lengthMs));
         });
     }
 

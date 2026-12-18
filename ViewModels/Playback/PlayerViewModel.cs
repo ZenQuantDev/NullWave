@@ -171,11 +171,26 @@ public partial class PlayerViewModel : ViewModelBase, IDisposable
             OnTrackFinished(); 
         });
 
+    /// <summary>
+    /// True when the length the player measured should replace the stored one: none stored, or (local files only) the two
+    /// differ by more than 1.5 s and 2 %. Tag readers get some files wrong (a mono 64 kbps MP3 whose first frame declares
+    /// a lower bitrate reads about 15 % long); streams and radio keep what they have, their length is not final.
+    /// </summary>
+    internal static bool ShouldCorrectDuration(TimeSpan stored, TimeSpan measured, bool isLocalFile)
+    {
+        if (measured <= TimeSpan.Zero) return false;
+        if (stored <= TimeSpan.Zero) return true;
+        if (!isLocalFile) return false;
+        var diff = (measured - stored).Duration();
+        return diff > TimeSpan.FromSeconds(1.5) && diff > stored * 0.02;
+    }
+
     private void OnPlaybackDurationDiscovered(TimeSpan duration) 
         => Dispatcher.UIThread.Post(() => { 
             _durationCache = TimeSpan.Zero; 
             var track = CurrentTrack; 
-            if (track != null && track.Duration == TimeSpan.Zero && duration > TimeSpan.Zero) { 
+            if (track != null && track.MediaType != MediaType.Radio
+                && ShouldCorrectDuration(track.Duration, duration, !string.IsNullOrEmpty(track.FilePath))) { 
                 track.Duration = duration; 
                 _library.Update(track); 
             } 

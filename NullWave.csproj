@@ -36,6 +36,7 @@
     <EmbeddedResource Include="CHANGELOG.md" />
     <EmbeddedResource Include="Assets\Badges\badges.catalog.json" />
     <EmbeddedResource Include="Assets\Wallpapers\manifest.json" />
+    <EmbeddedResource Include="Assets\Logo\nullwave-256.png" />
   </ItemGroup>
   <ItemGroup>
     <None Update="LICENSES\**\*">

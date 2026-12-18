@@ -219,7 +219,7 @@ no higher than before; scrolling smoothness not yet judged by the maintainer); s
 by pulling the network).
 
 Fixed later the same day (uncommitted): removed tracks stay removed (`removed-files.txt` beside the database); the
-inbox waits for files still being copied (Windows only: Linux does not report that); bulk remove asks first;
+inbox waits for files still being copied (Windows through the file lock; Linux, which has no such lock, waits until a file has not changed for 4 s); bulk remove asks first;
 swapped-tag local copies show in Find duplicates; taskbar progress (`--print` had silenced yt-dlp's percentages);
 the mix split question waits for the video length; one logo in both sidebar states and no clipping in Settings; sidebar
 icons use the plain accent again; 29 fixed animation times now follow Animation speed; Start menu shortcut for
@@ -231,7 +231,7 @@ Open, or not confirmed on screen:
 1. **Windows media flyout name**: the shortcut is written, but the flyout itself has not been looked at.
 2. **Mix split**: the question now appears, also when Add is pressed at once (without a YouTube key the length was never
    known). The split itself was not seen to finish: YouTube refused the test downloads with its "not a bot" check.
-4. **Linux**: `DesktopEntry` points at the AppImage's `nullwave-url.desktop`, which has no icon; not tried on Linux.
+4. **Linux**: `DesktopEntry` points at the AppImage's `nullwave-url.desktop`; since 18-Dec it is visible and has the logo as its icon. Not tried with a real AppImage.
 5. **High contrast** only hides the wallpaper; NullWave keeps its own colours. Real support = a palette from the system
    colours.
 6. `dotnet run --dev` hang at Restore: not reproduced; `dotnet build-server shutdown` gets past it.

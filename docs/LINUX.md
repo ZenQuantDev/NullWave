@@ -85,7 +85,7 @@ on Windows**.
 
 ### 4. Checklist for the Windows session
 
-1. `git pull`, then `dotnet build` and `dotnet test tests/NullWave.Tests` (expect 1544 green).
+1. `git pull`, then `dotnet build` and `dotnet test tests/NullWave.Tests` (expect 2068 green on Fedora, 18-Dec).
 2. Output device: see row 12 above.
 3. Equalizer: toggle on and off while playing, no silence; flat equalizer is at the same level as off; Mono plus the
    equalizer; move the preamp slider (cap +8 dB).
@@ -122,6 +122,8 @@ the user's log was **not reproduced**; it runs off the UI thread anyway).
 
 | Priority | Item |
 |---|---|
+| 0 | **Inbox on Linux (18-Dec):** copy a large mp3 or an album into the watched folder with the file manager and with `cp`: nothing appears until the copy is done (4 s quiet), then one track per file with the right length. Unit-tested only. |
+| 0 | **MPRIS icon (18-Dec):** `DesktopEntry` is `nullwave-url` and that file is now visible and has the logo as `Icon=` (it was NoDisplay with no icon). Unverified with a real AppImage: start it, then check `~/.local/share/applications/nullwave-url.desktop`, `~/.local/share/icons/hicolor/256x256/apps/nullwave.png`, and that the GNOME or KDE media widget shows NullWave with the logo. NullWave now also appears in the app menu. |
 | 1 | Run the Windows checklist in section 4: items 1 to 4 and 12 (shared audio code) have not been tried on Windows. |
 | 2 | **Dropping a file onto the window: still to be tried by hand** (queue reordering by drag works). X11 harness: inconclusive. In an Ubuntu container with Xvfb and openbox, a GTK drop target received a dragged file, NullWave's window advertises XDND, but no drag event reached `MainWindow.OnGlobalDragOver` and nothing imported. Could be the virtual setup or a real gap. Try from a real file manager first. If it fails: Avalonia 12.1.4 `DataTransfer` on X11, `OnGlobalDragOver` calls `TryGetFiles()` and may need to accept by format instead of by data. |
 | 3 | Live device switch: the maintainer confirmed the output device works; switching from the dropdown during a track was not measured. |

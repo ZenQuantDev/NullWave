@@ -472,8 +472,19 @@ public sealed class P2PTests : IDisposable
         var entry = UriSchemeRegistrar.DesktopEntry("/home/u/Null Wave.AppImage");
         Assert.Contains("Exec=\"/home/u/Null Wave.AppImage\" %u\n", entry);
         Assert.Contains("MimeType=x-scheme-handler/nullwave;\n", entry);
+        Assert.DoesNotContain("NoDisplay", entry);
+        Assert.DoesNotContain("Icon=", entry);
+        Assert.Contains("Icon=/home/u/.local/share/icons/nullwave.png\n", UriSchemeRegistrar.DesktopEntry("/a.AppImage", "/home/u/.local/share/icons/nullwave.png"));
         Assert.Equal(["nullwave://p/x"], UriSchemeRegistrar.SanitizeArgs(["nullwave://p/x", "--dev", "--home", "C:\\evil"]));
         Assert.Equal(["--dev"], UriSchemeRegistrar.SanitizeArgs(["--dev"]));
+    }
+
+    [Fact]
+    public void The_logo_for_the_desktop_entry_is_inside_the_app()
+    {
+        using var s = typeof(UriSchemeRegistrar).Assembly.GetManifestResourceStream("NullWave.Assets.Logo.nullwave-256.png");
+        Assert.NotNull(s);
+        Assert.Equal(new byte[] { 0x89, 0x50, 0x4E, 0x47 }, new[] { (byte)s!.ReadByte(), (byte)s.ReadByte(), (byte)s.ReadByte(), (byte)s.ReadByte() });
     }
 
     // ---- Signed profiles ----
