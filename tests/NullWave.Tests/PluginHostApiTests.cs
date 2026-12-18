@@ -156,6 +156,39 @@ public sealed class PluginHostApiTests : IDisposable
         Assert.Contains("(test.plugin; +https://github.com/ZenQuantDev/NullWave)", server.Last!.Headers.UserAgent.ToString());
     }
 
+    // 503 + "Retry-After: 0" for the first `refusals` requests, then 200.
+    private sealed class BusyServer(int refusals) : HttpMessageHandler
+    {
+        public int Calls;
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            if (++Calls > refusals) return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK));
+            var busy = new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
+            busy.Headers.RetryAfter = new System.Net.Http.Headers.RetryConditionHeaderValue(TimeSpan.Zero);
+            return Task.FromResult(busy);
+        }
+    }
+
+    [Fact]
+    public async Task A_brief_rate_limit_answer_is_retried_so_the_lookup_still_works()
+    {
+        var server = new BusyServer(refusals: 2);
+        using var response = await Host(Manifest("plugin.busy"), server).Http.GetAsync("https://example.com/x");
+
+        Assert.True(response.IsSuccessStatusCode);
+        Assert.Equal(3, server.Calls);
+    }
+
+    [Fact]
+    public async Task A_host_that_keeps_refusing_is_given_up_on_after_a_few_tries()
+    {
+        var server = new BusyServer(refusals: 99);
+        await Assert.ThrowsAsync<RequestsPausedException>(() => Host(Manifest("plugin.down"), server).Http.GetAsync("https://example.com/x"));
+
+        Assert.Equal(3, server.Calls); // the first try and two repeats, not a hammering loop
+        NullWave.Helpers.CircuitBreakerRegistry.ResetAll();
+    }
+
     [Fact]
     public async Task One_plugin_disposing_its_client_does_not_break_the_others()
     {

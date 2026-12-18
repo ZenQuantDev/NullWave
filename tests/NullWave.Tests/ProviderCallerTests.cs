@@ -22,6 +22,18 @@ public class ProviderCallerTests
     }
 
     [Fact]
+    public async Task Failed_calls_are_counted_so_bulk_jobs_can_tell_down_from_unknown()
+    {
+        var before = ProviderCaller.Failures;
+        await ProviderCaller.CallAsync<string>(new Stub(), _ => throw new InvalidOperationException("boom"));
+        await ProviderCaller.CallAsync<string>(new Stub(), _ => throw new RequestsPausedException("paused"));
+        Assert.Equal(before + 2, ProviderCaller.Failures);
+
+        await ProviderCaller.CallAsync<string>(new Stub(), _ => Task.FromResult<string?>("ok"));
+        Assert.Equal(before + 2, ProviderCaller.Failures);
+    }
+
+    [Fact]
     public async Task A_throwing_provider_returns_null()
     {
         var result = await ProviderCaller.CallAsync<string>(new Stub(), _ => throw new InvalidOperationException("boom"));

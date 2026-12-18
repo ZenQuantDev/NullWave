@@ -66,6 +66,29 @@ public sealed class PluginHttpHandler : DelegatingHandler
         }
     }
 
+    private const int ShortRetries = 2;
+    private static readonly TimeSpan LongestShortWait = TimeSpan.FromSeconds(5);
+
+    /// <summary>
+    /// A shared limit (MusicBrainz answers 503 "Retry-After: 1" while its global or search bucket is full, even for a
+    /// client that keeps to one request a second) is gone a moment later. A GET refused that way is repeated after the
+    /// asked wait, so the breaker only counts a host that stays refusing.
+    /// </summary>
+    private async Task<HttpResponseMessage> SendWithShortRetryAsync(HttpRequestMessage request, CancellationToken ct)
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            var response = await base.SendAsync(request, ct);
+            if (attempt >= ShortRetries || request.Method != HttpMethod.Get
+                || (int)response.StatusCode is not (429 or 503)
+                || response.Headers.RetryAfter?.Delta is not { } wait || wait > LongestShortWait)
+                return response;
+
+            response.Dispose();
+            await Task.Delay(wait + TimeSpan.FromMilliseconds(250), ct); // a little over what the server asked
+        }
+    }
+
     private static Uri? RedirectTarget(Uri current, HttpResponseMessage response)
     {
         if ((int)response.StatusCode is not (301 or 302 or 303 or 307 or 308) || response.Headers.Location is not { } location) return null;
@@ -88,7 +111,7 @@ public sealed class PluginHttpHandler : DelegatingHandler
         if (!request.Headers.UserAgent.Any()) request.Headers.TryAddWithoutValidation("User-Agent", _userAgent);
 
         var breaker = CircuitBreakerRegistry.Get($"plugin:{_manifest.Id}:{uri.Host}");
-        return await breaker.ExecuteHttpAsync(() => base.SendAsync(request, ct), ct)
+        return await breaker.ExecuteHttpAsync(() => SendWithShortRetryAsync(request, ct), ct)
                ?? throw new RequestsPausedException($"{uri.Host} is failing or rate-limiting; NullWave paused requests to it for a while.");
     }
 }

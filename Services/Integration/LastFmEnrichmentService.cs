@@ -14,6 +14,7 @@ using NullWave.Models;
 using NullWave.Plugins.Contracts;
 using NullWave.Services;
 using NullWave.Services.Metadata;
+using NullWave.Services.Plugins;
 using NullWave.Services.SmartSorting;
 using Serilog;
 
@@ -125,6 +126,7 @@ public partial class LastFmEnrichmentService
         _ = Task.Run(async () =>
         {
             int enrichedCount = 0;
+            var failuresBefore = ProviderCaller.Failures;
             var timer = Stopwatch.StartNew();
             var failedTracks = new ConcurrentBag<Track>();
             var options = new ParallelOptions
@@ -188,8 +190,8 @@ public partial class LastFmEnrichmentService
                     Log.Information("[LastFmEnrichment] Skipping AI fallback for {Count} tracks to preserve battery life.", failedList.Count);
                 }
 
-                // Only when something was found: otherwise the source may simply have been down.
-                if (enrichedCount > 0) RememberTried(failedTracks.Where(t => t.Tags.Count == 0));
+                // Only when something was found and no source failed or was paused on the way: otherwise "nobody knew" may just mean "it was down".
+                if (enrichedCount > 0 && ProviderCaller.Failures == failuresBefore) RememberTried(failedTracks.Where(t => t.Tags.Count == 0));
 
                 timer.Stop();
                 Log.Information("[LastFmEnrichment] Batch backfill complete in {ElapsedMs}ms.", timer.ElapsedMilliseconds);

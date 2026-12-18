@@ -18,6 +18,12 @@ public static class ProviderCaller
 
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, DateTime> SkipLogged = new();
 
+    private static int _failures;
+
+    /// <summary>How many calls ended without an answer (timeout, paused host, network or provider error), since start.
+    /// A bulk job reads it before and after to tell "nobody knows this" from "the source was down".</summary>
+    public static int Failures => Volatile.Read(ref _failures);
+
     public static Task<T?> CallAsync<T>(
         IPlugin provider,
         Func<CancellationToken, Task<T?>> action,
@@ -52,12 +58,14 @@ public static class ProviderCaller
         catch (Exception ex) when (ex is TimeoutException or OperationCanceledException)
         {
             Observe(call);
+            Interlocked.Increment(ref _failures);
             Log.Warning("[ProviderCaller] Provider {Id} timed out after {Seconds}s",
                 provider.Id, effectiveTimeout.TotalSeconds);
             return fallback;
         }
         catch (RequestsPausedException ex)
         {
+            Interlocked.Increment(ref _failures);
             var now = DateTime.UtcNow;
             if (!SkipLogged.TryGetValue(provider.Id, out var last) || now - last >= TimeSpan.FromSeconds(30))
             {
@@ -68,11 +76,13 @@ public static class ProviderCaller
         }
         catch (System.Net.Http.HttpRequestException ex)
         {
+            Interlocked.Increment(ref _failures);
             Log.Warning("[ProviderCaller] Provider {Id} failed: {Message}", provider.Id, ex.Message);
             return fallback;
         }
         catch (Exception ex)
         {
+            Interlocked.Increment(ref _failures);
             Log.Error(ex, "[ProviderCaller] Provider {Id} threw", provider.Id);
             return fallback;
         }
