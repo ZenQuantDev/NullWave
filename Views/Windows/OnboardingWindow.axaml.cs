@@ -7,6 +7,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using NullWave.ViewModels;
 using Serilog;
@@ -15,7 +16,7 @@ namespace NullWave.Views.Windows;
 
 public partial class OnboardingWindow : Window
 {
-    private const int MaxStep = 5;
+    private const int MaxStep = 6;
 
     public static readonly DirectProperty<OnboardingWindow, int> CurrentStepProperty =
         AvaloniaProperty.RegisterDirect<OnboardingWindow, int>(
@@ -99,6 +100,28 @@ public partial class OnboardingWindow : Window
         InitializeComponent();
         AttachDragDropHandlers();
         UpdateStepUI();
+        Resized += (_, e) => ApplyLayoutMode(e.ClientSize.Width);
+        Opened += OnOpenedFitScreen;
+    }
+
+    /// <summary>Below this window width the step rail shrinks to numbered dots.</summary>
+    private const double CompactBelow = 900;
+
+    private void ApplyLayoutMode(double width) => Classes.Set("compact", width < CompactBelow);
+
+    // Fit small screens (720 px tall does not fit a 768 px laptop with a taskbar), then fade the window in.
+    private void OnOpenedFitScreen(object? sender, EventArgs e)
+    {
+        var area = Screens.ScreenFromWindow(this)?.WorkingArea;
+        if (area is { } a)
+        {
+            var scale = RenderScaling;
+            Width = Math.Min(Width, a.Width / scale - 16);
+            Height = Math.Min(Height, a.Height / scale - 16);
+            Position = new PixelPoint(a.X + (int)((a.Width - Width * scale) / 2), a.Y + (int)((a.Height - Height * scale) / 2));
+        }
+        ApplyLayoutMode(Width);
+        Opacity = 1;
     }
 
     public OnboardingWindow(SettingsViewModel settings) : this()
@@ -151,9 +174,6 @@ public partial class OnboardingWindow : Window
 
     private void OnNext(object? sender, RoutedEventArgs e)
     {
-        if (_step == 3)
-            (DataContext as SettingsViewModel)?.SaveKeysCommand.Execute(null);
-
         if (_step == MaxStep)
         {
             (DataContext as SettingsViewModel)?.CompleteOnboardingCommand.Execute(null);
@@ -162,6 +182,11 @@ public partial class OnboardingWindow : Window
         }
 
         ShowStep(_step + 1);
+    }
+
+    private void OnRailClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string tag } && int.TryParse(tag, out var step)) ShowStep(step);
     }
 
     private void OnSkip(object? sender, RoutedEventArgs e)
@@ -173,11 +198,14 @@ public partial class OnboardingWindow : Window
     private void ShowStep(int step)
     {
         var clamped = Math.Clamp(step, 1, MaxStep);
+        if (_step == 4 && clamped != 4)
+            (DataContext as SettingsViewModel)?.SaveKeysCommand.Execute(null);   // leaving the keys step, by Next, Back or the rail
 
         SetAndRaise(CurrentStepProperty, ref _step, clamped);
         SetAndRaise(CurrentStepIndexProperty, ref _stepIndex, clamped - 1);
         SetAndRaise(IsLastStepProperty, ref _isLastStep, clamped == MaxStep);
 
+        StepScroll?.ScrollToHome();   // a new step starts at its top
         UpdateStepUI();
     }
 
@@ -185,6 +213,32 @@ public partial class OnboardingWindow : Window
     {
         if (BackButton != null) BackButton.IsEnabled = _step > 1;
         if (SkipButton != null) SkipButton.IsVisible = _step < MaxStep;
+        BuildWave();
+        if (_step == MaxStep && UpdateScheduleBox != null && DataContext is SettingsViewModel vm) UpdateScheduleBox.SelectedIndex = vm.UpdateScheduleIndex; // the carousel builds the box before its items arrive
+    }
+
+    private const int WaveCount = 56;
+
+    /// <summary>Progress drawn as a waveform seek bar: the bars up to the current step light up in a ripple.</summary>
+    private void BuildWave()
+    {
+        if (WaveBars == null) return;
+        IBrush? on = this.TryFindResource("BrushAccent", ActualThemeVariant, out var a) ? a as IBrush : null;
+        IBrush? off = this.TryFindResource("BrushBorder", ActualThemeVariant, out var b) ? b as IBrush : null;
+        if (WaveBars.Children.Count != WaveCount)
+        {
+            WaveBars.Children.Clear();
+            for (var i = 0; i < WaveCount; i++)
+            {
+                var h = 8 + Math.Abs(Math.Sin(i * 1.7) + Math.Sin(i * 0.55)) * 9;
+                var bar = new Border { Width = 4, Height = h, CornerRadius = new CornerRadius(2), VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center, Background = off };
+                // Reused bars + a per-bar delay make the change flow left to right instead of snapping.
+                bar.Transitions = new Avalonia.Animation.Transitions { new Avalonia.Animation.BrushTransition { Property = Border.BackgroundProperty, Duration = TimeSpan.FromMilliseconds(220), Delay = TimeSpan.FromMilliseconds(i * 6) } };
+                WaveBars.Children.Add(bar);
+            }
+        }
+        var lit = (int)Math.Round(WaveCount * (double)_step / MaxStep);
+        for (var i = 0; i < WaveCount; i++) ((Border)WaveBars.Children[i]).Background = i < lit ? on : off;
     }
 
     private void OnWindowKeyDown(object? sender, KeyEventArgs e)

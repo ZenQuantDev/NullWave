@@ -125,6 +125,30 @@ public sealed class SettingsViewBindingTests
     [Fact]
     public Task Onboarding_window_has_no_binding_errors() => AssertNoBindingErrors(vm => new OnboardingWindow(vm));
 
+    // Typing a key and moving on by Back/Next/the rail must save it; only the keys step saves.
+    [Fact]
+    public Task Leaving_the_keys_step_saves_the_typed_key() => CollectBindingErrors(
+        vm => new OnboardingWindow(vm),
+        (_, window) =>
+        {
+            var vm = (SettingsViewModel)window.DataContext!;
+            var show = typeof(OnboardingWindow).GetMethod("ShowStep", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
+            var store = new KeyStoreService(Path.Combine(NullWavePaths.DataDir, "keys.enc"));
+            try
+            {
+                store.DeleteKey("YouTube");
+                vm.YouTubeApiKey = "AIzaOnboardingTestKey";
+                show.Invoke(window, [4]);
+                Assert.Null(store.GetKey("YouTube"));          // still on the keys step
+                show.Invoke(window, [5]);
+                Assert.Equal("AIzaOnboardingTestKey", new KeyStoreService(Path.Combine(NullWavePaths.DataDir, "keys.enc")).GetKey("YouTube"));
+            }
+            finally { store.DeleteKey("YouTube"); }
+        });
+
+    [Fact]
+    public void Last_fm_scrobbling_is_off_until_the_user_turns_it_on() => Assert.False(new NullWave.Models.Preferences().ScrobbleToLastFm);
+
     [Fact]
     public Task Held_back_audio_sections_are_hidden() => CollectBindingErrors(
         vm =>

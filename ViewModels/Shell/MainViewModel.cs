@@ -343,7 +343,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     /// <summary>Once per season (Christmas, New Year) shows a short greeting toast, after onboarding is done.</summary>
     private void ShowSeasonalGreeting()
     {
-        if (!_prefsService.Current.HasCompletedOnboarding) return;
+        if (!_prefsService.Current.HasCompletedOnboarding || !_prefsService.Current.SeasonalGreetingEnabled) return;
         if (SeasonalGreeting.For(DateOnly.FromDateTime(TimeProvider.System.GetLocalNow().DateTime)) is not { } greeting) return;
         if (_prefsService.Current.SeasonalGreetingShown == greeting.Id) return;
         _prefsService.Update(p => p.SeasonalGreetingShown = greeting.Id);

@@ -73,6 +73,8 @@ public partial class SettingsViewModel
     {
         _aria2cFound = await ProcessRunner.CheckExistsAsync("aria2c", new[] { "--version" }, 2000);
         OnPropertyChanged(nameof(Aria2cStatus));
+        OnPropertyChanged(nameof(IsAriaReady));
+        OnPropertyChanged(nameof(ShowAriaMissing));
     }
 
     private static readonly string[] ThumbFormats = ["original", "jpeg", "webp"];
@@ -607,6 +609,7 @@ public partial class SettingsViewModel
         }
     }
 
+    public bool SeasonalGreetingEnabled { get => _prefsService.Current.SeasonalGreetingEnabled; set { _prefsService.Update(p => p.SeasonalGreetingEnabled = value); OnPropertyChanged(); } }
     public bool ShowInfoToasts { get => _prefsService.Current.ShowInfoToasts; set { _prefsService.Update(p => p.ShowInfoToasts = value); OnPropertyChanged(); } }
     public bool ShowSuccessToasts { get => _prefsService.Current.ShowSuccessToasts; set { _prefsService.Update(p => p.ShowSuccessToasts = value); OnPropertyChanged(); } }
     public bool ShowWarningToasts { get => _prefsService.Current.ShowWarningToasts; set { _prefsService.Update(p => p.ShowWarningToasts = value); OnPropertyChanged(); } }

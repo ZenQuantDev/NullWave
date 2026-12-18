@@ -12,9 +12,9 @@
         x:Class="NullWave.Views.Windows.OnboardingWindow"
         x:DataType="vm:SettingsViewModel"
         Title="{loc:Loc Onboarding_Title}"
-        Width="680" Height="720"
+        Width="1000" Height="720" MinWidth="780" MinHeight="560" Opacity="0"
         WindowStartupLocation="CenterScreen"
-        CanResize="False"
+        CanResize="True"
         Background="{StaticResource BrushBase}"
         KeyDown="OnWindowKeyDown">
     <Window.Resources>
@@ -23,28 +23,53 @@
         <!-- Service brand brushes -->
         <SolidColorBrush x:Key="BrushYouTubeIcon" Color="#FF4444"/>
         <SolidColorBrush x:Key="BrushYouTubeBg" Color="#26FF0000"/>
-        <SolidColorBrush x:Key="BrushLastFmIcon" Color="#E8433A"/>
-        <SolidColorBrush x:Key="BrushLastFmBg" Color="#26D51007"/>
         <SolidColorBrush x:Key="BrushWeatherIcon" Color="#FBBF24"/>
         <SolidColorBrush x:Key="BrushWeatherBg" Color="#26F59E0B"/>
     </Window.Resources>
+    <Window.Transitions>
+        <Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.25"/></Transitions>
+    </Window.Transitions>
     <Window.Styles>
-        <Style Selector="Border.step-dot">
-            <Setter Property="Width" Value="8"/>
-            <Setter Property="Height" Value="8"/>
-            <Setter Property="CornerRadius" Value="4"/>
-            <Setter Property="Background" Value="{StaticResource BrushBorder}"/>
+        <Style Selector="Border.pill"><Setter Property="Background" Value="{StaticResource BrushBorder}"/><Setter Property="CornerRadius" Value="999"/><Setter Property="Padding" Value="8,2"/></Style>
+        <Style Selector="Border.pill TextBlock"><Setter Property="Foreground" Value="{StaticResource BrushTextMuted}"/><Setter Property="FontSize" Value="{DynamicResource FontSizeXs}"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+        <Style Selector="Border.pill.on"><Setter Property="Background" Value="{StaticResource BrushAccent}"/></Style>
+        <Style Selector="Border.pill.on TextBlock"><Setter Property="Foreground" Value="{StaticResource BrushTextOnAccent}"/></Style>
+        <Style Selector="Border#Rail"><Setter Property="Width" Value="216"/></Style>
+        <Style Selector="Window.compact Border#Rail"><Setter Property="Width" Value="68"/><Setter Property="Padding" Value="8,16"/></Style>
+        <Style Selector="Window.compact TextBlock.rail-label"><Setter Property="IsVisible" Value="False"/></Style>
+        <Style Selector="Window.compact TextBlock.rail-brand"><Setter Property="IsVisible" Value="False"/></Style>
+        <Style Selector="Window.compact Border.rail-item"><Setter Property="Padding" Value="6,9"/></Style>
+        <Style Selector="Button#SkipButton"><Setter Property="HorizontalAlignment" Value="Left"/><Setter Property="Padding" Value="10,5"/></Style>
+        <Style Selector="Window.compact Button#SkipButton"><Setter Property="Padding" Value="0,5"/><Setter Property="HorizontalAlignment" Value="Stretch"/><Setter Property="HorizontalContentAlignment" Value="Center"/></Style>
+        <Style Selector="Border.rail-item">
+            <Setter Property="Padding" Value="10,9"/>
+            <Setter Property="CornerRadius" Value="{StaticResource RadiusMd}"/>
+            <Setter Property="Background" Value="Transparent"/>
             <Setter Property="Transitions">
-                <Transitions>
-                    <BrushTransition Property="Background" Duration="{DynamicResource DurationProgress}"/>
-                    <DoubleTransition Property="Width" Duration="{DynamicResource DurationProgress}"/>
-                </Transitions>
+                <Transitions><BrushTransition Property="Background" Duration="{DynamicResource DurationProgress}"/></Transitions>
             </Setter>
         </Style>
-        <Style Selector="Border.step-dot.active">
-            <Setter Property="Background" Value="{StaticResource BrushAccent}"/>
+        <Style Selector="Border.rail-item.active"><Setter Property="Background" Value="{StaticResource BrushAccentDim}"/></Style>
+        <Style Selector="Border.rail-num">
             <Setter Property="Width" Value="24"/>
+            <Setter Property="Height" Value="24"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="Background" Value="{StaticResource BrushElevated}"/>
         </Style>
+        <Style Selector="Border.rail-item.active Border.rail-num"><Setter Property="Background" Value="{StaticResource BrushAccent}"/></Style>
+        <Style Selector="TextBlock.rail-label"><Setter Property="Foreground" Value="{StaticResource BrushTextMuted}"/></Style>
+        <Style Selector="Border.rail-item.active TextBlock.rail-label">
+            <Setter Property="Foreground" Value="{StaticResource BrushTextPrimary}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+        <Style Selector="TextBlock.rail-n">
+            <Setter Property="FontSize" Value="{DynamicResource FontSizeXs}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{StaticResource BrushTextMuted}"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Border.rail-item.active TextBlock.rail-n"><Setter Property="Foreground" Value="{StaticResource BrushTextOnAccent}"/></Style>
         <Style Selector="Border.integration-card">
             <Setter Property="Background" Value="{StaticResource BrushSurface}"/>
             <Setter Property="BorderBrush" Value="{StaticResource BrushBorder}"/>
@@ -61,43 +86,78 @@
         </Style>
     </Window.Styles>
     <DockPanel LastChildFill="True">
-        <!--  TOP BAR  -->
-        <Border DockPanel.Dock="Top" Padding="16,12" Background="{StaticResource BrushSurface}"
-                BorderBrush="{StaticResource BrushBorder}" BorderThickness="0,0,0,1">
-            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                    <controls:LogoMark Width="32" Height="32"/>
-                    <TextBlock Text="NullWave" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeLg}" FontWeight="Bold" VerticalAlignment="Center"/>
-                </StackPanel>
-                <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center" HorizontalAlignment="Center" MinWidth="0">
-                    <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
-                        <Border Classes="step-dot" Classes.active="{Binding #Root.CurrentStep, Converter={x:Static converters:IntEqualsConverter.Instance}, ConverterParameter=1}"/>
-                        <Border Classes="step-dot" Classes.active="{Binding #Root.CurrentStep, Converter={x:Static converters:IntEqualsConverter.Instance}, ConverterParameter=2}"/>
-                        <Border Classes="step-dot" Classes.active="{Binding #Root.CurrentStep, Converter={x:Static converters:IntEqualsConverter.Instance}, ConverterParameter=3}"/>
-                        <Border Classes="step-dot" Classes.active="{Binding #Root.CurrentStep, Converter={x:Static converters:IntEqualsConverter.Instance}, ConverterParameter=4}"/>
-                        <Border Classes="step-dot" Classes.active="{Binding #Root.CurrentStep, Converter={x:Static converters:IntEqualsConverter.Instance}, ConverterParameter=5}"/>
+        <!--  STEP RAIL  -->
+        <Border x:Name="Rail" DockPanel.Dock="Left" Background="{StaticResource BrushSurface}"
+                BorderBrush="{StaticResource BrushBorder}" BorderThickness="0,0,1,0" Padding="12,16">
+            <DockPanel LastChildFill="True">
+                <Button DockPanel.Dock="Bottom" Classes="ghost" x:Name="SkipButton" Click="OnSkip" FontSize="{DynamicResource FontSizeSm}"
+                        ToolTip.Tip="{loc:Loc OnboardingV2_Skip_Tooltip}">
+                    <TextBlock Text="{loc:Loc Onboarding_Skip}"/>
+                </Button>
+                <StackPanel Spacing="28">
+                    <StackPanel Orientation="Horizontal" Spacing="10" Margin="6,0,0,0">
+                        <controls:LogoMark Width="32" Height="32"/>
+                        <TextBlock Classes="rail-brand" Text="NullWave" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeLg}" FontWeight="Bold" VerticalAlignment="Center"/>
                     </StackPanel>
-                    <Panel>
-                        <TextBlock Text="{loc:Loc OnboardingV2_Step_Appearance}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" HorizontalAlignment="Center" IsVisible="{Binding #Root.CurrentStep, Converter={x:Static converters:IntEqualsConverter.Instance}, ConverterParameter=1}"/>
-                            <TextBlock Text="{loc:Loc OnboardingV2_Step_Dependencies}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" HorizontalAlignment="Center" IsVisible="{Binding #Root.CurrentStep, Converter={x:Static converters:IntEqualsConverter.Instance}, ConverterParameter=2}"/>
-                            <TextBlock Text="{loc:Loc OnboardingV2_Step_Services}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" HorizontalAlignment="Center" IsVisible="{Binding #Root.CurrentStep, Converter={x:Static converters:IntEqualsConverter.Instance}, ConverterParameter=3}"/>
-                            <TextBlock Text="{loc:Loc OnboardingV2_Step_Vault}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" HorizontalAlignment="Center" IsVisible="{Binding #Root.CurrentStep, Converter={x:Static converters:IntEqualsConverter.Instance}, ConverterParameter=4}"/>
-                            <TextBlock Text="{loc:Loc OnboardingV2_Step_Playback}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" HorizontalAlignment="Center" IsVisible="{Binding #Root.CurrentStep, Converter={x:Static converters:IntEqualsConverter.Instance}, ConverterParameter=5}"/>
-                    </Panel>
-                </StackPanel>
-                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                    <Button Classes="ghost" x:Name="SkipButton" Click="OnSkip" VerticalAlignment="Center" Padding="12,6"
-                            ToolTip.Tip="{loc:Loc OnboardingV2_Skip_Tooltip}">
-                        <TextBlock Text="{loc:Loc Onboarding_Skip}"/>
+                    <StackPanel Spacing="4">
+                    <Button Classes="flat" Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Click="OnRailClick" Tag="1" AutomationProperties.Name="{loc:Loc OnboardingV3_Step_Setup}" ToolTip.Tip="{loc:Loc OnboardingV3_Step_Setup}">
+                        <Border Classes="rail-item" Classes.active="{Binding #Root.CurrentStep, Converter={x:Static converters:IntEqualsConverter.Instance}, ConverterParameter=1}">
+                            <Grid ColumnDefinitions="Auto,*">
+                                <Border Classes="rail-num"><TextBlock Classes="rail-n" Text="1"/></Border>
+                                <TextBlock Grid.Column="1" Classes="rail-label" Margin="10,0,0,0" Text="{loc:Loc OnboardingV3_Step_Setup}" FontSize="{DynamicResource FontSizeSm}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                            </Grid>
+                        </Border>
                     </Button>
+                    <Button Classes="flat" Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Click="OnRailClick" Tag="2" AutomationProperties.Name="{loc:Loc OnboardingV2_Step_Appearance}" ToolTip.Tip="{loc:Loc OnboardingV2_Step_Appearance}">
+                        <Border Classes="rail-item" Classes.active="{Binding #Root.CurrentStep, Converter={x:Static converters:IntEqualsConverter.Instance}, ConverterParameter=2}">
+                            <Grid ColumnDefinitions="Auto,*">
+                                <Border Classes="rail-num"><TextBlock Classes="rail-n" Text="2"/></Border>
+                                <TextBlock Grid.Column="1" Classes="rail-label" Margin="10,0,0,0" Text="{loc:Loc OnboardingV2_Step_Appearance}" FontSize="{DynamicResource FontSizeSm}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                            </Grid>
+                        </Border>
+                    </Button>
+                    <Button Classes="flat" Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Click="OnRailClick" Tag="3" AutomationProperties.Name="{loc:Loc OnboardingV2_Step_Dependencies}" ToolTip.Tip="{loc:Loc OnboardingV2_Step_Dependencies}">
+                        <Border Classes="rail-item" Classes.active="{Binding #Root.CurrentStep, Converter={x:Static converters:IntEqualsConverter.Instance}, ConverterParameter=3}">
+                            <Grid ColumnDefinitions="Auto,*">
+                                <Border Classes="rail-num"><TextBlock Classes="rail-n" Text="3"/></Border>
+                                <TextBlock Grid.Column="1" Classes="rail-label" Margin="10,0,0,0" Text="{loc:Loc OnboardingV2_Step_Dependencies}" FontSize="{DynamicResource FontSizeSm}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                            </Grid>
+                        </Border>
+                    </Button>
+                    <Button Classes="flat" Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Click="OnRailClick" Tag="4" AutomationProperties.Name="{loc:Loc OnboardingV2_Step_Services}" ToolTip.Tip="{loc:Loc OnboardingV2_Step_Services}">
+                        <Border Classes="rail-item" Classes.active="{Binding #Root.CurrentStep, Converter={x:Static converters:IntEqualsConverter.Instance}, ConverterParameter=4}">
+                            <Grid ColumnDefinitions="Auto,*">
+                                <Border Classes="rail-num"><TextBlock Classes="rail-n" Text="4"/></Border>
+                                <TextBlock Grid.Column="1" Classes="rail-label" Margin="10,0,0,0" Text="{loc:Loc OnboardingV2_Step_Services}" FontSize="{DynamicResource FontSizeSm}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                            </Grid>
+                        </Border>
+                    </Button>
+                    <Button Classes="flat" Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Click="OnRailClick" Tag="5" AutomationProperties.Name="{loc:Loc OnboardingV2_Step_Vault}" ToolTip.Tip="{loc:Loc OnboardingV2_Step_Vault}">
+                        <Border Classes="rail-item" Classes.active="{Binding #Root.CurrentStep, Converter={x:Static converters:IntEqualsConverter.Instance}, ConverterParameter=5}">
+                            <Grid ColumnDefinitions="Auto,*">
+                                <Border Classes="rail-num"><TextBlock Classes="rail-n" Text="5"/></Border>
+                                <TextBlock Grid.Column="1" Classes="rail-label" Margin="10,0,0,0" Text="{loc:Loc OnboardingV2_Step_Vault}" FontSize="{DynamicResource FontSizeSm}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                            </Grid>
+                        </Border>
+                    </Button>
+                    <Button Classes="flat" Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Click="OnRailClick" Tag="6" AutomationProperties.Name="{loc:Loc OnboardingV2_Step_Playback}" ToolTip.Tip="{loc:Loc OnboardingV2_Step_Playback}">
+                        <Border Classes="rail-item" Classes.active="{Binding #Root.CurrentStep, Converter={x:Static converters:IntEqualsConverter.Instance}, ConverterParameter=6}">
+                            <Grid ColumnDefinitions="Auto,*">
+                                <Border Classes="rail-num"><TextBlock Classes="rail-n" Text="6"/></Border>
+                                <TextBlock Grid.Column="1" Classes="rail-label" Margin="10,0,0,0" Text="{loc:Loc OnboardingV2_Step_Playback}" FontSize="{DynamicResource FontSizeSm}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                            </Grid>
+                        </Border>
+                    </Button>
+                    </StackPanel>
                 </StackPanel>
-            </Grid>
+            </DockPanel>
         </Border>
 
         <!--  BOTTOM NAVIGATION  -->
         <Border DockPanel.Dock="Bottom" Background="{StaticResource BrushSurface}"
                 BorderBrush="{StaticResource BrushBorder}" BorderThickness="0,1,0,0" Padding="24,16">
             <Grid ColumnDefinitions="Auto,*,Auto">
+                <StackPanel Grid.Column="1" x:Name="WaveBars" Orientation="Horizontal" Spacing="2" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24,0" ClipToBounds="True"/>
                 <Button Grid.Column="0" Classes="secondary" Click="OnBack" x:Name="BackButton" IsEnabled="False" MinWidth="100" HorizontalContentAlignment="Center">
                     <TextBlock Text="{loc:Loc Onboarding_Back}" HorizontalAlignment="Center"/>
                 </Button>
@@ -113,266 +173,412 @@
         </Border>
 
         <!--  MAIN CONTENT  -->
-        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-            <Carousel x:Name="StepCarousel" Margin="32,24"
+            <ScrollViewer x:Name="StepScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <Carousel x:Name="StepCarousel" Margin="32,20"
                       SelectedIndex="{Binding #Root.CurrentStepIndex, Mode=OneWay}">
                 <Carousel.PageTransition>
-                    <PageSlide Duration="0:0:0.3" Orientation="Horizontal" SlideOutEasing="CubicEaseOut" SlideInEasing="CubicEaseOut"/>
+                    <CompositePageTransition>
+                        <PageSlide Duration="0:0:0.3" Orientation="Horizontal" SlideOutEasing="CubicEaseOut" SlideInEasing="CubicEaseOut"/>
+                        <CrossFade Duration="0:0:0.3"/>
+                    </CompositePageTransition>
                 </Carousel.PageTransition>
 
-                <!--  STEP 1: APPEARANCE  -->
-                <StackPanel Spacing="20">
+                <!--  STEP 1: SETUP (language first, then what you want)  -->
+                <StackPanel Spacing="16">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="24">
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="{loc:Loc OnboardingV3_Setup_Title}" FontSize="{DynamicResource FontSize2xl}" FontWeight="Bold" Foreground="{StaticResource BrushTextPrimary}"/>
+                            <TextBlock TextWrapping="Wrap" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeBody}" Text="{loc:Loc OnboardingV3_Setup_Desc}"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Top">
+                            <TextBlock Text="{loc:Loc OnboardingV2_Language_Title}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
+                            <ComboBox AutomationProperties.Name="{loc:Loc OnboardingV2_Language_Title}" ItemsSource="{Binding SupportedLanguages}" SelectedValue="{Binding SelectedLanguage, Mode=TwoWay}" SelectedValueBinding="{Binding Key}" DisplayMemberBinding="{Binding Value}" MinWidth="190"/>
+                        </StackPanel>
+                    </Grid>
+                    <UniformGrid Columns="2">
+                        <UniformGrid.Styles><Style Selector="UniformGrid > Border"><Setter Property="Margin" Value="0,0,10,10"/></Style></UniformGrid.Styles>
+                            <Border Classes="integration-card" Padding="14,12">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                                        <TextBlock Text="{loc:Loc Settings_Smart_Master_Title}" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}" TextWrapping="Wrap"/>
+                                        <TextBlock Text="{loc:Loc Settings_Smart_Master_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <ToggleSwitch Grid.Column="1" IsChecked="{Binding AIFeaturesEnabled, Mode=TwoWay}" VerticalAlignment="Center" AutomationProperties.Name="{loc:Loc Settings_Smart_Master_Title}"/>
+                                </Grid>
+                            </Border>
+                            <Border Classes="integration-card" Padding="14,12">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                                        <TextBlock Text="{loc:Loc Settings_Smart_AutoMood_Title}" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}" TextWrapping="Wrap"/>
+                                        <TextBlock Text="{loc:Loc Settings_Smart_AutoMood_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <ToggleSwitch Grid.Column="1" IsChecked="{Binding AutoGenerateMoodPlaylist, Mode=TwoWay}" VerticalAlignment="Center" AutomationProperties.Name="{loc:Loc Settings_Smart_AutoMood_Title}"/>
+                                </Grid>
+                            </Border>
+                            <Border Classes="integration-card" Padding="14,12">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                                        <TextBlock Text="{loc:Loc Settings_General_Streak_Title}" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}" TextWrapping="Wrap"/>
+                                        <TextBlock Text="{loc:Loc Settings_General_Streak_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <ToggleSwitch Grid.Column="1" IsChecked="{Binding ListeningStreakEnabled, Mode=TwoWay}" VerticalAlignment="Center" AutomationProperties.Name="{loc:Loc Settings_General_Streak_Title}"/>
+                                </Grid>
+                            </Border>
+                            <Border Classes="integration-card" Padding="14,12">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                                        <TextBlock Text="{loc:Loc OnboardingV3_Opt_Audiobooks_Title}" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}" TextWrapping="Wrap"/>
+                                        <TextBlock Text="{loc:Loc OnboardingV3_Opt_Audiobooks_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <ToggleSwitch Grid.Column="1" IsChecked="{Binding AutoResumeAudiobooks, Mode=TwoWay}" VerticalAlignment="Center" AutomationProperties.Name="{loc:Loc OnboardingV3_Opt_Audiobooks_Title}"/>
+                                </Grid>
+                            </Border>
+                            <Border Classes="integration-card" Padding="14,12">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                                        <TextBlock Text="{loc:Loc Settings_Maintenance_Radio_Auto_Title}" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}" TextWrapping="Wrap"/>
+                                        <TextBlock Text="{loc:Loc Settings_Maintenance_Radio_Auto_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <ToggleSwitch Grid.Column="1" IsChecked="{Binding AutoHealRadioStreams, Mode=TwoWay}" VerticalAlignment="Center" AutomationProperties.Name="{loc:Loc Settings_Maintenance_Radio_Auto_Title}"/>
+                                </Grid>
+                            </Border>
+                            <Border Classes="integration-card" Padding="14,12">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                                        <TextBlock Text="{loc:Loc Settings_General_Seasonal_Title}" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}" TextWrapping="Wrap"/>
+                                        <TextBlock Text="{loc:Loc Settings_General_Seasonal_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <ToggleSwitch Grid.Column="1" IsChecked="{Binding SeasonalGreetingEnabled, Mode=TwoWay}" VerticalAlignment="Center" AutomationProperties.Name="{loc:Loc Settings_General_Seasonal_Title}"/>
+                                </Grid>
+                            </Border>
+                            <Border Classes="integration-card" Padding="14,12">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                                        <TextBlock Text="{loc:Loc Settings_Appearance_Sidebar_Filters}" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <ToggleSwitch Grid.Column="1" IsChecked="{Binding ShowSidebarFilters, Mode=TwoWay}" VerticalAlignment="Center" AutomationProperties.Name="{loc:Loc Settings_Appearance_Sidebar_Filters}"/>
+                                </Grid>
+                            </Border>
+                            <Border Classes="integration-card" Padding="14,12">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                                        <TextBlock Text="{loc:Loc Settings_Appearance_Sidebar_Sources}" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <ToggleSwitch Grid.Column="1" IsChecked="{Binding ShowSidebarSources, Mode=TwoWay}" VerticalAlignment="Center" AutomationProperties.Name="{loc:Loc Settings_Appearance_Sidebar_Sources}"/>
+                                </Grid>
+                            </Border>
+                    </UniformGrid>
+                </StackPanel>
+
+                <!--  STEP 2: APPEARANCE (the same sections and chips as Settings, Appearance)  -->
+                <StackPanel Spacing="14">
                     <StackPanel Spacing="6">
                         <TextBlock Text="{loc:Loc OnboardingV2_Welcome_Title}" FontSize="{DynamicResource FontSize2xl}" FontWeight="Bold" Foreground="{StaticResource BrushTextPrimary}"/>
                         <TextBlock TextWrapping="Wrap" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeBody}" Text="{loc:Loc OnboardingV2_Welcome_Desc}"/>
                     </StackPanel>
-
-                    <!-- Language -->
-                    <Border Classes="integration-card">
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
-                                <TextBlock Text="{loc:Loc OnboardingV2_Language_Title}" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}"/>
-                                <TextBlock Text="{loc:Loc OnboardingV2_Language_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
-                            </StackPanel>
-                            <ComboBox AutomationProperties.Name="{loc:Loc OnboardingV2_Language_Title}" Grid.Column="1" ItemsSource="{Binding SupportedLanguages}" SelectedValue="{Binding SelectedLanguage, Mode=TwoWay}" SelectedValueBinding="{Binding Key}" DisplayMemberBinding="{Binding Value}" MinWidth="160" VerticalAlignment="Center"/>
+                    <controls:AppearanceThemeModeView/>
+                    <controls:AutoFitPanel MinColumnWidth="340" Spacing="16">
+            <!-- SIGNATURE EDITION -->
+                  <StackPanel Spacing="0">
+                    <TextBlock Classes="section-label" Text="{loc:Loc Settings_Appearance_Section_Signature}" Margin="{StaticResource MarginSectionLabel}"/>
+                    <Border Classes="settings-card">
+                      <Button Classes="flat" Command="{Binding SetAccentCommand}" CommandParameter="Oxeye Daisy">
+                        <attached:PseudoClass.Active>
+                          <Binding Path="AccentColor" Converter="{StaticResource StrEq}" ConverterParameter="Oxeye Daisy"/>
+                        </attached:PseudoClass.Active>
+                        <Grid ColumnDefinitions="Auto,*,Auto">
+                          <Border Grid.Column="0" Width="44" Height="44" CornerRadius="{StaticResource RadiusFull}" Background="{StaticResource BrushAccentGradient}">
+                            <material:MaterialIcon Kind="Flower" Width="22" Height="22" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                          </Border>
+                          <StackPanel Grid.Column="1" Spacing="2" Margin="14,0" VerticalAlignment="Center">
+                            <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Appearance_Signature_Title}"/>
+                            <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Appearance_Signature_Desc}"/>
+                          </StackPanel>
+                          <Border Grid.Column="2" Width="22" Height="22" CornerRadius="{StaticResource RadiusFull}" Background="{StaticResource BrushAccent}"
+                                  IsVisible="{Binding AccentColor, Converter={StaticResource StrEq}, ConverterParameter='Oxeye Daisy'}">
+                            <material:MaterialIcon Kind="Check" Width="14" Height="14" Foreground="{StaticResource BrushTextOnAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                          </Border>
                         </Grid>
+                      </Button>
                     </Border>
+                  </StackPanel>
 
-                    <!-- Theme mode -->
-                    <TextBlock Text="{loc:Loc OnboardingV2_Theme_Section}" Classes="section-label" Margin="0,8,0,0"/>
-                    <Border Classes="integration-card">
-                        <StackPanel Spacing="12">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <Button Classes="chip" Command="{Binding SetThemeModeCommand}" CommandParameter="TrueBlack" Content="{loc:Loc OnboardingV2_Theme_TrueBlack}">
-                                    <attached:PseudoClass.Active><Binding Path="ThemeMode" Converter="{StaticResource StrEq}" ConverterParameter="TrueBlack"/></attached:PseudoClass.Active>
-                                </Button>
-                                <Button Classes="chip" Command="{Binding SetThemeModeCommand}" CommandParameter="Dark" Content="{loc:Loc OnboardingV2_Theme_Dark}">
-                                    <attached:PseudoClass.Active><Binding Path="ThemeMode" Converter="{StaticResource StrEq}" ConverterParameter="Dark"/></attached:PseudoClass.Active>
-                                </Button>
-                                <Button Classes="chip" Command="{Binding SetThemeModeCommand}" CommandParameter="Light" Content="{loc:Loc OnboardingV2_Theme_Light}">
-                                    <attached:PseudoClass.Active><Binding Path="ThemeMode" Converter="{StaticResource StrEq}" ConverterParameter="Light"/></attached:PseudoClass.Active>
-                                </Button>
-                                <Button Classes="chip" Command="{Binding SetThemeModeCommand}" CommandParameter="System" Content="{loc:Loc OnboardingV2_Theme_System}">
-                                    <attached:PseudoClass.Active><Binding Path="ThemeMode" Converter="{StaticResource StrEq}" ConverterParameter="System"/></attached:PseudoClass.Active>
-                                </Button>
-                            </StackPanel>
-                        </StackPanel>
+            <!-- BASE COLORS -->
+                  <StackPanel Spacing="0">
+                    <TextBlock Classes="section-label" Text="{loc:Loc Settings_Appearance_Section_BaseColors}" Margin="{StaticResource MarginSectionLabel}"/>
+                    <Border Classes="settings-card">
+                      <ItemsControl ItemsSource="{Binding Source={x:Static services:ThemeService.BaseAccents}}">
+                        <ItemsControl.ItemsPanel>
+                          <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="services:ThemeService+AccentDef">
+                            <Button Classes="duo-chip"
+                                    Command="{Binding $parent[ItemsControl].((vm:SettingsViewModel)DataContext).SetAccentCommand}"
+                                    CommandParameter="{Binding Name}"
+                                    Margin="0,0,8,8">
+                              <attached:PseudoClass.Active>
+                                <MultiBinding Converter="{x:Static converters:StringEqualsMultiConverter.Instance}">
+                                  <Binding Path="$parent[ItemsControl].((vm:SettingsViewModel)DataContext).AccentColor"/>
+                                  <Binding Path="Name"/>
+                                </MultiBinding>
+                              </attached:PseudoClass.Active>
+                              <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Border Width="22" Height="22" CornerRadius="{StaticResource RadiusFull}" Background="{Binding PrimaryBrush}"/>
+                                <TextBlock Text="{Binding Name}" VerticalAlignment="Center"/>
+                              </StackPanel>
+                            </Button>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
                     </Border>
+                  </StackPanel>
 
-                    <!-- Signature edition -->
-                    <TextBlock Text="{loc:Loc OnboardingV2_Signature_Section}" Classes="section-label" Margin="0,8,0,0"/>
-                    <Border Classes="integration-card">
-                        <Button Classes="flat" Command="{Binding SetAccentCommand}" CommandParameter="Oxeye Daisy">
+            <!-- ACCENT DUOS -->
+                  <StackPanel Spacing="0">
+                    <TextBlock Classes="section-label" Text="{loc:Loc Settings_Appearance_Section_AccentDuos}" Margin="{StaticResource MarginSectionLabel}"/>
+                    <Border Classes="settings-card">
+                      <ItemsControl ItemsSource="{x:Static services:ThemeService.DuotoneAccents}">
+                        <ItemsControl.ItemsPanel>
+                          <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="services:ThemeService+AccentDef">
+                            <Button Classes="duo-chip"
+                                    Command="{Binding $parent[ItemsControl].((vm:SettingsViewModel)DataContext).SetAccentCommand}"
+                                    CommandParameter="{Binding Name}"
+                                    Margin="0,0,8,8">
+                              <attached:PseudoClass.Active>
+                                <MultiBinding Converter="{x:Static converters:StringEqualsMultiConverter.Instance}">
+                                  <Binding Path="$parent[ItemsControl].((vm:SettingsViewModel)DataContext).AccentColor"/>
+                                  <Binding Path="Name"/>
+                                </MultiBinding>
+                              </attached:PseudoClass.Active>
+                              <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Border Width="22" Height="22" CornerRadius="{StaticResource RadiusFull}" Background="{Binding SplitGradient}"/>
+                                <TextBlock Text="{Binding Name}" VerticalAlignment="Center"/>
+                              </StackPanel>
+                            </Button>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </Border>
+                  </StackPanel>
+
+            <!-- APP LOGO -->
+                  <StackPanel Spacing="0">
+                    <TextBlock Classes="section-label" Text="{loc:Loc Settings_Appearance_Section_Logo}" Margin="{StaticResource MarginSectionLabel}"/>
+                    <Border Classes="settings-card">
+                      <StackPanel Spacing="10">
+                        <WrapPanel>
+                          <Button Classes="duo-chip" Margin="0,0,8,8" Command="{Binding SetLogoLookCommand}" CommandParameter="Graphite">
                             <attached:PseudoClass.Active>
-                                <Binding Path="AccentColor" Converter="{StaticResource StrEq}" ConverterParameter="Oxeye Daisy"/>
+                              <MultiBinding Converter="{x:Static converters:StringEqualsMultiConverter.Instance}">
+                                <Binding Path="LogoLook"/>
+                                <Binding Source="Graphite"/>
+                              </MultiBinding>
                             </attached:PseudoClass.Active>
-                            <Grid ColumnDefinitions="Auto,*,Auto">
-                                <Border Grid.Column="0" Width="36" Height="36" CornerRadius="{StaticResource RadiusFull}" Background="{StaticResource BrushAccentGradient}">
-                                    <material:MaterialIcon Kind="Flower" Width="20" Height="20" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                </Border>
-                                <StackPanel Grid.Column="1" Spacing="2" Margin="12,0" VerticalAlignment="Center">
-                                    <TextBlock Text="Oxeye Daisy" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}"/>
-                                    <TextBlock Text="{loc:Loc OnboardingV2_Signature_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
-                                </StackPanel>
-                                <material:MaterialIcon Grid.Column="2" Kind="Check" Width="18" Height="18"
-                                                       Foreground="{StaticResource BrushAccentText}" VerticalAlignment="Center"
-                                                       IsVisible="{Binding AccentColor, Converter={StaticResource StrEq}, ConverterParameter='Oxeye Daisy'}"/>
-                            </Grid>
-                        </Button>
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                              <controls:LogoMark Width="28" Height="28" Look="Graphite"/>
+                              <TextBlock Text="{loc:Loc Settings_Appearance_Logo_Graphite}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                          </Button>
+                          <Button Classes="duo-chip" Margin="0,0,8,8" Command="{Binding SetLogoLookCommand}" CommandParameter="White">
+                            <attached:PseudoClass.Active>
+                              <MultiBinding Converter="{x:Static converters:StringEqualsMultiConverter.Instance}">
+                                <Binding Path="LogoLook"/>
+                                <Binding Source="White"/>
+                              </MultiBinding>
+                            </attached:PseudoClass.Active>
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                              <controls:LogoMark Width="28" Height="28" Look="White"/>
+                              <TextBlock Text="{loc:Loc Settings_Appearance_Logo_White}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                          </Button>
+                        </WrapPanel>
+                        <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Appearance_Logo_Desc}" TextWrapping="Wrap"/>
+                      </StackPanel>
                     </Border>
+                  </StackPanel>
 
-                    <!-- Base accents -->
-                    <TextBlock Text="{loc:Loc OnboardingV2_Accent_Section}" Classes="section-label" Margin="0,8,0,0"/>
-                    <Border Classes="integration-card">
-                        <ItemsControl ItemsSource="{Binding Source={x:Static services:ThemeService.BaseAccents}}">
-                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="services:ThemeService+AccentDef">
-                                    <Button Classes="duo-chip"
-                                            Command="{Binding $parent[ItemsControl].((vm:SettingsViewModel)DataContext).SetAccentCommand}"
-                                            CommandParameter="{Binding Name}"
-                                            Margin="0,0,8,8">
-                                        <attached:PseudoClass.Active>
-                                            <MultiBinding Converter="{x:Static converters:StringEqualsMultiConverter.Instance}">
-                                                <Binding Path="$parent[ItemsControl].((vm:SettingsViewModel)DataContext).AccentColor"/>
-                                                <Binding Path="Name"/>
-                                            </MultiBinding>
-                                        </attached:PseudoClass.Active>
-                                        <StackPanel Orientation="Horizontal" Spacing="8">
-                                            <Border Width="22" Height="22" CornerRadius="{StaticResource RadiusFull}" Background="{Binding PrimaryBrush}"/>
-                                            <TextBlock Text="{Binding Name}" VerticalAlignment="Center"/>
-                                        </StackPanel>
-                                    </Button>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </Border>
-
-                    <!-- Accent duos -->
-                    <TextBlock Text="{loc:Loc OnboardingV2_Duos_Section}" Classes="section-label" Margin="0,8,0,0"/>
-                    <Border Classes="integration-card">
-                        <ItemsControl ItemsSource="{Binding Source={x:Static services:ThemeService.DuotoneAccents}}">
-                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="services:ThemeService+AccentDef">
-                                    <Button Classes="duo-chip"
-                                            Command="{Binding $parent[ItemsControl].((vm:SettingsViewModel)DataContext).SetAccentCommand}"
-                                            CommandParameter="{Binding Name}"
-                                            Margin="0,0,8,8">
-                                        <attached:PseudoClass.Active>
-                                            <MultiBinding Converter="{x:Static converters:StringEqualsMultiConverter.Instance}">
-                                                <Binding Path="$parent[ItemsControl].((vm:SettingsViewModel)DataContext).AccentColor"/>
-                                                <Binding Path="Name"/>
-                                            </MultiBinding>
-                                        </attached:PseudoClass.Active>
-                                        <StackPanel Orientation="Horizontal" Spacing="8">
-                                            <Border Width="22" Height="22" CornerRadius="{StaticResource RadiusFull}" Background="{Binding SplitGradient}"/>
-                                            <TextBlock Text="{Binding Name}" VerticalAlignment="Center"/>
-                                        </StackPanel>
-                                    </Button>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </Border>
+                    </controls:AutoFitPanel>
                 </StackPanel>
 
-                <!--  STEP 2: SYSTEM DEPENDENCIES  -->
-                <StackPanel Spacing="20">
+                <!--  STEP 3: SYSTEM DEPENDENCIES  -->
+                <StackPanel Spacing="14">
                     <StackPanel Spacing="6">
                         <TextBlock Text="{loc:Loc OnboardingV2_Engine_Title}" FontSize="{DynamicResource FontSize2xl}" FontWeight="Bold" Foreground="{StaticResource BrushTextPrimary}"/>
                         <TextBlock TextWrapping="Wrap" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeBody}" Text="{loc:Loc OnboardingV2_Engine_Desc}"/>
                     </StackPanel>
-                    <Border Classes="integration-card">
-                        <StackPanel Spacing="12">
-                            <Grid ColumnDefinitions="*,Auto">
-                                <TextBlock Text="{loc:Loc OnboardingV2_SystemStatus}" Classes="section-label" Margin="0" VerticalAlignment="Center"/>
-                                <Button Grid.Column="1" Classes="ghost" Padding="8,4" Command="{Binding CheckDependenciesCommand}"
-                                        ToolTip.Tip="{loc:Loc OnboardingV2_Rescan_Tooltip}">
-                                    <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <material:MaterialIcon Kind="Refresh" Width="14" Height="14"/>
-                                        <TextBlock Text="{loc:Loc OnboardingV2_Rescan}" FontSize="{DynamicResource FontSizeXs}"/>
+                    <Border Classes="integration-card" Padding="14,10">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                            <material:MaterialIcon Kind="CheckCircle" Width="22" Height="22" Foreground="{StaticResource BrushGreen}" VerticalAlignment="Center" IsVisible="{Binding IsDepsReady}"/>
+                            <material:MaterialIcon Kind="AlertCircleOutline" Width="22" Height="22" Foreground="{StaticResource BrushAccent}" VerticalAlignment="Center" IsVisible="{Binding IsDepsReady, Converter={StaticResource BoolNegation}}"/>
+                            <Panel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Text="{loc:Loc OnboardingV4_Dep_AllReady}" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}" TextWrapping="Wrap" IsVisible="{Binding IsDepsReady}"/>
+                                <TextBlock Text="{loc:Loc OnboardingV4_Dep_Missing}" Foreground="{StaticResource BrushTextSecondary}" TextWrapping="Wrap" IsVisible="{Binding IsDepsReady, Converter={StaticResource BoolNegation}}"/>
+                            </Panel>
+                            <Button Grid.Column="2" Classes="ghost" Padding="8,4" Command="{Binding CheckDependenciesCommand}" ToolTip.Tip="{loc:Loc OnboardingV2_Rescan_Tooltip}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <material:MaterialIcon Kind="Refresh" Width="14" Height="14"/>
+                                    <TextBlock Text="{loc:Loc OnboardingV2_Rescan}" FontSize="{DynamicResource FontSizeXs}"/>
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                    </Border>
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="{loc:Loc OnboardingV4_Dep_Required}" Classes="section-label" Margin="0"/>
+                            <Border Classes="integration-card" Padding="12,9">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                    <Border Width="34" Height="34" CornerRadius="{StaticResource RadiusMd}" Background="{StaticResource BrushAccentDim}" VerticalAlignment="Center">
+                                        <material:MaterialIcon Kind="Download" Width="18" Height="18" Foreground="{StaticResource BrushAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center" MinWidth="0">
+                                        <WrapPanel>
+                                            <TextBlock Text="yt-dlp" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}" TextTrimming="CharacterEllipsis"/>
+                                            <Border Classes="pill on" IsVisible="{Binding IsYtDlpReady}" VerticalAlignment="Center" Margin="8,0,0,0"><TextBlock Text="{loc:Loc OnboardingV4_Dep_Ready}"/></Border>
+                                            <Border Classes="pill" IsVisible="{Binding ShowYtdlpMissing}" VerticalAlignment="Center" Margin="8,0,0,0"><TextBlock Text="{loc:Loc OnboardingV4_Dep_Absent}"/></Border>
+                                        </WrapPanel>
+                                        <TextBlock Text="{loc:Loc OnboardingV4_Dep_YtDlp_Desc}" TextWrapping="Wrap" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
+                                        <TextBlock Text="{Binding YtDlpStatus}" TextTrimming="CharacterEllipsis" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeXs}"/>
                                     </StackPanel>
-                                </Button>
-                            </Grid>
-
-                            <!-- yt-dlp -->
-                            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
-                                <material:MaterialIcon Grid.Column="0" Kind="Download" Width="16" Height="16" Foreground="{StaticResource BrushTextMuted}" VerticalAlignment="Center"/>
-                                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center" MinWidth="0">
-                                    <TextBlock Text="yt-dlp" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}"/>
-                                    <TextBlock Text="{Binding YtDlpStatus}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
-                                </StackPanel>
-                                <TextBlock Grid.Column="2" Classes="install-cmd" Text="{Binding #Root.YtDlpInstallCmd}" ToolTip.Tip="{Binding #Root.YtDlpInstallCmd}" MaxWidth="230"/>
-                                <Button Grid.Column="3" Classes="icon-btn" Width="26" Height="26" Click="OnCopyInstallCmd" AutomationProperties.Name="{loc:Loc Accessible_CopyCommand}" Tag="{Binding #Root.YtDlpInstallCmd}">
-                                    <material:MaterialIcon Kind="ContentCopy" Width="13" Height="13"/>
-                                </Button>
-                            </Grid>
-
-                            <!-- VLC -->
-                            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
-                                <material:MaterialIcon Grid.Column="0" Kind="Vlc" Width="16" Height="16" Foreground="{StaticResource BrushTextMuted}" VerticalAlignment="Center"/>
-                                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center" MinWidth="0">
-                                    <TextBlock Text="{loc:Loc OnboardingV2_Vlc_Label}" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}"/>
-                                    <TextBlock Text="{Binding VlcStatus}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
-                                </StackPanel>
-                                <TextBlock Grid.Column="2" Classes="install-cmd" Text="{Binding #Root.VlcInstallCmd}" ToolTip.Tip="{Binding #Root.VlcInstallCmd}" MaxWidth="230"/>
-                                <Button Grid.Column="3" Classes="icon-btn" Width="26" Height="26" Click="OnCopyInstallCmd" AutomationProperties.Name="{loc:Loc Accessible_CopyCommand}" Tag="{Binding #Root.VlcInstallCmd}">
-                                    <material:MaterialIcon Kind="ContentCopy" Width="13" Height="13"/>
-                                </Button>
-                            </Grid>
-
-                            <!-- ffmpeg -->
-                            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
-                                <material:MaterialIcon Grid.Column="0" Kind="Cog" Width="16" Height="16" Foreground="{StaticResource BrushTextMuted}" VerticalAlignment="Center"/>
-                                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center" MinWidth="0">
-                                    <TextBlock Text="ffmpeg" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}"/>
-                                    <TextBlock Text="{Binding FfmpegStatus}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
-                                </StackPanel>
-                                <TextBlock Grid.Column="2" Classes="install-cmd" Text="{Binding #Root.FfmpegInstallCmd}" ToolTip.Tip="{Binding #Root.FfmpegInstallCmd}" MaxWidth="230"/>
-                                <Button Grid.Column="3" Classes="icon-btn" Width="26" Height="26" Click="OnCopyInstallCmd" AutomationProperties.Name="{loc:Loc Accessible_CopyCommand}" Tag="{Binding #Root.FfmpegInstallCmd}">
-                                    <material:MaterialIcon Kind="ContentCopy" Width="13" Height="13"/>
-                                </Button>
-                            </Grid>
-
-                            <!-- JS Runtime -->
-                            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
-                                <material:MaterialIcon Grid.Column="0" Kind="CodeBraces" Width="16" Height="16" Foreground="{StaticResource BrushTextMuted}" VerticalAlignment="Center"/>
-                                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center" MinWidth="0">
-                                    <TextBlock Text="{loc:Loc OnboardingV2_Runtime_Label}" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}"/>
-                                    <TextBlock Text="{loc:Loc OnboardingV2_Runtime_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
-                                </StackPanel>
-                                <TextBlock Grid.Column="2" Classes="install-cmd" Text="{Binding #Root.JsRuntimeInstallCmd}" ToolTip.Tip="{Binding #Root.JsRuntimeInstallCmd}" MaxWidth="230"/>
-                                <Button Grid.Column="3" Classes="icon-btn" Width="26" Height="26" Click="OnCopyInstallCmd" AutomationProperties.Name="{loc:Loc Accessible_CopyCommand}" Tag="{Binding #Root.JsRuntimeInstallCmd}">
-                                    <material:MaterialIcon Kind="ContentCopy" Width="13" Height="13"/>
-                                </Button>
-                            </Grid>
-
-                            <!-- Ollama engine (live status) -->
-                            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
-                                <material:MaterialIcon Grid.Column="0" Kind="Brain" Width="16" Height="16" Foreground="{StaticResource BrushTextMuted}" VerticalAlignment="Center"/>
-                                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center" MinWidth="0">
-                                    <TextBlock Text="{loc:Loc OnboardingV2_Ollama_Label}" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}"/>
-                                    <TextBlock Text="{Binding AIStatusLabel}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
-                                </StackPanel>
-                                <TextBlock Grid.Column="2" Classes="install-cmd" Text="{Binding #Root.OllamaInstallCmd}" ToolTip.Tip="{Binding #Root.OllamaInstallCmd}" MaxWidth="230"/>
-                                <Button Grid.Column="3" Classes="icon-btn" Width="26" Height="26" Click="OnCopyInstallCmd" AutomationProperties.Name="{loc:Loc Accessible_CopyCommand}" Tag="{Binding #Root.OllamaInstallCmd}">
-                                    <material:MaterialIcon Kind="ContentCopy" Width="13" Height="13"/>
-                                </Button>
-                            </Grid>
-
-                            <!-- recommended AI model pull command -->
-                            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
-                                <material:MaterialIcon Grid.Column="0" Kind="DownloadCircle" Width="16" Height="16" Foreground="{StaticResource BrushTextMuted}" VerticalAlignment="Center"/>
-                                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center" MinWidth="0">
-                                    <TextBlock Text="{loc:Loc OnboardingV2_Model_Label}" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}"/>
-                                    <TextBlock Text="{loc:Loc OnboardingV2_Model_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
-                                </StackPanel>
-                                <TextBlock Grid.Column="2" Classes="install-cmd"
-                                           Text="{Binding PerformanceModel, StringFormat='ollama pull {0}'}"
-                                           ToolTip.Tip="{Binding PerformanceModel, StringFormat='ollama pull {0}'}" MaxWidth="230"/>
-                                <Button Grid.Column="3" Classes="icon-btn" Width="26" Height="26" Click="OnCopyInstallCmd" AutomationProperties.Name="{loc:Loc Accessible_CopyCommand}"
-                                        Tag="{Binding PerformanceModel, StringFormat='ollama pull {0}'}">
-                                    <material:MaterialIcon Kind="ContentCopy" Width="13" Height="13"/>
-                                </Button>
-                            </Grid>
-
-                            <!-- optional aria2 accelerator -->
-                            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
-                                <material:MaterialIcon Grid.Column="0" Kind="LightningBolt" Width="16" Height="16" Foreground="{StaticResource BrushTextMuted}" VerticalAlignment="Center"/>
-                                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center" MinWidth="0">
-                                    <TextBlock Text="{loc:Loc OnboardingV2_Aria_Label}" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}"/>
-                                    <TextBlock Text="{loc:Loc OnboardingV2_Aria_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
-                                </StackPanel>
-                                <TextBlock Grid.Column="2" Classes="install-cmd" Text="{Binding #Root.Aria2InstallCmd}" ToolTip.Tip="{Binding #Root.Aria2InstallCmd}" MaxWidth="230"/>
-                                <Button Grid.Column="3" Classes="icon-btn" Width="26" Height="26" Click="OnCopyInstallCmd" AutomationProperties.Name="{loc:Loc Accessible_CopyCommand}" Tag="{Binding #Root.Aria2InstallCmd}">
-                                    <material:MaterialIcon Kind="ContentCopy" Width="13" Height="13"/>
-                                </Button>
-                            </Grid>
+                                    <Button Grid.Column="2" Classes="icon-btn" Width="30" Height="30" VerticalAlignment="Center" Click="OnCopyInstallCmd" Tag="{Binding #Root.YtDlpInstallCmd}" ToolTip.Tip="{loc:Loc Accessible_CopyCommand}" AutomationProperties.Name="{loc:Loc Accessible_CopyCommand}">
+                                        <material:MaterialIcon Kind="ContentCopy" Width="15" Height="15"/>
+                                    </Button>
+                                </Grid>
+                            </Border>
+                            <Border Classes="integration-card" Padding="12,9">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                    <Border Width="34" Height="34" CornerRadius="{StaticResource RadiusMd}" Background="{StaticResource BrushAccentDim}" VerticalAlignment="Center">
+                                        <material:MaterialIcon Kind="Vlc" Width="18" Height="18" Foreground="{StaticResource BrushAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center" MinWidth="0">
+                                        <WrapPanel>
+                                            <TextBlock Text="{loc:Loc OnboardingV2_Vlc_Label}" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}" TextTrimming="CharacterEllipsis"/>
+                                            <Border Classes="pill on" IsVisible="{Binding IsVlcReady}" VerticalAlignment="Center" Margin="8,0,0,0"><TextBlock Text="{loc:Loc OnboardingV4_Dep_Ready}"/></Border>
+                                            <Border Classes="pill" IsVisible="{Binding ShowVlcMissing}" VerticalAlignment="Center" Margin="8,0,0,0"><TextBlock Text="{loc:Loc OnboardingV4_Dep_Absent}"/></Border>
+                                        </WrapPanel>
+                                        <TextBlock Text="{loc:Loc OnboardingV4_Dep_Vlc_Desc}" TextWrapping="Wrap" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
+                                        <TextBlock Text="{Binding VlcStatus}" TextTrimming="CharacterEllipsis" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeXs}"/>
+                                    </StackPanel>
+                                    <Button Grid.Column="2" Classes="icon-btn" Width="30" Height="30" VerticalAlignment="Center" Click="OnCopyInstallCmd" Tag="{Binding #Root.VlcInstallCmd}" ToolTip.Tip="{loc:Loc Accessible_CopyCommand}" AutomationProperties.Name="{loc:Loc Accessible_CopyCommand}">
+                                        <material:MaterialIcon Kind="ContentCopy" Width="15" Height="15"/>
+                                    </Button>
+                                </Grid>
+                            </Border>
+                            <Border Classes="integration-card" Padding="12,9">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                    <Border Width="34" Height="34" CornerRadius="{StaticResource RadiusMd}" Background="{StaticResource BrushAccentDim}" VerticalAlignment="Center">
+                                        <material:MaterialIcon Kind="Cog" Width="18" Height="18" Foreground="{StaticResource BrushAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center" MinWidth="0">
+                                        <WrapPanel>
+                                            <TextBlock Text="ffmpeg" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}" TextTrimming="CharacterEllipsis"/>
+                                            <Border Classes="pill on" IsVisible="{Binding IsFfmpegReady}" VerticalAlignment="Center" Margin="8,0,0,0"><TextBlock Text="{loc:Loc OnboardingV4_Dep_Ready}"/></Border>
+                                            <Border Classes="pill" IsVisible="{Binding ShowFfmpegMissing}" VerticalAlignment="Center" Margin="8,0,0,0"><TextBlock Text="{loc:Loc OnboardingV4_Dep_Absent}"/></Border>
+                                        </WrapPanel>
+                                        <TextBlock Text="{loc:Loc OnboardingV4_Dep_Ffmpeg_Desc}" TextWrapping="Wrap" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
+                                        <TextBlock Text="{Binding FfmpegStatus}" TextTrimming="CharacterEllipsis" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeXs}"/>
+                                    </StackPanel>
+                                    <Button Grid.Column="2" Classes="icon-btn" Width="30" Height="30" VerticalAlignment="Center" Click="OnCopyInstallCmd" Tag="{Binding #Root.FfmpegInstallCmd}" ToolTip.Tip="{loc:Loc Accessible_CopyCommand}" AutomationProperties.Name="{loc:Loc Accessible_CopyCommand}">
+                                        <material:MaterialIcon Kind="ContentCopy" Width="15" Height="15"/>
+                                    </Button>
+                                </Grid>
+                            </Border>
+                            <Border Classes="integration-card" Padding="12,9">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                    <Border Width="34" Height="34" CornerRadius="{StaticResource RadiusMd}" Background="{StaticResource BrushAccentDim}" VerticalAlignment="Center">
+                                        <material:MaterialIcon Kind="CodeBraces" Width="18" Height="18" Foreground="{StaticResource BrushAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center" MinWidth="0">
+                                        <WrapPanel>
+                                            <TextBlock Text="{loc:Loc OnboardingV2_Runtime_Label}" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}" TextTrimming="CharacterEllipsis"/>
+                                            <Border Classes="pill on" IsVisible="{Binding IsJsRuntimeReady}" VerticalAlignment="Center" Margin="8,0,0,0"><TextBlock Text="{loc:Loc OnboardingV4_Dep_Ready}"/></Border>
+                                            <Border Classes="pill" IsVisible="{Binding ShowJsRuntimeMissing}" VerticalAlignment="Center" Margin="8,0,0,0"><TextBlock Text="{loc:Loc OnboardingV4_Dep_Absent}"/></Border>
+                                        </WrapPanel>
+                                        <TextBlock Text="{loc:Loc OnboardingV2_Runtime_Desc}" TextWrapping="Wrap" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
+                                        <TextBlock Text="{Binding JsRuntimeStatus}" TextTrimming="CharacterEllipsis" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeXs}"/>
+                                    </StackPanel>
+                                    <Button Grid.Column="2" Classes="icon-btn" Width="30" Height="30" VerticalAlignment="Center" Click="OnCopyInstallCmd" Tag="{Binding #Root.JsRuntimeInstallCmd}" ToolTip.Tip="{loc:Loc Accessible_CopyCommand}" AutomationProperties.Name="{loc:Loc Accessible_CopyCommand}">
+                                        <material:MaterialIcon Kind="ContentCopy" Width="15" Height="15"/>
+                                    </Button>
+                                </Grid>
+                            </Border>
                         </StackPanel>
-                    </Border>
-
-                    <!-- Guides -->
-                    <Border Classes="integration-card">
-                        <StackPanel Spacing="12">
-                            <TextBlock Text="{loc:Loc OnboardingV2_Guides_Title}" Classes="section-label" Margin="0"/>
-                            <Button Classes="ghost" HorizontalAlignment="Left" Command="{Binding OpenUrlCommand}" CommandParameter="https://github.com/ollama/ollama#model-library">
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <material:MaterialIcon Kind="BookOpenVariant" Width="16" Height="16" VerticalAlignment="Center"/>
-                                    <TextBlock Text="{loc:Loc OnboardingV2_Guide_Models}" VerticalAlignment="Center"/>
-                                </StackPanel>
-                            </Button>
-                            <Button Classes="ghost" HorizontalAlignment="Left" Command="{Binding OpenUrlCommand}" CommandParameter="https://github.com/ZenQuantDev/NullWave/wiki">
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <material:MaterialIcon Kind="HelpCircleOutline" Width="16" Height="16" VerticalAlignment="Center"/>
-                                    <TextBlock Text="{loc:Loc OnboardingV2_Guide_Wiki}" VerticalAlignment="Center"/>
-                                </StackPanel>
-                            </Button>
+                        <StackPanel Grid.Column="1" Spacing="8">
+                            <TextBlock Text="{loc:Loc OnboardingV4_Dep_Optional}" Classes="section-label" Margin="0"/>
+                            <Border Classes="integration-card" Padding="12,9">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                    <Border Width="34" Height="34" CornerRadius="{StaticResource RadiusMd}" Background="{StaticResource BrushAccentDim}" VerticalAlignment="Center">
+                                        <material:MaterialIcon Kind="Brain" Width="18" Height="18" Foreground="{StaticResource BrushAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center" MinWidth="0">
+                                        <WrapPanel>
+                                            <TextBlock Text="{loc:Loc OnboardingV2_Ollama_Label}" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}" TextTrimming="CharacterEllipsis"/>
+                                            <Border Classes="pill on" IsVisible="{Binding IsOllamaReady}" VerticalAlignment="Center" Margin="8,0,0,0"><TextBlock Text="{loc:Loc OnboardingV4_Dep_Ready}"/></Border>
+                                            <Border Classes="pill" IsVisible="{Binding ShowOllamaMissing}" VerticalAlignment="Center" Margin="8,0,0,0"><TextBlock Text="{loc:Loc OnboardingV4_Dep_Absent}"/></Border>
+                                        </WrapPanel>
+                                        <TextBlock Text="{loc:Loc OnboardingV4_Dep_Ollama_Desc}" TextWrapping="Wrap" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
+                                        <TextBlock Text="{Binding OllamaInstallStatus}" TextTrimming="CharacterEllipsis" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeXs}"/>
+                                    </StackPanel>
+                                    <Button Grid.Column="2" Classes="icon-btn" Width="30" Height="30" VerticalAlignment="Center" Click="OnCopyInstallCmd" Tag="{Binding #Root.OllamaInstallCmd}" ToolTip.Tip="{loc:Loc Accessible_CopyCommand}" AutomationProperties.Name="{loc:Loc Accessible_CopyCommand}">
+                                        <material:MaterialIcon Kind="ContentCopy" Width="15" Height="15"/>
+                                    </Button>
+                                </Grid>
+                            </Border>
+                            <Border Classes="integration-card" Padding="12,9">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                    <Border Width="34" Height="34" CornerRadius="{StaticResource RadiusMd}" Background="{StaticResource BrushAccentDim}" VerticalAlignment="Center">
+                                        <material:MaterialIcon Kind="DownloadCircle" Width="18" Height="18" Foreground="{StaticResource BrushAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center" MinWidth="0">
+                                        <WrapPanel>
+                                            <TextBlock Text="{loc:Loc OnboardingV2_Model_Label}" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}" TextTrimming="CharacterEllipsis"/>
+                                            <Border Classes="pill on" IsVisible="{Binding IsModelReady}" VerticalAlignment="Center" Margin="8,0,0,0"><TextBlock Text="{loc:Loc OnboardingV4_Dep_Ready}"/></Border>
+                                            <Border Classes="pill" IsVisible="{Binding ShowModelMissing}" VerticalAlignment="Center" Margin="8,0,0,0"><TextBlock Text="{loc:Loc OnboardingV4_Dep_Absent}"/></Border>
+                                        </WrapPanel>
+                                        <TextBlock Text="{loc:Loc OnboardingV2_Model_Desc}" TextWrapping="Wrap" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
+                                        <TextBlock Text="{Binding ModelStatus}" TextTrimming="CharacterEllipsis" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeXs}"/>
+                                    </StackPanel>
+                                    <Button Grid.Column="2" Classes="icon-btn" Width="30" Height="30" VerticalAlignment="Center" Click="OnCopyInstallCmd" Tag="{Binding PerformanceModel, StringFormat='ollama pull {0}'}" ToolTip.Tip="{loc:Loc Accessible_CopyCommand}" AutomationProperties.Name="{loc:Loc Accessible_CopyCommand}">
+                                        <material:MaterialIcon Kind="ContentCopy" Width="15" Height="15"/>
+                                    </Button>
+                                </Grid>
+                            </Border>
+                            <Border Classes="integration-card" Padding="12,9">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                    <Border Width="34" Height="34" CornerRadius="{StaticResource RadiusMd}" Background="{StaticResource BrushAccentDim}" VerticalAlignment="Center">
+                                        <material:MaterialIcon Kind="LightningBolt" Width="18" Height="18" Foreground="{StaticResource BrushAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center" MinWidth="0">
+                                        <WrapPanel>
+                                            <TextBlock Text="{loc:Loc OnboardingV2_Aria_Label}" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}" TextTrimming="CharacterEllipsis"/>
+                                            <Border Classes="pill on" IsVisible="{Binding IsAriaReady}" VerticalAlignment="Center" Margin="8,0,0,0"><TextBlock Text="{loc:Loc OnboardingV4_Dep_Ready}"/></Border>
+                                            <Border Classes="pill" IsVisible="{Binding ShowAriaMissing}" VerticalAlignment="Center" Margin="8,0,0,0"><TextBlock Text="{loc:Loc OnboardingV4_Dep_Absent}"/></Border>
+                                        </WrapPanel>
+                                        <TextBlock Text="{loc:Loc OnboardingV2_Aria_Desc}" TextWrapping="Wrap" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
+                                        <TextBlock Text="{Binding Aria2cStatus}" TextTrimming="CharacterEllipsis" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeXs}"/>
+                                    </StackPanel>
+                                    <Button Grid.Column="2" Classes="icon-btn" Width="30" Height="30" VerticalAlignment="Center" Click="OnCopyInstallCmd" Tag="{Binding #Root.Aria2InstallCmd}" ToolTip.Tip="{loc:Loc Accessible_CopyCommand}" AutomationProperties.Name="{loc:Loc Accessible_CopyCommand}">
+                                        <material:MaterialIcon Kind="ContentCopy" Width="15" Height="15"/>
+                                    </Button>
+                                </Grid>
+                            </Border>
+                            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
+                                <Button Classes="ghost" Command="{Binding OpenUrlCommand}" CommandParameter="https://github.com/ollama/ollama#model-library" ToolTip.Tip="{loc:Loc OnboardingV2_Guide_Models}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6"><material:MaterialIcon Kind="BookOpenVariant" Width="15" Height="15"/><TextBlock Text="{loc:Loc OnboardingV4_Guide_Models_Short}" VerticalAlignment="Center"/></StackPanel>
+                                </Button>
+                                <Button Classes="ghost" Command="{Binding OpenUrlCommand}" CommandParameter="https://github.com/ZenQuantDev/NullWave/blob/main/docs/GUIDE.md" ToolTip.Tip="{loc:Loc OnboardingV2_Guide_Wiki}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6"><material:MaterialIcon Kind="HelpCircleOutline" Width="15" Height="15"/><TextBlock Text="{loc:Loc OnboardingV4_Guide_Wiki_Short}" VerticalAlignment="Center"/></StackPanel>
+                                </Button>
+                            </StackPanel>
                         </StackPanel>
-                    </Border>
+                    </Grid>
                 </StackPanel>
 
-                <!--  STEP 3: SERVICES & API KEYS  -->
-                <StackPanel Spacing="20">
+                <!--  STEP 4: SERVICES & API KEYS  -->
+                <StackPanel Spacing="14">
                     <StackPanel Spacing="6">
                         <TextBlock Text="{loc:Loc OnboardingV2_Connect_Title}" FontSize="{DynamicResource FontSize2xl}" FontWeight="Bold" Foreground="{StaticResource BrushTextPrimary}"/>
                         <TextBlock TextWrapping="Wrap" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeBody}" Text="{loc:Loc OnboardingV2_Connect_Desc}"/>
@@ -381,7 +587,7 @@
                         <!-- YouTube -->
                         <Border Classes="integration-card">
                             <StackPanel Spacing="12">
-                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
                                     <Border Grid.Column="0" Width="40" Height="40" CornerRadius="{StaticResource RadiusMd}" Background="{StaticResource BrushYouTubeBg}">
                                         <material:MaterialIcon Kind="Youtube" Width="24" Height="24" Foreground="{StaticResource BrushYouTubeIcon}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                     </Border>
@@ -389,6 +595,7 @@
                                         <TextBlock Text="{loc:Loc OnboardingV2_YouTube_Title}" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}"/>
                                         <TextBlock Text="{loc:Loc OnboardingV2_YouTube_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
                                     </StackPanel>
+                                    <Border Grid.Column="2" Classes="pill on" VerticalAlignment="Center"><TextBlock Text="{loc:Loc OnboardingV4_Key_Needed}"/></Border>
                                 </Grid>
                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                                     <TextBox Grid.Column="0" Text="{Binding YouTubeApiKey, Mode=TwoWay}" PlaceholderText="{loc:Loc OnboardingV2_YouTube_Placeholder}" PasswordChar="•" VerticalAlignment="Center"/>
@@ -399,31 +606,10 @@
                                 </Grid>
                             </StackPanel>
                         </Border>
-                        <!-- Last.fm -->
-                        <Border Classes="integration-card">
-                            <StackPanel Spacing="12">
-                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
-                                    <Border Grid.Column="0" Width="40" Height="40" CornerRadius="{StaticResource RadiusMd}" Background="{StaticResource BrushLastFmBg}">
-                                        <material:MaterialIcon Kind="Radio" Width="24" Height="24" Foreground="{StaticResource BrushLastFmIcon}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                    </Border>
-                                    <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                                        <TextBlock Text="Last.fm" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}"/>
-                                        <TextBlock Text="{loc:Loc OnboardingV2_LastFm_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
-                                    </StackPanel>
-                                </Grid>
-                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                                    <TextBox Grid.Column="0" Text="{Binding LastFmApiKey, Mode=TwoWay}" PlaceholderText="{loc:Loc OnboardingV2_ApiKey_Placeholder}" PasswordChar="•" VerticalAlignment="Center"/>
-                                    <Border Grid.Column="1" Background="{StaticResource BrushGreenDim}" CornerRadius="{StaticResource RadiusSm}" Padding="8,6"
-                                            IsVisible="{Binding LastFmApiKey, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" ToolTip.Tip="{loc:Loc OnboardingV2_KeySaved}">
-                                        <TextBlock Text="✓" Foreground="{StaticResource BrushGreen}" FontWeight="Bold"/>
-                                    </Border>
-                                </Grid>
-                            </StackPanel>
-                        </Border>
                         <!-- OpenWeather -->
                         <Border Classes="integration-card">
                             <StackPanel Spacing="12">
-                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
                                     <Border Grid.Column="0" Width="40" Height="40" CornerRadius="{StaticResource RadiusMd}" Background="{StaticResource BrushWeatherBg}">
                                         <material:MaterialIcon Kind="WeatherPartlyCloudy" Width="24" Height="24" Foreground="{StaticResource BrushWeatherIcon}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                     </Border>
@@ -431,6 +617,7 @@
                                         <TextBlock Text="OpenWeather" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}"/>
                                         <TextBlock Text="{loc:Loc OnboardingV2_Weather_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
                                     </StackPanel>
+                                    <Border Grid.Column="2" Classes="pill" VerticalAlignment="Center"><TextBlock Text="{loc:Loc OnboardingV4_Key_Optional}"/></Border>
                                 </Grid>
                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                                     <TextBox Grid.Column="0" Text="{Binding OpenWeatherApiKey, Mode=TwoWay}" PlaceholderText="{loc:Loc OnboardingV2_ApiKey_Placeholder}" PasswordChar="•" VerticalAlignment="Center"/>
@@ -441,11 +628,28 @@
                                 </Grid>
                             </StackPanel>
                         </Border>
+                        <Border Classes="integration-card">
+                            <StackPanel Spacing="8">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <material:MaterialIcon Kind="KeyRemove" Width="18" Height="18" Foreground="{StaticResource BrushAccent}" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{loc:Loc OnboardingV3_Free_Title}" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}" VerticalAlignment="Center"/>
+                                </StackPanel>
+                                <WrapPanel>
+                                    <Border Classes="pill" Padding="10,4" Margin="0,0,6,6"><StackPanel Orientation="Horizontal" Spacing="6"><material:MaterialIcon Kind="Check" Width="12" Height="12" Foreground="{StaticResource BrushGreen}"/><TextBlock Text="MusicBrainz" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}"/><TextBlock Text="{loc:Loc OnboardingV4_Src_MusicBrainz}"/></StackPanel></Border>
+                                    <Border Classes="pill" Padding="10,4" Margin="0,0,6,6"><StackPanel Orientation="Horizontal" Spacing="6"><material:MaterialIcon Kind="Check" Width="12" Height="12" Foreground="{StaticResource BrushGreen}"/><TextBlock Text="LRCLIB" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}"/><TextBlock Text="{loc:Loc OnboardingV4_Src_Lrclib}"/></StackPanel></Border>
+                                    <Border Classes="pill" Padding="10,4" Margin="0,0,6,6"><StackPanel Orientation="Horizontal" Spacing="6"><material:MaterialIcon Kind="Check" Width="12" Height="12" Foreground="{StaticResource BrushGreen}"/><TextBlock Text="Open-Meteo" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}"/><TextBlock Text="{loc:Loc OnboardingV4_Src_OpenMeteo}"/></StackPanel></Border>
+                                    <Border Classes="pill" Padding="10,4" Margin="0,0,6,6"><StackPanel Orientation="Horizontal" Spacing="6"><material:MaterialIcon Kind="Check" Width="12" Height="12" Foreground="{StaticResource BrushGreen}"/><TextBlock Text="MET Norway" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}"/><TextBlock Text="{loc:Loc OnboardingV4_Src_MetNorway}"/></StackPanel></Border>
+                                    <Border Classes="pill" Padding="10,4" Margin="0,0,6,6"><StackPanel Orientation="Horizontal" Spacing="6"><material:MaterialIcon Kind="Check" Width="12" Height="12" Foreground="{StaticResource BrushGreen}"/><TextBlock Text="Radio Browser" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}"/><TextBlock Text="{loc:Loc OnboardingV4_Src_RadioBrowser}"/></StackPanel></Border>
+                                    <Border Classes="pill" Padding="10,4" Margin="0,0,6,6"><StackPanel Orientation="Horizontal" Spacing="6"><material:MaterialIcon Kind="Check" Width="12" Height="12" Foreground="{StaticResource BrushGreen}"/><TextBlock Text="Deezer" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}"/><TextBlock Text="{loc:Loc OnboardingV4_Src_Deezer}"/></StackPanel></Border>
+                                </WrapPanel>
+                                <TextBlock Text="{loc:Loc OnboardingV3_Scrobble_Desc}" TextWrapping="Wrap" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
                 </StackPanel>
 
-                <!--  STEP 4: THE VAULT (DOWNLOADS & METADATA)  -->
-                <StackPanel Spacing="20">
+                <!--  STEP 5: THE VAULT (DOWNLOADS & METADATA)  -->
+                <StackPanel Spacing="14">
                     <StackPanel Spacing="6">
                         <TextBlock Text="{loc:Loc OnboardingV2_Vault_Title}" FontSize="{DynamicResource FontSize2xl}" FontWeight="Bold" Foreground="{StaticResource BrushTextPrimary}"/>
                         <TextBlock TextWrapping="Wrap" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeBody}" Text="{loc:Loc OnboardingV2_Vault_Desc}"/>
@@ -520,64 +724,90 @@
                     </Border>
                 </StackPanel>
 
-                <!--  STEP 5: PLAYBACK & SAFETY  -->
-                <StackPanel Spacing="20">
+                <!--  STEP 6: PLAYBACK & SAFETY  -->
+                <StackPanel Spacing="14">
                     <StackPanel Spacing="6">
                         <TextBlock Text="{loc:Loc OnboardingV2_Playback_Title}" FontSize="{DynamicResource FontSize2xl}" FontWeight="Bold" Foreground="{StaticResource BrushTextPrimary}"/>
                         <TextBlock TextWrapping="Wrap" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeBody}" Text="{loc:Loc OnboardingV2_Playback_Desc}"/>
                     </StackPanel>
 
-                    <!-- FIX: same right-merged toggle row pattern as AudioTab -->
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="24">
+                    <StackPanel Grid.Column="0" Spacing="12">
                     <Border Classes="integration-card">
                         <StackPanel Spacing="0">
                             <TextBlock Text="{loc:Loc OnboardingV2_Playback_Experience}" Classes="section-label" Margin="0,0,0,12"/>
                             <Grid ColumnDefinitions="*,Auto">
                                 <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center" Margin="0,0,16,0">
-                                    <TextBlock Text="{loc:Loc OnboardingV2_Crossfade_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
-                                    <TextBlock Text="{loc:Loc OnboardingV2_Crossfade_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
+                                    <TextBlock Text="{loc:Loc OnboardingV2_Crossfade_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{loc:Loc OnboardingV2_Crossfade_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}" TextWrapping="Wrap"/>
                                 </StackPanel>
                                 <ToggleSwitch AutomationProperties.Name="{loc:Loc OnboardingV2_Crossfade_Title}" Grid.Column="1" IsChecked="{Binding CrossfadeEnabled, Mode=TwoWay}" VerticalAlignment="Center"/>
                             </Grid>
                             <Border Height="1" Background="{StaticResource BrushBorder}" Margin="0,10"/>
                             <Grid ColumnDefinitions="*,Auto">
                                 <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center" Margin="0,0,16,0">
-                                    <TextBlock Text="{loc:Loc OnboardingV2_AutoPlay_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
-                                    <TextBlock Text="{loc:Loc OnboardingV2_AutoPlay_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
+                                    <TextBlock Text="{loc:Loc OnboardingV2_AutoPlay_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{loc:Loc OnboardingV2_AutoPlay_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}" TextWrapping="Wrap"/>
                                 </StackPanel>
                                 <ToggleSwitch AutomationProperties.Name="{loc:Loc OnboardingV2_AutoPlay_Title}" Grid.Column="1" IsChecked="{Binding AutoPlayNext, Mode=TwoWay}" VerticalAlignment="Center"/>
+                            </Grid>
+                            
+                            <Border Height="1" Background="{StaticResource BrushBorder}" Margin="0,10"/>
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center" Margin="0,0,16,0">
+                                    <TextBlock Text="{loc:Loc Settings_Audio_Fade_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{loc:Loc Settings_Audio_Fade_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}" TextWrapping="Wrap"/>
+                                </StackPanel>
+                                <ToggleSwitch AutomationProperties.Name="{loc:Loc Settings_Audio_Fade_Title}" Grid.Column="1" IsChecked="{Binding FadeOnPauseEnabled, Mode=TwoWay}" VerticalAlignment="Center"/>
                             </Grid>
                             <Border Height="1" Background="{StaticResource BrushBorder}" Margin="0,10"/>
                             <Grid ColumnDefinitions="*,Auto">
                                 <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center" Margin="0,0,16,0">
-                                    <TextBlock Text="{loc:Loc OnboardingV2_Scrobble_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
-                                    <TextBlock Text="{loc:Loc OnboardingV2_Scrobble_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
+                                    <TextBlock Text="{loc:Loc Settings_Audio_Gapless_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{loc:Loc Settings_Audio_Gapless_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}" TextWrapping="Wrap"/>
                                 </StackPanel>
-                                <ToggleSwitch AutomationProperties.Name="{loc:Loc OnboardingV2_Scrobble_Title}" Grid.Column="1" IsChecked="{Binding ScrobbleToLastFm, Mode=TwoWay}" VerticalAlignment="Center"/>
+                                <ToggleSwitch AutomationProperties.Name="{loc:Loc Settings_Audio_Gapless_Title}" Grid.Column="1" IsChecked="{Binding GaplessEnabled, Mode=TwoWay}" VerticalAlignment="Center"/>
                             </Grid>
                         </StackPanel>
                     </Border>
 
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="12">
                     <Border Classes="integration-card">
                         <StackPanel Spacing="0">
                             <TextBlock Text="{loc:Loc OnboardingV2_Safety_Import}" Classes="section-label" Margin="0,0,0,12"/>
                             <Grid ColumnDefinitions="*,Auto">
                                 <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center" Margin="0,0,16,0">
-                                    <TextBlock Text="{loc:Loc OnboardingV2_Backups_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
-                                    <TextBlock Text="{loc:Loc OnboardingV2_Backups_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
+                                    <TextBlock Text="{loc:Loc OnboardingV2_Backups_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{loc:Loc OnboardingV2_Backups_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}" TextWrapping="Wrap"/>
                                 </StackPanel>
                                 <ToggleSwitch AutomationProperties.Name="{loc:Loc OnboardingV2_Backups_Title}" Grid.Column="1" IsChecked="{Binding EnableAutoBackups, Mode=TwoWay}" VerticalAlignment="Center"/>
                             </Grid>
                             <Border Height="1" Background="{StaticResource BrushBorder}" Margin="0,10"/>
-                            <Button Classes="secondary" Content="{loc:Loc OnboardingV2_ImportLibrary}" Command="{Binding ImportExistingLibraryCommand}" HorizontalAlignment="Left" Margin="0,4,0,0"/>
+                            <Button Classes="secondary" Command="{Binding ImportExistingLibraryCommand}" HorizontalAlignment="Left" Margin="0,4,0,0"><TextBlock Text="{loc:Loc OnboardingV2_ImportLibrary}" TextWrapping="Wrap"/></Button>
                         </StackPanel>
                     </Border>
 
-                    <Border Background="{StaticResource BrushSurface2}" CornerRadius="{StaticResource RadiusMd}" Padding="16" BorderBrush="{StaticResource BrushBorder}" BorderThickness="1">
-                        <StackPanel Orientation="Horizontal" Spacing="12">
-                            <material:MaterialIcon Kind="CheckCircleOutline" Width="24" Height="24" Foreground="{StaticResource BrushGreen}" VerticalAlignment="Center"/>
-                            <TextBlock Text="{loc:Loc OnboardingV2_Ready}" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeSm}" TextWrapping="Wrap" VerticalAlignment="Center"/>
-                        </StackPanel>
+                    <Border Classes="integration-card">
+                        <Grid RowDefinitions="Auto,Auto" RowSpacing="10">
+                            <StackPanel Spacing="2" VerticalAlignment="Center">
+                                <TextBlock Text="{loc:Loc Settings_Updates_Auto_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                <TextBlock Text="{loc:Loc Settings_Updates_Auto_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}" TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <ComboBox x:Name="UpdateScheduleBox" Grid.Row="1" MinWidth="160" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                      ItemsSource="{Binding UpdateScheduleOptions}" SelectedIndex="{Binding UpdateScheduleIndex}"
+                                      AutomationProperties.Name="{loc:Loc Settings_Updates_Auto_Title}"/>
+                        </Grid>
                     </Border>
+
+                    <Border Background="{StaticResource BrushSurface2}" CornerRadius="{StaticResource RadiusMd}" Padding="16" BorderBrush="{StaticResource BrushBorder}" BorderThickness="1">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                            <material:MaterialIcon Kind="CheckCircleOutline" Width="24" Height="24" Foreground="{StaticResource BrushGreen}" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="1" Text="{loc:Loc OnboardingV2_Ready}" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeSm}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                        </Grid>
+                    </Border>
+                    </StackPanel>
+                    </Grid>
                 </StackPanel>
             </Carousel>
         </ScrollViewer>

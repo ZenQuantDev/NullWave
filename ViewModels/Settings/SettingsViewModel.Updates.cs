@@ -48,6 +48,28 @@ public partial class SettingsViewModel
 
     [ObservableProperty] private string _ffmpegStatus = string.Empty;
     [ObservableProperty] private string _dotNetStatus = string.Empty;
+    // Onboarding "Engine room" rows without a settings-tab twin. Empty until the first check finishes.
+    [ObservableProperty] private string _jsRuntimeStatus = string.Empty;
+    [ObservableProperty] private string _ollamaInstallStatus = string.Empty;
+    [ObservableProperty] private string _modelStatus = string.Empty;
+    private static bool StatusOk(string s) => s.Length > 0 && !s.StartsWith("Not ", StringComparison.Ordinal) && s != "Checking..." && s != "Check failed";
+    private bool Missing(string s) => !IsCheckingDeps && s.Length > 0 && !StatusOk(s) && s != "Checking...";
+    public bool IsFfmpegReady => StatusOk(FfmpegStatus);
+    public bool ShowFfmpegMissing => Missing(FfmpegStatus);
+    public bool IsJsRuntimeReady => StatusOk(JsRuntimeStatus);
+    public bool ShowJsRuntimeMissing => Missing(JsRuntimeStatus);
+    public bool IsOllamaReady => StatusOk(OllamaInstallStatus);
+    public bool ShowOllamaMissing => Missing(OllamaInstallStatus);
+    public bool IsModelReady => StatusOk(ModelStatus);
+    public bool ShowModelMissing => Missing(ModelStatus);
+    public bool IsAriaReady => _aria2cFound == true;
+    public bool ShowAriaMissing => _aria2cFound == false;
+    private void RaiseExtraDepFlags()
+    {
+        foreach (var n in new[] { nameof(IsFfmpegReady), nameof(ShowFfmpegMissing), nameof(IsJsRuntimeReady), nameof(ShowJsRuntimeMissing),
+                     nameof(IsOllamaReady), nameof(ShowOllamaMissing), nameof(IsModelReady), nameof(ShowModelMissing) })
+            OnPropertyChanged(n);
+    }
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(CanCheckUpdate))] private bool _isCheckingUpdate;
     [ObservableProperty] private bool _isUpdatingYtDlp;
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(CanSelfUpdate))] private bool _updateAvailable;
@@ -293,7 +315,8 @@ public partial class SettingsViewModel
         if (IsCheckingDeps) return;
         
         IsCheckingDeps = true;
-        YtDlpStatus = VlcStatus = FfmpegStatus = DotNetStatus = "Checking...";
+        YtDlpStatus = VlcStatus = FfmpegStatus = DotNetStatus = JsRuntimeStatus = OllamaInstallStatus = ModelStatus = "Checking...";
+        RaiseExtraDepFlags();
         foreach (var row in Dependencies) row.Update(DependencyState.Checking);
         
         try
@@ -303,8 +326,10 @@ public partial class SettingsViewModel
             var vlcTask = _deps.GetVlcInfoAsync();
             var ffmpegTask = _deps.GetFfmpegInfoAsync();
             var dotNetTask = _deps.GetDotNetInfoAsync();
-            
-            await Task.WhenAll(ytDlpTask, vlcTask, ffmpegTask, dotNetTask);
+            var jsTask = _deps.GetJsRuntimeInfoAsync();
+            var ollamaTask = _deps.GetOllamaInfoAsync(PerformanceModel);
+
+            await Task.WhenAll(ytDlpTask, vlcTask, ffmpegTask, dotNetTask, jsTask, ollamaTask);
             
             var ytDlp = ytDlpTask.Result;
             var vlc = vlcTask.Result;
@@ -315,6 +340,11 @@ public partial class SettingsViewModel
             VlcStatus = vlc.IsInstalled ? vlc.InstalledVersion : "Not installed";
             FfmpegStatus = ffmpeg.IsInstalled ? ffmpeg.InstalledVersion : "Not installed";
             DotNetStatus = dotNet.IsInstalled ? dotNet.InstalledVersion : "Not found";
+            var js = jsTask.Result;
+            JsRuntimeStatus = js.IsInstalled ? js.InstalledVersion : (js.InstalledVersion.Length > 0 ? "Not usable: " + js.InstalledVersion : "Not installed");
+            var (ollama, model) = ollamaTask.Result;
+            OllamaInstallStatus = ollama.IsInstalled ? ollama.InstalledVersion : "Not installed";
+            ModelStatus = model ?? "Not installed";
             ApplyYtDlpRow(ytDlp);
             ApplyVlcRow(vlc);
             ApplyFfmpegRow(ffmpeg);
@@ -322,12 +352,13 @@ public partial class SettingsViewModel
         catch (Exception ex)
         {
             Log.Error(ex, "[Settings] Dependency check failed");
-            YtDlpStatus = VlcStatus = FfmpegStatus = DotNetStatus = "Check failed";
+            YtDlpStatus = VlcStatus = FfmpegStatus = DotNetStatus = JsRuntimeStatus = OllamaInstallStatus = ModelStatus = "Check failed";
             foreach (var row in Dependencies) row.Update(DependencyState.Failed);
         }
         finally
         {
             IsCheckingDeps = false;
+            RaiseExtraDepFlags();
         }
     }
 

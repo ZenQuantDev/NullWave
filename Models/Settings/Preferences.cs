@@ -22,7 +22,7 @@ public class Preferences
     public bool AutoFetchMetadata { get; set; } = true;
     public bool AutoPlayNext { get; set; } = true;
     public bool DownloadOnAdd { get; set; } = true;
-    public bool ScrobbleToLastFm { get; set; } = true;
+    public bool ScrobbleToLastFm { get; set; } = false;
     public bool AutoCleanMetadata { get; set; } = true;
     public bool PreventDuplicateDownloads { get; set; } = true;
     public string AccentColor    { get; set; } = "Oxeye Daisy";
@@ -90,6 +90,7 @@ public class Preferences
     public List<string> SavedSearches { get; set; } = new();   // search-box menu, newest first, at most 20
     public List<string> AnnouncedBadges { get; set; } = new();   // earned badges already shown in a toast
     public bool AnnouncedBadgesSeeded { get; set; }               // first run records the badges already earned without a toast
+    public bool SeasonalGreetingEnabled { get; set; } = true;   // the Christmas and New Year toast; off = never shown
     public string SeasonalGreetingShown { get; set; } = "";       // id of the last Christmas or New Year greeting toast, so each shows once
     public List<PinnedItemData> PinnedItems { get; set; } = new();
     public bool AutoSuggestPinEnabled { get; set; } = true;

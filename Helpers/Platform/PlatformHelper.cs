@@ -47,6 +47,10 @@ public static class PlatformHelper
                 Path.Combine(programFiles, "FFmpeg", "bin", $"{name}.exe"),
                 Path.Combine(programFilesX86, "ffmpeg", "bin", $"{name}.exe"),
                 
+                // JS runtimes for yt-dlp (winget's Node installs here; Deno's installer uses ~/.deno/bin)
+                Path.Combine(programFiles, "nodejs", $"{name}.exe"),
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".deno", "bin", $"{name}.exe"),
+
                 // Ollama
                 Path.Combine(localAppData, "Programs", "Ollama", $"{name}.exe"),
                 Path.Combine(programFiles, "Ollama", $"{name}.exe")

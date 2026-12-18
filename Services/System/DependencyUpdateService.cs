@@ -275,6 +275,32 @@ public class DependencyUpdateService
         };
     }
 
+    /// <summary>The JS runtime yt-dlp needs for YouTube: Deno 2.3+ or Node 22+, the same rule the downloader uses. A too-old one counts as missing and says so.</summary>
+    public async Task<DependencyInfo> GetJsRuntimeInfoAsync()
+    {
+        string? tooOld = null;
+        foreach (var (name, min) in new[] { ("deno", new Version(2, 3, 0)), ("node", new Version(22, 0, 0)) })
+        {
+            var text = await RunQueryAsync(name, "--version");
+            if (DownloadService.ParseVersion(text) is not { } v) continue;
+            if (v >= min) return new DependencyInfo { Name = name, InstalledVersion = $"{name} {v}", IsInstalled = true };
+            tooOld ??= $"{name} {v} (needs {min.Major}.{min.Minor}+)";
+        }
+        return new DependencyInfo { Name = "JS runtime", InstalledVersion = tooOld ?? string.Empty, IsInstalled = false };
+    }
+
+    /// <summary>Ollama's version and, when it is installed, a model from `ollama list`: the wanted one if present, else the first listed (null if none).</summary>
+    public async Task<(DependencyInfo Ollama, string? Model)> GetOllamaInfoAsync(string model)
+    {
+        var text = await RunQueryAsync("ollama", "--version");
+        if (DownloadService.ParseVersion(text) is not { } v)
+            return (new DependencyInfo { Name = "Ollama", IsInstalled = false }, null);
+        var list = await RunQueryAsync("ollama", "list") ?? string.Empty;
+        var names = list.Split('\n').Skip(1).Select(l => l.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()).Where(n => !string.IsNullOrEmpty(n)).ToList();
+        var found = names.FirstOrDefault(n => n!.Equals(model, StringComparison.OrdinalIgnoreCase)) ?? names.FirstOrDefault();
+        return (new DependencyInfo { Name = "Ollama", InstalledVersion = v.ToString(), IsInstalled = true }, found);
+    }
+
     /// <summary>Reports the .NET version the app runs on. Updates are not offered.</summary>
     public Task<DependencyInfo> GetDotNetInfoAsync()
     {
