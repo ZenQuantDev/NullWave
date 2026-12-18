@@ -66,7 +66,6 @@ public sealed partial class DevControlCommands
             longest = streak.Longest,
             shields = streak.Shields,
             freezesUsed = streak.FreezesUsed,
-            repairableStreak = streak.RepairableStreak,
             todaySeconds = Math.Round(streak.TodaySeconds),
             totalSeconds = Math.Round(days.Values.Sum()),
             distribution = buckets.Select(b => new { bucket = b.Name, days = days.Values.Count(s => s >= b.From && s < b.To) }).ToArray(),

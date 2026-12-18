@@ -88,34 +88,24 @@ public class ListeningStreakTests
     }
 
     [Fact]
-    public void Shield_is_earned_at_fourteen_days_used_first_and_the_pool_stops_at_two()
+    public void A_shield_is_earned_every_thirty_days_and_only_one_is_kept()
     {
-        var fourteen = Enumerable.Range(0, 14).ToArray();
-        Assert.Equal(1, On(Days(Mon, Enumerable.Range(0, 13).ToArray()), 12).Shields);
-        Assert.Equal(2, On(Days(Mon, fourteen), 13).Shields);
-        Assert.Equal(2, On(Days(Mon, Enumerable.Range(0, 42).ToArray()), 41).Shields);
+        Assert.Equal(1, On(Days(Mon, Enumerable.Range(0, 29).ToArray()), 28).Shields);   // the weekly freeze only
+        Assert.Equal(2, On(Days(Mon, Enumerable.Range(0, 30).ToArray()), 29).Shields);   // plus the earned shield
+        Assert.Equal(2, On(Days(Mon, Enumerable.Range(0, 90).ToArray()), 89).Shields);   // a second one is not banked
 
-        // Two misses in a row in one week: shield first, then the weekly freeze.
-        var result = On(Days(Mon, fourteen.Append(16).ToArray()), 16);
-        Assert.Equal((15, 0, 2), (result.Current, result.Shields, result.FreezesUsed));
+        // Two misses in one week: the shield first, then the weekly freeze.
+        var result = On(Days(Mon, Enumerable.Range(0, 30).Append(32).ToArray()), 32);
+        Assert.Equal((31, 0, 2), (result.Current, result.Shields, result.FreezesUsed));
     }
 
     [Fact]
-    public void Repair_window_lasts_one_day_and_works_once_per_streak()
+    public void A_missed_day_with_no_freeze_left_ends_the_streak_and_listening_later_does_not_bring_it_back()
     {
-        // Mon, Wed valid (Tue frozen); Thu missed with no protection left.
-        var days = Days(Mon, 0, 2);
-        var open = On(days, 4); // Friday, nothing yet
-        Assert.Equal((0, 2), (open.Current, open.RepairableStreak));
-        Assert.True(open.RepairAvailable);
-        Assert.False(On(days, 5).RepairAvailable); // Saturday: too late
-
-        days[Mon.AddDays(4)] = 600;
-        Assert.Equal(3, On(days, 4).Current); // repaired by listening on Friday
-
-        days[Mon.AddDays(6)] = 600; // misses Saturday too: no second repair
-        Assert.Equal(1, On(days, 6).Current);
-        Assert.False(On(days, 6).RepairAvailable);
+        // Mon, Wed valid (Tue frozen); Thu missed with no protection left; Fri listened.
+        var days = Days(Mon, 0, 2, 4);
+        Assert.Equal((1, 2), (On(days, 4).Current, On(days, 4).Longest));
+        Assert.Equal(0, On(Days(Mon, 0, 2), 4).Current); // Friday, nothing yet
     }
 
     [Fact]

@@ -7,7 +7,7 @@ namespace NullWave.Tests;
 public class StreakReminderTests
 {
     private static readonly TimeZoneInfo Zone = TimeZoneInfo.Utc;
-    private static ListeningStreaks.Result Streak(int current, double today) => new(current, current, 0, 0, 0, today);
+    private static ListeningStreaks.Result Streak(int current, double today) => new(current, current, 0, 0, today);
     private static DateTime At(int hour, int day = 10) => new(2026, 12, day, hour, 0, 0, DateTimeKind.Utc);
 
     [Fact]

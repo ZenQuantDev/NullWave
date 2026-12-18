@@ -650,7 +650,6 @@
                                         <StackPanel Spacing="6">
                                             <TextBlock Text="{loc:Loc Profile_Section_Streak}" Classes="section-label" Margin="0"/>
                                             <TextBlock Text="{Binding StreakToday}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBody}" TextWrapping="Wrap"/>
-                                            <TextBlock Text="{Binding StreakRepair}" IsVisible="{Binding HasStreakRepair}" Foreground="{StaticResource BrushAmber}" FontSize="{DynamicResource FontSizeBody}" TextWrapping="Wrap"/>
                                             <TextBlock Text="{Binding StreakProtection}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}" TextWrapping="Wrap"/>
                                             <TextBlock Text="{Binding StreakMilestones}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}" TextWrapping="Wrap"/>
                                             <TextBlock Text="{loc:Loc Profile_Streak_Note}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" TextWrapping="Wrap"/>

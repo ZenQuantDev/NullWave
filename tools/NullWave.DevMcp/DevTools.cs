@@ -30,7 +30,7 @@ public sealed class DevTools(PipeClient pipe)
     [McpServerTool(Name = "state", ReadOnly = true), Description("Snapshot of the app: {page, settingsPage, windows[], nowPlaying:{title, artist, position, duration, isPlaying} or null, volume (percent), queueLength, libraryCount, toasts:[{type,title,message}]}. settingsPage is null unless the Settings window is open. Times in seconds.")]
     public Task<string> State(CancellationToken ct) => Call("state", ct);
 
-    [McpServerTool(Name = "listening_stats", ReadOnly = true), Description("Local listening-streak data: {current, longest, shields, freezesUsed, repairableStreak, todaySeconds, totalSeconds, distribution:[{bucket, days}], days:[{day, seconds}] newest first, up to 400}.")]
+    [McpServerTool(Name = "listening_stats", ReadOnly = true), Description("Local listening-streak data: {current, longest, shields, freezesUsed, todaySeconds, totalSeconds, distribution:[{bucket, days}], days:[{day, seconds}] newest first, up to 400}.")]
     public Task<string> ListeningStats(CancellationToken ct) => Call("listening_stats", ct);
 
     [McpServerTool(Name = "navigate", Destructive = false), Description("Go to a page using the app's own navigation. Opens the Settings window if needed. Returns {page, settingsPage}.")]

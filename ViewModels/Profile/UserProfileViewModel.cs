@@ -110,8 +110,6 @@ public partial class UserProfileViewModel : ViewModelBase, IDisposable
     public string StreakChipText => string.Format(Loc("Profile_Streak_Chip", "{0}"), _currentStreak);
     public string StreakToday { get; private set; } = string.Empty;
     public string StreakProtection { get; private set; } = string.Empty;
-    public string StreakRepair { get; private set; } = string.Empty;
-    public bool HasStreakRepair => StreakRepair.Length > 0;
     public string StreakMilestones { get; private set; } = string.Empty;
     public Dictionary<string, double> TasteDistribution => _tasteDistribution;
     public Dictionary<string, double> MoodDistribution => _moodDistribution;

@@ -111,7 +111,6 @@ public partial class UserProfileViewModel
 
         StreakToday = string.Format(Loc("Profile_Streak_Today", "{0}"), (int)(streak.TodaySeconds / 60), (int)(ListeningStreaks.ValidDaySeconds / 60));
         StreakProtection = string.Format(Loc("Profile_Streak_Protection", "{0} {1}"), streak.Shields, streak.FreezesUsed);
-        StreakRepair = streak.RepairAvailable ? string.Format(Loc("Profile_Streak_Repair", "{0}"), streak.RepairableStreak) : string.Empty;
 
         var reached = ListeningStreaks.StreakMilestones.Where(m => streak.Longest >= m).Select(m => string.Format(Loc("Profile_Streak_Days", "{0}"), m))
             .Concat(ListeningStreaks.HourMilestones.Where(m => hours >= m).Select(m => string.Format(Loc("Profile_Streak_Hours", "{0}"), m))).ToList();
@@ -123,8 +122,8 @@ public partial class UserProfileViewModel
         StreakMilestones = string.Format(Loc("Profile_Streak_Milestones", "{0} {1} {2}"), hours.ToString("0.#"),
             reached.Count > 0 ? string.Join(", ", reached) : "-", next.Count > 0 ? string.Join(", ", next) : "-");
 
-        OnPropertyChanged(nameof(StreakToday)); OnPropertyChanged(nameof(StreakProtection)); OnPropertyChanged(nameof(StreakRepair));
-        OnPropertyChanged(nameof(HasStreakRepair)); OnPropertyChanged(nameof(StreakMilestones));
+        OnPropertyChanged(nameof(StreakToday)); OnPropertyChanged(nameof(StreakProtection));
+        OnPropertyChanged(nameof(StreakMilestones));
     }
 
     private void RefreshStatProperties()
