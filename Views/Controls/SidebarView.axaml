@@ -469,19 +469,29 @@
                                 <material:MaterialIcon Kind="Plus" Width="18" Height="18"/>
                                 <Button.Flyout>
                                     <Flyout Placement="RightEdgeAlignedTop">
-                                        <StackPanel Spacing="2" MinWidth="170">
-                                            <TextBlock Classes="section-label" Text="{loc:Loc Sidebar_Section_CreateNew}" Margin="4,2,4,4"/>
-                                            <Button Classes="flyout-item" Command="{Binding Playlist.CreatePlaylistCommand}">
-                                                <StackPanel Orientation="Horizontal" Spacing="10">
-                                                    <material:MaterialIcon Kind="PlaylistMusic" Width="18" Height="18" Foreground="{StaticResource BrushAccent}"/>
-                                                    <TextBlock Text="{loc:Loc Sidebar_Menu_Playlist}" VerticalAlignment="Center"/>
-                                                </StackPanel>
+                                        <StackPanel Spacing="4" MinWidth="250">
+                                            <TextBlock Classes="section-label" Text="{loc:Loc Sidebar_Section_CreateNew}" Margin="8,4,8,6"/>
+                                            <Button Classes="flyout-item" Command="{Binding Playlist.CreatePlaylistCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Background="Transparent" Padding="8">
+                                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                                    <Border Width="36" Height="36" CornerRadius="10" Background="{StaticResource BrushAccentDim}">
+                                                        <material:MaterialIcon Kind="PlaylistMusic" Width="20" Height="20" Foreground="{StaticResource BrushAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                    </Border>
+                                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                                                        <TextBlock Text="{loc:Loc Sidebar_Menu_Playlist}" FontWeight="SemiBold"/>
+                                                        <TextBlock Text="{loc:Loc Sidebar_Menu_Playlist_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
+                                                    </StackPanel>
+                                                </Grid>
                                             </Button>
-                                            <Button Classes="flyout-item" Command="{Binding Playlist.CreateFolderCommand}">
-                                                <StackPanel Orientation="Horizontal" Spacing="10">
-                                                    <material:MaterialIcon Kind="Folder" Width="18" Height="18" Foreground="{StaticResource BrushAmber}"/>
-                                                    <TextBlock Text="{loc:Loc Sidebar_Menu_Folder}" VerticalAlignment="Center"/>
-                                                </StackPanel>
+                                            <Button Classes="flyout-item" Command="{Binding Playlist.CreateFolderCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Background="Transparent" Padding="8">
+                                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                                    <Border Width="36" Height="36" CornerRadius="10" Background="{StaticResource BrushAccentDim}">
+                                                        <material:MaterialIcon Kind="Folder" Width="20" Height="20" Foreground="{StaticResource BrushAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                    </Border>
+                                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                                                        <TextBlock Text="{loc:Loc Sidebar_Menu_Folder}" FontWeight="SemiBold"/>
+                                                        <TextBlock Text="{loc:Loc Sidebar_Menu_Folder_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
+                                                    </StackPanel>
+                                                </Grid>
                                             </Button>
                                         </StackPanel>
                                     </Flyout>
@@ -577,14 +587,13 @@
                         </ItemsControl>
 
                         <!-- Files Browser Button -->
-                        <Button Classes="nav sidebar_nav"
+                        <Button Classes="nav sidebar_nav" Margin="0,3"
                                 Classes.active="{Binding CurrentPage, Converter={StaticResource StrEq}, ConverterParameter=FileBrowser}"
                                 Command="{Binding NavigateToFileBrowserCommand}"
                                 ToolTip.Tip="{loc:Loc Files_NavTooltip}">
                             <Grid ColumnDefinitions="Auto,*">
-                                <Border Grid.Column="0" Classes="art-tile" Background="{StaticResource BrushSurface2}">
-                                    <material:MaterialIcon Kind="FolderSearch" Width="20" Height="20"
-                                                           Foreground="{StaticResource BrushGreen}"
+                                <Border Grid.Column="0" Classes="art-tile nav-art">
+                                    <material:MaterialIcon Classes="nav-glyph" Kind="FolderSearch" Width="20" Height="20"
                                                            HorizontalAlignment="Center"
                                                            VerticalAlignment="Center"/>
                                 </Border>
@@ -599,7 +608,7 @@
                         <Border Classes="sidebar-sep" Height="1" Background="{StaticResource BrushBorder}" Margin="4,12,4,8"/>
                         <TextBlock Classes="section-label expand-only" Text="{loc:Loc Sidebar_Section_Filters}" Margin="4,0,0,8" IsVisible="{Binding IsSidebarExpanded}"/>
 
-                        <Button Classes="nav sidebar_nav" Classes.active="{Binding Library.IsFavoritesView}" Command="{Binding Library.ShowFavoritesCommand}" ToolTip.Tip="{loc:Loc Sidebar_Filter_Favorites}">
+                        <Button Classes="nav sidebar_nav" Margin="0,3" Classes.active="{Binding Library.IsFavoritesView}" Command="{Binding Library.ShowFavoritesCommand}" ToolTip.Tip="{loc:Loc Sidebar_Filter_Favorites}">
                             <Grid ColumnDefinitions="Auto,*">
                                 <Border Grid.Column="0" Classes="art-tile" Background="{StaticResource BrushSurface2}">
                                     <material:MaterialIcon Kind="Star" Width="20" Height="20" Foreground="{StaticResource BrushAmber}"
@@ -609,7 +618,7 @@
                             </Grid>
                         </Button>
 
-                        <Button Classes="nav sidebar_nav" Classes.active="{Binding Library.IsRecentView}" Command="{Binding Library.ShowRecentCommand}" ToolTip.Tip="{loc:Loc Sidebar_Filter_Recent}">
+                        <Button Classes="nav sidebar_nav" Margin="0,3" Classes.active="{Binding Library.IsRecentView}" Command="{Binding Library.ShowRecentCommand}" ToolTip.Tip="{loc:Loc Sidebar_Filter_Recent}">
                             <Grid ColumnDefinitions="Auto,*">
                                 <Border Grid.Column="0" Classes="art-tile" Background="{StaticResource BrushSurface2}">
                                     <material:MaterialIcon Kind="History" Width="20" Height="20" Foreground="{StaticResource BrushBlue}"
@@ -627,7 +636,7 @@
                         <ItemsControl ItemsSource="{Binding Library.SourceFilters}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:SourceFilterViewModel">
-                                    <Button Classes="nav sidebar_nav"
+                                    <Button Classes="nav sidebar_nav" Margin="0,3"
                                             Classes.active="{Binding IsActive}"
                                             Opacity="{Binding IsEmpty, Converter={StaticResource EmptyOpacity}, ConverterParameter='1,0.5'}"
                                             Command="{Binding FilterCommand}"
@@ -663,7 +672,7 @@
                                                 DragDrop.DragEnter="OnFolderDragEnter" DragDrop.DragLeave="OnFolderDragLeave"
                                                 DragDrop.Drop="OnFolderDrop" ClipToBounds="True">
                                             <Grid>
-                                                <Button Classes="nav sidebar_nav"
+                                                <Button Classes="nav sidebar_nav" Margin="0,3"
                                                         Command="{Binding $parent[controls:SidebarView].DataContext(vm:MainViewModel).Nav.ToggleFolderCommand}"
                                                         CommandParameter="{Binding}" HorizontalAlignment="Stretch">
                                                     <ToolTip.Tip>
@@ -680,8 +689,8 @@
                                                         </Border>
                                                     </ToolTip.Tip>
                                                     <Grid ColumnDefinitions="Auto,*,Auto,Auto">
-                                                        <Border Grid.Column="0" Classes="art-tile" Background="{StaticResource BrushSurface2}" ClipToBounds="True">
-                                                            <material:MaterialIcon Kind="Folder" Width="20" Height="20" Foreground="{StaticResource BrushAmber}"
+                                                        <Border Grid.Column="0" Classes="art-tile nav-art" ClipToBounds="True">
+                                                            <material:MaterialIcon Classes="nav-glyph" Kind="Folder" Width="20" Height="20"
                                                                                    HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                                         </Border>
                                                         <TextBlock Grid.Column="1" Classes="expand-only" Text="{Binding Folder.Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" IsVisible="{Binding $parent[controls:SidebarView].DataContext(vm:MainViewModel).IsSidebarExpanded}"/>

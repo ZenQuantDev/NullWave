@@ -477,6 +477,13 @@ public partial class MainViewModel
 
     private void WireCoreEvents()
     {
+        // Favorites, Recently Added and the source filters narrow the track list: from another page (Playlists, Radio...) they showed nothing.
+        Library.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(Library.CurrentView) or nameof(Library.ActiveSourceFilter) && CurrentPage != "Library"
+                && (Library.IsFavoritesView || Library.IsRecentView || Library.ActiveSourceFilter != null))
+                CurrentPage = "Library";
+        };
         Profile.TagClickedRequested += tag =>
         {
             GlobalSearchQuery = "tag:" + tag;

@@ -32,8 +32,8 @@ public class Playlist : NotifyBase
     /// <summary>True for the built-in smart playlists (Recently Added, Most Played, Forgotten Favorites).</summary>
     public bool IsSmart => NullWave.Services.SmartPlaylistIds.ToDefId(Id) != null;
 
-    /// <summary>Icon shown when there is no cover. Smart playlists never use a track cover, so all three look alike.</summary>
-    public Material.Icons.MaterialIconKind IconKind => IsSmart ? Material.Icons.MaterialIconKind.AutoFix : Material.Icons.MaterialIconKind.PlaylistMusic;
+    /// <summary>Icon shown when there is no cover. Smart playlists never use a track cover, so each has its own icon.</summary>
+    public Material.Icons.MaterialIconKind IconKind => NullWave.Services.SmartPlaylistIds.IconFor(NullWave.Services.SmartPlaylistIds.ToDefId(Id));
 
     // First track WITH a cover: the newest track is often still downloading its art.
     public string? ArtPath => IsSmart ? null : CustomArtPath ?? Tracks.FirstOrDefault(t => !string.IsNullOrEmpty(t.AlbumArtPath))?.AlbumArtPath;

@@ -46,8 +46,11 @@ public class PlaylistViewModel : ViewModelBase
     public string? CurrentSmartPlaylistId
     {
         get => _currentSmartPlaylistId;
-        set { _currentSmartPlaylistId = value; OnPropertyChanged(); OnPropertyChanged(nameof(SmartPlaylistTitle)); OnPropertyChanged(nameof(ActivePlaylistId)); }
+        set { _currentSmartPlaylistId = value; OnPropertyChanged(); OnPropertyChanged(nameof(SmartPlaylistTitle)); OnPropertyChanged(nameof(HeaderTitle)); OnPropertyChanged(nameof(ActivePlaylistId)); OnPropertyChanged(nameof(HeroIconKind)); }
     }
+
+    /// <summary>The big glyph on the page header when there is no cover: the smart playlist's own icon, or the playlist one.</summary>
+    public Material.Icons.MaterialIconKind HeroIconKind => SmartPlaylistIds.IconFor(CurrentSmartPlaylistId);
 
     /// <summary>Id of what the page shows; smart playlists use their reserved sidebar Guid.</summary>
     public Guid? ActivePlaylistId =>

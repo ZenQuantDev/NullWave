@@ -31,10 +31,7 @@
                                attached:AsyncImage.DecodeWidth="256"
                                Stretch="UniformToFill"
                                IsVisible="{Binding Playlist.SelectedPlaylist?.ArtPath, Converter={x:Static ObjectConverters.IsNotNull}}"/>
-                        <material:MaterialIcon Kind="Sparkles" Width="64" Height="64"
-                                               Foreground="{StaticResource BrushAccentText}" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                               IsVisible="{Binding Playlist.IsSmartPlaylistActive}"/>
-                        <material:MaterialIcon Kind="PlaylistMusic" Width="48" Height="48"
+                        <material:MaterialIcon Kind="{Binding Playlist.HeroIconKind}" Width="56" Height="56"
                                                Foreground="{StaticResource BrushAccentText}" HorizontalAlignment="Center" VerticalAlignment="Center"
                                                IsVisible="{Binding Playlist.SelectedPlaylist?.ArtPath, Converter={x:Static ObjectConverters.IsNull}}"/>
                         <StackPanel Orientation="Horizontal" Spacing="4"

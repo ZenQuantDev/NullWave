@@ -1,4 +1,5 @@
 using System;
+using Material.Icons;
 
 namespace NullWave.Services;
 
@@ -21,5 +22,14 @@ public static class SmartPlaylistIds
         "00000000-0000-0000-0000-000000000002" => "smart.most-played",
         "00000000-0000-0000-0000-000000000003" => "smart.forgotten-favorites",
         _ => null
+    };
+
+    /// <summary>The cover icon of a built-in smart playlist: one per list, so the sidebar and the page header tell them apart.</summary>
+    public static MaterialIconKind IconFor(string? defId) => defId switch
+    {
+        "smart.recently-added"      => MaterialIconKind.ClockPlusOutline,
+        "smart.most-played"         => MaterialIconKind.TrendingUp,
+        "smart.forgotten-favorites" => MaterialIconKind.HeartBrokenOutline,
+        _ => MaterialIconKind.PlaylistMusic
     };
 }
