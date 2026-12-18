@@ -500,11 +500,44 @@ public class PlaybackService : IDisposable
                 return;
             }
             if (!_isCrossfading)
-                player.Volume = _targetVolume;
+            {
+                PushVolume(player, _targetVolume);
+                _ = RepushVolumeAsync(player); // the output stream may not exist yet at this event
+            }
             StateChanged?.Invoke(PlaybackState.Playing);
             if (player.Length > 0)
                 DurationDiscovered?.Invoke(TimeSpan.FromMilliseconds(player.Length));
         });
+    }
+
+    /// <summary>
+    /// Sets the volume so that it reaches the audio output. LibVLC ignores a set to the value it already holds, and does not
+    /// send its volume when the PulseAudio/PipeWire stream is created, so the stream would start at the system's default
+    /// (100 %) while the slider said 60 %. A one-step nudge first makes the change real; it lasts microseconds.
+    /// </summary>
+    private static void PushVolume(MediaPlayer player, int volume)
+    {
+        player.Volume = volume < 100 ? volume + 1 : volume - 1;
+        player.Volume = volume;
+    }
+
+    /// <summary>
+    /// Pushes the volume again while the output stream appears. On PipeWire, WirePlumber puts back the volume it remembers for
+    /// "VLC" (shared with every other VLC, and with an earlier NullWave session, because NullWave does not save its slider),
+    /// and LibVLC never sends its own, so the stream stayed at that value for the whole session while the slider said
+    /// something else. Many short steps keep a wrong start to a few tens of milliseconds.
+    /// </summary>
+    private async Task RepushVolumeAsync(MediaPlayer player)
+    {
+        foreach (var delayMs in new[] { 40, 40, 40, 40, 40, 100, 100, 200, 200 })
+        {
+            await Task.Delay(delayMs).ConfigureAwait(false);
+            _uiPost(() =>
+            {
+                if (ReferenceEquals(player, _activePlayer) && !_isCrossfading && !_pausePending && player.IsPlaying)
+                    PushVolume(player, _targetVolume);
+            });
+        }
     }
 
     /// <summary>VLC refines its length estimate while a file plays (a CBR MP3 starts as size / bitrate); pass the new value on.</summary>
