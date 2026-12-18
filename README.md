@@ -44,7 +44,7 @@
 
 NullWave lets you save, organize, download, and play music from YouTube, SoundCloud, Bandcamp, radio streams, and local files in one unified library. It features context-aware playlist generation using local weather and on-device AI. Organizer-first, player second.
 
-New in v0.6.6 (in development): album-art and shareable wallpapers, gamepad and media keys, listening streaks, track editor with waveform and chapter splitting, a new logo that follows your accent. Synced lyrics, the equalizer and ReplayGain are built and arrive in v0.7.0.
+New in v0.6.6 (in development): Albums and Artists pages, password-protected backups, album-art and shareable wallpapers, gamepad and media keys, listening streaks, track editor with waveform and chapter splitting, a new logo that follows your accent. Synced lyrics, the equalizer and ReplayGain are built and arrive in v0.7.0.
 
 ## Download
 
@@ -61,6 +61,7 @@ Needs the tools listed under [Requirements](#requirements) (libVLC, yt-dlp, a Ja
 
 **Library**
 - Add tracks by link (YouTube, SoundCloud, Last.fm) or from local files; drag files or folders onto the window.
+- Albums and Artists pages; a missing album can be filled in from file tags or your metadata sources, shown to you before it is saved.
 - Fast search with operators: `artist:`, `title:`, `tag:`, `is:favorite`, `-exclude`.
 - Favorites, play counts, queue, playlists with folders, M3U import and export, duplicate guard.
 - Multi-select with a floating action bar; Delete removes with Undo.
@@ -82,7 +83,7 @@ Needs the tools listed under [Requirements](#requirements) (libVLC, yt-dlp, a Ja
 - English and Russian, switchable without a restart.
 
 **Care**
-- Originals are never changed by export or organize; removal goes to the Recycle Bin. Rolling backups with one-click restore.
+- Originals are never changed by export or organize; removal goes to the Recycle Bin. Rolling backups with one-click restore; a backup you make yourself can be password-protected.
 - Maintenance tools: orphan sweep (moves, never deletes), duplicate finder, link and path repair, database vacuum.
 - Keys are stored encrypted (DPAPI on Windows, Secret Service on Linux). "Wipe everything" backs up first and finishes at the next start.
 

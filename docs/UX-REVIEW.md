@@ -129,7 +129,7 @@ Decided with the maintainer: do the small logo, then security and legal, then th
 premium"), unify fonts and sizes across the whole project, hold-to-confirm for all destructive actions (dropped if it
 turns out painful), WCAG AA contrast and keyboard access as a written goal, rewrite the README without the "vibecoded" look.
 
-**Done (not committed)**
+**Done**
 - Small logo master (5 fat capsules, no water lines) under 40 px in the app, in `nullwave-16/24/32.png`, in the `.ico`,
   and in the window icon (drawn at 64 px from the small master). Check it on a real taskbar at 100/125/150%.
 - Security: `UrlGuard` blocks loopback, private, link-local and non-http addresses for thumbnail and artist-image

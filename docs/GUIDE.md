@@ -86,6 +86,9 @@ All state (library DB, art cache, plugins, prefs, logs, wallpapers) lives under 
 directory, overridable with `NULLWAVE_HOME`. The support bundle (Settings → DevTools) redacts local
 paths and secrets before export.
 
+`backups/` holds the library copies, each with a `.settings.zip` beside it (settings, profile, badges, shortcuts, profile
+pictures, chosen covers; never keys). Restore takes both and keeps what it replaced as `before-restore-*`.
+
 ### Troubleshooting
 
 Encrypted (EFS) or locked files show a lock badge and refuse playback up front (one toast, no

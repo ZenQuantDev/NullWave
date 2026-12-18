@@ -1,6 +1,6 @@
 # NullWave documentation
 
-Seven files. Search inside them; each starts with a table of contents.
+Search inside them; the longer ones start with a table of contents.
 
 | File | What is in it |
 | --- | --- |
@@ -11,6 +11,8 @@ Seven files. Search inside them; each starts with a table of contents.
 | [PLANS.md](PLANS.md) | Audio, wallpaper, scenes, settings cleanup, P2P |
 | [LINUX.md](LINUX.md) | Fedora and Linux work and checklist |
 | [RESEARCH.md](RESEARCH.md) | Background studies behind the plans |
+| [RELEASE-FEATURES.md](RELEASE-FEATURES.md) | Which feature ships in which release |
+| [UX-REVIEW.md](UX-REVIEW.md) | Look and usability review, what is done and what is next |
 
 Outside docs: [README](../README.md), [ROADMAP](../ROADMAP.md), [CHANGELOG](../CHANGELOG.md), [CONTRIBUTING](../CONTRIBUTING.md),
 [SECURITY](../SECURITY.md), [PRIVACY](../PRIVACY.md), [DISCLAIMER](../DISCLAIMER.md), [THIRD-PARTY-NOTICES](../THIRD-PARTY-NOTICES.md).

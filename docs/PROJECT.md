@@ -12,9 +12,10 @@
 
 ## NullWave Project State
 
-- Updated: 14-Dec-2026 (see "Where things stand, 14-Dec-2026" below for the current state; the rest of this section is older detail)
-- Branch: dev/v0.6.6, pushed at `12257ad`, a second batch is uncommitted
-- Local build/test (Windows, 14-Dec): 1789 passed, no warnings; Fedora work: [fedora work the whole picture](LINUX.md#fedora-work-the-whole-picture)
+- Updated: 18-Dec-2026. **Current state: [Handoff (18-Dec-2026)](#handoff-18-dec-2026-start-here).** Everything older in this
+  file is history; where it says "uncommitted", that work has since been committed.
+- Branch: dev/v0.6.6
+- Fedora work (14-Dec): Fedora work: [fedora work the whole picture](LINUX.md#fedora-work-the-whole-picture)
 
 ### Where v0.6.6 stands
 
@@ -311,6 +312,8 @@ window, "Find albums" online, the open boxes in [TESTING.md](TESTING.md). Check 
 3. Albums page takes about 200 ms to open; not measured properly.
 4. Waiting on the maintainer: the GitHub website link, the song recognition route, whether "Wipe everything" keeps
    `downloads` in a custom data folder, marking [RELEASE-FEATURES.md](RELEASE-FEATURES.md).
+5. Flaky on CI: `PluginFixTests.A_blocking_initialize_does_not_hold_the_window` failed once on Ubuntu (1918 ms, limit 1000) and
+   passed on rerun. Its limit is tight for a loaded runner.
 
 **Behaviour to know:** "Review" changes title and artist in files (only if the tag-writing setting allows); the album is
 kept in the library only. A preview shows "LIVE STREAM" in the player bar because it plays like radio. YouTube

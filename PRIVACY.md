@@ -6,6 +6,8 @@ NullWave is a local-first application. Your music library, playlists, listening 
 
 The listening streak (Settings > General, on by default, can be switched off) keeps a local table of when music actually played and for how long. It is stored in the library database on your device and is never sent anywhere or included in profile sharing. Switching it off stops the recording; days already stored are kept.
 
+Backups stay on your device. Each has a `.settings.zip` beside it with your settings, profile, badges, shortcuts, profile pictures and chosen covers, never your saved keys. A backup made with a password is one encrypted file; automatic backups are not encrypted.
+
 ## Third-Party Network Contacts
 
 When you use certain features, NullWave may contact these external services:
@@ -27,6 +29,8 @@ When you use certain features, NullWave may contact these external services:
 - **coverartarchive.org**: Album covers for MusicBrainz matches
 - **api.listenbrainz.org**: ListenBrainz scrobbling, only when the plugin is on (your user token)
 - **libre.fm**: Libre.fm scrobbling, only when the plugin is on and connected
+
+Albums > "Find albums" sends the title and artist of each track without an album to the music info sources above that are on. Nothing is saved until you accept the matches.
 
 ### Weather & Mood (Optional)
 

@@ -131,7 +131,6 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - A backup whose typed ending does not match the password choice is refused instead of saved the other way.
 - A read-only settings file in a restored backup cannot stop the start; "Wipe everything" also removes older restore copies.
 - The round Play button no longer washes out under the pointer.
-
 - Radio buttons, check boxes and list selection used your Windows accent colour instead of NullWave's.
 
 - Screen readers: settings, lists, progress bars, text boxes and buttons with icons and text now have names, the S, M and L text sizes say what they are, and new pop-up messages are announced.

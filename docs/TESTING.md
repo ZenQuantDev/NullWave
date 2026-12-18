@@ -134,6 +134,10 @@ Lyrics, equalizer, ReplayGain, output device and mono items need a `--dev` start
 - [ ] Light and dark: Albums notices, Radio catalog (country and genre together), Cut or split (shaded part), Review duplicates (quick picks, "Leave this group alone").
 - [ ] Cut or split: "Listen to" plays the cut; closing the window clears it from the player bar. Online search (dev): listen on a result plays; closing clears it.
 - [ ] Press Play on an artist, a playlist and a smart playlist, then Next a few times: only listed songs play.
+- [ ] Crossfade on, with a track shorter than the fade in the queue: it plays and the next one follows.
+- [ ] While a list plays (Favorites, an album), remove the next track: Next skips it. Open Cut or split, press Listen, close: Next continues the same list.
+- [ ] Backup: with a password set, type a name ending in .db (and the other way round): refused with a message.
+- [ ] Round Play button on a playlist or album: under the pointer the icon stays readable, dark and light.
 - [ ] Find albums on a real library: the online matches look right before you accept; Cancel saves nothing.
 - [ ] Playlist, album and artist headers: maximized and small window, both themes, wallpaper on, collapsed sidebar.
 - [ ] With another accent in NullWave, the radio directory tags and duplicate choices follow it, not Windows.
