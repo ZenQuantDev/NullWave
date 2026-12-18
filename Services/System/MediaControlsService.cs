@@ -31,6 +31,7 @@ internal interface IMediaControlsBackend : IDisposable
 /// <summary>Pure mappings shared by the backends; no OS calls, so they are unit-tested directly.</summary>
 internal static class MediaControlsMap
 {
+    /// <summary>Builds what the OS media overlay shows. For radio the current song replaces the title/artist and the station name becomes the album; seeking is off for radio and unknown lengths.</summary>
     public static MediaSnapshot Snapshot(Track? t, PlaybackState state, float positionFraction, string? nowTitle, string? nowArtist, string? artPath,
         float volume = 1)
     {
@@ -62,28 +63,34 @@ internal static class MediaControlsMap
     };
 
     // Windows.Media.SystemMediaTransportControlsButton and MediaPlaybackStatus values (Windows.Media.winmd).
+    /// <summary>Maps a Windows media-key code to a button (0 play, 1 pause, 2 stop, 6 next, 7 previous); null for others.</summary>
     public static MediaButton? FromSmtcButton(int b) => b switch
     {
         0 => MediaButton.Play, 1 => MediaButton.Pause, 2 => MediaButton.Stop, 6 => MediaButton.Next, 7 => MediaButton.Previous, _ => null,
     };
 
+    /// <summary>Maps the player state to the Windows playback status (0 closed, 2 stopped, 3 playing, 4 paused).</summary>
     public static int SmtcStatus(MediaSnapshot s) => !s.HasTrack ? 0 /*Closed*/ : s.State switch
     {
         PlaybackState.Playing => 3, PlaybackState.Paused => 4, _ => 2, /*Stopped*/
     };
 
+    /// <summary>Maps the player state to the Linux MPRIS status text.</summary>
     public static string MprisStatus(PlaybackState state) => state switch
     {
         PlaybackState.Playing => "Playing", PlaybackState.Paused => "Paused", _ => "Stopped",
     };
 
+    /// <summary>Maps a Linux MPRIS method name (Play, Pause, Next...) to a button; null for unknown ones.</summary>
     public static MediaButton? FromMprisMethod(string member) => member switch
     {
         "Play" => MediaButton.Play, "Pause" => MediaButton.Pause, "PlayPause" => MediaButton.PlayPause,
         "Stop" => MediaButton.Stop, "Next" => MediaButton.Next, "Previous" => MediaButton.Previous, _ => null,
     };
 
+    /// <summary>Converts a time to microseconds (what MPRIS uses).</summary>
     public static long Microseconds(TimeSpan t) => t.Ticks / 10;
+    /// <summary>Converts MPRIS microseconds back to a time.</summary>
     public static TimeSpan FromMicroseconds(long us) => TimeSpan.FromTicks(us * 10);
 
     /// <summary>MPRIS track ids are D-Bus object paths; "/org/mpris/MediaPlayer2/TrackList/NoTrack" means nothing loaded.</summary>

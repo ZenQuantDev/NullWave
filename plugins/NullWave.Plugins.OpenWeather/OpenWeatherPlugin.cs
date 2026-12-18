@@ -56,7 +56,7 @@ public sealed class OpenWeatherPlugin : IWeatherProvider
         if (_host == null || State != PluginState.Available || string.IsNullOrWhiteSpace(_apiKey)) return null;
 
         var url = string.Create(CultureInfo.InvariantCulture,
-            $"https://api.openweathermap.org/data/2.5/weather?lat={latitude}&lon={longitude}&appid={_apiKey}&units=metric");
+            $"https://api.openweathermap.org/data/2.5/weather?lat={latitude}&lon={longitude}&appid={Uri.EscapeDataString(_apiKey)}&units=metric");
         using var response = await _host.Http.GetAsync(url, ct);
         if (!response.IsSuccessStatusCode)
         {
@@ -73,14 +73,15 @@ public sealed class OpenWeatherPlugin : IWeatherProvider
         using (doc)
         {
             var root = doc.RootElement;
-            if (!root.TryGetProperty("weather", out var weatherArray) || weatherArray.GetArrayLength() == 0 ||
-                !root.TryGetProperty("main", out var main))
+            if (!root.TryGetProperty("weather", out var weatherArray) || weatherArray.ValueKind != JsonValueKind.Array ||
+                weatherArray.GetArrayLength() == 0 || !root.TryGetProperty("main", out var main) ||
+                !main.TryGetProperty("temp", out var temp) || temp.ValueKind != JsonValueKind.Number)
                 return null;
 
             var weather = weatherArray[0];
             return new WeatherReport(
-                weather.GetProperty("main").GetString() ?? "Unknown",
-                main.GetProperty("temp").GetDouble(),
+                weather.TryGetProperty("main", out var m) ? m.GetString() ?? "Unknown" : "Unknown",
+                temp.GetDouble(),
                 weather.TryGetProperty("description", out var d) ? d.GetString() ?? "" : "");
         }
     }

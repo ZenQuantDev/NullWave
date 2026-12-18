@@ -32,6 +32,7 @@ public class SpotifyBridgeService
         _config = config;
     }
 
+    /// <summary>Reads title and artist from a Spotify link's page and tries to find the same song on another source; Found is false when the page gives no title.</summary>
     public async Task<SpotifyBridgeResult> BridgeAsync(string spotifyUrl)
     {
         var (title, artist) = await FetchSpotifyMetaAsync(spotifyUrl);

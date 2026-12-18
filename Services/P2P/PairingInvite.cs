@@ -21,9 +21,11 @@ public sealed record PairingInvite(IPAddress Host, int Port, string KeyHash, str
 
     public IEnumerable<IPAddress> AllHosts => new[] { Host }.Concat(OtherHosts);
 
+    /// <summary>The invite as a link text: protocol version, host addresses, port, key hash, one-time token and expiry.</summary>
     public override string ToString() => string.Create(CultureInfo.InvariantCulture,
         $"{Prefix}v={PeerProtocol.Version}&h={string.Join(',', AllHosts)}&p={Port}&k={KeyHash}&t={Token}&e={Expires.ToUnixTimeSeconds()}");
 
+    /// <summary>True when the text starts with the invite prefix.</summary>
     public static bool LooksLikeInvite(string? input) =>
         input?.Trim().StartsWith(Prefix, StringComparison.OrdinalIgnoreCase) == true;
 
@@ -54,6 +56,7 @@ public sealed record PairingInvite(IPAddress Host, int Port, string KeyHash, str
             || IsVpnAddress(address);
     }
 
+    /// <summary>Reads an invite text (up to 512 characters). It must have this protocol version, at most the allowed number of local-network addresses, a valid port, key and token, otherwise false.</summary>
     public static bool TryParse(string? input, out PairingInvite? invite)
     {
         invite = null;

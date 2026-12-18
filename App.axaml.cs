@@ -20,6 +20,7 @@ namespace NullWave;
 
 public partial class App : Application
 {
+    /// <summary>Registers accessible names, loads the XAML and applies the saved look before the window opens.</summary>
     public override void Initialize()
     {
         NullWave.Helpers.AccessibleNames.Register();
@@ -73,6 +74,7 @@ public partial class App : Application
             .Select(signal => PosixSignalRegistration.Create(signal, OnSignal)).ToArray();
     }
 
+    /// <summary>Runs once the framework is ready: registers the dropdown scroll guard, links hardware detection to the effects tier, applies motion settings and creates the main window.</summary>
     public override void OnFrameworkInitializationCompleted()
     {
         // Register ComboBox scroll guard (closes dropdowns when user scrolls outside them)

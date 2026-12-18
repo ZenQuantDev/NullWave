@@ -15,6 +15,7 @@ namespace NullWave.Helpers;
 [SupportedOSPlatform("windows")]
 public static class WindowsAppName
 {
+    /// <summary>For a portable or dev run on Windows, creates a Start Menu shortcut ("NullWave (portable)" or "NullWave (dev)") with its own app id so Windows shows a proper app name. Skipped when installed or run with a scratch home.</summary>
     public static void Ensure(bool devMode)
     {
         try
@@ -35,6 +36,7 @@ public static class WindowsAppName
         }
     }
 
+    /// <summary>Writes the shortcut file with the exe, its arguments and the app id.</summary>
     internal static void Write(string path, string exe, string arguments, string appId)
     {
         var link = (IShellLinkW)new ShellLink();

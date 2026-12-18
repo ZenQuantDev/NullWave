@@ -30,6 +30,7 @@ public sealed record OrphanSweepResult(
 /// </summary>
 public static class OrphanSweepCoordinator
 {
+    /// <summary>Scans the folder (or the default one if the configured one is unusable) and reports what a sweep would move, without moving anything.</summary>
     public static async Task<OrphanSweepResult> PreviewAsync(
         LibraryService library,
         string? configuredDirectory,
@@ -53,6 +54,7 @@ public static class OrphanSweepCoordinator
             scan.Refused, false, usedFallback, relinked, scan.Skipped);
     }
 
+    /// <summary>Previews first; if nothing is orphaned or the safety guard refuses it stops, otherwise asks the user to confirm the counts and then moves the orphans.</summary>
     public static async Task<OrphanSweepResult> SweepAsync(
         LibraryService library,
         string? configuredDirectory,

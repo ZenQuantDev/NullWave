@@ -16,6 +16,7 @@ internal static class LocalTagCache
 
     private readonly record struct Entry(long WriteTicks, long Length, (string Title, string Artist, TimeSpan Duration) Tags);
 
+    /// <summary>Returns cached tags only if the file's modified time and size still match what was cached.</summary>
     public static bool TryGet(string path, out (string Title, string Artist, TimeSpan Duration) tags)
     {
         tags = default;
@@ -25,6 +26,7 @@ internal static class LocalTagCache
         return true;
     }
 
+    /// <summary>Caches a file's tags with its modified time and size; the cache is cleared when it reaches its size limit.</summary>
     public static void Store(string path, (string Title, string Artist, TimeSpan Duration) tags)
     {
         if (!TryStamp(path, out var ticks, out var length)) return;

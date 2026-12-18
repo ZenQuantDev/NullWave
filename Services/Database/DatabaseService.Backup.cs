@@ -114,6 +114,7 @@ public partial class DatabaseService
         db.QueryScalars<string>("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'TracksFts%' AND name NOT LIKE 'sqlite_%';")
             .All(table => db.ExecuteScalar<string>($"PRAGMA quick_check(\"{table}\");") == "ok");
 
+    /// <summary>Opens a database read-only and checks it has the Tracks table and passes the table checks. Any error means invalid.</summary>
     internal static bool IsValidDatabase(string path)
     {
         try
@@ -163,6 +164,7 @@ public partial class DatabaseService
     /// copy (full disk) is tried again on the next start.
     /// </summary>
     // shortcut: one file per version change, never pruned; prune if that ever adds up.
+    /// <summary>Copies the library once per app version before the new version opens it (see the note above).</summary>
     internal static void BackupBeforeUpgrade(string dbPath, string backupDir, string version)
     {
         var marker = Path.Combine(Path.GetDirectoryName(dbPath)!, "last-version.txt");
@@ -269,6 +271,7 @@ public partial class DatabaseService
         }
     }
 
+    /// <summary>A rolling backup is due when none exists, or the newest is over 24 hours old and the database changed since.</summary>
     internal static bool BackupIsDue(string dbPath, string backupDir, DateTime now)
     {
         var newest = Directory.GetFiles(backupDir, "library-*.db")
@@ -287,6 +290,7 @@ public partial class DatabaseService
         return lastChange > newest.Value;
     }
 
+    /// <summary>Reads the time from a "library-yyyyMMdd-HHmmss" backup file name, or null.</summary>
     internal static DateTime? TryParseBackupTime(string path)
     {
         var name = Path.GetFileNameWithoutExtension(path);
@@ -327,6 +331,7 @@ public partial class DatabaseService
         }
     }
 
+    /// <summary>Compacts the database file and logs the size before and after.</summary>
     public void Vacuum()
     {
         lock (_dbLock)
@@ -344,6 +349,7 @@ public partial class DatabaseService
         }
     }
 
+    /// <summary>Flushes pending writes and writes a backup to the given path through a temporary file, so a failure keeps the previous backup.</summary>
     public void BackupToPath(string targetPath)
     {
         FlushWrites();

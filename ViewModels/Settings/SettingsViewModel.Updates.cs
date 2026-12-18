@@ -111,6 +111,24 @@ public partial class SettingsViewModel
     public bool ShowYtdlpMissing => !IsYtDlpReady && !IsDepsChecking;
     public bool CanInstallVlc => IsWindows && VlcStatus == "Not installed";
 
+    // Automatic checks. Index order matches the keys below; the labels are translated.
+    private static readonly string[] ScheduleKeys = ["Never", "Startup", "Daily", "Weekly"];
+    public IReadOnlyList<string> UpdateScheduleOptions => ScheduleKeys.Select(k => L("Settings_Updates_Schedule_" + k)).ToList();
+    public int UpdateScheduleIndex
+    {
+        get => Math.Max(0, Array.IndexOf(ScheduleKeys, _prefsService.Current.UpdateSchedule));
+        set { _prefsService.Update(p => p.UpdateSchedule = ScheduleKeys[Math.Clamp(value, 0, ScheduleKeys.Length - 1)]); OnPropertyChanged(); }
+    }
+
+    /// <summary>Runs the check chosen under "Automatic checks" if it is due; tells the user by toast only when a new version exists.</summary>
+    internal async Task RunScheduledUpdateCheckAsync()
+    {
+        if (!UpdateVersioning.IsCheckDue(_prefsService.Current.UpdateSchedule, _prefsService.Current.LastUpdateCheckUtc, DateTime.UtcNow)) return;
+        await CheckForUpdateAsync();
+        if (UpdateAvailable)
+            ToastService.Instance.Show(string.Format(CultureInfo.CurrentCulture, L("Settings_Updates_Toast_Available"), LatestVersion), ToastType.Info);
+    }
+
     [RelayCommand] private async Task CheckForUpdateAsync()
     {
         if (!CanCheckUpdate) return;
@@ -125,7 +143,11 @@ public partial class SettingsViewModel
             ReleaseUrl = result.ReleaseUrl;
             
             UpdateStatus = UpdateVersioning.StatusText(result, L);
-            if (!result.Failed && !result.NotInstalled) LastCheckUtc = DateTime.UtcNow;
+            if (!result.Failed && !result.NotInstalled)
+            {
+                LastCheckUtc = DateTime.UtcNow;
+                _prefsService.Update(p => p.LastUpdateCheckUtc = LastCheckUtc);
+            }
         }
         catch (Exception ex)
         {
@@ -335,6 +357,7 @@ public partial class SettingsViewModel
     {
         _versionTapCount++;
         var reward = WallpaperBuiltIns.RewardFor(_versionTapCount);
+        if (_versionTapCount == 3) ToastService.Instance.Show(L("Settings_About_TapHint"), ToastType.Info);   // nudge: the egg is not otherwise visible
         if (reward.Lore)
             ToastService.Instance.Show(LocalizationService.Instance["Toast_Daisy"], ToastType.Info);
         if (reward.SignatureAccent)

@@ -12,5 +12,6 @@ public static class AudioFiles
     /// <summary>The same list as file-picker patterns.</summary>
     public static string[] Patterns => Extensions.Select(e => "*" + e).ToArray();
 
+    /// <summary>True when the file extension is one of the supported audio types (ignores case).</summary>
     public static bool IsAudio(string path) => Extensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase);
 }

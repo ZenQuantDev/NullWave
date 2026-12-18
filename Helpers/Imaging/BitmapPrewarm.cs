@@ -20,6 +20,7 @@ namespace NullWave.Helpers;
 /// </summary>
 public static class BitmapPrewarm
 {
+    /// <summary>Draws the images once into a small off-screen bitmap, in batches on the UI thread, so the first real scroll doesn't stutter.</summary>
     public static void PrewarmGpuTextures(IReadOnlyList<IImage> images, int batchSize = 24, int textureSize = 48)
     {
         if (images.Count == 0) return;

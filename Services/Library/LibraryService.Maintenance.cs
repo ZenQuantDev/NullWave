@@ -37,6 +37,7 @@ public partial class LibraryService
         Log.Information("[LibraryService] Marked {Count} bad tracks as offline in DB", bad.Count);
     }
 
+    /// <summary>For tracks whose file is gone, looks among audio files no track uses for a match (like <see cref="TryRelink"/>) and points the track at it. Returns how many were fixed.</summary>
     public int RelinkMissingFiles()
     {
         var missing = GetAll().Where(t => !string.IsNullOrEmpty(t.FilePath) && !File.Exists(t.FilePath)).ToList();
@@ -66,6 +67,7 @@ public partial class LibraryService
         return relinked;
     }
 
+    /// <summary>Same, for one track. False if its file exists or no unlinked file matches.</summary>
     public bool TryRelink(Track track)
     {
         if (track == null || string.IsNullOrEmpty(track.FilePath) || File.Exists(track.FilePath))
@@ -276,6 +278,7 @@ public partial class LibraryService
         });
     }
 
+    /// <summary>Deletes the cached YouTube thumbnails (files named yt_...) and clears those tracks' covers so the backfill fetches them again. Returns how many tracks were cleared.</summary>
     public int RefetchYouTubeThumbnails()
     {
         List<Track> affected;
@@ -308,6 +311,7 @@ public partial class LibraryService
 
     public void RebackfillThumbnails(CancellationToken ct = default) { BackfillYouTubeThumbnails(ct); BackfillSoundCloudThumbnails(ct); }
 
+    /// <summary>Re-reads the cover from the audio file. A cover the person chose themselves, or a file without a picture, is left alone.</summary>
     public async Task RefreshAlbumArtAsync(Track t)
     {
         if (_metadata == null || string.IsNullOrEmpty(t.FilePath) || NullWavePaths.IsCustomArt(t.AlbumArtPath)) return;
@@ -319,6 +323,7 @@ public partial class LibraryService
         OnLibraryChanged();
     }
 
+    /// <summary>Clears every automatic cover from the library and deletes the cached cover files; covers the person picked are kept. Returns how many tracks were cleared.</summary>
     public int ClearAllArt()
     {
         List<Track> targets;
@@ -335,6 +340,7 @@ public partial class LibraryService
         return targets.Count;
     }
 
+    /// <summary>True for a cover file NullWave cached for a track (not the person's own picture, a playlist cover or a wallpaper), so it is safe to delete.</summary>
     internal static bool IsTrackArtCache(string path)
     {
         var name = Path.GetFileName(path);
@@ -343,6 +349,7 @@ public partial class LibraryService
             && !name.StartsWith("wallpaper", StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>Reads the length from the file for tracks that have none yet. Returns how many were filled in.</summary>
     public int BackfillDurations()
     {
         var fetcher = new LocalMetadataFetcher();
@@ -356,6 +363,7 @@ public partial class LibraryService
         return updated;
     }
 
+    /// <summary>Counts tracks whose file is missing. With removeDeadEntries it clears the path too, but only if the folder is there: a missing folder is probably an unplugged drive, so its paths are kept.</summary>
     public (int total, int missing, int removed) RepairPaths(bool removeDeadEntries = false)
     {
         var withPath = GetAll().Where(t => !string.IsNullOrEmpty(t.FilePath)).ToList();
@@ -371,6 +379,7 @@ public partial class LibraryService
         return (withPath.Count, missing, removed);
     }
 
+    /// <summary>Scans a folder for audio files no track uses and links each to a track that has no working file. A file matches when its name equals the title and names the artist; failing that, when it contains all the words of a title of two or more words. Returns how many were linked.</summary>
     public int ReimportAssets(string dir)
     {
         if (!Directory.Exists(dir)) return 0;
@@ -414,6 +423,7 @@ public partial class LibraryService
         return TrackNormalizer.SplitArtistCredits(artist).Any(a => Tokenize(a).IsSubsetOf(words));
     }
 
+    /// <summary>Compares each track's title and artist with the tags in its file (loosely: decorations, "feat." and accents are ignored) and lists the ones that still differ. Changes nothing.</summary>
     public (int Checked, List<LinkMismatch> Mismatches) VerifyLinks()
     {
         var mismatches = new List<LinkMismatch>();
@@ -432,6 +442,7 @@ public partial class LibraryService
         return (withFile.Count, mismatches);
     }
 
+    /// <summary>Groups artist names that are spelled differently but normalise to the same key (see TrackNormalizer.NormalizeArtistKey) and proposes the most common spelling as the name to keep.</summary>
     public List<ArtistMergeGroup> FindSimilarArtistGroups()
     {
         return GetAll().Where(t => !string.IsNullOrWhiteSpace(t.Artist))
@@ -443,6 +454,7 @@ public partial class LibraryService
             }).OrderByDescending(g => g.TotalTracks).ToList();
     }
 
+    /// <summary>Renames every track in the group to the chosen artist name. Returns how many changed.</summary>
     public int MergeArtistGroup(ArtistMergeGroup group)
     {
         var set = group.Variants.ToHashSet(StringComparer.Ordinal);
@@ -494,6 +506,7 @@ public partial class LibraryService
     /// <summary>What a title cleanup would change (Changes) and the tracks it would only mark as checked (Unchanged). Nothing is written.</summary>
     public sealed record TitleCleanupPlan(List<TitleChange> Changes, List<Track> Unchanged);
 
+    /// <summary>Works out what the title cleanup would change and returns the list. Nothing is changed until <see cref="ApplyTitleCleanup"/>.</summary>
     public TitleCleanupPlan PlanTitleCleanup()
     {
         var all = GetAll();
@@ -548,6 +561,7 @@ public partial class LibraryService
         return new TitleCleanupPlan(changes, unchanged);
     }
 
+    /// <summary>Applies a plan from <see cref="PlanTitleCleanup"/> and marks those tracks as cleaned. Returns how many changed.</summary>
     public int ApplyTitleCleanup(TitleCleanupPlan plan)
     {
         var toUpdate = new List<Track>();
@@ -563,8 +577,10 @@ public partial class LibraryService
         return plan.Changes.Count;
     }
 
+    /// <summary>Plan and apply in one step.</summary>
     public int ForceCleanTitles() => ApplyTitleCleanup(PlanTitleCleanup());
 
+    /// <summary>Empties every track's tag list, so tags can be fetched again. Returns how many tracks had tags.</summary>
     public int ClearTagsForReSync()
     {
         int cleared = 0;
@@ -573,6 +589,7 @@ public partial class LibraryService
         return cleared;
     }
 
+    /// <summary>Finds audio files in the downloads folder that no track points to. Unless dryRun, it moves them into an "_orphans" subfolder (never deletes). It refuses to run when the library has no linked files, or when more than half of 10 or more files look orphaned, because the library paths are then probably stale.</summary>
     public (int Scanned, int Orphaned, int Moved, int Failed) SweepOrphanedFiles(string downloadsDir, bool dryRun = true, bool onlyMarkedFiles = false)
     {
         if (!Directory.Exists(downloadsDir)) return (0, 0, 0, 0);
@@ -653,6 +670,7 @@ public partial class LibraryService
         return (files.Count, orphaned, moved, failed);
     }
 
+    /// <summary>Finds groups of the same song and merges each into one track (plays, favourites and playlists move to it). Only sure matches are merged here; looser guesses go through the Review window.</summary>
     public (int Scanned, int DuplicateGroups, int Removed) RemoveDuplicates(bool dryRun = true)
     {
         var scanned = GetAll().Count;
@@ -732,6 +750,7 @@ public partial class LibraryService
         return result;
     }
 
+    /// <summary>Compacts the database file and returns its size before and after, in KB.</summary>
     public (long BeforeKB, long AfterKB) VacuumDatabase()
     {
         var before = new FileInfo(_db.DbPath).Length / 1024;

@@ -14,11 +14,13 @@ public sealed record FolderListing(IReadOnlyList<FileSystemNode> Nodes, bool Acc
 public sealed record TagInfo(string? Title, string? Artist, string? Album, string? Duration, string? Details, bool AccessDenied = false);
 public class FileBrowserService
 {
+    /// <summary>Lists the drive or mount-point names, sorted: mounted roots on Linux, drive letters elsewhere.</summary>
     public static string[] GetDriveNames() =>
         OperatingSystem.IsLinux()
             ? LinuxMountRoots().Select(n => n.Path).OrderBy(n => n, StringComparer.Ordinal).ToArray()
             : DriveInfo.GetDrives().Select(d => d.Name).OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToArray();
 
+    /// <summary>Builds the top-level entries (drives or mounts) on a background thread; stops early when cancelled.</summary>
     public Task<List<FileSystemNode>> GetRootsAsync(CancellationToken ct = default)
     {
         return Task.Run(() =>
@@ -56,6 +58,7 @@ var places = new[]
         }, ct);
     }
 
+    /// <summary>Lists one folder on a background thread, folders first, sorted naturally. Hidden entries are skipped unless asked. A folder that cannot be opened comes back as an empty listing flagged access-denied.</summary>
     public Task<FolderListing> ListFolderAsync(string folderPath, bool showHidden, CancellationToken ct = default)
     {
         return Task.Run(() =>
@@ -139,6 +142,7 @@ var places = new[]
         }, ct);
     }
 
+    /// <summary>Reads tags from a file. Access denied returns a flagged result with a reason; any other failure returns null.</summary>
     public TagInfo? ReadTags(string path)
     {
         try
@@ -187,6 +191,7 @@ var places = new[]
         }
     }
 
+    /// <summary>Returns the first embedded picture of an audio file, or null if there is none or it can't be read.</summary>
     public byte[]? ReadCoverArt(string path)
     {
         try
@@ -205,6 +210,7 @@ var places = new[]
         }
     }
 
+    /// <summary>True when the path exists as a folder or a file; any access error counts as false.</summary>
     public Task<bool> IsPathAccessibleAsync(string path, CancellationToken ct = default)
     {
         return Task.Run(() =>
@@ -214,6 +220,7 @@ var places = new[]
         }, ct);
     }
 
+    /// <summary>Turns text typed into the path box into a real folder: expands "~" and environment variables, makes it absolute, and uses the parent folder if it points at a file. Returns null if the folder doesn't exist.</summary>
     public static string? NormalizeEnteredPath(string text)
     {
         var expanded = text.Trim();
@@ -330,6 +337,7 @@ var places = new[]
         s.Replace("\\040", " ").Replace("\\011", "\t").Replace("\\012", "\n").Replace("\\134", "\\");
     private static string? Clean(string? s) => string.IsNullOrWhiteSpace(s) ? null : s;
 
+    /// <summary>Formats a length as m:ss, or h:mm:ss from one hour up.</summary>
     public static string FormatDuration(TimeSpan d) => d.TotalHours >= 1
         ? $"{(int)d.TotalHours}:{d.Minutes:00}:{d.Seconds:00}"
         : $"{d.Minutes}:{d.Seconds:00}";
@@ -372,6 +380,7 @@ public sealed class NaturalComparer : IComparer<string>
 {
     public static readonly NaturalComparer Instance = new();
 
+    /// <summary>Natural sort: digit runs compare by value (track 2 before track 10), other characters compare case-insensitively.</summary>
     public int Compare(string? x, string? y)
     {
         if (x is null || y is null) return string.CompareOrdinal(x, y);

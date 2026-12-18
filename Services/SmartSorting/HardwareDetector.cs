@@ -16,6 +16,7 @@ public class HardwareDetector
 {
     internal static Func<CancellationToken, Task<HardwareInfo>>? DetectFactory { get; set; }
 
+    /// <summary>Clears the cached detection result so a test can run it again.</summary>
     internal static void ResetCacheForTests()
     {
         lock (_cacheLock)
@@ -24,6 +25,7 @@ public class HardwareDetector
         }
     }
 
+    /// <summary>Forgets the cached result and detects the hardware again.</summary>
     public static async Task<HardwareInfo> RefreshAsync()
     {
         lock (_cacheLock)
@@ -33,6 +35,7 @@ public class HardwareDetector
         return await GetCachedInfoAsync();
     }
 
+    /// <summary>Reads CPU cores, architecture and GPU vendors from the system.</summary>
     public async Task<HardwareInfo> DetectAsync(CancellationToken ct = default)
     {
         var info = new HardwareInfo
@@ -86,6 +89,7 @@ public class HardwareDetector
         return 4; 
     }
 
+    /// <summary>True for GPU names that are not the basic software adapter and look like a modern GPU (Iris, UHD, Arc, Radeon, GeForce, RTX and similar).</summary>
     internal static bool IsModernGpuName(string n) =>
     !n.Contains("Basic Render", StringComparison.OrdinalIgnoreCase) &&
     !n.Contains("Basic Display", StringComparison.OrdinalIgnoreCase) &&
@@ -271,6 +275,7 @@ public class HardwareDetector
     private static Task<HardwareInfo>? _cachedInfoTask;
     private static readonly object _cacheLock = new();
 
+    /// <summary>Runs detection once and shares the result; a failed or cancelled run is retried on the next call.</summary>
     public static Task<HardwareInfo> GetCachedInfoAsync(CancellationToken ct = default)
     {
         if (_cachedInfoTask != null && !_cachedInfoTask.IsFaulted && !_cachedInfoTask.IsCanceled) 
@@ -299,6 +304,7 @@ public class HardwareDetector
         return null;
     }
 
+    /// <summary>True when an NVIDIA or AMD GPU was found.</summary>
     public static async Task<bool> SupportsFullEffectsTierAsync()
     {
         var info = await GetCachedInfoAsync();

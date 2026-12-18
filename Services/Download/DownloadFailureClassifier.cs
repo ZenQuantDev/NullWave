@@ -19,6 +19,7 @@ public enum DownloadFailureKind
 /// </summary>
 public static class DownloadFailureClassifier
 {
+    /// <summary>Reads yt-dlp's error output and names the likely cause (unusable cookies, bot check, ...); Unknown when the output is empty or unrecognised.</summary>
     public static DownloadFailureKind Classify(string stderr, bool hasJsRuntime)
     {
         if (string.IsNullOrWhiteSpace(stderr))

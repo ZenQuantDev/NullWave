@@ -9,6 +9,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
+- Holiday touches: two profile badges (listen on Christmas Day, listen on New Year's Day; the day is your own local day and needs 10 minutes of listening) and a one-time greeting toast on 24-26 December and 31 December - 2 January.
 - **Albums and Artists** pages in the sidebar: cards for every album and artist in your library (round for artists).
   A card opens its tracks in the usual track list; an album is listed in track order, and guests stay on the first
   artist's card.

@@ -71,9 +71,11 @@ public class WaveSeekBar : RangeBase
 
     static WaveSeekBar() => FocusableProperty.OverrideDefaultValue<WaveSeekBar>(true);
 
+    /// <summary>Exposes the bar to screen readers as a slider.</summary>
     protected override AutomationPeer OnCreateAutomationPeer() => new Peer(this);
 
     // Steps are shares of the range: it is 0..1 for seek and volume and 100..2000 for a fade time.
+    /// <summary>Keyboard control: arrows move 5% of the range, Page Up/Down 20%, Home and End jump to the ends. Only without modifier keys.</summary>
     protected override void OnKeyDown(KeyEventArgs e)
     {
         var range = Maximum - Minimum;
@@ -109,6 +111,7 @@ public class WaveSeekBar : RangeBase
         Cursor = new Cursor(StandardCursorType.Hand);
     }
 
+    /// <summary>Updates the timer interval, starts or stops the animation when play, animate or visibility change, and redraws when the value, range or brushes change.</summary>
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
@@ -127,12 +130,14 @@ public class WaveSeekBar : RangeBase
             InvalidateVisual();
     }
 
+    /// <summary>Starts the redraw timer when the bar appears on screen.</summary>
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
         UpdateTimer();
     }
 
+    /// <summary>Stops the redraw timer when the bar leaves the screen.</summary>
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnDetachedFromVisualTree(e);
@@ -189,6 +194,7 @@ public class WaveSeekBar : RangeBase
         return amp * am * Math.Pow(s, 1.1);
     }
 
+    /// <summary>Draws a flat groove for the unplayed part, two layered animated waves for the played part (tapered to a flat band at both ends), and the thumb knob (larger while dragging).</summary>
     public override void Render(DrawingContext ctx)
     {
         double w = Bounds.Width, h = Bounds.Height;
@@ -275,6 +281,7 @@ public class WaveSeekBar : RangeBase
         Value = Minimum + Math.Clamp((x - ThumbR) / track, 0, 1) * (Maximum - Minimum);
     }
 
+    /// <summary>Left button down: starts a drag and sets the value from the pointer position.</summary>
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         base.OnPointerPressed(e);
@@ -285,12 +292,14 @@ public class WaveSeekBar : RangeBase
         InvalidateVisual();
     }
 
+    /// <summary>While dragging, follows the pointer.</summary>
     protected override void OnPointerMoved(PointerEventArgs e)
     {
         base.OnPointerMoved(e);
         if (_dragging) SetFromX(e.GetPosition(this).X);
     }
 
+    /// <summary>Ends the drag and releases the pointer capture.</summary>
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
     {
         base.OnPointerReleased(e);
@@ -299,6 +308,7 @@ public class WaveSeekBar : RangeBase
         InvalidateVisual();
     }
 
+    /// <summary>Ends the drag if the pointer was taken away.</summary>
     protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
     {
         base.OnPointerCaptureLost(e);

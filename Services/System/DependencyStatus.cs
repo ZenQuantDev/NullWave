@@ -7,6 +7,7 @@ public enum DependencyState { Unknown, Checking, Missing, Ready, UpToDate, Updat
 
 public static class DependencyStatus
 {
+    /// <summary>Missing, Ready (no known latest version), or UpToDate / UpdateAvailable by comparing the installed version with the latest.</summary>
     public static DependencyState ClassifyYtDlp(DependencyInfo info)
     {
         if (!info.IsInstalled) return DependencyState.Missing;
@@ -25,6 +26,7 @@ public static class DependencyStatus
         return m.Success ? $"build {m.Groups[1].Value}-{m.Groups[2].Value}-{m.Groups[3].Value}" : version ?? string.Empty;
     }
 
+    /// <summary>The status line shown for a tool in Settings, built from its state and versions.</summary>
     public static string Text(DependencyState state, string? version, string? latest, Func<string, string> loc)
     {
         static string F(string format, params object?[] args) => string.Format(CultureInfo.InvariantCulture, format, args);

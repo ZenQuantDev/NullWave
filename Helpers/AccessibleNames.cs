@@ -15,6 +15,7 @@ namespace NullWave.Helpers;
 /// </summary>
 internal static class AccessibleNames
 {
+    /// <summary>Hooks control loading so buttons, switches, combo boxes, text boxes and sliders get an accessible name (from their tooltip or label) for screen readers.</summary>
     public static void Register()
     {
         // Loaded for the first name (the content is in place by then), tooltip changes for a new language.

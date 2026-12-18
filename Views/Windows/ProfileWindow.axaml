@@ -392,14 +392,6 @@
                                     <TextBlock Text="{loc:Loc Profile_Label_MemberSince}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
                                     <TextBlock Text="{Binding MemberSince}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
                                 </StackPanel>
-
-                                <Button Classes="primary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-                                        Margin="0,18,0,4" Click="OnShareProfileClicked" AutomationProperties.AutomationId="ShareProfileButton">
-                                    <StackPanel Orientation="Horizontal" Spacing="8">
-                                        <material:MaterialIcon Kind="QrcodeScan" Width="16" Height="16"/>
-                                        <TextBlock Text="{loc:Loc Profile_Share_Button}"/>
-                                    </StackPanel>
-                                </Button>
                             </StackPanel>
                         </Grid>
                     </Border>

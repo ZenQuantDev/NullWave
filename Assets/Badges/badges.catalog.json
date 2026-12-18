@@ -115,6 +115,26 @@
       "rule": { "metric": "soundCloudDominant", "op": "==", "value": true }
     },
     {
+      "id": "christmas",
+      "kind": "computed",
+      "category": "special",
+      "icon": "PineTree",
+      "color": "BrushGreen",
+      "nameKey": "Profile_Badge_Christmas",
+      "descKey": "Profile_Badge_Christmas_Desc",
+      "rule": { "metric": "playedOnChristmas", "op": "==", "value": true }
+    },
+    {
+      "id": "newyear",
+      "kind": "computed",
+      "category": "special",
+      "icon": "Firework",
+      "color": "BrushAmber",
+      "nameKey": "Profile_Badge_NewYear",
+      "descKey": "Profile_Badge_NewYear_Desc",
+      "rule": { "metric": "playedOnNewYear", "op": "==", "value": true }
+    },
+    {
       "id": "veteran",
       "kind": "computed",
       "category": "milestone",

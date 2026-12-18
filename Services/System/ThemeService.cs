@@ -144,6 +144,7 @@ public partial class ThemeService : ObservableObject
     // accent/theme remix can re-resolve its brush from the live resources.
     private string _currentProfileFrame = "None";
 
+    /// <summary>Applies the saved look and re-applies art and accent when the OS flips light/dark (only while the mode is "System"; an explicit mode already does this itself).</summary>
     public void Initialize(Preferences prefs)
     {
         if (Application.Current != null)
@@ -189,6 +190,7 @@ public partial class ThemeService : ObservableObject
     public string LogoLook => _logoLook;
     public Helpers.Imaging.LogoColors LogoColors => Helpers.Imaging.LogoPalette.Resolve(_logoLook, _lastAccentName);
 
+    /// <summary>Sets the logo colour look (graphite or white) and bumps LogoVersion so the logo is drawn again.</summary>
     public void SetLogoLook(string look)
     {
         _logoLook = NormalizeLook(look);
@@ -199,6 +201,7 @@ public partial class ThemeService : ObservableObject
         string.Equals(look, Helpers.Imaging.LogoPalette.White, StringComparison.OrdinalIgnoreCase)
             ? Helpers.Imaging.LogoPalette.White : Helpers.Imaging.LogoPalette.Graphite;
 
+    /// <summary>Applies every look setting from the preferences: theme mode, accent, font scale, density, sidebar width and profile frame.</summary>
     public void ApplyAll(Preferences p)
     {
         _logoLook = NormalizeLook(p.LogoLook);
@@ -210,6 +213,7 @@ public partial class ThemeService : ObservableObject
         ApplyProfileFrame(p.ProfileFrameStyle);
     }
 
+    /// <summary>Applies an accent by name (unknown names fall back through Lookup) and redraws the logo.</summary>
     public void ApplyAccent(string name)
     {
         _lastAccentName = name;
@@ -217,6 +221,7 @@ public partial class ThemeService : ObservableObject
         LogoVersion++;
     }
 
+    /// <summary>Applies a ready-made accent without remembering its name.</summary>
     public void ApplyAccent(AccentDef def) => ApplyAccentCore(def);
 
     private static AccentDef Lookup(string name)
@@ -350,6 +355,7 @@ public partial class ThemeService : ObservableObject
         ("FontSizeSubtitle", 17), ("FontSizeTitle", 20), ("FontSizeHeading", 24)
     };
 
+    /// <summary>Scales every font-size resource from its base size: Small x0.92, Large x1.10, anything else x1.0.</summary>
     public void ApplyFontScale(string scale)
     {
         double mult = scale switch { "Small" => 0.92, "Large" => 1.10, _ => 1.0 };
@@ -357,6 +363,7 @@ public partial class ThemeService : ObservableObject
             SetRes(key, Math.Round(basis * mult, 1));
     }
 
+    /// <summary>Sets row, art, card and nav sizes from compact mode or the track-row style (Compact, Cozy, or the default).</summary>
     public void ApplyDensity(Preferences p)
     {
         bool compact = p.CompactMode;
@@ -403,6 +410,7 @@ public partial class ThemeService : ObservableObject
         Log.Debug("[ThemeService] Density applied: compact={Compact}, row={Row}", compact, row);
     }
 
+    /// <summary>Sets the sidebar width: Narrow 180, Wide 300, otherwise 240 pixels.</summary>
     public void ApplySidebarWidth(string width)
     {
         SidebarWidthPx = width switch { "Narrow" => 180, "Wide" => 300, _ => 240 };
@@ -423,6 +431,7 @@ public partial class ThemeService : ObservableObject
         set { _avatarFrameBrush = value; OnPropertyChanged(); }
     }
 
+    /// <summary>Sets the avatar frame: Ring (accent border), Glow (glow border) or none. The style is kept so accent changes can redo the brush.</summary>
     public void ApplyProfileFrame(string style)
     {
         _currentProfileFrame = style;
@@ -462,6 +471,7 @@ public partial class ThemeService : ObservableObject
         else Dispatcher.UIThread.Post(action);
     }
 
+    /// <summary>Switches between System, Light, Dark and TrueBlack (TrueBlack uses the Dark variant with black surfaces).</summary>
     public void ApplyThemeMode(string mode)
     {
         _currentMode = mode;

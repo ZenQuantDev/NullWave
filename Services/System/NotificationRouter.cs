@@ -12,6 +12,7 @@ public readonly record struct NotificationRoute(bool InApp, bool Native);
 /// </summary>
 public static class NotificationRouter
 {
+    /// <summary>Chooses where a toast goes (in the app, as a system notification, both or neither) from the rules above.</summary>
     public static NotificationRoute Decide(ToastType type, bool typeEnabled, bool nativeEnabled, bool appFocused)
     {
         if (type == ToastType.Error) return new(InApp: true, Native: nativeEnabled && !appFocused);

@@ -145,6 +145,7 @@ public partial class WallpaperService : ObservableObject
     // W14: the open playlist's cover, shown instead of the chosen wallpaper while the playlist page is open (null = none).
     private string? _pageArt;
 
+    /// <summary>Sets the art used as the page background (ignored if missing or unchanged) and starts decoding it with a crossfade.</summary>
     public void SetPageArt(string? path)
     {
         if (string.IsNullOrEmpty(path) || !File.Exists(path)) path = null;

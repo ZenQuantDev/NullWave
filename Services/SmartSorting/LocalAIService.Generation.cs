@@ -16,6 +16,7 @@ public partial class LocalAIService
     /// <summary>How long a ranking may take, waiting for its turn included, before keyword ranking is used instead.</summary>
     internal static TimeSpan RankTimeout { get; set; } = TimeSpan.FromSeconds(90);
 
+    /// <summary>Asks the local AI to pick tracks that fit a mood, weather and temperature. If the AI is unreachable, busy or too slow, a keyword-based ranking is used instead.</summary>
     public async Task<string[]> RankTracksForMoodAsync(string mood, string weather, double temperature, Track[] candidateTracks, int maxResults = 20, CancellationToken ct = default)
     {
         if (candidateTracks == null || candidateTracks.Length == 0) return Array.Empty<string>();
@@ -63,6 +64,7 @@ public partial class LocalAIService
         finally { _aiEngineLock.Release(); }
     }
 
+    /// <summary>Asks the local AI for tags for one track; empty when the AI is unreachable.</summary>
     public async Task<string[]> GenerateTagsForTrackAsync(string title, string artist, string filePath, CancellationToken ct = default)
     {
         if (!_isReachable) return Array.Empty<string>();
@@ -93,6 +95,7 @@ public partial class LocalAIService
         finally { _aiEngineLock.Release(); }
     }
 
+    /// <summary>Asks the local model to tag many tracks in one request; returns empty tag lists when the AI isn't reachable or the answer can't be read.</summary>
     public async Task<List<string[]>> GenerateTagsBulkAsync(List<(int Index, string Title, string Artist, string FilePath)> tracks, CancellationToken ct = default)
     {
         if (!_isReachable) return Enumerable.Repeat(Array.Empty<string>(), tracks.Count).ToList();
@@ -143,6 +146,7 @@ public partial class LocalAIService
 
     internal const int MaxTags = 8;
 
+    /// <summary>Collects tags from a JSON reply, accepting several field names (tags, genre, mood, style...).</summary>
     internal static string[] ExtractTagArray(JsonElement root)
     {
         var result = new List<string>();
@@ -172,6 +176,7 @@ public partial class LocalAIService
 
     // The answer format uses placeholders, never example numbers: small models (gemma3:4b) copy a
     // literal example such as [3, 0, 7] instead of ranking, which made every AI playlist the same.
+    /// <summary>Builds the mood prompt: tracks are numbered so the model answers with indices, not titles.</summary>
     internal static string BuildIndexedMoodPrompt(string mood, string weather, double temp, Track[] tracks, int max)
     {
         var sb = new StringBuilder(tracks.Length * 120);

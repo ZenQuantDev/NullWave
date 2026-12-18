@@ -328,6 +328,7 @@ public static partial class TrackNormalizer
     // PLACEHOLDER DETECTION
 
 
+    /// <summary>True for an empty title, a known placeholder, or a title that is just a web address.</summary>
     public static bool IsPlaceholderTitle(string? title)
     {
         if (string.IsNullOrWhiteSpace(title)) return true;
@@ -337,6 +338,7 @@ public static partial class TrackNormalizer
         return false;
     }
 
+    /// <summary>True for an empty artist or "Unknown" / "Unknown Artist".</summary>
     public static bool IsPlaceholderArtist(string? artist)
     {
         if (string.IsNullOrWhiteSpace(artist)) return true;
@@ -469,6 +471,7 @@ public static partial class TrackNormalizer
         return (cleanArtist, cleanTitle);
     }
 
+    /// <summary>Normalised comparison keys for the given artists, skipping placeholders.</summary>
     public static HashSet<string> ArtistKeys(IEnumerable<string?> artists) =>
         artists.Where(a => !IsPlaceholderArtist(a)).Select(a => NormalizeForCompare(CleanArtist(a!))).ToHashSet();
 
@@ -503,6 +506,7 @@ public static partial class TrackNormalizer
         return artist;
     }
 
+    /// <summary>True when the text contains a separator character some uploaders use (~, ∞, ·, •, ⧸ or ///).</summary>
     public static bool HasExoticSeparator(string s) =>
         s.Contains('~') || s.Contains('∞') || s.Contains('·') || s.Contains('•') || s.Contains('⧸') || s.Contains("///");
 }

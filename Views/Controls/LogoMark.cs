@@ -33,12 +33,14 @@ public sealed class LogoMark : Control
         AffectsRender<LogoMark>(LookProperty);
     }
 
+    /// <summary>Starts listening to theme changes so the logo is redrawn when the accent or logo look changes.</summary>
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
         ThemeService.Instance.PropertyChanged += OnTheme;
     }
 
+    /// <summary>Stops listening to theme changes.</summary>
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         ThemeService.Instance.PropertyChanged -= OnTheme;
@@ -50,6 +52,7 @@ public sealed class LogoMark : Control
         if (e.PropertyName == nameof(ThemeService.LogoVersion)) InvalidateVisual();
     }
 
+    /// <summary>Makes the logo a square: the width (40 if unset), limited by the height.</summary>
     protected override Size MeasureOverride(Size availableSize)
     {
         var side = double.IsNaN(Width) ? 40 : Width;
@@ -57,6 +60,7 @@ public sealed class LogoMark : Control
         return new Size(side, side);
     }
 
+    /// <summary>Draws the logo using its own Look if set, otherwise the app's current logo colours.</summary>
     public override void Render(DrawingContext context)
     {
         var side = Math.Min(Bounds.Width, Bounds.Height);

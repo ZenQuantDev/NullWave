@@ -45,8 +45,10 @@ public class SecureDeleteService
             throw new InvalidOperationException($"Refusing to wipe '{full}': not NullWave's data folder.");
     }
 
+    /// <summary>Deletes every saved API key.</summary>
     public void DeleteApiKeys() => _keyStore.DeleteAllKeys();
 
+    /// <summary>Deletes the .log files in the logs folder (and does nothing if that folder is a link).</summary>
     public void DeleteLogs()
     {
         var logDir = NullWavePaths.LogsDir;

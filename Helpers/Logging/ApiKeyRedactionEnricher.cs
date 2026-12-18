@@ -28,6 +28,7 @@ public class ApiKeyRedactionEnricher : ILogEventEnricher
         @"\bnullwave://[^\s""']+",
         RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
+    /// <summary>Masks keys and credentials in every text or address property of a log event before it is written.</summary>
     public void Enrich(LogEvent logEvent, ILogEventPropertyFactory propertyFactory)
     {
         foreach (var property in logEvent.Properties)

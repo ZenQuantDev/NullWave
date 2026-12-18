@@ -9,6 +9,7 @@ namespace NullWave.Helpers;
 
 public static class CrashHandler
 {
+    /// <summary>Logs a fatal error, writes a redacted crash report to NullWave-Crash-Report.md on the desktop and opens it. Never throws.</summary>
     public static void HandleFatalCrash(Exception ex)
     {
         try

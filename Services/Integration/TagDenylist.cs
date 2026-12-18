@@ -31,6 +31,7 @@ public static class TagDenylist
         "heil hitler"
     };
 
+    /// <summary>True for an empty tag or one on the "too generic" or "offensive" lists.</summary>
     public static bool IsBlocked(string tag)
     {
         if (string.IsNullOrWhiteSpace(tag)) return true;

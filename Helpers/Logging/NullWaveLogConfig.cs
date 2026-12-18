@@ -10,6 +10,7 @@ public static class NullWaveLogConfig
 {
     public static readonly LoggingLevelSwitch LevelSwitch = new();
 
+    /// <summary>Sets the log level (Debug when verbose, else Information) and starts writing to the logs folder in the data directory.</summary>
     public static void Initialize(bool useVerbose)
     {
         LevelSwitch.MinimumLevel = useVerbose ? LogEventLevel.Debug : LogEventLevel.Information;
@@ -81,5 +82,6 @@ public static class NullWaveLogConfig
         Log.Information("Serilog initialized under dynamic operational modes.");
     }
 
+    /// <summary>Writes any pending log lines and closes the log.</summary>
     public static void CloseAndFlush() => Log.CloseAndFlush();
 }

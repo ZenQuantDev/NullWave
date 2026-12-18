@@ -43,6 +43,7 @@
     <ProjectReference Include="..\..\plugins\NullWave.Plugins.WeatherApi\NullWave.Plugins.WeatherApi.csproj" />
     <ProjectReference Include="..\..\plugins\NullWave.Plugins.OpenMeteo\NullWave.Plugins.OpenMeteo.csproj" />
     <ProjectReference Include="..\..\plugins\NullWave.Plugins.MetNorway\NullWave.Plugins.MetNorway.csproj" />
+    <ProjectReference Include="..\..\plugins\NullWave.Plugins.OpenWeather\NullWave.Plugins.OpenWeather.csproj" />
     <ProjectReference Include="..\..\plugins\NullWave.Plugins.ListenBrainz\NullWave.Plugins.ListenBrainz.csproj" />
     <ProjectReference Include="..\..\plugins\NullWave.Plugins.MusicBrainz\NullWave.Plugins.MusicBrainz.csproj" />
     <ProjectReference Include="..\..\plugins\NullWave.Plugins.Deezer\NullWave.Plugins.Deezer.csproj" />

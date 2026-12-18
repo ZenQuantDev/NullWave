@@ -37,6 +37,7 @@ public static class RadioStationCatalog
         new("WFMU", "Freeform", "http://stream0.wfmu.org/hifi", "The longest-running freeform radio station in the US.")
     };
 
+    /// <summary>The built-in list of hand-picked stations.</summary>
     public static IReadOnlyList<CuratedStation> GetCuratedStations() => _curated;
 
     private static readonly Dictionary<string, (string Station, IReadOnlyList<RadioChannel> Channels)> KnownSites =
@@ -83,6 +84,7 @@ public static class RadioStationCatalog
         })
     };
 
+    /// <summary>If the address belongs to a known multi-channel radio site, returns its station name and channels.</summary>
     public static bool TryGetChannels(string url, out string stationName, out IReadOnlyList<RadioChannel> channels)
     {
         stationName = string.Empty; channels = Array.Empty<RadioChannel>();

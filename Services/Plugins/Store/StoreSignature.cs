@@ -18,6 +18,7 @@ public static class StoreSignature
     /// <summary>True only for a base64 value of exactly 32 bytes.</summary>
     public static bool IsPublicKey(string? publicKey) => Decode(publicKey, Ed25519PublicKeyParameters.KeySize) != null;
 
+    /// <summary>Checks an Ed25519 signature over the data with the public key; a bad or missing key or signature is false.</summary>
     public static bool Verify(byte[] data, string? signature, string? publicKey)
     {
         var key = Decode(publicKey, Ed25519PublicKeyParameters.KeySize);

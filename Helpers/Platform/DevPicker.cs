@@ -20,6 +20,7 @@ public static class DevPicker
 
     private static string[]? Take() => Next.TryDequeue(out var paths) ? paths : null;
 
+    /// <summary>Opens the file picker, unless the dev channel queued paths: then it returns those files without showing a dialog (so automated tests can run).</summary>
     public static async Task<IReadOnlyList<IStorageFile>> OpenFilesAsync(this IStorageProvider storage, FilePickerOpenOptions options)
     {
         if (Take() is not { } paths) return await storage.OpenFilePickerAsync(options);
@@ -30,6 +31,7 @@ public static class DevPicker
         return files;
     }
 
+    /// <summary>Same for the folder picker.</summary>
     public static async Task<IReadOnlyList<IStorageFolder>> OpenFoldersAsync(this IStorageProvider storage, FolderPickerOpenOptions options)
     {
         if (Take() is not { } paths) return await storage.OpenFolderPickerAsync(options);
@@ -40,6 +42,7 @@ public static class DevPicker
         return folders;
     }
 
+    /// <summary>Same for the save dialog: with queued paths it returns the existing file untouched, or creates the file in its folder.</summary>
     public static async Task<IStorageFile?> SaveFileAsync(this IStorageProvider storage, FilePickerSaveOptions options)
     {
         if (Take() is not { } paths) return await storage.SaveFilePickerAsync(options);

@@ -41,6 +41,7 @@ public partial class LocalAIService
         }
     }
 
+    /// <summary>Queues the battery model, the performance model and the auto-switch choice; the change is applied in order with other state changes.</summary>
     public void ConfigurePowerModels(string batteryModel, string performanceModel, bool autoSwitch)
     {
         _stateQueue.Writer.TryWrite(async () =>
@@ -83,6 +84,7 @@ public partial class LocalAIService
         }
     }
 
+    /// <summary>Queues a power-state change so the model can switch when auto-switch is on.</summary>
     public void OnPowerStateChanged(PowerState state)
     {
         _stateQueue.Writer.TryWrite(async () =>

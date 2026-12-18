@@ -8,6 +8,7 @@ namespace NullWave.Services.Metadata;
 
 public class LocalMetadataFetcher
 {
+    /// <summary>Decides whether a local file is music, an audiobook or something else (.m4b files are audiobooks; otherwise by its tags).</summary>
     public MediaType DetectMediaType(string filePath)
     {
         try

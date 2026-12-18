@@ -18,6 +18,7 @@ public static class SettingsSnapshot
     private const long MaxEntryBytes = 100 * 1024 * 1024;
     private static readonly string[] Files = ["prefs.json", "profile.json", "badges.json", "keymap.json", "avatar.png"];
 
+    /// <summary>The settings snapshot zip that belongs to a database backup file.</summary>
     public static string PathFor(string databaseFile) => Path.ChangeExtension(databaseFile, ".settings.zip");
 
     /// <summary>False when the copy failed; a data folder with nothing to copy is not a failure.</summary>

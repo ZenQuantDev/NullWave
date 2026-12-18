@@ -77,6 +77,7 @@ public class WeatherService
 
     private bool IsCacheValid => _cachedWeather != null && (DateTime.UtcNow - _cachedWeather.FetchedAt) < CacheDuration;
 
+    /// <summary>Returns the current weather: the cache if it is fresh, else a new request to the weather provider; falls back to the stale cache on failure and null if there is no provider.</summary>
     public async Task<WeatherInfo?> GetWeatherAsync(double latitude, double longitude, bool forceRefresh = false)
     {
         if (!forceRefresh && IsCacheValid)

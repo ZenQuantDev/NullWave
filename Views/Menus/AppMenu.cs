@@ -16,6 +16,7 @@ namespace NullWave.Views.Menus;
 /// </summary>
 public static class AppMenu
 {
+    /// <summary>Builds a context menu from the entries; nulls are dropped and stray or doubled separators are tidied.</summary>
     public static MenuFlyout Build(IEnumerable<object?> entries)
     {
         var menu = new MenuFlyout();
@@ -39,6 +40,7 @@ public static class AppMenu
 
     public static Separator Sep() => new();
 
+    /// <summary>A menu item with an icon, an optional command, parameter and shortcut text.</summary>
     public static MenuItem Item(string header, MaterialIconKind icon, ICommand? command = null, object? parameter = null, string? shortcut = null)
         => new()
         {
@@ -48,6 +50,7 @@ public static class AppMenu
             CommandParameter = parameter,
         };
 
+    /// <summary>A menu item that runs a callback when clicked.</summary>
     public static MenuItem Action(string header, MaterialIconKind icon, Action onClick, string? shortcut = null)
     {
         var item = Item(header, icon, shortcut: shortcut);
@@ -55,6 +58,7 @@ public static class AppMenu
         return item;
     }
 
+    /// <summary>A red "delete" style item bound to a command (trash icon).</summary>
     public static MenuItem Danger(string header, ICommand command, object? parameter = null, string? shortcut = null)
     {
         var item = Item(header, MaterialIconKind.TrashCanOutline, command, parameter, shortcut);
@@ -62,6 +66,7 @@ public static class AppMenu
         return item;
     }
 
+    /// <summary>A red item that runs a callback.</summary>
     public static MenuItem DangerAction(string header, MaterialIconKind icon, Action onClick)
     {
         var item = Action(header, icon, onClick);
@@ -77,6 +82,7 @@ public static class AppMenu
         return item;
     }
 
+    /// <summary>An item that opens a sub-menu of the given children.</summary>
     public static MenuItem Sub(string header, MaterialIconKind icon, IEnumerable<object?> children)
     {
         var item = Item(header, icon);

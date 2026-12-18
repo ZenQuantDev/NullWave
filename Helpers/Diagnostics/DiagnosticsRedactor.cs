@@ -42,6 +42,7 @@ public static class DiagnosticsRedactor
     @"[A-Za-z]:\\[^\\/:*?""<>|\r\n]+",
     RegexOptions.Compiled);
 
+    /// <summary>Removes API keys and URL credentials first, then personal paths, from free text.</summary>
     public static string RedactText(string text)
     {
         if (string.IsNullOrEmpty(text))
@@ -56,6 +57,7 @@ public static class DiagnosticsRedactor
         return redacted;
     }
 
+    /// <summary>Hides the user profile name and other private path parts in the text.</summary>
     public static string RedactPaths(string text)
     {
         if (string.IsNullOrEmpty(text))
@@ -102,6 +104,7 @@ public static class DiagnosticsRedactor
         return text;
     }
 
+    /// <summary>Rewrites the preferences JSON with secret values hidden. If anything goes wrong it returns an error note instead of the original, so secrets are never leaked.</summary>
     public static string RedactPreferencesJson(string json)
     {
         if (string.IsNullOrWhiteSpace(json))
@@ -185,6 +188,7 @@ public static class DiagnosticsRedactor
         }
     }
 
+    /// <summary>True when a setting name looks like a secret (key, token, password and similar), ignoring case and "_" or "-".</summary>
     internal static bool IsSecretName(string? name)
     {
         if (string.IsNullOrWhiteSpace(name))

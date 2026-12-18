@@ -36,6 +36,7 @@ public partial class LibraryService : IDisposable
     public event EventHandler<Guid>? TrackRemovedFromLibrary;
     /// <summary>A duplicate (first) is about to be removed in favour of the kept track (second).</summary>
     public event Action<Guid, Track>? TrackMerged;
+    /// <summary>Writes a backup copy of the library database to the given path.</summary>
     public void BackupDatabase(string path) => _db.BackupToPath(path);
     public event EventHandler? QueueChanged;
     public int StateVersion { get; private set; } = 0;
@@ -338,9 +339,13 @@ public partial class LibraryService : IDisposable
 
     /// <summary>Full-text search through the database index; the ids of matches, or null if the index cannot answer.</summary>
     public HashSet<Guid>? SearchFts(string query) => _db.SearchFts(query);
+    /// <summary>Rebuilds the full-text search index.</summary>
     public void RebuildFtsIndex() => _db.RebuildFtsIndex();
+    /// <summary>Tracks from one source (local, YouTube...).</summary>
     public IReadOnlyList<Track> FilterBySource(TrackSource source) => GetAll().Where(t => t.Source == source).ToList();
+    /// <summary>Tracks marked as favorite.</summary>
     public IReadOnlyList<Track> GetFavorites() => GetAll().Where(t => t.IsFavorite).ToList();
+    /// <summary>The newest tracks by date added (20 by default).</summary>
     public IReadOnlyList<Track> GetRecentlyAdded(int count = 20) => GetAll().OrderByDescending(t => t.DateAdded).Take(count).ToList();
 
     /// <summary>The whole library sorted by one field.</summary>
@@ -477,6 +482,7 @@ public partial class LibraryService : IDisposable
         _changeTimer.Change(250, Timeout.Infinite);
     }
 
+    /// <summary>Stops listening for tag writes, stops the change timer and closes the database.</summary>
     public void Dispose()
     {
         MetadataService.FileTagsWritten -= RefreshSourceHash;

@@ -58,6 +58,7 @@ public partial class PlaybackNavigator : ObservableObject
             ? (int)Math.Round(t.SkipCount * Math.Pow(0.5, (DateTime.UtcNow - last).TotalDays))
             : t.SkipCount;
 
+    /// <summary>Remembers that this track was played (newest first, up to a fixed depth) so Previous can go back through what was actually heard.</summary>
     public void RecordPlay(Track track)
     {
         if (track != null)
@@ -68,6 +69,7 @@ public partial class PlaybackNavigator : ObservableObject
         }
     }
 
+    /// <summary>Throws away the shuffle order so the next track starts a fresh shuffle. Call when the list being played changes.</summary>
     public void InvalidateDeck()
     {
         _shuffleDeck.Clear();
@@ -143,6 +145,7 @@ public partial class PlaybackNavigator : ObservableObject
         }
     }
 
+    /// <summary>Switches repeat mode: off, all, one, off...</summary>
     public void CycleRepeat()
     {
         RepeatMode = RepeatMode switch
@@ -175,6 +178,7 @@ public partial class PlaybackNavigator : ObservableObject
             _shuffleDeck.Remove(CurrentTrack.Id);
     }
 
+    /// <summary>The next tracks that will play, for the queue display. Follows shuffle if it is on.</summary>
     public List<Track> GenerateUpcoming(int count)
     {
         var queue = NavigationPool();
@@ -226,6 +230,7 @@ public partial class PlaybackNavigator : ObservableObject
         return shuffleResult;
     }
 
+    /// <summary>The track that should play after this one (shuffle, repeat and the pool of the current page are respected); null at the end of the list.</summary>
     public Track? GetNextTrack(Track? currentTrack)
     {
         var queue = NavigationPool(currentTrack);
@@ -331,6 +336,7 @@ public partial class PlaybackNavigator : ObservableObject
             .ToList();
     }
 
+    /// <summary>The track played before this one, from the play history if there is one, else the one before it in the list.</summary>
     public Track? GetPreviousTrack(Track? currentTrack)
     {
         var queue = NavigationPool(currentTrack);
@@ -386,6 +392,7 @@ public partial class PlaybackNavigator : ObservableObject
         return null;
     }
 
+    /// <summary>The next part of the same audiobook or album, or null at the end.</summary>
     public Track? GetNextChapter(Track current)
     {
         if (current == null) return null;
@@ -394,6 +401,7 @@ public partial class PlaybackNavigator : ObservableObject
         return (idx >= 0 && idx < chapters.Count - 1) ? chapters[idx + 1] : null;
     }
 
+    /// <summary>The previous part of the same audiobook or album, or null at the start.</summary>
     public Track? GetPreviousChapter(Track current)
     {
         if (current == null) return null;
@@ -406,5 +414,6 @@ public partial class PlaybackNavigator : ObservableObject
     private List<Track> Chapters(Track current) =>
         BuildPool(current, MediaType.Audiobook).OrderBy(t => t.TrackNumber).ThenBy(t => t.Title).ToList();
 
+    /// <summary>True when repeat-one is on, so the same track plays again.</summary>
     public bool ShouldRepeatCurrent() => RepeatMode == RepeatMode.One;
 }

@@ -16,6 +16,7 @@ public static class M3uWriter
 {
     public static readonly UTF8Encoding Utf8NoBom = new(false);
 
+    /// <summary>Builds the playlist text (#EXTM3U with the tracks' info) for a target file location; existing-file checks can be replaced for tests.</summary>
     public static M3uWriteResult Build(IEnumerable<Track> tracks, string m3uFilePath, M3uWriteOptions? options = null,
                                        Func<string, bool>? fileExists = null)
     {

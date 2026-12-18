@@ -14,11 +14,14 @@ namespace NullWave.ViewModels.Settings;
 
 internal static class PluginUi
 {
+    /// <summary>Looks up a translated text.</summary>
     public static string L(string key) => LocalizationService.Instance[key];
 
+    /// <summary>Translated group names for a plugin's kinds, shown as tags.</summary>
     public static IReadOnlyList<string> Tags(ProviderKind[] kinds) =>
         kinds.Select(k => L($"Settings_Integrations_Group_{k}")).ToList();
 
+    /// <summary>Picks the icon from the plugin's first kind (a generic icon when it has none or an unknown one).</summary>
     public static MaterialIconKind IconFor(ProviderKind[] kinds) =>
         (kinds.Length > 0 ? kinds[0] : (ProviderKind?)null) switch
         {
@@ -35,6 +38,7 @@ internal static class PluginUi
             _ => MaterialIconKind.Puzzle
         };
 
+    /// <summary>True when a plugin fits the chosen category ("All" or one kind) and the search text (name, description, author or kind names, ignoring case).</summary>
     public static bool Matches(PluginManifest m, string name, string desc, string q, string category)
     {
         if (!string.Equals(category, "All", StringComparison.Ordinal) &&
@@ -94,6 +98,7 @@ public sealed class StoreEntryViewModel
         _ => PluginUi.L("Settings_Plugins_ComingSoon")
     };
 
+    /// <summary>Same filter for this row.</summary>
     public bool Matches(string q, string cat) =>
         PluginUi.Matches(Manifest, Name, Description, q, cat);
 }
@@ -209,6 +214,7 @@ public partial class IntegrationsHubViewModel : ObservableObject
         }
     }
 
+    /// <summary>Replaces the installed list and rebuilds the store list from the catalog.</summary>
     public void Refresh(IEnumerable<PluginRowViewModel> installed, IPluginCatalog catalog)
     {
         _installed = installed.ToList();
@@ -233,6 +239,7 @@ public partial class IntegrationsHubViewModel : ObservableObject
         Refilter();
     }
 
+    /// <summary>Re-reads every installed plugin's state for display.</summary>
     public void RefreshAll()
     {
         foreach (var r in _installed)

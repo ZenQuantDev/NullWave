@@ -22,5 +22,6 @@ public sealed record ProfileSharePayload
     /// <summary>Set by Decode after the signature checked out; never read from the payload itself.</summary>
     [JsonIgnore] public bool IsVerified { get; init; }
 
+    /// <summary>A track shown on a shared profile: just title and artist.</summary>
     public sealed record SharedTrack(string Title, string Artist);
 }

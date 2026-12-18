@@ -34,6 +34,7 @@ public static class ThumbSidecar
         return File.Exists(sc) ? sc : null;
     }
 
+    /// <summary>Deletes the cached thumbnail file beside an audio file; a failure is ignored since it is only a cache.</summary>
     public static void DeleteFor(string path)
     {
         try { File.Delete(SidecarPath(path)); } catch { /* cache only */ }

@@ -19,9 +19,13 @@ public sealed class PlaybackEventHub : IPlaybackEvents
     public event Action<TrackInfo>? PlaybackPaused;
     public event Action<TrackInfo>? PlaybackResumed;
 
+    /// <summary>Tells subscribed plugins a track started; one plugin failing doesn't stop the others.</summary>
     public Task RaiseTrackStarted(TrackInfo track) => Raise(TrackStarted, track, nameof(TrackStarted));
+    /// <summary>Tells subscribed plugins a track finished.</summary>
     public Task RaiseTrackFinished(TrackInfo track) => Raise(TrackFinished, track, nameof(TrackFinished));
+    /// <summary>Tells subscribed plugins playback paused.</summary>
     public Task RaisePaused(TrackInfo track) => Raise(PlaybackPaused, track, nameof(PlaybackPaused));
+    /// <summary>Tells subscribed plugins playback resumed.</summary>
     public Task RaiseResumed(TrackInfo track) => Raise(PlaybackResumed, track, nameof(PlaybackResumed));
 
     /// <summary>Detaches the handlers of an unloaded plugin, whether or not it did so itself.</summary>

@@ -77,6 +77,7 @@ public class SmartPlaylistService
 
     public IReadOnlyList<SmartPlaylistDefinition> All => new[] { RecentlyAdded, MostPlayed, ForgottenFavorites };
 
+    /// <summary>The tracks of a smart playlist, taken from the current library.</summary>
     public IReadOnlyList<Track> Resolve(SmartPlaylistDefinition definition)
     {
         var all = _library.GetAll();
@@ -84,6 +85,7 @@ public class SmartPlaylistService
     }
 
     // Exposed for unit testing without needing a real database
+    /// <summary>Applies the definition's filter, sorts by its primary and secondary field and keeps the first Limit tracks.</summary>
     internal IReadOnlyList<Track> ResolveInternal(SmartPlaylistDefinition definition, IEnumerable<Track> library)
     {
         var filtered = definition.Filter(library.ToList());

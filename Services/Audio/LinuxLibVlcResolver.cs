@@ -58,6 +58,7 @@ internal static class LinuxLibVlcResolver
             foreach (var name in names) yield return folder.TrimEnd('/') + "/" + name;
     }
 
+    /// <summary>On Linux, installs a resolver (once) so the app can find the system's libvlc library; does nothing elsewhere.</summary>
     public static void Install()
     {
         if (_installed || !OperatingSystem.IsLinux()) return;

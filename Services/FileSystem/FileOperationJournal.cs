@@ -70,6 +70,7 @@ public class FileOperationJournal
         catch (Exception ex) { Log.Warning(ex, "[Journal] Failed to save file-ops.json"); }
     }
 
+    /// <summary>Adds a file operation (move, rename...) to the journal; it is saved 2 seconds after the last change.</summary>
     public void Record(FileOpType type, string source, string dest, Guid trackId)
     {
         lock (_lock)

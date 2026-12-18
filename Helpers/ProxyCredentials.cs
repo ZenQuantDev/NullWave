@@ -15,6 +15,7 @@ internal static class ProxyCredentials
     public const string Mask = "••••••";
     private static Func<string, string?>? _lookup;
 
+    /// <summary>The key store name for a proxy setting's password.</summary>
     public static string KeyName(string prefName) => "Proxy:" + prefName;
 
     /// <summary>Wires the keystore lookup and moves any password still stored in prefs into the keystore.</summary>
@@ -46,6 +47,7 @@ internal static class ProxyCredentials
         }
     }
 
+    /// <summary>Replaces the password lookup (used by tests).</summary>
     internal static void SetLookup(Func<string, string?>? lookup) => _lookup = lookup;
 
     private static bool Migrate(KeyStoreService keyStore, PreferencesService prefs, string name,
@@ -108,6 +110,7 @@ internal static class ProxyCredentials
         return url.Length == 0 ? url : Join(url, string.IsNullOrEmpty(secret) ? secret : Uri.EscapeDataString(secret));
     }
 
+    /// <summary>True when the proxy address contains a password.</summary>
     public static bool HasPassword(string url) => Split(url).Password != null;
 
     /// <summary>"scheme://user:pass@host" → ("scheme://user@host", "pass"). Password is null when there is none.</summary>

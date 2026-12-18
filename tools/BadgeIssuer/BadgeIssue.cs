@@ -39,7 +39,14 @@ internal static class BadgeIssue
                 case "--key-hash" when i + 1 < args.Length: keyHash = args[++i].Trim().ToLowerInvariant(); break;
                 case "--fingerprint" when i + 1 < args.Length: fingerprint = args[++i]; break;
                 case "--issuer" when i + 1 < args.Length: issuer = args[++i]; break;
-                case "--days" when i + 1 < args.Length: days = int.Parse(args[++i]); break;
+                case "--days" when i + 1 < args.Length:
+                    if (!int.TryParse(args[++i], out var d) || d < 1)
+                    {
+                        stderr.WriteLine("--days must be a whole number of 1 or more.");
+                        return 1;
+                    }
+                    days = d;
+                    break;
             }
         }
 
@@ -60,7 +67,13 @@ internal static class BadgeIssue
             return 1;
         }
 
-        var keyText = keyFile != null ? File.ReadAllText(keyFile) : getEnv(KeyEnvVar);
+        string? keyText;
+        try { keyText = keyFile != null ? File.ReadAllText(keyFile) : getEnv(KeyEnvVar); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            stderr.WriteLine($"Cannot read the key file: {ex.Message}");
+            return 1;
+        }
         if (string.IsNullOrWhiteSpace(keyText))
         {
             stderr.WriteLine($"No private key: pass --key-file <path> or set {KeyEnvVar}.");

@@ -65,10 +65,12 @@ public class IdentityService
         }
     }
 
+    /// <summary>SHA-256 of a public key as lower-case hex. This is what trust decisions use.</summary>
     public static string ComputePublicKeyHash(byte[] publicKeyBytes) =>
         Convert.ToHexString(SHA256.HashData(publicKeyBytes)).ToLowerInvariant();
 
     // Display only: 48 bits can be brute-forced, so trust uses ComputePublicKeyHash.
+    /// <summary>Short display code "NW-xxxx-xxxx-xxxx" from the first 48 bits of the key hash. Only for showing to people.</summary>
     public static string ComputeFingerprint(byte[] publicKeyBytes)
     {
         var hash = SHA256.HashData(publicKeyBytes);
@@ -76,7 +78,9 @@ public class IdentityService
         return $"NW-{b32[..4]}-{b32[4..8]}-{b32[8..12]}";
     }
 
+    /// <summary>Signs data with the identity key (ECDSA, SHA-256).</summary>
     public byte[] Sign(byte[] data) => _key!.SignData(data, HashAlgorithmName.SHA256);
+    /// <summary>Returns the public half of the identity key.</summary>
     public byte[] ExportPublicKey() => _key!.ExportSubjectPublicKeyInfo();
 
     /// <summary>
@@ -92,6 +96,7 @@ public class IdentityService
         return X509CertificateLoader.LoadPkcs12(ephemeral.Export(X509ContentType.Pfx), null);
     }
 
+    /// <summary>Checks a signature against a public key; a bad key or signature gives false.</summary>
     public static bool Verify(byte[] data, byte[] signature, byte[] publicKeyBytes)
     {
         try

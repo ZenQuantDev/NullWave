@@ -45,6 +45,7 @@ internal static class ChildLauncher
             .Where(e => !((string)e.Key).StartsWith("NULLWAVE_", StringComparison.OrdinalIgnoreCase))
             .ToDictionary(e => (string)e.Key, e => (string?)e.Value ?? "", StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>Starts a plugin host: inside a Windows AppContainer when that works on this machine, otherwise as a plain child process limited by a job object.</summary>
     public static async Task<IChildProcess> StartAsync(LaunchSpec spec, CancellationToken ct)
     {
         if (OperatingSystem.IsWindows() && await AppContainerWorksAsync(spec, ct))
@@ -95,6 +96,7 @@ internal sealed class PlainChildProcess : IChildProcess
 
     private PlainChildProcess(Process process, ChildJob? job) { _process = process; _job = job; }
 
+    /// <summary>Starts the child with redirected pipes, an empty environment plus only the allowed variables, and no window.</summary>
     public static PlainChildProcess Start(LaunchSpec spec, Dictionary<string, string> environment)
     {
         var info = new ProcessStartInfo(spec.Exe)
@@ -114,8 +116,10 @@ internal sealed class PlainChildProcess : IChildProcess
     public Stream Output => _process.StandardOutput.BaseStream;
     public Stream Error => _process.StandardError.BaseStream;
     public ConfinementTier Tier => _job != null ? ConfinementTier.Job : ConfinementTier.None;
+    /// <summary>Completes when the child process exits.</summary>
     public Task WaitForExitAsync(CancellationToken ct) => _process.WaitForExitAsync(ct);
 
+    /// <summary>Kills the child and everything it started, then closes its job object. An already-exited child is fine.</summary>
     public void Kill()
     {
         try { _process.Kill(entireProcessTree: true); }
@@ -126,5 +130,6 @@ internal sealed class PlainChildProcess : IChildProcess
         _job?.Dispose();
     }
 
+    /// <summary>Releases the job object and the process handle.</summary>
     public void Dispose() { _job?.Dispose(); _process.Dispose(); }
 }

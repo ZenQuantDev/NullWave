@@ -2,53 +2,58 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:NullWave.ViewModels.Dialogs"
         xmlns:loc="using:NullWave.Helpers.Localization"
+        xmlns:material="using:Material.Icons.Avalonia"
         x:Class="NullWave.Views.Dialogs.DownloaderConsentView"
         x:DataType="vm:DownloaderConsentViewModel"
         Title="{loc:Loc DownloaderConsent_Title}"
-        Width="500" Height="400"
+        Width="560" SizeToContent="Height"
         WindowStartupLocation="CenterOwner"
-        CanResize="False">
-    <DockPanel Margin="24">
-        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="12" Margin="0,16,0,0">
-            <Button Content="{loc:Loc DownloaderConsent_Decline}" Command="{Binding DeclineCommand}" Classes="ghost"/>
-            <Button Content="{loc:Loc DownloaderConsent_Accept}" Command="{Binding AcceptCommand}" Classes="primary"
-                    IsEnabled="{Binding CanAccept}"/>
+        CanResize="False"
+        Background="{StaticResource BrushBase}">
+    <!-- The window grows to fit its text, so nothing scrolls. -->
+    <StackPanel Margin="28,24,28,24" Spacing="14">
+        <StackPanel Orientation="Horizontal" Spacing="12">
+            <Border Width="40" Height="40" CornerRadius="10" Background="{StaticResource BrushAccentDim}">
+                <material:MaterialIcon Kind="ShieldCheckOutline" Width="22" Height="22" Foreground="{StaticResource BrushAccent}"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <TextBlock Text="{loc:Loc DownloaderConsent_Heading}" Classes="Heading" VerticalAlignment="Center" TextWrapping="Wrap"/>
         </StackPanel>
-        
-        <ScrollViewer>
-            <StackPanel Spacing="16">
-                <TextBlock Text="{loc:Loc DownloaderConsent_Heading}" Classes="Heading"/>
-                
-                <TextBlock TextWrapping="Wrap">
-                    <Run Text="{loc:Loc DownloaderConsent_Intro}"/>
-                </TextBlock>
 
-                <Border Background="{StaticResource BrushAmberDim}" BorderBrush="{StaticResource BrushAmber}" BorderThickness="1" CornerRadius="4" Padding="12">
-                    <StackPanel Spacing="8">
-                        <TextBlock Text="{loc:Loc DownloaderConsent_Responsibility_Title}" FontWeight="Bold" Foreground="{StaticResource BrushTextPrimary}"/>
-                        <TextBlock TextWrapping="Wrap" Foreground="{StaticResource BrushTextSecondary}">
-                            <Run Text="{loc:Loc DownloaderConsent_Responsibility_Desc}"/>
-                        </TextBlock>
-                    </StackPanel>
-                </Border>
+        <TextBlock Text="{loc:Loc DownloaderConsent_Intro}" TextWrapping="Wrap" Foreground="{StaticResource BrushTextSecondary}"/>
 
-                <TextBlock Text="{loc:Loc DownloaderConsent_Feature_Title}" FontWeight="Bold" Margin="0,8,0,0"/>
-                <TextBlock TextWrapping="Wrap">
-                    <Run Text="{loc:Loc DownloaderConsent_Feature_Desc}"/>
-                </TextBlock>
+        <Border Background="{StaticResource BrushAmberDim}" BorderBrush="{StaticResource BrushAmber}" BorderThickness="1" CornerRadius="8" Padding="14">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                <material:MaterialIcon Kind="AlertOutline" Width="20" Height="20" Foreground="{StaticResource BrushAmber}" VerticalAlignment="Top"/>
+                <StackPanel Grid.Column="1" Spacing="4">
+                    <TextBlock Text="{loc:Loc DownloaderConsent_Responsibility_Title}" FontWeight="Bold" Foreground="{StaticResource BrushTextPrimary}"/>
+                    <TextBlock Text="{loc:Loc DownloaderConsent_Responsibility_Desc}" TextWrapping="Wrap" Foreground="{StaticResource BrushTextSecondary}"/>
+                </StackPanel>
+            </Grid>
+        </Border>
 
-                <CheckBox AutomationProperties.Name="{loc:Loc DownloaderConsent_Understand}" IsChecked="{Binding UserUnderstands}" Margin="0,12,0,0">
-                    <TextBlock TextWrapping="Wrap">
-                        <Run Text="{loc:Loc DownloaderConsent_Understand}"/>
-                    </TextBlock>
-                </CheckBox>
+        <Border Background="{StaticResource BrushSurface2}" BorderBrush="{StaticResource BrushBorder}" BorderThickness="1" CornerRadius="8" Padding="14">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                <material:MaterialIcon Kind="InformationOutline" Width="20" Height="20" Foreground="{StaticResource BrushTextMuted}" VerticalAlignment="Top"/>
+                <StackPanel Grid.Column="1" Spacing="4">
+                    <TextBlock Text="{loc:Loc DownloaderConsent_Feature_Title}" FontWeight="Bold" Foreground="{StaticResource BrushTextPrimary}"/>
+                    <TextBlock Text="{loc:Loc DownloaderConsent_Feature_Desc}" TextWrapping="Wrap" Foreground="{StaticResource BrushTextSecondary}"/>
+                </StackPanel>
+            </Grid>
+        </Border>
 
-                <CheckBox AutomationProperties.Name="{loc:Loc DownloaderConsent_AcceptResponsibility}" IsChecked="{Binding UserAcceptsResponsibility}">
-                    <TextBlock TextWrapping="Wrap">
-                        <Run Text="{loc:Loc DownloaderConsent_AcceptResponsibility}"/>
-                    </TextBlock>
-                </CheckBox>
-            </StackPanel>
-        </ScrollViewer>
-    </DockPanel>
+        <StackPanel Spacing="8" Margin="0,4,0,0">
+            <CheckBox AutomationProperties.Name="{loc:Loc DownloaderConsent_Understand}" IsChecked="{Binding UserUnderstands}">
+                <TextBlock Text="{loc:Loc DownloaderConsent_Understand}" TextWrapping="Wrap"/>
+            </CheckBox>
+            <CheckBox AutomationProperties.Name="{loc:Loc DownloaderConsent_AcceptResponsibility}" IsChecked="{Binding UserAcceptsResponsibility}">
+                <TextBlock Text="{loc:Loc DownloaderConsent_AcceptResponsibility}" TextWrapping="Wrap"/>
+            </CheckBox>
+        </StackPanel>
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="12" Margin="0,6,0,0">
+            <Button Content="{loc:Loc DownloaderConsent_Decline}" Command="{Binding DeclineCommand}" Classes="ghost"/>
+            <Button Content="{loc:Loc DownloaderConsent_Accept}" Command="{Binding AcceptCommand}" Classes="primary" IsEnabled="{Binding CanAccept}"/>
+        </StackPanel>
+    </StackPanel>
 </Window>

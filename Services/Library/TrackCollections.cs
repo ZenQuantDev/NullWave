@@ -16,17 +16,21 @@ public static class TrackCollections
         TrackNormalizer.IsPlaceholderArtist(artist) ? "" : TrackNormalizer.SplitArtistCredits(artist!).FirstOrDefault()?.Trim() ?? "";
 
     // shortcut: there is no album-artist tag, so a compilation shows once per artist.
+    /// <summary>Grouping key for an album: its lower-case name plus the main artist; empty if the track has no album.</summary>
     public static string AlbumKey(Track t) =>
         string.IsNullOrWhiteSpace(t.Album) ? "" : $"{t.Album.Trim().ToLowerInvariant()}\u001f{ArtistKey(t)}";
 
+    /// <summary>Grouping key for an artist: the normalised main artist (guests are ignored).</summary>
     public static string ArtistKey(Track t) => TrackNormalizer.NormalizeArtistKey(MainArtist(t.Artist));
 
     /// <summary>Real albums only: a track with no album tag is on no card.</summary>
     public static List<TrackCollection> Albums(IEnumerable<Track> tracks) =>
         Group(tracks.Where(t => AlbumKey(t).Length > 0), AlbumKey, t => t.Album!.Trim());
 
+    /// <summary>One card per main artist.</summary>
     public static List<TrackCollection> Artists(IEnumerable<Track> tracks) => Group(tracks, ArtistKey, t => MainArtist(t.Artist));
 
+    /// <summary>One summary line: artist (optional), the given count text and the total length, joined with " · ". The length is left out under a minute.</summary>
     public static string Summary(IReadOnlyCollection<Track> tracks, string count, string? artist = null)
     {
         var total = TimeSpan.FromTicks(tracks.Sum(t => t.Duration.Ticks));

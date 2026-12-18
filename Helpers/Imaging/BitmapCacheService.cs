@@ -67,6 +67,7 @@ public static class BitmapCacheService
         }
     }
 
+    /// <summary>Returns a cached bitmap of this file at this width and marks it as most recently used, or null.</summary>
     public static IImage? TryGet(string path, int width)
     {
         lock (Lock)
@@ -83,6 +84,7 @@ public static class BitmapCacheService
         }
     }
 
+    /// <summary>Returns the cached bitmap, or decodes it; several callers asking for the same image share one decode.</summary>
     public static Task<IImage?> GetOrDecodeAsync(string path, int width)
     {
         var cached = TryGet(path, width);

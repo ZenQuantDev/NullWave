@@ -44,6 +44,7 @@ public class PlaybackService : IDisposable
     private CancellationTokenSource? _crossfadeCts;
     private volatile bool _isCrossfading;
     private volatile bool _pausePending;
+    private int _fadesRunning;   // volume ramps in progress (pause/resume fades, crossfade): the start-of-playback volume push must not fight them
     private int _crossfadeGeneration;
     private int _targetVolume = 80;
     private int _playRequestGeneration;
@@ -499,7 +500,7 @@ public class PlaybackService : IDisposable
                 player.SetPause(true);
                 return;
             }
-            if (!_isCrossfading)
+            if (!_isCrossfading && Volatile.Read(ref _fadesRunning) == 0)
             {
                 PushVolume(player, _targetVolume);
                 _ = RepushVolumeAsync(player); // the output stream may not exist yet at this event
@@ -534,7 +535,7 @@ public class PlaybackService : IDisposable
             await Task.Delay(delayMs).ConfigureAwait(false);
             _uiPost(() =>
             {
-                if (ReferenceEquals(player, _activePlayer) && !_isCrossfading && !_pausePending && player.IsPlaying)
+                if (ReferenceEquals(player, _activePlayer) && !_isCrossfading && !_pausePending && Volatile.Read(ref _fadesRunning) == 0 && player.IsPlaying)
                     PushVolume(player, _targetVolume);
             });
         }
@@ -1091,23 +1092,28 @@ public class PlaybackService : IDisposable
 
     private async Task FadeVolumeAsync(MediaPlayer p, float start, float end, int durationMs, CancellationToken ct, bool equalPower = false)
     {
-        int stepDelay = 32;
-        int steps = durationMs / stepDelay;
-        if (steps <= 0) steps = 1;
-
-        for (int i = 1; i <= steps; i++)
+        Interlocked.Increment(ref _fadesRunning);
+        try
         {
-            if (ct.IsCancellationRequested) return;
-            float progress = (float)i / steps;
-            float ease = FadeCurve.Ease(progress, end > start, equalPower);
-            float current = start + (end - start) * ease;
-            await Task.Delay(stepDelay, ct);
-            if (ct.IsCancellationRequested) return;
-            p.Volume = (int)Math.Clamp(current * 100, 0, 100);
-        }
+            int stepDelay = 32;
+            int steps = durationMs / stepDelay;
+            if (steps <= 0) steps = 1;
 
-        if (ct.IsCancellationRequested) return;
-        p.Volume = (int)Math.Clamp(end * 100, 0, 100);
+            for (int i = 1; i <= steps; i++)
+            {
+                if (ct.IsCancellationRequested) return;
+                float progress = (float)i / steps;
+                float ease = FadeCurve.Ease(progress, end > start, equalPower);
+                float current = start + (end - start) * ease;
+                await Task.Delay(stepDelay, ct);
+                if (ct.IsCancellationRequested) return;
+                p.Volume = (int)Math.Clamp(current * 100, 0, 100);
+            }
+
+            if (ct.IsCancellationRequested) return;
+            p.Volume = (int)Math.Clamp(end * 100, 0, 100);
+        }
+        finally { Interlocked.Decrement(ref _fadesRunning); }
     }
 
     public void Dispose()

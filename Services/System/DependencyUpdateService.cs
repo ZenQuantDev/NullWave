@@ -48,6 +48,7 @@ public class DependencyUpdateService
     }
 
     // ===== YT-DLP =====
+    /// <summary>Reads the installed yt-dlp version and asks GitHub for the latest ("unknown" if that fails).</summary>
     public async Task<DependencyInfo> GetYtDlpInfoAsync()
     {
         var installed = await ToolVersionProbe.GetVersionAsync("yt-dlp");
@@ -73,6 +74,7 @@ public class DependencyUpdateService
         };
     }
 
+    /// <summary>Updates yt-dlp and returns a status text. If the version changed, the previous one is saved so the user can roll back.</summary>
     public async Task<string> UpdateYtDlpAsync()
     {
         var before = await ToolVersionProbe.GetVersionAsync("yt-dlp");
@@ -124,6 +126,7 @@ public class DependencyUpdateService
     }
 
     // ===== VLC MEDIA PLAYER =====
+    /// <summary>Finds the installed VLC version (Windows looks in the usual install places) and reports it.</summary>
     public async Task<DependencyInfo> GetVlcInfoAsync()
     {
         if (OperatingSystem.IsWindows())
@@ -200,6 +203,7 @@ public class DependencyUpdateService
         return null;
     }
 
+    /// <summary>Installs VLC with winget on Windows, only after the user agrees to the exact command. Elsewhere it just points to the package manager. Returns a status text.</summary>
     public async Task<string> InstallVlcAsync(Func<string, Task<bool>> requestConsent)
     {
         if (!OperatingSystem.IsWindows())
@@ -231,6 +235,7 @@ public class DependencyUpdateService
         return "winget install failed - install VLC manually";
     }
 
+    /// <summary>Shows the exact command to the user and runs it only if they approve; nothing runs without that consent.</summary>
     public async Task<PackageInstallExecution> RunPackageInstallAsync(
         string executable,
         IList<string> arguments,
@@ -250,6 +255,7 @@ public class DependencyUpdateService
     }
 
     // ===== FFMPEG & .NET =====
+    /// <summary>Reads the installed FFmpeg version from `ffmpeg -version`. Updates are not offered.</summary>
     public async Task<DependencyInfo> GetFfmpegInfoAsync()
     {
         var installed = await RunQueryAsync("ffmpeg", "-version");
@@ -269,6 +275,7 @@ public class DependencyUpdateService
         };
     }
 
+    /// <summary>Reports the .NET version the app runs on. Updates are not offered.</summary>
     public Task<DependencyInfo> GetDotNetInfoAsync()
     {
         return Task.FromResult(new DependencyInfo

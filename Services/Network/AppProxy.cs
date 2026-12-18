@@ -47,12 +47,16 @@ public sealed class AppProxy : IWebProxy
     /// <summary>The OS proxy as .NET saw it before <see cref="Install"/>.</summary>
     public static IWebProxy SystemProxy => HttpClient.DefaultProxy is AppProxy a ? a._system : HttpClient.DefaultProxy;
 
+    /// <summary>Reads the proxy mode from the preferences; unknown text falls back to System.</summary>
     public static ProxyMode ModeOf(Preferences p) =>
         Enum.TryParse<ProxyMode>(p.ProxyMode, ignoreCase: true, out var m) && Enum.IsDefined(m) ? m : ProxyMode.System;
 
+    /// <summary>The proxy to use for a destination, or null for a direct connection.</summary>
     public Uri? GetProxy(Uri destination) => Route(destination);
+    /// <summary>True when this host is connected to directly.</summary>
     public bool IsBypassed(Uri host) => Route(host) == null;
 
+    /// <summary>Proxy login: from the custom proxy or the system proxy, none otherwise.</summary>
     public ICredentials? Credentials
     {
         get

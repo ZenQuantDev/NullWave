@@ -17,7 +17,9 @@ public class PixelShiftBehavior
     public static readonly AttachedProperty<bool> IsEnabledProperty =
         AvaloniaProperty.RegisterAttached<PixelShiftBehavior, Control, bool>("IsEnabled", false);
 
+    /// <summary>Whether pixel shifting (nudging the content by 1-2 pixels to prevent OLED burn-in) is on for this control.</summary>
     public static bool GetIsEnabled(Control c) => c.GetValue(IsEnabledProperty);
+    /// <summary>Turns pixel shifting on or off for this control.</summary>
     public static void SetIsEnabled(Control c, bool value) => c.SetValue(IsEnabledProperty, value);
 
     private static readonly TimeSpan ShiftInterval = TimeSpan.FromMinutes(4);

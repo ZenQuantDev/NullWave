@@ -25,6 +25,7 @@ public sealed class DiscoveryService(ProviderRegistry registry)
         return Tidy(answer, recent, limit);
     }
 
+    /// <summary>Cleans a suggestion list: drops entries without title or artist, anything already played recently, and repeats, then keeps at most the limit.</summary>
     internal static IReadOnlyList<TrackInfo> Tidy(IEnumerable<TrackInfo>? answer, IReadOnlyList<TrackInfo> recent, int limit)
     {
         static string Key(TrackInfo t) => (t.Artist.Trim() + "|" + t.Title.Trim()).ToLowerInvariant();

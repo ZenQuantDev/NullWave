@@ -32,6 +32,7 @@ public class YtDlpDownloadProvider : IDownloadProvider
         IsEnabled = prefs.Current.EnableYtDlp;
     }
 
+    /// <summary>Starts the provider unless the user turned it off; returns whether it is available.</summary>
     public async Task<bool> InitializeAsync(IPluginHost host, CancellationToken ct = default)
     {
         if (!IsEnabled)
@@ -56,6 +57,7 @@ public class YtDlpDownloadProvider : IDownloadProvider
         return true;
     }
 
+    /// <summary>Cancels any running download and marks the provider unavailable.</summary>
     public Task ShutdownAsync(CancellationToken ct = default)
     {
         _inner.CancelCurrentDownload();
@@ -63,6 +65,7 @@ public class YtDlpDownloadProvider : IDownloadProvider
         return Task.CompletedTask;
     }
 
+    /// <summary>True when the provider is on and available and the address belongs to a site yt-dlp handles.</summary>
     public bool SupportsUrl(string url)
     {
         if (!IsEnabled || State != PluginState.Available)

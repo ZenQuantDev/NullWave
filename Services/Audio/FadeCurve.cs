@@ -9,6 +9,7 @@ namespace NullWave.Services;
 /// </summary>
 public static class FadeCurve
 {
+    /// <summary>Fade volume for a progress from 0 to 1: a quadratic curve, or an equal-power sine/cosine curve when requested (keeps loudness steady in a crossfade).</summary>
     public static float Ease(float progress, bool fadingIn, bool equalPower)
     {
         var p = Math.Clamp(progress, 0f, 1f);

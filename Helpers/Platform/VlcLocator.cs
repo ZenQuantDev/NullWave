@@ -50,11 +50,13 @@ public static class VlcLocator
         }
     }
 
+    /// <summary>Forgets the found VLC so the next use looks again (after an install).</summary>
     public static void Invalidate()
     {
         lock (Gate) _cached = null;
     }
 
+    /// <summary>Looks for VLC in order: the NULLWAVE_VLC_DIR override, registry install folders, Program Files, and the bundled copy; picks the first that matches the process architecture.</summary>
     internal static VlcResolution Resolve()
     {
         var overrideDir = Environment.GetEnvironmentVariable("NULLWAVE_VLC_DIR");

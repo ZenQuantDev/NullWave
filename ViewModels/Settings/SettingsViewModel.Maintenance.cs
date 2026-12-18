@@ -83,6 +83,7 @@ public partial class SettingsViewModel
             case "RepairPaths" or "ReimportAssets" or "ForceMetaResync" or "RebuildFromFiles": RepairStatus = message; break;
         }
     }
+    /// <summary>Shows the duplicate-removal result: a preview (groups, tracks that would go) for a dry run, otherwise how many were removed. Also toasts it.</summary>
     public void ReportDedupeComplete(int scanned, int groups, int removed, bool wasDryRun)
     {
         DedupeStatus = wasDryRun
@@ -90,6 +91,7 @@ public partial class SettingsViewModel
             : string.Format(L("Settings_Maintenance_Status_DedupeComplete"), removed, groups);
         ToastService.Instance.Show(DedupeStatus, ToastType.Success, scope: "maintenance");
     }
+    /// <summary>Builds the orphan-sweep message: auto-fixes and skips first, then the outcome (guard refused, cancelled, preview, done, partly failed). Warns when something was skipped or failed.</summary>
     public void ReportSweepComplete(OrphanSweepResult r, bool wasDryRun)
     {
         var strings = LocalizationService.Instance;
@@ -111,6 +113,7 @@ public partial class SettingsViewModel
         var warn = r.GuardRefused || r.UsedFallback || r.SkippedFolders > 0 || r.Failed > 0;
         ToastService.Instance.Show(SweepStatus, warn ? ToastType.Warning : ToastType.Success, scope: "maintenance");
     }
+    /// <summary>Shows how much the database shrank after compacting, or that it was already as small as it can be.</summary>
     public void ReportVacuumComplete(long beforeKB, long afterKB)
     {
         var saved = beforeKB - afterKB;
@@ -119,23 +122,28 @@ public partial class SettingsViewModel
             : string.Format(L("Settings_Maintenance_Status_VacuumAlreadyOptimal"), afterKB);
         ToastService.Instance.Show(VacuumStatus, ToastType.Success, scope: "maintenance");
     }
+    /// <summary>Toasts that the search index was rebuilt.</summary>
     public void ReportSearchIndexRebuildComplete()
     {
         ToastService.Instance.Show(L("Settings_Maintenance_Status_SearchIndexComplete"), ToastType.Success, scope: "maintenance");
     }
+    /// <summary>Logs the real reason and toasts a generic failure message.</summary>
     public void ReportSearchIndexRebuildFailed(string reason)
     {
         Log.Error("[Settings] Search index rebuild failed: {Reason}", reason);
         ToastService.Instance.Show(L("Settings_Maintenance_Status_SearchIndexFailed"), ToastType.Error, scope: "maintenance");
     }
+    /// <summary>Fills the library health line (score, totals, missing files, no cover/artist/length).</summary>
     public void ReportHealth(LibraryHealth h) =>
         HealthStatus = string.Format(L("Settings_Maintenance_Status_Health"), h.Score, h.Total, h.MissingFiles, h.NoCover, h.NoArtist, h.NoLength);
+    /// <summary>Shows "all files fine" or how many files are missing or changed on disk.</summary>
     public void ReportCheckFilesComplete(int checkedCount, int missing, int changed)
     {
         CheckFilesStatus = missing + changed == 0
             ? string.Format(L("Settings_Maintenance_Status_CheckFilesClean"), checkedCount)
             : string.Format(L("Settings_Maintenance_Status_CheckFilesProblems"), checkedCount, missing, changed);
     }
+    /// <summary>Shows how many tracks were checked and how many have a mismatching link; warns if any.</summary>
     public void ReportVerifyLinksComplete(int checkedCount, int mismatchCount)
     {
         VerifyLinksStatus = mismatchCount == 0
@@ -143,6 +151,7 @@ public partial class SettingsViewModel
             : string.Format(L("Settings_Maintenance_Status_VerifyLinksMismatch"), checkedCount, mismatchCount);
         ToastService.Instance.Show(VerifyLinksStatus, mismatchCount > 0 ? ToastType.Warning : ToastType.Success, scope: "maintenance");
     }
+    /// <summary>Shows how many titles were cleaned; a negative count means the user declined the cleanup.</summary>
     public void ReportForceCleanComplete(int cleaned)
     {
         ForceCleanStatus = cleaned < 0 ? L("Settings_Maintenance_Status_CleanupDeclined")
@@ -150,6 +159,7 @@ public partial class SettingsViewModel
             : string.Format(L("Settings_Maintenance_Status_TitlesCleaned"), cleaned);
         ToastService.Instance.Show(ForceCleanStatus, ToastType.Success, scope: "maintenance");
     }
+    /// <summary>Toasts how many duplicate artist groups were merged and how many tracks changed (or that none were found).</summary>
     public void ReportArtistMergeComplete(int groupsFound, int tracksUpdated)
     {
         var message = groupsFound == 0
@@ -157,6 +167,7 @@ public partial class SettingsViewModel
             : string.Format(L("Settings_Maintenance_Status_ArtistsMerged"), groupsFound, tracksUpdated);
         ToastService.Instance.Show(message, ToastType.Info, scope: "maintenance");
     }
+    /// <summary>Shows the tag/file-name sync result: a preview for a dry run, otherwise the counts including failures.</summary>
     public void ReportSyncFilesComplete(FileSyncReport r, bool wasDryRun)
     {
         SyncFilesStatus = wasDryRun
@@ -164,15 +175,18 @@ public partial class SettingsViewModel
             : string.Format(L("Settings_Maintenance_Status_SyncComplete"), r.Scanned, r.Retagged, r.Renamed, r.Failed);
         ToastService.Instance.Show(SyncFilesStatus, r.Failed > 0 ? ToastType.Warning : ToastType.Success, scope: "maintenance");
     }
+    /// <summary>Shows how many cached thumbnails were cleared.</summary>
     public void ReportThumbnailsCleared(int count)
     {
         ThumbnailStatus = string.Format(L("Settings_Maintenance_Status_ThumbnailsCleared"), count);
         ToastService.Instance.Show(ThumbnailStatus, ToastType.Success, scope: "maintenance");
     }
+    /// <summary>Toasts how many tracks got a duration filled in.</summary>
     public void ReportBackfillDurationsComplete(int updated)
     {
         ToastService.Instance.Show(string.Format(L("Settings_Maintenance_Status_DurationsUpdated"), updated), ToastType.Success, scope: "maintenance");
     }
+    /// <summary>Shows the path repair result: all valid, or how many were missing, cleared and relinked.</summary>
     public void ReportRepairPathsComplete(int total, int missing, int cleared, int relinked)
     {
         if (missing == 0)
@@ -185,6 +199,7 @@ public partial class SettingsViewModel
         }
         ToastService.Instance.Show(RepairStatus, missing == 0 ? ToastType.Success : ToastType.Warning, scope: "maintenance");
     }
+    /// <summary>Shows how many tracks a rebuild from files added and relinked (and skipped).</summary>
     public void ReportRebuildComplete(RebuildResult r)
     {
         RepairStatus = r.Added + r.Relinked == 0
@@ -192,6 +207,7 @@ public partial class SettingsViewModel
             : string.Format(L("Settings_Maintenance_Status_RebuildDone"), r.Added, r.Relinked, r.Skipped);
         ToastService.Instance.Show(RepairStatus, r.Added + r.Relinked > 0 ? ToastType.Success : ToastType.Info, scope: "maintenance");
     }
+    /// <summary>Shows how many tracks were relinked by re-importing assets, or that nothing matched.</summary>
     public void ReportReimportComplete(int relinked)
     {
         RepairStatus = relinked == 0
@@ -199,21 +215,25 @@ public partial class SettingsViewModel
             : string.Format(L("Settings_Maintenance_Status_ReimportComplete"), relinked);
         ToastService.Instance.Show(RepairStatus, relinked > 0 ? ToastType.Success : ToastType.Info, scope: "maintenance");
     }
+    /// <summary>Shows how many tracks had their tags cleared so they re-sync from the files.</summary>
     public void ReportMetaResyncComplete(int cleared)
     {
         RepairStatus = string.Format(L("Settings_Maintenance_Status_ResyncComplete"), cleared);
         ToastService.Instance.Show(RepairStatus, ToastType.Success, scope: "maintenance");
     }
+    /// <summary>Shows a failed repair operation with its reason as an error.</summary>
     public void ReportRepairFailed(string operation, string reason)
     {
         RepairStatus = string.Format(L("Settings_Maintenance_Status_OperationFailed"), operation, reason);
         ToastService.Instance.Show(RepairStatus, ToastType.Error, scope: "maintenance");
     }
 
+    /// <summary>Toasts that the backup file was written.</summary>
     public void ReportBackupComplete(string fileName)
     {
         ToastService.Instance.Show(string.Format(L("Settings_Maintenance_Status_BackupComplete"), fileName), ToastType.Success, scope: "maintenance");
     }
+    /// <summary>Toasts that the backup failed, with the reason.</summary>
     public void ReportBackupFailed(string reason)
     {
         ToastService.Instance.Show(string.Format(L("Settings_Maintenance_Status_BackupFailed"), reason), ToastType.Error, scope: "maintenance");

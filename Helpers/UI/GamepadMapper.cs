@@ -53,9 +53,11 @@ public sealed class GamepadMapper(Action<PadCommand> emit)
     private readonly Dictionary<int, (PadCommand Command, long NextAt)> _held = new();
     private readonly float[] _axes = new float[6];
 
+    /// <summary>Handles a controller button going down or up and maps it to a command.</summary>
     public void Button(PadButton button, bool down, long now) =>
         Set((int)button, down ? Buttons[button] : null, now);
 
+    /// <summary>Handles a stick or trigger move: the left stick navigates, the right stick seeks and changes volume (with on/off thresholds so it doesn't flicker).</summary>
     public void Axis(PadAxis axis, float value, long now)
     {
         _axes[(int)axis] = value;

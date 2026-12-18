@@ -45,6 +45,7 @@ public static class PluginTrust
         return Convert.ToHexString(sha.GetHashAndReset());
     }
 
+    /// <summary>True when a folder is the root or below it (compares full paths; ignores case on Windows).</summary>
     public static bool IsInside(string dir, string root)
     {
         var full = Path.GetFullPath(dir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
@@ -52,9 +53,11 @@ public static class PluginTrust
         return full.StartsWith(r, OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
     }
 
+    /// <summary>A plugin is trusted if it ships in the bundled plugins folder, or the user approved its exact current files.</summary>
     public static bool IsTrusted(Preferences prefs, PluginManifest manifest, string dir) =>
         IsInside(dir, NullWavePaths.BundledPluginsDir) || IsApproved(prefs, manifest.Id, dir);
 
+    /// <summary>True when the stored approval matches the plugin folder's current fingerprint, so a changed plugin must be approved again.</summary>
     public static bool IsApproved(Preferences prefs, string id, string dir)
     {
         var cfg = prefs.PluginConfigs.FirstOrDefault(c => c.Name == ConfigName);
@@ -62,6 +65,7 @@ public static class PluginTrust
                && string.Equals(approved, Fingerprint(dir), StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>Stores the plugin's current fingerprint as the user's approval.</summary>
     public static void Approve(PreferencesService prefs, string id, string dir)
     {
         var fingerprint = Fingerprint(dir);
@@ -69,6 +73,7 @@ public static class PluginTrust
         Log.Information("[PluginTrust] Approved plugin {Id} ({Fingerprint})", id, fingerprint[..12]);
     }
 
+    /// <summary>Removes the user's approval for a plugin.</summary>
     public static void Revoke(PreferencesService prefs, string id) =>
         prefs.Update(p => Config(p).Settings.Remove(id));
 

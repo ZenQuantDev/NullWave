@@ -43,6 +43,7 @@ public static class PeerProtocol
 
     public static string OtherVersionMessage => LocalizationService.Instance["Settings_Devices_OtherVersion"];
 
+    /// <summary>Sends one message as a 4-byte big-endian length followed by the JSON; a message over the size limit is refused.</summary>
     public static async Task WriteAsync(Stream stream, PeerMessage message, CancellationToken ct)
     {
         var body = JsonSerializer.SerializeToUtf8Bytes(message);

@@ -46,6 +46,7 @@ internal sealed class SiteLimiter
         }
     }
 
+    /// <summary>Gives back one slot for the site key after a download finished.</summary>
     public void Leave(string key)
     {
         lock (_lock)

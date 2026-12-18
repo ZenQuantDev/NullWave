@@ -11,6 +11,7 @@ public static class SystemMotion
     [DllImport("user32.dll", SetLastError = true)]
     private static extern bool SystemParametersInfo(uint action, uint param, ref bool value, uint winIni);
 
+    /// <summary>Whether the user allows animations: reads the Windows setting, and is true elsewhere or if it can't be read.</summary>
     public static bool AnimationsEnabled()
     {
         if (!OperatingSystem.IsWindows()) return true;

@@ -11,6 +11,7 @@ public enum RemoteResult { Done, Denied, Unreachable }
 /// </summary>
 public static class RemoteControl
 {
+    /// <summary>Sends a whitelisted remote command: Done if the other device accepted it, Denied if it refused, Unreachable on network or connection errors. A command outside the whitelist throws.</summary>
     public static async Task<RemoteResult> SendAsync(Func<string, Task<bool>> send, string command)
     {
         if (Array.IndexOf(PeerProtocol.Commands, command) < 0) throw new ArgumentException("Not a remote command.", nameof(command));

@@ -9,6 +9,7 @@ public class BulkObservableCollection<T> : ObservableCollection<T>
 {
     private bool _suppressNotification = false;
 
+    /// <summary>Passes change notifications on, except while ReplaceAll is running.</summary>
     protected override void OnCollectionChanged(NotifyCollectionChangedEventArgs e)
     {
         if (!_suppressNotification)
@@ -17,6 +18,7 @@ public class BulkObservableCollection<T> : ObservableCollection<T>
         }
     }
 
+    /// <summary>Replaces all items at once and raises a single Reset, so the UI redraws once instead of per item.</summary>
     public void ReplaceAll(IEnumerable<T> items)
     {
         _suppressNotification = true;

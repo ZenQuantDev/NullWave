@@ -57,9 +57,11 @@ internal static class QrArt
     /// <summary>Badge side in modules (odd, about a fifth of the code); none on codes too small to spare it.</summary>
     internal static int BadgeSize(int inner) => inner < 25 ? 0 : (inner / 5) | 1;
 
+    /// <summary>True when the module at (x, y) is inside one of the three 7x7 corner finder squares of a QR code.</summary>
     internal static bool InFinder(int x, int y, int inner) =>
         (x < 7 && y < 7) || (x >= inner - 7 && y < 7) || (x < 7 && y >= inner - 7);
 
+    /// <summary>True when the module is inside the centre badge area (false when there is no badge).</summary>
     internal static bool InBadge(int x, int y, int b0, int badge) =>
         badge > 0 && x >= b0 && x < b0 + badge && y >= b0 && y < b0 + badge;
 

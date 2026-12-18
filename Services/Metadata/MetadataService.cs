@@ -87,6 +87,7 @@ public class MetadataService
     public (string? Album, int TrackNumber) FetchAlbumAndTrackNumber(string filePath)
         => _local.FetchAlbumAndTrackNumber(filePath);
 
+    /// <summary>Detects the media type of a local file.</summary>
     public MediaType DetectLocalMediaType(string filePath)
         => _local.DetectMediaType(filePath);
 
@@ -191,6 +192,7 @@ public class MetadataService
         return (title, artist, null, TimeSpan.Zero);
     }
 
+    /// <summary>Saves the first embedded picture of an audio file to the art cache and returns its path; null if there is none or it fails.</summary>
     public async Task<string?> ExtractAlbumArtAsync(string filePath)
     {
         try

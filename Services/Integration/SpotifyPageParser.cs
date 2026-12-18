@@ -40,6 +40,7 @@ public static class SpotifyPageParser
     public static string CleanUrl(string url) =>
         Uri.TryCreate(url, UriKind.Absolute, out var uri) ? uri.GetLeftPart(UriPartial.Path) : url;
 
+    /// <summary>Reads the title, artist and similar details from the page's meta tags.</summary>
     public static SpotifyPageInfo Parse(string html)
     {
         var tags = new List<KeyValuePair<string, string>>();

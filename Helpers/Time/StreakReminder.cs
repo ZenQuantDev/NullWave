@@ -9,6 +9,7 @@ public static class StreakReminder
 {
     public const int FromHour = 18;
 
+    /// <summary>True in the evening (from 18:00 until the day rolls over) when there is a streak, today isn't valid yet, and today has not been reminded already. Also returns today's day key.</summary>
     public static bool ShouldRemind(ListeningStreaks.Result streak, DateTime nowUtc, TimeZoneInfo zone, string? lastRemindedDay, out string day)
     {
         var local = TimeZoneInfo.ConvertTimeFromUtc(UtcTime.AsUtc(nowUtc), zone);

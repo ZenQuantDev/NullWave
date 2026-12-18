@@ -16,6 +16,7 @@ public sealed record MislabelledAlbum(string Album, List<Track> Tracks, string S
 public static class SwappedTags
 {
     // shortcut: needs three songs from one folder, so a lone file or a two-song group is left alone.
+    /// <summary>Finds folders where the same "title" appears on 3 or more tracks whose "artists" are used nowhere else, which usually means the song name went into the artist field and the album name into the title. Each is returned with a suggested fix.</summary>
     public static List<MislabelledAlbum> Find(IReadOnlyCollection<Track> tracks)
     {
         var uses = tracks.GroupBy(t => Key(t.Artist)).ToDictionary(g => g.Key, g => g.Count());

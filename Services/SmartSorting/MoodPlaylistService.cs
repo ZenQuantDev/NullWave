@@ -185,6 +185,7 @@ public class MoodPlaylistService
 
 public static class WeatherMoodMap
 {
+    /// <summary>Maps weather (condition, warm or not) to genre/mood tags to look for in the library.</summary>
     public static string[] GetMoodTags(string condition, double tempC, int hour)
     {
         string[] tags = condition switch

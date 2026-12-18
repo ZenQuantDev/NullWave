@@ -12,6 +12,7 @@ public class PlaylistService
     private readonly List<PlaylistFolder> _folders = new();
     private readonly DatabaseService _db;
 
+    /// <summary>Loads playlists and folders from the database, matching each playlist's tracks to the live library objects, and removes duplicate playlists.</summary>
     public PlaylistService(DatabaseService db, LibraryService library)
     {
         _db = db;
@@ -20,9 +21,12 @@ public class PlaylistService
         Deduplicate();
     }
 
+    /// <summary>All playlists, read-only. Meant for the UI thread: the list is not locked.</summary>
     public IReadOnlyList<Playlist> GetAll() => _playlists.AsReadOnly();
+    /// <summary>All playlist folders, read-only.</summary>
     public IReadOnlyList<PlaylistFolder> GetAllFolders() => _folders.AsReadOnly();
 
+    /// <summary>Makes a new playlist (optionally inside a folder) and saves it. Names are not checked here; use <see cref="NameExists"/> first.</summary>
     public Playlist Create(string name, string? description = null, Guid? folderId = null)
     {
         var playlist = new Playlist { Name = name, Description = description, FolderId = folderId };
@@ -43,6 +47,7 @@ public class PlaylistService
         return folder;
     }
 
+    /// <summary>Deletes a playlist but not its tracks. Unknown id: nothing happens.</summary>
     public void Remove(Guid id)
     {
         var playlist = _playlists.FirstOrDefault(p => p.Id == id);
@@ -53,6 +58,7 @@ public class PlaylistService
         }
     }
 
+    /// <summary>Deletes a folder. The playlists inside move out to the top level.</summary>
     public void RemoveFolder(Guid id)
     {
         var folder = _folders.FirstOrDefault(f => f.Id == id);
@@ -69,6 +75,7 @@ public class PlaylistService
         }
     }
 
+    /// <summary>The playlist with this id, or null.</summary>
     public Playlist? GetById(Guid id) => _playlists.FirstOrDefault(p => p.Id == id);
     public PlaylistFolder? GetFolderById(Guid id) => _folders.FirstOrDefault(f => f.Id == id);
 
@@ -78,6 +85,7 @@ public class PlaylistService
     /// <summary>NEW: persist folder metadata (expanded/collapsed state, name edits).</summary>
     public void UpdateFolder(PlaylistFolder folder) => _db.SavePlaylistFolder(folder);
 
+    /// <summary>Appends a track and records when it was added. False if the playlist is unknown or already has the track.</summary>
     public bool AddTrack(Guid playlistId, Track track)
     {
         var playlist = GetById(playlistId);
@@ -91,6 +99,7 @@ public class PlaylistService
         return true;
     }
 
+    /// <summary>Takes one track out of one playlist. False if either is not found.</summary>
     public bool RemoveTrack(Guid playlistId, Guid trackId)
     {
         var playlist = GetById(playlistId);
@@ -105,6 +114,7 @@ public class PlaylistService
         return true;
     }
 
+    /// <summary>Reorders a track inside a playlist. False if an index is out of range.</summary>
     public bool MoveTrack(Guid playlistId, int fromIndex, int toIndex)
     {
         var playlist = GetById(playlistId);
@@ -119,6 +129,7 @@ public class PlaylistService
         return true;
     }
 
+    /// <summary>Renames a playlist and saves. False if it does not exist.</summary>
     public bool Rename(Guid id, string newName)
     {
         var playlist = GetById(id);
@@ -128,6 +139,7 @@ public class PlaylistService
         return true;
     }
 
+    /// <summary>Renames a folder and saves. False if it does not exist.</summary>
     public bool RenameFolder(Guid id, string newName)
     {
         var folder = GetFolderById(id);
@@ -137,6 +149,7 @@ public class PlaylistService
         return true;
     }
 
+    /// <summary>Puts a playlist in a folder, or back at the top level when folderId is null.</summary>
     public void MovePlaylistToFolder(Guid playlistId, Guid? folderId)
     {
         var playlist = GetById(playlistId);
@@ -147,11 +160,14 @@ public class PlaylistService
         }
     }
 
+    /// <summary>Number of tracks in the playlist (0 if unknown).</summary>
     public int GetTrackCount(Guid id) => GetById(id)?.Tracks.Count ?? 0;
 
+    /// <summary>True if a playlist already has this name (case ignored).</summary>
     public bool NameExists(string name) =>
         _playlists.Any(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>Puts a deleted playlist back (for Undo). Ignored if it already exists.</summary>
     public void Restore(Playlist playlist)
     {
         if (_playlists.Any(p => p.Id == playlist.Id)) return;
@@ -159,6 +175,7 @@ public class PlaylistService
         _db.SavePlaylist(playlist);
     }
 
+    /// <summary>Puts a deleted folder back (for Undo) and moves its playlists into it again.</summary>
     public void RestoreFolder(PlaylistFolder folder, IEnumerable<Guid> memberPlaylistIds)
     {
         if (_folders.All(f => f.Id != folder.Id))
@@ -242,9 +259,11 @@ public class PlaylistService
                 removedFolders, removedPlaylists, mergedTracks);
     }
 
+    /// <summary>The ids of every playlist that contains this track.</summary>
     public List<Guid> GetPlaylistIdsContaining(Guid trackId) =>
         _playlists.Where(p => p.Tracks.Any(t => t.Id == trackId)).Select(p => p.Id).ToList();
 
+    /// <summary>Adds one track to several playlists; playlists that already have it are skipped.</summary>
     public void AddTrackToPlaylists(Track track, IEnumerable<Guid> playlistIds)
     {
         foreach (var id in playlistIds) AddTrack(id, track);
@@ -264,6 +283,7 @@ public class PlaylistService
         }
     }
 
+    /// <summary>Removes the track from every playlist (used when a track is deleted). True if any playlist changed.</summary>
     public bool RemoveTrackFromAllPlaylists(Guid trackId)
     {
         var removed = false;

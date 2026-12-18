@@ -47,6 +47,7 @@ public partial class LastFmEnrichmentService
         catch { return new(); } // missing or damaged: everything is asked again, which only costs time
     }
 
+    /// <summary>Saves which tracks were looked up with no answer so they are not retried until the retry delay has passed.</summary>
     internal void RememberTried(IEnumerable<Track> tracks)
     {
         var tried = LoadTried();
@@ -67,6 +68,7 @@ public partial class LastFmEnrichmentService
         _triedFile = triedFile ?? Path.Combine(NullWavePaths.DataDir, "enrich-tried.json");
     }
 
+    /// <summary>Starts a background lookup for one track (one at a time), only if automatic metadata fetching is on.</summary>
     public void EnrichAsync(Track track, CancellationToken ct = default)
     {
         if (!_prefsService.Current.AutoFetchMetadata) return;
@@ -84,6 +86,7 @@ public partial class LastFmEnrichmentService
         }, ct);
     }
 
+    /// <summary>Starts a background lookup for the library's tracks. Automatic runs are skipped when the setting is off or there is no network; a manual run always starts.</summary>
     public void BackfillAsync(CancellationToken externalToken = default, bool manual = false)
     {
         if (!manual && (!_prefsService.Current.AutoFetchMetadata || !System.Net.NetworkInformation.NetworkInterface.GetIsNetworkAvailable()))

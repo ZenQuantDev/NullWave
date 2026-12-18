@@ -28,6 +28,7 @@ public class SignedBadge
 
     private static bool ContainsPipe(string? s) => s != null && s.Contains('|');
 
+    /// <summary>The exact text that is signed (version prefix plus fields joined with "|"). A "|" inside a field is refused so fields can't be forged.</summary>
     public string CanonicalPayload()
     {
         var p = Payload ?? throw new InvalidOperationException("Badge has no payload");
@@ -44,6 +45,7 @@ public class SignedBadge
     public bool IsExpired => Payload?.ExpiresUnix is long exp && 
                              DateTimeOffset.UtcNow.ToUnixTimeSeconds() > exp;
 
+    /// <summary>Checks the signature against the trusted public key for this key id; any error or unknown key means false.</summary>
     public bool VerifySignature()
     {
         try
@@ -62,6 +64,7 @@ public class SignedBadge
         }
     }
 
+    /// <summary>True when the signature is valid (the badge really comes from a trusted issuer).</summary>
     public bool IsOfficial() => VerifySignature();
 
     /// <summary>

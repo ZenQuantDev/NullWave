@@ -19,6 +19,7 @@ public static class SourcePassport
     private const string Prefix = "nullwave";
     internal static readonly string SourceKey = (Prefix + "_source").ToUpperInvariant(), DateKey = (Prefix + "_date").ToUpperInvariant(), ToolKey = (Prefix + "_ytdlp").ToUpperInvariant();
 
+    /// <summary>Stores the passport (where the track came from) inside the audio file's own tags; false if the file can't be written.</summary>
     public static bool Write(string path, PassportInfo info)
     {
         try
@@ -49,6 +50,7 @@ public static class SourcePassport
         }
     }
 
+    /// <summary>Reads the passport back from the tags, or null if there is none or the file can't be read.</summary>
     public static PassportInfo? Read(string path)
     {
         try
@@ -73,6 +75,7 @@ public static class SourcePassport
         }
     }
 
+    /// <summary>SHA-256 of the whole file as hex.</summary>
     public static string HashFile(string path)
     {
         using var s = System.IO.File.OpenRead(path);

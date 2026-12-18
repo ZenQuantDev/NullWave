@@ -136,33 +136,31 @@ public partial class SettingsViewModel
         ToastService.Instance.Show(L("Settings_Logs_Deleted"), ToastType.Success);
     }
     
-    // The three choices next to the Wipe button; none is saved, each wipe starts from these defaults.
-    [ObservableProperty] private bool _wipeSafetyCopy = true;
-    [ObservableProperty] private bool _wipeKeepMusic;
-    [ObservableProperty] private bool _wipeKeepSettings;
+    // The two choices live in the confirmation window itself, so each wipe starts from these defaults.
 
     [RelayCommand] private async Task DeleteEverything()
     {
-        var options = new WipeOptions(WipeKeepMusic, WipeKeepSettings);
         var musicDir = NullWavePaths.ResolveDownloadsDir(_prefsService.Current.DownloadDirectory);
         // Say what will happen before asking: songs go to the Recycle Bin, the rest is deleted for good.
-        var (count, bytes) = options.KeepMusic ? (0, 0L) : await Task.Run(() => _secureDelete.CountMusic([musicDir]));
+        var (count, bytes) = await Task.Run(() => _secureDelete.CountMusic([musicDir]));
         var message = L("Settings_Advanced_Wipe_Desc")
-            + (count > 0 ? "\n\n" + string.Format(L("Settings_Advanced_Wipe_Songs"), count, $"{bytes / 1073741824.0:0.#} GB") : "")
-            + (WipeKeepMusic ? "\n" + L("Settings_Advanced_Wipe_KeptMusic") : "")
-            + (WipeKeepSettings ? "\n" + L("Settings_Advanced_Wipe_KeptSettings") : "")
-            + (WipeSafetyCopy ? "" : "\n" + L("Settings_Advanced_Wipe_NoCopy"));
-        if (!await DialogService.Instance.ShowDialogAsync<bool>(new Views.ConfirmDialog(L("Settings_Advanced_Wipe_Title"), message, holdToConfirm: true))) return;
-        var backup = WipeSafetyCopy ? _secureDelete.BackupBeforeWipe() : null;
+            + (count > 0 ? "\n\n" + string.Format(L("Settings_Advanced_Wipe_Songs"), count, $"{bytes / 1073741824.0:0.#} GB") : "");
+        var dialog = new Views.ConfirmDialog(L("Settings_Advanced_Wipe_Title"), message, holdToConfirm: true)
+            .AddOption(L("Settings_Advanced_Wipe_OptCopy"), true)
+            .AddOption(L("Settings_Advanced_Wipe_OptMusic"), false);
+        if (!await DialogService.Instance.ShowDialogAsync<bool>(dialog)) return;
+        var saveCopy = dialog.IsOptionChecked(0);
+        var options = new WipeOptions(KeepMusic: dialog.IsOptionChecked(1));
+        var backup = saveCopy ? _secureDelete.BackupBeforeWipe() : null;
         var (moved, failed) = await Task.Run(() => _secureDelete.DeleteEverything(options, [musicDir]));
         _secureDelete.ScheduleLeftoverWipe(failed > 0 ? options with { KeepMusic = true } : options);   // what the running app still holds open goes at the next start
         YouTubeApiKey = SpotifyClientId = SpotifyClientSecret = SoundCloudClientId = LastFmApiKey = LastFmApiSecret = OpenWeatherApiKey = string.Empty;
         RefreshKeyStorageNotice();
         ReinitializeKeyedPlugins();
-        var text = !WipeSafetyCopy ? L("Settings_Advanced_Wipe_Done")
+        var text = !saveCopy ? L("Settings_Advanced_Wipe_Done")
             : backup == null ? L("Settings_Advanced_Wipe_NoBackup") : string.Format(L("Settings_Advanced_Wipe_BackedUp"), backup);
         if (failed > 0) text += " " + string.Format(L("Settings_Advanced_Wipe_SongsLeft"), failed);
-        ToastService.Instance.Show(text, backup == null && WipeSafetyCopy || failed > 0 ? ToastType.Warning : ToastType.Info);
+        ToastService.Instance.Show(text, backup == null && saveCopy || failed > 0 ? ToastType.Warning : ToastType.Info);
     }
 
     // Plugins read their keys when they initialize, so a key change takes effect by initializing them again.

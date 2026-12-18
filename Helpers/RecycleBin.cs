@@ -8,6 +8,7 @@ namespace NullWave.Helpers;
 
 public static class RecycleBin
 {
+    /// <summary>Moves an existing file to the system trash (Windows Recycle Bin, Linux trash, macOS Trash); false for an empty path, a missing file or a failure.</summary>
     public static bool SendToRecycleBin(string filePath)
     {
         if (string.IsNullOrWhiteSpace(filePath))

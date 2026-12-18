@@ -15,6 +15,7 @@ public static class PathHelper
         return nextChar == Path.DirectorySeparatorChar || nextChar == Path.AltDirectorySeparatorChar;
     }
 
+    /// <summary>Turns a path inside the data folder (or the old data folder) into a portable "token/relative" form so it survives moving the data; other paths are returned unchanged.</summary>
     public static string? Tokenize(string? absolutePath)
     {
         if (string.IsNullOrWhiteSpace(absolutePath)) return absolutePath;

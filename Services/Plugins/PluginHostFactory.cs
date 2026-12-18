@@ -26,6 +26,7 @@ public sealed class PluginHostFactory
     /// <summary>The next load gets a fresh host: its manifest may have changed.</summary>
     public void Forget(string id) => _hosts.TryRemove(id, out _);
 
+    /// <summary>Gets the plugin's host, creating it on the first request and reusing it afterwards.</summary>
     public PluginHost For(PluginManifest manifest) =>
         _hosts.GetOrAdd(manifest.Id, _ => new PluginHost(_prefs, _keyStore, manifest, _library));
 }

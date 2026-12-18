@@ -11,6 +11,7 @@ namespace NullWave.Services;
 
 public partial class LibraryService
 {
+    /// <summary>Goes through every local track whose file exists and brings tags and file name in line with the library (a dry run only counts what would change). Returns scanned, retagged, renamed, skipped and failed counts.</summary>
     public FileSyncReport SyncLocalFilesWithLibrary(bool dryRun, string? currentlyPlayingPath)
     {
         int scanned = 0, retagged = 0, renamed = 0, skipped = 0, failed = 0;
@@ -31,6 +32,7 @@ public partial class LibraryService
         return new FileSyncReport(scanned, retagged, renamed, skipped, failed);
     }
 
+    /// <summary>Syncs one local file's tags and name with the library; a failure is logged, not thrown.</summary>
     public void NormalizeLocalFile(Track t)
     {
         if (string.IsNullOrEmpty(t.FilePath) || !File.Exists(t.FilePath)) return;

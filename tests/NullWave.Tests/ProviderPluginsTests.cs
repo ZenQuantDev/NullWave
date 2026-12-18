@@ -65,8 +65,16 @@ public class ProviderPluginsTests
 
         Assert.Equal("{\"indices\":[1]}",
             OpenAICompatPlugin.ParseAnswer(Json("""{"choices":[{"message":{"role":"assistant","content":"{\"indices\":[1]}"}}]}""")));
-        Assert.Null(OpenAICompatPlugin.ParseAnswer(Json("""{"choices":[]}""")));
+        Assert.Null(OpenAICompatPlugin.ParseAnswer(Json("""{"choices":[{"message":{"content":[{"type":"text"}]}}]}""")));
     }
+
+    [Theory]
+    [InlineData("""{"weather":[{"main":"Rain"}],"main":{}}""")]
+    [InlineData("""{"weather":{"main":"Rain"},"main":{"temp":3}}""")]
+    [InlineData("""{"weather":[],"main":{"temp":3}}""")]
+    public void OpenWeather_ignores_a_reply_with_missing_or_odd_fields(string json) =>
+        Assert.Null(NullWave.Plugins.OpenWeather.OpenWeatherPlugin.Parse(JsonDocument.Parse(json)));
+
 
     // --- Weather ---
 

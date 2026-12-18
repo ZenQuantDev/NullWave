@@ -38,6 +38,7 @@ public static class OnlineSearch
         return args;
     }
 
+    /// <summary>Builds yt-dlp arguments that only print the best audio stream address for the url, plus the network options and environment from the settings.</summary>
     internal static List<string> StreamArgs(string url, Preferences prefs, out Dictionary<string, string>? env)
     {
         var args = new List<string> { "-g", "-f", "bestaudio[ext=m4a]/best[ext=mp4]/best", "--no-playlist", "--no-warnings" };

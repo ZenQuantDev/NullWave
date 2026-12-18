@@ -23,6 +23,7 @@ public static class PluginHostProcess
 {
     public const string Switch = "--plugin-host";
 
+    /// <summary>Entry point of the confined plugin process: reads requests from stdin and answers on stdout (plugin console output is redirected to stderr so it can't corrupt the protocol). Returns the exit code.</summary>
     public static async Task<int> RunAsync(string pluginDir)
     {
         var pipe = new PluginPipe(Console.OpenStandardInput(), Console.OpenStandardOutput());
@@ -138,20 +139,29 @@ public static class PluginHostProcess
                 : default;
 
         public bool SetSetting<T>(string key, T value) => false;
+        /// <summary>Store plugins never get API keys: always null.</summary>
         public string? GetApiKey(string keyName) => null;
+        /// <summary>Store plugins can't save keys: does nothing.</summary>
         public void SetApiKey(string keyName, string? value) { }
 
+        /// <summary>Sends the plugin's log line to the app over the pipe.</summary>
         public void Log(LogLevel level, string message, Exception? exception = null) =>
             _ = _pipe.WriteAsync(new { log = exception == null ? message : $"{message}: {exception.Message}", level });
 
+        /// <summary>Store plugins can't show toasts: does nothing.</summary>
         public void ShowToast(string message, string type = "Info", int durationMs = 3000) { }
+        /// <summary>Store plugins can't ask the user: always answers no.</summary>
         public Task<bool> ConfirmAsync(string title, string message) => Task.FromResult(false);
+        /// <summary>Store plugins can't open web pages: does nothing.</summary>
         public void OpenUrl(string url) { }
+        /// <summary>Store plugins can't read the library: always empty.</summary>
         public IReadOnlyList<TrackSnapshot> GetLibraryTracks() => [];
 
+        /// <summary>Not available to store plugins: throws.</summary>
         public Task<string> DownloadToTempAsync(string url, CancellationToken ct = default) =>
             throw new NotSupportedException("Downloads are not available to store plugins.");
 
+        /// <summary>Not available to store plugins: always "Permission denied".</summary>
         public Task<ProcessResult> RunProcessAsync(string executable, string[] args, TimeSpan timeout, CancellationToken ct = default) =>
             Task.FromResult(new ProcessResult(-1, "", "Permission denied", false, false));
     }

@@ -59,6 +59,7 @@ internal sealed class SecretServiceProtector : ISecretProtector
         }
     }
 
+    /// <summary>Encrypts with a master key kept in the Linux Secret Service (created on first use).</summary>
     public byte[] Protect(byte[] plain)
     {
         var masterKey = GetOrCreateMasterKey();
@@ -66,6 +67,7 @@ internal sealed class SecretServiceProtector : ISecretProtector
         return aesProtector.Protect(plain);
     }
 
+    /// <summary>Decrypts with the stored master key; throws if the key is missing from the Secret Service.</summary>
     public byte[] Unprotect(byte[] payload)
     {
         var masterKey = LookupMasterKey() ?? throw new InvalidOperationException("Master key missing from Secret Service");
@@ -73,6 +75,7 @@ internal sealed class SecretServiceProtector : ISecretProtector
         return aesProtector.Unprotect(payload);
     }
 
+    /// <summary>Removes the master key from the Secret Service; false (and a log line) if the command fails.</summary>
     internal bool ClearMasterKey()
     {
         var args = new[] { "clear", AttrApp, SchemaName, AttrPurpose, "keystore-master" };

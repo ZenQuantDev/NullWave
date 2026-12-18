@@ -21,6 +21,7 @@ public static class MotionScale
 
     private static Dictionary<string, TimeSpan>? _designed;
 
+    /// <summary>Multiplies a designed duration by the factor (never below zero).</summary>
     public static TimeSpan Scale(TimeSpan designed, double factor) => TimeSpan.FromTicks((long)(designed.Ticks * Math.Max(0, factor)));
 
     /// <summary>"system" follows the OS animation switch (Windows); an unknown value counts as normal.</summary>

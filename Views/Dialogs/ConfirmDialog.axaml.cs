@@ -40,6 +40,17 @@ public partial class ConfirmDialog : Window
     /// <summary>What was typed, after <see cref="AskPassword"/>.</summary>
     public string Password => PasswordBox.Text ?? "";
 
+    /// <summary>Adds a tick box under the message (for choices that belong to this confirmation); read it back with <see cref="IsOptionChecked"/>.</summary>
+    public ConfirmDialog AddOption(string label, bool isChecked)
+    {
+        OptionsPanel.Children.Add(new CheckBox { Content = label, IsChecked = isChecked });
+        OptionsPanel.IsVisible = true;
+        return this;
+    }
+
+    /// <summary>Whether the tick box added as number <paramref name="index"/> (0 = first) was ticked when the dialog closed.</summary>
+    public bool IsOptionChecked(int index) => OptionsPanel.Children[index] is CheckBox { IsChecked: true };
+
     /// <summary>For a Yes that deletes nothing: the accent button instead of the red one.</summary>
     public ConfirmDialog Safe()
     {

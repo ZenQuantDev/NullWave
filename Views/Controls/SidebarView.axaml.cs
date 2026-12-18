@@ -250,6 +250,7 @@ public partial class SidebarView : Border
     }
 
     // Unified drag start: playlist rows always draggable; pinned NavItem rows only in customize mode.
+    /// <summary>Remembers which playlist or sidebar item the left button went down on, so a drag can start once the pointer moves far enough.</summary>
     public void OnRowDragPointerPressed(object? sender, PointerPressedEventArgs e)
     {
         _pendingDragArgs = null;
@@ -285,9 +286,11 @@ public partial class SidebarView : Border
     }
 
     // Forwarding alias so XAML bindings referencing OnNavItemPointerPressed compile cleanly
+    /// <summary>Same as pressing on a playlist row, for sidebar items.</summary>
     public void OnNavItemPointerPressed(object? sender, PointerPressedEventArgs e)
         => OnRowDragPointerPressed(sender, e);
 
+    /// <summary>Starts the drag after the pointer moved 8 pixels. While a sidebar item is dragged it is marked so the list shows the reorder; the marks are cleared when the drag ends.</summary>
     public async void OnRowDragPointerMoved(object? sender, PointerEventArgs e)
     {
         if (_pendingDragArgs == null || (_pendingDragPlaylist == null && _pendingDragNavItem == null)) return;
@@ -344,6 +347,7 @@ public partial class SidebarView : Border
         }
     }
 
+    /// <summary>Forgets the pending drag when the button is released without dragging.</summary>
     public void OnRowDragPointerReleased(object? sender, PointerReleasedEventArgs e)
     {
         _pendingDragArgs = null;
@@ -376,16 +380,19 @@ public partial class SidebarView : Border
     }
 
     // Folder drop targets
+    /// <summary>Highlights a folder as a drop target.</summary>
     public void OnFolderDragEnter(object? sender, DragEventArgs e)
     {
         if (sender is Border b) b.Classes.Add("drop-target");
     }
 
+    /// <summary>Removes the folder highlight.</summary>
     public void OnFolderDragLeave(object? sender, DragEventArgs e)
     {
         if (sender is Border b) b.Classes.Remove("drop-target");
     }
 
+    /// <summary>Moves the dropped playlist (or the pinned playlist behind a sidebar item) into this folder.</summary>
     public void OnFolderDrop(object? sender, DragEventArgs e)
     {
         e.Handled = true; // FIX (Bug 1a): Prevent event bubbling
@@ -400,16 +407,19 @@ public partial class SidebarView : Border
     }
 
     // Top-level drop zone (unpin target)
+    /// <summary>Highlights the top-level area as a drop target.</summary>
     public void OnTopLevelDragEnter(object? sender, DragEventArgs e)
     {
         if (sender is Border b) b.Classes.Add("drop-target");
     }
 
+    /// <summary>Removes the top-level highlight.</summary>
     public void OnTopLevelDragLeave(object? sender, DragEventArgs e)
     {
         if (sender is Border b) b.Classes.Remove("drop-target");
     }
 
+    /// <summary>Moves the dropped playlist out of its folder to the top level.</summary>
     public void OnTopLevelDrop(object? sender, DragEventArgs e)
     {
         e.Handled = true; // FIX (Bug 1a): Prevent event bubbling
@@ -424,18 +434,21 @@ public partial class SidebarView : Border
     }
 
     // Pinned reorder drop targets (customize mode)
+    /// <summary>Marks a sidebar item as the place the dragged item would land.</summary>
     public void OnNavItemDragEnter(object? sender, DragEventArgs e)
     {
         if (sender is Border targetBorder && targetBorder.Tag is NavItem targetItem)
             targetItem.IsDropTarget = true;
     }
 
+    /// <summary>Removes that mark.</summary>
     public void OnNavItemDragLeave(object? sender, DragEventArgs e)
     {
         if (sender is Border targetBorder && targetBorder.Tag is NavItem targetItem)
             targetItem.IsDropTarget = false;
     }
 
+    /// <summary>Moves the dragged sidebar item to the dropped-on item's position.</summary>
     public void OnNavItemDrop(object? sender, DragEventArgs e)
     {
         e.Handled = true; // FIX (Bug 1a): Prevent event bubbling
@@ -460,6 +473,7 @@ public partial class SidebarView : Border
 
     // Context menus: one handler builds the menu for whatever row was right-clicked
     // (playlist, smart playlist, pinned item or folder) with the shared AppMenu look.
+    /// <summary>Right-click: finds the row under the pointer (playlist, smart playlist, pinned item or folder) and shows its menu.</summary>
     public void OnSidebarContextRequested(object? sender, ContextRequestedEventArgs e)
     {
         if (DataContext is not MainViewModel vm || e.Source is not Visual source) return;

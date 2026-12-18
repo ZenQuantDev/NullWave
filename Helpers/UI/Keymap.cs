@@ -84,6 +84,7 @@ public sealed class Keymap
     /// <summary>The user's keymap, read once from keymap.json in the data dir (restart to reload).</summary>
     public static Keymap Current => _current ??= Load(NullWavePaths.KeymapPath);
 
+    /// <summary>Loads the shortcuts from keymap.json; a missing or unreadable file gives the defaults.</summary>
     public static Keymap Load(string path)
     {
         string? json = null;
@@ -92,6 +93,7 @@ public sealed class Keymap
         return FromJson(json);
     }
 
+    /// <summary>Builds the keymap from JSON: the user's entries first, then the defaults. Unknown actions, repeats and bad values are skipped with a warning, and when two actions want the same key the first one keeps it.</summary>
     public static Keymap FromJson(string? json)
     {
         var km = new Keymap();
@@ -259,6 +261,7 @@ public sealed class Keymap
         return list;
     }
 
+    /// <summary>Parses a typed shortcut like "Ctrl+2" (a bare digit means the digit key); null if it isn't valid.</summary>
     public static KeyGesture? ParseGesture(string text)
     {
         try

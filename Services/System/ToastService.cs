@@ -88,10 +88,12 @@ public class ToastService : INotifyPropertyChanged
     }
 
     //  Pathway 1: static toast
+    /// <summary>Shows a plain toast for 7 seconds. A shortcut for <see cref="Show"/>.</summary>
     public LiveNotification ShowToast(string message, ToastType type = ToastType.Info, string title = "", string detailedMessage = "")
         => Show(message, type, 7000, title, detailedMessage);
 
     //  Pathway 2: live activity (scope = reuse existing instead of stacking)
+    /// <summary>Shows a toast that stays and can be updated (a download, a scan). With a scope, an existing activity of that scope is reused instead of stacking a second one.</summary>
     public LiveNotification StartLiveActivity(string title, string initialMessage, bool isIndeterminate = true, string? scope = null)
     {
         if (scope != null)
@@ -120,6 +122,7 @@ public class ToastService : INotifyPropertyChanged
         return notification;
     }
 
+    /// <summary>Changes the text or progress of a running activity. Only the values you pass are changed.</summary>
     public void UpdateLiveActivity(LiveNotification? notification, string? message = null, double? progressValue = null, bool? isIndeterminate = null, string? title = null)
     {
         if (notification == null) return;
@@ -135,6 +138,7 @@ public class ToastService : INotifyPropertyChanged
         RunOnUiThread(Apply);
     }
 
+    /// <summary>Turns a running activity into its final message (success by default), keeps it for lingerMs, then dismisses it. Can carry one action button.</summary>
     public void CompleteLiveActivity(LiveNotification? notification, string finalMessage,
         int lingerMs = 5000, ToastType finalType = ToastType.Success,
         string? actionText = null, Action? actionCallback = null, string? title = null)
@@ -175,6 +179,7 @@ public class ToastService : INotifyPropertyChanged
     }
 
     //  Pathway 3: grouped + actionable toast
+    /// <summary>Shows a toast. Switched-off kinds (see the notification settings) are skipped unless they are errors or high priority; at most a few are visible and the rest wait in a queue. A call with a scope updates the toast already showing for that scope instead of adding another.</summary>
     public LiveNotification Show(
         string message, ToastType type = ToastType.Info, int durationMs = 4000,
         string title = "", string detailedMessage = "",
@@ -233,11 +238,13 @@ public class ToastService : INotifyPropertyChanged
     }
 
     //  Hover-pause
+    /// <summary>Stops the countdown while the pointer is over the toast.</summary>
     public void PauseAutoDismiss(LiveNotification n)
     {
         if (_timers.TryGetValue(n.Id, out var cts)) cts.Cancel();
     }
 
+    /// <summary>Restarts the countdown after the pointer leaves.</summary>
     public void ResumeAutoDismiss(LiveNotification n, int ms = 4000) => ScheduleDismiss(n, ms);
 
     //  Internals
@@ -320,6 +327,7 @@ public class ToastService : INotifyPropertyChanged
         });
     }
 
+    /// <summary>Plays the exit animation and then removes the toast; the next queued toast takes its place.</summary>
     public void Dismiss(LiveNotification notification)
     {
         if (notification == null || notification.IsDismissing) return;

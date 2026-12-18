@@ -142,6 +142,7 @@ public partial class UserProfileViewModel : ViewModelBase, IDisposable
         Dispatcher.UIThread.Post(UpdateStatistics);
     }
 
+    /// <summary>Rebuilds the badge texts in the new language (on the UI thread).</summary>
     protected override void OnLocaleChanged()
     {
         Dispatcher.UIThread.Post(RefreshBadges);
@@ -356,6 +357,7 @@ public partial class UserProfileViewModel : ViewModelBase, IDisposable
         catch (Exception ex) { Log.Warning(ex, "Failed to delete old profile asset: {Path}", path); }
     }
 
+    /// <summary>Stops the timers and unsubscribes from preference and library events.</summary>
     public void Dispose()
     {
         _saveTimer?.Dispose();

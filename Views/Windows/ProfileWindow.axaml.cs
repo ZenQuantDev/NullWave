@@ -79,7 +79,6 @@ public partial class ProfileWindow : Window
 
     private void OnSavePassClicked(object? sender, RoutedEventArgs e) => ExportProfileCard(PassTile, "Save NullWave pass", "NullWave-pass");
 
-    private void OnShareProfileClicked(object? sender, RoutedEventArgs e) => ProfileTabs.SelectedItem = SharingTab;
 
     // Renders a part of the window (the profile card, or the pass) to a JPEG or PNG the user picks.
     private async void ExportProfileCard(Control target, string title, string suffix)

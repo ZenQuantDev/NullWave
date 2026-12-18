@@ -10,6 +10,7 @@ namespace NullWave.Services;
 
 public partial class DatabaseService
 {
+    /// <summary>Saves a playlist and its track list.</summary>
     public void SavePlaylist(Playlist playlist)
     {
         lock (_dbLock)
@@ -43,6 +44,7 @@ public partial class DatabaseService
         }
     }
 
+    /// <summary>Loads all playlists in track order, matching tracks against the given library; tracks no longer in the library are skipped.</summary>
     public List<Playlist> LoadPlaylists(List<Track> entireLibrary)
     {
         var playlists = new List<Playlist>();
@@ -83,6 +85,7 @@ public partial class DatabaseService
         return playlists;
     }
 
+    /// <summary>Saves or updates a playlist folder.</summary>
     public void SavePlaylistFolder(PlaylistFolder folder)
     {
         lock (_dbLock)
@@ -100,6 +103,7 @@ public partial class DatabaseService
         }
     }
 
+    /// <summary>Loads all playlist folders.</summary>
     public List<PlaylistFolder> LoadPlaylistFolders()
     {
         var folders = new List<PlaylistFolder>();
@@ -122,6 +126,7 @@ public partial class DatabaseService
         return folders;
     }
 
+    /// <summary>Deletes a folder record.</summary>
     public void DeletePlaylistFolder(Guid id)
     {
         lock (_dbLock)
@@ -131,6 +136,7 @@ public partial class DatabaseService
         }
     }
 
+    /// <summary>Deletes a playlist and its track rows.</summary>
     public void DeletePlaylist(Guid id)
     {
         lock (_dbLock)

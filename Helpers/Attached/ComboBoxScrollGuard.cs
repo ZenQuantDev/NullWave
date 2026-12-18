@@ -23,9 +23,12 @@ public static class ComboBoxScrollGuard
     // AddClassHandler extension and no Subscribe(Action<T>) overload without System.Reactive.
     private sealed class DropDownObserver : IObserver<AvaloniaPropertyChangedEventArgs<bool>>
     {
+        /// <summary>Required by the observer interface; nothing to do.</summary>
         public void OnCompleted() { }
+        /// <summary>Required by the observer interface; errors are ignored.</summary>
         public void OnError(Exception error) { }
 
+        /// <summary>Keeps track of which dropdowns are open so a scroll elsewhere can close them.</summary>
         public void OnNext(AvaloniaPropertyChangedEventArgs<bool> e)
         {
             if (e.Sender is ComboBox cb)
@@ -36,6 +39,7 @@ public static class ComboBoxScrollGuard
         }
     }
 
+    /// <summary>Starts watching dropdowns so they close when the user scrolls outside them.</summary>
     public static void Register()
     {
         ComboBox.IsDropDownOpenProperty.Changed.Subscribe(new DropDownObserver());

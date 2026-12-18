@@ -19,6 +19,7 @@ public class Playlist : NotifyBase
     public ObservableCollection<Track> Tracks { get; set; } = new();
     public Dictionary<Guid, DateTime> TrackDateAdded { get; set; } = new();
 
+    /// <summary>When the track was added to this playlist; the playlist's creation date if it is not recorded.</summary>
     public DateTime GetDateAdded(Guid trackId) =>
         TrackDateAdded.TryGetValue(trackId, out var d) && d != default ? d : DateCreated;
 
@@ -28,8 +29,14 @@ public class Playlist : NotifyBase
         set { if (SetField(ref _customArtPath, value)) OnPropertyChanged(nameof(ArtPath)); }
     }
 
+    /// <summary>True for the built-in smart playlists (Recently Added, Most Played, Forgotten Favorites).</summary>
+    public bool IsSmart => NullWave.Services.SmartPlaylistIds.ToDefId(Id) != null;
+
+    /// <summary>Icon shown when there is no cover. Smart playlists never use a track cover, so all three look alike.</summary>
+    public Material.Icons.MaterialIconKind IconKind => IsSmart ? Material.Icons.MaterialIconKind.AutoFix : Material.Icons.MaterialIconKind.PlaylistMusic;
+
     // First track WITH a cover: the newest track is often still downloading its art.
-    public string? ArtPath => CustomArtPath ?? Tracks.FirstOrDefault(t => !string.IsNullOrEmpty(t.AlbumArtPath))?.AlbumArtPath;
+    public string? ArtPath => IsSmart ? null : CustomArtPath ?? Tracks.FirstOrDefault(t => !string.IsNullOrEmpty(t.AlbumArtPath))?.AlbumArtPath;
 
     public bool IsPinned
     {

@@ -4,6 +4,7 @@ namespace NullWave.Helpers.Localization;
 
 public static class PluralRules
 {
+    /// <summary>Plural category for a count: English-style "one" or "many"; Russian also has "few" (2-4, not 12-14) and its own "one" and "many".</summary>
     public static string GetCategory(int count, string languageCode)
     {
         var language = languageCode.Split('-', '_')[0];

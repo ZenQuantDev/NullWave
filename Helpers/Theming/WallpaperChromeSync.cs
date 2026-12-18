@@ -12,6 +12,7 @@ namespace NullWave.Helpers;
 /// </summary>
 public static class WallpaperChromeSync
 {
+    /// <summary>Keeps a window in step with the wallpaper: toggles its "wallpaper-active" style and reports its pixel width to the wallpaper service, and detaches when the window closes.</summary>
     public static void Attach(Window window)
     {
         var service = WallpaperService.Instance;

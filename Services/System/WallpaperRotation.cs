@@ -10,6 +10,7 @@ public static class WallpaperRotation
     public const string Off = "Off";
     public const string Track = "Track";
 
+    /// <summary>The rotation time for the options 1, 5, 15 or 60 minutes; null for anything else (off or per track).</summary>
     public static TimeSpan? Interval(string? option) =>
         option is "1" or "5" or "15" or "60" ? TimeSpan.FromMinutes(int.Parse(option, System.Globalization.CultureInfo.InvariantCulture)) : null;
 

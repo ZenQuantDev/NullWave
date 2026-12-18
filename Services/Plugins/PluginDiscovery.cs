@@ -479,6 +479,7 @@ public class PluginDiscovery
         }
     }
 
+    /// <summary>Checks a plugin manifest and returns the first problem as text (for example a missing id or a ":" in it), or null when it is fine.</summary>
     internal static string? ValidateManifest(PluginManifest manifest)
     {
         if (string.IsNullOrWhiteSpace(manifest.Id))
@@ -562,6 +563,7 @@ public class PluginDiscovery
         if (_contexts.Remove(id, out var context)) context.Unload();
     }
 
+    /// <summary>Unloads every loaded plugin's assembly context; a failure on one is logged and the rest continue.</summary>
     public void UnloadAll()
     {
         foreach (var (pluginId, context) in _contexts.ToArray())
@@ -589,6 +591,7 @@ internal class PluginLoadContext : AssemblyLoadContext
         _resolver = new AssemblyDependencyResolver(pluginPath);
     }
 
+    /// <summary>Resolves a plugin's assemblies from its own folder, but never loads its own copy of the Contracts assembly: the app's copy is used.</summary>
     protected override Assembly? Load(AssemblyName assemblyName)
     {
         // Prevent loading Contracts from plugin directory - use host's copy

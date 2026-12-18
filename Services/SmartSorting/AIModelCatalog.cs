@@ -117,12 +117,14 @@ public static class AIModelCatalog
         return (smallest.OllamaId, "Hardware limited - using smallest available model");
     }
 
+    /// <summary>The best model the machine's memory, GPU and CPU features allow, or null if none fits.</summary>
     public static string? SuggestPerformanceModel(long ramGB, long vramGB, bool hasGpu, bool hasAvx, bool hasAvx2, bool isArm64)
     {
         var (model, _) = Recommend(ramGB, vramGB, hasGpu, hasAvx, hasAvx2, isArm64);
         return model;
     }
 
+    /// <summary>The biggest small-tier model that uses at most half the RAM, else a tiny default (qwen2.5:0.5b).</summary>
     public static string SuggestBatteryModel(long ramGB)
     {
         var candidates = All.Where(m => m.Tier <= ModelTier.Small && m.WeightSizeGB <= ramGB * 0.50)

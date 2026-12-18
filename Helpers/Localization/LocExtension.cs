@@ -18,6 +18,7 @@ public class LocExtension : MarkupExtension
 
     public LocExtension(string key) => Key = key;
 
+    /// <summary>Returns a binding to the localisation service for this key, so the text changes live when the language changes.</summary>
     public override object ProvideValue(IServiceProvider serviceProvider)
     {
         // IMPORTANT: Avalonia path grammar treats "[Key]" as an indexer on the SOURCE.

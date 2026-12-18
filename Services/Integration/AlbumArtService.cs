@@ -23,6 +23,7 @@ public class AlbumArtService
         _lookupsEnabled = lookupsEnabled ?? (() => true);
     }
 
+    /// <summary>Finds the cover for a track and returns its file path. A second request for the same track while one is running just returns the current path.</summary>
     public async Task<string> GetArtPathAsync(Track track)
     {
         if (!ActiveFetches.TryAdd(track.Id.ToString(), 0))

@@ -42,6 +42,7 @@ public sealed class LyricsService(ProviderRegistry registry, string cacheDir)
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log.Debug(ex, "[Lyrics] could not drop cache entry"); }
     }
 
+    /// <summary>Picks the best lyrics: the better kind first (synced beats unsynced), then the one with more lines; null if there are none.</summary>
     internal static Lyrics? Best(params Lyrics?[] answers) =>
         answers.Where(a => a != null).OrderByDescending(a => a!.Kind).ThenByDescending(a => a!.Lines.Count).FirstOrDefault();
 
@@ -54,6 +55,7 @@ public sealed class LyricsService(ProviderRegistry registry, string cacheDir)
         return index;
     }
 
+    /// <summary>The cache file name for a lyrics key: a short hash of the lower-cased key plus ".json".</summary>
     internal static string CacheName(string key) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key.ToLowerInvariant())))[..16].ToLowerInvariant() + ".json";
 

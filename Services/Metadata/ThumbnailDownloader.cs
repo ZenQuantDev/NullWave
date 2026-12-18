@@ -60,6 +60,7 @@ public static class ThumbnailDownloader
         }
     }
 
+    /// <summary>Downloads a thumbnail into the art cache and returns its path; addresses that failed with 404 earlier are skipped.</summary>
     public static async Task<string?> FetchAsync(string url, string cacheKey)
     {
         if (NegativeCache.ContainsKey(url))
@@ -108,6 +109,7 @@ public static class ThumbnailDownloader
         }
     }
 
+    /// <summary>Tries each address in turn and returns the first thumbnail that downloads; an already cached file is returned directly.</summary>
     public static async Task<string?> FetchWithFallbackAsync(IEnumerable<string> urls, string cacheKey)
     {
         var artPath = Path.Combine(NullWavePaths.ArtCacheDir, $"{cacheKey}{ThumbnailEncoder.Extension(PreferencesService.Shared.Current.ThumbnailFormat, ".jpg")}");

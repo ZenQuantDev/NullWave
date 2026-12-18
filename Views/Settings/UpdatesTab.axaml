@@ -66,6 +66,19 @@
         </StackPanel>
       </Border>
 
+      <TextBlock Classes="section-label" Text="{loc:Loc Settings_Updates_Section_Auto}" Margin="{StaticResource MarginSectionLabel}"/>
+      <Border Classes="settings-card">
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel Grid.Column="0" Spacing="4" Margin="{StaticResource MarginCardInternal}">
+            <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Updates_Auto_Title}"/>
+            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Updates_Auto_Desc}" TextWrapping="Wrap"/>
+          </StackPanel>
+          <ComboBox Grid.Column="1" MinWidth="160" VerticalAlignment="Center"
+                    ItemsSource="{Binding UpdateScheduleOptions}" SelectedIndex="{Binding UpdateScheduleIndex}"
+                    AutomationProperties.Name="{loc:Loc Settings_Updates_Auto_Title}"/>
+        </Grid>
+      </Border>
+
       <TextBlock Classes="section-label" Text="{loc:Loc Settings_Updates_Section_Deps}"/>
       <Border Classes="settings-card">
         <StackPanel Spacing="8">

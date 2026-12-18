@@ -75,6 +75,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     // --- UI State Properties ---
     private bool _isMenuBarVisible;
     public bool IsMenuBarVisible { get => _isMenuBarVisible; set { _isMenuBarVisible = value; OnPropertyChanged(); } }
+    /// <summary>Shows or hides the in-window menu bar.</summary>
     public void ToggleMenuBar() => IsMenuBarVisible = !IsMenuBarVisible;
 
     private bool _isChangingPage;
@@ -173,6 +174,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         }
     }
 
+    /// <summary>Re-announces the page flags and refreshes the library views so every label follows the new language.</summary>
     public void OnLanguageChanged()
     {
         // Trigger refresh of all localized UI elements
@@ -325,6 +327,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         StartupTimeline.Mark("ViewModel constructed");
     }
 
+    /// <summary>Runs once after the first frame is drawn: warms up the player, runs start-up diagnostics and starts the slower services, so the window appears first.</summary>
     internal void OnFirstFrame()
     {
         if (_deferredInitializationStarted) return;
@@ -333,6 +336,18 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         _ = _playbackService.WarmUpAsync();
         _ = Task.Run(RunStartupDiagnosticsAsync);
         _ = InitializeDeferredServicesAsync();
+        ShowSeasonalGreeting();
+        _ = Settings?.RunScheduledUpdateCheckAsync();
+    }
+
+    /// <summary>Once per season (Christmas, New Year) shows a short greeting toast, after onboarding is done.</summary>
+    private void ShowSeasonalGreeting()
+    {
+        if (!_prefsService.Current.HasCompletedOnboarding) return;
+        if (SeasonalGreeting.For(DateOnly.FromDateTime(DateTime.Now)) is not { } greeting) return;
+        if (_prefsService.Current.SeasonalGreetingShown == greeting.Id) return;
+        _prefsService.Update(p => p.SeasonalGreetingShown = greeting.Id);
+        ToastService.Instance.Show(LocalizationService.Instance[greeting.Key], ToastType.Info);
     }
 
     /// <summary>
@@ -437,8 +452,10 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         };
     }
 
+    /// <summary>Stops the power-state polling on exit.</summary>
     public void DisposePowerState() => _powerState.Dispose();
 
+    /// <summary>On exit, asks the local AI app to unload the model it is holding. A failure is only logged.</summary>
     public async Task UnloadAIModelAsync()
     {
         if (string.IsNullOrWhiteSpace(_localAI.CurrentModel)) return;
@@ -446,6 +463,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         catch (Exception ex) { Log.Warning(ex, "[MainViewModel] Failed to unload AI model on exit"); }
     }
 
+    /// <summary>Shuts every plugin down.</summary>
     public Task ShutdownPluginsAsync() => _plugins.ShutdownAllAsync();
 
     private async Task InitializeDeferredServicesAsync()

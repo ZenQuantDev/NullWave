@@ -10,6 +10,7 @@ namespace NullWave.Services.Plugins;
 /// </summary>
 public static class PluginEnabledState
 {
+    /// <summary>Whether the plugin is on: its saved setting, else the old pre-0.6.6 flag (Last.fm, OpenWeather, Ollama), else the default.</summary>
     public static bool Resolve(Preferences prefs, string pluginId, bool byDefault = true) =>
         prefs.PluginConfigs
             .FirstOrDefault(config => string.Equals(config.Name, pluginId, StringComparison.OrdinalIgnoreCase))
@@ -24,6 +25,7 @@ public static class PluginEnabledState
         _ => null
     };
 
+    /// <summary>Saves the plugin's on/off state.</summary>
     public static void Persist(Preferences prefs, string pluginId, bool enabled) => ConfigFor(prefs, pluginId).Enabled = enabled;
 
     /// <summary>The plugin's entry in Preferences.PluginConfigs, added when missing.</summary>

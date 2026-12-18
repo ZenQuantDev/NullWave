@@ -27,6 +27,7 @@ public static class DevMode
     /// <summary>True when NULLWAVE_HOME points at a folder that is not one of the real data folders.</summary>
     public static bool IsScratchHome => IsScratchHomePath(Environment.GetEnvironmentVariable("NULLWAVE_HOME"));
 
+    /// <summary>True when the given data folder is not one of the real default data folders, so it is safe to treat as scratch data.</summary>
     public static bool IsScratchHomePath(string? home)
     {
         if (string.IsNullOrWhiteSpace(home)) return false;

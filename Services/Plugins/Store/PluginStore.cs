@@ -46,6 +46,7 @@ public sealed class PluginStore(string userRoot, string bundledRoot, string publ
 
     private static readonly Regex ValidId = new(@"^[a-z0-9][a-z0-9._-]{0,63}\z", RegexOptions.CultureInvariant);
 
+    /// <summary>Reads the store's plugin list only after the size limit and the signature check pass; otherwise it throws and nothing from the file is used.</summary>
     public StoreIndex ReadIndex(byte[] json, string signature)
     {
         RequireKey();
@@ -167,6 +168,7 @@ public sealed class PluginStore(string userRoot, string bundledRoot, string publ
             throw new StoreException("Only radio plugins can be installed from the store for now.");
     }
 
+    /// <summary>Throws unless the plugin's API version and minimum app version fit this NullWave.</summary>
     internal static void RequireCompatible(string? apiVersion, string? minHostVersion)
     {
         if (!ContractsInfo.IsCompatible(apiVersion))

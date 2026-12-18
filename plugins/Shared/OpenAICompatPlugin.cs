@@ -95,7 +95,7 @@ public abstract class OpenAICompatPlugin : IMoodProvider
             using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: ct);
             return ParseModels(doc.RootElement);
         }
-        catch (HttpRequestException) { return Array.Empty<string>(); }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException) { return Array.Empty<string>(); }
     }
 
     // Models are downloaded and loaded in the app itself.
@@ -118,7 +118,7 @@ public abstract class OpenAICompatPlugin : IMoodProvider
             }
             return await ReadAnswer(response, ct);
         }
-        catch (HttpRequestException ex)
+        catch (Exception ex) when (ex is HttpRequestException or JsonException)
         {
             _host?.Log(LogLevel.Debug, $"Generate failed: {ex.Message}");
             return null;
@@ -189,7 +189,7 @@ public abstract class OpenAICompatPlugin : IMoodProvider
         root.TryGetProperty("choices", out var choices) && choices.ValueKind == JsonValueKind.Array &&
         choices.GetArrayLength() > 0 &&
         choices[0].TryGetProperty("message", out var message) &&
-        message.TryGetProperty("content", out var content)
+        message.TryGetProperty("content", out var content) && content.ValueKind == JsonValueKind.String
             ? content.GetString()
             : null;
 

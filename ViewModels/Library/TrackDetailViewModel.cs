@@ -36,6 +36,7 @@ public class TrackDetailViewModel : ViewModelBase
     internal static readonly ConcurrentDictionary<string, (ArtistDetails? Info, DateTime Expires)> ArtistInfoCache = new();
     internal static readonly ConcurrentDictionary<string, (string? Path, DateTime Expires)> ArtistImagePathCache = new();
 
+    /// <summary>Remembers an artist's info for this run. Complete answers (bio and image) are kept for good, partial ones only for a short time; a failure is not cached.</summary>
     internal static void CacheInfo(string artist, ArtistDetails? info)
     {
         if (info == null) return; // a failure is asked again next time
@@ -43,6 +44,7 @@ public class TrackDetailViewModel : ViewModelBase
         ArtistInfoCache[artist] = (info, complete ? DateTime.MaxValue : DateTime.UtcNow + PartialLifetime);
     }
 
+    /// <summary>Remembers an artist photo path (or "none found" for a short time).</summary>
     internal static void CacheImage(string artist, string? path) =>
         ArtistImagePathCache[artist] = (path, path != null ? DateTime.MaxValue : DateTime.UtcNow + PartialLifetime);
 
@@ -56,6 +58,7 @@ public class TrackDetailViewModel : ViewModelBase
     // The last answer and photo are kept beside the covers, so the panel still has them offline.
     private static string InfoFile(string dir, string artist) => Path.Combine(dir, $"artist_{NullWave.Helpers.FileNamer.ReplaceInvalid(artist)}.json");
 
+    /// <summary>Writes the artist's info as JSON in the cache folder so it can be shown offline later; errors are ignored.</summary>
     internal static void SaveArtistInfo(string dir, string artist, ArtistDetails info)
     {
         try
@@ -66,6 +69,7 @@ public class TrackDetailViewModel : ViewModelBase
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log.Debug(ex, "[TrackDetailViewModel] Artist info not saved"); }
     }
 
+    /// <summary>Reads the saved artist info from the cache folder, or null if missing or unreadable.</summary>
     internal static ArtistDetails? SavedArtistInfo(string dir, string artist)
     {
         try
@@ -76,6 +80,7 @@ public class TrackDetailViewModel : ViewModelBase
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException) { return null; }
     }
 
+    /// <summary>Finds the saved photo file for exactly this artist (name plus 8-character hash), or null.</summary>
     internal static string? SavedArtistPhoto(string dir, string artist)
     {
         if (!Directory.Exists(dir)) return null;
@@ -102,14 +107,22 @@ public class TrackDetailViewModel : ViewModelBase
     private bool _isCopying;
 
     private string? _otherArtists;
-    /// <summary>The other credits of a track by several artists (at most 5 more), shown under the main artist.</summary>
+    /// <summary>Credits beyond the cards (6th artist on), shown as one line.</summary>
     public string? OtherArtists
     {
         get => _otherArtists;
         private set { _otherArtists = value; OnPropertyChanged(); OnPropertyChanged(nameof(HasOtherArtists)); }
     }
+    /// <summary>Cards for the 2nd to 5th credited artist of the open track.</summary>
+    public ObservableCollection<CoArtistCard> CoArtists { get; } = new();
+
+    private string _primaryArtistName = string.Empty;
+    /// <summary>The first credited artist, the one the main artist block describes.</summary>
+    public string PrimaryArtistName { get => _primaryArtistName; private set { _primaryArtistName = value; OnPropertyChanged(); } }
+
     public bool HasOtherArtists => !string.IsNullOrEmpty(OtherArtists);
 
+    /// <summary>The other credited artists after the first (up to 5), joined for display, or null if there are none.</summary>
     internal static string? OtherCredits(string? artist) =>
         NullWave.Helpers.TrackNormalizer.SplitArtistCredits(artist ?? "").Skip(1).Take(5) is var rest && rest.Any() ? string.Join(" · ", rest) : null;
 
@@ -284,11 +297,13 @@ public class TrackDetailViewModel : ViewModelBase
         });
     }
 
+    /// <summary>Closes the panel if it currently shows this track (for example after the track was deleted).</summary>
     public void CloseIfShowing(Guid id)
     {
         if (_currentTrack?.Id == id) IsOpen = false;
     }
 
+    /// <summary>Opens the panel for a track: loads its editable fields and tags, clears the old artist info and starts loading the new one in the background.</summary>
     public void OpenFor(Track track)
     {
         if (_currentTrack != null)
@@ -314,8 +329,24 @@ public class TrackDetailViewModel : ViewModelBase
         HasSimilarArtists = false;
         LibraryArtistTrackCount = 0;
         IsBioExpanded = false;
+        FillCoArtists(track);
 
         _ = LoadArtistInfoAsync(track);
+    }
+
+    /// <summary>The credits after the first (up to 4) get their own card; any further ones are listed as plain text.</summary>
+    private void FillCoArtists(Track track)
+    {
+        CoArtists.Clear();
+        PrimaryArtistName = NullWave.Helpers.TrackNormalizer.SplitArtistCredits(track.Artist ?? "").FirstOrDefault() ?? track.Artist ?? "";
+        var credits = track.MediaType == MediaType.Radio ? [] : NullWave.Helpers.TrackNormalizer.SplitArtistCredits(track.Artist ?? "").Skip(1).ToList();
+        OtherArtists = credits.Count > 4 ? string.Join(" · ", credits.Skip(4).Take(5)) : null;
+        foreach (var name in credits.Take(4))
+        {
+            var card = new CoArtistCard(name);
+            CoArtists.Add(card);
+            _ = LoadCoArtistAsync(card, track.Id);
+        }
     }
 
     private void OnTrackPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -551,43 +582,90 @@ public class TrackDetailViewModel : ViewModelBase
 
         _ = Task.Run(async () =>
         {
-            try
+            var localPath = await FetchArtistPhotoAsync(primaryArtist, url);
+            CacheImage(primaryArtist, localPath); // null: not retried for a while
+            await Dispatcher.UIThread.InvokeAsync(() =>
             {
-                var cacheDir = NullWavePaths.ArtCacheDir;
-                Directory.CreateDirectory(cacheDir);
-                var safeName = NullWave.Helpers.FileNamer.ReplaceInvalid(primaryArtist);
-                // The address is part of the name, so a corrected photo replaces a wrong one downloaded earlier.
-                var urlKey = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(url)))[..8];
-                var fileName = $"artist_{safeName}_{urlKey}.jpg";
-                var localPath = Path.Combine(cacheDir, fileName);
-
-                if (!File.Exists(localPath) || new FileInfo(localPath).Length == 0)
-                {
-                    var bytes = await NullWave.Helpers.UrlGuard.GetPublicBytesAsync(ArtistHttp, url);
-                    if (bytes == null) return;
-                    await File.WriteAllBytesAsync(localPath, bytes);
-                    Log.Information("[TrackDetailViewModel] Downloaded artist image for {Artist} ({Bytes} bytes)", primaryArtist, bytes.Length);
-                }
-
-                CacheImage(primaryArtist, localPath);
-
-                await Dispatcher.UIThread.InvokeAsync(() =>
-                {
-                    if (_currentTrack != null && _currentTrack.Id == trackId)
-                        ArtistImagePath = localPath;
-                });
-            }
-            catch (Exception ex)
-            {
-                Log.Warning(ex, "[TrackDetailViewModel] Failed to download artist image for {Artist}", primaryArtist);
-                CacheImage(primaryArtist, null); // not retried for a while
-                
-                await Dispatcher.UIThread.InvokeAsync(() =>
-                {
-                    if (_currentTrack != null && _currentTrack.Id == trackId)
-                        ArtistImagePath = SavedArtistPhoto(NullWavePaths.ArtCacheDir, primaryArtist);
-                });
-            }
+                if (_currentTrack != null && _currentTrack.Id == trackId)
+                    ArtistImagePath = localPath ?? SavedArtistPhoto(NullWavePaths.ArtCacheDir, primaryArtist);
+            });
         });
     }
+
+    /// <summary>Downloads an artist photo into the art cache (the address is part of the file name, so a corrected photo replaces a wrong one). Returns the file path, or null if it failed.</summary>
+    private static async Task<string?> FetchArtistPhotoAsync(string artist, string url)
+    {
+        try
+        {
+            var cacheDir = NullWavePaths.ArtCacheDir;
+            Directory.CreateDirectory(cacheDir);
+            var safeName = NullWave.Helpers.FileNamer.ReplaceInvalid(artist);
+            var urlKey = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(url)))[..8];
+            var localPath = Path.Combine(cacheDir, $"artist_{safeName}_{urlKey}.jpg");
+
+            if (!File.Exists(localPath) || new FileInfo(localPath).Length == 0)
+            {
+                var bytes = await NullWave.Helpers.UrlGuard.GetPublicBytesAsync(ArtistHttp, url);
+                if (bytes == null) return null;
+                await File.WriteAllBytesAsync(localPath, bytes);
+                Log.Information("[TrackDetailViewModel] Downloaded artist image for {Artist} ({Bytes} bytes)", artist, bytes.Length);
+            }
+            return localPath;
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "[TrackDetailViewModel] Failed to download artist image for {Artist}", artist);
+            return null;
+        }
+    }
+
+    /// <summary>Fills one co-artist card: biography, listeners and photo, from the same cache and sources as the main artist.</summary>
+    private async Task LoadCoArtistAsync(CoArtistCard card, Guid trackId)
+    {
+        ArtistDetails? info;
+        if (ArtistInfoCache.TryGetValue(card.Name, out var cached) && cached.Expires >= DateTime.UtcNow) info = cached.Info;
+        else
+        {
+            info = await _metadata.GetArtistInfoAsync(card.Name);
+            CacheInfo(card.Name, info);
+            var dir = NullWavePaths.ArtCacheDir;
+            if (!string.IsNullOrWhiteSpace(info?.Bio)) SaveArtistInfo(dir, card.Name, info);
+            else info = SavedArtistInfo(dir, card.Name) ?? info;
+        }
+
+        string? photo = null;
+        if (ArtistImagePathCache.TryGetValue(card.Name, out var cachedImage) && cachedImage.Expires >= DateTime.UtcNow) photo = cachedImage.Path;
+        else if (!string.IsNullOrEmpty(info?.ImageUrl))
+        {
+            photo = await FetchArtistPhotoAsync(card.Name, info.ImageUrl);
+            CacheImage(card.Name, photo);
+        }
+        photo ??= SavedArtistPhoto(NullWavePaths.ArtCacheDir, card.Name);
+
+        await Dispatcher.UIThread.InvokeAsync(() =>
+        {
+            if (_currentTrack == null || _currentTrack.Id != trackId) return;
+            card.Bio = string.IsNullOrWhiteSpace(info?.Bio) ? null : info.Bio;
+            card.Listeners = info?.Listeners?.ToString("N0", System.Globalization.CultureInfo.CurrentCulture);
+            card.ImagePath = photo;
+            card.IsLoading = false;
+        });
+    }
+}
+
+/// <summary>One more credited artist of a track (the second, third...), shown under the main artist with the same facts.</summary>
+public sealed class CoArtistCard : NotifyBase
+{
+    private string? _bio, _listeners, _imagePath;
+    private bool _isLoading = true;
+
+    public CoArtistCard(string name) => Name = name;
+
+    public string Name { get; }
+    public string? Bio { get => _bio; set { if (SetField(ref _bio, value)) OnPropertyChanged(nameof(HasBio)); } }
+    public string? Listeners { get => _listeners; set { if (SetField(ref _listeners, value)) OnPropertyChanged(nameof(HasListeners)); } }
+    public string? ImagePath { get => _imagePath; set => SetField(ref _imagePath, value); }
+    public bool IsLoading { get => _isLoading; set => SetField(ref _isLoading, value); }
+    public bool HasBio => !string.IsNullOrWhiteSpace(Bio);
+    public bool HasListeners => !string.IsNullOrEmpty(Listeners);
 }

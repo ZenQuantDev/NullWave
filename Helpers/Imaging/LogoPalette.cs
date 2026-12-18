@@ -18,6 +18,7 @@ public static class LogoPalette
     private static readonly LogoColors GraphiteColors = new(Color.Parse("#4A4F58"), Color.Parse("#1A1D22"), Colors.White);
     private static readonly LogoColors WhiteColors = new(Color.Parse("#FFFFFF"), Color.Parse("#D5DAE1"), Color.Parse("#262A31"));
 
+    /// <summary>True when the accent is one of the two-colour (duotone) accents.</summary>
     public static bool IsDuo(string? accentName)
     {
         foreach (var a in ThemeService.DuotoneAccents)
@@ -25,6 +26,7 @@ public static class LogoPalette
         return false;
     }
 
+    /// <summary>The logo colours: a duotone accent's own pair, otherwise the white or graphite look.</summary>
     public static LogoColors Resolve(string? logoLook, string? accentName)
     {
         if (accentName != null)

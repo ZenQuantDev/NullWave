@@ -16,12 +16,14 @@ public record ExportFolderResult(int Copied, int Skipped, int Failed, string? Pl
 
 public class ExportService
 {
+    /// <summary>Writes the tracks to a file as indented JSON.</summary>
     public void ExportToJson(IReadOnlyList<Track> tracks, string filePath)
     {
         var json = JsonSerializer.Serialize(tracks, new JsonSerializerOptions { WriteIndented = true });
         File.WriteAllText(filePath, json);
     }
 
+    /// <summary>Writes the tracks to a file as CSV (title, artist, source, URL, file path, date added) with values made safe for spreadsheets.</summary>
     public void ExportToCsv(IReadOnlyList<Track> tracks, string filePath)
     {
         var sb = new StringBuilder();

@@ -46,8 +46,10 @@ public static class AudioSettings
     public const float VlcPreampOffsetDb = 12f;
     /// <summary>The highest preamp the user can ask for: above it VLC's own +20 dB limit is hit and the slider would do nothing.</summary>
     public const float MaxPreampDb = MaxDb - VlcPreampOffsetDb;
+    /// <summary>The preamp value sent to VLC: the user's boost plus a fixed offset, never above the maximum.</summary>
     public static float VlcPreamp(float userDb) => Math.Min(MaxDb, VlcPreampOffsetDb + Clamp(userDb));
 
+    /// <summary>Limits a decibel value to the allowed range; a non-finite value becomes 0.</summary>
     public static float Clamp(float db) => float.IsFinite(db) ? Math.Clamp(db, -MaxDb, MaxDb) : 0;
 
     /// <summary>Overlap used for near-gapless playback: long enough to hide the player start-up gap, too short to hear as a fade.</summary>

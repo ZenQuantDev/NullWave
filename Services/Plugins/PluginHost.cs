@@ -131,6 +131,7 @@ public class PluginHost : IPluginHost
         return false;
     }
 
+    /// <summary>Returns the plugin's stored key if its manifest allows keys. Built-in plugins may fall back to an environment variable. Every read is logged.</summary>
     public string? GetApiKey(string keyName)
     {
         if (!MayUseKey(keyName, "read")) return null;
@@ -151,6 +152,7 @@ public class PluginHost : IPluginHost
         _ => null
     };
 
+    /// <summary>Saves the plugin's key, or deletes it when the value is empty. Needs the key permission; the action is logged.</summary>
     public void SetApiKey(string keyName, string? value)
     {
         if (!MayUseKey(keyName, "write")) return;
@@ -161,6 +163,7 @@ public class PluginHost : IPluginHost
             _manifest.Id, string.IsNullOrEmpty(value) ? "deleted" : "stored", keyName);
     }
 
+    /// <summary>Writes a plugin log line to the app log, prefixed with the plugin id.</summary>
     public void Log(LogLevel level, string message, Exception? exception = null)
     {
         var prefix = $"[{_manifest.Id}]";
@@ -181,6 +184,7 @@ public class PluginHost : IPluginHost
         }
     }
 
+    /// <summary>Shows a toast for the plugin. Plugin code runs on pool threads, so the toast is posted to the UI thread.</summary>
     public void ShowToast(string message, string type = "Info", int durationMs = 3000)
     {
         var toastType = type.ToLowerInvariant() switch
@@ -197,6 +201,7 @@ public class PluginHost : IPluginHost
         else Dispatcher.UIThread.Post(Show);
     }
 
+    /// <summary>Asks the user to confirm. The plugin name leads the title so it can't pose as NullWave. With no window it refuses instead of approving.</summary>
     public async Task<bool> ConfirmAsync(string title, string message)
     {
         // No window (headless, tests, shutdown): refuse rather than auto-approve.
@@ -208,8 +213,10 @@ public class PluginHost : IPluginHost
         return approved;
     }
 
+    /// <summary>Opens a web address in the default browser.</summary>
     public void OpenUrl(string url) => ShellHelper.OpenUrl(url);
 
+    /// <summary>Returns a read-only copy of the library, but only for plugins with the readLibrary permission; others get an empty list and a warning in the log.</summary>
     public IReadOnlyList<TrackSnapshot> GetLibraryTracks()
     {
         if (!_manifest.Permissions.ReadLibrary || _library == null)
@@ -224,6 +231,7 @@ public class PluginHost : IPluginHost
             .ToList();
     }
 
+    /// <summary>Downloads a file to a temp file and returns its path. Stops at the size limit (counted while streaming, since the length header can lie) and deletes the partial file on any failure.</summary>
     public async Task<string> DownloadToTempAsync(string url, CancellationToken ct = default)
     {
         using var response = await Http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct);
@@ -255,6 +263,7 @@ public class PluginHost : IPluginHost
         }
     }
 
+    /// <summary>Not available yet: always refuses with "Permission denied" until the plugin sandbox exists.</summary>
     public Task<NullWave.Plugins.Contracts.ProcessResult> RunProcessAsync(string executable, string[] args, TimeSpan timeout, CancellationToken ct = default)
     {
         // shortcut: no process sandbox yet, so nothing runs even with the permission; revisit with the v0.7 sandbox.

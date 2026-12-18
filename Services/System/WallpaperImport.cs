@@ -20,6 +20,7 @@ public static class WallpaperImport
     public const long MaxBytes = 25L * 1024 * 1024;
     private const int HeaderLength = 12;
 
+    /// <summary>Detects PNG, JPEG or WebP from the first bytes of the file, not from its name.</summary>
     public static WallpaperImageFormat Sniff(ReadOnlySpan<byte> header)
     {
         if (header.Length >= 8 && header[0] == 0x89 && header[1] == 0x50 && header[2] == 0x4E && header[3] == 0x47
@@ -36,6 +37,7 @@ public static class WallpaperImport
         return WallpaperImageFormat.Unknown;
     }
 
+    /// <summary>File extension for a detected image format ("" for unknown).</summary>
     public static string ExtensionFor(WallpaperImageFormat format) => format switch
     {
         WallpaperImageFormat.Png => ".png",
@@ -44,6 +46,7 @@ public static class WallpaperImport
         _ => string.Empty
     };
 
+    /// <summary>Copies a picked image into the wallpaper folder: checks the type and size limit, then that it decodes, and removes the partial file if anything fails.</summary>
     public static async Task<WallpaperImportResult> ImportAsync(
         Stream source,
         Func<string, string> reserveDestination,

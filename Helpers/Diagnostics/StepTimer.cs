@@ -14,6 +14,7 @@ public sealed class StepTimer
 
     public StepTimer(string name) => _name = name;
 
+    /// <summary>Records how long the last step took (only steps of 20 ms or more are kept).</summary>
     public void Step(string label)
     {
         var now = _sw.ElapsedMilliseconds;
@@ -21,6 +22,7 @@ public sealed class StepTimer
         _last = now;
     }
 
+    /// <summary>Logs a "[SLOW]" warning with the steps if the whole job took 100 ms or more.</summary>
     public void Done()
     {
         var total = _sw.ElapsedMilliseconds;

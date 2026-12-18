@@ -20,6 +20,7 @@ public static class SceneClock
     public static double Seconds => Watch.Elapsed.TotalSeconds;
     public static event Action? Ticked;
 
+    /// <summary>A scene view calls this when it appears; the first one starts the shared 50 ms timer that animates all scenes.</summary>
     public static void Acquire()
     {
         if (++_users != 1) return;
@@ -27,6 +28,7 @@ public static class SceneClock
         _timer.Start();
     }
 
+    /// <summary>A scene view calls this when it goes away; the last one stops the timer.</summary>
     public static void Release()
     {
         if (--_users > 0) return;

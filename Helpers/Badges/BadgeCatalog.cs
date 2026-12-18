@@ -16,6 +16,7 @@ public static class BadgeCatalog
 
     public static IReadOnlyDictionary<string, BadgeDefinition> Definitions => _definitions;
 
+    /// <summary>Reads the badge definitions embedded in the app once (and, in dev mode, a user override file). Problems are logged, never thrown.</summary>
     public static void Load()
     {
         if (_loaded) return;
@@ -83,12 +84,15 @@ public static class BadgeCatalog
         }
     }
 
+    /// <summary>Finds a badge by id, or null.</summary>
     public static BadgeDefinition? GetById(string id) => 
         _definitions.TryGetValue(id, out var def) ? def : null;
 
+    /// <summary>Badges that are given out in signed form.</summary>
     public static IEnumerable<BadgeDefinition> GetGranted() => 
         _definitions.Values.Where(d => d.Kind == BadgeKind.Granted);
 
+    /// <summary>Badges the app works out itself from the user's own numbers.</summary>
     public static IEnumerable<BadgeDefinition> GetComputed() => 
         _definitions.Values.Where(d => d.Kind == BadgeKind.Computed);
 

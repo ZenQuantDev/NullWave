@@ -5,9 +5,20 @@ namespace NullWave.Services;
 
 public static class UpdateVersioning
 {
+    /// <summary>Whether a scheduled update check is due: Startup always, Daily after 24 hours, Weekly after 7 days, anything else (Never) not at all.</summary>
+    public static bool IsCheckDue(string? schedule, DateTime? lastCheckUtc, DateTime nowUtc) => schedule switch
+    {
+        "Startup" => true,
+        "Daily" => lastCheckUtc is not { } last || nowUtc - last >= TimeSpan.FromHours(24),
+        "Weekly" => lastCheckUtc is not { } last || nowUtc - last >= TimeSpan.FromDays(7),
+        _ => false
+    };
+
+    /// <summary>The version without build metadata after "+"; "0.0.0" when empty.</summary>
     public static string Display(string? info) =>
         string.IsNullOrWhiteSpace(info) ? "0.0.0" : info.Split('+')[0];
 
+    /// <summary>True when the version has a pre-release part such as "-beta.1".</summary>
     public static bool IsPreRelease(string? info) => Display(info).Contains('-');
 
     /// <summary>SemVer precedence: true if <paramref name="candidate"/> is newer (0.6.5 &gt; 0.6.5-beta.2 &gt; 0.6.5-beta.1).</summary>
@@ -52,6 +63,7 @@ public static class UpdateVersioning
         return best;
     }
 
+    /// <summary>English status line for an update check result.</summary>
     public static string StatusText(UpdateCheckResult r) => r switch
     {
         { Failed: true }            => "Couldn't check for updates (offline or rate-limited)",
@@ -60,6 +72,7 @@ public static class UpdateVersioning
         _                           => $"You are up to date (v{r.CurrentVersion})"
     };
 
+    /// <summary>Translated status line for an update check result.</summary>
     public static string StatusText(UpdateCheckResult r, Func<string, string> loc)
     {
         static string F(string format, string value) => string.Format(System.Globalization.CultureInfo.InvariantCulture, format, value);

@@ -13,6 +13,7 @@ public static class ScrobbleRule
     public const double MinTrackSeconds = 30;
     public const double MaxRequiredSeconds = 240;
 
+    /// <summary>True when the track is long enough to count and enough of it was played: the threshold share of its length (limited to 1-100%), capped at a maximum number of seconds.</summary>
     public static bool ShouldScrobble(double playedSeconds, double durationSeconds, double threshold)
     {
         if (durationSeconds <= MinTrackSeconds) return false;

@@ -13,6 +13,7 @@ namespace NullWave.Helpers;
 
 public static class ClipboardHelper
 {
+    /// <summary>Copies a share link for the track when sharing is on and an identity exists; otherwise its web address or file path. False if there is no track or the copy failed.</summary>
     public static async Task<bool> CopyTrackLinkAsync(Track? track, PreferencesService prefs, IdentityService identity)
     {
         if (track == null) return false;
@@ -25,6 +26,7 @@ public static class ClipboardHelper
         return await SetTextAsync(textToCopy);
     }
 
+    /// <summary>Puts text on the clipboard; false if there is no clipboard or it failed.</summary>
     public static async Task<bool> SetTextAsync(string text)
     {
         try
@@ -44,6 +46,7 @@ public static class ClipboardHelper
         return false;
     }
 
+    /// <summary>Reads text from the clipboard, or null if unavailable.</summary>
     public static async Task<string?> GetTextAsync()
     {
         var clipboard = GetClipboard();

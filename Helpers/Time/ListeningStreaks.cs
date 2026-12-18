@@ -28,6 +28,7 @@ public static class ListeningStreaks
     public static DateOnly DayKey(DateTime utc, TimeZoneInfo zone) =>
         DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(UtcTime.AsUtc(utc), zone).AddHours(-RolloverHour));
 
+    /// <summary>Works out the current and longest streak from seconds listened per day. It replays the history from the first valid day, so shields and freezes need no saved state. Future days are ignored.</summary>
     public static Result Compute(IReadOnlyDictionary<DateOnly, double> secondsByDay, DateTime nowUtc, TimeZoneInfo? zone = null)
     {
         var today = DayKey(nowUtc, zone ?? TimeZoneInfo.Local);

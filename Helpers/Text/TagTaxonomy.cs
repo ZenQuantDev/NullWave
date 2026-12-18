@@ -63,12 +63,14 @@ public static class TagTaxonomy
     // FIX (C6): Expose approved tags for External AI prompts
     public static readonly string[] ApprovedTags = AliasMap.Values.Distinct().OrderBy(t => t).ToArray();
 
+    /// <summary>Maps a raw tag to its canonical tag through the alias table, or null if it is not a known tag.</summary>
     public static string? Normalize(string rawTag)
     {
         if (string.IsNullOrWhiteSpace(rawTag)) return null;
         return AliasMap.TryGetValue(rawTag.Trim(), out var canonical) ? canonical : null;
     }
 
+    /// <summary>Maps tags to canonical ones, dropping unknown tags and duplicates.</summary>
     public static List<string> NormalizeAll(IEnumerable<string> tags) =>
         tags.Select(Normalize).Where(t => t != null).Select(t => t!).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 

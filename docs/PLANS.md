@@ -697,3 +697,23 @@ Seeded "Dev Seed" rows make poor pictures, so use your own dev data (`~/NullWave
 2. Run `dotnet run --project tools/NullWave.DevMcp -- --screenshots docs/screenshots-new`. The tool backs your library and settings up first, changes only the theme and window size, and puts the theme back. Add `--home <folder>` to use a scratch folder instead.
 3. It writes `library`, `appearance` and `profile` in `-dark` and `-light` (1400x860), then puts the theme back. Pick the best, move them to `docs/screenshots/` and uncomment the block in README.md.
 4. Look at the pictures before publishing: your dev data may show real track names or paths.
+
+## Storage: why SQLite, and what a replacement must keep (18-Dec-2026)
+
+NullWave stores the library, playlists and listening history in one SQLite file (`library.db`, through `sqlite-net-pcl`,
+`Services/Database`). This is a decision, not an accident: the app is local-first, works offline, is portable and
+promises that Backup, Restore and Wipe cover everything it keeps. A server database (Postgres, MySQL) would break those
+promises, so it is not an option for the shipped app.
+
+What leaks SQLite today, and would have to be replaced together:
+- FTS5 full-text search (`DatabaseService.Fts.cs`), which the search box and `ai:` queries depend on.
+- WAL mode, VACUUM and the schema version table (`Migrations`), plus the pre-upgrade copy of the file.
+- Backup and encrypted backup, which copy the database file (`DatabaseService.Backup.cs`, `EncryptedBackup.cs`).
+- The record classes in `Models/Records` and `PlaylistFolderRecord`, which carry SQLite attributes.
+
+Protection against an accidental switch:
+- `StorageBoundaryTests` fails the build if a file outside `Services/Database` and the record classes uses the SQLite
+  library. Keep it green; do not widen its allow list to get a change through.
+- v0.7.0 plan: put the library, playlist and listening operations behind an interface (for example `ILibraryStore`),
+  keep SQLite as the only shipped implementation, and run one shared test suite against any implementation. A new
+  store must pass it, keep offline use, backup and restore, wipe, and FTS-quality search.

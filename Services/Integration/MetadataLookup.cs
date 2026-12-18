@@ -62,6 +62,7 @@ public sealed class MetadataLookup
         return match == null ? (title, artist) : (match.Title, match.Artist);
     }
 
+    /// <summary>Asks the active metadata provider for a track's details and drops blank or denied tags and tags beyond the limit; null if no provider can do it.</summary>
     public async Task<TrackDetails?> GetTrackInfoAsync(string title, string artist, CancellationToken ct = default)
     {
         if (With(MetadataCapabilities.TrackInfo) is not { } p) return null;
@@ -94,6 +95,9 @@ public sealed class MetadataLookup
         return null;
     }
 
+    /// <summary>A biography shorter than this counts as a short description.</summary>
+    internal const int ShortBioLength = 200;
+
     /// <summary>
     /// The active source first, then the other enabled ones for whatever it left empty (a photo, a bio, fans).
     /// Sources are asked together; <paramref name="onPartial"/> gets the merged answer each time one more source has
@@ -121,8 +125,9 @@ public sealed class MetadataLookup
             merged = Merge(results);
             if (merged != null && running.Count > 0) onPartial?.Invoke(merged);
         }
-        if (string.IsNullOrWhiteSpace(merged?.Bio) && _bioFallback != null
-            && await _bioFallback(artist, ct) is { Length: > 0 } bio)
+        // A one-line description ("American rapper", as MusicBrainz gives) is not a biography: Wikipedia is asked too and wins when longer.
+        if ((merged?.Bio?.Length ?? 0) < ShortBioLength && _bioFallback != null
+            && await _bioFallback(artist, ct) is { Length: > 0 } bio && bio.Length > (merged?.Bio?.Length ?? 0))
             merged = (merged ?? new ArtistDetails(artist)) with { Bio = bio };
         return merged;
     }

@@ -15,6 +15,7 @@ public static class BadgeRuleEvaluator
         return target > 1 && metric(rule.Metric) is double a ? (Math.Max(0, a), target) : null;
     }
 
+    /// <summary>True when the rule is met: "createdBefore" compares the profile creation date; any other metric is compared with ">=", ">", "<=", "<", "==" or "!=". An unknown metric is never earned.</summary>
     public static bool IsEarned(BadgeRule rule, Func<string, double?> metric, DateTime? createdUtc)
     {
         if (rule.Metric == "createdBefore")

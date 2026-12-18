@@ -36,6 +36,7 @@ public sealed class SharedImage : IImage
         }
     }
 
+    /// <summary>Draws the shared bitmap; if it was disposed elsewhere, nothing is drawn instead of crashing.</summary>
     public void Draw(DrawingContext context, Rect sourceRect, Rect destRect)
     {
         try

@@ -24,6 +24,7 @@ public static class ProfileShareService
     
     private static readonly JsonSerializerOptions JsonOpts = new();
 
+    /// <summary>A short public code "NW-XXXX-XXXX" derived by hashing the identity fingerprint.</summary>
     public static string GetPublicCode(IdentityService identity) => PublicCodeFor(identity.Fingerprint);
 
     private static string PublicCodeFor(string? fingerprint)
@@ -74,6 +75,7 @@ public static class ProfileShareService
         return ToBase64Url(outMs.ToArray());
     }
 
+    /// <summary>Turns a share string (with or without the nullwave://p/ prefix) back into a profile; null if it is not valid.</summary>
     public static ProfileSharePayload? Decode(string input)
     {
         try
@@ -145,6 +147,7 @@ public static class ProfileShareService
         }
     }
 
+    /// <summary>Draws the share string as a QR code in the theme colours, or null if drawing fails.</summary>
     public static Bitmap? GenerateQrBitmap(string shareString, int pixelsPerModule = 6)
     {
         try
@@ -167,6 +170,7 @@ public static class ProfileShareService
             ? new SkiaSharp.SKColor(c.R, c.G, c.B)
             : new SkiaSharp.SKColor(0xFF000000 | fallbackRgb);
 
+    /// <summary>Share of the other profile's top tracks and tags found in this library, from 0 to 1 (0 when it has none).</summary>
     public static double ComputeTasteOverlap(ProfileSharePayload other, IReadOnlyList<Track> library)
     {
         if (other.TopTracks.Count == 0 && other.TopTags.Count == 0) return 0;

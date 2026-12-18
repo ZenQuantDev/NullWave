@@ -129,6 +129,7 @@ public partial class LibraryViewModel : ObservableObject
     public bool IsArtistView => CurrentView == LibraryView.Artist;
     public Avalonia.CornerRadius CollectionCorner => new(IsArtistView ? 100 : 8);
 
+    /// <summary>Switches to the album or artist view for one collection: sets its name and cover, clears the source filter and reloads the list.</summary>
     public void ShowCollection(bool album, string key, string name, string? art)
     {
         _collectionKey = key;
@@ -259,6 +260,7 @@ public partial class LibraryViewModel : ObservableObject
         }
     }
 
+    /// <summary>Refreshes the track count on every source filter and adds a filter for any source that has tracks but none yet.</summary>
     public void UpdateSourceCounts()
     {
         var counts = _library.GetSourceCounts();
@@ -286,12 +288,14 @@ public partial class LibraryViewModel : ObservableObject
         }
     }
 
+    /// <summary>Stores the current selection and its size.</summary>
     public void UpdateSelection(IEnumerable<Track> selected)
     {
         _currentSelection = selected?.ToList() ?? new List<Track>();
         SelectionCount = _currentSelection.Count;
     }
 
+    /// <summary>Reloads the track list now, without waiting for the debounce.</summary>
     public void Refresh() => TriggerRefresh(debounce: false);
 
         /// <summary>Called by TrackListView when the OLD list has finished fading out (the trough).

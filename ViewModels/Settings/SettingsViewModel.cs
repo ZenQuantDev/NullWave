@@ -75,6 +75,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
             UpdateStatus = string.Format(CultureInfo.CurrentCulture, L("Settings_Updates_Ready"), LatestVersion);
         }
         else UpdateStatus = L("Settings_Updates_Status_NotChecked");
+        LastCheckUtc = _prefsService.Current.LastUpdateCheckUtc;
         _deps = new DependencyUpdateService();
         BuildDependencyRows();
         EffectsTierResolver.Shared.PropertyChanged += OnEffectsTierResolverPropertyChanged;

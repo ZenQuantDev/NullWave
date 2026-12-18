@@ -40,6 +40,7 @@ public class M3uImporter
         _library = library;
     }
 
+    /// <summary>Reads a playlist file and matches each entry to a library track (by path or address), without changing anything.</summary>
     public M3uImportPreview Preview(string m3uPath)
     {
         var bytes = File.ReadAllBytes(m3uPath);
@@ -81,6 +82,7 @@ public class M3uImporter
             }
         }
 
+        /// <summary>Finds the library track for one playlist entry: a file path or address first, then exact artist and title, then the title without suffixes like "(Radio Edit)".</summary>
         public M3uImportMatch FindMatch(M3uEntry entry)
         {
             if (!string.IsNullOrEmpty(entry.Target))

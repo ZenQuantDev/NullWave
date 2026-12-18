@@ -27,6 +27,8 @@ public static class PseudoClass
         });
     }
 
+    /// <summary>Whether the element has the "active" style state.</summary>
     public static bool GetActive(StyledElement element) => element.GetValue(ActiveProperty);
+    /// <summary>Sets the "active" style state on the element.</summary>
     public static void SetActive(StyledElement element, bool value) => element.SetValue(ActiveProperty, value);
 }

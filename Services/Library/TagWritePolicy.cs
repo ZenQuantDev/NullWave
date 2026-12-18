@@ -49,6 +49,7 @@ public static class TagWritePolicy
         catch { return false; }
     }
 
+    /// <summary>Whether tags may be written to this file for the chosen mode: never; only files in the download folders; or always, if the file exists.</summary>
     public static bool CanWrite(
         string? filePath, TagWriteMode mode, string defaultDownloadsDir, string? userDownloadDir)
         => mode switch

@@ -18,6 +18,7 @@ public record AccentPalette(
     /// <summary>The accent as a text or icon colour: pushed toward the page colour of the theme until it has 4.5:1 contrast (WCAG AA).</summary>
     public Color AccentText { get; init; } = Colors.Transparent;
 
+    /// <summary>Derives the whole accent set (hover, dim, glow, text colours) from the two chosen colours for the light, dark or true-black theme.</summary>
     public static AccentPalette Compute(Color primary, Color secondary, ThemeKind kind)
     {
         var light = kind == ThemeKind.Light;
@@ -57,11 +58,13 @@ public record AccentPalette(
         return toward;
     }
 
+    /// <summary>Blends two colours; t = 0 gives a, t = 1 gives b.</summary>
     internal static Color Mix(Color a, Color b, double t) => new Color(255,
         (byte)Math.Round(a.R + (b.R - a.R) * t),
         (byte)Math.Round(a.G + (b.G - a.G) * t),
         (byte)Math.Round(a.B + (b.B - a.B) * t));
 
+    /// <summary>Relative brightness of a colour as defined by WCAG (0 black to 1 white).</summary>
     internal static double Luminance(Color color)
     {
         static double Channel(byte value)
@@ -73,6 +76,7 @@ public record AccentPalette(
         return 0.2126 * Channel(color.R) + 0.7152 * Channel(color.G) + 0.0722 * Channel(color.B);
     }
 
+    /// <summary>WCAG contrast between two colours, from 1 (same) to 21 (black on white).</summary>
     internal static double ContrastRatio(Color a, Color b)
     {
         var luminanceA = Luminance(a);

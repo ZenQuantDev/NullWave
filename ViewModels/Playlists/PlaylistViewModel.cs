@@ -72,6 +72,7 @@ public class PlaylistViewModel : ViewModelBase
         }
     }
 
+    /// <summary>Creates a playlist from an M3U preview and adds every matched track. Unmatched entries are skipped. Selects the new playlist and toasts the count.</summary>
     public async Task ImportM3uPlaylistAsync(M3uImportPreview preview, string playlistName)
     {
         var playlist = _playlists.Create(playlistName);
@@ -220,6 +221,7 @@ public class PlaylistViewModel : ViewModelBase
 
     private NavigationViewModel? _nav;
 
+    /// <summary>Connects the sidebar view-model so playlists can show whether they are pinned.</summary>
     public void AttachNavigation(NavigationViewModel nav)
     {
         _nav = nav;
@@ -299,6 +301,7 @@ public class PlaylistViewModel : ViewModelBase
         }
     }
 
+    /// <summary>Reloads the playlists from the service and keeps the current selection if it still exists.</summary>
     public void Refresh()
     {
         var selectedId = SelectedPlaylist?.Id;
@@ -432,6 +435,7 @@ public class PlaylistViewModel : ViewModelBase
         RefreshFilteredTracks();
     }
 
+    /// <summary>Selects a playlist by id. Reserved ids stand for smart playlists and open those instead.</summary>
     public void SelectById(Guid playlistId)
     {
         // Reserved GUIDs = virtual smart playlists clicked from the sidebar folder.
@@ -443,6 +447,7 @@ public class PlaylistViewModel : ViewModelBase
         SelectedPlaylist = Playlists.FirstOrDefault(p => p.Id == playlistId);
     }
 
+    /// <summary>Shows a smart (rule-based) playlist by its definition id instead of a saved playlist.</summary>
     public void SelectSmartPlaylist(string smartId)
     {
         SelectedPlaylist = null;
@@ -451,9 +456,12 @@ public class PlaylistViewModel : ViewModelBase
         RefreshFilteredTracks();
     }
 
+    /// <summary>Selects the first playlist when nothing is selected yet.</summary>
     public void SelectFirst() { if (SelectedPlaylist == null && Playlists.Count > 0) SelectById(Playlists[0].Id); }
+    /// <summary>Asks the window to open the detail view for this track.</summary>
     public void OpenTrackDetail(Track track) => TrackDetailRequested?.Invoke(track);
 
+    /// <summary>Drag-reorder: moves a track inside the selected playlist and refreshes the list if the move worked.</summary>
     public void MoveTrackInSelectedPlaylist(int fromIndex, int toIndex)
     {
         if (SelectedPlaylist == null) return;
@@ -482,6 +490,7 @@ public class PlaylistViewModel : ViewModelBase
             ? own
             : new Playlist { Name = HeaderTitle, Tracks = new(FilteredTracks) };
 
+    /// <summary>Rebuilds the visible track list from the selected playlist (or smart playlist): applies the search text (title or artist; "ai:" queries are ignored here) and the current sort.</summary>
     public void RefreshFilteredTracks()
     {
         if (SelectedPlaylist == null && !IsSmartPlaylistActive)
@@ -517,6 +526,7 @@ public class PlaylistViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsDragReorderEnabled));
     }
 
+    /// <summary>Sorts tracks by the chosen field, with a second key to break ties (usually the title). Custom keeps the playlist order, and for Length tracks with no duration always go last.</summary>
     internal static IEnumerable<Track> SortTracks(IEnumerable<Track> tracks, Playlist? playlist, SortField sort, bool ascending)
         => (sort, ascending) switch
         {

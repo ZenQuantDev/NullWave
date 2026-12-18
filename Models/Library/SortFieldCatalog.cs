@@ -26,9 +26,11 @@ public static class SortFieldCatalog
         SortField.Source, SortField.PlayCount, SortField.LastPlayed, SortField.Length
     };
 
+    /// <summary>The sort fields a page allows: the playlist list for "Playlists", the library list otherwise.</summary>
     public static SortField[] ForPage(string? page) =>
         string.Equals(page, "Playlists", StringComparison.OrdinalIgnoreCase) ? Playlist : Library;
 
+    /// <summary>True when the page supports this sort field.</summary>
     public static bool IsAllowed(string? page, SortField field) => ForPage(page).Contains(field);
 
     /// <summary>Returns <paramref name="field"/> when the page supports it, otherwise the page's first valid option.</summary>

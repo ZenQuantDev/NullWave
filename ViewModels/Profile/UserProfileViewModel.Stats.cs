@@ -100,6 +100,12 @@ public partial class UserProfileViewModel
         _shareQr = null;
     }
 
+    private bool _playedOnChristmas, _playedOnNewYear;
+
+    /// <summary>True when any year has a counted listening day (as long as a streak day) on this month and day, in the user's own time zone.</summary>
+    private static bool PlayedOn(Dictionary<DateOnly, double> days, int month, int day) =>
+        days.Any(d => d.Key.Month == month && d.Key.Day == day && d.Value >= ListeningStreaks.ValidDaySeconds);
+
     // Measured listening only (all media types), so it runs even when the music library is empty.
     private void UpdateStreak()
     {
@@ -108,6 +114,8 @@ public partial class UserProfileViewModel
         _currentStreak = streak.Current;
         _longestStreak = streak.Longest;
         var hours = days.Values.Sum() / 3600;
+        _playedOnChristmas = PlayedOn(days, 12, 25);
+        _playedOnNewYear = PlayedOn(days, 1, 1);
 
         StreakToday = string.Format(Loc("Profile_Streak_Today", "{0}"), (int)(streak.TodaySeconds / 60), (int)(ListeningStreaks.ValidDaySeconds / 60));
         StreakProtection = string.Format(Loc("Profile_Streak_Protection", "{0} {1}"), streak.Shields, streak.FreezesUsed);
@@ -152,6 +160,8 @@ public partial class UserProfileViewModel
         "audiobookHours" => _audiobookHours,
         "daysSinceCreation" => _createdAt == default ? 0 : (DateTime.UtcNow - UtcTime.AsUtc(_createdAt)).TotalDays,
         "soundCloudDominant" => SoundCloudCount > 0 && SoundCloudCount >= YouTubeCount && SoundCloudCount >= LocalCount ? 1 : 0,
+        "playedOnChristmas" => _playedOnChristmas ? 1 : 0,
+        "playedOnNewYear" => _playedOnNewYear ? 1 : 0,
         _ => null
     };
 

@@ -19,6 +19,7 @@ internal sealed class ChildCalls(PluginPipe pipe)
     private readonly ConcurrentDictionary<int, TaskCompletionSource<JsonElement>> _pending = new();
     private int _next;
 
+    /// <summary>Sends a numbered request to the other side and waits for the answer with the same number.</summary>
     public async Task<JsonElement> CallAsync(string call, object args, CancellationToken ct)
     {
         var rid = Interlocked.Increment(ref _next);
@@ -43,6 +44,7 @@ internal sealed class ChildCalls(PluginPipe pipe)
     /// <summary>The child's HttpClient transport: every request is made by the app, under the plugin's own permissions.</summary>
     public sealed class RpcHttpHandler(ChildCalls calls) : HttpMessageHandler
     {
+        /// <summary>Lets the confined plugin make web requests: the request is sent to the app, which makes it (with its size limit and domain rules) and returns the answer.</summary>
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
             var body = request.Content == null ? [] : await request.Content.ReadAsByteArrayAsync(ct);
@@ -79,6 +81,7 @@ internal sealed class ChildCalls(PluginPipe pipe)
         // shortcut: whole bodies in one message (no streaming); a radio search answer is a few tens of KB. Chunk it if a plugin needs more.
         public const int MaxBodyBytes = 512 * 1024;
 
+        /// <summary>Runs a web request on behalf of the plugin (body size is limited) and returns its answer in a form that can go over the pipe.</summary>
         public static async Task<object> HttpAsync(HttpClient http, JsonElement args, CancellationToken ct)
         {
             using var request = new HttpRequestMessage(new HttpMethod(args.GetProperty("method").GetString()!), args.GetProperty("url").GetString());

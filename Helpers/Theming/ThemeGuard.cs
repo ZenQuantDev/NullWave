@@ -4,6 +4,7 @@ namespace NullWave.Helpers;
 
 internal static class ThemeGuard
 {
+    /// <summary>True when the accent colours must be recalculated: the palette was rewritten, nothing was applied yet, or the name or mode differs from what is applied.</summary>
     public static bool ShouldRemixAccent(
         string? appliedName,
         string? appliedMode,

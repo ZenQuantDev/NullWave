@@ -29,18 +29,21 @@ public class EffectsTierResolver : INotifyPropertyChanged
         _post = post;
     }
 
+    /// <summary>Forces a tier from the Dev tab (null clears it) and tells the UI the tier changed.</summary>
     public void SetDevOverride(EffectsTier? tier) 
     { 
         _devOverride = tier; 
         OnPropertyChanged(nameof(Current)); 
     }
     
+    /// <summary>Holds the given tier while on battery (only used when automatic mode is on).</summary>
     public void SetBatteryOverride(EffectsTier tier) 
     { 
         _batteryOverride = tier; 
         OnPropertyChanged(nameof(Current)); 
     }
 
+    /// <summary>Drops the battery hold so the normal tier applies again.</summary>
     public void ClearBatteryOverride() 
     { 
         _batteryOverride = null; 
@@ -50,8 +53,10 @@ public class EffectsTierResolver : INotifyPropertyChanged
     /// <summary>True while automatic mode is holding Minimal because the machine runs on battery.</summary>
     public bool IsOnBattery => _devOverride == null && _batteryOverride.HasValue && _prefs.Current.AutoEffectsTier;
 
+    /// <summary>Tells the UI to re-read the tier after a related setting changed.</summary>
     public void NotifyPreferencesChanged() => OnPropertyChanged(nameof(Current));
 
+    /// <summary>The tier in use. Order: dev override, then battery hold (auto mode), then hardware detection (auto mode: Standard with a modern GPU, else Minimal), then the saved manual choice.</summary>
     public EffectsTier Current
     {
         get
@@ -109,6 +114,7 @@ public class EffectsTierResolver : INotifyPropertyChanged
         }
     }
 
+    /// <summary>When hardware detection finishes successfully, re-announces the tier (on the UI thread when a poster is set).</summary>
     public Task AttachDetection(Task<HardwareInfo> detection)
     {
         return detection.ContinueWith(task =>

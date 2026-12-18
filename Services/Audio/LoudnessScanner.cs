@@ -31,6 +31,7 @@ public sealed class LoudnessScanner
         return m.Count > 0 && double.TryParse(m[^1].Groups[1].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var v) && v > -70 ? v : null;
     }
 
+    /// <summary>The gain that brings a measured loudness (LUFS) to the reference level; only cuts, never boosts, and not below the minimum.</summary>
     public static double GainDb(double lufs) => Math.Clamp(ReferenceLufs - lufs, MinGainDb, 0);
 
     private readonly string _file;

@@ -20,6 +20,7 @@ internal sealed class AesGcmProtector : ISecretProtector
     public string Name { get; }
     public bool IsAvailable => true;
 
+    /// <summary>Encrypts with AES-GCM using a fresh random nonce; the result is nonce (12) + tag (16) + ciphertext.</summary>
     public byte[] Protect(byte[] plain)
     {
         var nonce = RandomNumberGenerator.GetBytes(12);
@@ -32,6 +33,7 @@ internal sealed class AesGcmProtector : ISecretProtector
         return result;
     }
 
+    /// <summary>Decrypts and verifies a payload made by Protect; too-short or tampered data throws.</summary>
     public byte[] Unprotect(byte[] payload)
     {
         if (payload.Length < 28) throw new CryptographicException("Invalid ciphertext size");

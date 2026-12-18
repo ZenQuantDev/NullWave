@@ -473,6 +473,7 @@ public class DownloadService
         return false;
     }
     
+    /// <summary>Downloads one track with yt-dlp. It stops early (reporting a failure) when downloads are off or the terms are not accepted, and reports progress and the result through events.</summary>
     public async Task DownloadAsync(
         string trackId,
         string url,
@@ -827,6 +828,7 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
     /// <summary>A long video's title, uploader and chapters, read without downloading anything. Null when yt-dlp cannot read it.</summary>
     public sealed record ChapterProbe(string Title, string Uploader, string VideoId, IReadOnlyList<MixChapter> Chapters);
 
+    /// <summary>Asks yt-dlp (60 second limit, nothing downloaded) for the chapters of a video; null on any failure.</summary>
     public async Task<ChapterProbe?> ProbeChaptersAsync(string url, CancellationToken ct = default)
     {
         var args = new List<string> { "--dump-single-json", "--no-download", "--no-playlist", "--ignore-errors" };
@@ -1368,6 +1370,7 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
         catch { }
     }
 
+    /// <summary>The yt-dlp format choice: on Windows with the native container it prefers m4a audio, otherwise plain best audio.</summary>
     internal static string ChooseFormatSelector(bool useFfmpeg, string audioFormat, bool isWindows)
     {
         var nativeContainer = !useFfmpeg || string.Equals(audioFormat, "best", StringComparison.OrdinalIgnoreCase);

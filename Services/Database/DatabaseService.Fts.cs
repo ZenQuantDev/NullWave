@@ -82,6 +82,7 @@ public partial class DatabaseService
         public string Id { get; set; } = string.Empty;
     }
 
+    /// <summary>True when the full-text search table exists.</summary>
     public bool HasFtsIndex()
     {
         lock (_dbLock)
@@ -91,6 +92,7 @@ public partial class DatabaseService
         }
     }
 
+    /// <summary>Searches the full-text index and returns the matching track ids, or null when search is unavailable the query has no usable words, or the search fails (the caller then searches another way).</summary>
     public HashSet<Guid>? SearchFts(string query)
     {
         if (!_ftsAvailable) return null;
@@ -133,6 +135,7 @@ public partial class DatabaseService
         return string.Join(" ", terms);
     }
 
+    /// <summary>Rebuilds the full-text index and its triggers in one transaction.</summary>
     public void RebuildFtsIndex()
     {
         lock (_dbLock)

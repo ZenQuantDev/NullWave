@@ -28,12 +28,14 @@ public class PowerStateService : IDisposable
         _current = ReadPowerState(_sysFsRoot);
     }
 
+    /// <summary>Checks the power state every 15 seconds and raises PowerStateChanged when it changes.</summary>
     public void StartPolling()
     {
         _pollTimer = _timeProvider.CreateTimer(_ => CheckAndNotify(), null,
             TimeSpan.FromSeconds(15), TimeSpan.FromSeconds(15));
     }
 
+    /// <summary>Stops the periodic check.</summary>
     public void StopPolling()
     {
         _pollTimer?.Dispose();
@@ -51,6 +53,7 @@ public class PowerStateService : IDisposable
         }
     }
 
+    /// <summary>Reads the power state: from sysfs on Linux, the Windows power API on Windows, Unknown if it can't be read.</summary>
     public static PowerState ReadPowerState(string sysFsRoot = DefaultSysFsRoot)
     {
         try
@@ -85,6 +88,7 @@ public class PowerStateService : IDisposable
         return PowerState.Unknown;
     }
 
+    /// <summary>Reads Linux power-supply files to tell battery (discharging) from mains; Unknown if the folder is missing.</summary>
     public static PowerState ParseSysFs(string sysFsRoot)
     {
         if (!Directory.Exists(sysFsRoot)) return PowerState.Unknown;
@@ -147,6 +151,7 @@ public class PowerStateService : IDisposable
         public uint BatteryFullLifeTime;
     }
 
+    /// <summary>Stops polling.</summary>
     public void Dispose()
     {
         if (_disposed) return;

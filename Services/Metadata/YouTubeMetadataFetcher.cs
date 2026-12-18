@@ -88,6 +88,7 @@ public partial class YouTubeMetadataFetcher
         }
     }
 
+    /// <summary>Downloads the best available YouTube thumbnail (highest quality first, WebP or JPG); null when the id is not safe to use as a file name or nothing downloads.</summary>
     public static async Task<string?> FetchThumbnailAsync(string videoId)
     {
         if (!SafeIdRegex().IsMatch(videoId)) return null; // it becomes a file name
@@ -114,6 +115,7 @@ public partial class YouTubeMetadataFetcher
     [GeneratedRegex(@"^[A-Za-z0-9_-]+\z")]
     private static partial Regex SafeIdRegex();
 
+    /// <summary>Gets the video id from a YouTube address, or null if it isn't a valid id.</summary>
     public static string? ExtractYouTubeId(string url)
     {
         if (string.IsNullOrWhiteSpace(url)) return null;

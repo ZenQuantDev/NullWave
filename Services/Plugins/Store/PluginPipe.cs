@@ -43,6 +43,7 @@ internal sealed class PluginPipe(Stream input, Stream output, int maxChars = Plu
         }
     }
 
+    /// <summary>Writes one message as a single line of JSON (refused if over the size limit); writers take turns so lines never mix.</summary>
     public async Task WriteAsync(object message)
     {
         // The serializer escapes newlines inside strings, so one message is always one line.

@@ -74,7 +74,7 @@
                                            attached:AsyncImage.DecodeWidth="96"
                                            Stretch="UniformToFill"
                                            IsVisible="{Binding ArtPath, Converter={x:Static ObjectConverters.IsNotNull}}"/>
-                                    <material:MaterialIcon Kind="PlaylistMusic" Width="20" Height="20" Foreground="{StaticResource BrushAccent}"
+                                    <material:MaterialIcon Kind="{Binding IconKind}" Width="20" Height="20" Foreground="{StaticResource BrushAccent}"
                                                            HorizontalAlignment="Center" VerticalAlignment="Center"
                                                            IsVisible="{Binding ArtPath, Converter={x:Static ObjectConverters.IsNull}}"/>
                                 </Panel>
@@ -119,9 +119,9 @@
         <!-- BASE TILE STYLING -->
         <Style Selector="Border.art-tile">
             <Setter Property="BorderBrush" Value="{StaticResource BrushBorder}"/>
-            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="BoxShadow" Value="0 0 0 0 Transparent"/>
-            <Setter Property="CornerRadius" Value="{StaticResource RadiusSm}"/>
+            <Setter Property="CornerRadius" Value="10"/>
             <Setter Property="Width" Value="{DynamicResource NavTileSize}"/>
             <Setter Property="Height" Value="{DynamicResource NavTileSize}"/>
             <Setter Property="Margin" Value="0,0,10,0"/>
@@ -157,12 +157,12 @@
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="BorderBrush" Value="Transparent"/>
-            <Setter Property="CornerRadius" Value="{StaticResource RadiusMd}"/>
-            <Setter Property="Margin" Value="0,1"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="Margin" Value="0,2"/>
         </Style>
         <Style Selector="Border.playlist-row:pointerover">
             <Setter Property="Background" Value="{StaticResource BrushSurface2}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource BrushBorder}"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
         </Style>
         <Style Selector="Border.playlist-row.active">
             <Setter Property="Background" Value="{StaticResource BrushAccentDim}"/>
@@ -175,6 +175,12 @@
         </Style>
         <Style Selector="Border.playlist-row.dragging">
             <Setter Property="Opacity" Value="0.4"/>
+        </Style>
+
+        <!-- The open row (expanded sidebar): its tile gets the same accent ring the collapsed rail uses. -->
+        <Style Selector="Border.playlist-row.active Border.art-tile">
+            <Setter Property="BorderThickness" Value="2"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BrushAccent}"/>
         </Style>
 
         <Style Selector="Border.nav-art">

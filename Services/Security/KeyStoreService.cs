@@ -561,6 +561,7 @@ internal sealed class LegacyDerivedProtector : ISecretProtector
 
     public LegacyDerivedProtector(string storePath) => _key = DeriveKey();
 
+    /// <summary>Derives the old fixed key from the machine id and user name (legacy only, kept so old files can still be opened).</summary>
     internal static byte[] DeriveKey() =>
         SHA256.HashData(Encoding.UTF8.GetBytes($"{GetMachineId()}:{Environment.UserName}:nullwave-keystore-v1"));
 

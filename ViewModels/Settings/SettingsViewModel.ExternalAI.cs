@@ -58,6 +58,7 @@ public partial class SettingsViewModel
     public void ReportMoodPlaylistGenerated(int trackCount, string mood) { MoodPlaylistStatus = string.Format(L("Settings_Dynamic_Mood_Success"), trackCount, mood); }
     public void ReportMoodPlaylistFailed(string reason) { MoodPlaylistStatus = string.Format(L("Settings_Dynamic_Mood_Failed"), reason); }
 
+    /// <summary>Asks where to save the AI prompt (split into several files for a big selection) and writes each part. Cancelling or failing part way is reported with how many parts were saved.</summary>
     public async Task ReportExportReadyAsync(IEnumerable<Track> tracks, Window parentWindow)
     {
         var trackList = tracks.ToList();
@@ -88,6 +89,7 @@ public partial class SettingsViewModel
         ToastService.Instance.Show(ExternalAIStatus, ToastType.Success);
     }
 
+    /// <summary>Shows how many of the AI's answers were applied; warns when nothing matched.</summary>
     public void ReportImportComplete(int applied, int total)
     {
         if (applied == 0 && total == 0) { ExternalAIStatus = L("Settings_Dynamic_Import_Cancelled"); return; }
@@ -95,6 +97,7 @@ public partial class SettingsViewModel
         ToastService.Instance.Show(ExternalAIStatus, applied > 0 ? ToastType.Success : ToastType.Warning);
     }
 
+    /// <summary>Shows the import error as a toast and in the status line.</summary>
     public void ReportImportFailed(string reason)
     {
         ExternalAIStatus = string.Format(L("Settings_Dynamic_Import_Failed"), reason);

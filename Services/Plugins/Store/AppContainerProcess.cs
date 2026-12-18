@@ -35,6 +35,7 @@ internal sealed class AppContainerProcess : IChildProcess
         _process = process; _job = job; Input = input; Output = output; Error = error;
     }
 
+    /// <summary>Starts the plugin host in a Windows AppContainer: grants read rights only on the app folder and the plugin folder, wires stdin/stdout/stderr pipes and puts it in a job object.</summary>
     public static AppContainerProcess Start(LaunchSpec spec, Dictionary<string, string> environment)
     {
         var sidPtr = ProfileSid(spec.ProfileName);
@@ -111,6 +112,7 @@ internal sealed class AppContainerProcess : IChildProcess
         }
     }
 
+    /// <summary>Completes when the process exits, without blocking a thread; cancellable.</summary>
     public Task WaitForExitAsync(CancellationToken ct)
     {
         var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -120,6 +122,7 @@ internal sealed class AppContainerProcess : IChildProcess
         return done.Task;
     }
 
+    /// <summary>Terminates the process and closes its job object, which also ends anything it started.</summary>
     public void Kill()
     {
         TerminateProcess(_process, 1);
@@ -128,6 +131,7 @@ internal sealed class AppContainerProcess : IChildProcess
 
     private int _disposed;
 
+    /// <summary>Kills the process and closes all handles. Safe to call twice (a second close could hit a handle Windows has reused).</summary>
     public void Dispose()
     {
         if (Interlocked.Exchange(ref _disposed, 1) == 1) return;   // a second CloseHandle could close a handle Windows has since given to something else

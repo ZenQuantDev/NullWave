@@ -14,6 +14,7 @@ public static class TrustedKeys
     private static readonly Dictionary<string, byte[]> _testKeys = new();
     private static readonly object _lock = new();
 
+    /// <summary>Finds the public key for a badge key id (a test key first, then the built-in keys); false if unknown.</summary>
     public static bool TryGetPublicKey(string keyId, out byte[] key)
     {
         lock (_lock)
@@ -45,11 +46,13 @@ public static class TrustedKeys
     public static IReadOnlyCollection<string> AllKeyIds => Keys.Keys;
 
 #if DEBUG
+    /// <summary>Adds a temporary key for tests.</summary>
     public static void RegisterForTest(string keyId, byte[] publicKey)
     {
         lock (_lock) { _testKeys[keyId] = publicKey; }
     }
 
+    /// <summary>Removes a temporary test key.</summary>
     public static void UnregisterForTest(string keyId)
     {
         lock (_lock) { _testKeys.Remove(keyId); }

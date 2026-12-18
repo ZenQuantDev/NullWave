@@ -58,6 +58,7 @@ public sealed class OutOfProcessRadioProvider : IRadioProvider
     public PluginState State { get; set; } = PluginState.Unavailable;
     public bool IsEnabled { get; set; } = true;
 
+    /// <summary>Starts the plugin's child process (killing any older one) and reports whether it came up. Disabled plugins stay stopped.</summary>
     public async Task<bool> InitializeAsync(IPluginHost host, CancellationToken ct = default)
     {
         _host = host;
@@ -72,6 +73,7 @@ public sealed class OutOfProcessRadioProvider : IRadioProvider
         return State == PluginState.Available;
     }
 
+    /// <summary>Asks the child to shut down, waits up to 2 seconds, then kills it if it is still running.</summary>
     public async Task ShutdownAsync(CancellationToken ct = default)
     {
         State = PluginState.Unavailable;
@@ -88,15 +90,19 @@ public sealed class OutOfProcessRadioProvider : IRadioProvider
         Kill(child);
     }
 
+    /// <summary>Asks the child to search stations by text; the answer is cleaned because the child is not trusted.</summary>
     public async Task<List<RadioStationInfo>> SearchStationsAsync(string query, int limit = 50, CancellationToken ct = default) =>
         Clean(await CallAsync<List<RadioStationInfo>>("search", new { text = query, limit }, ct));
 
+    /// <summary>Asks the child for its top stations (cleaned).</summary>
     public async Task<List<RadioStationInfo>> GetTopStationsAsync(int limit = 50, CancellationToken ct = default) =>
         Clean(await CallAsync<List<RadioStationInfo>>("top", new { limit }, ct));
 
+    /// <summary>Asks the child for one station by id (cleaned), or null.</summary>
     public async Task<RadioStationInfo?> GetStationAsync(string stationId, CancellationToken ct = default) =>
         await CallAsync<RadioStationInfo>("station", new { text = stationId }, ct) is { } s ? Clean(s) : null;
 
+    /// <summary>Asks the child for a station's stream address; only http and https addresses are accepted.</summary>
     public async Task<string?> ResolveStreamUrlAsync(string stationId, CancellationToken ct = default) =>
         WebUrl(await CallAsync<string>("resolve", new { text = stationId }, ct));
 

@@ -27,9 +27,9 @@
 .PARAMETER Csv           Optional path to save the per-run numbers.
 
 .EXAMPLE
-  .\scripts\measure-startup.ps1 -ExePath .\publish\win\NullWave.exe -Runs 7
+  .\measure-startup.ps1 -ExePath .\publish\win\NullWave.exe -Runs 7
 .EXAMPLE
-  .\scripts\measure-startup.ps1 -FreshProfile -Csv .\startup-fresh.csv
+  .\measure-startup.ps1 -FreshProfile -Csv .\startup-fresh.csv
 #>
 param(
     [string]$ExePath = ".\publish\win\NullWave.exe",

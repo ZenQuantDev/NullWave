@@ -63,11 +63,13 @@ public static class WallpaperBuiltIns
 
     public static readonly IReadOnlyList<BuiltInDef> All = new[] { Greatwave, Impression, Starryrhone, Temeraire, Earthrise, StarryNight };
 
+    /// <summary>Looks up a built-in painting by id (case-insensitive); null if unknown.</summary>
     public static BuiltInDef? Find(string? id) =>
         string.IsNullOrWhiteSpace(id)
             ? null
             : All.FirstOrDefault(definition => string.Equals(definition.Id, id, StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>Normal paintings are always available; exclusive ones only once their id is in the unlocked list.</summary>
     public static bool IsUnlocked(BuiltInDef definition, IEnumerable<string> unlocked) =>
         !definition.Exclusive || unlocked.Contains(definition.Id, StringComparer.OrdinalIgnoreCase);
 
@@ -75,6 +77,7 @@ public static class WallpaperBuiltIns
     public static IReadOnlyList<BuiltInDef> Visible(IEnumerable<string> unlocked) =>
         All.Where(definition => IsUnlocked(definition, unlocked)).ToList();
 
+    /// <summary>What the Nth tap on a painting gives: lore on every 7th, the signature accent on the 14th, the exclusive painting on the 21st.</summary>
     public static TapReward RewardFor(int taps) =>
         new(Lore: taps > 0 && taps % 7 == 0, SignatureAccent: taps == 14, ExclusiveUnlock: taps == 21);
 }

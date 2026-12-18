@@ -15,12 +15,15 @@ public static class ShareLink
     public const string Scheme = "nullwave";
     private const string ProfileHost = "p";
 
+    /// <summary>True for a pasted share code that starts with NW1. or NW2. (no link around it).</summary>
     public static bool IsBarePayload(string s) =>
         s.StartsWith("NW1.", StringComparison.OrdinalIgnoreCase) || s.StartsWith("NW2.", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>Builds a track link from the installation id and track id.</summary>
     public static string Track(string installId, Guid trackId) =>
         $"{Scheme}://{installId}/track/{trackId:N}";
 
+    /// <summary>Reads a track link back into its installation id and track id; false if the scheme or path shape is wrong.</summary>
     public static bool TryParseTrack(string? uri, out string installId, out Guid trackId)
     {
         installId = string.Empty;
@@ -88,5 +91,6 @@ public static class ShareLink
     public static bool IsNullWaveLink(string? input) =>
         (input ?? "").Trim().TrimStart('<', '"', '\'').StartsWith(Scheme + ":", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>True when the text is a valid profile link.</summary>
     public static bool IsProfileLink(string? input) => TryParseProfile(input, out _);
 }

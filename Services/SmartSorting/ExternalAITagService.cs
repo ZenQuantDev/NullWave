@@ -24,6 +24,7 @@ public class ExternalAITagService
 
     //  Prompt generation 
 
+    /// <summary>Builds the plain-text request to paste into an outside AI: the shared instructions plus one line per track (a missing artist asks the AI to infer it from the title).</summary>
     public string GeneratePromptContent(IEnumerable<Track> tracksToTag)
     {
         var sb = new StringBuilder();
@@ -45,6 +46,7 @@ public class ExternalAITagService
         return sb.ToString();
     }
 
+    /// <summary>Builds the same request as a Markdown document.</summary>
     public string GenerateMarkdownContent(IEnumerable<Track> tracksToTag)
     {
         var sb = new StringBuilder();
@@ -73,6 +75,7 @@ public class ExternalAITagService
         return sb.ToString();
     }
 
+    /// <summary>Builds the same request as JSON.</summary>
     public string GenerateJsonContent(IEnumerable<Track> tracksToTag)
     {
         var trackList = tracksToTag.Select(t => new
@@ -146,6 +149,7 @@ public class ExternalAITagService
 
     //  Import / Parsing 
 
+    /// <summary>Reads the AI's answer: strips Markdown fences, unwraps an object around the array, tries a full parse, then tries to recover a cut-off answer; tags are checked against the approved list. Returns an empty list if nothing can be read.</summary>
     public List<ExternalTagResult> ParseImportedJson(string jsonContent)
     {
         // Step 1: strip markdown fences (LLMs add these despite instructions)

@@ -111,11 +111,13 @@ public class NavigationViewModel : ViewModelBase
         Rebuild();
     }
 
+    /// <summary>The key that identifies a sidebar item: "pin:<id>" for a pinned playlist, otherwise the item's own key.</summary>
     internal static string NavKey(NavItem item) =>
         item.Type == NavItemType.PinnedPlaylist && item.TargetPlaylistId.HasValue
             ? $"pin:{item.TargetPlaylistId.Value}"
             : item.Key;
 
+    /// <summary>Moves a dragged sidebar item to a new index; ignores unknown items and out-of-range or unchanged positions.</summary>
     public void MoveItem(NavItem draggedItem, int targetIndex)
     {
         if (draggedItem == null) return;
@@ -129,6 +131,7 @@ public class NavigationViewModel : ViewModelBase
         Items.Move(oldIndex, targetIndex);
     }
 
+    /// <summary>Rebuilds the sidebar list from the saved pins, keeping the currently active item active.</summary>
     public void Rebuild()
     {
         var activeKey = Items.FirstOrDefault(i => i.IsActive) is { } active
@@ -168,6 +171,7 @@ public class NavigationViewModel : ViewModelBase
         RefreshPlaylistLists();
     }
 
+    /// <summary>Rebuilds the sidebar so labels follow the new language.</summary>
     protected override void OnLocaleChanged()
     {
         Rebuild();
@@ -269,6 +273,7 @@ public class NavigationViewModel : ViewModelBase
         return item;
     }
 
+    /// <summary>Pins a saved playlist to the sidebar (smart/virtual playlists and repeats are ignored) and stores it in the preferences.</summary>
     public void PinPlaylist(Guid playlistId, string label)
     {
         if (_playlists.GetById(playlistId) == null) return; // guard: virtual/smart playlists can't be pinned
@@ -295,6 +300,7 @@ public class NavigationViewModel : ViewModelBase
         Rebuild();
     }
 
+    /// <summary>Removes a pinned search from the sidebar.</summary>
     public void UnpinSearch(string query)
     {
         var key = SearchKey(query.Trim());
@@ -302,10 +308,12 @@ public class NavigationViewModel : ViewModelBase
         Rebuild();
     }
 
+    /// <summary>True if this search text is already pinned (case-insensitive).</summary>
     public bool IsSearchPinned(string query) => _prefs.Current.PinnedItems.Any(p => p.Key == SearchKey(query.Trim()));
 
     private static string SearchKey(string query) => "search:" + query.ToLowerInvariant();
 
+    /// <summary>Removes a pinned playlist from the sidebar.</summary>
     public void UnpinPlaylist(Guid playlistId)
     {
         var key = $"pin:{playlistId}";
@@ -313,6 +321,7 @@ public class NavigationViewModel : ViewModelBase
         Rebuild();
     }
 
+    /// <summary>True if this playlist is pinned in the sidebar.</summary>
     public bool IsPlaylistPinned(Guid playlistId) =>
         _prefs.Current.PinnedItems.Any(p => p.Key == $"pin:{playlistId}");
 
@@ -325,18 +334,21 @@ public class NavigationViewModel : ViewModelBase
             UnpinSearch(item.TargetQuery);
     }
 
+    /// <summary>Highlights the core page with this key and clears the highlight on all other items.</summary>
     public void SetActivePage(string page)
     {
         foreach (var item in Items)
             item.IsActive = item.Type == NavItemType.Core && item.Key == page;
     }
 
+    /// <summary>Highlights the pinned playlist with this id (or none when null).</summary>
     public void SetPlaylistActive(Guid? playlistId)
     {
         foreach (var item in Items)
             item.IsActive = item.Type == NavItemType.PinnedPlaylist && item.TargetPlaylistId == playlistId;
     }
 
+    /// <summary>Refills the sidebar lists: top-level playlists that are not pinned, and the folder nodes with their playlists.</summary>
     public void RefreshPlaylistLists()
     {
         var pinnedIds = _prefs.Current.PinnedItems
@@ -453,6 +465,7 @@ public class NavigationViewModel : ViewModelBase
         _prefs.Update(p => p.NavOrder = order);
     }
 
+    /// <summary>Moves a playlist into a folder (null = top level). A playlist moved into a folder is unpinned first, then the lists refresh.</summary>
     public void MovePlaylistToFolder(Guid playlistId, Guid? folderId)
     {
         if (folderId.HasValue && IsPlaylistPinned(playlistId))

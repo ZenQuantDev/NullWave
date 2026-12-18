@@ -57,11 +57,13 @@ public class InAppLogSink : ILogEventSink
         _formatter = new MessageTemplateTextFormatter(outputTemplate, null);
     }
 
+    /// <summary>All buffered log lines as one text.</summary>
     public static string GetSnapshot() => string.Join(Environment.NewLine, _logLines.Select(e => e.Line));
 
     /// <summary>Snapshot for the log viewer: level + rendered line.</summary>
     public static InAppLogEntry[] GetEntries() => _logLines.ToArray();
 
+    /// <summary>Formats a log event, remembers warnings and errors, and keeps the in-memory buffer at its size limit.</summary>
     public void Emit(LogEvent logEvent)
     {
         using var writer = new StringWriter();

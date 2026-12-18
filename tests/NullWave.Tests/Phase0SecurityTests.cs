@@ -162,6 +162,18 @@ public class Phase0SecurityTests : IDisposable
 #if DEBUG // TrustedKeys.RegisterForTest exists only in Debug builds
     // ---- P5 + P7: issuer output, full-hash binding ----
 
+    [Theory]
+    [InlineData("abc")]
+    [InlineData("0")]
+    [InlineData("-5")]
+    public void Badge_issuer_rejects_a_bad_days_value_without_crashing(string days)
+    {
+        var err = new StringWriter();
+        var code = BadgeIssue.Run(new[] { "--days", days }, _ => null, new StringWriter(), err);
+        Assert.Equal(1, code);
+        Assert.Contains("--days", err.ToString());
+    }
+
     [Fact]
     public void Issued_v3_badge_verifies_and_binds_to_the_full_key_hash()
     {

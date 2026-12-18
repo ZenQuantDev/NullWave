@@ -8,6 +8,7 @@ namespace NullWave.Helpers;
 
 public static class ChangelogParser
 {
+    /// <summary>Reads the newest release section from the CHANGELOG embedded in the app; empty text if it can't be read.</summary>
     public static string GetLatestReleaseNotes()
     {
         try
@@ -66,6 +67,7 @@ public static class ChangelogParser
 
     public record ChangelogSection(string Header, List<string> Bullets);
 
+    /// <summary>The newest release notes split into headed sections of bullets.</summary>
     public static List<ChangelogSection> GetLatestReleaseSections()
     {
         return ParseSections(GetLatestReleaseNotes());

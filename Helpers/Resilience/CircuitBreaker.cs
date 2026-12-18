@@ -125,6 +125,7 @@ public sealed class CircuitBreaker
         }
     }
 
+    /// <summary>Runs an HTTP request through the breaker. Transient status codes are turned into failures (keeping the server's Retry-After) so they count towards opening the breaker.</summary>
     public Task<HttpResponseMessage?> ExecuteHttpAsync(
         Func<Task<HttpResponseMessage>> request,
         CancellationToken cancellationToken = default)
@@ -234,14 +235,17 @@ public static class CircuitBreakerRegistry
 {
     private static readonly ConcurrentDictionary<string, CircuitBreaker> Breakers = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>Gets the shared breaker with this name, creating it on first use.</summary>
     public static CircuitBreaker Get(string name, int failureThreshold = 3, TimeSpan? openDuration = null)
         => Breakers.GetOrAdd(name, key => new CircuitBreaker(key, failureThreshold, openDuration));
 
+    /// <summary>Closes every breaker.</summary>
     public static void ResetAll()
     {
         foreach (var breaker in Breakers.Values) breaker.Reset();
     }
 
+    /// <summary>All breakers sorted by name.</summary>
     public static IReadOnlyList<CircuitBreaker> GetAll()
         => Breakers.Values.OrderBy(breaker => breaker.Name, StringComparer.OrdinalIgnoreCase).ToArray();
 }

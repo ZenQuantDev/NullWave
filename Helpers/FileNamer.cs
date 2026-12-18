@@ -86,6 +86,7 @@ public static class FileNamer
     internal static string ReplaceInvalid(string input, char with = '_') =>
         new(input.Select(c => InvalidChars.Contains(c) || c < 32 ? with : c).ToArray());
 
+    /// <summary>Makes text safe as a file name: removes forbidden, control and bidi characters, collapses spaces, trims dots; "Unknown" if nothing is left.</summary>
     internal static string Sanitize(string input)
     {
         if (string.IsNullOrWhiteSpace(input))
@@ -141,6 +142,7 @@ public static class FileNamer
         return path;
     }
 
+    /// <summary>True when the name is not empty, fits the byte limit, has no forbidden or control characters and no path parts ("..", "/" or "\").</summary>
     public static bool IsValidFilename(string filename)
     {
         if (string.IsNullOrWhiteSpace(filename)) return false;

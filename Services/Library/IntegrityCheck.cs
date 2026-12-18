@@ -12,6 +12,7 @@ public sealed record IntegrityReport(int Checked, IReadOnlyList<Track> Missing, 
 {
     public bool HasProblems => Missing.Count > 0 || Changed.Count > 0;
 
+    /// <summary>Missing when the file is gone, Ok when its hash matches the stored one, otherwise Changed. The current hash is only computed when the file exists.</summary>
     public static FileHealth Classify(bool exists, string storedHash, Func<string> currentHash)
         => !exists ? FileHealth.Missing
          : string.Equals(storedHash, currentHash(), StringComparison.OrdinalIgnoreCase) ? FileHealth.Ok : FileHealth.Changed;

@@ -28,6 +28,7 @@ public sealed class ProviderRegistry
         LoadPersistedChoices();
     }
 
+    /// <summary>Adds a provider (a repeated id is ignored). For each kind it serves, it becomes active if the user's saved choice points to it or nothing is active yet. A provider that forces a paired one also activates that one.</summary>
     public string Register(IProvider provider)
     {
         var id = provider.Descriptor.Id;
@@ -66,6 +67,7 @@ public sealed class ProviderRegistry
         return id;
     }
 
+    /// <summary>Removes a provider. If it was the active one for a kind, the first other provider of that kind takes over. Returns false if the id was unknown.</summary>
     public bool Unregister(string id)
     {
         if (!_providers.TryRemove(id, out var provider))
@@ -85,6 +87,7 @@ public sealed class ProviderRegistry
         return true;
     }
 
+    /// <summary>Lists registered providers, optionally only those serving one kind.</summary>
     public IReadOnlyList<IProvider> List(ProviderKind? kind = null)
     {
         var all = _providers.Values.AsEnumerable();
@@ -93,9 +96,11 @@ public sealed class ProviderRegistry
         return all.ToList();
     }
 
+    /// <summary>Finds a provider by id, or null.</summary>
     public IProvider? Get(string id) =>
         _providers.TryGetValue(id, out var p) ? p : null;
 
+    /// <summary>The provider the user chose for this kind, whether or not it is usable right now.</summary>
     public IProvider? GetActive(ProviderKind kind) =>
         _activeByKind.TryGetValue(kind, out var id) && _providers.TryGetValue(id, out var p)
             ? p
@@ -109,11 +114,13 @@ public sealed class ProviderRegistry
 
     private static bool IsUsable(IProvider p) => p.IsEnabled && p.State == PluginState.Available;
 
+    /// <summary>For single-active kinds, just the chosen provider; for the others, every enabled and available provider of that kind.</summary>
     public IEnumerable<IProvider> GetAllActive(ProviderKind kind) =>
         kind.IsSingleActive()
             ? (GetActive(kind) is { } single ? new[] { single } : Array.Empty<IProvider>())
             : _providers.Values.Where(p => KindsOf(p).Contains(kind) && IsUsable(p));
 
+    /// <summary>Makes a provider the active one for a kind and saves the choice. Unknown ids and kinds the provider doesn't serve are refused with a warning.</summary>
     public void SetActive(ProviderKind kind, string id)
     {
         if (!_providers.TryGetValue(id, out var provider))

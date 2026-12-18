@@ -90,6 +90,7 @@ public class Preferences
     public List<string> SavedSearches { get; set; } = new();   // search-box menu, newest first, at most 20
     public List<string> AnnouncedBadges { get; set; } = new();   // earned badges already shown in a toast
     public bool AnnouncedBadgesSeeded { get; set; }               // first run records the badges already earned without a toast
+    public string SeasonalGreetingShown { get; set; } = "";       // id of the last Christmas or New Year greeting toast, so each shows once
     public List<PinnedItemData> PinnedItems { get; set; } = new();
     public bool AutoSuggestPinEnabled { get; set; } = true;
     public bool ShowSidebarFilters { get; set; } = true;
@@ -113,6 +114,10 @@ public class Preferences
     public bool EnableTrackSharing { get; set; } = false;
     public List<PairedDevice> PairedDevices { get; set; } = new();
     public bool EnableAutoBackups { get; set; } = true;
+    /// <summary>When NullWave looks for a new version by itself: Never (default), Startup, Daily or Weekly.</summary>
+    public string UpdateSchedule { get; set; } = "Never";
+    /// <summary>When the last update check (manual or scheduled) succeeded.</summary>
+    public DateTime? LastUpdateCheckUtc { get; set; }
     public int BackupRetentionCount { get; set; } = 3;
     public bool AutoResumeAudiobooks { get; set; } = true;
     public float AudiobookPlaybackRate { get; set; } = 1.0f;

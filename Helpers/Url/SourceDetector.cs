@@ -49,6 +49,7 @@ public static class SourceDetector
         return text;
     }
 
+    /// <summary>Finds which site an address belongs to, or Unknown.</summary>
     public static TrackSource Detect(string url)
     {
         var host = GetHost(url);
@@ -58,12 +59,14 @@ public static class SourceDetector
         return site?.Source ?? TrackSource.Unknown;
     }
 
+    /// <summary>True when the source is handled natively by yt-dlp.</summary>
     public static bool IsYtDlpSource(TrackSource source)
     {
         var site = SupportedSites.FindBySource(source);
         return site?.IsYtDlpNative ?? false;
     }
 
+    /// <summary>True when the address looks like a single playable item of a supported site (for YouTube a video, short, live or playlist link), not just a site's home page.</summary>
     public static bool IsPlayableUrl(string url)
     {
         if (string.IsNullOrWhiteSpace(url)) return false;

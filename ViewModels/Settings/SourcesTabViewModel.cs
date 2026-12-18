@@ -46,6 +46,7 @@ public partial class SourceRowViewModel : ObservableObject
         UpdateStatusLabel();
     }
 
+    /// <summary>Sets the status text and symbol from the provider's current state.</summary>
     public void UpdateStatusLabel()
     {
         StatusLabel = Provider.State switch
@@ -101,6 +102,7 @@ public partial class SourceKindGroupViewModel : ObservableObject
             provider.RefreshLocalization();
     }
 
+    /// <summary>Records which provider this one is locked together with and refreshes the message.</summary>
     public void SetPairedProvider(string? providerId)
     {
         _pairedProviderId = providerId;
@@ -168,6 +170,7 @@ public partial class SourcesTabViewModel : ObservableObject, IDisposable
             group.RefreshLocalization();
     }
 
+    /// <summary>Stops listening to preference, provider and language changes.</summary>
     public void Dispose()
     {
         _prefs.Changed -= OnPrefsChanged;

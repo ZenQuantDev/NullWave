@@ -92,6 +92,7 @@ public class PreferencesService : IDisposable
         prefs.YtDlpProxy = string.Empty;
     }
 
+    /// <summary>Saves the preferences now (cancelling a pending delayed save). It writes through a temporary file, and refuses to overwrite a preferences file that could not be read at start. False when disposed, refused or failed.</summary>
     public bool Save()
     {
         lock (_saveLock)
@@ -145,6 +146,7 @@ public class PreferencesService : IDisposable
         lock (_saveLock) return read(_prefs);
     }
 
+    /// <summary>Applies a change to the preferences under a lock, schedules a delayed save, then tells listeners which settings changed (outside the lock so they may call back).</summary>
     public void Update(Action<Preferences> updater)
     {
         HashSet<string> changedNames;
@@ -210,6 +212,7 @@ public class PreferencesService : IDisposable
         }
     }
 
+    /// <summary>Cancels the delayed save and marks the service closed.</summary>
     public void Dispose()
     {
         lock (_saveLock)

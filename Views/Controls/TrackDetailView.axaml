@@ -115,7 +115,7 @@
                             </Panel>
                         </Border>
                         <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding Detail.EditArtist}" Foreground="{StaticResource BrushTextPrimary}"
+                            <TextBlock Text="{Binding Detail.PrimaryArtistName}" Foreground="{StaticResource BrushTextPrimary}"
                                        FontSize="{DynamicResource FontSizeMd}" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
                             <WrapPanel ItemSpacing="4" IsVisible="{Binding Detail.HasListeners}">
                                 <TextBlock Text="{loc:Loc Detail_Artist_Listeners}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
@@ -127,8 +127,6 @@
                             </WrapPanel>
                         </StackPanel>
                     </Grid>
-                    <TextBlock Text="{Binding Detail.OtherArtists, StringFormat={}{0}}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"
-                               TextWrapping="Wrap" IsVisible="{Binding Detail.HasOtherArtists}" ToolTip.Tip="{loc:Loc Detail_OtherArtists_Tip}"/>
                     <TextBlock Text="{loc:Loc Detail_ArtistBio_Loading}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"
                                IsVisible="{Binding Detail.IsLoadingArtistInfo}"/>
                     <TextBlock Text="{loc:Loc Detail_ArtistBio_Empty}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"
@@ -164,6 +162,40 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                     </StackPanel>
+                    <ItemsControl ItemsSource="{Binding Detail.CoArtists}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:CoArtistCard">
+                                <StackPanel Spacing="6" Margin="0,8,0,0">
+                                    <Separator Background="{StaticResource BrushBorder}"/>
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                        <Border Width="48" Height="48" CornerRadius="24" ClipToBounds="True" Background="{StaticResource BrushSurface2}">
+                                            <Panel>
+                                                <material:MaterialIcon Kind="AccountMusic" Foreground="{StaticResource BrushTextMuted}"
+                                                                       Width="22" Height="22" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                                       IsVisible="{Binding ImagePath, Converter={x:Static ObjectConverters.IsNull}}"/>
+                                                <Image attached:AsyncImage.SourcePath="{Binding ImagePath}"
+                                                       attached:AsyncImage.DecodeWidth="96"
+                                                       Stretch="UniformToFill"
+                                                       IsVisible="{Binding ImagePath, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                                            </Panel>
+                                        </Border>
+                                        <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Name}" Foreground="{StaticResource BrushTextPrimary}"
+                                                       FontSize="{DynamicResource FontSizeMd}" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
+                                            <WrapPanel ItemSpacing="4" IsVisible="{Binding HasListeners}">
+                                                <TextBlock Text="{loc:Loc Detail_Artist_Listeners}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
+                                                <TextBlock Text="{Binding Listeners}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
+                                            </WrapPanel>
+                                        </StackPanel>
+                                    </Grid>
+                                    <TextBlock Text="{Binding Bio}" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeSm}"
+                                               TextWrapping="Wrap" MaxLines="4" TextTrimming="WordEllipsis" IsVisible="{Binding HasBio}"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="{Binding Detail.OtherArtists, StringFormat={}{0}}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"
+                               TextWrapping="Wrap" IsVisible="{Binding Detail.HasOtherArtists}" ToolTip.Tip="{loc:Loc Detail_OtherArtists_Tip}"/>
                 </StackPanel>
                 <Separator Background="{StaticResource BrushBorder}"/>
                 <StackPanel Orientation="Horizontal" Spacing="8">

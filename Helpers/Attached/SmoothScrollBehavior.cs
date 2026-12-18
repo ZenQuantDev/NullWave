@@ -23,7 +23,9 @@ public class SmoothScrollBehavior
     public static readonly AttachedProperty<bool> IsEnabledProperty =
         AvaloniaProperty.RegisterAttached<SmoothScrollBehavior, ScrollViewer, bool>("IsEnabled", false);
 
+    /// <summary>Whether smooth scrolling is on for this scroll viewer.</summary>
     public static bool GetIsEnabled(ScrollViewer scrollViewer) => scrollViewer.GetValue(IsEnabledProperty);
+    /// <summary>Turns smooth scrolling on or off for this scroll viewer.</summary>
     public static void SetIsEnabled(ScrollViewer scrollViewer, bool value) => scrollViewer.SetValue(IsEnabledProperty, value);
 
     // Wheel notch -> target pixels. If one notch still feels short after this fix,

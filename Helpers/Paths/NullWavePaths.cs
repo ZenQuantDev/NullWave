@@ -101,6 +101,7 @@ public static class NullWavePaths
         return name.StartsWith("custom_", StringComparison.OrdinalIgnoreCase)
             || name.StartsWith("orig_", StringComparison.OrdinalIgnoreCase);
     }
+    /// <summary>True when the file name starts with "custom_", meaning the user picked this art.</summary>
     public static bool IsCustomArt(string? path) =>
         !string.IsNullOrEmpty(path) && Path.GetFileName(path).StartsWith("custom_", StringComparison.OrdinalIgnoreCase);
     public static string BackupsDir   => Path.Combine(DataDir, "backups");
@@ -120,6 +121,7 @@ public static class NullWavePaths
     /// <summary>User-installed plugins are probed first. They cannot use a bundled plugin's id (PluginTrust.BuiltInIds).</summary>
     public static IReadOnlyList<string> PluginRoots => new[] { PluginsDir, BundledPluginsDir };
 
+    /// <summary>Creates the data, logs, downloads, art cache, backups and plugins folders if they don't exist.</summary>
     public static void EnsureDirectories()
     {
         Directory.CreateDirectory(DataDir);

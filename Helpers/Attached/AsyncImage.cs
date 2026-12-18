@@ -33,9 +33,13 @@ public class AsyncImage
         SourcePathProperty.Changed.AddClassHandler<Image>(OnSourcePathChanged);
     }
 
+    /// <summary>Sets the image file the image control loads in the background.</summary>
     public static void SetSourcePath(Image image, string? value) => image.SetValue(SourcePathProperty, value);
+    /// <summary>Gets the image file path set on the control.</summary>
     public static string? GetSourcePath(Image image) => image.GetValue(SourcePathProperty);
+    /// <summary>Sets the width the image is decoded at, which saves memory for small thumbnails.</summary>
     public static void SetDecodeWidth(Image image, int value) => image.SetValue(DecodeWidthProperty, value);
+    /// <summary>Gets the decode width.</summary>
     public static int GetDecodeWidth(Image image) => image.GetValue(DecodeWidthProperty);
 
     private static async void OnSourcePathChanged(Image image, AvaloniaPropertyChangedEventArgs e)

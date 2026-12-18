@@ -20,12 +20,14 @@ public static class M3uParser
     public const int MaxEntries = 20_000;
     private static readonly Regex UrlScheme = new(@"^[a-zA-Z][a-zA-Z0-9+.\-]+://", RegexOptions.Compiled);
 
+    /// <summary>Reads a playlist file from bytes: refuses a file over the size limit, detects the text encoding, then parses it.</summary>
     public static M3uParseResult ParseBytes(byte[] data, string? baseDir)
     {
         if (data.Length > MaxBytes) return Fail("Playlist file is too large.");
         return Parse(Decode(data), baseDir);
     }
 
+    /// <summary>Decodes bytes by byte-order mark (UTF-8, UTF-16); with none, tries strict UTF-8 and falls back to Latin-1.</summary>
     public static string Decode(byte[] d)
     {
         if (d.Length >= 3 && d[0] == 0xEF && d[1] == 0xBB && d[2] == 0xBF) return Encoding.UTF8.GetString(d, 3, d.Length - 3);
@@ -35,6 +37,7 @@ public static class M3uParser
         catch (DecoderFallbackException) { return Encoding.Latin1.GetString(d); }
     }
 
+    /// <summary>Parses M3U text line by line (#EXTINF lines give title, artist and length; HLS #EXT-X lines mean it is not a playlist), resolving relative paths against the given folder.</summary>
     public static M3uParseResult Parse(string text, string? baseDir)
     {
         var entries = new List<M3uEntry>();

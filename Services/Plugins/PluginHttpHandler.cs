@@ -43,6 +43,7 @@ public sealed class PluginHttpHandler : DelegatingHandler
             uri.Host.Equals(domain, StringComparison.OrdinalIgnoreCase) ||
             uri.Host.EndsWith("." + domain, StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>Sends a plugin's request and follows redirects itself (so every hop is checked against the allowed domains): at most a fixed number of hops, never from HTTPS to HTTP, a 303 (or POST on 301/302) becomes GET, and login headers are dropped when the host changes.</summary>
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
     {
         for (var hop = 0; ; hop++)

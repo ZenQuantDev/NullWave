@@ -17,8 +17,10 @@ public static class PerfOverlayController
     private static PerfLogger? _logger;
     private static Func<string>? _tagProvider;
 
+    /// <summary>Sets the function that supplies extra text for the overlay.</summary>
     public static void SetTagProvider(Func<string> provider) => _tagProvider = provider;
 
+    /// <summary>Turns the renderer debug overlays (FPS, render and layout time, dirty rectangles) on or off for every window.</summary>
     public static void Toggle()
     {
         if (Avalonia.Application.Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop

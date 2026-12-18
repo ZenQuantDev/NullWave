@@ -23,6 +23,7 @@ public static class GamepadRouter
     /// <summary>Raised on the UI thread for every controller command and when a controller connects (shows the button hints).</summary>
     public static event Action? Used;
 
+    /// <summary>Connects controller commands to the active window; each command is handled on the UI thread and raises Used (which shows the button hints).</summary>
     public static void Attach(IClassicDesktopStyleApplicationLifetime desktop, MainWindow main)
     {
         GamepadService.Shared.Command += command => Dispatcher.UIThread.Post(() =>
@@ -38,6 +39,7 @@ public static class GamepadRouter
         GamepadService.Shared.SetEnabled(PreferencesService.Shared.Current.ControllerEnabled);
     }
 
+    /// <summary>Runs one controller command: Activate sends Enter, Back sends Escape (and closes a non-main window if nothing used it), directions move focus, shoulder buttons switch section, and shortcuts run on the main window (queue and settings only from there).</summary>
     internal static void Apply(PadCommand command, Window window, MainWindow? main)
     {
         switch (command.Nav)
@@ -84,6 +86,7 @@ public static class GamepadRouter
     }
 
     // Nothing focused yet: start on the biggest list in view (the tracks), at the selected row, instead of the first tab stop.
+    /// <summary>Focuses the biggest visible list with items (the track list) at its selected row; false when there is none.</summary>
     internal static bool FocusMainList(Window window)
     {
         var list = window.GetVisualDescendants().OfType<ListBox>()

@@ -16,6 +16,7 @@ public static class UriSchemeRegistrar
     public static string WindowsCommand(string exePath) => $"\"{exePath}\" \"%1\"";
 
     // Desktop entry spec quoting: backslash-escape " ` $ \ and double a literal %.
+    /// <summary>The Linux .desktop file text that makes the nullwave: links open this app (path escaped for the Exec line), visible in menus and with an icon when one is given.</summary>
     // The file is visible (no NoDisplay) and has an icon: the desktop's media widget (MPRIS DesktopEntry) and the
     // dock look the app up by this file, and skip entries that are hidden or have no icon.
     public static string DesktopEntry(string exePath, string? iconPath = null) =>
@@ -34,6 +35,7 @@ public static class UriSchemeRegistrar
         return link == null ? args : [link];
     }
 
+    /// <summary>Registers the nullwave: link handler for the current Windows user.</summary>
     public static void RegisterWindows()
     {
         if (!OperatingSystem.IsWindows() || Environment.ProcessPath is not { } exe) return;
@@ -44,6 +46,7 @@ public static class UriSchemeRegistrar
         command.SetValue("", WindowsCommand(exe));
     }
 
+    /// <summary>Removes the link handler again.</summary>
     public static void UnregisterWindows()
     {
         if (OperatingSystem.IsWindows()) Registry.CurrentUser.DeleteSubKeyTree(WindowsKey, throwOnMissingSubKey: false);
