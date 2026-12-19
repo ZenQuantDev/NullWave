@@ -91,11 +91,14 @@ public static class SettingsSnapshot
                 return;
             }
 
+            var root = Path.GetFullPath(dataDir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
             using var zip = ZipFile.OpenRead(staged);
             // The zip sits beside a file the user picked, so only known names are written.
             foreach (var entry in zip.Entries.Where(e => IsAllowed(e.FullName) && e.Length <= MaxEntryBytes))
             {
-                var target = Path.Combine(dataDir, entry.FullName);
+                var target = Path.GetFullPath(Path.Combine(dataDir, entry.FullName));
+                if (!target.StartsWith(root, comparison)) continue; // belt and braces: IsAllowed already refuses ".."
                 Directory.CreateDirectory(Path.GetDirectoryName(target)!);
                 entry.ExtractToFile(target + ".tmp", overwrite: true); // a full disk must not cut a live file short
                 File.Move(target + ".tmp", target, overwrite: true);

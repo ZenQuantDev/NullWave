@@ -194,6 +194,8 @@ public sealed class PluginStore(string userRoot, string bundledRoot, string publ
             using var zip = new ZipArchive(new MemoryStream(package), ZipArchiveMode.Read);
             if (zip.Entries.Count > MaxFiles) throw new StoreException("The package has too many files.");
             Directory.CreateDirectory(target);
+            var root = Path.GetFullPath(target).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
             long total = 0;
             var buffer = new byte[81920];
             foreach (var item in zip.Entries)
@@ -207,8 +209,8 @@ public sealed class PluginStore(string userRoot, string bundledRoot, string publ
                 if (parts[^1].StartsWith(".nullwave", StringComparison.OrdinalIgnoreCase))
                     throw new StoreException("The package contains a reserved file name.");
 
-                var path = Path.Combine([target, .. parts]);
-                if (!PluginTrust.IsInside(path, target))
+                var path = Path.GetFullPath(Path.Combine([target, .. parts]));
+                if (!path.StartsWith(root, comparison))
                     throw new StoreException($"The package has an unsafe path: {item.FullName}");
                 Directory.CreateDirectory(Path.GetDirectoryName(path)!);
                 using var source = item.Open();
