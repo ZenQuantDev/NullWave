@@ -29,6 +29,23 @@
         <SolidColorBrush x:Key="TabItemHeaderSelectedPipeFill" Color="Transparent"/>
     </Window.Resources>
     <Window.Styles>
+        <Style Selector="Border.editor-card">
+            <Setter Property="Background" Value="{StaticResource BrushSurface2}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BrushBorder}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="{StaticResource RadiusLg}"/>
+            <Setter Property="Padding" Value="14"/>
+        </Style>
+        <Style Selector="TextBlock.editor-title">
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="{DynamicResource FontSizeMd}"/>
+            <Setter Property="Foreground" Value="{StaticResource BrushTextPrimary}"/>
+        </Style>
+        <Style Selector="TextBlock.editor-hint">
+            <Setter Property="FontSize" Value="{DynamicResource FontSizeXs}"/>
+            <Setter Property="Foreground" Value="{StaticResource BrushTextMuted}"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
         <Style Selector="Button.avatar-overlay">
             <Setter Property="Opacity" Value="0"/>
             <Setter Property="Transitions">
@@ -56,17 +73,18 @@
     <Panel>
         <controls:WallpaperLayer/>
         <Border Classes="wallpaper-scrim"/>
+        <!-- Overlay: the editor slides over the profile, so the card never shifts or squeezes; a click outside closes it. -->
         <SplitView IsPaneOpen="{Binding IsEditorOpen, Mode=TwoWay}"
-                   DisplayMode="Inline"
-                   OpenPaneLength="320"
+                   DisplayMode="Overlay"
+                   OpenPaneLength="380"
                    PanePlacement="Left"
-                   PaneBackground="{StaticResource BrushSurface}">
+                   PaneBackground="{StaticResource BrushElevated}">
             <SplitView.Pane>
                 <DockPanel>
                     <Border DockPanel.Dock="Top" Padding="16,14"
                             BorderBrush="{StaticResource BrushBorder}" BorderThickness="0,0,0,1">
                         <Grid ColumnDefinitions="*,Auto,Auto">
-                            <TextBlock Text="{loc:Loc Profile_Editor_Header}" Classes="section-label" Margin="0" VerticalAlignment="Center"/>
+                            <TextBlock Text="{loc:Loc Profile_Editor_Header}" Classes="editor-title" FontSize="{DynamicResource FontSizeLg}" VerticalAlignment="Center"/>
                             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="0,0,12,0">
                                 <ProgressBar AutomationProperties.Name="{loc:Loc A11y_Progress}" IsIndeterminate="True" Width="14" Height="14"
                                              IsVisible="{Binding IsSavingChanges}" VerticalAlignment="Center"/>
@@ -103,19 +121,19 @@
                     </Border>
 
                     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,8,0">
-                        <StackPanel Spacing="18" Margin="16,14,16,16">
-                            <StackPanel Spacing="8">
+                        <StackPanel Spacing="12" Margin="16,14,16,16">
+                            <Border Classes="editor-card"><StackPanel Spacing="12">
                                 <Grid ColumnDefinitions="*,Auto">
-                                    <TextBlock Classes="section-label" Text="{loc:Loc Profile_Section_Nameplate}" Margin="0" VerticalAlignment="Center"/>
+                                    <StackPanel Spacing="2" VerticalAlignment="Center"><TextBlock Classes="editor-title" Text="{loc:Loc Profile_Section_Nameplate}"/><TextBlock Classes="editor-hint" Text="{loc:Loc Profile_Section_Nameplate_Hint}"/></StackPanel>
                                     <TextBlock Grid.Column="1" Text="{Binding Username.Length, StringFormat='{}{0}/32'}"
                                                Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" VerticalAlignment="Center"/>
                                 </Grid>
                                 <TextBox Text="{Binding Username, Mode=TwoWay}"
                                          PlaceholderText="{loc:Loc Profile_Placeholder_DisplayName}" MaxLength="32" Height="36"/>
-                            </StackPanel>
+                            </StackPanel></Border>
 
-                            <StackPanel Spacing="8">
-                                <TextBlock Classes="section-label" Text="{loc:Loc Profile_Section_Avatar}" Margin="0"/>
+                            <Border Classes="editor-card"><StackPanel Spacing="12">
+                                <StackPanel Spacing="2"><TextBlock Classes="editor-title" Text="{loc:Loc Profile_Section_Avatar}"/><TextBlock Classes="editor-hint" Text="{loc:Loc Profile_Section_Avatar_Hint}"/></StackPanel>
                                 <Button Classes="card-select" Command="{Binding PickAvatarCommand}"
                                         ToolTip.Tip="{loc:Loc Profile_Tooltip_ChangeAvatar}">
                                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
@@ -125,7 +143,7 @@
                                                 <Image Source="{Binding Avatar}" IsVisible="{Binding HasAvatar}" Stretch="UniformToFill"
                                                        RenderOptions.BitmapInterpolationMode="HighQuality"/>
                                                 <material:MaterialIcon Kind="Account" IsVisible="{Binding !HasAvatar}"
-                                                                       Foreground="{StaticResource BrushAccentText}" Width="22" Height="22"
+                                                                       Foreground="{StaticResource BrushAccent}" Width="22" Height="22"
                                                                        HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                             </Panel>
                                         </Border>
@@ -133,11 +151,11 @@
                                                    VerticalAlignment="Center" FontSize="{DynamicResource FontSizeSm}"/>
                                     </Grid>
                                 </Button>
-                            </StackPanel>
+                            </StackPanel></Border>
 
-                            <StackPanel Spacing="8">
+                            <Border Classes="editor-card"><StackPanel Spacing="12">
                                 <Grid ColumnDefinitions="*,Auto">
-                                    <TextBlock Classes="section-label" Text="{loc:Loc Profile_Section_Banner}" Margin="0" VerticalAlignment="Center"/>
+                                    <StackPanel Spacing="2" VerticalAlignment="Center"><TextBlock Classes="editor-title" Text="{loc:Loc Profile_Section_Banner}"/><TextBlock Classes="editor-hint" Text="{loc:Loc Profile_Section_Banner_Hint}"/></StackPanel>
                                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
                                         <Button Classes="ghost" Padding="8,4" Command="{Binding PickBannerImageCommand}">
                                             <TextBlock Text="{loc:Loc Profile_Banner_UploadImage}" FontSize="{DynamicResource FontSizeXs}"/>
@@ -191,10 +209,10 @@
                                             </Panel>
                                         </Button>
                                 </WrapPanel>
-                            </StackPanel>
+                            </StackPanel></Border>
 
-                            <StackPanel Spacing="8">
-                                <TextBlock Classes="section-label" Text="{loc:Loc Profile_Section_Frame}" Margin="0"/>
+                            <Border Classes="editor-card"><StackPanel Spacing="12">
+                                <StackPanel Spacing="2"><TextBlock Classes="editor-title" Text="{loc:Loc Profile_Section_Frame}"/><TextBlock Classes="editor-hint" Text="{loc:Loc Profile_Section_Frame_Hint}"/></StackPanel>
                                 <UniformGrid Columns="3">
                                     <Button Classes="card-select" Command="{Binding SetProfileFrameCommand}" CommandParameter="None" Margin="0,0,8,0" Padding="8,10">
                                         <attached:PseudoClass.Active>
@@ -222,25 +240,26 @@
                                             <Binding Path="ProfileFrameStyle" Converter="{StaticResource StrEq}" ConverterParameter="Glow"/>
                                         </attached:PseudoClass.Active>
                                         <StackPanel Spacing="6" HorizontalAlignment="Center">
-                                            <Border Width="36" Height="36" CornerRadius="{StaticResource RadiusFull}" Background="{StaticResource BrushSurface2}"
-                                                    BorderBrush="{StaticResource BrushAccentGradient}" BorderThickness="3"/>
+                                            <Border Width="36" Height="36" CornerRadius="{StaticResource RadiusFull}" Background="{StaticResource BrushSurface}"
+                                                    BoxShadow="{Binding Source='Glow', Converter={StaticResource FrameGlow}}"
+/>
                                             <TextBlock Text="{loc:Loc Settings_Appearance_Frame_Glow}" HorizontalAlignment="Center"
                                                        FontSize="{DynamicResource FontSizeSm}" TextWrapping="Wrap" TextAlignment="Center"/>
                                         </StackPanel>
                                     </Button>
                                 </UniformGrid>
-                            </StackPanel>
+                            </StackPanel></Border>
 
-                            <StackPanel Spacing="8">
+                            <Border Classes="editor-card"><StackPanel Spacing="12">
                                 <Grid ColumnDefinitions="*,Auto">
-                                    <TextBlock Classes="section-label" Text="{loc:Loc Profile_Section_AboutYou}" Margin="0" VerticalAlignment="Center"/>
+                                    <StackPanel Spacing="2" VerticalAlignment="Center"><TextBlock Classes="editor-title" Text="{loc:Loc Profile_Section_AboutYou}"/><TextBlock Classes="editor-hint" Text="{loc:Loc Profile_Section_AboutYou_Hint}"/></StackPanel>
                                     <TextBlock Grid.Column="1" Text="{Binding BioLength, StringFormat='{}{0}/160'}"
                                                Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" VerticalAlignment="Center"/>
                                 </Grid>
                                 <TextBox Text="{Binding Bio, Mode=TwoWay}" PlaceholderText="{loc:Loc Profile_Placeholder_Bio}"
                                          AcceptsReturn="True" MinHeight="70" MaxHeight="120" MaxLength="160" TextWrapping="Wrap"
                                          ScrollViewer.VerticalScrollBarVisibility="Auto"/>
-                            </StackPanel>
+                            </StackPanel></Border>
                         </StackPanel>
                     </ScrollViewer>
                 </DockPanel>
@@ -301,7 +320,7 @@
                                                 <Image Source="{Binding Avatar}" IsVisible="{Binding HasAvatar}" Stretch="UniformToFill"
                                                        RenderOptions.BitmapInterpolationMode="HighQuality"/>
                                                 <material:MaterialIcon Kind="Account" IsVisible="{Binding !HasAvatar}"
-                                                                       Foreground="{StaticResource BrushAccentText}" Width="42" Height="42"
+                                                                       Foreground="{StaticResource BrushAccent}" Width="42" Height="42"
                                                                        HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                             </Panel>
                                         </Border>
@@ -328,7 +347,7 @@
                                 <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,10,0,0">
                                     <Border Classes="badge-chip">
                                         <StackPanel Orientation="Horizontal" Spacing="6">
-                                            <material:MaterialIcon Kind="LibraryMusic" Width="14" Height="14" Foreground="{StaticResource BrushAccentText}"/>
+                                            <material:MaterialIcon Kind="LibraryMusic" Width="14" Height="14" Foreground="{StaticResource BrushAccent}"/>
                                             <TextBlock Text="{Binding TotalTracks}" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeSm}"/>
                                         </StackPanel>
                                     </Border>
@@ -340,13 +359,13 @@
                                     </Border>
                                     <Border Classes="badge-chip">
                                         <StackPanel Orientation="Horizontal" Spacing="6">
-                                            <material:MaterialIcon Kind="Star" Width="14" Height="14" Foreground="{StaticResource BrushAmber}"/>
+                                            <material:MaterialIcon Kind="Star" Width="14" Height="14" Foreground="{StaticResource BrushStarOn}"/>
                                             <TextBlock Text="{Binding TotalFavorites}" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeSm}"/>
                                         </StackPanel>
                                     </Border>
                                     <Border Classes="badge-chip" IsVisible="{Binding HasStreakChip}" ToolTip.Tip="{Binding StreakToday}">
                                         <StackPanel Orientation="Horizontal" Spacing="6">
-                                            <material:MaterialIcon Kind="Fire" Width="14" Height="14" Foreground="{StaticResource BrushAmber}"/>
+                                            <material:MaterialIcon Kind="Fire" Width="14" Height="14" Foreground="{StaticResource BrushStarOn}"/>
                                             <TextBlock Text="{Binding StreakChipText}" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeSm}"/>
                                         </StackPanel>
                                     </Border>
@@ -443,7 +462,7 @@
                                                     <DataTemplate x:DataType="vm:UserProfileViewModel+ArtistStat">
                                                         <StackPanel Spacing="4" HorizontalAlignment="Center">
                                                             <Border Width="48" Height="48" CornerRadius="{StaticResource RadiusFull}" Background="{StaticResource BrushAccentDim}">
-                                                                <material:MaterialIcon Kind="AccountMusic" Width="24" Height="24" Foreground="{StaticResource BrushAccentText}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                                <material:MaterialIcon Kind="AccountMusic" Width="24" Height="24" Foreground="{StaticResource BrushAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                                             </Border>
                                                             <TextBlock Text="{Binding Name}" FontSize="{DynamicResource FontSizeSm}" FontWeight="Medium" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                                                             <TextBlock Text="{Binding PlayCount, StringFormat='{}{0} plays'}" FontSize="{DynamicResource FontSizeXs}" Foreground="{StaticResource BrushTextMuted}" HorizontalAlignment="Center"/>
@@ -460,14 +479,14 @@
                                             <UniformGrid Columns="3">
                                                 <Border Background="{StaticResource BrushSurface2}" CornerRadius="{StaticResource RadiusMd}" Padding="12,14" Margin="0,0,8,8">
                                                     <StackPanel HorizontalAlignment="Center" Spacing="4">
-                                                        <material:MaterialIcon Kind="TimerOutline" Width="24" Height="24" Foreground="{StaticResource BrushAccentText}" HorizontalAlignment="Center"/>
+                                                        <material:MaterialIcon Kind="TimerOutline" Width="24" Height="24" Foreground="{StaticResource BrushAccent}" HorizontalAlignment="Center"/>
                                                         <TextBlock Text="{Binding LongestTrack}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeSm}" FontWeight="SemiBold" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding LongestTrack}"/>
                                                         <TextBlock Text="{loc:Loc Profile_Stat_Longest}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" HorizontalAlignment="Center"/>
                                                     </StackPanel>
                                                 </Border>
                                                 <Border Background="{StaticResource BrushSurface2}" CornerRadius="{StaticResource RadiusMd}" Padding="12,14" Margin="0,0,8,8">
                                                     <StackPanel HorizontalAlignment="Center" Spacing="4">
-                                                        <material:MaterialIcon Kind="ClockOutline" Width="24" Height="24" Foreground="{StaticResource BrushAmber}" HorizontalAlignment="Center"/>
+                                                        <material:MaterialIcon Kind="ClockOutline" Width="24" Height="24" Foreground="{StaticResource BrushStarOn}" HorizontalAlignment="Center"/>
                                                         <TextBlock Text="{Binding ShortestTrack}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeSm}" FontWeight="SemiBold" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding ShortestTrack}"/>
                                                         <TextBlock Text="{loc:Loc Profile_Stat_Shortest}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" HorizontalAlignment="Center"/>
                                                     </StackPanel>
@@ -589,7 +608,7 @@
                                 <StackPanel Spacing="16" MaxWidth="1700">
                                     <Border Background="{StaticResource BrushSurface2}" CornerRadius="{StaticResource RadiusMd}" Padding="12,14">
                                         <Grid ColumnDefinitions="Auto,12,*">
-                                            <material:MaterialIcon Kind="ClockOutline" Width="22" Height="22" Foreground="{StaticResource BrushAccentText}" VerticalAlignment="Center"/>
+                                            <material:MaterialIcon Kind="ClockOutline" Width="22" Height="22" Foreground="{StaticResource BrushAccent}" VerticalAlignment="Center"/>
                                             <StackPanel Grid.Column="2" Spacing="2">
                                                 <TextBlock Text="{Binding TotalListeningTimeDisplay}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeLg}" FontWeight="Bold"/>
                                                 <TextBlock Text="{loc:Loc Profile_Stat_ListeningTime_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
@@ -606,7 +625,7 @@
                                         </Border>
                                         <Border Background="{StaticResource BrushSurface2}" CornerRadius="{StaticResource RadiusMd}" Padding="12,14">
                                             <StackPanel HorizontalAlignment="Center" Spacing="4">
-                                                <TextBlock Text="{Binding TotalFavorites}" Foreground="{StaticResource BrushAmber}" FontSize="{DynamicResource FontSize2xl}" FontWeight="Bold" HorizontalAlignment="Center"/>
+                                                <TextBlock Text="{Binding TotalFavorites}" Foreground="{StaticResource BrushStarOn}" FontSize="{DynamicResource FontSize2xl}" FontWeight="Bold" HorizontalAlignment="Center"/>
                                                 <TextBlock Text="{loc:Loc Profile_Stat_Favorites}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" HorizontalAlignment="Center"/>
                                             </StackPanel>
                                         </Border>
@@ -630,7 +649,7 @@
                                         </Border>
                                         <Border Background="{StaticResource BrushSurface2}" CornerRadius="{StaticResource RadiusMd}" Padding="12,14" IsVisible="{Binding ShowListeningStreak}">
                                             <StackPanel HorizontalAlignment="Center" Spacing="4">
-                                                <TextBlock Text="{Binding LongestStreak}" Foreground="{StaticResource BrushAmber}" FontSize="{DynamicResource FontSize2xl}" FontWeight="Bold" HorizontalAlignment="Center"/>
+                                                <TextBlock Text="{Binding LongestStreak}" Foreground="{StaticResource BrushStarOn}" FontSize="{DynamicResource FontSize2xl}" FontWeight="Bold" HorizontalAlignment="Center"/>
                                                 <TextBlock Text="{loc:Loc Profile_Stat_LongestStreak}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" HorizontalAlignment="Center"/>
                                             </StackPanel>
                                         </Border>
