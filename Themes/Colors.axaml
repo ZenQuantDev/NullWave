@@ -47,9 +47,9 @@
         <ResourceDictionary x:Key="Light">
             <Color x:Key="ColorBase">#FFFFFF</Color>
             <Color x:Key="ColorSurface">#F9FAFB</Color>
-            <Color x:Key="ColorSurfaceTranslucent">#8CF9FAFB</Color>
-            <Color x:Key="ColorSurfaceHeavyTranslucent">#73F9FAFB</Color>
-            <Color x:Key="ColorRowBackdrop">#CCF9FAFB</Color>
+            <Color x:Key="ColorSurfaceTranslucent">#B3F9FAFB</Color>
+            <Color x:Key="ColorSurfaceHeavyTranslucent">#99F9FAFB</Color>
+            <Color x:Key="ColorRowBackdrop">#E6F9FAFB</Color>
             <Color x:Key="ColorBaseTranslucent">#E6FFFFFF</Color>
             <Color x:Key="ColorWindowScrim">#E6FFFFFF</Color>
             <Color x:Key="ColorSurface2">#F3F4F6</Color>

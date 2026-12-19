@@ -152,10 +152,10 @@
                 </Transitions>
             </ListBox.Transitions>
             <ListBox.Styles>
-                <Style Selector="Grid.track-row:pointerover">
+                <Style Selector="Border.track-row:pointerover">
                     <Setter Property="Background" Value="{StaticResource BrushRowHover}"/>
                 </Style>
-                <Style Selector="ListBoxItem:selected Grid.track-row">
+                <Style Selector="ListBoxItem:selected Border.track-row">
                     <Setter Property="Background" Value="{StaticResource BrushAccentDim}"/>
                 </Style>
             </ListBox.Styles>
@@ -168,13 +168,13 @@
             
             <ListBox.ItemTemplate>
                 <DataTemplate x:DataType="models:Track">
-                    <Grid Margin="{DynamicResource RowMargin}" MinHeight="{DynamicResource TrackRowHeight}"
-                          Classes="track-row">
-                        <Grid.Transitions>
-                            <Transitions>
-                                <BrushTransition Property="Background" Duration="{DynamicResource DurationFast}" Easing="CubicEaseOut"/>
-                            </Transitions>
-                        </Grid.Transitions>
+                    <Border Classes="track-row" Margin="{DynamicResource RowMargin}" CornerRadius="{StaticResource RadiusLg}">
+                        <Border.Transitions>
+                                <Transitions>
+                                    <BrushTransition Property="Background" Duration="{DynamicResource DurationFast}" Easing="CubicEaseOut"/>
+                                </Transitions>
+                            </Border.Transitions>
+                    <Grid MinHeight="{DynamicResource TrackRowHeight}">
                         
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto"/>
@@ -338,6 +338,7 @@
                                   Fill="{StaticResource BrushTextSecondary}"/>
                         </Button>
                     </Grid>
+                    </Border>
                 </DataTemplate>
             </ListBox.ItemTemplate>
         </ListBox>

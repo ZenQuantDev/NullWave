@@ -87,17 +87,18 @@
   <Style Selector="Window.wallpaper-active Grid.track-row">
     <Setter Property="Background" Value="{DynamicResource BrushRowBackdrop}"/>
   </Style>
-  <!-- Playlist page header: accent gradient normally, see-through over a wallpaper. -->
+  <Style Selector="Border.track-row">
+    <Setter Property="Background" Value="Transparent"/>
+  </Style>
+  <Style Selector="Window.wallpaper-active Border.track-row">
+    <Setter Property="Background" Value="{DynamicResource BrushRowBackdrop}"/>
+  </Style>
+  <!-- Playlist page header: flat surface normally, see-through over a wallpaper. -->
   <Style Selector="Border.playlist-hero">
-    <Setter Property="Background">
-      <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
-        <GradientStop Color="{DynamicResource ColorAccentDim}" Offset="0"/>
-        <GradientStop Color="{DynamicResource ColorSurface2}" Offset="0.7"/>
-      </LinearGradientBrush>
-    </Setter>
+    <Setter Property="Background" Value="{DynamicResource BrushSurface2}"/>
   </Style>
   <Style Selector="Window.wallpaper-active Border.playlist-hero">
-    <Setter Property="Background" Value="{DynamicResource BrushRowBackdrop}"/>
+    <Setter Property="Background" Value="{DynamicResource BrushSurfaceTranslucent}"/>
   </Style>
   <!--  HERO: one header for a playlist, an album and an artist  -->
   <Style Selector="Border.hero-cover">
@@ -116,7 +117,7 @@
   <Style Selector="TextBlock.hero-title">
     <Setter Property="Foreground" Value="{DynamicResource BrushTextPrimary}"/>
     <Setter Property="FontSize" Value="44"/>
-    <Setter Property="FontWeight" Value="ExtraBold"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
     <Setter Property="TextWrapping" Value="Wrap"/>
     <Setter Property="MaxLines" Value="2"/>
     <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
@@ -199,9 +200,9 @@
   <!--  SECTION LABEL  -->
   <Style Selector="TextBlock.section-label">
     <Setter Property="Foreground"     Value="{StaticResource BrushTextMuted}"/>
-    <Setter Property="FontSize"       Value="{DynamicResource FontSizeLabel}"/>
+    <Setter Property="FontSize"       Value="{DynamicResource FontSizeSm}"/>
     <Setter Property="FontWeight"     Value="SemiBold"/>
-    <Setter Property="LetterSpacing" Value="2"/>
+    <Setter Property="LetterSpacing" Value="0.5"/>
     <Setter Property="Margin"         Value="{DynamicResource SectionLabelMargin}"/>
   </Style>
 
@@ -549,7 +550,7 @@
   <Style Selector="TextBlock.panel-title">
     <Setter Property="Foreground" Value="{StaticResource BrushTextPrimary}"/>
     <Setter Property="FontSize" Value="{DynamicResource FontSizeLg}"/>
-    <Setter Property="FontWeight" Value="Bold"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
     <Setter Property="VerticalAlignment" Value="Center"/>
   </Style>
   <Style Selector="Separator.panel-header-sep">

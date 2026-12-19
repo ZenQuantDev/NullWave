@@ -25,7 +25,7 @@
         <!-- Hero: art + meta + actions -->
         <Border DockPanel.Dock="Top" Padding="24,20" ClipToBounds="True" Classes="playlist-hero">
             <Grid ColumnDefinitions="Auto,*">
-                <Border Grid.Column="0" Classes="hero-cover" CornerRadius="8">
+                <Border Grid.Column="0" Classes="hero-cover" CornerRadius="{StaticResource RadiusControl}">
                     <Panel>
                         <Image attached:AsyncImage.SourcePath="{Binding Playlist.SelectedPlaylist?.ArtPath}"
                                attached:AsyncImage.DecodeWidth="256"
@@ -87,7 +87,7 @@
                 IsEnabled="{Binding !Playlist.IsSmartPlaylistActive}"
                 Background="{StaticResource BrushSurface}">
             <Grid ColumnDefinitions="*,8,Auto,8,Auto">
-                <TextBox AutomationProperties.Name="{loc:Loc Playlist_Tooltip_Rename}" Grid.Column="0" Text="{Binding Playlist.RenameText, Mode=TwoWay}" FontSize="{DynamicResource FontSizeLg}" FontWeight="Bold"/>
+                <TextBox AutomationProperties.Name="{loc:Loc Playlist_Tooltip_Rename}" Grid.Column="0" Text="{Binding Playlist.RenameText, Mode=TwoWay}" FontSize="{DynamicResource FontSizeLg}" FontWeight="SemiBold"/>
                 <Button Grid.Column="2" Classes="primary" Content="{loc:Loc Playlist_Button_Save}" Command="{Binding Playlist.ConfirmRenameCommand}" Padding="16,8"/>
                 <Button Grid.Column="4" Classes="secondary" Content="{loc:Loc Playlist_Button_Cancel}" Command="{Binding Playlist.CancelRenameCommand}" Padding="16,8"/>
             </Grid>
@@ -162,10 +162,10 @@
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled">
 
                 <ListBox.Styles>
-                    <Style Selector="Grid.track-row:pointerover">
+                    <Style Selector="Border.track-row:pointerover">
                         <Setter Property="Background" Value="{StaticResource BrushRowHover}"/>
                     </Style>
-                    <Style Selector="ListBoxItem:selected Grid.track-row">
+                    <Style Selector="ListBoxItem:selected Border.track-row">
                         <Setter Property="Background" Value="{StaticResource BrushAccentDim}"/>
                     </Style>
                 </ListBox.Styles>
@@ -178,17 +178,18 @@
 
                 <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="models:Track">
-                        <Grid Classes="track-row"
-                              Margin="{DynamicResource RowMargin}"
-                              MinHeight="{DynamicResource TrackRowHeight}"
-                              DragDrop.AllowDrop="True"
-                              DragDrop.DragOver="OnRowDragOver"
-                              DragDrop.Drop="OnRowDrop">
-                            <Grid.Transitions>
+                        <Border Classes="track-row"
+                                Margin="{DynamicResource RowMargin}"
+                                CornerRadius="{StaticResource RadiusLg}"
+                                DragDrop.AllowDrop="True"
+                                DragDrop.DragOver="OnRowDragOver"
+                                DragDrop.Drop="OnRowDrop">
+                            <Border.Transitions>
                                 <Transitions>
                                     <BrushTransition Property="Background" Duration="{DynamicResource DurationFast}" Easing="CubicEaseOut"/>
                                 </Transitions>
-                            </Grid.Transitions>
+                            </Border.Transitions>
+                            <Grid MinHeight="{DynamicResource TrackRowHeight}">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="24"/>
                                 <ColumnDefinition Width="Auto"/>
@@ -329,6 +330,7 @@
                                       Fill="{StaticResource BrushTextSecondary}"/>
                             </Button>
                         </Grid>
+                        </Border>
                     </DataTemplate>
                 </ListBox.ItemTemplate>
             </ListBox>
