@@ -55,6 +55,17 @@ public class FileBrowserPathTests
     }
 }
 
+public class FileSortLengthTests
+{
+    [Theory]
+    [InlineData("3:45", 225)]
+    [InlineData("1:02:03", 3723)]
+    [InlineData("", 0)]
+    [InlineData(null, 0)]
+    public void Length_column_text_sorts_as_time_not_as_text(string? text, int seconds)
+        => Assert.Equal(TimeSpan.FromSeconds(seconds), FileBrowserViewModel.LengthOf(new FileSystemNode { Duration = text }));
+}
+
 public class StableIdTests
 {
     [Fact]

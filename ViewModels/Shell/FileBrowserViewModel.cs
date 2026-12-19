@@ -19,7 +19,7 @@ namespace NullWave.ViewModels;
 
 public sealed record BreadcrumbSegment(string Name, string Path, bool IsLast);
 
-public enum FileSortField { Name, DateModified, Size, Type }
+public enum FileSortField { Name, DateModified, Size, Type, Length }
 
 public class FileSortOption : ObservableObject
 {
@@ -638,7 +638,17 @@ public partial class FileBrowserViewModel : ObservableObject
 
     partial void OnShowHiddenChanged(bool value) => _ = NavigateCoreAsync(CurrentPath, pushHistory: false);
     partial void OnSearchQueryChanged(string value) => ApplyFilterAndSort();
-    partial void OnFileSortChanged(FileSortField value) => ApplyFilterAndSort();
+    partial void OnFileSortChanged(FileSortField value)
+    {
+        OnPropertyChanged(nameof(IsSortedByName));
+        OnPropertyChanged(nameof(IsSortedByLength));
+        OnPropertyChanged(nameof(IsSortedBySize));
+        ApplyFilterAndSort();
+    }
+
+    public bool IsSortedByName => FileSort == FileSortField.Name;
+    public bool IsSortedByLength => FileSort == FileSortField.Length;
+    public bool IsSortedBySize => FileSort == FileSortField.Size;
     partial void OnSearchRecursiveChanged(bool value) => ApplyFilterAndSort();
     partial void OnSearchDepthChanged(int value) => ApplyFilterAndSort();
 
@@ -661,6 +671,20 @@ public partial class FileBrowserViewModel : ObservableObject
 
     [RelayCommand]
     private void ToggleFileSortDirection() => FileSortAscending = !FileSortAscending;
+
+    // A click on a column header: a new column sorts up, the same column again flips the direction (as in the Library).
+    [RelayCommand]
+    private void SortByColumn(string column)
+    {
+        var field = column switch { "Length" => FileSortField.Length, "Size" => FileSortField.Size, _ => FileSortField.Name };
+        if (FileSort == field) { FileSortAscending = !FileSortAscending; return; }
+        var option = FileSortOptions.FirstOrDefault(o => o.Field == field);
+        if (option != null) SelectedSortOption = option; else FileSort = field;
+        FileSortAscending = true;
+    }
+
+    internal static TimeSpan LengthOf(FileSystemNode n) =>
+        n.Duration is { Length: > 0 } d && TimeSpan.TryParse(d.Count(c => c == ':') == 1 ? "0:" + d : d, out var t) ? t : TimeSpan.Zero;
 
     private void ApplyFilterAndSort()
     {
@@ -700,6 +724,7 @@ public partial class FileBrowserViewModel : ObservableObject
         {
             FileSortField.DateModified => s.OrderBy(n => n.LastModified),
             FileSortField.Size         => s.OrderBy(n => n.Size),
+            FileSortField.Length       => s.OrderBy(LengthOf),
             FileSortField.Type         => s.OrderBy(n => n.Type).ThenBy(n => n.Name, NaturalComparer.Instance),
             _                          => s.OrderBy(n => n.Name, NaturalComparer.Instance)
         };
