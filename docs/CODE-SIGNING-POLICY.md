@@ -30,7 +30,7 @@ Anything with a closed-source part, a build from a branch or a pull request, a b
 
 ## Privacy
 
-NullWave sends nothing to its author. Every address the app can contact is listed in [PRIVACY.md](../PRIVACY.md).
+What the app stores and every address it can contact are described in [PRIVACY.md](../PRIVACY.md).
 
 ## Attribution (to add to the README once accepted)
 
