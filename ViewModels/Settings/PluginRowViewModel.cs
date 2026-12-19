@@ -55,6 +55,9 @@ public partial class PluginRowViewModel : ObservableObject, IDisposable
 
     private PluginState EffectiveState => !IsEnabled ? PluginState.Disabled : State;
 
+    /// <summary>"Available" and "Disabled" repeat what the toggle already shows, so only the other states get a badge.</summary>
+    public bool HasStatusBadge => EffectiveState is not (PluginState.Available or PluginState.Disabled);
+
     public string StatusText => EffectiveState switch
     {
         PluginState.Available => LocalizationService.Instance["Settings_Integrations_Status_Available"],
@@ -87,7 +90,7 @@ public partial class PluginRowViewModel : ObservableObject, IDisposable
             ConfinementTier.Job => "Plugin_Isolation_Limited",
             _ => "Plugin_Isolation_Process",   // includes "not started yet": no claim is made before the process exists
         }
-        : Manifest.BuiltIn ? null : "Plugin_Isolation_InApp";
+        : Manifest.BuiltIn || PluginTrust.BuiltInIds.Contains(Manifest.Id) ? null : "Plugin_Isolation_InApp";
 
     public bool NeedsAttention => IsEnabled && State == PluginState.Unavailable;
 
@@ -231,6 +234,7 @@ public partial class PluginRowViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(HasIsolationText));
         OnPropertyChanged(nameof(StatusDotBrush));
         OnPropertyChanged(nameof(StatusText));
+        OnPropertyChanged(nameof(HasStatusBadge));
         OnPropertyChanged(nameof(SetupPage));
         OnPropertyChanged(nameof(NeedsAttention));
         OnPropertyChanged(nameof(CanConnect));
@@ -254,6 +258,7 @@ public partial class PluginRowViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(VersionLabel));
         OnPropertyChanged(nameof(KindTags));
         OnPropertyChanged(nameof(StatusText));
+        OnPropertyChanged(nameof(HasStatusBadge));
     }
 
     public void Dispose()

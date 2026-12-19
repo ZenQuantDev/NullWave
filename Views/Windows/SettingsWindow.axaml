@@ -144,7 +144,7 @@
                                     <TextBlock Text="NullWave"
                                                Foreground="{StaticResource BrushTextPrimary}"
                                                FontSize="{DynamicResource FontSizeBodyLarge}"
-                                               FontWeight="Bold"/>
+                                               FontWeight="SemiBold"/>
                                     <TextBlock Text="{loc:Loc Settings_Header_Settings}"
                                                Foreground="{StaticResource BrushTextMuted}"
                                                FontSize="{DynamicResource FontSizeXs}"/>
@@ -227,7 +227,7 @@
                                                 <Border Classes="art-tile">
                                                     <material:MaterialIcon Kind="Puzzle" Width="20" Height="20" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                                 </Border>
-                                                <Ellipse Width="7" Height="7" Fill="{StaticResource BrushAmber}" HorizontalAlignment="Right" VerticalAlignment="Top"
+                                                <Ellipse Width="7" Height="7" Fill="{StaticResource BrushAmber}" ToolTip.Tip="{loc:Loc Settings_Nav_NeedsSetup}" HorizontalAlignment="Right" VerticalAlignment="Top"
                                                          Margin="0,5,5,0" IsVisible="{Binding IntegrationsNeedsAttention}"/>
                                             </Panel>
                                             <TextBlock Grid.Column="1" Classes="expand-only" Text="{loc:Loc Settings_Nav_Integrations}" VerticalAlignment="Center" Margin="12,0,0,0" IsVisible="{Binding IsSettingsSidebarExpanded}"/>
@@ -241,7 +241,7 @@
                                                 <Border Classes="art-tile">
                                                     <material:MaterialIcon Kind="Key" Width="20" Height="20" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                                 </Border>
-                                                <Ellipse Width="7" Height="7" Fill="{StaticResource BrushAmber}" HorizontalAlignment="Right" VerticalAlignment="Top"
+                                                <Ellipse Width="7" Height="7" Fill="{StaticResource BrushAmber}" ToolTip.Tip="{loc:Loc Settings_Nav_NeedsSetup}" HorizontalAlignment="Right" VerticalAlignment="Top"
                                                          Margin="0,5,5,0" IsVisible="{Binding ApiKeysNeedsAttention}"/>
                                             </Panel>
                                             <TextBlock Grid.Column="1" Classes="expand-only" Text="{loc:Loc Settings_Nav_ApiKeys}" VerticalAlignment="Center" Margin="12,0,0,0" IsVisible="{Binding IsSettingsSidebarExpanded}"/>
@@ -340,14 +340,11 @@
                         Height="{StaticResource SettingsHeaderHeight}"
                         Padding="24,0">
                     <Panel>
-                        <material:MaterialIcon Kind="{Binding CurrentSettingsPageIcon}" Width="120" Height="120" Opacity="0.05"
-                                               HorizontalAlignment="Right" Margin="0,0,-12,0" IsHitTestVisible="False"
-                                               Foreground="{StaticResource BrushAccent}"/>
                         <StackPanel Spacing="2" VerticalAlignment="Center">
                             <TextBlock Text="{Binding CurrentSettingsPageTitle}"
                                        Foreground="{StaticResource BrushTextPrimary}"
                                        FontSize="{DynamicResource FontSizeXl}"
-                                       FontWeight="Bold"
+                                       FontWeight="SemiBold"
                                        TextTrimming="CharacterEllipsis"/>
                             <TextBlock Text="{Binding CurrentSettingsPageDescription}"
                                        Foreground="{StaticResource BrushTextMuted}"

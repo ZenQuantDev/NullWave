@@ -191,7 +191,8 @@
 
                                     <!-- Status and where it runs are badges; the buttons after them wrap on a narrow window -->
                                     <WrapPanel ItemSpacing="8" LineSpacing="4" Margin="0,4,0,0">
-                                        <Border Background="{DynamicResource BrushBorder}" CornerRadius="{StaticResource RadiusFull}" Padding="8,2" VerticalAlignment="Center">
+                                        <Border Background="{DynamicResource BrushBorder}" CornerRadius="{StaticResource RadiusFull}" Padding="8,2" VerticalAlignment="Center"
+                                                IsVisible="{Binding HasStatusBadge}">
                                             <StackPanel Orientation="Horizontal" Spacing="6">
                                                 <Ellipse Width="8" Height="8" Fill="{Binding StatusDotBrush}" VerticalAlignment="Center"/>
                                                 <TextBlock Classes="setting-note" Text="{Binding StatusText}" VerticalAlignment="Center"/>
