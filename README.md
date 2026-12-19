@@ -13,6 +13,7 @@
   <a href="https://github.com/ZenQuantDev/NullWave/releases"><img alt="release" src="https://img.shields.io/github/v/release/ZenQuantDev/NullWave?include_prereleases&label=release&color=blue&style=flat-square"></a>
   <a href="https://github.com/ZenQuantDev/NullWave/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/ZenQuantDev/NullWave/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-green?style=flat-square"></a>
+  <a href="https://deepwiki.com/ZenQuantDev/NullWave"><img alt="Ask DeepWiki" src="https://deepwiki.com/badge.svg"></a>
   <img alt="Windows" src="https://img.shields.io/badge/Windows-0078D4?logo=windows&logoColor=white&style=flat-square">
   <img alt="Linux" src="https://img.shields.io/badge/Linux-FCC624?logo=linux&logoColor=black&style=flat-square">
 </p>
