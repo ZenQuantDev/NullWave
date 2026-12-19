@@ -35,6 +35,8 @@ Lyrics, equalizer, ReplayGain, output device and mono items need a `--dev` start
 
 ### 0a. New on 19-Dec
 
+- [ ] **Look pass (19-Dec night):** hover a button (tooltip matches the right-click menu, readable in Light and Dark); open a playlist, Files and Favorites (ring around the tile); Files page: click Name, Length, Size; Library > Artists > Library fades; Profile > Edit Profile opens over the card, frame Glow has no ring, glow also shows in the sidebar avatar.
+
 - [ ] Setup window (Settings > Help > or a fresh data folder): all six steps in English and Russian, normal size and maximized, dark, light and True Black; the left rail is clickable; Skip works.
 - [ ] Setup, System Dependencies: stop a tool (for example rename `ffmpeg`): it shows Missing with a copy button; Re-scan finds it again. Deno 2.3+ or Node 22+ counts as the JS runtime.
 - [ ] Setup, Appearance: the same choices as Settings > Appearance; picking a look changes the app at once.

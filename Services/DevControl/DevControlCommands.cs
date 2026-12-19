@@ -114,6 +114,8 @@ public sealed partial class DevControlCommands
             }
             case "play":
             {
+                if (args.ValueKind == JsonValueKind.Object && args.EnumerateObject().Any(p => p.Name != "id"))
+                    throw new DevCommandException("play takes only \"id\"");   // a misspelled key (trackId) used to just resume playback
                 if (Str(args, "id") is not { } id) return Ui(() => PlayPause(wantPlaying: true));
                 return Ui(() =>
                 {

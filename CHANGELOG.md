@@ -122,6 +122,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - One text style for setting titles, descriptions and notes across all Settings pages; every section heading in capitals.
 
 ### Fixed
+
+- **Tooltips** use the same card as the right-click menus and drop-downs, with the theme's text colour in every theme.
+- **Sidebar rings:** the open playlist's cover, Files, Favorites, Recently Added and the source filters get the same selection ring as the other pages (the cover no longer hides it).
+- **One yellow for favorites:** the sidebar star and the Profile window stars, flames and counts use the same bright yellow as the player star, also in the light theme.
+- **Files page:** click Name, Length or Size to sort; click again to flip the direction.
+- **Icons keep the bright accent in the light theme** (Files, Profile, Settings, dialogs, Downloads): only text uses the darker accent shade, so a yellow accent no longer turns brown.
+- **Albums and Artists** build only the cards on screen, so opening them no longer freezes the window for a moment and the page fade shows.
+- **Profile editor** opens over the profile instead of squeezing it, with clear titles and a hint for each option. The Glow frame no longer has a ring on top of it, and the glow also shows around the avatar in the sidebar.
 - Mono MP3s (for example 64 kbps podcasts and audiobooks) no longer show a length about 15% too long in the list, the player and the media widget: the length now comes from the file's own frame count, and while a local song plays the player's measured length replaces a clearly wrong stored one.
 - Linux: the desktop media widget and dock can now name NullWave and show its logo. The AppImage's `nullwave-url.desktop` is visible in the app menu and has the logo as its icon (it was hidden and had none).
 - Linux: the watched folder no longer imports a song that is still being copied (Linux has no file lock for that); it waits until the file has not changed for 4 seconds.

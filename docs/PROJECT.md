@@ -292,7 +292,9 @@ desktop app. Section 6 of that file says what is done (small logo, URL guard, co
 **State:** branch `dev/v0.6.6`, committed by topic and pushed on 18-Dec. Release of v0.6.6 is about 20-Dec. Only the
 tip of the pushed commits is known to build: shared files (`Locales*.cs`, `MainViewModel*.cs`) were not split.
 
-**Update, 19-Dec-2026 evening (newest; read this first):** all of this is local and **not committed** (the maintainer asked for no commits yet; commit by topic, no AI trailer, push through the gh login).
+**Update, 19-Dec-2026 night (newest):** everything from the evening block below is now **committed and pushed** (7 topic commits plus one test fix, `55b09da`); CI is green on Ubuntu, Windows and the secret scan. The Ubuntu test `Leaving_the_keys_step_saves_the_typed_key` had failed because a machine without a secret service keeps keys for the session only; it now reads the window's own key store. New research on improving existing features and on free hosting (Cloudflare, Vercel, GitHub Pages) is in [IMPROVEMENT-RESEARCH.md](IMPROVEMENT-RESEARCH.md); that file is committed with the docs pass. Still the maintainer's: run TESTING.md, merge to main, set the release date, tag, approve `release.yml`. **Look pass (uncommitted, 19-Dec):** tooltips like menus, sidebar rings, one yellow star, sortable Files columns, row-virtualized Albums/Artists, bright icons in light theme, profile editor as overlay. Build, Release build and 2107 tests pass; README screenshots library-dark, library-light and audio-dark were retaken (now-playing and playlist-dark are from before the look pass).
+
+**Update, 19-Dec-2026 evening (newest; read this first):** all of this is local (since committed, see above).
 Debug and Release builds have 0 errors and 2102 tests pass.
 
 - **Done today:** six-step onboarding redesign (Appearance like Settings, new dependency detection, Guide link); holiday greeting switch; Last.fm scrobbling off by default;
@@ -306,7 +308,7 @@ Debug and Release builds have 0 errors and 2102 tests pass.
 
 **Update, 19-Dec-2026 (earlier; it overrides older lines below):**
 
-- **State:** `dev/v0.6.6` is pushed up to `b600496` and CI is green (Ubuntu, Windows, secret scan, Windows smoke test). Local and **not committed**:
+- **State:** `dev/v0.6.6` is pushed up to `b600496` and CI is green (Ubuntu, Windows, secret scan, Windows smoke test). Local at that time, since committed:
   the folder tidy-up (loose dialogs, windows and services moved into folders, namespaces `NullWave.Views.Dialogs/Windows/Controls`),
   the blocking CI smoke step, a post-build smoke step in `release.yml` (non-blocking, never run), `CommandFeedbackAuditTests`, and two
   new toasts (Delete API keys, Delete logs). 2055 tests pass. Commit them by topic when the maintainer says so.

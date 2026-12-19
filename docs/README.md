@@ -13,6 +13,7 @@ Search inside them; the longer ones start with a table of contents.
 | [LINUX.md](LINUX.md) | Fedora and Linux work and checklist |
 | [RESEARCH.md](RESEARCH.md) | Background studies behind the plans |
 | [RELEASE-FEATURES.md](RELEASE-FEATURES.md) | Which feature ships in which release |
+| [IMPROVEMENT-RESEARCH.md](IMPROVEMENT-RESEARCH.md) | Research on improving existing features and on free hosting (19-Dec) |
 | [UX-REVIEW.md](UX-REVIEW.md) | Look and usability review, what is done and what is next |
 
 Outside docs: [README](../README.md), [ROADMAP](../ROADMAP.md), [CHANGELOG](../CHANGELOG.md), [CONTRIBUTING](../CONTRIBUTING.md),
