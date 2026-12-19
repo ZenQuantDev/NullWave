@@ -1,6 +1,7 @@
 <DockPanel xmlns="https://github.com/avaloniaui"
            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
            xmlns:vm="using:NullWave.ViewModels"
+           xmlns:controls="using:NullWave.Views.Controls"
            xmlns:material="using:Material.Icons.Avalonia"
            xmlns:attached="using:NullWave.Helpers.Attached"
            xmlns:loc="using:NullWave.Helpers.Localization"
@@ -24,21 +25,29 @@
     <Panel>
         <TextBlock Classes="setting-note" HorizontalAlignment="Center" VerticalAlignment="Center"
                    IsVisible="{Binding IsEmpty}" Text="{Binding EmptyText}"/>
-        <!-- shortcut: a WrapPanel builds every card; make it virtual if a very large library opens slowly. -->
+        <!-- Cards are grouped into rows by the window width and the rows are virtual: only the rows on screen are built, so opening the page (and the fade into it) stays smooth. -->
         <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-            <ItemsControl ItemsSource="{Binding Cards}" Margin="8">
+            <ItemsControl x:Name="CardRows" Margin="8">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
-                        <WrapPanel/>
+                        <VirtualizingStackPanel/>
                     </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="controls:CollectionRow">
+                    <ItemsControl ItemsSource="{Binding Cards}">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                          <StackPanel Orientation="Horizontal"/>
+                        </ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:CollectionCard">
                         <Button Classes="ghost" Width="176" Margin="6" Padding="10"
                                 HorizontalContentAlignment="Stretch" VerticalContentAlignment="Top"
                                 Background="{DynamicResource BrushElevated}"
                                 AutomationProperties.Name="{Binding Name}"
-                                Command="{Binding $parent[ItemsControl].((vm:CollectionsViewModel)DataContext).OpenCommand}"
+                                Command="{Binding $parent[DockPanel].((vm:CollectionsViewModel)DataContext).OpenCommand}"
                                 CommandParameter="{Binding}">
                             <StackPanel Spacing="4">
                                 <Border Width="156" Height="156" ClipToBounds="True" CornerRadius="{Binding Corner}"
@@ -57,6 +66,9 @@
                             </StackPanel>
                         </Button>
                     </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
         </ScrollViewer>
