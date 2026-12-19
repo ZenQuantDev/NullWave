@@ -3,9 +3,7 @@
 All notable changes to NullWave will be documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
-## [0.6.6] - unreleased draft
-
-> Draft: collected while v0.6.6 is in development; dates and wording are finalised at release.
+## [0.6.6] - 20-Dec-2026
 
 ### Added
 
@@ -128,6 +126,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **One yellow for favorites:** the sidebar star and the Profile window stars, flames and counts use the same bright yellow as the player star, also in the light theme.
 - **Files page:** click Name, Length or Size to sort; click again to flip the direction.
 - **Icons keep the bright accent in the light theme** (Files, Profile, Settings, dialogs, Downloads): only text uses the darker accent shade, so a yellow accent no longer turns brown.
+- **Track rows are rounder** in the Library, playlists, albums and artists, and over a wallpaper in the light theme the rows, header and search box are more opaque, so text stays readable. Playlist, album and artist headers let more of the wallpaper through.
+- **Quieter copy and spacing:** no exclamation marks in messages, no warning glyph in the link check, section labels are less widely spaced, and a few odd paddings sit on the 4 px grid.
+- **Calmer type:** headings and labels use at most semibold, section labels and column headers are in sentence case instead of all caps, the playlist and album header is a flat surface instead of an accent gradient, and the app text uses US spelling throughout.
+- **Less decoration in Settings:** no faint watermark icon in the page header, model-fit bars are one flat color, plugin rows show a status badge only when it says more than the toggle, and buttons and labels use sentence case ("Force clean", "Save API keys").
+- **Settings details:** the "Runs inside NullWave" pill shows only on third-party plugins, the amber dots in the Settings menu say "Needs setup" on hover, "Experimental" is a plain label, smart playlist and sort names use sentence case, and corner radii use theme tokens.
 - **Albums and Artists** build only the cards on screen, so opening them no longer freezes the window for a moment and the page fade shows.
 - **Profile editor** opens over the profile instead of squeezing it, with clear titles and a hint for each option. The Glow frame no longer has a ring on top of it, and the glow also shows around the avatar in the sidebar.
 - Mono MP3s (for example 64 kbps podcasts and audiobooks) no longer show a length about 15% too long in the list, the player and the media widget: the length now comes from the file's own frame count, and while a local song plays the player's measured length replaces a clearly wrong stored one.

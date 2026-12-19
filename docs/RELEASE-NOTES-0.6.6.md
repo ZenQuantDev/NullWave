@@ -1,4 +1,4 @@
-# NullWave 0.6.6: release notes (draft, 19-Dec-2026)
+# NullWave 0.6.6: release notes (20-Dec-2026)
 
 Short, reader-friendly text for the top of the GitHub release. The full list is the 0.6.6 section of
 [CHANGELOG.md](../CHANGELOG.md) (the release workflow fills the draft from it). Check the wording and date on release day.
