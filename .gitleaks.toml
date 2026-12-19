@@ -1,0 +1,7 @@
+# Extends the default rules; only the dummy key used in provider tests is ignored.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Dummy key in provider plugin tests"
+regexes = ['''0123456789abcdef0123456789abcdef''']
