@@ -36,7 +36,4 @@ Use a scratch data folder for anything destructive: `NULLWAVE_HOME=<empty folder
 
 ## Open questions only you can answer
 
-- What "slider tasks" meant (see the chat).
 - Did Tailscale pairing between two real machines work? (TESTING.md ticks it, PROJECT.md says untried.)
-- Should macOS tarballs be on the release? README says Windows and Linux only.
-- Store signing key: placeholder or real? (PLUGINS.md and `StoreSignature.cs` disagree.)

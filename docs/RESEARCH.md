@@ -2647,7 +2647,7 @@ check it before building on it.
   per-plugin namespace, `readLibrary` gating, `RunProcessAsync` always refused. Direct code bypasses all of it.
 - **A child-process path exists** for store plugins (`NullWave --plugin-host <dir>`, JSON lines over stdio, 1 MiB cap,
   `NULLWAVE_*` removed, no keys or library). It covers crashes, hangs and memory, and it only supports **Radio** plugins.
-  The store itself still has a placeholder signing key, so it has never run against a real index.
+  The store key is real (the private half is with the maintainer), but no index is published, so it has never run against a real index.
 - Decisions already made: D2 (store plugins in a child process, Ed25519), D13 (unverified installs after a warning),
   bundled plugins stay in-process and trusted. The store accepts Radio plugins only (policy in `PluginStore`).
 

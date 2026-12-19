@@ -223,7 +223,7 @@ settings. Updating keeps them. Other settings are kept.
 
 ### 8. The plugin store
 
-Not open yet: the app has no store address or signing key. The package format and signing tool are in
+Not open yet: the app has no store address, index or browse/install UI. The signing key is real (the private half is kept by the maintainer, off the repo). The package format and signing tool are in
 [PLUGIN-STORE.md](#plugin-store-phase-6-decision-d2). Store installs are limited to radio plugins that ask for network access
 only, and run in a separate process without events, pop-ups, API keys or secret settings.
 
@@ -557,10 +557,9 @@ MusicBrainz and Deezer as bundled plugins. Research, design and mapping tables: 
 
 ## Plugin store (Phase 6, decision D2)
 
-**State: the store does not work yet.** The app has the verification, installation and isolation code, but no store
-key, no index repository, no download code and no browse/install UI. The public key in
-`Services/Plugins/Store/StoreSignature.cs` is a placeholder, so every index and package is refused with
-"The plugin store is not configured yet." The app makes no network request for the store.
+**State: the store does not work yet.** The app has the verification, installation and isolation code, but no index
+repository, no download code and no browse/install UI. The store key pair is real: the public key is in `Services/Plugins/Store/StoreSignature.cs`; the maintainer keeps the private key on their own PC (never in the repo, a log or a chat). Until a real index exists the store address is still a `.invalid`
+placeholder, so the app makes no network request for the store. (Corrected 20-Dec-2026: older notes called the key a placeholder.)
 
 ### Index format
 

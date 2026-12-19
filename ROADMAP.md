@@ -298,7 +298,7 @@ Playback hardening manual checks (27), Visual audit (27), Plugin system steps 5-
 - ✅ Brought multi-select (`SelectionMode="Multiple"`), floating bulk action bar (Queue, Remove), and queue integration to the track list inside a selected playlist
 - ✅ Reused `SortFieldDisplayConverter`/`BoolToSortIconConverter` for sortable headers.
 - ✅ `Duration` exists on `Track` and `TrackRecord`
-- ✅ Adopt flower codenames for major releases alongside semver
+- ✅ Adopt flower codenames for major releases alongside semver (since 20-Dec-2026 minor releases such as 0.7.1 get a painting name; see "Release names" in docs/PROJECT.md)
 
 ---
 
