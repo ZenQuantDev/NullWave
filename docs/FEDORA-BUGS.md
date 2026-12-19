@@ -76,9 +76,43 @@ session). Item 4 is fixed on this branch. The Windows session gets them with a n
 - Upstream: AvaloniaUI/Avalonia issue 22697 (reported on 12.1.5, Fedora 45, GNOME 51). The project is on 12.1.4.
 - **Status:** **open**, not NullWave's code. Retest after an Avalonia upgrade.
 
-## 7. Tooling note (not a bug in the app)
+## 7. Russian and Light theme: untranslated and clipped texts
 
-The dev channel's `screenshot` leaves out the sidebar icons on Linux; the real window draws them.
+Found on the Fedora laptop with Light theme and Language set to Russian. Not Linux-only; the code is shared, so the
+Windows session owns the fix. Screens checked: Library, Albums, player bar, Settings > Audio, Settings > Maintenance,
+Ctrl+K palette. All of those were otherwise fine (nothing clipped, plurals right: "2 трека", "5 треков").
+
+**7a. Sidebar label cut off.**
+- **Steps:** language Russian, default sidebar width (Normal), look at the Filters block.
+- **Expected:** "Недавно добавленные" fits.
+- **Actual:** the last letter is cut off at the sidebar's right edge. Every time.
+- **Status:** open. Shorten the text (`Sidebar_Filter_Recent` in `Helpers/Localization/Locales.cs`) or let it wrap.
+
+**7b. Dates and the "Local" chip stay English.**
+- **Steps:** language Russian, open the library list.
+- **Expected:** the Added column in Russian ("18 дек. 2026") and a Russian source name.
+- **Actual:** "18 Dec 2026" and "Local". Cause: `TrackViewModel.cs:18` and `TrackDetailViewModel.cs:234`, `235`, `255` format
+  dates with `"dd MMM yyyy"` and no culture, so the app's language is not used. `RelativeTimeConverter.cs:29` does pass a culture.
+- **Status:** open.
+
+**7c. Slider units.**
+- **Steps:** language Russian, Settings > Audio.
+- **Expected:** "300 мс", "5 с".
+- **Actual:** "300 ms", "5 s".
+- **Status:** open, cosmetic.
+
+**7d. Switching language while the app runs leaves the sort box stale.**
+- **Steps:** with the app open, change the language (Russian to English or back), look at the sort box above the list.
+- **Expected:** it changes with everything else.
+- **Actual:** it keeps the old language ("Date Added" after switching to Russian, "Дата добавления" after switching back)
+  until the next start. Everything else updates.
+- **Status:** open, minor.
+
+## 8. Tooling note (not a bug in the app)
+
+The dev channel's `screenshot` leaves out the sidebar icons on Linux; the real window draws them. It can also catch a
+page half switched (new header, old body): wait a second and take it again. In the first frame after start the player bar
+shows an empty box where the volume and buttons go; it fills in when the app has loaded.
 
 ## Passed on Fedora, 2026-12-18 (for the record)
 
@@ -88,8 +122,13 @@ quieter); audiobook speed 1.5x and resume at the saved position after a restart;
 when toggled during a track, none when a track starts with Mono on); equalizer toggle without a dropout; crossfade then
 immediate Next without a freeze; Albums page, Rebuild, Ctrl+K.
 
+On `dev/v0.6.6` at `c43bdde`: `dotnet test` 2097 of 2097; smoke test 77 of 77; album, artist and crossfade playback stay inside
+their list (a 1.5 s track with a 5 s fade plays and the next follows); a removed file stays out of the library after a restart
+and comes back with Rebuild (when the folder is a download folder; Rebuild does not scan the inbox folder); Light theme in Russian
+for the pages listed in item 7.
+
 ## Not tested (needs a person or hardware)
 
 Drag and drop from the file manager, listening by ear, output device switch (one sink here), keyring on real keys,
-password backup and restore (file picker), Wipe everything (hold to confirm), pairing, the real AppImage, tar.gz, arm64
+password backup and restore (file picker; the dev channel refuses password fields), Wipe everything (hold to confirm), pairing, the real AppImage, tar.gz, arm64
 and the release workflow.
