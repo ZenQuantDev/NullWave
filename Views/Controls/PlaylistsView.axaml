@@ -32,7 +32,7 @@
                                Stretch="UniformToFill"
                                IsVisible="{Binding Playlist.SelectedPlaylist?.ArtPath, Converter={x:Static ObjectConverters.IsNotNull}}"/>
                         <material:MaterialIcon Kind="{Binding Playlist.HeroIconKind}" Width="56" Height="56"
-                                               Foreground="{StaticResource BrushAccentText}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                               Foreground="{StaticResource BrushAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"
                                                IsVisible="{Binding Playlist.SelectedPlaylist?.ArtPath, Converter={x:Static ObjectConverters.IsNull}}"/>
                         <StackPanel Orientation="Horizontal" Spacing="4"
                                     HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="6"

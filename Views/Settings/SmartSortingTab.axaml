@@ -19,7 +19,7 @@
                 <Grid ColumnDefinitions="*,Auto">
                     <StackPanel Grid.Column="0" Spacing="4" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
                         <StackPanel Orientation="Horizontal" Spacing="10">
-                            <material:MaterialIcon Kind="Brain" Width="20" Height="20" Foreground="{StaticResource BrushAccentText}" VerticalAlignment="Center"/>
+                            <material:MaterialIcon Kind="Brain" Width="20" Height="20" Foreground="{StaticResource BrushAccent}" VerticalAlignment="Center"/>
                             <TextBlock Text="{loc:Loc Settings_Smart_Master_Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="Bold" VerticalAlignment="Center"/>
                         </StackPanel>
                         <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Smart_Master_Desc}" TextWrapping="Wrap"/>

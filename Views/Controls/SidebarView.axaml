@@ -74,6 +74,7 @@
                                            attached:AsyncImage.DecodeWidth="96"
                                            Stretch="UniformToFill"
                                            IsVisible="{Binding ArtPath, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                                    <Border Classes="tile-ring"/>
                                     <material:MaterialIcon Kind="{Binding IconKind}" Width="20" Height="20" Foreground="{StaticResource BrushAccent}"
                                                            HorizontalAlignment="Center" VerticalAlignment="Center"
                                                            IsVisible="{Binding ArtPath, Converter={x:Static ObjectConverters.IsNull}}"/>
@@ -179,6 +180,23 @@
 
         <!-- The open row (expanded sidebar): its tile gets the same accent ring the collapsed rail uses. -->
         <Style Selector="Border.playlist-row.active Border.art-tile">
+            <Setter Property="BorderThickness" Value="2"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BrushAccent}"/>
+        </Style>
+
+        <!-- Selection ring of a tile: drawn over the cover, exactly on the tile border. -->
+        <Style Selector="Border.tile-ring">
+            <Setter Property="Margin" Value="-2"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="IsHitTestVisible" Value="False"/>
+        </Style>
+        <Style Selector="Border.playlist-row.active Border.tile-ring, Button.nav.active Border.tile-ring">
+            <Setter Property="BorderThickness" Value="2"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BrushAccent}"/>
+        </Style>
+        <!-- Files, Favorites, Recently Added and the source filters get the same ring as the other pages. -->
+        <Style Selector="Button.nav.active Border.art-tile">
             <Setter Property="BorderThickness" Value="2"/>
             <Setter Property="BorderBrush" Value="{DynamicResource BrushAccent}"/>
         </Style>
@@ -386,10 +404,13 @@
                                     <Setter Property="Opacity" Value="1"/>
                                 </Style>
                                 <Style Selector="StackPanel.streak.valid">
-                                    <Setter Property="TextElement.Foreground" Value="{StaticResource BrushAmber}"/>
+                                    <Setter Property="TextElement.Foreground" Value="{StaticResource BrushStarOn}"/>
                                 </Style>
                             </Button.Styles>
                             <Grid ColumnDefinitions="40,8,*,Auto" Margin="8,4">
+                                <!-- The glow sits on its own layer: the avatar below clips to its circle and would cut it off. -->
+                                <Border Grid.Column="0" Width="40" Height="40" CornerRadius="{StaticResource RadiusFull}" IsHitTestVisible="False"
+                                        BoxShadow="{Binding Source={x:Static services:ThemeService.Instance}, Path=AvatarFrameGlow}"/>
                                 <Border Grid.Column="0" Width="40" Height="40" CornerRadius="{StaticResource RadiusFull}"
                                         Background="{StaticResource BrushAccentDim}" ClipToBounds="True"
                                         BorderBrush="{StaticResource BrushAccent}"
@@ -434,6 +455,9 @@
                         <Button ToolTip.Tip="{loc:Loc Sidebar_Tooltip_Profile}" ToolTip.Placement="Right" Command="{Binding OpenProfileCommand}"
                                 Padding="0" HorizontalAlignment="Center" VerticalAlignment="Center"
                                 Background="Transparent" BorderThickness="0" Cursor="Hand">
+                            <Panel>
+                            <Border Width="36" Height="36" CornerRadius="{StaticResource RadiusFull}" IsHitTestVisible="False"
+                                    BoxShadow="{Binding Source={x:Static services:ThemeService.Instance}, Path=AvatarFrameGlow}"/>
                             <Border Width="36" Height="36" CornerRadius="{StaticResource RadiusFull}"
                                     Background="{StaticResource BrushAccentDim}" ClipToBounds="True"
                                     BorderBrush="{StaticResource BrushAccent}"
@@ -448,6 +472,7 @@
                                                            HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Panel>
                             </Border>
+                            </Panel>
                         </Button>
                     </StackPanel>
                 </Panel>
@@ -538,6 +563,7 @@
                                                                    attached:AsyncImage.DecodeWidth="96"
                                                                    Stretch="UniformToFill"
                                                                    IsVisible="{Binding ArtPath, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                                    <Border Classes="tile-ring"/>
                                                             <material:MaterialIcon Classes="nav-glyph" Kind="{Binding IconKind}" Width="20" Height="20"
                                                                                    HorizontalAlignment="Center" VerticalAlignment="Center"
                                                                                    IsVisible="{Binding ArtPath, Converter={x:Static ObjectConverters.IsNull}}"/>
@@ -611,7 +637,7 @@
                         <Button Classes="nav sidebar_nav" Margin="0,3" Classes.active="{Binding Library.IsFavoritesView}" Command="{Binding Library.ShowFavoritesCommand}" ToolTip.Tip="{loc:Loc Sidebar_Filter_Favorites}">
                             <Grid ColumnDefinitions="Auto,*">
                                 <Border Grid.Column="0" Classes="art-tile" Background="{StaticResource BrushSurface2}">
-                                    <material:MaterialIcon Kind="Star" Width="20" Height="20" Foreground="{StaticResource BrushAmber}"
+                                    <material:MaterialIcon Kind="Star" Width="20" Height="20" Foreground="{StaticResource BrushStarOn}"
                                                            HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Border>
                                 <TextBlock Grid.Column="1" Classes="expand-only" Text="{loc:Loc Sidebar_Filter_Favorites}" VerticalAlignment="Center" IsVisible="{Binding IsSidebarExpanded}"/>

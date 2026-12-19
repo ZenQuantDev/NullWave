@@ -658,7 +658,7 @@
                         <StackPanel Spacing="12">
                             <StackPanel Orientation="Horizontal" Spacing="12">
                                 <Border Width="40" Height="40" CornerRadius="{StaticResource RadiusMd}" Background="{StaticResource BrushAccentDim}">
-                                    <material:MaterialIcon Kind="FolderMusic" Width="24" Height="24" Foreground="{StaticResource BrushAccentText}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    <material:MaterialIcon Kind="FolderMusic" Width="24" Height="24" Foreground="{StaticResource BrushAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Border>
                                 <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="{loc:Loc OnboardingV2_Directory_Title}" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}"/>

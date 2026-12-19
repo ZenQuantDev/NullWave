@@ -905,13 +905,17 @@
     <Setter Property="Foreground" Value="{DynamicResource BrushTextPrimary}"/>
   </Style>
   <Style Selector="ToolTip">
-    <!-- Square: the popup window is not transparent everywhere, so rounded corners showed black. -->
-    <Setter Property="CornerRadius" Value="0"/>
-    <Setter Property="Background" Value="{DynamicResource BrushSurface2}"/>
+    <!-- Same card as the right-click menus and drop-downs: elevated surface, soft border, theme text in every theme. -->
+    <Setter Property="CornerRadius" Value="{StaticResource RadiusMd}"/>
+    <Setter Property="Background" Value="{DynamicResource BrushElevated}"/>
     <Setter Property="BorderBrush" Value="{DynamicResource BrushBorder}"/>
     <Setter Property="BorderThickness" Value="1"/>
     <Setter Property="Foreground" Value="{DynamicResource BrushTextPrimary}"/>
-    <Setter Property="Padding" Value="8,5"/>
+    <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}"/>
+    <Setter Property="Padding" Value="10,6"/>
+  </Style>
+  <Style Selector="ToolTip /template/ ContentPresenter">
+    <Setter Property="Foreground" Value="{DynamicResource BrushTextPrimary}"/>
   </Style>
 
   <!-- SMOOTH SCROLLING -->

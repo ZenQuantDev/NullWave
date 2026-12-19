@@ -342,7 +342,7 @@
                     <Panel>
                         <material:MaterialIcon Kind="{Binding CurrentSettingsPageIcon}" Width="120" Height="120" Opacity="0.05"
                                                HorizontalAlignment="Right" Margin="0,0,-12,0" IsHitTestVisible="False"
-                                               Foreground="{StaticResource BrushAccentText}"/>
+                                               Foreground="{StaticResource BrushAccent}"/>
                         <StackPanel Spacing="2" VerticalAlignment="Center">
                             <TextBlock Text="{Binding CurrentSettingsPageTitle}"
                                        Foreground="{StaticResource BrushTextPrimary}"

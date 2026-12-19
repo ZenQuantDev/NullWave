@@ -129,7 +129,7 @@
                                 <StackPanel Spacing="6" Margin="0,4" IsVisible="{Binding ShowInScrobbleList}">
                                     <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
                                         <Border Grid.Column="0" Width="28" Height="28" CornerRadius="{StaticResource RadiusSm}" Background="{StaticResource BrushElevated}" VerticalAlignment="Center">
-                                            <material:MaterialIcon Kind="{Binding PrimaryIcon}" Width="16" Height="16" Foreground="{StaticResource BrushAccentText}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            <material:MaterialIcon Kind="{Binding PrimaryIcon}" Width="16" Height="16" Foreground="{StaticResource BrushAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                         </Border>
                                         <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
                                             <TextBlock Classes="setting-title" Text="{Binding Name}"/>

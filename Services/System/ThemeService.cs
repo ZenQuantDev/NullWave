@@ -424,6 +424,14 @@ public partial class ThemeService : ObservableObject
         set { _avatarFrameThickness = value; OnPropertyChanged(); }
     }
 
+    private BoxShadows _avatarFrameGlow;
+    /// <summary>The glow around the avatar when the frame style is Glow; empty otherwise. Used by every avatar in the app.</summary>
+    public BoxShadows AvatarFrameGlow
+    {
+        get => _avatarFrameGlow;
+        set { _avatarFrameGlow = value; OnPropertyChanged(); }
+    }
+
     private IBrush _avatarFrameBrush = Avalonia.Media.Brushes.Transparent;
     public IBrush AvatarFrameBrush
     {
@@ -442,14 +450,17 @@ public partial class ThemeService : ObservableObject
                 case "Ring":
                     AvatarFrameThickness = new Thickness(3);
                     AvatarFrameBrush = (IBrush)Application.Current!.Resources["BrushAccent"]!;
+                    AvatarFrameGlow = default;
                     break;
                 case "Glow":
-                    AvatarFrameThickness = new Thickness(2);
-                    AvatarFrameBrush = (IBrush)Application.Current!.Resources["BrushAccentGlow"]!;
+                    AvatarFrameThickness = new Thickness(0);   // a glow is the frame; no ring on top of it
+                    AvatarFrameBrush = Avalonia.Media.Brushes.Transparent;
+                    AvatarFrameGlow = (BoxShadows)NullWave.Helpers.Converters.FrameGlowConverter.Instance.Convert("Glow", typeof(BoxShadows), null, System.Globalization.CultureInfo.InvariantCulture)!;
                     break;
                 default:
                     AvatarFrameThickness = new Thickness(0);
                     AvatarFrameBrush = Avalonia.Media.Brushes.Transparent;
+                    AvatarFrameGlow = default;
                     break;
             }
             Log.Debug("[ThemeService] Profile frame applied: {Style}", style);

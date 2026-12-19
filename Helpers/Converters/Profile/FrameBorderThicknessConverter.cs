@@ -15,7 +15,7 @@ public class FrameBorderThicknessConverter : IValueConverter
         return (value as string) switch
         {
             "Ring" => new Thickness(3),
-            "Glow" => new Thickness(3),
+            "Glow" => new Thickness(0), // the glow is the frame; a ring on top of it looked doubled
             _ => new Thickness(0)
         };
     }

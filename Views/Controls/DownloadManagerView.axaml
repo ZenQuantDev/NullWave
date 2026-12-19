@@ -61,7 +61,7 @@
                                     </StackPanel>
                                     <Button Grid.Column="1" Classes="icon-btn sm" IsVisible="{Binding IsFailed}"
                                         Command="{Binding RetryCommand}" AutomationProperties.Name="{loc:Loc Accessible_Retry}">
-                                        <material:MaterialIcon Kind="Refresh" Width="14" Height="14" Foreground="{DynamicResource BrushAccentText}"/>
+                                        <material:MaterialIcon Kind="Refresh" Width="14" Height="14" Foreground="{DynamicResource BrushAccent}"/>
                                     </Button>
                                 </Grid>
                                 
@@ -70,7 +70,7 @@
                                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
                                     <material:MaterialIcon Kind="CheckCircle" Foreground="{DynamicResource BrushGreen}" IsVisible="{Binding IsCompleted}" Width="14" Height="14"/>
                                     <material:MaterialIcon Kind="AlertCircle" Foreground="{DynamicResource BrushRed}" IsVisible="{Binding IsFailed}" Width="14" Height="14"/>
-                                    <material:MaterialIcon Kind="Download" Foreground="{DynamicResource BrushAccentText}" IsVisible="{Binding !IsCompleted}" Width="14" Height="14"/>
+                                    <material:MaterialIcon Kind="Download" Foreground="{DynamicResource BrushAccent}" IsVisible="{Binding !IsCompleted}" Width="14" Height="14"/>
                                     
                                     <TextBlock Grid.Column="2" Classes.st-ok="{Binding IsCompleted}" Classes.st-bad="{Binding IsFailed}" Classes="st" Text="{Binding Status}" FontSize="{DynamicResource FontSizeXs}" VerticalAlignment="Center"/>
                                 </Grid>
