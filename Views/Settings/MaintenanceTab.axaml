@@ -373,7 +373,7 @@
                     <Border Height="1" Background="{StaticResource BrushRedDim}" Margin="0,4"/>
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
-                            <TextBlock Text="{loc:Loc Settings_Advanced_Wipe_Title}" Foreground="{StaticResource BrushRed}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="Bold"/>
+                            <TextBlock Text="{loc:Loc Settings_Advanced_Wipe_Title}" Foreground="{StaticResource BrushRed}" FontSize="{DynamicResource FontSizeBodyLarge}" FontWeight="SemiBold"/>
                             <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Advanced_Wipe_Desc}" TextWrapping="Wrap"/>
                         </StackPanel>
                         <Button Grid.Column="1" Classes="danger" Content="{loc:Loc Settings_Advanced_Wipe_Button}" Command="{Binding DeleteEverythingCommand}" Margin="16,0,0,0"/>

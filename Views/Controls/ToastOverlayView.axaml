@@ -105,7 +105,7 @@
                                         </Panel>
                                     </Button>
                                     <Border IsVisible="{Binding IsExpanded}" Margin="0,6,0,0" Padding="8"
-                                            Background="{StaticResource BrushBase}" CornerRadius="6"
+                                            Background="{StaticResource BrushBase}" CornerRadius="{StaticResource RadiusMd}"
                                             BorderBrush="{StaticResource BrushBorder}" BorderThickness="1">
                                         <ScrollViewer MaxHeight="100" VerticalScrollBarVisibility="Auto">
                                             <TextBlock Text="{Binding DetailedMessage}" FontSize="{DynamicResource FontSizeXs}"

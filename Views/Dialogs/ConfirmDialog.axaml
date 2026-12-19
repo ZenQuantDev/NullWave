@@ -22,7 +22,7 @@
                             Padding="16,8"/>
                     <!-- Fills while Yes is held (hold-to-confirm); never takes the pointer. -->
                     <Border x:Name="HoldFill" Width="0" Height="4" HorizontalAlignment="Left" VerticalAlignment="Bottom"
-                            Background="White" Opacity="0.85" IsHitTestVisible="False" CornerRadius="2"/>
+                            Background="White" Opacity="0.85" IsHitTestVisible="False" CornerRadius="{StaticResource RadiusXs}"/>
                 </Panel>
             </StackPanel>
             <TextBlock x:Name="HoldHint" IsVisible="False" HorizontalAlignment="Right"

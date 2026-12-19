@@ -20,7 +20,7 @@
     <StackPanel Spacing="10">
       <TextBlock Text="{loc:Loc Settings_Updates_InstallConsent_Description}"
                  Foreground="{StaticResource BrushTextPrimary}" TextWrapping="Wrap"/>
-      <Border Background="{StaticResource BrushSurface}" CornerRadius="6" Padding="10">
+      <Border Background="{StaticResource BrushSurface}" CornerRadius="{StaticResource RadiusMd}" Padding="10">
         <TextBlock Name="CommandText" Foreground="{StaticResource BrushTextSecondary}"
                    FontFamily="{DynamicResource FontFamilyMono}" TextWrapping="Wrap"/>
       </Border>

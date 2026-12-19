@@ -28,7 +28,7 @@
                         </StackPanel>
                         <Border Grid.Column="2" VerticalAlignment="Bottom" Margin="0,0,0,4" Background="{StaticResource BrushGreenDim}" CornerRadius="{StaticResource RadiusSm}" Padding="8,6"
                                 IsVisible="{Binding YouTubeApiKey, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" ToolTip.Tip="{loc:Loc Settings_ApiKeys_KeySaved}">
-                            <TextBlock Text="✓" Foreground="{StaticResource BrushGreen}" FontWeight="Bold"/>
+                            <TextBlock Text="✓" Foreground="{StaticResource BrushGreen}" FontWeight="SemiBold"/>
                         </Border>
                     </Grid>
 
@@ -51,14 +51,14 @@
                                     <TextBox Grid.Column="0" Text="{Binding LastFmApiKey, Mode=TwoWay}" PlaceholderText="{loc:Loc Settings_ApiKeys_Key_Placeholder}" PasswordChar="●"/>
                                     <Border Grid.Column="2" Background="{StaticResource BrushGreenDim}" CornerRadius="{StaticResource RadiusSm}" Padding="8,6"
                                             IsVisible="{Binding LastFmApiKey, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" ToolTip.Tip="{loc:Loc Settings_ApiKeys_KeySaved}">
-                                        <TextBlock Text="✓" Foreground="{StaticResource BrushGreen}" FontWeight="Bold"/>
+                                        <TextBlock Text="✓" Foreground="{StaticResource BrushGreen}" FontWeight="SemiBold"/>
                                     </Border>
                                 </Grid>
                                 <Grid ColumnDefinitions="*,8,Auto">
                                     <TextBox Grid.Column="0" Text="{Binding LastFmApiSecret, Mode=TwoWay}" PlaceholderText="{loc:Loc Settings_ApiKeys_Secret_Placeholder}" PasswordChar="●"/>
                                     <Border Grid.Column="2" Background="{StaticResource BrushGreenDim}" CornerRadius="{StaticResource RadiusSm}" Padding="8,6"
                                             IsVisible="{Binding LastFmApiSecret, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" ToolTip.Tip="{loc:Loc Settings_ApiKeys_SecretSaved}">
-                                        <TextBlock Text="✓" Foreground="{StaticResource BrushGreen}" FontWeight="Bold"/>
+                                        <TextBlock Text="✓" Foreground="{StaticResource BrushGreen}" FontWeight="SemiBold"/>
                                     </Border>
                                 </Grid>
                             </StackPanel>
@@ -85,7 +85,7 @@
                                 </StackPanel>
                                 <Border Grid.Column="2" VerticalAlignment="Bottom" Margin="0,0,0,4" Background="{StaticResource BrushGreenDim}" CornerRadius="{StaticResource RadiusSm}" Padding="8,6"
                                         IsVisible="{Binding OpenWeatherApiKey, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" ToolTip.Tip="{loc:Loc Settings_ApiKeys_KeySaved}">
-                                    <TextBlock Text="✓" Foreground="{StaticResource BrushGreen}" FontWeight="Bold"/>
+                                    <TextBlock Text="✓" Foreground="{StaticResource BrushGreen}" FontWeight="SemiBold"/>
                                 </Border>
                             </Grid>
                         </StackPanel>

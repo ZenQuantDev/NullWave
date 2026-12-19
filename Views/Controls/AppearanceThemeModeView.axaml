@@ -23,9 +23,9 @@
                 <Grid ColumnDefinitions="26,*">
                   <Border Grid.Column="0" Background="#1C2333"/>
                   <StackPanel Grid.Column="1" Margin="6,8" Spacing="5" VerticalAlignment="Top">
-                    <Border Height="4" CornerRadius="2" Background="#2E3D5C" Margin="0,0,18,0"/>
-                    <Border Height="4" CornerRadius="2" Background="#2E3D5C" Margin="0,0,34,0"/>
-                    <Border Height="4" CornerRadius="2" Background="#2E3D5C" Margin="0,0,26,0"/>
+                    <Border Height="4" CornerRadius="{StaticResource RadiusXs}" Background="#2E3D5C" Margin="0,0,16,0"/>
+                    <Border Height="4" CornerRadius="{StaticResource RadiusXs}" Background="#2E3D5C" Margin="0,0,34,0"/>
+                    <Border Height="4" CornerRadius="{StaticResource RadiusXs}" Background="#2E3D5C" Margin="0,0,26,0"/>
                   </StackPanel>
                 </Grid>
                 <Border IsHitTestVisible="False">
@@ -36,8 +36,8 @@
                     </LinearGradientBrush>
                   </Border.Background>
                 </Border>
-                <Border Width="12" Height="12" CornerRadius="6" Background="{DynamicResource BrushAccent}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,6,6"/>
-                <Border Width="16" Height="16" CornerRadius="8" Background="{DynamicResource BrushAccent}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,4,0" IsVisible="{Binding ThemeMode, Converter={StaticResource StrEq}, ConverterParameter=Dark}">
+                <Border Width="12" Height="12" CornerRadius="{StaticResource RadiusMd}" Background="{DynamicResource BrushAccent}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,6,6"/>
+                <Border Width="16" Height="16" CornerRadius="{StaticResource RadiusControl}" Background="{DynamicResource BrushAccent}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,4,0" IsVisible="{Binding ThemeMode, Converter={StaticResource StrEq}, ConverterParameter=Dark}">
                   <material:MaterialIcon Kind="Check" Width="10" Height="10" Foreground="{DynamicResource BrushTextOnAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
               </Grid>
@@ -57,9 +57,9 @@
                 <Grid ColumnDefinitions="26,*">
                   <Border Grid.Column="0" Background="#0A0A0A"/>
                   <StackPanel Grid.Column="1" Margin="6,8" Spacing="5" VerticalAlignment="Top">
-                    <Border Height="4" CornerRadius="2" Background="#1A1A1A" Margin="0,0,18,0"/>
-                    <Border Height="4" CornerRadius="2" Background="#1A1A1A" Margin="0,0,34,0"/>
-                    <Border Height="4" CornerRadius="2" Background="#1A1A1A" Margin="0,0,26,0"/>
+                    <Border Height="4" CornerRadius="{StaticResource RadiusXs}" Background="#1A1A1A" Margin="0,0,16,0"/>
+                    <Border Height="4" CornerRadius="{StaticResource RadiusXs}" Background="#1A1A1A" Margin="0,0,34,0"/>
+                    <Border Height="4" CornerRadius="{StaticResource RadiusXs}" Background="#1A1A1A" Margin="0,0,26,0"/>
                   </StackPanel>
                 </Grid>
                 <Border IsHitTestVisible="False">
@@ -70,8 +70,8 @@
                     </LinearGradientBrush>
                   </Border.Background>
                 </Border>
-                <Border Width="12" Height="12" CornerRadius="6" Background="{DynamicResource BrushAccent}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,6,6"/>
-                <Border Width="16" Height="16" CornerRadius="8" Background="{DynamicResource BrushAccent}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,4,0" IsVisible="{Binding ThemeMode, Converter={StaticResource StrEq}, ConverterParameter=TrueBlack}">
+                <Border Width="12" Height="12" CornerRadius="{StaticResource RadiusMd}" Background="{DynamicResource BrushAccent}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,6,6"/>
+                <Border Width="16" Height="16" CornerRadius="{StaticResource RadiusControl}" Background="{DynamicResource BrushAccent}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,4,0" IsVisible="{Binding ThemeMode, Converter={StaticResource StrEq}, ConverterParameter=TrueBlack}">
                   <material:MaterialIcon Kind="Check" Width="10" Height="10" Foreground="{DynamicResource BrushTextOnAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
               </Grid>
@@ -91,9 +91,9 @@
                 <Grid ColumnDefinitions="26,*">
                   <Border Grid.Column="0" Background="#F3F4F6"/>
                   <StackPanel Grid.Column="1" Margin="6,8" Spacing="5" VerticalAlignment="Top">
-                    <Border Height="4" CornerRadius="2" Background="#E5E7EB" Margin="0,0,18,0"/>
-                    <Border Height="4" CornerRadius="2" Background="#E5E7EB" Margin="0,0,34,0"/>
-                    <Border Height="4" CornerRadius="2" Background="#E5E7EB" Margin="0,0,26,0"/>
+                    <Border Height="4" CornerRadius="{StaticResource RadiusXs}" Background="#E5E7EB" Margin="0,0,16,0"/>
+                    <Border Height="4" CornerRadius="{StaticResource RadiusXs}" Background="#E5E7EB" Margin="0,0,34,0"/>
+                    <Border Height="4" CornerRadius="{StaticResource RadiusXs}" Background="#E5E7EB" Margin="0,0,26,0"/>
                   </StackPanel>
                 </Grid>
                 <Border IsHitTestVisible="False">
@@ -104,8 +104,8 @@
                     </LinearGradientBrush>
                   </Border.Background>
                 </Border>
-                <Border Width="12" Height="12" CornerRadius="6" Background="{DynamicResource BrushAccent}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,6,6"/>
-                <Border Width="16" Height="16" CornerRadius="8" Background="{DynamicResource BrushAccent}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,4,0" IsVisible="{Binding ThemeMode, Converter={StaticResource StrEq}, ConverterParameter=Light}">
+                <Border Width="12" Height="12" CornerRadius="{StaticResource RadiusMd}" Background="{DynamicResource BrushAccent}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,6,6"/>
+                <Border Width="16" Height="16" CornerRadius="{StaticResource RadiusControl}" Background="{DynamicResource BrushAccent}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,4,0" IsVisible="{Binding ThemeMode, Converter={StaticResource StrEq}, ConverterParameter=Light}">
                   <material:MaterialIcon Kind="Check" Width="10" Height="10" Foreground="{DynamicResource BrushTextOnAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
               </Grid>
@@ -134,8 +134,8 @@
                     </LinearGradientBrush>
                   </Border.Background>
                 </Border>
-                <Border Width="12" Height="12" CornerRadius="6" Background="{DynamicResource BrushAccent}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,6,6"/>
-                <Border Width="16" Height="16" CornerRadius="8" Background="{DynamicResource BrushAccent}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,4,0" IsVisible="{Binding ThemeMode, Converter={StaticResource StrEq}, ConverterParameter=System}">
+                <Border Width="12" Height="12" CornerRadius="{StaticResource RadiusMd}" Background="{DynamicResource BrushAccent}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,6,6"/>
+                <Border Width="16" Height="16" CornerRadius="{StaticResource RadiusControl}" Background="{DynamicResource BrushAccent}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,4,0" IsVisible="{Binding ThemeMode, Converter={StaticResource StrEq}, ConverterParameter=System}">
                   <material:MaterialIcon Kind="Check" Width="10" Height="10" Foreground="{DynamicResource BrushTextOnAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
               </Grid>

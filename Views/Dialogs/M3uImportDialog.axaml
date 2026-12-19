@@ -25,7 +25,7 @@
             
             <Border Grid.Column="0" Grid.ColumnSpan="3" Grid.Row="1" 
                     BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1" 
-                    CornerRadius="4" Margin="0,0,0,8">
+                    CornerRadius="{StaticResource RadiusSm}" Margin="0,0,0,8">
                 <ListBox AutomationProperties.Name="{loc:Loc A11y_Tracks}" ItemsSource="{Binding Matches}">
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="models:M3uImportMatch">

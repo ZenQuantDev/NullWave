@@ -12,7 +12,7 @@
     </Window.Styles>
     <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="20">
         <StackPanel Grid.Row="0" Spacing="4" Margin="0,0,0,12">
-            <TextBlock Text="{loc:Loc Radio_Catalog_Header}" FontSize="{DynamicResource FontSizeLg}" FontWeight="Bold"/>
+            <TextBlock Text="{loc:Loc Radio_Catalog_Header}" FontSize="{DynamicResource FontSizeLg}" FontWeight="SemiBold"/>
             <TextBlock Text="{loc:Loc Radio_Catalog_Subtitle}"
                        TextWrapping="Wrap" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
         </StackPanel>
@@ -40,9 +40,9 @@
                     <DataTemplate x:DataType="vmdlg:RadioStationRowViewModel">
                         <Border Classes="settings-card" Margin="0,0,0,8" Padding="12">
                             <Grid ColumnDefinitions="Auto,*,Auto,Auto" RowDefinitions="Auto,Auto">
-                                <Border Grid.RowSpan="2" Width="44" Height="44" CornerRadius="8" Margin="0,0,12,0"
+                                <Border Grid.RowSpan="2" Width="44" Height="44" CornerRadius="{StaticResource RadiusControl}" Margin="0,0,12,0"
                                         Background="{DynamicResource BrushBase}">
-                                    <TextBlock Text="{Binding Initials}" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                    <TextBlock Text="{Binding Initials}" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"
                                                Foreground="{DynamicResource BrushAccentText}"/>
                                 </Border>
                                 <TextBlock Grid.Column="1" Grid.Row="0" Text="{Binding Name}" FontWeight="SemiBold" FontSize="{DynamicResource FontSizeBody}" TextTrimming="CharacterEllipsis"/>

@@ -31,7 +31,7 @@
                     <StackPanel Grid.Column="1" Margin="16,0,0,0" Spacing="4" VerticalAlignment="Center">
                         <TextBlock Text="NullWave"
                                    Foreground="{StaticResource BrushTextPrimary}"
-                                   FontSize="{DynamicResource FontSize2xl}" FontWeight="Bold"/>
+                                   FontSize="{DynamicResource FontSize2xl}" FontWeight="SemiBold"/>
                         <TextBlock Text="{loc:Loc Settings_About_Tagline}"
                                    Foreground="{StaticResource BrushTextSecondary}"
                                    FontSize="{DynamicResource FontSizeBody}"/>

@@ -280,7 +280,7 @@
                                     Background="{Binding BannerColor, Converter={StaticResource HexToBrush}}" IsVisible="{Binding IsCustomBanner}"/>
                             <Border Height="{DynamicResource ProfileBannerHeight}" VerticalAlignment="Top"
                                     Background="{StaticResource BrushAccentGradient}" IsVisible="{Binding IsDefaultBanner}">
-                                <controls:WaveBars Fill="White" Opacity="0.28" BarWidth="4" Gap="5" Margin="18,22"/>
+                                <controls:WaveBars Fill="White" Opacity="0.28" BarWidth="4" Gap="5" Margin="16,24"/>
                             </Border>
 
                             <Button Classes="icon-btn" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,12,12,0"
@@ -340,7 +340,7 @@
 
                                 <TextBlock Text="{loc:Loc Profile_Label_Profile}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
                                 <TextBlock Text="{Binding UsernameDisplay}"  Foreground="{StaticResource BrushTextPrimary}"
-                                           FontSize="{DynamicResource FontSizeProfileName}" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
+                                           FontSize="{DynamicResource FontSizeProfileName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
                                 <TextBlock Text="{Binding BioDisplay}" Foreground="{StaticResource BrushTextSecondary}"
                                            FontSize="{DynamicResource FontSizeBody}" TextWrapping="Wrap" Margin="0,4,0,0"/>
 
@@ -610,7 +610,7 @@
                                         <Grid ColumnDefinitions="Auto,12,*">
                                             <material:MaterialIcon Kind="ClockOutline" Width="22" Height="22" Foreground="{StaticResource BrushAccent}" VerticalAlignment="Center"/>
                                             <StackPanel Grid.Column="2" Spacing="2">
-                                                <TextBlock Text="{Binding TotalListeningTimeDisplay}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeLg}" FontWeight="Bold"/>
+                                                <TextBlock Text="{Binding TotalListeningTimeDisplay}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeLg}" FontWeight="SemiBold"/>
                                                 <TextBlock Text="{loc:Loc Profile_Stat_ListeningTime_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
                                             </StackPanel>
                                         </Grid>
@@ -619,37 +619,37 @@
                                     <controls:AutoFitPanel MinColumnWidth="150" Spacing="8">
                                         <Border Background="{StaticResource BrushSurface2}" CornerRadius="{StaticResource RadiusMd}" Padding="12,14">
                                             <StackPanel HorizontalAlignment="Center" Spacing="4">
-                                                <TextBlock Text="{Binding TotalTracks}" Foreground="{StaticResource BrushAccentText}" FontSize="{DynamicResource FontSize2xl}" FontWeight="Bold" HorizontalAlignment="Center"/>
+                                                <TextBlock Text="{Binding TotalTracks}" Foreground="{StaticResource BrushAccentText}" FontSize="{DynamicResource FontSize2xl}" FontWeight="SemiBold" HorizontalAlignment="Center"/>
                                                 <TextBlock Text="{loc:Loc Profile_Stat_Tracks}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" HorizontalAlignment="Center"/>
                                             </StackPanel>
                                         </Border>
                                         <Border Background="{StaticResource BrushSurface2}" CornerRadius="{StaticResource RadiusMd}" Padding="12,14">
                                             <StackPanel HorizontalAlignment="Center" Spacing="4">
-                                                <TextBlock Text="{Binding TotalFavorites}" Foreground="{StaticResource BrushStarOn}" FontSize="{DynamicResource FontSize2xl}" FontWeight="Bold" HorizontalAlignment="Center"/>
+                                                <TextBlock Text="{Binding TotalFavorites}" Foreground="{StaticResource BrushStarOn}" FontSize="{DynamicResource FontSize2xl}" FontWeight="SemiBold" HorizontalAlignment="Center"/>
                                                 <TextBlock Text="{loc:Loc Profile_Stat_Favorites}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" HorizontalAlignment="Center"/>
                                             </StackPanel>
                                         </Border>
                                         <Border Background="{StaticResource BrushSurface2}" CornerRadius="{StaticResource RadiusMd}" Padding="12,14">
                                             <StackPanel HorizontalAlignment="Center" Spacing="4">
-                                                <TextBlock Text="{Binding TotalPlays}" Foreground="{StaticResource BrushBlue}" FontSize="{DynamicResource FontSize2xl}" FontWeight="Bold" HorizontalAlignment="Center"/>
+                                                <TextBlock Text="{Binding TotalPlays}" Foreground="{StaticResource BrushBlue}" FontSize="{DynamicResource FontSize2xl}" FontWeight="SemiBold" HorizontalAlignment="Center"/>
                                                 <TextBlock Text="{loc:Loc Profile_Stat_Plays}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" HorizontalAlignment="Center"/>
                                             </StackPanel>
                                         </Border>
                                         <Border Background="{StaticResource BrushSurface2}" CornerRadius="{StaticResource RadiusMd}" Padding="12,14">
                                             <StackPanel HorizontalAlignment="Center" Spacing="4">
-                                                <TextBlock Text="{Binding TotalSkips}" Foreground="{StaticResource BrushRed}" FontSize="{DynamicResource FontSize2xl}" FontWeight="Bold" HorizontalAlignment="Center"/>
+                                                <TextBlock Text="{Binding TotalSkips}" Foreground="{StaticResource BrushRed}" FontSize="{DynamicResource FontSize2xl}" FontWeight="SemiBold" HorizontalAlignment="Center"/>
                                                 <TextBlock Text="{loc:Loc Profile_Stat_Skips}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" HorizontalAlignment="Center"/>
                                             </StackPanel>
                                         </Border>
                                         <Border Background="{StaticResource BrushSurface2}" CornerRadius="{StaticResource RadiusMd}" Padding="12,14" IsVisible="{Binding ShowListeningStreak}">
                                             <StackPanel HorizontalAlignment="Center" Spacing="4">
-                                                <TextBlock Text="{Binding CurrentStreak}" Foreground="{StaticResource BrushAccentText}" FontSize="{DynamicResource FontSize2xl}" FontWeight="Bold" HorizontalAlignment="Center"/>
+                                                <TextBlock Text="{Binding CurrentStreak}" Foreground="{StaticResource BrushAccentText}" FontSize="{DynamicResource FontSize2xl}" FontWeight="SemiBold" HorizontalAlignment="Center"/>
                                                 <TextBlock Text="{loc:Loc Profile_Stat_CurrentStreak}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" HorizontalAlignment="Center"/>
                                             </StackPanel>
                                         </Border>
                                         <Border Background="{StaticResource BrushSurface2}" CornerRadius="{StaticResource RadiusMd}" Padding="12,14" IsVisible="{Binding ShowListeningStreak}">
                                             <StackPanel HorizontalAlignment="Center" Spacing="4">
-                                                <TextBlock Text="{Binding LongestStreak}" Foreground="{StaticResource BrushStarOn}" FontSize="{DynamicResource FontSize2xl}" FontWeight="Bold" HorizontalAlignment="Center"/>
+                                                <TextBlock Text="{Binding LongestStreak}" Foreground="{StaticResource BrushStarOn}" FontSize="{DynamicResource FontSize2xl}" FontWeight="SemiBold" HorizontalAlignment="Center"/>
                                                 <TextBlock Text="{loc:Loc Profile_Stat_LongestStreak}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" HorizontalAlignment="Center"/>
                                             </StackPanel>
                                         </Border>
@@ -696,7 +696,7 @@
                                         <StackPanel Spacing="14">
                                             <Grid ColumnDefinitions="*,Auto">
                                                 <TextBlock Classes="section-label" Margin="0" Text="{loc:Loc Profile_Pass_Title}"/>
-                                                <TextBlock Grid.Column="1" Text="{Binding ShareCode}" FontFamily="{DynamicResource FontFamilyMono}" FontWeight="Bold"
+                                                <TextBlock Grid.Column="1" Text="{Binding ShareCode}" FontFamily="{DynamicResource FontFamilyMono}" FontWeight="SemiBold"
                                                            Foreground="{DynamicResource BrushAccentText}" VerticalAlignment="Center"/>
                                             </Grid>
                                             <Border x:Name="PassTile" Background="White" CornerRadius="22" Padding="16,16,16,12"
@@ -706,7 +706,7 @@
                                                            RenderOptions.BitmapInterpolationMode="HighQuality"/>
                                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="8">
                                                         <controls:WaveBars Width="58" Height="14" Fill="{DynamicResource BrushAccentGradient}" BarWidth="3" Gap="2"/>
-                                                        <TextBlock Text="NULLWAVE" Foreground="#141A26" FontSize="12" FontWeight="Bold"
+                                                        <TextBlock Text="NULLWAVE" Foreground="#141A26" FontSize="12" FontWeight="SemiBold"
                                                                    LetterSpacing="2" VerticalAlignment="Center"/>
                                                     </StackPanel>
                                                 </StackPanel>

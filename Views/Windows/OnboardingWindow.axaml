@@ -97,7 +97,7 @@
                 <StackPanel Spacing="28">
                     <StackPanel Orientation="Horizontal" Spacing="10" Margin="6,0,0,0">
                         <controls:LogoMark Width="32" Height="32"/>
-                        <TextBlock Classes="rail-brand" Text="NullWave" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeLg}" FontWeight="Bold" VerticalAlignment="Center"/>
+                        <TextBlock Classes="rail-brand" Text="NullWave" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeLg}" FontWeight="SemiBold" VerticalAlignment="Center"/>
                     </StackPanel>
                     <StackPanel Spacing="4">
                     <Button Classes="flat" Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Click="OnRailClick" Tag="1" AutomationProperties.Name="{loc:Loc OnboardingV3_Step_Setup}" ToolTip.Tip="{loc:Loc OnboardingV3_Step_Setup}">
@@ -187,7 +187,7 @@
                 <StackPanel Spacing="16">
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="24">
                         <StackPanel Spacing="6">
-                            <TextBlock Text="{loc:Loc OnboardingV3_Setup_Title}" FontSize="{DynamicResource FontSize2xl}" FontWeight="Bold" Foreground="{StaticResource BrushTextPrimary}"/>
+                            <TextBlock Text="{loc:Loc OnboardingV3_Setup_Title}" FontSize="{DynamicResource FontSize2xl}" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}"/>
                             <TextBlock TextWrapping="Wrap" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeBody}" Text="{loc:Loc OnboardingV3_Setup_Desc}"/>
                         </StackPanel>
                         <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Top">
@@ -273,7 +273,7 @@
                 <!--  STEP 2: APPEARANCE (the same sections and chips as Settings, Appearance)  -->
                 <StackPanel Spacing="14">
                     <StackPanel Spacing="6">
-                        <TextBlock Text="{loc:Loc OnboardingV2_Welcome_Title}" FontSize="{DynamicResource FontSize2xl}" FontWeight="Bold" Foreground="{StaticResource BrushTextPrimary}"/>
+                        <TextBlock Text="{loc:Loc OnboardingV2_Welcome_Title}" FontSize="{DynamicResource FontSize2xl}" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}"/>
                         <TextBlock TextWrapping="Wrap" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeBody}" Text="{loc:Loc OnboardingV2_Welcome_Desc}"/>
                     </StackPanel>
                     <controls:AppearanceThemeModeView/>
@@ -407,7 +407,7 @@
                 <!--  STEP 3: SYSTEM DEPENDENCIES  -->
                 <StackPanel Spacing="14">
                     <StackPanel Spacing="6">
-                        <TextBlock Text="{loc:Loc OnboardingV2_Engine_Title}" FontSize="{DynamicResource FontSize2xl}" FontWeight="Bold" Foreground="{StaticResource BrushTextPrimary}"/>
+                        <TextBlock Text="{loc:Loc OnboardingV2_Engine_Title}" FontSize="{DynamicResource FontSize2xl}" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}"/>
                         <TextBlock TextWrapping="Wrap" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeBody}" Text="{loc:Loc OnboardingV2_Engine_Desc}"/>
                     </StackPanel>
                     <Border Classes="integration-card" Padding="14,10">
@@ -429,7 +429,7 @@
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
                         <StackPanel Spacing="8">
                             <TextBlock Text="{loc:Loc OnboardingV4_Dep_Required}" Classes="section-label" Margin="0"/>
-                            <Border Classes="integration-card" Padding="12,9">
+                            <Border Classes="integration-card" Padding="12,8">
                                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
                                     <Border Width="34" Height="34" CornerRadius="{StaticResource RadiusMd}" Background="{StaticResource BrushAccentDim}" VerticalAlignment="Center">
                                         <material:MaterialIcon Kind="Download" Width="18" Height="18" Foreground="{StaticResource BrushAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
@@ -448,7 +448,7 @@
                                     </Button>
                                 </Grid>
                             </Border>
-                            <Border Classes="integration-card" Padding="12,9">
+                            <Border Classes="integration-card" Padding="12,8">
                                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
                                     <Border Width="34" Height="34" CornerRadius="{StaticResource RadiusMd}" Background="{StaticResource BrushAccentDim}" VerticalAlignment="Center">
                                         <material:MaterialIcon Kind="Vlc" Width="18" Height="18" Foreground="{StaticResource BrushAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
@@ -467,7 +467,7 @@
                                     </Button>
                                 </Grid>
                             </Border>
-                            <Border Classes="integration-card" Padding="12,9">
+                            <Border Classes="integration-card" Padding="12,8">
                                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
                                     <Border Width="34" Height="34" CornerRadius="{StaticResource RadiusMd}" Background="{StaticResource BrushAccentDim}" VerticalAlignment="Center">
                                         <material:MaterialIcon Kind="Cog" Width="18" Height="18" Foreground="{StaticResource BrushAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
@@ -486,7 +486,7 @@
                                     </Button>
                                 </Grid>
                             </Border>
-                            <Border Classes="integration-card" Padding="12,9">
+                            <Border Classes="integration-card" Padding="12,8">
                                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
                                     <Border Width="34" Height="34" CornerRadius="{StaticResource RadiusMd}" Background="{StaticResource BrushAccentDim}" VerticalAlignment="Center">
                                         <material:MaterialIcon Kind="CodeBraces" Width="18" Height="18" Foreground="{StaticResource BrushAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
@@ -508,7 +508,7 @@
                         </StackPanel>
                         <StackPanel Grid.Column="1" Spacing="8">
                             <TextBlock Text="{loc:Loc OnboardingV4_Dep_Optional}" Classes="section-label" Margin="0"/>
-                            <Border Classes="integration-card" Padding="12,9">
+                            <Border Classes="integration-card" Padding="12,8">
                                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
                                     <Border Width="34" Height="34" CornerRadius="{StaticResource RadiusMd}" Background="{StaticResource BrushAccentDim}" VerticalAlignment="Center">
                                         <material:MaterialIcon Kind="Brain" Width="18" Height="18" Foreground="{StaticResource BrushAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
@@ -527,7 +527,7 @@
                                     </Button>
                                 </Grid>
                             </Border>
-                            <Border Classes="integration-card" Padding="12,9">
+                            <Border Classes="integration-card" Padding="12,8">
                                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
                                     <Border Width="34" Height="34" CornerRadius="{StaticResource RadiusMd}" Background="{StaticResource BrushAccentDim}" VerticalAlignment="Center">
                                         <material:MaterialIcon Kind="DownloadCircle" Width="18" Height="18" Foreground="{StaticResource BrushAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
@@ -546,7 +546,7 @@
                                     </Button>
                                 </Grid>
                             </Border>
-                            <Border Classes="integration-card" Padding="12,9">
+                            <Border Classes="integration-card" Padding="12,8">
                                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
                                     <Border Width="34" Height="34" CornerRadius="{StaticResource RadiusMd}" Background="{StaticResource BrushAccentDim}" VerticalAlignment="Center">
                                         <material:MaterialIcon Kind="LightningBolt" Width="18" Height="18" Foreground="{StaticResource BrushAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
@@ -580,7 +580,7 @@
                 <!--  STEP 4: SERVICES & API KEYS  -->
                 <StackPanel Spacing="14">
                     <StackPanel Spacing="6">
-                        <TextBlock Text="{loc:Loc OnboardingV2_Connect_Title}" FontSize="{DynamicResource FontSize2xl}" FontWeight="Bold" Foreground="{StaticResource BrushTextPrimary}"/>
+                        <TextBlock Text="{loc:Loc OnboardingV2_Connect_Title}" FontSize="{DynamicResource FontSize2xl}" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}"/>
                         <TextBlock TextWrapping="Wrap" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeBody}" Text="{loc:Loc OnboardingV2_Connect_Desc}"/>
                     </StackPanel>
                     <StackPanel Spacing="12">
@@ -601,7 +601,7 @@
                                     <TextBox Grid.Column="0" Text="{Binding YouTubeApiKey, Mode=TwoWay}" PlaceholderText="{loc:Loc OnboardingV2_YouTube_Placeholder}" PasswordChar="•" VerticalAlignment="Center"/>
                                     <Border Grid.Column="1" Background="{StaticResource BrushGreenDim}" CornerRadius="{StaticResource RadiusSm}" Padding="8,6"
                                             IsVisible="{Binding YouTubeApiKey, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" ToolTip.Tip="{loc:Loc OnboardingV2_KeySaved}">
-                                        <TextBlock Text="✓" Foreground="{StaticResource BrushGreen}" FontWeight="Bold"/>
+                                        <TextBlock Text="✓" Foreground="{StaticResource BrushGreen}" FontWeight="SemiBold"/>
                                     </Border>
                                 </Grid>
                             </StackPanel>
@@ -623,7 +623,7 @@
                                     <TextBox Grid.Column="0" Text="{Binding OpenWeatherApiKey, Mode=TwoWay}" PlaceholderText="{loc:Loc OnboardingV2_ApiKey_Placeholder}" PasswordChar="•" VerticalAlignment="Center"/>
                                     <Border Grid.Column="1" Background="{StaticResource BrushGreenDim}" CornerRadius="{StaticResource RadiusSm}" Padding="8,6"
                                             IsVisible="{Binding OpenWeatherApiKey, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" ToolTip.Tip="{loc:Loc OnboardingV2_KeySaved}">
-                                        <TextBlock Text="✓" Foreground="{StaticResource BrushGreen}" FontWeight="Bold"/>
+                                        <TextBlock Text="✓" Foreground="{StaticResource BrushGreen}" FontWeight="SemiBold"/>
                                     </Border>
                                 </Grid>
                             </StackPanel>
@@ -651,7 +651,7 @@
                 <!--  STEP 5: THE VAULT (DOWNLOADS & METADATA)  -->
                 <StackPanel Spacing="14">
                     <StackPanel Spacing="6">
-                        <TextBlock Text="{loc:Loc OnboardingV2_Vault_Title}" FontSize="{DynamicResource FontSize2xl}" FontWeight="Bold" Foreground="{StaticResource BrushTextPrimary}"/>
+                        <TextBlock Text="{loc:Loc OnboardingV2_Vault_Title}" FontSize="{DynamicResource FontSize2xl}" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}"/>
                         <TextBlock TextWrapping="Wrap" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeBody}" Text="{loc:Loc OnboardingV2_Vault_Desc}"/>
                     </StackPanel>
                     <Border Classes="integration-card" DragDrop.AllowDrop="True" x:Name="FolderDropZone">
@@ -727,7 +727,7 @@
                 <!--  STEP 6: PLAYBACK & SAFETY  -->
                 <StackPanel Spacing="14">
                     <StackPanel Spacing="6">
-                        <TextBlock Text="{loc:Loc OnboardingV2_Playback_Title}" FontSize="{DynamicResource FontSize2xl}" FontWeight="Bold" Foreground="{StaticResource BrushTextPrimary}"/>
+                        <TextBlock Text="{loc:Loc OnboardingV2_Playback_Title}" FontSize="{DynamicResource FontSize2xl}" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}"/>
                         <TextBlock TextWrapping="Wrap" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeBody}" Text="{loc:Loc OnboardingV2_Playback_Desc}"/>
                     </StackPanel>
 

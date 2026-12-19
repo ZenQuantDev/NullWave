@@ -18,7 +18,7 @@
         </Style>
         <Style Selector="Border.pad-key TextBlock">
             <Setter Property="FontSize" Value="{DynamicResource FontSizeXs}"/>
-            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Foreground" Value="{StaticResource BrushBase}"/>
             <Setter Property="HorizontalAlignment" Value="Center"/>
             <Setter Property="VerticalAlignment" Value="Center"/>

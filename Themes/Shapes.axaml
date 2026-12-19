@@ -5,6 +5,7 @@
   <CornerRadius x:Key="RadiusXs">   2</CornerRadius>
   <CornerRadius x:Key="RadiusSm">   4</CornerRadius>
   <CornerRadius x:Key="RadiusMd">   6</CornerRadius>
+  <CornerRadius x:Key="RadiusControl">8</CornerRadius>
   <CornerRadius x:Key="RadiusLg">  10</CornerRadius>
   <CornerRadius x:Key="RadiusXl">  14</CornerRadius>
   <CornerRadius x:Key="RadiusFull">9999</CornerRadius>

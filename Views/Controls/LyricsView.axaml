@@ -11,7 +11,7 @@
     <UserControl.Styles>
         <Style Selector="TextBlock.lyric">
             <Setter Property="FontSize" Value="{DynamicResource FontSizeLg}"/>
-            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Foreground" Value="{StaticResource BrushTextPrimary}"/>
             <Setter Property="TextWrapping" Value="Wrap"/>
             <!-- Room for the sung line to grow: it is scaled, not resized, so lines never re-wrap mid-song. -->

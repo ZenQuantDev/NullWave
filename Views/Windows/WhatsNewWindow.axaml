@@ -19,7 +19,7 @@
                              Foreground="{DynamicResource BrushAccent}"
                              VerticalAlignment="Center"/>
       <TextBlock x:Name="TitleText" Text="{loc:Loc WhatsNew_Title}"
-                 FontSize="{DynamicResource FontSize2xl}" FontWeight="Bold"
+                 FontSize="{DynamicResource FontSize2xl}" FontWeight="SemiBold"
                  Foreground="{DynamicResource BrushTextPrimary}"
                  VerticalAlignment="Center"/>
     </StackPanel>
@@ -29,7 +29,7 @@
             CornerRadius="{StaticResource RadiusMd}"
             BorderBrush="{DynamicResource BrushBorder}"
             BorderThickness="1"
-            Padding="18,16">
+            Padding="16">
       <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
         <controls:ChangelogView/>
       </ScrollViewer>

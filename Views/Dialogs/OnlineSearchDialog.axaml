@@ -48,7 +48,7 @@
             </Grid>
         </StackPanel>
 
-        <Border BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1" CornerRadius="8">
+        <Border BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1" CornerRadius="{StaticResource RadiusControl}">
             <ListBox AutomationProperties.Name="{loc:Loc A11y_Results}" ItemsSource="{Binding Rows}" SelectedItems="{Binding Selected}" SelectionMode="Multiple,Toggle"
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled" Background="Transparent">
                 <ListBox.Styles>
@@ -64,7 +64,7 @@
                             <CheckBox Grid.RowSpan="2" MinWidth="0" Margin="4,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False" Focusable="False"
                                       IsChecked="{Binding $parent[ListBoxItem].IsSelected, Mode=OneWay}"
                                       AutomationProperties.AccessibilityView="Raw"/>
-                            <Border Grid.Column="1" Grid.RowSpan="2" Width="64" Height="48" CornerRadius="6" ClipToBounds="True"
+                            <Border Grid.Column="1" Grid.RowSpan="2" Width="64" Height="48" CornerRadius="{StaticResource RadiusMd}" ClipToBounds="True"
                                     Background="{DynamicResource BrushSurface2}" VerticalAlignment="Center">
                                 <Image attached:AsyncImage.SourcePath="{Binding Thumb}" attached:AsyncImage.DecodeWidth="128" Stretch="UniformToFill"/>
                             </Border>

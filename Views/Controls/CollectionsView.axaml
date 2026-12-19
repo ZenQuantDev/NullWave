@@ -7,7 +7,7 @@
            xmlns:loc="using:NullWave.Helpers.Localization"
            x:Class="NullWave.Views.Controls.CollectionsView"
            x:DataType="vm:CollectionsViewModel">
-    <Border DockPanel.Dock="Top" Classes="chrome" Margin="16,12,16,0" Padding="12,6" CornerRadius="8" BorderThickness="1"
+    <Border DockPanel.Dock="Top" Classes="chrome" Margin="16,12,16,0" Padding="12,6" CornerRadius="{StaticResource RadiusControl}" BorderThickness="1"
             BorderBrush="{DynamicResource BrushBorder}" IsVisible="{Binding HasNotices}">
         <StackPanel Spacing="4">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" MinHeight="40" IsVisible="{Binding HasSwaps}">

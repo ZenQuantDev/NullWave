@@ -105,8 +105,8 @@
                             <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
                                 <TextBlock Classes="setting-title" Text="{loc:Loc Settings_ApiKeys_Section_Account}"/>
                                 <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <Border Width="8" Height="8" CornerRadius="4" Background="{StaticResource BrushGreen}" IsVisible="{Binding IsLastFmConnected}" VerticalAlignment="Center"/>
-                                    <Border Width="8" Height="8" CornerRadius="4" Background="{StaticResource BrushTextMuted}" IsVisible="{Binding !IsLastFmConnected}" VerticalAlignment="Center"/>
+                                    <Border Width="8" Height="8" CornerRadius="{StaticResource RadiusSm}" Background="{StaticResource BrushGreen}" IsVisible="{Binding IsLastFmConnected}" VerticalAlignment="Center"/>
+                                    <Border Width="8" Height="8" CornerRadius="{StaticResource RadiusSm}" Background="{StaticResource BrushTextMuted}" IsVisible="{Binding !IsLastFmConnected}" VerticalAlignment="Center"/>
                                     <TextBlock Classes="setting-note" Text="{Binding LastFmStateLabel}" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </StackPanel>

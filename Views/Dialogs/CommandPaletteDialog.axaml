@@ -56,7 +56,7 @@
                     <StackPanel>
                         <TextBlock Text="{Binding Group}" IsVisible="{Binding FirstOfGroup}" Margin="12,10,0,4" FontWeight="SemiBold"
                                    Foreground="{DynamicResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
-                        <Border Classes="palette-row" Margin="0,1" MinHeight="38" Padding="0,4" CornerRadius="8">
+                        <Border Classes="palette-row" Margin="0,1" MinHeight="38" Padding="0,4" CornerRadius="{StaticResource RadiusControl}">
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                             <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="12,0,0,0"/>
                             <controls:KeyCapsView Grid.Column="1" Keys="{Binding Hint}" VerticalAlignment="Center" MaxWidth="260" Margin="0,0,4,0"/>

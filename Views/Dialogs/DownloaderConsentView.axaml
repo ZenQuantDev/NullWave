@@ -13,7 +13,7 @@
     <!-- The window grows to fit its text, so nothing scrolls. -->
     <StackPanel Margin="28,24,28,24" Spacing="14">
         <StackPanel Orientation="Horizontal" Spacing="12">
-            <Border Width="40" Height="40" CornerRadius="10" Background="{StaticResource BrushAccentDim}">
+            <Border Width="40" Height="40" CornerRadius="{StaticResource RadiusLg}" Background="{StaticResource BrushAccentDim}">
                 <material:MaterialIcon Kind="ShieldCheckOutline" Width="22" Height="22" Foreground="{StaticResource BrushAccent}"
                                        HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
@@ -22,21 +22,21 @@
 
         <TextBlock Text="{loc:Loc DownloaderConsent_Intro}" TextWrapping="Wrap" Foreground="{StaticResource BrushTextSecondary}"/>
 
-        <Border Background="{StaticResource BrushAmberDim}" BorderBrush="{StaticResource BrushAmber}" BorderThickness="1" CornerRadius="8" Padding="14">
+        <Border Background="{StaticResource BrushAmberDim}" BorderBrush="{StaticResource BrushAmber}" BorderThickness="1" CornerRadius="{StaticResource RadiusControl}" Padding="14">
             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
                 <material:MaterialIcon Kind="AlertOutline" Width="20" Height="20" Foreground="{StaticResource BrushAmber}" VerticalAlignment="Top"/>
                 <StackPanel Grid.Column="1" Spacing="4">
-                    <TextBlock Text="{loc:Loc DownloaderConsent_Responsibility_Title}" FontWeight="Bold" Foreground="{StaticResource BrushTextPrimary}"/>
+                    <TextBlock Text="{loc:Loc DownloaderConsent_Responsibility_Title}" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}"/>
                     <TextBlock Text="{loc:Loc DownloaderConsent_Responsibility_Desc}" TextWrapping="Wrap" Foreground="{StaticResource BrushTextSecondary}"/>
                 </StackPanel>
             </Grid>
         </Border>
 
-        <Border Background="{StaticResource BrushSurface2}" BorderBrush="{StaticResource BrushBorder}" BorderThickness="1" CornerRadius="8" Padding="14">
+        <Border Background="{StaticResource BrushSurface2}" BorderBrush="{StaticResource BrushBorder}" BorderThickness="1" CornerRadius="{StaticResource RadiusControl}" Padding="14">
             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
                 <material:MaterialIcon Kind="InformationOutline" Width="20" Height="20" Foreground="{StaticResource BrushTextMuted}" VerticalAlignment="Top"/>
                 <StackPanel Grid.Column="1" Spacing="4">
-                    <TextBlock Text="{loc:Loc DownloaderConsent_Feature_Title}" FontWeight="Bold" Foreground="{StaticResource BrushTextPrimary}"/>
+                    <TextBlock Text="{loc:Loc DownloaderConsent_Feature_Title}" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}"/>
                     <TextBlock Text="{loc:Loc DownloaderConsent_Feature_Desc}" TextWrapping="Wrap" Foreground="{StaticResource BrushTextSecondary}"/>
                 </StackPanel>
             </Grid>

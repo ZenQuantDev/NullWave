@@ -347,7 +347,7 @@
                     <controls:LogoMark Grid.Column="0" Width="40" Height="40"/>
                     <TextBlock Grid.Column="1" Text="NullWave" Margin="12,0,0,0"
                                Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeXl}"
-                               FontWeight="Bold" VerticalAlignment="Center"/>
+                               FontWeight="SemiBold" VerticalAlignment="Center"/>
                     <Button Grid.Column="2" Classes="icon-btn" Command="{Binding ToggleSidebarCollapsedCommand}"
                             ToolTip.Tip="{loc:Loc Sidebar_Tooltip_Collapse}" VerticalAlignment="Center">
                         <material:MaterialIcon Kind="ChevronLeft" Width="18" Height="18"/>
@@ -498,7 +498,7 @@
                                             <TextBlock Classes="section-label" Text="{loc:Loc Sidebar_Section_CreateNew}" Margin="8,4,8,6"/>
                                             <Button Classes="flyout-item" Command="{Binding Playlist.CreatePlaylistCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Background="Transparent" Padding="8">
                                                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-                                                    <Border Width="36" Height="36" CornerRadius="10" Background="{StaticResource BrushAccentDim}">
+                                                    <Border Width="36" Height="36" CornerRadius="{StaticResource RadiusLg}" Background="{StaticResource BrushAccentDim}">
                                                         <material:MaterialIcon Kind="PlaylistMusic" Width="20" Height="20" Foreground="{StaticResource BrushAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                                     </Border>
                                                     <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
@@ -509,7 +509,7 @@
                                             </Button>
                                             <Button Classes="flyout-item" Command="{Binding Playlist.CreateFolderCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Background="Transparent" Padding="8">
                                                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-                                                    <Border Width="36" Height="36" CornerRadius="10" Background="{StaticResource BrushAccentDim}">
+                                                    <Border Width="36" Height="36" CornerRadius="{StaticResource RadiusLg}" Background="{StaticResource BrushAccentDim}">
                                                         <material:MaterialIcon Kind="Folder" Width="20" Height="20" Foreground="{StaticResource BrushAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                                     </Border>
                                                     <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">

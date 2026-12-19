@@ -79,7 +79,7 @@
         <StackPanel Grid.Row="1" Margin="16,12,16,0" Spacing="0">
             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4">
                 <StackPanel Spacing="2" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding Detail.EditTitle}" Foreground="{StaticResource BrushTextPrimary}" FontWeight="Bold" FontSize="{DynamicResource FontSizeLg}" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Text="{Binding Detail.EditTitle}" Foreground="{StaticResource BrushTextPrimary}" FontWeight="SemiBold" FontSize="{DynamicResource FontSizeLg}" TextTrimming="CharacterEllipsis"/>
                     <TextBlock Text="{Binding Detail.EditArtist}" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeBody}" TextTrimming="CharacterEllipsis"/>
                 </StackPanel>
                 <Button Grid.Column="1"
@@ -116,7 +116,7 @@
                         </Border>
                         <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
                             <TextBlock Text="{Binding Detail.PrimaryArtistName}" Foreground="{StaticResource BrushTextPrimary}"
-                                       FontSize="{DynamicResource FontSizeMd}" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
+                                       FontSize="{DynamicResource FontSizeMd}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
                             <WrapPanel ItemSpacing="4" IsVisible="{Binding Detail.HasListeners}">
                                 <TextBlock Text="{loc:Loc Detail_Artist_Listeners}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
                                 <TextBlock Text="{Binding Detail.ArtistListeners}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
@@ -181,7 +181,7 @@
                                         </Border>
                                         <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
                                             <TextBlock Text="{Binding Name}" Foreground="{StaticResource BrushTextPrimary}"
-                                                       FontSize="{DynamicResource FontSizeMd}" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
+                                                       FontSize="{DynamicResource FontSizeMd}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
                                             <WrapPanel ItemSpacing="4" IsVisible="{Binding HasListeners}">
                                                 <TextBlock Text="{loc:Loc Detail_Artist_Listeners}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
                                                 <TextBlock Text="{Binding Listeners}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
@@ -224,30 +224,30 @@
                                    MaxWidth="180" TextTrimming="CharacterEllipsis"/>
                 </StackPanel>
 
-                <Border Background="{StaticResource BrushSurface2}" BorderBrush="{StaticResource BrushBorder}" BorderThickness="1" CornerRadius="8">
+                <Border Background="{StaticResource BrushSurface2}" BorderBrush="{StaticResource BrushBorder}" BorderThickness="1" CornerRadius="{StaticResource RadiusControl}">
                     <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto">
                         <StackPanel Grid.Column="0" Grid.Row="0" Margin="4,8" Spacing="2">
-                            <TextBlock Text="{Binding Detail.DisplayPlayCount}" HorizontalAlignment="Center" FontWeight="Bold" FontSize="{DynamicResource FontSizeSm}" TextAlignment="Center" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding Detail.DisplayPlayCount}" HorizontalAlignment="Center" FontWeight="SemiBold" FontSize="{DynamicResource FontSizeSm}" TextAlignment="Center" TextWrapping="Wrap"/>
                             <TextBlock Classes="section-label" Text="{loc:Loc Detail_Section_Plays}" HorizontalAlignment="Center" FontSize="{DynamicResource FontSizeXs}" Margin="0" LetterSpacing="0" TextAlignment="Center" TextWrapping="Wrap"/>
                         </StackPanel>
                         <StackPanel Grid.Column="1" Grid.Row="0" Margin="4,8" Spacing="2">
-                            <TextBlock Text="{Binding Detail.DisplayDuration}" HorizontalAlignment="Center" FontWeight="Bold" FontSize="{DynamicResource FontSizeSm}" TextAlignment="Center" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding Detail.DisplayDuration}" HorizontalAlignment="Center" FontWeight="SemiBold" FontSize="{DynamicResource FontSizeSm}" TextAlignment="Center" TextWrapping="Wrap"/>
                             <TextBlock Classes="section-label" Text="{loc:Loc Detail_Section_Length}" HorizontalAlignment="Center" FontSize="{DynamicResource FontSizeXs}" Margin="0" LetterSpacing="0" TextAlignment="Center" TextWrapping="Wrap"/>
                         </StackPanel>
                         <StackPanel Grid.Column="0" Grid.Row="1" Margin="4,8" Spacing="2">
-                            <TextBlock Text="{Binding Detail.DisplaySkipWeight}" HorizontalAlignment="Center" FontWeight="Bold" FontSize="{DynamicResource FontSizeSm}" TextAlignment="Center" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding Detail.DisplaySkipWeight}" HorizontalAlignment="Center" FontWeight="SemiBold" FontSize="{DynamicResource FontSizeSm}" TextAlignment="Center" TextWrapping="Wrap"/>
                             <TextBlock Classes="section-label" Text="{loc:Loc Detail_Section_Skips}" HorizontalAlignment="Center" FontSize="{DynamicResource FontSizeXs}" Margin="0" LetterSpacing="0" TextAlignment="Center" TextWrapping="Wrap"/>
                         </StackPanel>
                         <StackPanel Grid.Column="0" Grid.Row="2" Margin="4,8" Spacing="2">
-                            <TextBlock Text="{Binding Detail.DisplayLastPlayed}" HorizontalAlignment="Center" FontWeight="Bold" FontSize="{DynamicResource FontSizeSm}" TextAlignment="Center" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding Detail.DisplayLastPlayed}" HorizontalAlignment="Center" FontWeight="SemiBold" FontSize="{DynamicResource FontSizeSm}" TextAlignment="Center" TextWrapping="Wrap"/>
                             <TextBlock Classes="section-label" Text="{loc:Loc Detail_Section_LastPlayed}" HorizontalAlignment="Center" FontSize="{DynamicResource FontSizeXs}" Margin="0" LetterSpacing="0" TextAlignment="Center" TextWrapping="Wrap"/>
                         </StackPanel>
                         <StackPanel Grid.Column="1" Grid.Row="2" Margin="4,8" Spacing="2">
-                            <TextBlock Text="{Binding Detail.DisplayLastSkipped}" HorizontalAlignment="Center" FontWeight="Bold" FontSize="{DynamicResource FontSizeSm}" TextAlignment="Center" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding Detail.DisplayLastSkipped}" HorizontalAlignment="Center" FontWeight="SemiBold" FontSize="{DynamicResource FontSizeSm}" TextAlignment="Center" TextWrapping="Wrap"/>
                             <TextBlock Classes="section-label" Text="{loc:Loc Detail_Section_LastSkipped}" HorizontalAlignment="Center" FontSize="{DynamicResource FontSizeXs}" Margin="0" LetterSpacing="0" TextAlignment="Center" TextWrapping="Wrap"/>
                         </StackPanel>
                         <StackPanel Grid.Column="1" Grid.Row="1" Margin="4,8" Spacing="2">
-                            <TextBlock Text="{Binding Detail.DisplayDateAdded}" HorizontalAlignment="Center" FontWeight="Bold" FontSize="{DynamicResource FontSizeSm}" TextAlignment="Center" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding Detail.DisplayDateAdded}" HorizontalAlignment="Center" FontWeight="SemiBold" FontSize="{DynamicResource FontSizeSm}" TextAlignment="Center" TextWrapping="Wrap"/>
                             <TextBlock Classes="section-label" Text="{loc:Loc Detail_Section_DateAdded}" HorizontalAlignment="Center" FontSize="{DynamicResource FontSizeXs}" Margin="0" LetterSpacing="0" TextAlignment="Center" TextWrapping="Wrap"/>
                         </StackPanel>
                     </Grid>
@@ -267,7 +267,7 @@
                                 <Border Background="{StaticResource BrushSurface2}"
                                         BorderBrush="{StaticResource BrushBorder}"
                                         BorderThickness="1"
-                                        CornerRadius="6"
+                                        CornerRadius="{StaticResource RadiusMd}"
                                         Padding="8,3,4,3"
                                         Margin="0,0,4,4"
                                         VerticalAlignment="Center">
@@ -339,7 +339,7 @@
                     <Border Background="{StaticResource BrushSurface2}"
                             BorderBrush="{StaticResource BrushBorder}"
                             BorderThickness="1"
-                            CornerRadius="6"
+                            CornerRadius="{StaticResource RadiusMd}"
                             Padding="8,6">
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
                             <TextBlock Grid.Column="0"
