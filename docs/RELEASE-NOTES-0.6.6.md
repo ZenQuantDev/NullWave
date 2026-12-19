@@ -1,32 +1,35 @@
-# NullWave 0.6.6: release notes (20-Dec-2026)
+## NullWave v0.6.6 - "Launch Readiness"
 
-Short, reader-friendly text for the top of the GitHub release. The full list is the 0.6.6 section of
-[CHANGELOG.md](../CHANGELOG.md) (the release workflow fills the draft from it). Check the wording and date on release day.
+A big polish release: a new setup window, your own keyboard shortcuts, gamepad support, more wallpapers, Albums and Artists pages, and a long list of fixes.
 
-## Highlights
+### 📥 Which file to download?
+**Windows**
+* **`NullWave-0.6.6-Setup.exe`** (recommended): installer with .NET 10 and the audio engine included.
+* **`NullWave-0.6.6-Framework-Setup.exe`**: smaller installer; downloads the .NET 10 Desktop Runtime if it is missing.
+* **`NullWave-0.6.6-Portable.zip`**: no installation, run it from any folder or USB drive.
+* On an ARM64 PC, use the files with `arm64` in the name.
 
-- **Your keys, your way.** Settings > General > Keymap > Edit shortcuts: press Change, press the new keys. Clashes are refused, Reset
-  puts the default back.
-- **Gamepad support** (off by default): play, skip, move around and close windows from a controller, with a button legend on screen.
-- **Wallpapers that do more.** Slideshow from a folder, a focal point for cropped pictures, new animated scenes (drift or react to the
-  music, off by default), and the open playlist's cover as the background.
-- **A new setup window:** six steps with a clickable rail, the same look pickers as Settings, a clear list of what is installed and what is missing, and which online sources need a key.
-- **Albums and Artists pages**, with a Review button that fixes "Song - Album" file names.
-- **Media keys and OS controls:** headset and keyboard keys, the Windows media flyout and Linux MPRIS.
-- **Pair two devices** on your network or over Tailscale: TLS 1.3, pinned keys, a code on both screens that the host must allow.
-  Pairing shares your profile card only; nothing controls your player.
-- **Safer Wipe everything:** songs go to the Recycle Bin (never deleted for good), a copy of your library and settings is saved
-  first, and you can keep your music or settings.
-- **Listening streaks, simpler:** one free freeze a week and a saved shield after every 30 days in a row.
-- **Backups with a password,** one proxy setting for the whole app, "Rebuild library from files", a weekly check of downloaded files.
-- Many fixes: playback, downloads, plugin start-up, focus rings, translations (English and Russian).
+**Linux**
+* **`NullWave-0.6.6-linux-x64.AppImage`** or the portable `.tar.gz` (use `arm64` on ARM).
 
-## Not in this release
+*(⚠️ Note: the app is not signed yet, so Windows SmartScreen may warn you. Click **More info** → **Run anyway**. You can check the download against the `SHA256SUMS` files.)*
 
-The track editor (cut, split, join), mix splitting, skipping non-music parts, the command palette (Ctrl+K), the plugin store, remote
-control of a paired device, lyrics, equalizer and ReplayGain stay hidden until v0.7.0.
+---
 
-## Install
+### Highlights
 
-Windows (installer or portable zip) and Linux (AppImage or portable tar.gz), x64 and ARM64. Builds are not signed yet: Windows
-SmartScreen will warn; choose "More info" > "Run anyway". Check the download against `SHA256SUMS`.
+* **New setup window**: six steps with the same look pickers as Settings, a clear list of what is installed and what is missing, and which online sources need a key.
+* **Your own shortcuts**: Settings → General → Keymap → Edit shortcuts. Clashes are refused and Reset brings the defaults back.
+* **Gamepad support** (off by default): play, skip and move around from a controller, with a button legend on screen.
+* **More wallpapers**: folder slideshow, a focal point for cropped pictures, animated scenes and the open playlist's cover as the background.
+* **Albums and Artists pages**, with a Review button that fixes "Song - Album" file names.
+* **Media keys and OS controls**: headset and keyboard keys, the Windows media flyout and Linux MPRIS.
+* **Safer Wipe everything**: songs go to the Recycle Bin, and a copy of your library and settings is saved first.
+* **Backups with a password**, listening streaks with one free freeze a week, and a calmer, rounder look in light and dark.
+* Many fixes for playback, downloads, plugins and translations (English and Russian).
+
+The track editor, command palette, plugin store and a few more features stay hidden until v0.7.0.
+
+---
+
+**Full changelog**: [CHANGELOG.md](https://github.com/ZenQuantDev/NullWave/blob/v0.6.6/CHANGELOG.md) · [v0.6.5...v0.6.6](https://github.com/ZenQuantDev/NullWave/compare/v0.6.5...v0.6.6)
