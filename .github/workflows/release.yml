@@ -63,28 +63,8 @@ jobs:
             - uses: actions/upload-artifact@v7
               with: { name: "${{ matrix.rid }}", path: publish-artifacts/**, if-no-files-found: error }
 
-    build-macos:
-        needs: verify
-        runs-on: macos-latest
-        timeout-minutes: 30
-        steps:
-            - uses: actions/checkout@v7
-              with:
-                  fetch-depth: 0
-            - uses: actions/setup-dotnet@v6
-              with: { dotnet-version: "10.0.x" }
-            # unsigned tarballs for both arches; .dmg + notarization is a separate certified step.
-            - run: |
-                  for rid in osx-arm64 osx-x64; do
-                    dotnet publish NullWave.csproj -c Release -r $rid --self-contained true -o publish-$rid
-                    tar -czf nullwave-$rid.tar.gz -C publish-$rid .
-                  done
-              shell: bash
-            - uses: actions/upload-artifact@v7
-              with: { name: macos, path: nullwave-*.tar.gz }
-
     publish-release:
-        needs: [build, build-macos]
+        needs: build
         if: startsWith(github.ref, 'refs/tags/v') # tag-only; dispatch runs stop at artifacts
         runs-on: ubuntu-latest
         timeout-minutes: 15
@@ -94,11 +74,12 @@ jobs:
             - uses: actions/checkout@v7
             - uses: actions/download-artifact@v8
               with: { merge-multiple: true, path: assets }
-            # release notes = the CHANGELOG section of the tagged version ("## [0.6.5] ..." up to the next "## [")
+            # release notes: docs/RELEASE-NOTES-<version>.md when it exists (short, reader-friendly), otherwise the CHANGELOG section of the tag
             - run: |
                   v="${GITHUB_REF_NAME#v}"
-                  awk -v h="## [$v]" 'index($0,h)==1{on=1;next} on&&/^## \[/{exit} on' CHANGELOG.md > notes.md
-                  test -s notes.md || { echo "CHANGELOG has no section for $v"; exit 1; }
+                  if [ -s "docs/RELEASE-NOTES-$v.md" ]; then cp "docs/RELEASE-NOTES-$v.md" notes.md
+                  else awk -v h="## [$v]" 'index($0,h)==1{on=1;next} on&&/^## \[/{exit} on' CHANGELOG.md > notes.md; fi
+                  test -s notes.md || { echo "No release notes for $v"; exit 1; }
               shell: bash
             - uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
               with:
