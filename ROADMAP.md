@@ -29,9 +29,19 @@
 | **v0.6.4**  | "Foundations"           | Shipped 24-Oct-2026: Architecture overhaul, O(1) duplicate detection, strict UTC enforcement, badge catalog, radio hardening, download reliability.                                                                                                                                                                                                                                                   |
 | **v0.6.5**  | Hardening & File Safety | Stable tag is pending deletion/recreation; current main contains post-tag close-out. Landed work includes the motion pass (timing tokens, structural convergence, sidebar promotion, filter dip-dissolve, ControlStyles tokenization), smart-playlist fixes, Ubuntu overlay fix, README badges, Phase 28 docs, the release matrix scaffold, license compliance, library quality-of-life (drag-and-drop import, M3U export, Delete key), and the track-deletion/queue audit fixes. |
 | **v0.6.6**  | Launch Readiness        | Plugins, wallpaper system, expanded audio, keyboard, gamepad, media keys, pairing, streaks and lyrics, then docs, release smoke test, clean-machine check and feature freeze. Shipped 20-Dec-2026. |
-| **v0.7.0+** | Ecosystem               | macOS build, Subsonic server, multi-source search plugin.                                                                                                                                                                                                                                                                                                                    |
+| **v0.7.0**  | "Christmas Rose" (target 2-3 Jan 2027) | Dependency updates (done), density modes, Christmas Rose theme, sidebar sections + pin limit 6, Easter eggs with hidden badges, better metadata, website + plugin index/store, release banners, fingerprint schema, unhide lyrics / command palette / audio / plugin system, SignPath prototype. Everything tested by hand first. |
+| **v0.7.1**  | painting name (minor release) | Pairing system: trusted devices and friends, one-click track-link sharing (docs/PLANS.md section 4). |
+| **v0.7.2**  | painting name (minor release) | Fingerprint job and opt-in file recognition (AcoustID), hybrid "Install in NullWave" links, quality-of-life items. |
+| **v0.8.0**  | flower name (major release) | Subsonic server without accounts (docs/FUTURE-DESIGN.md section 3); then portable mode and microphone recognition if still wanted. |
 
 ---
+
+## How to use this roadmap (21-Dec-2026)
+
+1. Read the table above for the order of releases; major releases get flower names, minor ones painting names (docs/PROJECT.md, release naming rule).
+2. The "Never started" table below lists every open item with its phase and target. For each big item there is a written design with goal, steps, risks and open questions in **docs/FUTURE-DESIGN.md** (fingerprinting, Subsonic, portable mode, website and plugin hosting, sidebar, badges, Easter eggs, banners). Smaller older plans stay in docs/PLANS.md, docs/PLUGINS.md and docs/IMPROVEMENT-RESEARCH.md.
+3. Current state, decisions and the next-steps list: top of **docs/PROJECT.md**. Manual test list (owner's): docs/TESTING.md.
+4. Rules for every item: write a short spec first, build behind `DevMode.ShowV07Features` if it is not ready for users, add tests, run Debug and Release builds plus `dotnet test tests/NullWave.Tests`, update the docs, never change user data without a backup.
 
 ## Never started (checked against the code, 18-Dec-2026)
 
@@ -41,7 +51,14 @@ Grep of the code found no trace of these. Do not rebuild anything outside this l
 | ---- | ---- | ----- | ----------- |
 | UI | **Onboarding extras** (six-step redesign shipped in 0.6.6, 19-Dec; left for 0.7.0: "Run setup again" in Settings > Help, a "Finish later" checklist on Home, live preview on the Appearance step, translated accent names) | 28 | 0.7.0 |
 | UI | **Smart Features tab redesign** (model size cards vs the model in use are confusing) | 28 | 0.7.0 |
-| UI | **Full sidebar redesign** (only restyled: flat tiles, active ring, rounder rows) | 28 | 0.7.0 |
+| UI | **Density modes** (Comfortable / Compact / Relaxed and the super-compact toggle change almost nothing visible today; `ThemeService.ApplyDensity` only tweaks a few sizes. Make each mode clearly different: row height, spacing, art size, font size, sidebar rows; check maximized and Russian) | 28 | 0.7.0 |
+| UI | **Christmas Rose theme** (0.7.0 flower codename; signature edition with its own palette, no snow or particle effects so old hardware is fine; see docs/PROJECT.md 21-Dec note) | 30 | 0.7.0 |
+| Library | **Better metadata** (smart playlists come out identical or with 2-5 tracks because tracks carry little genre/year/mood; see docs/PROJECT.md research note) | 30 | 0.7.0 |
+| Signing | **SignPath Foundation** application (draft in docs/CODE-SIGNING-POLICY.md; see PROJECT.md checklist) | 30 | 0.7.0 |
+| Web | **Release banners** (hand-made flower posters for release pages, social preview and the website; docs/FUTURE-DESIGN.md section 5b) | 30 | 0.7.0 |
+| Web | **Website** on GitHub Pages plus plugin index and store (docs/FUTURE-DESIGN.md section 5) | 28, 30 | 0.7.0 |
+| Library | **Track fingerprint foundation** (stable track keys, Chromaprint, AcoustID; docs/FUTURE-DESIGN.md sections 1-2) | 30 | 0.7.0 schema, 0.7.2 job |
+| UI | **Sidebar upgrade** (no redesign; dynamic sections with reorder/hide, collapse memory, keyboard reorder, pin limit 6) | 28 | 0.7.0 |
 | UI | **Light-theme accents** darker than intended (needs the user to name the control) | 33 | 0.6.6 fix if named |
 | UI | Press feedback, staggered row entry (`StaggerStep`), shared cover transition | 29, 33 | 0.7.0+ |
 | UI | Empty states for pages other than the track list; larger text mode | 33, 34 | 0.7.0 |
@@ -52,19 +69,19 @@ Grep of the code found no trace of these. Do not rebuild anything outside this l
 | Settings | Settings-only and library-only reset tiers as one guided flow | 26 | after 0.6.6 |
 | Plugins | Unverified plugin install with warning and no-liability agreement | 28 | 0.7.0 |
 | Plugins | `IMusicSearchProvider` plugin interface, search ranking | 30 | 0.7.0 |
-| Sources | Discord Rich Presence, portable mode | 30 | 0.7.0 |
-| Server | Subsonic server (opt-in, LAN only) | 30 | 0.7.0+ |
+| Sources | Discord Rich Presence, portable mode (analysis in docs/FUTURE-DESIGN.md; dropped from 0.7.0 on 21-Dec-2026; not planned now) | 30 | later |
+| Server | Subsonic server (opt-in, LAN only, no accounts; design in docs/FUTURE-DESIGN.md) | 30 | 0.8.0 |
 | Platform | macOS build (needs its own runner) | 30 | 0.7.0+ |
 | Library | Track editor (split, crop, merge, chapters), duplicate resolver, visual keymap editor, internet and phone library sync, wallpaper catalog, TV mode, community translations | 30 | 0.7.0+ |
 | Library | Batch export and archiving, P2P sharing, tag sync | 29 | later |
 | Badges | Locked badges with progress bars and unlock toasts | 29 | later |
 | Sidebar | Sections reorderable and hideable (`TODO(customize-sidebar)`) | 29 | later |
 | Files | Files Browser v2: write-ahead backup, volume-serial identity, read-only and cloud-placeholder warnings, tag-edit revert | 32 | later |
-| Listen | Song recognition, game-aware music, several audio outputs, voice search | 34 | later |
+| Listen | Song recognition (wanted: prepare for or after 0.7.2),  game-aware music, several audio outputs, voice search | 34 | later |
 | Accessibility | Narrator and NVDA pass; WCAG 2.2 AA goal | 33, 34 | 0.7.0 |
 | Security | gitleaks in CI, connect-time guard, image size caps, pairing attempt limit | 33 | 0.7.0 |
 | Polish | Update-option labels do not re-translate on a language change (file-picker titles and the seasonal-greeting switch done 18-Dec) | - | 0.6.6 fix |
-| Easter eggs | Only one exists (About, tap the version 7 / 14 / 21 times); more are open | - | 0.7.0 |
+| Easter eggs | Only one exists (About, tap the version 7 / 14 / 21 times); more are open (confirmed for 0.7.0 on 21-Dec-2026) | - | 0.7.0 |
 
 ### Started but not finished
 
@@ -731,7 +748,7 @@ main                ← always stable, builds clean
 | Package                   | Version       | Notes                                 |
 | ------------------------- | ------------- | ------------------------------------- |
 | .NET                      | 10.0          | LTS (supported until Nov 2028)        |
-| Avalonia                  | 12.1.4        |                                       |
+| Avalonia                  | 12.2.2        |                                       |
 | LibVLCSharp               | 3.10.2        | Fedora: symlinks to /usr/lib required |
 | TagLib#                   | 2.3.0         |                                       |
 | Serilog                   | latest stable | + Serilog.Filters.Expressions         |

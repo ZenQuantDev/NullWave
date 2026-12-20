@@ -208,7 +208,7 @@ availability; the app may still rank the filtered library with locally available
 
 ## Architecture
 
-NullWave is a single desktop application (`net10.0`, Avalonia 12.1.4) split into a core app,
+NullWave is a single desktop application (`net10.0`, Avalonia 12.2.2) split into a core app,
 shared plugin contracts, bundled plugins, and a test suite. This page maps the real tree, not an
 ideal one; every claim cites the file it comes from.
 

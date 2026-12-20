@@ -1,0 +1,30 @@
+# NullWave: notes for Claude sessions
+
+NullWave is a music player and organizer (Avalonia 12, .NET 10, SQLite, LibVLC) for Windows and Linux, MIT, one maintainer (ZenQuantDev). No macOS, no paid signing.
+
+## Start here
+1. `docs/PROJECT.md`, top block ("Update, 21-Dec-2026"): state, decisions, next steps, standing rules.
+2. `ROADMAP.md` ("How to use this roadmap"): release order and every open item.
+3. `docs/FUTURE-DESIGN.md`: written designs (fingerprinting, Subsonic, portable mode, website and plugin hosting, sidebar, badges, Easter eggs, banners).
+Branch: `dev/v0.7.0` (target 2-3 Jan 2027). `main` is protected: changes reach it by pull request only.
+
+## Rules (the maintainer's, always apply)
+- Do not commit, push, rewrite history, merge or open PRs unless asked. When asked: one commit per topic unless told "one commit"; no Co-Authored-By or other AI trailer; no model names in commit text.
+- Research first, reuse existing helpers, change only what the task needs. Ask 2-3 short questions if something is ambiguous.
+- Never open `.env`, API keys, the plugin-store private key (`nullwave-store.key`), or the real user data folders. Never kill a running `NullWave.exe`.
+- Only the maintainer is a commit author. Do not merge Dependabot PRs; apply the bump yourself in `Directory.Packages.props` and update `THIRD-PARTY-NOTICES.md` and `LICENSES/`.
+- Not-ready features stay behind `DevMode.ShowV07Features`. Prefer free keyless providers. Every network address must be listed in `PRIVACY.md`.
+- The maintainer ticks `docs/TESTING.md` and `docs/HOME-TESTS.md`; do not tick boxes.
+- Release naming: tag `v0.7.0`; release title `NullWave v0.7.0 - "Name"`; major = flower, minor = painting (see `docs/PROJECT.md`).
+- Keep answers short and plain; say what was not checked.
+
+## After each task
+`dotnet build NullWave.csproj`, `dotnet build NullWave.csproj -c Release` (analyzer RS0030 bans `DateTime.Now`, use UTC), `dotnet test tests/NullWave.Tests`. Docs dates are DD-Mon-YYYY. `.gitattributes` stores text as LF; `.ps1` files are CRLF.
+
+## Working on the Fedora laptop (not verified on this checkout)
+- Needs .NET SDK 10 (`global.json` pins 10.0.100 with roll-forward rules; check `dotnet --version`), system VLC (libvlc) and `ffmpeg`. Known Fedora findings are in `docs/FEDORA-BUGS.md`.
+- Release packaging uses `build-release.ps1` (needs PowerShell 7, `pwsh`); everyday work needs only `dotnet`.
+- Log in to GitHub with `gh auth login` and push with the gh credential helper (the credential manager can hang): `GIT_TERMINAL_PROMPT=0 git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin <branch>`.
+- Windows-only code (DPAPI, taskbar buttons, registry) is skipped on Linux; keys use the Secret Service, so the keyring must be unlocked.
+- Use a scratch data folder for experiments: `NULLWAVE_HOME=/tmp/nw-test dotnet run`.
+- Pull `dev/v0.7.0` before starting and push before leaving; unpushed work is lost if the PC is off.

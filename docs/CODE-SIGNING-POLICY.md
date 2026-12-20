@@ -35,3 +35,5 @@ What the app stores and every address it can contact are described in [PRIVACY.m
 ## Attribution (to add to the README once accepted)
 
 Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+> Open point (21-Dec-2026): how SignPath fits Velopack packing is untested, see docs/FUTURE-DESIGN.md section 4b.

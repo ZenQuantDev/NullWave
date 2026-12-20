@@ -1,0 +1,148 @@
+# Future design notes (written 21-Dec-2026, nothing here is built yet)
+
+> Purpose: keep the 21-Dec-2026 discussion so the work is easy to start later. Every item has a goal, a design, risks and open questions. Items marked **UNVERIFIED** were not tested. Status: planning only. Owner decisions are in docs/PROJECT.md.
+
+Contents: 1 Track identity and fingerprinting - 2 Song recognition - 3 Subsonic server (v0.8.0) - 4 Portable mode - 5 Website and plugin hosting - 6 Sidebar upgrade - 7 Badges - 8 Easter eggs - 9 Order of work
+
+## 1. Track identity and fingerprinting (foundation, build before song recognition and Subsonic)
+
+**Today:** `Track.Id` is a random `Guid` made on this install (`Models/Library/Track.cs`). The same song on two PCs has two ids, and the same song in two formats is two tracks. That blocks sharing links, sync, Subsonic ids and good duplicate detection.
+
+**Plan:** add stable, optional keys on each track and never replace `Id`:
+| Field | What | Cost |
+|---|---|---|
+| `ContentHash` | SHA-256 of the file bytes (exact duplicates, integrity) | cheap, read the file once |
+| `Fingerprint` | Chromaprint string (same song in any format/bitrate) | needs `fpcalc` or a managed port, a few seconds per file, background job |
+| `AcoustId` / `MbRecordingId` | ids from AcoustID and MusicBrainz | one lookup per track, 1 request/s politeness |
+| `TrackKey` (computed) | best available: MB recording id, else fingerprint hash, else content hash | none |
+
+- Run as a low-priority background job with a progress row in Maintenance, resumable, skipped on battery saver. Store in new columns (migration with backup, like earlier schema changes).
+- Uses: dedupe across formats, share links that find the song on another PC, sync matching, stable Subsonic string ids, scrobble matching, and **metadata enrichment** (AcoustID -> MusicBrainz recording -> genres/tags/year) which is the planned fix for the small, identical smart playlists.
+- Chromaprint is LGPL 2.1: ship `fpcalc` as a separate executable with its license text in LICENSES/ and THIRD-PARTY-NOTICES, do not link statically. A managed port (AcoustID.NET on NuGet) exists; its license was not found, check before use. **UNVERIFIED.**
+- AcoustID needs an application API key registered by the maintainer (free for non-commercial use per a secondary source; confirm on acoustid.org). The key is the app's, not the user's, but treat it like other keys: not in the repo, see PRIVACY.md for the new network address.
+- Privacy: fingerprints are sent to acoustid.org; make it opt-in with a clear line in PRIVACY.md and the first-run lookup dialog.
+
+**Code check (21-Dec-2026):** the database migrates by numbered steps in `Services/Database/DatabaseService.Migrations.cs` (`CurrentSchemaVersion` is 12; each step is one `ALTER TABLE`, repeat-safe, written with a backup first). The fingerprint work is one new step (13): four nullable text columns on `Tracks` (`ContentHash`, `Fingerprint`, `AcoustId`, `MbRecordingId`) plus matching `Track` properties and an index on `ContentHash`. **Not implemented yet on purpose:** raising the schema version makes older builds refuse the database (`FromNewerVersion`), so bump it once, at the end of 0.7.0, together with any other schema change (badge, sidebar section or pin data live in preferences, not the database). Work list: model properties, migration step, `TrackKey` helper with tests (MB id > fingerprint hash > content hash), repository read/write, a test that opens a v12 database and upgrades it, backup restore of a v13 file in an older build gives the existing "newer version" message.
+
+**Opt-in (owner decision 21-Dec-2026):** AcoustID lookups are off until the user turns them on, with an explanation first. Draft of the dialog and PRIVACY.md text:
+- **What is sent:** a compact fingerprint of the audio (a numeric summary, not the song, it cannot be played back) and the track length. No file name, no path, no account, no device id.
+- **Who gets it:** acoustid.org, then musicbrainz.org for the matching song details (name, artist, album, year, genres).
+- **When:** only when you press "Identify" or turn on "Identify new imports"; never in the background without that switch.
+- **What you get:** suggested tags that are shown to you and saved only after you accept.
+- **How to stop:** one switch in Settings; already stored fingerprints stay on this PC and can be cleared in Maintenance.
+- Fingerprints are computed on this PC (local, offline); only the lookup uses the network. The offline parts (content hash, duplicate detection by fingerprint) work without opting in.
+- **Schema first (0.7.0), working feature about 0.7.2 (owner decision):** 0.7.0 adds the columns and the `TrackKey` rule; the job, lookup UI and PRIVACY.md text ship in 0.7.2.
+- **Limits checked 21-Dec-2026:** the AcoustID FAQ says an application must register for its own client key; free for non-commercial use (secondary source: Wikipedia). The **3 requests per second** figure is only in the pyacoustid library code, not on an official page: throttle to 1 request per 350 ms and confirm on acoustid.org before release. AcoustID.NET (wo80) is a C# reimplementation of Chromaprint (netstandard2.0, newest NuGet version 2.5.0), its own license file was not found by search; the Chromaprint code is MIT except an FFmpeg-derived resampler (LGPL 2.1), so the whole is treated as LGPL 2.1. Read the LICENSE file in the repository before choosing it over the separate `fpcalc` program.
+
+## 2. Song recognition (with fingerprinting; prepare for or after 0.7.2)
+
+- **Files and downloads without good tags:** strong fit. Fingerprint -> AcoustID -> MusicBrainz, show the result for the user to accept (same "shown before saved" rule as other metadata).
+- **"What is playing around me" (microphone or system loopback):** AcoustID is built to match whole tracks or long clips from the start, not a few seconds of noisy room audio like Shazam. Expect poor results. **UNVERIFIED, test with a prototype before promising it.** Free keyless alternatives for this do not exist; AudD and ACRCloud have limited free tiers with keys.
+- Recommendation (owner agreed 21-Dec-2026): promise only "identify files and downloads" first; microphone mode is a later experiment.
+- **Other uses of the same fingerprint work, cheaper than microphone listening:**
+  1. "Identify" in Maintenance for every untagged file, shown as a list of suggestions with before/after tags.
+  2. Identify on import for downloads with junk titles (opt-in switch).
+  3. Duplicate finder across formats and bitrates ("same song as ... 320 kbps").
+  4. Cover art fill from the MusicBrainz Cover Art Archive (free, no key) once the recording is known.
+  5. Fill genre, year and tags to feed smart playlists, the original reason for the work.
+  6. A "possible mismatch" warning when the tags say one song and the fingerprint says another.
+
+## 3. Subsonic server (target v0.8.0)
+
+**What:** an opt-in server inside NullWave that speaks the Subsonic API 1.16.1 plus OpenSubsonic extensions, so existing apps (Feishin, Supersonic, Symfonium-style clients) can browse and stream the library.
+
+**Accounts: not required.** Subsonic clients ask for a username, but the server decides what it accepts:
+- Legacy auth sends `u`, `t` (= md5(secret + salt)) and `s`. The server must know the secret to recompute the token, so store it encrypted (DPAPI / Secret Service like other keys). The "password" is a **generated device key** shown once (QR code or copy), the username can be anything.
+- OpenSubsonic `apiKeyAuthentication` sends only an `apiKey` query parameter (spec says no username is needed; errors 42, 43, 44). Newer clients use it. **Support both.**
+- So: no accounts, no cloud, one key per paired device, listed in Settings with last-used time and a Revoke button. Ties into the 0.7.1 pairing system (a paired device can be offered a key with one click).
+
+**Safety defaults:** off by default; bind to private-range interfaces only; port chosen by the user; rate limit and lockout after bad keys; read-only by default (no deleting, no writing tags), optional "allow play counts and favorites back"; never serve files outside the library roots (path jail); TLS optional (self-signed with pinned certificate shown as a fingerprint, plain HTTP on the LAN by default, warn clearly); stops when the app closes or sleeps; Windows Firewall prompt explained before the first start.
+
+**Effort (estimate, not measured):** about 15 endpoints cover most clients: ping, getLicense, getOpenSubsonicExtensions, getMusicFolders, getArtists, getArtist, getAlbum, getSong, getAlbumList2, search3, stream, download, getCoverArt, getPlaylists, getPlaylist, star/unstar, scrobble, getRandomSongs. Embedded HTTP: Kestrel (adds the ASP.NET shared framework, bigger install) or a small `HttpListener`/`TcpListener` handler (already planned for the LAN remote in PLANS.md). Read-only MVP about 2-3 weeks including tests with 2-3 real clients; full set with playlists, ratings, lyrics, cover scaling and transcoding about 5-6 weeks. Risk: every client has quirks, plan a test matrix.
+
+**Ids:** clients want stable string ids; use `TrackKey` from section 1, so build fingerprinting first.
+
+**Ideas to make it unique (not just another Navidrome):**
+1. **Smart playlists as Subsonic playlists:** NullWave's mood, weather and time-of-day playlists show up in any client. Navidrome has no such thing.
+2. **Keys per device with scopes and expiry** (e.g. "guest key for 2 hours, read only") instead of accounts.
+3. **Pair by QR from the app** (no typing URL, key and username into the phone).
+4. **Honest offline story:** the server shows which tracks are only links (not files) and skips them.
+5. **Listening data stays with the owner:** client plays count into NullWave streaks and badges (opt-in), without sending anything elsewhere.
+6. **Lyrics from the app's LRCLIB cache** via the `songLyrics` extension.
+7. Later: Tailscale/WireGuard hint page for use outside the home, no port forwarding advice.
+
+**Open questions:** Kestrel vs a small handler; transcoding (needs ffmpeg or VLC, maybe skip in v1); should clients write (favorites, play counts) by default; does it run only while the window is open or also from the tray.
+
+## 4. Portable mode (not for 0.7.0; analysis only)
+
+**Meaning:** one folder holds the app and all its data (settings, library database, covers, keys, logs), so a USB stick or a synced folder carries everything, and nothing is written to AppData or the registry. Today the Windows portable zip and Linux tar.gz exist as downloads, but data still goes to the user profile.
+
+**Already helps:** `NULLWAVE_HOME` overrides the data folder (`Helpers/Paths/NullWavePaths.cs`), `Program.cs` already skips registry work on a portable run, `WindowsAppName` makes a "NullWave (portable)" shortcut, `PathHelper` stores paths as `token/relative` so a moved library survives.
+
+**Design:**
+- Detect portable mode when a file `portable.flag` (or a folder `data/`) sits next to the executable; then `DataDir` = `<exe folder>/data`. Same for AppImage (`<name>.AppImage.home` convention). A `--data-dir` argument and the existing env var stay for dev and tests.
+- Never write: registry (`nullwave://` scheme, uninstall entries), Start Menu, autostart. Show "Portable" in About.
+- **Keys:** DPAPI is bound to the Windows user and PC, so stored keys do not work on another PC. Portable mode needs a different store: a password-protected key file (the app already has password-protected backups) or "ask on every start".
+- **Identity:** the signing key for profile cards is per machine (risk #3 in PLANS.md); a portable identity would travel with the stick. Decide if that is wanted.
+- **Library paths:** music outside the stick breaks when the drive letter changes; offer "relative to the portable folder" and repair via the existing link and path repair tool.
+- **Updates:** Velopack documents a self-updating portable zip (`MyAppId-Portable.zip`, generated by `vpk pack`) and its locator knows whether the app is portable. How `Update.exe` behaves inside an unpacked zip is not documented in what was found (21-Dec-2026): test with the real zip before relying on it. Fallback: "check for update" shows a link to download the new zip.
+- Test list: copy folder to a second PC, change drive letter, read-only stick, folder with spaces and non-ASCII names, two copies running at once (single-instance lock must be per data folder).
+- **Other recommendations:** an "Export my data" folder copy (already close to backups), and a "Move data folder" setting (useful for people with small system drives, easier than full portable mode).
+
+### 4b. Code signing with SignPath and Velopack (checked 21-Dec-2026)
+
+- Velopack signs files itself during `vpk pack` (`--signParams` for signtool switches, `--signTemplate` with a `{{file}}` placeholder; 10 files per call by default), because the Setup and Update programs are signed at different points of the build. Its docs say to get signing working on one binary first and to use absolute paths ([docs.velopack.io/packaging/signing](https://docs.velopack.io/packaging/signing)).
+- SignPath works the other way: the build uploads an artifact, SignPath signs it and, for the free open-source tier, a maintainer approves each request by hand (see docs/CODE-SIGNING-POLICY.md). A synchronous `vpk` call that waits for a human is awkward, and vpk would call it several times per build. **Not tested.**
+- Options to prototype before applying: (a) sign only our own binaries (NullWave.exe, DLLs) in the published folder through the SignPath GitHub action *before* `vpk pack`, accept that Setup.exe/Update.exe stay unsigned; (b) a `--signTemplate` script that submits to SignPath and waits; (c) sign the finished Setup.exe afterward and rebuild the update feed hashes. Choose after a prototype.
+- SmartScreen: signing does not guarantee instant trust; reputation builds over time even for signed files (sources disagree, plan for warnings to stay at first). The certificate is issued to the SignPath Foundation, which then appears as publisher.
+- Requirements and attribution line: unchanged, see docs/CODE-SIGNING-POLICY.md.
+
+## 5. Website and plugin hosting
+
+**Decisions:** website on GitHub (GitHub Pages), plugins mostly downloaded from the website, a hybrid with the in-app store is allowed but can wait until about 0.7.2.
+
+**Recommended layout (one source of truth):**
+- Repo `ZenQuantDev/NullWave-plugins` (already the planned name) holds `plugins.json` + `plugins.json.sig` (Ed25519, private key stays on the maintainer PC, public key already in the app) and plugin zips as **GitHub Release assets** with `sha256` in the index. The app can read the index from there (jsDelivr/raw) with no website needed.
+- The website (Pages from the main repo `/site` folder or a separate `ZenQuantDev.github.io`) **reads the same `plugins.json`** at build time (GitHub Action regenerates pages when the index changes). No duplicate data.
+- **Hybrid:** the website's "Install in NullWave" button opens `nullwave://plugin/install?id=...`; the app (scheme registration is planned, `UriSchemeRegistrar` exists) fetches the entry, verifies signature and sha256, and always asks for confirmation. If the app is not installed the button falls back to a plain zip download with the checksum shown. Browsing in-app store tab is the same index, so build one index reader.
+- Unverified (third-party) plugins keep the warning flow already planned.
+
+**What else the website can hold:** product overview with screenshots (README screenshots reused); download page that picks the OS and shows file names and SHA-256; documentation (user guide, keyboard shortcuts, FAQ, troubleshooting, Linux notes); changelog and release notes feed; **privacy page and code signing policy page** (SignPath requires a published policy, `docs/CODE-SIGNING-POLICY.md` is the draft); plugin directory and plugin developer docs (from `docs/PLUGINS.md`); wallpaper and translation catalog (both planned); a "verify a shared profile card/badge" page (offline check in the browser); roadmap and known issues page; security contact (SECURITY.md). Keep it static: no accounts, no cookies, no analytics (matches the app's privacy stance).
+**Risks:** GitHub Pages limits (about 1 GB site, 100 GB/month soft); do not host plugin binaries on Pages, use Release assets; keep the signing key out of CI unless the secret is scoped to the index repo.
+**Open questions:** custom domain (costs money) or the free `github.io` address; site languages (English first, Russian later); who writes the content.
+
+## 5b. Release banners and key art (owner idea, 21-Dec-2026)
+
+A poster series, one per major flower codename (Blue Orchid, Oxeye Daisy, Christmas Rose, then the next flowers), made by hand in Affinity (no generated images). Uses: GitHub release page header, repository social preview image (1280x640), website hero and release archive, wallpapers (later), About page. Not for inside the app (size).
+- **Rules:** use only your own artwork, photos you took, or public-domain / CC0 botanical images (Wikimedia Commons, museum open-access collections); never reuse another designer's poster layout or flower cutouts, and keep a credits file listing each image source and license. Fonts must be free for commercial use (SIL OFL, for example Anton or Bebas Neue); add them to THIRD-PARTY-NOTICES if shipped.
+- **Style:** same grid for every release (flower cutout, one tall condensed word, a small details row such as version and date), the release's accent colors from the theme, so posters and the signature edition match. Christmas Rose: the flower in its own tones with spruce, frost and candle gold, not white with red.
+- **Files:** 2x PNG/WebP under about 400 KB each in `site/img/` (website) and the original Affinity file kept outside the repo; add the social preview through GitHub Settings (a manual owner step).
+- **Open:** how to credit the maker in the repository (the maintainer), and whether the same art becomes an in-app wallpaper (separate licensing check per image).
+
+## 6. Sidebar upgrade (0.7.0)
+
+Pinning and item reorder already exist. Missing: the sections Filters, Sources, Folders and Unpinned are hardcoded (`TODO(customize-sidebar)` in `Views/Controls/SidebarView.axaml`).
+- Model: `SidebarSection { Id, Order, Visible, Collapsed }` stored in preferences next to `NavItem`; defaults reproduce today's layout so nobody sees a change after updating.
+- Reorder by drag (reuse the item drag code) and by keyboard (Alt+Up/Down); hide via a context menu or a small "Customize sidebar" panel; a "Reset sidebar" action.
+- **Pin limit: 6** (owner range was 5-7), a constant. At the limit, pinning shows a message naming which one to unpin; existing users with more pins keep them but cannot add.
+- Remember collapsed state per section. Tests: migration from old preferences, order persistence, limit, hidden sections never lose their data.
+
+## 7. Badges (ideas, 0.7.0 or later)
+
+Keep signed badge rules (pinned issuer, full-hash binding) unchanged. Candidates: locked badges with progress bars and an unlock toast (already planned); category filter in the profile; tiers (bronze/silver/gold) for counters like listening hours; a "next badge" hint on Home; a shareable badge card image (reuses signed profile cards). Each needs a one-paragraph spec before building (what counts, when it resets, what is shown if the app was offline).
+
+## 8. Easter eggs (0.7.0; drafts, each still needs approval)
+
+Rules: no data changes, no network, off the main path, respect reduced motion, translated, nothing that hurts performance, each documented here and in the tests (so they do not break silently). Existing: tap the version in About 7 / 14 / 21 times.
+| Draft | Trigger | Effect | Notes |
+|---|---|---|---|
+| Konami on Now Playing | up up down down left right left right B A | the seek wave spells NULL once, then returns | one animation, reduced motion = a toast instead |
+| Flower card | typing `rose` in the command palette (palette unhides in 0.7.0) | shows the codename card for this release | depends on the palette |
+| Midnight | playing a track at 00:00 local time | a tiny moon icon on the logo until next launch | local clock, no storage |
+| Christmas logo | clicking the logo 5 times in December | logo wears the Christmas Rose colors for the session | no particles, no snow |
+| Hidden playlist cover | a playlist named exactly `Null` | uses a special cover | cosmetic only |
+Decision (21-Dec-2026): eggs may unlock **hidden badges**. They are local-only and unsigned (they cannot be shared as verified), listed in the profile only after unlocking, never as locked entries with hints. Each needs an id, a trigger, a one-line description and a test.
+
+## 9. Order of work (proposal)
+
+0.7.0: dependency update (done), density modes, Christmas Rose theme, sidebar sections, easter eggs, metadata research -> first enrichment, website v1 + plugin index/store, SignPath application, fingerprint column foundation (schema only, job later if time allows). 0.7.1: pairing, track-link sharing. 0.7.2: fingerprint job + file recognition (opt-in, with the explanation dialog), hybrid install links. 0.8.0: Subsonic server, then portable mode and microphone recognition if still wanted.
