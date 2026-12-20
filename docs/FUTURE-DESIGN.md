@@ -109,6 +109,8 @@ Contents: 1 Track identity and fingerprinting - 2 Song recognition - 3 Subsonic 
 
 **What else the website can hold:** product overview with screenshots (README screenshots reused); download page that picks the OS and shows file names and SHA-256; documentation (user guide, keyboard shortcuts, FAQ, troubleshooting, Linux notes); changelog and release notes feed; **privacy page and code signing policy page** (SignPath requires a published policy, `docs/CODE-SIGNING-POLICY.md` is the draft); plugin directory and plugin developer docs (from `docs/PLUGINS.md`); wallpaper and translation catalog (both planned); a "verify a shared profile card/badge" page (offline check in the browser); roadmap and known issues page; security contact (SECURITY.md). Keep it static: no accounts, no cookies, no analytics (matches the app's privacy stance).
 **Risks:** GitHub Pages limits (about 1 GB site, 100 GB/month soft); do not host plugin binaries on Pages, use Release assets; keep the signing key out of CI unless the secret is scoped to the index repo.
+**Hybrid checker (built 21-Dec-2026, not yet in CI):** `tools/NullWave.StoreSign verify-index` (C#, shares `StoreSignature` with the app, tested by `StoreVerifyTests`) checks the index signature, each entry signature and, with `--download`, each package hash. The plugin index repo should run it in CI next to the small JavaScript structure gate once this is on `main`. The store tab rules live in `PluginStore`; the tool must follow them.
+
 **Open questions:** custom domain (costs money) or the free `github.io` address; site languages (English first, Russian later); who writes the content.
 
 ## 5b. Release banners and key art (owner idea, 21-Dec-2026)
@@ -142,6 +144,12 @@ Rules: no data changes, no network, off the main path, respect reduced motion, t
 | Christmas logo | clicking the logo 5 times in December | logo wears the Christmas Rose colors for the session | no particles, no snow |
 | Hidden playlist cover | a playlist named exactly `Null` | uses a special cover | cosmetic only |
 Decision (21-Dec-2026): eggs may unlock **hidden badges**. They are local-only and unsigned (they cannot be shared as verified), listed in the profile only after unlocking, never as locked entries with hints. Each needs an id, a trigger, a one-line description and a test.
+
+## 8b. Languages and tools evaluated (21-Dec-2026)
+
+- **Rattle** (Anthropic research preview, Rust-like, proofs down to machine code): rejected for now. Unmaintained, not production-ready, no .NET interop, and NullWave has no need for machine-code proofs. Revisit only for a tiny security-critical piece, never for the app or plugins.
+- **Plugin index checks:** small JavaScript gate (fast, no setup) plus the C# `verify-index` tool that shares code with the app. TypeScript, Python, Go: no benefit here.
+- **Scripting inside the app** (user scripts): not planned; if ever wanted, evaluate an embeddable .NET engine such as Mond or WattleScript (not tested).
 
 ## 9. Order of work (proposal)
 

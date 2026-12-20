@@ -12,6 +12,8 @@ public static class StoreSignTool
         keygen --out <key-file outside any git repository>
         sign-package <plugin.zip> [--key-file <file>]     prints sha256 and signature for the index entry
         sign-index <plugins.json> [--key-file <file>]     writes <plugins.json>.sig
+        verify-index <plugins.json> [--public-key <base64>] [--allow-pending] [--download]
+                                                          checks the list, signatures and (with --download) package hashes, no private key needed
         Without --key-file the key is read from NULLWAVE_STORE_KEY.
         """;
 
@@ -33,6 +35,8 @@ public static class StoreSignTool
                     File.WriteAllText(index + ".sig", StoreSignature.Sign(File.ReadAllBytes(index), Key(rest, envKey)));
                     output.WriteLine($"Wrote {index}.sig");
                     return 0;
+                case ["verify-index", var verify, .. var verifyOptions]:
+                    return StoreVerify.Run(verify, verifyOptions, output, error);
                 default:
                     error.WriteLine(Usage);
                     return 2;
