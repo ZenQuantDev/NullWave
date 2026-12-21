@@ -4,7 +4,8 @@ using System.Text.Json.Serialization;
 
 namespace NullWave.Helpers;
 
-public enum BadgeKind { Granted, Computed }
+/// <summary>Hidden = unlocked by an Easter egg: local only, unsigned, never listed before it is unlocked.</summary>
+public enum BadgeKind { Granted, Computed, Hidden }
 public enum BadgeCategory { Milestone, Community, Special }
 
 public record BadgeRule

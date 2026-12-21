@@ -78,7 +78,7 @@
                 </Border.Transitions>
                 <controls:MenuBarView/>
             </Border>
-            <controls:MiniPlayerView DockPanel.Dock="Bottom"/>
+            <controls:MiniPlayerView x:Name="PlayerBar" DockPanel.Dock="Bottom"/>
             
             <Grid>
                 <Grid.ColumnDefinitions>

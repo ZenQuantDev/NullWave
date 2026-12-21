@@ -173,6 +173,24 @@
       "nameKey": "Profile_Badge_Bookworm",
       "descKey": "Profile_Badge_Bookworm_Desc",
       "rule": { "metric": "audiobookHours", "op": ">=", "value": 50 }
+    },
+    {
+      "id": "christmasrose",
+      "kind": "hidden",
+      "category": "special",
+      "icon": "Flower",
+      "color": "BrushAccent",
+      "nameKey": "Profile_Badge_ChristmasRose",
+      "descKey": "Profile_Badge_ChristmasRose_Desc"
+    },
+    {
+      "id": "nightowl",
+      "kind": "hidden",
+      "category": "special",
+      "icon": "WeatherNight",
+      "color": "BrushBlue",
+      "nameKey": "Profile_Badge_NightOwl",
+      "descKey": "Profile_Badge_NightOwl_Desc"
     }
   ]
 }

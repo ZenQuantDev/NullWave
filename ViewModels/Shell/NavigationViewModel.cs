@@ -181,6 +181,7 @@ public class NavigationViewModel : ViewModelBase
     {
         item.Playlist = playlist;
         item.ArtPath = playlist?.ArtPath;
+        if (playlist != null && item.Type == NavItemType.PinnedPlaylist) item.IconKind = playlist.IsNullCover ? MaterialIconKind.CircleOffOutline : MaterialIconKind.PlaylistMusic;
         item.Subtitle = playlist == null ? null : string.Format(L("Nav_Subtitle_PlaylistTracks"), playlist.Tracks.Count);
         if (playlist != null && item.Type == NavItemType.PinnedPlaylist && item.Label != playlist.Name)
             item.Label = playlist.Name;

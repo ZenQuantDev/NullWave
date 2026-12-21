@@ -32,11 +32,14 @@ public class Playlist : NotifyBase
     /// <summary>True for the built-in smart playlists (Recently Added, Most Played, Forgotten Favorites).</summary>
     public bool IsSmart => NullWave.Services.SmartPlaylistIds.ToDefId(Id) != null;
 
+    /// <summary>Easter egg (FUTURE-DESIGN 8): a playlist named exactly "Null" shows its own glyph instead of a track cover (a cover the user picked still wins).</summary>
+    public bool IsNullCover => Name == "Null";
+
     /// <summary>Icon shown when there is no cover. Smart playlists never use a track cover, so each has its own icon.</summary>
-    public Material.Icons.MaterialIconKind IconKind => NullWave.Services.SmartPlaylistIds.IconFor(NullWave.Services.SmartPlaylistIds.ToDefId(Id));
+    public Material.Icons.MaterialIconKind IconKind => IsNullCover ? Material.Icons.MaterialIconKind.CircleOffOutline : NullWave.Services.SmartPlaylistIds.IconFor(NullWave.Services.SmartPlaylistIds.ToDefId(Id));
 
     // First track WITH a cover: the newest track is often still downloading its art.
-    public string? ArtPath => IsSmart ? null : CustomArtPath ?? Tracks.FirstOrDefault(t => !string.IsNullOrEmpty(t.AlbumArtPath))?.AlbumArtPath;
+    public string? ArtPath => IsSmart ? null : CustomArtPath is null && IsNullCover ? null : CustomArtPath ?? Tracks.FirstOrDefault(t => !string.IsNullOrEmpty(t.AlbumArtPath))?.AlbumArtPath;
 
     public bool IsPinned
     {

@@ -201,6 +201,9 @@ public partial class UserProfileViewModel
                 earned.Add((def.Id, badge.Name));
             }
 
+        foreach (var def in BadgeCatalog.Definitions.Values.Where(d => d.Kind == BadgeKind.Hidden))
+            if (_prefs.Current.HiddenBadges.Contains(def.Id, StringComparer.OrdinalIgnoreCase)) Badges.Add(ToProfileBadge(def));
+
         AnnounceNewBadges(earned);
 
         NextBadges.Clear();

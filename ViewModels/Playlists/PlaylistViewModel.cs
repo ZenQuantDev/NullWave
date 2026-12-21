@@ -50,7 +50,7 @@ public class PlaylistViewModel : ViewModelBase
     }
 
     /// <summary>The big glyph on the page header when there is no cover: the smart playlist's own icon, or the playlist one.</summary>
-    public Material.Icons.MaterialIconKind HeroIconKind => SmartPlaylistIds.IconFor(CurrentSmartPlaylistId);
+    public Material.Icons.MaterialIconKind HeroIconKind => CurrentSmartPlaylistId == null && SelectedPlaylist is { } p ? p.IconKind : SmartPlaylistIds.IconFor(CurrentSmartPlaylistId);
 
     /// <summary>Id of what the page shows; smart playlists use their reserved sidebar Guid.</summary>
     public Guid? ActivePlaylistId =>
@@ -203,6 +203,7 @@ public class PlaylistViewModel : ViewModelBase
             _selectedPlaylist = value;
             OnPropertyChanged();
             OnPropertyChanged(nameof(HeaderTitle));
+            OnPropertyChanged(nameof(HeroIconKind));
                 // The page is hidden while this is false; without it the first click showed an empty page.
             OnPropertyChanged(nameof(HasActivePlaylist));
             OnPropertyChanged(nameof(ActivePlaylistId));

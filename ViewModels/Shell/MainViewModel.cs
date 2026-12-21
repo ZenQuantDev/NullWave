@@ -440,6 +440,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
                 if (current != null)
                 {
                     hub.RaiseTrackStarted(current.ToInfo());
+                    if (HiddenBadges.IsAfterMidnight(DateTime.UtcNow.ToLocalTime())) HiddenBadges.Unlock(_prefsService, HiddenBadges.NightOwl);
                     WallpaperService.Instance.OnTrackChanged();
                 }
             }

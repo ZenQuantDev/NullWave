@@ -334,8 +334,19 @@ public partial class MainWindow : Window
         if (action is { } a && RunShortcut(vm, a, e.Key)) e.Handled = true;
     }
 
+    private readonly KonamiCode _konami = new();
+
+    // Easter egg (FUTURE-DESIGN 8): the seek bar spells NULL; with reduced motion a toast says it instead.
+    private void OnKonami()
+    {
+        if (MotionScale.FromMode(PreferencesService.Shared.Current.MotionMode) == MotionScale.Reduced)
+            ToastService.Instance.Show(LocalizationService.Instance["Toast_Konami"], ToastType.Info);
+        else PlayerBar.SpellNull();
+    }
+
     private void OnAnyKeyDown(object? sender, KeyEventArgs e)
     {
+        if (!TextInputFocus.IsWithin(e.Source) && e.KeyModifiers == KeyModifiers.None && _konami.Feed(e.Key)) OnKonami();
         if (e.Key != _pendingMenuKey) _pendingMenuKey = null;
     }
 

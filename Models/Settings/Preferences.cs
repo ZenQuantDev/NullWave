@@ -90,6 +90,7 @@ public class Preferences
     public List<string> SavedSearches { get; set; } = new();   // search-box menu, newest first, at most 20
     public List<string> AnnouncedBadges { get; set; } = new();   // earned badges already shown in a toast
     public bool AnnouncedBadgesSeeded { get; set; }               // first run records the badges already earned without a toast
+    public List<string> HiddenBadges { get; set; } = new();       // Easter-egg badges unlocked on this PC (local, unsigned)
     public bool SeasonalGreetingEnabled { get; set; } = true;   // the Christmas and New Year toast; off = never shown
     public string SeasonalGreetingShown { get; set; } = "";       // id of the last Christmas or New Year greeting toast, so each shows once
     public List<PinnedItemData> PinnedItems { get; set; } = new();

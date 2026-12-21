@@ -65,6 +65,7 @@ public class WaveSeekBar : RangeBase
     private double _p1, _p2, _p3, _p4, _p5;
     private double _amp;
     private bool _dragging;
+    private DateTime _spellUntil;   // Konami egg: while in the future the bar draws NULL instead of the wave
 
     /// <summary>The value was set from the keyboard or a screen reader (a drag ends with PointerReleased instead).</summary>
     public event EventHandler? Committed;
@@ -159,6 +160,38 @@ public class WaveSeekBar : RangeBase
         }
     }
 
+    // 5x7 dot letters for the Konami egg (FUTURE-DESIGN 8).
+    private static readonly string[] NullGlyphs =
+    [
+        "10001 11001 10101 10011 10001 10001 10001",
+        "10001 10001 10001 10001 10001 10001 01110",
+        "10000 10000 10000 10000 10000 10000 11111",
+        "10000 10000 10000 10000 10000 10000 11111",
+    ];
+
+    /// <summary>Draws NULL on the bar for about three seconds, then the wave returns by itself.</summary>
+    public void SpellNull()
+    {
+        _spellUntil = DateTime.UtcNow.AddSeconds(3);
+        InvalidateVisual();
+        DispatcherTimer.RunOnce(InvalidateVisual, TimeSpan.FromSeconds(3.1));
+    }
+
+    private void DrawNull(DrawingContext ctx, IBrush brush, double w, double h)
+    {
+        double cell = Math.Max(1.5, Math.Min(h - 4, 21) / 7);
+        double letterW = 5 * cell, gap = cell * 2;
+        double total = 4 * letterW + 3 * gap, x = (w - total) / 2, y = (h - 7 * cell) / 2;
+        foreach (var glyph in NullGlyphs)
+        {
+            var rows = glyph.Split(' ');
+            for (int r = 0; r < 7; r++)
+                for (int c = 0; c < 5; c++)
+                    if (rows[r][c] == '1') ctx.DrawRectangle(brush, null, new Rect(x + c * cell, y + r * cell, cell - 0.5, cell - 0.5));
+            x += letterW + gap;
+        }
+    }
+
     private void OnTick(object? sender, EventArgs e)
     {
         var now = _clock.ElapsedTicks;
@@ -212,6 +245,8 @@ public class WaveSeekBar : RangeBase
         var wave   = WaveBrush   ?? Brushes.White;
         var groove = GrooveBrush ?? Brushes.Gray;
         var thumb  = ThumbBrush  ?? wave;
+
+        if (DateTime.UtcNow < _spellUntil) { DrawNull(ctx, wave, w, h); return; }
 
         // Layer 1: unplayed groove
         if (px < x1)

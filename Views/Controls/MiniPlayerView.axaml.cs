@@ -22,6 +22,9 @@ public partial class MiniPlayerView : Border
     private MainViewModel? _observedViewModel;
     private PlayerViewModel? _observedPlayer;
 
+    /// <summary>Konami egg: the seek bar spells NULL for a moment.</summary>
+    public void SpellNull() => SeekSlider.SpellNull();
+
     public MiniPlayerView()
     {
         InitializeComponent();

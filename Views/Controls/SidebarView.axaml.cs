@@ -306,7 +306,10 @@ public partial class SidebarView : Border
     private void OnLogoTapped(object? sender, TappedEventArgs e)
     {
         if (ThemeService.Instance.OnLogoClicked())
-        ToastService.Instance.Show(LocalizationService.Instance["Toast_ChristmasLogo"], ToastType.Info);
+        {
+            ToastService.Instance.Show(LocalizationService.Instance["Toast_ChristmasLogo"], ToastType.Info);
+            HiddenBadges.Unlock(PreferencesService.Shared, HiddenBadges.ChristmasRose);
+        }
     }
 
     /// <summary>Starts the drag after the pointer moved 8 pixels. While a sidebar item is dragged it is marked so the list shows the reorder; the marks are cleared when the drag ends.</summary>
