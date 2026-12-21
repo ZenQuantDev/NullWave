@@ -4,6 +4,37 @@ All notable changes to NullWave will be documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [0.6.6] - 20-Dec-2026
+## [Unreleased]
+
+Work for 0.7.0 "Christmas Rose" so far.
+
+### Added
+
+- **Unfinished downloads continue**: songs still waiting or half done when NullWave closes (or the PC turns off) are
+  kept and go on at the next start, together with the playlist they belong to.
+- **Closing while songs download** asks first: keep NullWave open, stop and close (they continue next time), or finish
+  in the background, where the window hides and NullWave closes by itself after the last song.
+- **Failed downloads list** in the download window: every song that did not download, with the reason and a retry
+  button. It is kept after a restart.
+- **Tray icon** (off by default): Settings > General > Closing the window. Closing then hides NullWave and the music goes on.
+- **Send to phone** (File menu): copies your songs into one folder per artist, with tags, covers and playlists, ready
+  to copy to a phone by USB. The next export only copies what is new.
+- **Find duplicates by sound** (Settings > Maintenance): finds the same recording under another name or in another
+  format. Runs on your PC with FFmpeg; nothing is removed until you choose.
+- Density (Compact, Comfortable, Relaxed, and a super-compact switch) now reaches every window, menu and dialog.
+- Christmas Rose theme, sidebar sections you can move and hide (at most 6 pinned searches), and a few hidden badges.
+
+### Changed
+
+- Starting NullWave a second time shows the window that is already open instead of doing nothing.
+
+### Fixed
+
+- yt-dlp could keep running after NullWave was closed or crashed (Windows).
+- Stopped downloads no longer leave part files behind.
+- A language chosen in Settings was lost on restart while the setup window was still open.
+- Some maintenance tasks left a "running" message on screen after they had finished.
+
 
 ### Added
 

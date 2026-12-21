@@ -24,6 +24,15 @@ Use a scratch data folder for anything destructive: `NULLWAVE_HOME=<empty folder
 - [x] Artist bio and photo offline: open a track with the network ON (so this build saves them), then switch Wi-Fi off, restart, open the same track: bio and photo still show. A new artist offline shows nothing: that is expected.
 - [ ] Release rehearsal: tell Claude to dispatch `release.yml` (needs the branch pushed). Download the draft artifacts, unzip the portable build, start it on a clean data folder.
 
+## New on 22-Dec (0.7.0 branch)
+
+- [ ] Download a playlist, close the window: the question appears and all three answers do what they say. Text fits in English and Russian.
+- [ ] Stop and close, start again: the rest of the playlist downloads and lands in the right playlist.
+- [ ] Download window: failed songs show a readable reason (light and dark), and Retry works.
+- [ ] Settings > General > Closing the window: turn the tray icon on. The icon looks right, its menu works, closing hides the window, the music goes on.
+- [ ] File > Send to phone, copy to the S25 by USB: artists, covers and playlists show in the phone's music app.
+- [ ] Settings > Maintenance > Find duplicates by sound on the real library: the groups make sense and nothing is removed until you choose.
+
 ## Fedora
 
 - [ ] Start Claude Code in the repo on Fedora and follow LINUX.md sections 4 and 7.

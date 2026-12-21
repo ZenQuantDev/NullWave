@@ -71,7 +71,18 @@ Not done, and why:
 - Release banners (made by hand), SignPath, AUR, `WINGET_TOKEN`, winget-pkgs review: need the owner.
 - Showing lyrics, palette, audio and plugins to everyone: only after the owner has tested them.
 - Smart Features redesign, update channel, `ILibraryStore`, `IMusicSearchProvider`, unverified plugin agreement, "Finish later" checklist: no written spec yet (the rule is spec first).
-- Tray, close dialog, download queue, phone export: another session is building these.
+- Tray, close dialog, download queue, phone export: built by another session, see below.
+
+## Downloads, phone export, tray, duplicates by sound, 22-Dec-2026 (pushed)
+- `57e2065` downloads: `DownloadQueueStore` writes `download-queue.json` in the data folder (waiting songs, their playlists, up to 500 failures) and the app continues them at start. Closing asks (`MainWindow.Closing.cs`, `DownloadsRunningDialog`): keep open, stop and close, or finish in the background. A Windows log-off or shutdown does not ask; a paused queue is not asked about. Tray icon: `CloseToTray`, off by default. A second launch shows the open window (`SingleInstancePipe`). yt-dlp ends with the app through a Windows job (`ChildProcessJob`); Linux has no such safety net after a crash.
+- `de06431` File > Send to phone: `ExportService.Phone.cs`, one folder per artist, default `Music\NullWave for phone`; `.nullwave-export.json` in that folder remembers what was copied.
+- `ca96335` Settings > Maintenance > Find duplicates by sound: `SoundMatcher.cs` (Chromaprint through FFmpeg, offline, nothing stored). Groups start as "leave alone".
+- `2b53b87` Christmas Rose offered in onboarding; one update text instead of two.
+- These are visible to everyone (not behind `ShowV07Features`). No new network addresses.
+- Checked: Debug and Release 0 warnings, 2232/2232 tests, and live in a scratch folder with a fake yt-dlp: continue after restart, all three close answers, hide to tray, forced kill, phone export, sound check.
+- Not checked: the tray icon's look and menu; the close dialog and the Maintenance row after their last layout change; text colours in the download list; a real yt-dlp download; the real library; Linux; a real phone. Boxes are in `docs/HOME-TESTS.md`.
+- **Open, asked for by the owner:** artist folders for the library's own `downloads` folder, with a preview before existing files move. Only the phone export has them now.
+- **Open, owner decides:** leftover part files and `_orphans` in the real `downloads` folder were not deleted; three playlists added 21-Dec 23:16-23:17 have to be added again.
 
 ## Review of everything since v0.6.6, 22-Dec-2026
 - `THIRD-PARTY-NOTICES.md`: 14 Avalonia links pointed to a commit that does not exist; SystemEvents and MicroCom.Runtime were behind; the Linux SkiaSharp and HarfBuzzSharp packages were missing. `DocsTruthTests` now compares the notices with the restored packages.

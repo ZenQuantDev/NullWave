@@ -293,6 +293,19 @@ consumes a queued track whose file is unreadable. In the logs this surfaces as
 path '…' is denied` (common on secondary drives, phone-mounts, and network paths with non-ASCII
 names). The fix is permissions/decryption on the file itself, not a NullWave setting.
 
+### Copy your songs to a phone
+
+1. In NullWave: File > Send to phone, choose the folder (default `Music\NullWave for phone`) and start.
+2. Connect the phone by USB. On the phone, tap the USB notification and choose file transfer
+   (Samsung: "Transferring files").
+3. Copy the folder into the phone's `Music` folder. Any music app then shows the songs by artist and the playlists.
+
+Export to the same folder again later: only new songs are copied.
+
+### NullWave is closed but songs were still downloading
+
+They continue at the next start. Songs that failed are listed in the download window with the reason and a retry button.
+
 ### A radio station went silent
 
 Imported Radio Browser stations self-heal: on failure the current URL is re-resolved from the
