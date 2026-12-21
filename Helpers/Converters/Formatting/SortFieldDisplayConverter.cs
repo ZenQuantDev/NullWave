@@ -1,12 +1,17 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using Avalonia.Data.Converters;
 using NullWave.Services;
 
 namespace NullWave.Helpers.Converters;
 
-public class SortFieldDisplayConverter : IValueConverter
+/// <summary>The translated name of a sort field. As a multi-value converter the second value is LocalizationService.Version, only there so the text is made again after a language change.</summary>
+public class SortFieldDisplayConverter : IValueConverter, IMultiValueConverter
 {
+    public object? Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture) =>
+        Convert(values.Count > 0 ? values[0] : null, targetType, parameter, culture);
+
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
         if (value is not SortField field) return value;
