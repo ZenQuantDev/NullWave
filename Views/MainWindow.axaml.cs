@@ -438,6 +438,12 @@ public partial class MainWindow : Window
         // Typed text finds playlists and saved searches as well as songs.
         IEnumerable<NullWave.ViewModels.Dialogs.PaletteItem> Tracks(string q)
         {
+            if (q.Equals("rose", StringComparison.OrdinalIgnoreCase)) // Easter egg (FUTURE-DESIGN 8): the flower of this release line
+                yield return new NullWave.ViewModels.Dialogs.PaletteItem("NullWave 0.7 \u201CChristmas Rose\u201D", "", () =>
+                {
+                    vm.Settings.NavigateSettingsCommand.Execute("About");
+                    vm.OpenSettingsCommand.Execute(null);
+                }, Group: loc["Palette_Group_App"]);
             foreach (var p in vm.FindPlaylists(q).Take(5))
                 yield return new NullWave.ViewModels.Dialogs.PaletteItem(p.Name, "", () => vm.NavigateToPlaylistCommand.Execute(p), Group: loc["Palette_Group_Playlists"]);
             foreach (var s in vm.SavedSearches.Where(s => s.Contains(q, StringComparison.CurrentCultureIgnoreCase)).Take(3))

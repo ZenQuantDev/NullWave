@@ -263,6 +263,16 @@ public partial class ThemeService : ObservableObject
     /// <summary>True after the December logo egg for the rest of this session; never saved.</summary>
     public bool ChristmasLogo { get; private set; }
 
+    /// <summary>True after a song was started in the hour after midnight, until NullWave closes: the sidebar logo wears a small moon. Never saved.</summary>
+    public bool MoonLogo { get; private set; }
+
+    public void ShowMoon()
+    {
+        if (MoonLogo) return;
+        MoonLogo = true;
+        LogoVersion++;
+    }
+
     /// <summary>Counts a click on the sidebar logo; true when it turns on the Christmas Rose logo.</summary>
     public bool OnLogoClicked()
     {

@@ -69,7 +69,14 @@ public sealed class LogoMark : Control
             ? LogoPalette.Resolve(look, null)
             : ThemeService.Instance.LogoColors;
         Paint(context, side, colors);
+        if (ThemeService.Instance.MoonLogo && Look is null or "" && side >= SmallBelow)
+            using (context.PushTransform(Matrix.CreateScale(side / 64.0, side / 64.0)))
+                context.DrawGeometry(new SolidColorBrush(colors.Ink), null, Moon);
     }
+
+    // Night Owl egg (FUTURE-DESIGN 8): a crescent in the top right corner, above the wave.
+    private static readonly Geometry Moon = new CombinedGeometry(GeometryCombineMode.Exclude,
+        new EllipseGeometry(new Rect(46, 7, 11, 11)), new EllipseGeometry(new Rect(43, 5.5, 10, 10)));
 
     /// <summary>Draws the logo into a <paramref name="side"/> square at the origin. Also used to make the window icon.</summary>
     public static void Paint(DrawingContext context, double side, LogoColors colors)
