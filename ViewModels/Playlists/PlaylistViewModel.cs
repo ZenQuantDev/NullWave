@@ -416,8 +416,7 @@ public class PlaylistViewModel : ViewModelBase
                 oldName,
                 trimmed);
         }
-        Refresh();
-        SelectedPlaylist = Playlists.FirstOrDefault(p => p.Name == trimmed) ?? SelectedPlaylist;
+        Refresh(); // keeps the selection
         ToastService.Instance.Show(string.Format(L("Playlist_Toast_Renamed"), oldName, trimmed), ToastType.Success);
         IsRenaming = false;
         PlaylistsChanged?.Invoke();

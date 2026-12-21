@@ -608,19 +608,15 @@ public partial class MainViewModel
                 _activePlaylistImports.Add(normalizedUrl);
             }
 
-            // A Mix link with no song in it: ask how many tracks here.
-            if (mixCount is null && YouTubeListLink.IsMix(playlistUrl))
-            {
-                mixCount = await DialogService.Instance.ShowDialogAsync<int?>(new Views.Dialogs.MixImportDialog(offerSingleSong: false));
-                if (mixCount is null)
-                {
-                    lock (_activePlaylistImports) { _activePlaylistImports.Remove(normalizedUrl); }
-                    return;
-                }
-            }
-
             try
             {
+                // A Mix link with no song in it: ask how many tracks here.
+                if (mixCount is null && YouTubeListLink.IsMix(playlistUrl))
+                {
+                    mixCount = await DialogService.Instance.ShowDialogAsync<int?>(new Views.Dialogs.MixImportDialog(offerSingleSong: false));
+                    if (mixCount is null) return;
+                }
+
                 if (_providerRegistry.GetActive<IDownloadProvider>(ProviderKind.Download) is not { } downloader || !downloader.SupportsUrl(playlistUrl))
                 {
                     ToastService.Instance.Show(LocalizationService.Instance["Main_DownloadsDisabled"], ToastType.Warning);
@@ -1009,6 +1005,10 @@ public partial class MainViewModel
         }
     }
 
+    /// <summary>A playlist the generator made: "Mood Mix", or "Mood: Calm (Rain, 12°C)" from older versions. A list the user named "Mood: ..." is not one.</summary>
+    internal static bool IsGeneratedMoodMix(Playlist p) =>
+        p.Name == "Mood Mix" || (p.Name.StartsWith("Mood:", StringComparison.Ordinal) && p.Name.EndsWith("°C)", StringComparison.Ordinal));
+
     private async Task RunMoodPlaylistAsync(bool forceRefresh, bool forceTags = false)
     {
         var activity = ToastService.Instance.StartLiveActivity("Mood Playlist", "Fetching weather...", isIndeterminate: true, scope: "mood-gen");
@@ -1024,7 +1024,7 @@ public partial class MainViewModel
 
             if (!result.Success) { ToastService.Instance.CompleteLiveActivity(activity, $"Failed: {result.FailureReason}", finalType: ToastType.Error); return; }
 
-            var oldMoodPlaylists = _playlists.GetAll().Where(p => p.Name.StartsWith("Mood:") || p.Name == "Mood Mix").ToList();
+            var oldMoodPlaylists = _playlists.GetAll().Where(IsGeneratedMoodMix).ToList();
             bool wasPinned = oldMoodPlaylists.Any(p => Nav.IsPlaylistPinned(p.Id));
             foreach (var old in oldMoodPlaylists) _playlists.Remove(old.Id);
 
