@@ -115,6 +115,41 @@ public class DocsTruthTests
         Assert.True(offenders.Count == 0, "Use host.HostVersion instead of a version literal in: " + string.Join(", ", offenders));
     }
 
+    // The versions and commits come from the packages themselves, so a bump that leaves a notice behind (or mistypes a link) fails here.
+    [Fact]
+    public void Third_party_notices_match_the_restored_packages()
+    {
+        using var assets = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(RepoRoot, "obj", "project.assets.json")));
+        var restored = assets.RootElement.GetProperty("libraries").EnumerateObject()
+            .Select(p => p.Name.Split('/')).ToLookup(p => p[0], p => p[1], StringComparer.OrdinalIgnoreCase);
+        var folders = assets.RootElement.GetProperty("packageFolders").EnumerateObject().Select(p => p.Name).ToList();
+        var problems = new System.Collections.Generic.List<string>();
+        var checkedRows = 0;
+        foreach (var line in File.ReadAllLines(Path.Combine(RepoRoot, "THIRD-PARTY-NOTICES.md")).Where(l => l.StartsWith("| ", StringComparison.Ordinal)))
+        {
+            var cells = line.Split('|').Select(c => c.Trim()).ToArray();
+            if (cells.Length < 3 || !restored.Contains(cells[1])) continue;
+            checkedRows++;
+            if (!restored[cells[1]].Contains(cells[2])) { problems.Add($"{cells[1]}: notice says {cells[2]}, restored {string.Join(", ", restored[cells[1]])}"); continue; }
+            if (!Regex.IsMatch(line, @"/tree/[0-9a-f]{40}\)")) continue; // some rows link a tag or an archive
+            var id = cells[1].ToLowerInvariant();
+            var nuspec = folders.Select(f => Path.Combine(f, id, cells[2].ToLowerInvariant(), id + ".nuspec")).FirstOrDefault(File.Exists);
+            var commit = nuspec == null ? "" : Regex.Match(File.ReadAllText(nuspec), "commit=\"([0-9a-f]{40})\"").Groups[1].Value;
+            if (commit.Length > 0 && !line.Contains("/tree/" + commit, StringComparison.Ordinal)) problems.Add($"{cells[1]}: the link should point to {commit}");
+        }
+        Assert.True(checkedRows > 20, $"Only {checkedRows} rows were recognised.");
+        Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
+    }
+
+    [Fact]
+    public void The_project_version_has_a_codename()
+    {
+        var version = Regex.Match(Csproj, @"<Version>([^<]+)</Version>").Groups[1].Value;
+        Assert.NotEmpty(NullWave.ViewModels.SettingsViewModel.CodenameFor(version));
+        Assert.Equal("Christmas Rose", NullWave.ViewModels.SettingsViewModel.CodenameFor("0.7.0"));
+        Assert.Equal("", NullWave.ViewModels.SettingsViewModel.CodenameFor("0.70.0"));
+    }
+
     private static string FindRepoRoot()
     {
         var dir = AppContext.BaseDirectory;

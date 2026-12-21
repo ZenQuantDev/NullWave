@@ -334,7 +334,10 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
 
     public bool HasCompletedOnboarding => _prefsService.Current.HasCompletedOnboarding;
     public string CurrentVersion => _updater.CurrentVersion;
-    public string VersionCodename => CurrentVersion.StartsWith("0.6") ? "Oxeye Daisy" : string.Empty;
+    public string VersionCodename => CodenameFor(CurrentVersion);
+    /// <summary>The flower name of a release line; a new line needs a new entry (a test checks the project version has one).</summary>
+    internal static string CodenameFor(string version) =>
+        version.StartsWith("0.6.", StringComparison.Ordinal) ? "Oxeye Daisy" : version.StartsWith("0.7.", StringComparison.Ordinal) ? "Christmas Rose" : string.Empty;
     public string VersionLabel => string.IsNullOrEmpty(VersionCodename) ? $"v{CurrentVersion}" : $"v{CurrentVersion} “{VersionCodename}”";
     public string OsLabel => OperatingSystem.IsWindows() ? "Windows" : OperatingSystem.IsLinux() ? "Linux" : OperatingSystem.IsMacOS() ? "macOS" : "Unknown";
     public string InstallSourceLabel => L("InstallSource_" + InstallSourceInfo.Current);
