@@ -60,6 +60,11 @@ External plugins run in-process with NullWave's own privileges and may make thei
 - **mixcloud.com**: Mixcloud audio downloads
 - **github.com**: yt-dlp version checks and updates
 
+### Plugin Store (signed plugin list)
+
+- **raw.githubusercontent.com**: only when you open the plugin store in Settings > Plugins and press Refresh (or, if you switch it on, once a day to show "update available"), NullWave downloads the signed plugin list (`plugins.json` and its signature) from the NullWave-plugins repository. The request is a plain GET: GitHub sees your IP address and the app's User-Agent. NullWave sends no id and no list of your installed plugins. The list is checked against a public key built into the app before anything from it is used; a copy is kept on your PC so the store still opens offline.
+- **github.com** (release downloads): when you press Install or Update on a plugin, its package is downloaded from that repository's releases (GitHub may redirect to its own download servers). The package must match the hash and signature in the list, and NullWave asks you before installing.
+
 ### Local AI
 
 - **ollama.ai**: Downloads AI models for local mood playlist generation (runs entirely on your device)

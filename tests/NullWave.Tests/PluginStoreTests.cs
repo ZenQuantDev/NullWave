@@ -78,7 +78,7 @@ public class PluginStoreTests : IDisposable
         Assert.True(StoreSignature.IsPublicKey(StoreSignature.PublicKey));
         var store = new PluginStore(User, Bundled, "not-a-key");
         var json = "{\"formatVersion\":1,\"plugins\":[]}"u8.ToArray();
-        var index = Assert.Throws<StoreException>(() => store.ReadIndex(json, StoreSignature.Sign(json, _key.Private)));
+        var index = Assert.ThrowsAny<StoreException>(() => store.ReadIndex(json, StoreSignature.Sign(json, _key.Private)));
         Assert.Equal(PluginStore.NotConfigured, index.Message);
         var package = Package(Manifest());
         var install = await Assert.ThrowsAsync<StoreException>(() => store.InstallAsync(Entry(package), package, Yes));
@@ -94,9 +94,9 @@ public class PluginStoreTests : IDisposable
 
         var tampered = (byte[])json.Clone();
         tampered[^2] ^= 1;
-        Assert.Throws<StoreException>(() => Store.ReadIndex(tampered, signature));
-        Assert.Throws<StoreException>(() => Store.ReadIndex(json, StoreSignature.Sign(json, StoreSignature.GenerateKeyPair().PrivateKey)));
-        Assert.Throws<StoreException>(() => Store.ReadIndex(json, "not base64"));
+        Assert.ThrowsAny<StoreException>(() => Store.ReadIndex(tampered, signature));
+        Assert.ThrowsAny<StoreException>(() => Store.ReadIndex(json, StoreSignature.Sign(json, StoreSignature.GenerateKeyPair().PrivateKey)));
+        Assert.ThrowsAny<StoreException>(() => Store.ReadIndex(json, "not base64"));
     }
 
     [Fact]

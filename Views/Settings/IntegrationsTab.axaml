@@ -75,6 +75,45 @@
                 </StackPanel>
             </WrapPanel>
 
+            <!-- Plugin store: the signed list (FUTURE-DESIGN 20). Nothing is downloaded until Refresh is pressed. -->
+            <Border Classes="settings-banner" Margin="0,0,0,8" IsVisible="{Binding Store.IsAvailable}">
+                <StackPanel Spacing="8">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Spacing="3" VerticalAlignment="Center">
+                            <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Store_Title}"/>
+                            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Store_Desc}" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc Settings_Store_Refresh}"
+                                Command="{Binding Store.RefreshCommand}" IsEnabled="{Binding !Store.IsBusy}" VerticalAlignment="Top"/>
+                    </Grid>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <ToggleSwitch IsChecked="{Binding Store.UpdateHints, Mode=TwoWay}" AutomationProperties.Name="{loc:Loc Settings_Store_UpdateHints}"/>
+                        <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Store_UpdateHints}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <TextBlock Classes="setting-desc" Text="{Binding Store.Status}" TextWrapping="Wrap"
+                               IsVisible="{Binding Store.Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                    <ItemsControl ItemsSource="{Binding Store.Rows}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="pvm:StoreRowViewModel">
+                                <Grid ColumnDefinitions="*,Auto" Margin="0,4">
+                                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <TextBlock Classes="setting-title" Text="{Binding Name}"/>
+                                            <TextBlock Classes="setting-desc" Text="{Binding Version}" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                        <TextBlock Classes="setting-desc" Text="{Binding Description}" TextWrapping="Wrap"/>
+                                        <TextBlock Classes="setting-desc" Text="{Binding StateText}" IsVisible="{Binding StateText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                    </StackPanel>
+                                    <Button Grid.Column="1" Classes="secondary" Content="{Binding ActionLabel}" IsVisible="{Binding CanInstall}"
+                                            Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).Store.InstallCommand}"
+                                            CommandParameter="{Binding}" VerticalAlignment="Center"/>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
             <!-- Category chips -->
             <ItemsControl ItemsSource="{Binding Hub.Categories}">
                 <ItemsControl.ItemsPanel>

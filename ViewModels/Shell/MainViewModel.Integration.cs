@@ -139,6 +139,7 @@ public partial class MainViewModel
             _effectsTier.NotifyPreferencesChanged();
         };
         Settings.LanguageChangedRequested += OnLanguageChanged;
+        _ = Settings.Store.CheckUpdatesIfDueAsync(); // does nothing unless the user switched update hints on
 
         StartupTimeline.Mark("Critical services ready");
     }

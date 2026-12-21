@@ -60,6 +60,28 @@ internal static class PluginInstallFlow
         await ReviewAsync(prefs, runtime, PluginTrust.ReadManifest(dir, out _) ?? manifest, dir);
     }
 
+    /// <summary>Downloads a store package, lets <see cref="PluginStore.InstallAsync"/> check it, asks the user, then approves and starts it. An update stops the running copy only after the user agrees.</summary>
+    public static async Task InstallFromStoreAsync(PreferencesService prefs, PluginRuntime runtime, PluginStoreClient client, PluginStore store, StoreEntry entry)
+    {
+        try
+        {
+            var package = await client.DownloadPackageAsync(entry);
+            var dest = await store.InstallAsync(entry, package, async m =>
+            {
+                if (!await AskAsync(m)) return false;
+                await runtime.UnloadAsync(m.Id);
+                return true;
+            });
+            if (dest == null || PluginTrust.ReadManifest(dest, out _) is not { } manifest) return;
+            PluginTrust.Approve(prefs, manifest.Id, dest);
+            await StartAsync(runtime, manifest, dest);
+        }
+        catch (Exception ex) when (ex is StoreException or System.Net.Http.HttpRequestException or IOException or UnauthorizedAccessException or TaskCanceledException)
+        {
+            ToastService.Instance.Show(F("Settings_Plugins_InstallFailed", ex.Message), ToastType.Error);
+        }
+    }
+
     public static async Task InstallFromFolderAsync(PreferencesService prefs, PluginRuntime runtime)
     {
         if (await DialogService.Instance.PickFolderAsync(L("Settings_Plugins_PickFolder")) is { } source)

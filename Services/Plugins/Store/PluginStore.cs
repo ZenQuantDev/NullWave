@@ -14,7 +14,11 @@ using Serilog;
 namespace NullWave.Services.Plugins.Store;
 
 /// <summary>plugins.json. The Ed25519 signature in plugins.json.sig covers the file's exact bytes.</summary>
-public sealed record StoreIndex(int FormatVersion, IReadOnlyList<StoreEntry> Plugins);
+public sealed record StoreIndex(int FormatVersion, IReadOnlyList<StoreEntry> Plugins)
+{
+    /// <summary>Rises with every published index; the app refuses a lower one than it has seen (an old copy replayed). Optional for now.</summary>
+    public long? Serial { get; init; }
+}
 
 /// <summary>One plugin version. <paramref name="Signature"/> covers the 32 bytes of the package's SHA-256.</summary>
 public sealed record StoreEntry(
@@ -29,7 +33,15 @@ public sealed record StoreEntry(
 }
 
 /// <summary>A refusal with a message that can be shown to the user.</summary>
-public sealed class StoreException(string message) : Exception(message);
+public class StoreException(string message) : Exception(message);
+
+public enum StoreListProblem { Unreachable, NotSigned, BadSignature, Older }
+
+/// <summary>The plugin list itself cannot be used; the store page has a translated text for each case.</summary>
+public sealed class StoreListException(StoreListProblem problem, string message) : StoreException(message)
+{
+    public StoreListProblem Problem { get; } = problem;
+}
 
 /// <summary>
 /// Verification and installation of store packages. Nothing here touches the network: the caller supplies the bytes.
@@ -52,13 +64,13 @@ public sealed class PluginStore(string userRoot, string bundledRoot, string publ
         RequireKey();
         if (json.Length > MaxIndexBytes) throw new StoreException("The store index is too large.");
         if (!StoreSignature.Verify(json, signature, publicKey))
-            throw new StoreException("The store index signature does not match; nothing from it is used.");
+            throw new StoreListException(StoreListProblem.BadSignature, "The store index signature does not match; nothing from it is used.");
         try
         {
             var index = JsonSerializer.Deserialize<RawIndex>(json, PluginDiscovery.ManifestJsonOptions);
             if (index is not { FormatVersion: 1, Plugins: not null })
                 throw new StoreException("This store index format is not supported by this NullWave.");
-            return new StoreIndex(index.FormatVersion, index.Plugins.Select(ReadEntry).OfType<StoreEntry>().ToList());
+            return new StoreIndex(index.FormatVersion, index.Plugins.Select(ReadEntry).OfType<StoreEntry>().ToList()) { Serial = index.Serial };
         }
         catch (JsonException ex)
         {
@@ -66,7 +78,7 @@ public sealed class PluginStore(string userRoot, string bundledRoot, string publ
         }
     }
 
-    private sealed record RawIndex(int FormatVersion, JsonElement[]? Plugins);
+    private sealed record RawIndex(int FormatVersion, JsonElement[]? Plugins, long? Serial = null);
 
     // One entry this version cannot read (say, a newer plugin kind) must not hide the others.
     private static StoreEntry? ReadEntry(JsonElement item)
@@ -146,6 +158,13 @@ public sealed class PluginStore(string userRoot, string bundledRoot, string publ
             }
         }
     }
+
+    /// <summary>Ids and versions of the plugins this store installed (they carry <see cref="Marker"/>), for "installed" and "update available".</summary>
+    public IReadOnlyDictionary<string, string> InstalledVersions() =>
+        ManifestsUnder(userRoot)
+            .Where(p => File.Exists(Path.Combine(p.Dir, Marker)) && !File.Exists(Path.Combine(p.Dir, PluginTrust.UninstallMarker)))
+            .GroupBy(p => p.Manifest.Id, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.First().Manifest.Version, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Removes a store-installed plugin at the next start. False when there is none (bundled plugins never match).</summary>
     public bool Uninstall(string id)

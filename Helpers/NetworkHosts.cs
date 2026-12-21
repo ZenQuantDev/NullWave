@@ -27,6 +27,7 @@ public static class NetworkHosts
         new("somafm.com", "SomaFM radio streams", "radio"),
         new("open.spotify.com", "Spotify page metadata (scraping)", "spotify"),
         new("github.com", "Update checks", null),
+        new("raw.githubusercontent.com", "Plugin store list (signed), only when you open the store", null),
         new("ollama.ai", "Local AI model downloads", "ollama"),
         // NEW: No-API-Key sources
         new("bandcamp.com", "Bandcamp audio downloads and metadata", "yt-dlp"),

@@ -120,6 +120,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         }
         foreach (var row in PluginRows) row.PropertyChanged += OnPluginRowChanged;
         Hub = new IntegrationsHubViewModel(PluginRows, new StaticPluginCatalog());
+        Store = new PluginStoreViewModel(_prefsService, () => PluginRuntime);
         _plugins.PluginRegistered += OnPluginRegistered;
         _plugins.PluginRemoved += OnPluginRemoved;
         LogViewer = new LogViewerViewModel(_prefsService.Current.VerboseLogging, BuildSettingsSummary);
@@ -131,6 +132,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         {
             if (e.PropertyName is not (null or "Item[]")) return;
             Hub.Refresh(PluginRows, new StaticPluginCatalog()); // chips and group headers hold their text
+            Store.RefreshLabels();
             OnPropertyChanged((string?)null);
         };
         LocalizationService.Instance.PropertyChanged += _localeHandler;
@@ -201,6 +203,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     public ObservableCollection<LiveNotification> ActiveToasts => ToastService.Instance.ActiveToasts;
     public ObservableCollection<PluginRowViewModel> PluginRows { get; private set; } = new();
     public SourcesTabViewModel Sources { get; }
+    public PluginStoreViewModel Store { get; private set; } = null!;
     public IntegrationsHubViewModel Hub { get; }
 
     [RelayCommand] private void OpenPluginsFolder()
@@ -347,7 +350,6 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     #region Dropdown Options
     public string[] BrowserCookieOptions { get; } = new[] { "", "firefox", "chrome", "chromium", "brave", "vivaldi", "edge" };
     public string[] ExportFormatOptions { get; } = new[] { "txt", "md", "json" };
-    public string[] AccentColorOptions { get; } = new[] { "Oxeye Daisy", "Purple", "Sky", "Green", "Amber", "Red", "Pink", "Orange", "Teal", "Lime", "Violet & Lime", "Navy & Gold", "Crimson & Ice", "Orchid & Mint", "Teal & Coral", "Magenta & Spring", "Amber & Indigo", "Cyan & Sunset", "Rose & Jade", "Azure & Peach" };
     public string[] TrackRowStyleOptions { get; } = new[] { "Comfortable", "Compact", "Cozy" };
     public string[] FontScaleOptions { get; } = new[] { "Small", "Medium", "Large" };
     public string[] SidebarWidthOptions { get; } = new[] { "Narrow", "Normal", "Wide" };
