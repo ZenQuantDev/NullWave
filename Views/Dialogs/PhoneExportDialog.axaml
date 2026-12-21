@@ -1,0 +1,47 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:NullWave.ViewModels.Dialogs"
+        xmlns:loc="using:NullWave.Helpers.Localization"
+        x:Class="NullWave.Views.Dialogs.PhoneExportDialog"
+        x:DataType="vm:PhoneExportViewModel"
+        Title="{loc:Loc Phone_Title}"
+        Width="560" Height="600" MinWidth="420" MinHeight="420"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource BrushBase}">
+    <DockPanel Margin="{DynamicResource DialogPadding}">
+        <StackPanel DockPanel.Dock="Bottom" Spacing="12" Margin="0,12,0,0">
+            <ProgressBar Value="{Binding Progress}" Maximum="100" Height="4" IsVisible="{Binding IsRunning}" AutomationProperties.Name="{loc:Loc Phone_Title}"/>
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                <TextBlock Text="{Binding Summary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource BrushTextSecondary}"/>
+                <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc M3uImport_Cancel}" Command="{Binding CancelCommand}" IsCancel="True"/>
+                <Button Grid.Column="2" Classes="primary" Content="{loc:Loc Phone_Start}" Command="{Binding StartCommand}" IsEnabled="{Binding CanStart}" IsDefault="True"/>
+            </Grid>
+        </StackPanel>
+
+        <StackPanel DockPanel.Dock="Top" Spacing="12" IsEnabled="{Binding !IsRunning}">
+            <TextBlock Classes="setting-desc" Text="{loc:Loc Phone_Intro}" TextWrapping="Wrap"/>
+            <WrapPanel ItemSpacing="6" LineSpacing="6">
+                <Button Classes="chip" Classes.active="{Binding IsAll}" Content="{loc:Loc Phone_All}" Command="{Binding SetModeCommand}" CommandParameter="all"/>
+                <Button Classes="chip" Classes.active="{Binding IsArtists}" Content="{loc:Loc Phone_Artists}" Command="{Binding SetModeCommand}" CommandParameter="artists"/>
+                <Button Classes="chip" Classes.active="{Binding IsPlaylists}" Content="{loc:Loc Phone_Playlists}" Command="{Binding SetModeCommand}" CommandParameter="playlists" IsVisible="{Binding HasPlaylists}"/>
+            </WrapPanel>
+        </StackPanel>
+
+        <StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="0,12,0,0" IsEnabled="{Binding !IsRunning}">
+            <CheckBox IsChecked="{Binding OnlyNew}" Content="{loc:Loc Phone_OnlyNew}" ToolTip.Tip="{loc:Loc Phone_OnlyNew_Tip}"/>
+            <CheckBox IsChecked="{Binding AlbumFolders}" Content="{loc:Loc Phone_AlbumFolders}"/>
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <TextBox Text="{Binding Folder}" AutomationProperties.Name="{loc:Loc Phone_Folder}"/>
+                <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc Phone_Browse}" Command="{Binding BrowseCommand}"/>
+            </Grid>
+        </StackPanel>
+
+        <ListBox AutomationProperties.Name="{loc:Loc Phone_Title}" ItemsSource="{Binding Items}" IsVisible="{Binding !IsAll}" IsEnabled="{Binding !IsRunning}" Margin="0,12,0,0" Background="Transparent">
+            <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:PhoneExportItem">
+                    <CheckBox IsChecked="{Binding IsChecked}" Content="{Binding Label}"/>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+    </DockPanel>
+</Window>
