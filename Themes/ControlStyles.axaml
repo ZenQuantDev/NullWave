@@ -588,11 +588,6 @@
     </Setter>
   </Style>
 
-  <!--  SLIDER (base track only; Fluent fill handled by ThemeService)  -->
-  <Style Selector="Slider /template/ Track /template/ Border#TrackBackground">
-    <Setter Property="Background" Value="{StaticResource BrushSliderGroove}"/>
-  </Style>
-
   <!--  COMBOBOX  -->
   <Style Selector="ComboBox">
     <Setter Property="Background"      Value="{StaticResource BrushSurface2}"/>

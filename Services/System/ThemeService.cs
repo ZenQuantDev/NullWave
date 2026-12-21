@@ -308,12 +308,13 @@ public partial class ThemeService : ObservableObject
     /// <summary>Applies a ready-made accent without remembering its name.</summary>
     public void ApplyAccent(AccentDef def) => ApplyAccentCore(def);
 
-    private static AccentDef Lookup(string name)
+    /// <summary>The accent with this name; an unknown one (from an old or edited settings file) falls back to the default accent.</summary>
+    internal static AccentDef Lookup(string name)
     {
         if (string.Equals(name, CodenameAccent.Name, StringComparison.OrdinalIgnoreCase)) return CodenameAccent;
         foreach (var a in BaseAccents) if (string.Equals(a.Name, name, StringComparison.OrdinalIgnoreCase)) return a;
         foreach (var a in DuotoneAccents) if (string.Equals(a.Name, name, StringComparison.OrdinalIgnoreCase)) return a;
-        return CodenameAccent;
+        return OxeyeDaisyAccent;
     }
 
     private string AccentModeKey(bool light) =>
@@ -391,8 +392,6 @@ public partial class ThemeService : ObservableObject
         var palette = AccentPalette.Compute(primary, secondary, kind, AccentPage());
 
         if (Application.Current?.Resources is not Avalonia.Controls.ResourceDictionary res) return;
-        var light = AccentPalette.Mix(primary, Colors.White, 0.25);
-        var groove = res.TryGetValue("ColorSliderGroove", out var b) && b is Color c ? c : Color.Parse("#2E3D5C");
         var values = new Dictionary<object, object?>
         {
             ["ColorAccent"] = palette.Accent,
@@ -414,18 +413,6 @@ public partial class ThemeService : ObservableObject
             ["SystemAccentColorDark3"] = AccentPalette.Mix(palette.Accent, Colors.Black, 0.45),
             ["RadioButtonCheckGlyphFill"] = new SolidColorBrush(palette.TextOnAccent),
             ["CheckBoxCheckGlyphForegroundChecked"] = new SolidColorBrush(palette.TextOnAccent),
-            ["SliderTrackValueFill"] = new LinearGradientBrush
-            {
-                StartPoint = new RelativePoint(0, 0.5, RelativeUnit.Relative),
-                EndPoint   = new RelativePoint(1, 0.5, RelativeUnit.Relative),
-                GradientStops = new GradientStops { new GradientStop(primary, 0), new GradientStop(secondary, 1) }
-            },
-            ["SliderTrackValueFillPointerOver"] = new SolidColorBrush(light),
-            ["SliderTrackValueFillPressed"] = new SolidColorBrush(light),
-            ["SliderThumbBackground"] = new SolidColorBrush(primary),
-            ["SliderThumbBackgroundPointerOver"] = new SolidColorBrush(light),
-            ["SliderThumbBackgroundPressed"] = new SolidColorBrush(light),
-            ["SliderTrackFill"] = new SolidColorBrush(groove),
         };
         // One change notification: setting 15 keys one by one repaints the window 15 times.
         RunOnUi(() => res.SetItems(values));

@@ -166,4 +166,11 @@ public class ChristmasRoseTests
             if (File.Exists(Path.Combine(dir, "NullWave.csproj"))) return dir;
         throw new InvalidOperationException("Could not find repo root.");
     }
+
+    [Fact]
+    public void An_unknown_accent_name_falls_back_to_the_default_accent_not_the_edition()
+    {
+        Assert.Equal(new NullWave.Models.Preferences().AccentColor, NullWave.Services.ThemeService.Lookup("No such accent").Name);
+        Assert.Equal("Christmas Rose", NullWave.Services.ThemeService.Lookup("christmas rose").Name);
+    }
 }
