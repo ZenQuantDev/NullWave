@@ -277,12 +277,12 @@ public class NavigationViewModel : ViewModelBase
     /// <summary>The most pins the sidebar accepts (FUTURE-DESIGN 6). Users who already have more keep them but cannot add.</summary>
     public const int MaxPins = 6;
 
-    /// <summary>True while another pin fits; otherwise tells the user which one to unpin first.</summary>
+    /// <summary>True while another pin fits; otherwise tells the user how many to unpin first and names one.</summary>
     private bool HasRoomForPin()
     {
         var pins = _prefs.Current.PinnedItems;
         if (pins.Count < MaxPins) return true;
-        ToastService.Instance.Show(string.Format(LocalizationService.Instance["Toast_PinLimit"], MaxPins, pins[^1].Label), ToastType.Info);
+        ToastService.Instance.Show(string.Format(LocalizationService.Instance["Toast_PinLimit"], MaxPins, pins[^1].Label, pins.Count - MaxPins + 1), ToastType.Info);
         return false;
     }
 

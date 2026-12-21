@@ -18,6 +18,7 @@ using NullWave.Services;
 using NullWave.Services.Plugins;
 using NullWave.Services.Security;
 using NullWave.Services.SmartSorting;
+using NullWave.Models;
 using NullWave.ViewModels;
 using NullWave.Views;
 using Serilog;
@@ -256,5 +257,30 @@ public sealed class SettingsViewBindingTests
     private sealed class ListSink(List<LogEvent> events) : ILogEventSink
     {
         public void Emit(LogEvent logEvent) => events.Add(logEvent);
+    }
+
+    [Fact]
+    public Task Reset_sidebar_restores_the_sections_and_keeps_the_pins()
+    {
+        SettingsViewModel vm = null!;
+        return CollectBindingErrors(created => { vm = created; return new Window(); }, (prefs, _) =>
+        {
+            prefs.Update(p =>
+            {
+                p.PinnedItems.Clear();
+                p.PinnedItems.Add(new PinnedItemData { Key = "search:x", Type = NavItemType.SavedSearch, Label = "x", TargetQuery = "x" });
+                p.ShowSidebarFolders = false;
+                p.SidebarCollapsedSections.Add("filters");
+            });
+            vm.MoveSidebarSectionUpCommand.Execute("unpinned");
+            Assert.NotEmpty(prefs.Current.SidebarSectionOrder);
+
+            vm.ResetSidebarCommand.Execute(null);
+
+            Assert.Empty(prefs.Current.SidebarSectionOrder);
+            Assert.Empty(prefs.Current.SidebarCollapsedSections);
+            Assert.True(prefs.Current.ShowSidebarFolders);
+            Assert.Equal("search:x", Assert.Single(prefs.Current.PinnedItems).Key);
+        });
     }
 }
