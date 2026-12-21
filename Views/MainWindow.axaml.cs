@@ -56,6 +56,8 @@ public partial class MainWindow : Window
         vm.Settings.StormDetectorChanged += OnStormDetectorChanged;
         vm.Settings.TogglePerfOverlayRequested += OnTogglePerfOverlayRequested;
         vm.PropertyChanged += OnVmPropertyChanged;
+        vm.DownloadManager.FindOtherRequested += failed => OpenOnlineSearch(vm, $"{failed.Artist} {failed.Title}", () => vm.DownloadManager.Dismiss(failed));
+        AttachTray(vm);
 
         Closing += OnMainWindowClosing;
         Opened += OnMainWindowOpened;
@@ -257,6 +259,8 @@ public partial class MainWindow : Window
 
     private void OnMainWindowClosing(object? sender, WindowClosingEventArgs e)
     {
+        if (HoldClosing(e)) { e.Cancel = true; return; }
+        (DataContext as MainViewModel)?.Downloads.StopNow();
         _hangDetector?.Dispose();
         try
         {
@@ -457,15 +461,19 @@ public partial class MainWindow : Window
         await dialog.ShowDialog(this);
     }
 
-    private async void OpenOnlineSearch(MainViewModel vm)
+    /// <param name="query">Searched right away when given.</param>
+    /// <param name="onAdded">Runs when a result was added to the library.</param>
+    private async void OpenOnlineSearch(MainViewModel vm, string? query = null, Action? onAdded = null)
     {
         var search = new NullWave.ViewModels.Dialogs.OnlineSearchViewModel(vm.LibraryService, OnlineSearch.RunAsync,
-            vm.Downloads.EnsureConsentAsync, vm.Input.AfterSearchAdd, vm.Downloads.DownloadsEnabled)
+            vm.Downloads.EnsureConsentAsync, (track, download) => { vm.Input.AfterSearchAdd(track, download); onAdded?.Invoke(); }, vm.Downloads.DownloadsEnabled)
         {
+            Query = query ?? "",
             Play = vm.Player.PlayPreview,
             Stop = vm.Player.EndPreview
         };
         vm.Player.PreviewFinished += search.PreviewEnded;
+        if (query != null) _ = search.SearchAsync();
         try { await new NullWave.Views.Dialogs.OnlineSearchDialog { DataContext = search }.ShowDialog(this); }
         finally { vm.Player.PreviewFinished -= search.PreviewEnded; }
     }

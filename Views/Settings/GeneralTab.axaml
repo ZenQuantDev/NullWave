@@ -252,6 +252,19 @@
                 </ItemsControl>
             </StackPanel>
 
+            <!-- CLOSING -->
+            <TextBlock Classes="section-label" Text="{loc:Loc Settings_General_Section_Closing}"/>
+            <Border Classes="settings-card">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
+                        <TextBlock Classes="setting-title" Text="{loc:Loc Settings_General_Tray_Title}"/>
+                        <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_General_Tray_Desc}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <ToggleSwitch Grid.Column="1" IsChecked="{Binding CloseToTray, Mode=TwoWay}" VerticalAlignment="Center"
+                                  AutomationProperties.Name="{loc:Loc Settings_General_Tray_Title}"/>
+                </Grid>
+            </Border>
+
             <!-- NOTIFICATIONS: errors always show -->
             <TextBlock Classes="section-label" Text="{loc:Loc Settings_Notifications_Section}"/>
             <Border Classes="settings-card">

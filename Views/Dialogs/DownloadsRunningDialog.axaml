@@ -1,0 +1,21 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="using:NullWave.Helpers.Localization"
+        x:Class="NullWave.Views.Dialogs.DownloadsRunningDialog"
+        Title="{loc:Loc Close_Title}"
+        Width="540" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False"
+        Background="{DynamicResource BrushBase}">
+    <StackPanel Margin="{DynamicResource DialogPadding}" Spacing="8">
+        <TextBlock Text="{loc:Loc Close_Title}" FontSize="{DynamicResource FontSizeLg}" FontWeight="SemiBold"
+                   Foreground="{DynamicResource BrushTextPrimary}" TextWrapping="Wrap"/>
+        <TextBlock Text="{loc:Loc Close_Text}" Foreground="{DynamicResource BrushTextSecondary}"
+                   FontSize="{DynamicResource FontSizeBody}" TextWrapping="Wrap"/>
+        <WrapPanel HorizontalAlignment="Right" Margin="0,12,0,0" ItemSpacing="8" LineSpacing="8">
+            <Button Classes="ghost" Content="{loc:Loc Close_Cancel}" Click="OnCancel" IsCancel="True"/>
+            <Button Classes="secondary" Content="{loc:Loc Close_Stop}" Click="OnStop"/>
+            <Button Classes="primary" Content="{loc:Loc Close_Background}" Click="OnBackground" IsDefault="True"/>
+        </WrapPanel>
+    </StackPanel>
+</Window>

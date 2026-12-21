@@ -81,6 +81,7 @@ public static class ProcessRunner
         try
         {
             process.Start();
+            if (executable == "yt-dlp" && OperatingSystem.IsWindows()) ChildProcessJob.Add(process); // a download must not outlive NullWave
             process.BeginOutputReadLine();
             process.BeginErrorReadLine();
         }
@@ -98,27 +99,38 @@ public static class ProcessRunner
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         if (timeout.HasValue) cts.CancelAfter(timeout.Value);
 
+        // Killed inside Cancel() itself, not in the continuation below: when the app is closing, nothing after Cancel() may run.
+        var killed = false;
+        void Kill()
+        {
+            try
+            {
+                if (process.HasExited) return;
+                killed = true;
+                process.Kill(entireProcessTree: true); // yt-dlp and any downloader or ffmpeg children
+            }
+            catch { /* ignore teardown errors */ }
+        }
+        using var onCancel = cts.Token.Register(Kill);
+
         try
         {
             await process.WaitForExitAsync(cts.Token);
             process.WaitForExit(); // Required to ensure async stream handlers finish flushing
+            if (killed) throw new OperationCanceledException(); // it ended because of the kill
             
             return new ProcessResult(process.ExitCode, stdout.ToString(), stderr.ToString(), false, false);
         }
         catch (OperationCanceledException)
         {
-            if (!process.HasExited)
+            Kill();
+            try
             {
-                // Stop yt-dlp and any downloader or ffmpeg children instead of leaving them running.
-                try
-                {
-                    process.Kill(entireProcessTree: true);
-                    // Watchdog: confirm the kill landed, so a stuck child is at least visible in the log.
-                    if (!process.WaitForExit(3000))
-                        Log.Warning("[ProcessRunner] {Exe} still running 3 s after kill", executable);
-                }
-                catch { /* ignore teardown errors */ }
+                // Watchdog: confirm the kill landed, so a stuck child is at least visible in the log.
+                if (!process.WaitForExit(3000))
+                    Log.Warning("[ProcessRunner] {Exe} still running 3 s after kill", executable);
             }
+            catch { /* ignore teardown errors */ }
             
             bool timedOut = timeout.HasValue && !ct.IsCancellationRequested;
             return new ProcessResult(-1, stdout.ToString(), stderr.ToString(), timedOut, !timedOut);

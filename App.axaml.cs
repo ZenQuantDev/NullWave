@@ -108,7 +108,8 @@ public partial class App : Application
             desktop.Exit += (_, _) => prefs.Save();
             RegisterTerminationSignals(desktop);
             GamepadRouter.Attach(desktop, mainWindow);
-            mainWindow.Opened += (_, _) =>
+            // Once: Opened comes again each time the window returns from the tray.
+            mainWindow.OnFirstOpened(() =>
             {
                 if (mainWindow.DataContext is not NullWave.ViewModels.MainViewModel vm) return;
                 // LibVLC itself is left to the process exit: stopping its players here could hang the quit.
@@ -123,32 +124,39 @@ public partial class App : Application
                 desktop.Exit += (_, _) => taskbar?.Dispose();
                 var thumbs = ThumbnailButtons.Start(vm.Player, mainWindow, mainWindow.TryGetPlatformHandle()?.Handle ?? 0);
                 desktop.Exit += (_, _) => thumbs?.Dispose();
-            };
+            });
             NullWave.Services.DevControl.DevControlHost.Attach(desktop, mainWindow,
                 NullWave.Services.DevControl.DevStartupFlags.Parse(desktop.Args ?? []));
 
             // Opened through a nullwave:// link: same route as pasting it. Never joins or imports by itself.
-            // shortcut: a link opened while NullWave already runs is dropped, add single-instance forwarding when needed.
-            if (desktop.Args is [var link] && link.StartsWith("nullwave:", StringComparison.OrdinalIgnoreCase))
+            void OpenLink(string link)
             {
-                mainWindow.Opened += (_, _) =>
-                {
-                    if (mainWindow.DataContext is not NullWave.ViewModels.MainViewModel vm) return;
-                    vm.Input.InputUrl = link;
-                    vm.Input.AddTrack();
-                };
+                if (mainWindow.DataContext is not NullWave.ViewModels.MainViewModel vm) return;
+                vm.Input.InputUrl = link;
+                vm.Input.AddTrack();
             }
+            if (desktop.Args is [var link] && UriSchemeRegistrar.IsLink(link))
+                mainWindow.OnFirstOpened(() => OpenLink(link));
+
+            // A second launch shows this window (it may be hidden in the tray) or hands over its link.
+            var listening = new System.Threading.CancellationTokenSource();
+            desktop.Exit += (_, _) => listening.Cancel();
+            _ = Task.Run(() => SingleInstancePipe.ListenAsync(NullWavePaths.DataDir, message => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+            {
+                mainWindow.ShowFromTray();
+                if (UriSchemeRegistrar.IsLink(message)) OpenLink(message);
+            }), listening.Token));
 
             // "What's New" screen: shown as an owned modal dialog AFTER the main window
             // is visible. An ownerless window shown at startup breaks activation/z-order,
             // misbehaves with Win+D / Alt+Tab, and glitches MainWindow during drags.
             if (showWhatsNew)
             {
-                mainWindow.Opened += (_, _) =>
+                mainWindow.OnFirstOpened(() =>
                 {
                     var whatsNew = new WhatsNewWindow(currentVersion);
                     _ = whatsNew.ShowDialog(mainWindow);
-                };
+                });
             }
         }
 

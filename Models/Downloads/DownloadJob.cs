@@ -1,6 +1,4 @@
 using System;
-using System.Windows.Input;
-using NullWave.Helpers;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace NullWave.Models;
@@ -19,7 +17,4 @@ public partial class DownloadJob : ObservableObject
     [ObservableProperty] private bool _isFailed;
     [ObservableProperty] private string? _errorMessage;
     [ObservableProperty] private bool _isIndeterminate = true;
-    
-    public Action? RetryAction { get; set; }
-    public ICommand RetryCommand => new RelayCommand(() => RetryAction?.Invoke());
 }

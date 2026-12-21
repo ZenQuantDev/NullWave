@@ -9,6 +9,8 @@ var argsFile = Environment.GetEnvironmentVariable("FAKE_YTDLP_ARGSFILE");
 
 if (argsFile != null) File.WriteAllLines(argsFile, args);
 
+if (args is ["--version"]) { Console.WriteLine("2026.12.01"); return; } // so the app itself can run with this downloader
+
 switch (mode)
 {
     case "success":
@@ -34,6 +36,13 @@ switch (mode)
         break;
     case "hang":
         Console.Error.WriteLine("Hanging forever...");
+        Thread.Sleep(Timeout.Infinite);
+        break;
+    case "partial": // leaves a half-written file, then never ends
+        var template = args[Array.IndexOf(args, "--output") + 1];
+        var part = template.Replace("%(title).180s", "Half").Replace("%(id)s", "vid12345678").Replace("%(ext)s", "webm.part");
+        File.WriteAllText(part, "half");
+        Console.WriteLine("[download] 50.0% of 10.00MiB");
         Thread.Sleep(Timeout.Infinite);
         break;
     case "no_output_once": // succeeds without a file the first time

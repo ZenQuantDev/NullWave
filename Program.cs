@@ -68,6 +68,7 @@ class Program
         if (!TryAcquireSingleInstanceLock())
         {
             Console.WriteLine("NullWave is already running.");
+            SingleInstancePipe.Send(NullWavePaths.DataDir, args is [var link] && UriSchemeRegistrar.IsLink(link) ? link : SingleInstancePipe.Show);
             return;
         }
 
