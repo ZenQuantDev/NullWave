@@ -810,6 +810,7 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
         {
             Log.Error(ex, "Download exception for {Url}", url);
             DownloadFailed?.Invoke(trackId, ex.Message, isInteractive);
+            if (job is { IsCompleted: false }) { job.IsFailed = true; job.Status = "Failed"; job.ErrorMessage = ex.Message; }
             PruneCompletedJobs();
         }
         finally
