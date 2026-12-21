@@ -121,7 +121,7 @@ Not done, and why:
 - Settings file (14): backups already carry the settings; only "Export / Import settings" is proposed.
 - Sonara ideas (15): embedded lyrics and save queue as playlist are small; keep-awake, import tally, silence trimming next; Listen Together and shared playlists need pairing first.
 
-Last checks (22-Dec-2026): full tests 2242/2242, Debug and Release builds 0 warnings (after the review fixes).
+Last checks (22-Dec-2026): full tests 2254/2254 with both sessions' work merged, Debug and Release builds 0 warnings (after the review fixes).
 
 ## Plugin index repo `ZenQuantDev/NullWave-plugins`
 - Public, SHA-256 object format (`actions/checkout` does not work; the workflows fetch by hand).
