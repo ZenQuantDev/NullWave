@@ -182,4 +182,18 @@ public sealed class LibraryDataSafetyTests : IDisposable
         Assert.Equal(TimeZoneInfo.ConvertTimeToUtc(local, TimeZoneInfo.Local).Ticks,
             reopened.LoadAll().Single(t => t.Id == track.Id).LastPlayed!.Value.Ticks);
     }
+
+    // Removing a track marked the duplicate index as up to date, even when it had never been built or was stale.
+    [Fact]
+    public void Duplicates_are_still_refused_after_another_track_was_removed()
+    {
+        Add("Kept");
+        var other = Add("Other");
+        using var fresh = new LibraryService(_db, null, null, startBackgroundWork: false); // as after a restart
+
+        fresh.Remove(other.Id);
+
+        var kept = fresh.GetAll().Single();
+        Assert.True(fresh.IsDuplicate(new Track { Title = kept.Title, Artist = kept.Artist }));
+    }
 }

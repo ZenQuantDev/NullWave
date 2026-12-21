@@ -241,9 +241,8 @@ public partial class LibraryService : IDisposable
             if (track == null) return;
 
             _tracks.Remove(track);
-            foreach (var k in GetIdentityKeys(track)) _identityIndex.Remove(k);
             StateVersion++;
-            _identityIndexVersion = StateVersion;
+            _identityIndexVersion = -1; // rebuilt on the next check: it may be stale here, and another track can share a key
         }
 
         int removedFromQueue;
