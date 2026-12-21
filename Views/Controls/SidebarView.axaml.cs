@@ -290,6 +290,13 @@ public partial class SidebarView : Border
     public void OnNavItemPointerPressed(object? sender, PointerPressedEventArgs e)
         => OnRowDragPointerPressed(sender, e);
 
+    // Easter egg (FUTURE-DESIGN 18f): no animation, so reduced motion needs nothing different.
+    private void OnLogoTapped(object? sender, TappedEventArgs e)
+    {
+        if (ThemeService.Instance.OnLogoClicked())
+        ToastService.Instance.Show(LocalizationService.Instance["Toast_ChristmasLogo"], ToastType.Info);
+    }
+
     /// <summary>Starts the drag after the pointer moved 8 pixels. While a sidebar item is dragged it is marked so the list shows the reorder; the marks are cleared when the drag ends.</summary>
     public async void OnRowDragPointerMoved(object? sender, PointerEventArgs e)
     {

@@ -183,7 +183,7 @@ public class WallpaperAppearanceTests : IDisposable
     [Fact]
     public void Appearance_presets_have_unique_ids()
     {
-        Assert.Equal(4, ThemeService.AppearancePresets.Count);
+        Assert.Equal(5, ThemeService.AppearancePresets.Count);
         Assert.Equal(ThemeService.AppearancePresets.Count, ThemeService.AppearancePresets.Select(preset => preset.Id).Distinct().Count());
     }
 

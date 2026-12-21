@@ -38,7 +38,11 @@ public partial class ThemeService : ObservableObject
         };
     }
 
-    public static readonly AccentDef CodenameAccent = new("Oxeye Daisy", "#EAB308", "#65A30D");
+    /// <summary>The signature edition of this release (0.7.0): its accent also brings the edition surfaces (ChristmasRoseDark / Light).</summary>
+    public static readonly AccentDef CodenameAccent = new("Christmas Rose", "#D4819A", "#B5C43F");
+
+    /// <summary>The 0.6 signature accent, now one of the base colours (the About 14-tap reward still gives it).</summary>
+    public static readonly AccentDef OxeyeDaisyAccent = new("Oxeye Daisy", "#EAB308", "#65A30D");
 
     public record AppearancePresetDef(string Id, string NameKey, string DescriptionKey, string ThemeMode, string AccentColor, string TrackRowStyle, string FontScale, string? SceneId = null, int? WallpaperOpacity = null);
 
@@ -48,6 +52,7 @@ public partial class ThemeService : ObservableObject
         new AppearancePresetDef("MidnightOled", "Settings_Appearance_Preset_MidnightOled", "Settings_Appearance_Preset_MidnightOled_Desc", "TrueBlack", "Purple", "Compact", "Medium", "dusk", 50),
         new AppearancePresetDef("StudioLight", "Settings_Appearance_Preset_StudioLight", "Settings_Appearance_Preset_StudioLight_Desc", "Light", "Sky", "Comfortable", "Medium", "horizon", 35),
         new AppearancePresetDef("FocusMinimal", "Settings_Appearance_Preset_FocusMinimal", "Settings_Appearance_Preset_FocusMinimal_Desc", "Dark", "Teal", "Compact", "Small", "none", null),
+        new AppearancePresetDef("ChristmasRose", "Settings_Appearance_Preset_ChristmasRose", "Settings_Appearance_Preset_ChristmasRose_Desc", "Dark", "Christmas Rose", "Comfortable", "Medium", "frost", 35),
     };
 
     public static readonly IReadOnlyList<AccentDef> BaseAccents = new[]
@@ -61,6 +66,7 @@ public partial class ThemeService : ObservableObject
         new AccentDef("Orange", "#FB923C", "#FDBA74"),
         new AccentDef("Teal",   "#2DD4BF", "#5EEAD4"),
         new AccentDef("Lime",   "#A3E635", "#BEF264"),
+        OxeyeDaisyAccent,
     };
 
     public static readonly IReadOnlyList<AccentDef> DuotoneAccents = new[]
@@ -127,6 +133,67 @@ public partial class ThemeService : ObservableObject
         ["ColorShuffleSmart"]  = "#D97706",
     };
 
+    // Christmas Rose edition surfaces (FUTURE-DESIGN 18c), laid on Light or Dark the same way as
+    // TrueBlack; TrueBlack wins when both apply. Accent keys come from AccentPalette.
+    internal static readonly IReadOnlyDictionary<string, string> ChristmasRoseDark = new Dictionary<string, string>
+    {
+        ["ColorBase"] = "#0F1A1C", ["ColorSurface"] = "#16252A",
+        ["ColorSurfaceTranslucent"] = "#8C16252A", ["ColorSurfaceHeavyTranslucent"] = "#7316252A",
+        ["ColorRowBackdrop"] = "#CC16252A", ["ColorBaseTranslucent"] = "#E60F1A1C", ["ColorWindowScrim"] = "#BF0F1A1C",
+        ["ColorSurface2"] = "#1D3036", ["ColorElevated"] = "#243A41", ["ColorHover"] = "#2C4750",
+        ["ColorBorder"] = "#2A4248", ["ColorBorderSub"] = "#34515A", ["ColorSliderGroove"] = "#2A4248",
+        ["ColorPlayerIcon"] = "#B7C8D0",
+        ["ColorTextPrimary"] = "#F3EEF0", ["ColorTextSecondary"] = "#B7C8D0", ["ColorTextMuted"] = "#A3B6C0",
+        ["ColorStarOn"] = "#F2C46D", ["ColorStarOff"] = "#6E838C", ["ColorAmberDark"] = "#F2C46D", ["ColorInlineCode"] = "#F2C46D",
+        ["ColorRed"] = "#FF9580", ["ColorBlue"] = "#94BEDD", ["ColorAmber"] = "#F2C46D", ["ColorGreen"] = "#9BD48F",
+        ["ColorShuffle"] = "#C8A7E6", ["ColorShuffleSmart"] = "#F2C46D",
+        ["ColorBlueDim"] = "#1A3346", ["ColorAmberDim"] = "#3D2C0C", ["ColorGreenDim"] = "#173A26", ["ColorRedDim"] = "#43201C",
+        ["ColorRowHover"] = "#14D4819A",
+    };
+
+    internal static readonly IReadOnlyDictionary<string, string> ChristmasRoseLight = new Dictionary<string, string>
+    {
+        ["ColorBase"] = "#FCF9F9", ["ColorSurface"] = "#F4F6F7",
+        ["ColorSurfaceTranslucent"] = "#B3F4F6F7", ["ColorSurfaceHeavyTranslucent"] = "#99F4F6F7",
+        ["ColorRowBackdrop"] = "#E6F4F6F7", ["ColorBaseTranslucent"] = "#E6FCF9F9", ["ColorWindowScrim"] = "#E6FCF9F9",
+        ["ColorSurface2"] = "#ECF1F3", ["ColorElevated"] = "#FFFFFF", ["ColorHover"] = "#E3EAED",
+        ["ColorBorder"] = "#DCE3E6", ["ColorBorderSub"] = "#C5D0D5", ["ColorSliderGroove"] = "#C5D0D5",
+        ["ColorPlayerIcon"] = "#3C525C",
+        ["ColorTextPrimary"] = "#14261F", ["ColorTextSecondary"] = "#3C525C", ["ColorTextMuted"] = "#4F626B",
+        ["ColorStarOn"] = "#B7791F", ["ColorStarOff"] = "#7D8E95", ["ColorAmberDark"] = "#B7791F", ["ColorInlineCode"] = "#7E5200",
+        ["ColorRed"] = "#A8322C", ["ColorBlue"] = "#285A80", ["ColorAmber"] = "#7E5200", ["ColorGreen"] = "#2D622D",
+        ["ColorShuffle"] = "#653C98", ["ColorShuffleSmart"] = "#7E5200",
+        ["ColorBlueDim"] = "#DDEAF3", ["ColorAmberDim"] = "#F8EDD3", ["ColorGreenDim"] = "#E0EFDC", ["ColorRedDim"] = "#F8E1DE",
+        ["ColorRowHover"] = "#14D4819A",
+    };
+
+    /// <summary>The surface colours laid over the XAML theme: TrueBlack wins, then the Christmas Rose edition, else none.</summary>
+    internal static IReadOnlyDictionary<string, string>? SurfacePaletteFor(string mode, string? accentName, bool light) =>
+        mode == "TrueBlack" ? TrueBlackPalette
+        : string.Equals(accentName, CodenameAccent.Name, StringComparison.OrdinalIgnoreCase) ? (light ? ChristmasRoseLight : ChristmasRoseDark)
+        : null;
+
+    private IReadOnlyDictionary<string, string>? _surfacePalette;
+
+    /// <summary>Swaps the surface overrides to match the mode, accent and current light/dark variant; returns true when they changed.</summary>
+    private bool ApplySurfacePalette()
+    {
+        var light = Application.Current?.ActualThemeVariant == Avalonia.Styling.ThemeVariant.Light;
+        var next = SurfacePaletteFor(_currentMode, _lastAccentName, light);
+        if (ReferenceEquals(next, _surfacePalette)) return false;
+        if (_surfacePalette != null)
+            foreach (var key in _surfacePalette.Keys) RemoveColor(key);
+        if (next != null)
+            foreach (var kv in next) SetColor(kv.Key, Color.Parse(kv.Value));
+        _surfacePalette = next;
+        _paletteWasRewritten = true;
+        return true;
+    }
+
+    /// <summary>The page the accent text must stay readable on: the edition's hover colour, else null (AccentPalette's default page).</summary>
+    private Color? AccentPage() =>
+        _surfacePalette != null && !ReferenceEquals(_surfacePalette, TrueBlackPalette) ? Color.Parse(_surfacePalette["ColorHover"]) : null;
+
     private string _currentMode = "Dark";
 
     // FIX (accents only applied on theme flip): separate the REQUESTED accent
@@ -159,6 +226,7 @@ public partial class ThemeService : ObservableObject
                 // Any variant change while an explicit mode is active is self-inflicted;
                 // only OS-driven flips under System mode are genuinely external.
                 if (!string.Equals(_currentMode, "System", StringComparison.OrdinalIgnoreCase)) return;
+                ApplySurfacePalette(); // the edition has its own light and dark surfaces
                 UpdateThemeDependentArt();
                 ApplyAccentCore(_currentAccent ?? Lookup(_lastAccentName));
             };
@@ -188,7 +256,22 @@ public partial class ThemeService : ObservableObject
     [ObservableProperty] private int _logoVersion;
     private string _logoLook = Helpers.Imaging.LogoPalette.Graphite;
     public string LogoLook => _logoLook;
-    public Helpers.Imaging.LogoColors LogoColors => Helpers.Imaging.LogoPalette.Resolve(_logoLook, _lastAccentName);
+    public Helpers.Imaging.LogoColors LogoColors => ChristmasLogo ? Helpers.Imaging.LogoPalette.ChristmasRose : Helpers.Imaging.LogoPalette.Resolve(_logoLook, _lastAccentName);
+
+    private readonly ChristmasLogoEgg _logoEgg = new();
+
+    /// <summary>True after the December logo egg for the rest of this session; never saved.</summary>
+    public bool ChristmasLogo { get; private set; }
+
+    /// <summary>Counts a click on the sidebar logo; true when it turns on the Christmas Rose logo.</summary>
+    public bool OnLogoClicked()
+    {
+        var now = DateTime.UtcNow;
+        if (ChristmasLogo || !_logoEgg.Click(now, now.ToLocalTime().Month)) return false;
+        ChristmasLogo = true;
+        LogoVersion++;
+        return true;
+    }
 
     /// <summary>Sets the logo colour look (graphite or white) and bumps LogoVersion so the logo is drawn again.</summary>
     public void SetLogoLook(string look)
@@ -217,6 +300,7 @@ public partial class ThemeService : ObservableObject
     public void ApplyAccent(string name)
     {
         _lastAccentName = name;
+        ApplySurfacePalette(); // choosing or leaving Christmas Rose swaps the surfaces
         ApplyAccentCore(Lookup(name));
         LogoVersion++;
     }
@@ -304,7 +388,7 @@ public partial class ThemeService : ObservableObject
     private void WriteAccent(Color primary, Color secondary, ThemeKind kind)
     {
         _shown = (primary, secondary);
-        var palette = AccentPalette.Compute(primary, secondary, kind);
+        var palette = AccentPalette.Compute(primary, secondary, kind, AccentPage());
 
         if (Application.Current?.Resources is not Avalonia.Controls.ResourceDictionary res) return;
         var light = AccentPalette.Mix(primary, Colors.White, 0.25);
@@ -540,14 +624,8 @@ public partial class ThemeService : ObservableObject
         {
             Application.Current.RequestedThemeVariant = variant;
 
-            // Clear previous True Black overrides FIRST so Dark/Light/System
-            // restore their XAML palette values exactly.
-            foreach (var key in TrueBlackPalette.Keys)
-                RemoveColor(key);
-
-            if (mode == "TrueBlack")
-                foreach (var kv in TrueBlackPalette)
-                    SetColor(kv.Key, Color.Parse(kv.Value));
+            // Swap the TrueBlack or edition overrides; removing the old ones restores the XAML palette exactly.
+            ApplySurfacePalette();
 
             _paletteWasRewritten = true;
             UpdateThemeDependentArt();

@@ -395,7 +395,7 @@ public partial class SettingsViewModel
             ToastService.Instance.Show(LocalizationService.Instance["Toast_Daisy"], ToastType.Info);
         if (reward.SignatureAccent)
         {
-            AccentColor = ThemeService.CodenameAccent.Name;
+            AccentColor = ThemeService.OxeyeDaisyAccent.Name; // the daisy egg keeps the daisy (About still shows its art)
             ToastService.Instance.Show(L("Settings_About_Tap14"), ToastType.Success);
         }
         if (reward.ExclusiveUnlock)

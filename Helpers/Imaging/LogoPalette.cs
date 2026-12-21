@@ -18,6 +18,9 @@ public static class LogoPalette
     private static readonly LogoColors GraphiteColors = new(Color.Parse("#4A4F58"), Color.Parse("#1A1D22"), Colors.White);
     private static readonly LogoColors WhiteColors = new(Color.Parse("#FFFFFF"), Color.Parse("#D5DAE1"), Color.Parse("#262A31"));
 
+    /// <summary>The Christmas Rose logo (Easter egg, session only): petal top, rose bottom, ink by <see cref="InkFor"/>.</summary>
+    public static readonly LogoColors ChristmasRose = new(Color.Parse("#F6E4EA"), Color.Parse("#C96F8A"), InkFor(Color.Parse("#F6E4EA"), Color.Parse("#C96F8A")));
+
     /// <summary>True when the accent is one of the two-colour (duotone) accents.</summary>
     public static bool IsDuo(string? accentName)
     {

@@ -18,8 +18,9 @@ public record AccentPalette(
     /// <summary>The accent as a text or icon colour: pushed toward the page colour of the theme until it has 4.5:1 contrast (WCAG AA).</summary>
     public Color AccentText { get; init; } = Colors.Transparent;
 
-    /// <summary>Derives the whole accent set (hover, dim, glow, text colours) from the two chosen colours for the light, dark or true-black theme.</summary>
-    public static AccentPalette Compute(Color primary, Color secondary, ThemeKind kind)
+    /// <summary>Derives the whole accent set (hover, dim, glow, text colours) from the two chosen colours for the light, dark or true-black theme.
+    /// <paramref name="page"/> is the background the accent text must stay readable on; null keeps the theme's default page.</summary>
+    public static AccentPalette Compute(Color primary, Color secondary, ThemeKind kind, Color? page = null)
     {
         var light = kind == ThemeKind.Light;
         var mixTarget = kind switch
@@ -33,8 +34,7 @@ public record AccentPalette(
             ? Colors.White
             : Colors.Black;
 
-        var page = kind switch { ThemeKind.Light => Colors.White, ThemeKind.TrueBlack => Colors.Black, _ => Color.Parse("#1C2333") };
-        var accentText = EnsureContrast(primary, page, 5.0, light ? Colors.Black : Colors.White);
+        var accentText = EnsureContrast(primary, page ?? DefaultPage(kind), 5.0, light ? Colors.Black : Colors.White);
 
         return new AccentPalette(
             Accent: primary,
@@ -46,6 +46,10 @@ public record AccentPalette(
             Accent2Glow: Mix(secondary, mixTarget, light ? 0.65 : 0.55),
             TextOnAccent: textOnAccent) { AccentText = accentText };
     }
+
+    /// <summary>The page each theme measured accent text against before pages could be passed in.</summary>
+    internal static Color DefaultPage(ThemeKind kind) =>
+        kind switch { ThemeKind.Light => Colors.White, ThemeKind.TrueBlack => Colors.Black, _ => Color.Parse("#1C2333") };
 
     /// <summary>Mixes <paramref name="fg"/> toward <paramref name="toward"/> in 5% steps until it reaches <paramref name="ratio"/> against <paramref name="bg"/>.</summary>
     internal static Color EnsureContrast(Color fg, Color bg, double ratio, Color toward)

@@ -22,9 +22,9 @@
       <StackPanel Spacing="0">
         <TextBlock Classes="section-label" Text="{loc:Loc Settings_Appearance_Section_Signature}" Margin="{StaticResource MarginSectionLabel}"/>
         <Border Classes="settings-card">
-          <Button Classes="flat" Command="{Binding SetAccentCommand}" CommandParameter="Oxeye Daisy">
+          <Button Classes="flat" Command="{Binding SetAccentCommand}" CommandParameter="Christmas Rose">
             <attached:PseudoClass.Active>
-              <Binding Path="AccentColor" Converter="{StaticResource StrEq}" ConverterParameter="Oxeye Daisy"/>
+              <Binding Path="AccentColor" Converter="{StaticResource StrEq}" ConverterParameter="Christmas Rose"/>
             </attached:PseudoClass.Active>
             <Grid ColumnDefinitions="Auto,*,Auto">
               <Border Grid.Column="0" Width="44" Height="44" CornerRadius="{StaticResource RadiusFull}" Background="{StaticResource BrushAccentGradient}">
@@ -35,7 +35,7 @@
                 <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Appearance_Signature_Desc}"/>
               </StackPanel>
               <Border Grid.Column="2" Width="22" Height="22" CornerRadius="{StaticResource RadiusFull}" Background="{StaticResource BrushAccent}"
-                      IsVisible="{Binding AccentColor, Converter={StaticResource StrEq}, ConverterParameter='Oxeye Daisy'}">
+                      IsVisible="{Binding AccentColor, Converter={StaticResource StrEq}, ConverterParameter='Christmas Rose'}">
                 <material:MaterialIcon Kind="Check" Width="14" Height="14" Foreground="{StaticResource BrushTextOnAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
               </Border>
             </Grid>
@@ -254,6 +254,18 @@
                   </Border>
                 </Grid>
                 <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Appearance_Preset_FocusMinimal_Desc}" TextWrapping="Wrap"/>
+              </StackPanel>
+            </Button>
+            <Button Classes="card-select" Margin="0,12,6,0" Padding="12" Command="{Binding ApplyAppearancePresetCommand}" CommandParameter="ChristmasRose" ToolTip.Tip="{loc:Loc Settings_Appearance_Preset_ChristmasRose_Desc}" AutomationProperties.Name="{loc:Loc Settings_Appearance_Preset_ChristmasRose}">
+              <attached:PseudoClass.Active><Binding Path="ActivePresetId" Converter="{StaticResource StrEq}" ConverterParameter="ChristmasRose"/></attached:PseudoClass.Active>
+              <StackPanel Spacing="8">
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock Text="{loc:Loc Settings_Appearance_Preset_ChristmasRose}" FontWeight="SemiBold"/>
+                  <Border Grid.Column="1" Width="18" Height="18" CornerRadius="9" Background="{DynamicResource BrushAccent}" IsVisible="{Binding ActivePresetId, Converter={StaticResource StrEq}, ConverterParameter=ChristmasRose}">
+                    <material:MaterialIcon Kind="Check" Width="12" Height="12" Foreground="{DynamicResource BrushTextOnAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                  </Border>
+                </Grid>
+                <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Appearance_Preset_ChristmasRose_Desc}" TextWrapping="Wrap"/>
               </StackPanel>
             </Button>
           </UniformGrid>

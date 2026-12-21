@@ -61,6 +61,7 @@ public static class WallpaperScenes
         new SceneDef("seaside", "Scene_seaside", "Scene_seaside_Desc", hasLite: true, oledSafe: false),
         new SceneDef("bloom", "Scene_bloom", "Scene_bloom_Desc", hasLite: true, oledSafe: false),
         new SceneDef("abstract", "Scene_abstract", "Scene_abstract_Desc", hasLite: true, oledSafe: false),
+        new SceneDef("frost", "Scene_frost", "Scene_frost_Desc", hasLite: true, oledSafe: false),
     };
 
     public static SceneDef? Find(string? id) =>

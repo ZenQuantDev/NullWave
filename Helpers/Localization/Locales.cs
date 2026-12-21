@@ -61,8 +61,8 @@ public static partial class Locales
 
         //  Appearance 
         ["Settings_Appearance_Section_Signature"] = "Signature edition",
-        ["Settings_Appearance_Signature_Title"] = "Oxeye Daisy",
-        ["Settings_Appearance_Signature_Desc"] = "The signature v0.6 edition - daisy gold + leaf green duo",
+        ["Settings_Appearance_Signature_Title"] = "Christmas Rose",
+        ["Settings_Appearance_Signature_Desc"] = "The v0.7 edition: dusty rose on spruce and frost",
         ["Settings_Appearance_Section_BaseColors"] = "Base colors",
         ["Settings_Appearance_Section_AccentDuos"] = "Accent duos",
         ["Library_Empty_Title"] = "Nothing to show here",
@@ -534,6 +534,7 @@ public static partial class Locales
         ["Toast_DebugInfo_Copied"] = "Debug info copied to clipboard.",
         ["Toast_Clipboard_Failed"] = "Could not access clipboard.",
         ["Toast_Daisy"] = "🌼 Oxeye Daisy blooms for the curious.",
+        ["Toast_ChristmasLogo"] = "The logo wears Christmas Rose colours for this session.",
         ["Toast_Cover_CopyFailed"] = "Couldn't copy cover image: {0}",
         ["Toast_Playlist_CoverUpdated"] = "Cover updated for '{0}'.",
         ["Toast_AI_Offline"] = "Local AI offline.",
@@ -1487,6 +1488,8 @@ public static partial class Locales
         ["Settings_Appearance_Theme_System_Desc"] = "Follows the OS light/dark preference automatically",
         ["Settings_Appearance_Preset_OxeyeClassic"] = "Oxeye Classic",
         ["Settings_Appearance_Preset_OxeyeClassic_Desc"] = "Signature gold accents in a comfortable dark workspace.",
+        ["Settings_Appearance_Preset_ChristmasRose"] = "Christmas Rose",
+        ["Settings_Appearance_Preset_ChristmasRose_Desc"] = "The 0.7 edition: rose accents on spruce surfaces with the Frost scene.",
         ["Settings_Appearance_Preset_MidnightOled"] = "Midnight OLED",
         ["Settings_Appearance_Preset_MidnightOled_Desc"] = "Pure-black surfaces, purple accents, and compact rows.",
         ["Settings_Appearance_Preset_StudioLight"] = "Studio Light",
@@ -1628,6 +1631,8 @@ public static partial class Locales
         ["Scene_seaside_Desc"] = "Sky and sea bands at a calm horizon.",
         ["Scene_bloom"] = "Bloom",
         ["Scene_bloom_Desc"] = "Three petal glows like an open flower.",
+        ["Scene_frost"] = "Frost",
+        ["Scene_frost_Desc"] = "A spruce wash with a frost glow and one candle light.",
         ["Scene_abstract"] = "Abstract",
         ["Scene_abstract_Desc"] = "A diagonal duo wash with a soft center field.",
 

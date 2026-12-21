@@ -133,6 +133,36 @@
         </Panel>
       </Panel>
 
+      <!-- frost (Christmas Rose, 0.7.0): green wash from the bottom; full adds a frost (blue) glow top left and one small candle (amber) glow. Static. -->
+      <Panel Tag="frost" IsVisible="{Binding #Root.SceneId, Converter={StaticResource StrEq}, ConverterParameter=frost}">
+        <Border>
+          <Border.Background>
+            <LinearGradientBrush StartPoint="0%,100%" EndPoint="0%,0%">
+              <GradientStop Color="{DynamicResource ColorGreen}" Offset="0"/>
+              <GradientStop Color="#00000000" Offset="0.65"/>
+            </LinearGradientBrush>
+          </Border.Background>
+        </Border>
+        <Panel IsVisible="{Binding Source={x:Static services:WallpaperService.Instance}, Path=ShowFullScenes}">
+          <Border>
+            <Border.Background>
+              <RadialGradientBrush Center="15%,10%" GradientOrigin="15%,10%" RadiusX="60%" RadiusY="60%">
+                <GradientStop Color="{DynamicResource ColorBlue}" Offset="0"/>
+                <GradientStop Color="#00000000" Offset="1"/>
+              </RadialGradientBrush>
+            </Border.Background>
+          </Border>
+          <Border>
+            <Border.Background>
+              <RadialGradientBrush Center="82%,78%" GradientOrigin="82%,78%" RadiusX="18%" RadiusY="22%">
+                <GradientStop Color="{DynamicResource ColorAmber}" Offset="0"/>
+                <GradientStop Color="#00000000" Offset="1"/>
+              </RadialGradientBrush>
+            </Border.Background>
+          </Border>
+        </Panel>
+      </Panel>
+
       <!-- seaside: sky band, sea band, sun glint -->
       <Panel Tag="seaside" IsVisible="{Binding #Root.SceneId, Converter={StaticResource StrEq}, ConverterParameter=seaside}">
         <Border>

@@ -40,8 +40,8 @@ public static partial class Locales
 
         //  Appearance 
         ["Settings_Appearance_Section_Signature"] = "Фирменная серия",
-        ["Settings_Appearance_Signature_Title"] = "Oxeye Daisy",
-        ["Settings_Appearance_Signature_Desc"] = "Фирменный дуотон v0.6 - золото маргаритки + зелень листа",
+        ["Settings_Appearance_Signature_Title"] = "Christmas Rose",
+        ["Settings_Appearance_Signature_Desc"] = "Серия v0.7: пыльная роза на хвойных и морозных тонах",
         ["Settings_Appearance_Section_BaseColors"] = "Базовые цвета",
         ["Settings_Appearance_Section_AccentDuos"] = "Акцентные дуэты",
         ["Library_Empty_Title"] = "Здесь пока ничего нет",
@@ -514,6 +514,7 @@ public static partial class Locales
         ["Toast_DebugInfo_Copied"] = "Отладочная информация скопирована.",
         ["Toast_Clipboard_Failed"] = "Нет доступа к буферу обмена.",
         ["Toast_Daisy"] = "🌼 Нивяник расцветает для любопытных.",
+        ["Toast_ChristmasLogo"] = "Логотип в цветах морозника до конца сеанса.",
         ["Toast_Cover_CopyFailed"] = "Не удалось скопировать обложку: {0}",
         ["Toast_Playlist_CoverUpdated"] = "Обложка «{0}» обновлена.",
         ["Toast_AI_Offline"] = "Локальный ИИ отключён.",
@@ -1488,6 +1489,8 @@ public static partial class Locales
         ["Settings_Appearance_Theme_System_Desc"] = "Автоматически следует системной теме",
         ["Settings_Appearance_Preset_OxeyeClassic"] = "Классическая Oxeye",
         ["Settings_Appearance_Preset_OxeyeClassic_Desc"] = "Фирменные золотые акценты в комфортном тёмном оформлении.",
+        ["Settings_Appearance_Preset_ChristmasRose"] = "Морозник",
+        ["Settings_Appearance_Preset_ChristmasRose_Desc"] = "Серия 0.7: розовые акценты на хвойных тонах со сценой «Иней».",
         ["Settings_Appearance_Preset_MidnightOled"] = "Полночь OLED",
         ["Settings_Appearance_Preset_MidnightOled_Desc"] = "Чёрные поверхности, фиолетовые акценты и компактные строки.",
         ["Settings_Appearance_Preset_StudioLight"] = "Светлая студия",
@@ -1629,6 +1632,8 @@ public static partial class Locales
         ["Scene_seaside_Desc"] = "Небо и море у спокойного горизонта.",
         ["Scene_bloom"] = "Цветение",
         ["Scene_bloom_Desc"] = "Три лепестка-свечения, словно цветок.",
+        ["Scene_frost"] = "Иней",
+        ["Scene_frost_Desc"] = "Хвойная дымка, морозное свечение и огонёк свечи.",
         ["Scene_abstract"] = "Абстракция",
         ["Scene_abstract_Desc"] = "Диагональная заливка дуэта с мягким центром.",
 
