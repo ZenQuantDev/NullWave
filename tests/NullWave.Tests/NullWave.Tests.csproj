@@ -35,6 +35,8 @@
     <ProjectReference Include="..\..\NullWave.csproj" />
     <ProjectReference Include="..\FakeYtDlp\FakeYtDlp.csproj" />
     <ProjectReference Include="..\TestRadioPlugin\TestRadioPlugin.csproj" />
+    <ProjectReference Include="..\..\plugins\store\NullWave.Store.SomaFm\NullWave.Store.SomaFm.csproj" />
+    <ProjectReference Include="..\..\plugins\store\NullWave.Store.LautFm\NullWave.Store.LautFm.csproj" />
     <ProjectReference Include="..\..\plugins\NullWave.Plugins.Testing\NullWave.Plugins.Testing.csproj" />
     <ProjectReference Include="..\..\plugins\NullWave.Plugins.LastFm\NullWave.Plugins.LastFm.csproj" />
     <ProjectReference Include="..\..\plugins\NullWave.Plugins.Ollama\NullWave.Plugins.Ollama.csproj" />
@@ -49,5 +51,10 @@
     <ProjectReference Include="..\..\plugins\NullWave.Plugins.MusicBrainz\NullWave.Plugins.MusicBrainz.csproj" />
     <ProjectReference Include="..\..\plugins\NullWave.Plugins.Deezer\NullWave.Plugins.Deezer.csproj" />
     <ProjectReference Include="..\..\plugins\NullWave.Plugins.Lrclib\NullWave.Plugins.Lrclib.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The store plugin manifest, renamed so it cannot clash with other plugin.json files in the test output. -->
+    <None Include="..\..\plugins\store\NullWave.Store.SomaFm\plugin.json" Link="somafm-plugin.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\plugins\store\NullWave.Store.LautFm\plugin.json" Link="lautfm-plugin.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
