@@ -88,13 +88,20 @@ public partial class MainViewModel
         Settings.ReviewDuplicatesRequested += async () =>
         {
             var groups = await Task.Run(() => _library.FindDuplicateGroups());
-            if (groups.Count == 0) { ToastService.Instance.Show(LocalizationService.Instance["Dup_None"], ToastType.Info); return; }
-            var vm = new ViewModels.Dialogs.DuplicateResolverViewModel(_library, groups);
-            var dialog = new Views.Dialogs.DuplicateResolverDialog { DataContext = vm };
-            vm.CloseRequested += () => dialog.Close();
-            await DialogService.Instance.ShowDialogAsync(dialog);
-            if (vm.Removed > 0) { Library.Refresh(); }
+            await ReviewDuplicateGroupsAsync(groups, startSkipped: false);
         };
+
+        Settings.CompareBySoundRequested += () => RunMaintenanceTask("CompareSound", false, async ct =>
+        {
+            var tracks = _library.GetAll();
+            var (groups, read) = await SoundMatcher.FindGroupsAsync(tracks, ct);
+            return () =>
+            {
+                if (read == 0 && tracks.Any(t => !string.IsNullOrEmpty(t.FilePath)))
+                    ToastService.Instance.Show(LocalizationService.Instance["Dup_Sound_NoFfmpeg"], ToastType.Warning, 10000);
+                else _ = ReviewDuplicateGroupsAsync(groups, startSkipped: true);
+            };
+        });
 
         Settings.ForceCleanTitlesRequested += () => RunMaintenanceTask("ForceCleanTitles", false, async () =>
         {
@@ -293,6 +300,16 @@ public partial class MainViewModel
             });
     }
 
+    private async Task ReviewDuplicateGroupsAsync(System.Collections.Generic.List<System.Collections.Generic.List<Track>> groups, bool startSkipped)
+    {
+        if (groups.Count == 0) { ToastService.Instance.Show(LocalizationService.Instance["Dup_None"], ToastType.Info); return; }
+        var vm = new ViewModels.Dialogs.DuplicateResolverViewModel(_library, groups, startSkipped);
+        var dialog = new Views.Dialogs.DuplicateResolverDialog { DataContext = vm };
+        vm.CloseRequested += () => dialog.Close();
+        await DialogService.Instance.ShowDialogAsync(dialog);
+        if (vm.Removed > 0) { Library.Refresh(); }
+    }
+
     private void RunMaintenanceTask(string taskName, bool dryRun, Func<Task<Action>> taskFactory)
         => RunMaintenanceTask(taskName, dryRun, _ => taskFactory(), cancellable: false);
 
@@ -348,6 +365,8 @@ public partial class MainViewModel
                 await Dispatcher.UIThread.InvokeAsync(() =>
                 {
                     uiCallback();
+                    // A result toast takes the place of the "running" one; a task that shows none must not leave it running.
+                    if (activity is { IsLiveActivity: true, IsCompleted: false }) ToastService.Instance.Dismiss(activity);
                 });
             }
             catch (OperationCanceledException) when (cts.IsCancellationRequested)
