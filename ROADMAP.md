@@ -49,7 +49,10 @@ Grep of the code found no trace of these. Do not rebuild anything outside this l
 
 | Area | Item | Phase | Planned for |
 | ---- | ---- | ----- | ----------- |
-| UI | **Onboarding extras** (six-step redesign shipped in 0.6.6, 19-Dec; "Run setup again" in Settings > Help built 22-Dec-2026; left for 0.7.0, needs a spec: a "Finish later" checklist on Home, live preview on the Appearance step, translated accent names) | 28 | 0.7.0 |
+| Downloads | **Safe closing, saved queue, failed list, tray icon** built 22-Dec-2026 (57e2065): downloads continue after a restart, closing asks first. Left: hand checks in docs/HOME-TESTS.md; ending yt-dlp after a crash on Linux | - | 0.7.0 |
+| Library | **Send to phone** (de06431) and **Find duplicates by sound** (ca96335) built 22-Dec-2026. Left: hand checks on the real library and a phone | - | 0.7.0 |
+| Library | **Artist folders for the library's own downloads**, with a preview before existing files are moved (asked for by the owner 22-Dec-2026; not started) | - | 0.7.0 |
+| UI | **Onboarding extras** (six-step redesign shipped in 0.6.6, 19-Dec; left for 0.7.0: "Run setup again" in Settings > Help, a "Finish later" checklist on Home, live preview on the Appearance step, translated accent names) | 28 | 0.7.0 |
 | UI | **Smart Features tab redesign** (model size cards vs the model in use are confusing) | 28 | 0.7.0 |
 | UI | **Density modes** built 21-Dec-2026, committed 567f91d, CI green (Compact / Comfortable / Relaxed plus the super-compact switch, one table in `ThemeService` that reaches every window, dialog and menu through the shared styles; spec docs/FUTURE-DESIGN.md section 17). Left: owner checks per 17e; Onboarding inner steps and the left Profile panel keep their own fixed layout | 28 | 0.7.0 |
 | UI | **Christmas Rose theme** (0.7.0 flower codename; signature edition with its own palette, no snow or particle effects so old hardware is fine; spec in docs/FUTURE-DESIGN.md section 18; built 21-Dec-2026, committed 22-Dec-2026: edition surfaces for Light and Dark, accent on the signature card, Oxeye Daisy moved to the base colours, accent text measured on the real background, the December logo egg, the static Frost scene and preset. Left: owner review, checks in 18h) | 30 | 0.7.0 |
@@ -58,9 +61,9 @@ Grep of the code found no trace of these. Do not rebuild anything outside this l
 | Library | **Better metadata** (smart playlists come out identical or with 2-5 tracks because tracks carry little genre/year/mood; see docs/PROJECT.md research note). Spec written 22-Dec-2026: docs/FUTURE-DESIGN.md section 19 (measure tag coverage first; keep embedded genre and year; tag clean-up; MusicBrainz genres; suggest then save), owner answered 22-Dec-2026 | 30 | 0.7.0 |
 | Signing | **SignPath Foundation** application (draft in docs/CODE-SIGNING-POLICY.md; see PROJECT.md checklist) | 30 | 0.7.0 |
 | Web | **Release banners** (hand-made flower posters for release pages, social preview and the website; docs/FUTURE-DESIGN.md section 5b) | 30 | 0.7.0 |
-| Web | **Website** on GitHub Pages plus plugin index and store (docs/FUTURE-DESIGN.md section 5). Built 22-Dec-2026: the plugin store card in Settings > Integrations (section 20, behind the 0.7 switch) and website v1 in `site/` (section 21; preview only). Left for the owner: sign and publish the plugin list, look at the site preview, enable Pages and run the workflow with "publish" | 28, 30 | 0.7.0 |
+| Web | **Website** on GitHub Pages plus plugin index and store (docs/FUTURE-DESIGN.md section 5). Specs written 22-Dec-2026: section 21 (website v1) and section 20 (in-app store: the app does not fetch the index yet and `PRIVACY.md` lacks its address), owner answered 22-Dec-2026 | 28, 30 | 0.7.0 |
 | Library | **Track fingerprint foundation** (stable track keys, Chromaprint, AcoustID; docs/FUTURE-DESIGN.md sections 1-2; schema work list in section 22, written 22-Dec-2026, owner answered 22-Dec-2026) | 30 | 0.7.0 schema, 0.7.2 job |
-| UI | **Sidebar upgrade** (no redesign; dynamic sections with reorder/hide, collapse memory, keyboard reorder, pin limit 6) | 28 | 0.7.0, built 22-Dec-2026, with Alt+Up / Alt+Down in Settings > Appearance (no drag of sections) |
+| UI | **Sidebar upgrade** (no redesign; dynamic sections with reorder/hide, collapse memory, keyboard reorder, pin limit 6) | 28 | 0.7.0, built 22-Dec-2026 (no keyboard reorder or drag of sections yet) |
 | UI | **Light-theme accents** darker than intended (needs the user to name the control) | 33 | 0.6.6 fix if named |
 | UI | Press feedback, staggered row entry (`StaggerStep`), shared cover transition | 29, 33 | 0.7.0+ |
 | UI | Empty states for pages other than the track list; larger text mode | 33, 34 | 0.7.0 |
@@ -78,7 +81,7 @@ Grep of the code found no trace of these. Do not rebuild anything outside this l
 | UI | Icon packs over semantic icon names (13); looks with per-effect switches and player styles (15) | 33 | 0.8.x |
 | Settings | Export / import settings only, reusing `SettingsSnapshot` (14) | 26 | 0.7.2 |
 | Playback | Embedded lyrics first, save queue as playlist (owner decision for 0.7.0), keep PC awake, import tally, trim silence (15) | 30 | 0.7.0-0.7.2 |
-| Docs | Translation coverage table: built 22-Dec-2026 (README, checked by `DocsTruthTests`) | 34 | 0.7.0 |
+| Docs | Translation coverage table kept true by a test (16) | 34 | 0.7.0 |
 | Plugins | `IMusicSearchProvider` plugin interface, search ranking | 30 | 0.7.0 |
 | Sources | Discord Rich Presence, portable mode (analysis in docs/FUTURE-DESIGN.md; dropped from 0.7.0 on 21-Dec-2026; not planned now) | 30 | later |
 | Server | Subsonic server (opt-in, LAN only, no accounts; design in docs/FUTURE-DESIGN.md) | 30 | 0.8.0 |
@@ -90,9 +93,9 @@ Grep of the code found no trace of these. Do not rebuild anything outside this l
 | Files | Files Browser v2: write-ahead backup, volume-serial identity, read-only and cloud-placeholder warnings, tag-edit revert | 32 | later |
 | Listen | Song recognition (wanted: prepare for or after 0.7.2),  game-aware music, several audio outputs, voice search | 34 | later |
 | Accessibility | Narrator and NVDA pass; WCAG 2.2 AA goal | 33, 34 | 0.7.0 |
-| Security | Checked 22-Dec-2026: gitleaks in CI, image size cap (10 MB, `UrlGuard`) and the pairing attempt limit (`PeerNode`) exist. The connect-time guard stays out on purpose (reason in `UrlGuard`) | 33 | done |
-| Polish | Labels after a language change: sort names fixed 22-Dec-2026; the update options already follow it (test added) | - | done |
-| Easter eggs | Built 22-Dec-2026: hidden badges (new `BadgeKind.Hidden`, stored in `Preferences.HiddenBadges`, local and unsigned, shown in the profile only after unlocking) with two eggs: Christmas logo (5 clicks in December) unlocks **Christmas Rose**, first play between 00:00 and 00:59 local unlocks **Night Owl**. Also built: Konami (the seek bar spells NULL for 3 seconds; a toast with reduced motion) and the `Null` playlist cover. Built 22-Dec-2026 as well: a moon on the sidebar logo after a song started between 00:00 and 00:59, and typing `rose` in the command palette (palette still behind the 0.7 switch). Nothing open | - | 0.7.0 |
+| Security | gitleaks in CI, connect-time guard, image size caps, pairing attempt limit | 33 | 0.7.0 |
+| Polish | Update-option labels do not re-translate on a language change (file-picker titles and the seasonal-greeting switch done 18-Dec) | - | 0.6.6 fix |
+| Easter eggs | Built 22-Dec-2026: hidden badges (new `BadgeKind.Hidden`, stored in `Preferences.HiddenBadges`, local and unsigned, shown in the profile only after unlocking) with two eggs: Christmas logo (5 clicks in December) unlocks **Christmas Rose**, first play between 00:00 and 00:59 local unlocks **Night Owl**. Also built: Konami (the seek bar spells NULL for 3 seconds; a toast with reduced motion) and the `Null` playlist cover. Open: flower card (needs the command palette), the moon on the logo | - | 0.7.0 |
 
 ### Started but not finished
 

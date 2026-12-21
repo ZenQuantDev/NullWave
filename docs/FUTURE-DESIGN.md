@@ -42,7 +42,7 @@ Contents: 1 Track identity and fingerprinting - 2 Song recognition - 3 Subsonic 
 - **Other uses of the same fingerprint work, cheaper than microphone listening:**
   1. "Identify" in Maintenance for every untagged file, shown as a list of suggestions with before/after tags.
   2. Identify on import for downloads with junk titles (opt-in switch).
-  3. Duplicate finder across formats and bitrates ("same song as ... 320 kbps").
+  3. Duplicate finder across formats and bitrates ("same song as ... 320 kbps"). Built 22-Dec-2026 without stored fingerprints (`SoundMatcher`, compares on request); reuse the stored column once schema step 13 exists.
   4. Cover art fill from the MusicBrainz Cover Art Archive (free, no key) once the recording is known.
   5. Fill genre, year and tags to feed smart playlists, the original reason for the work.
   6. A "possible mismatch" warning when the tags say one song and the fingerprint says another.

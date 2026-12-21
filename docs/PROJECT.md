@@ -342,7 +342,7 @@ tip of the pushed commits is known to build: shared files (`Locales*.cs`, `MainV
 
 Added 22-Dec-2026 (committed): sidebar upgrade (pin limit 6, section reorder/hide/reset, fold memory for Filters and Sources) and hidden badges with four Easter eggs (Christmas logo, Night Owl, Konami, `Null` playlist cover). Details in docs/HANDOFF.md and ROADMAP.md. Tag coverage count built (FUTURE-DESIGN 19b).
 
-**Built in the night of 22-Dec-2026:** plugin store card, website v1 (preview only), keyboard reorder of sidebar sections, "Run setup again", translation table, two more eggs. What is left and why is in docs/HANDOFF.md ("Night work").
+Added 22-Dec-2026 (pushed): unfinished downloads continue at the next start, a question before closing while songs download, optional tray icon, failed downloads list, File > Send to phone, Find duplicates by sound. Open: artist folders for the library's own downloads. Details in docs/HANDOFF.md.
 
 **Owner answers, 22-Dec-2026 (FUTURE-DESIGN 19g, 20f, 21g, 22g):** metadata: measure first, then decide; better tags for existing features, no new smart playlists yet; genre and year only as tags, no new columns. Store: raw file in the index repo only, no jsDelivr; update checks off by default; radio plugins only in 0.7.0. Website: github.io from `site/` here, no Plugins page until the in-app store is checked, docs reuse `GUIDE.md`. Schema: one step 13 with all five columns, last in 0.7.0; filling jobs wait for 0.7.2.
 
