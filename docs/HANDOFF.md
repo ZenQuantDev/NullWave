@@ -51,6 +51,15 @@ All pushed; `origin/dev/v0.7.0` was at 093c6fd at the start of this session.
 - Hidden badges and eggs (FUTURE-DESIGN 8): `BadgeKind.Hidden`, `Preferences.HiddenBadges`, `Helpers/Badges/HiddenBadges.cs`; Christmas logo unlocks "Christmas Rose", first play between 00:00 and 00:59 unlocks "Night Owl" (no moon on the logo yet). Konami (seek bar spells NULL) and the `Null` playlist cover are built too (FUTURE-DESIGN 8, tests `EasterEggTests`); Konami checked on screen, the cover and the reduced-motion toast not. Tests `HiddenBadgeTests`. Not checked on screen (a real December click or midnight play).
 - **Tag coverage (FUTURE-DESIGN 19b):** Settings > Maintenance > the library health button also shows how many songs have tags and albums. Not checked on screen. Run it on the real library, then decide the rest of section 19.
 
+## Review fixes, 22-Dec-2026
+- Library: removing a track marked the duplicate index as current even when it was stale or never built, so a song could be added twice. It is now rebuilt on the next check.
+- Shuffle (library and playlists) stopped when it drew a track that had been deleted; it now draws again.
+- Generating a mood mix deleted any playlist whose name starts with "Mood:", also the user's own. Now only the generator's names (`IsGeneratedMoodMix`).
+- A playlist import could stay "already importing" when the Mix dialog failed; a download that failed with an exception stayed "Downloading...".
+- Pin limit toast says how many pins to remove; the tag count runs where tags are edited and counts a repeated tag once.
+- `winget.yml` uses wingetcreate 1.28.1.0 with a checked SHA-256 instead of the newest build.
+- New tests cover each of these except the two shuffle and import paths in the view models (playlist shuffle, Mix dialog) and the download row.
+
 ## Committed and pushed 21-Dec-2026: density modes (FUTURE-DESIGN 17, 17i)
 - `567f91d` "feat(ui): density modes reach every window through shared size keys". CI green (secret-scan, Ubuntu, Windows).
 - `Services/System/ThemeService.cs`: `DensityLevel`, `DensityOf`, `DensityTable` (36 keys, incl. `RowTextSpacing`: the two text lines set the row height) and `DensityFontTable` (row fonts, follow Font size, floor 11 px); `ApplyDensity` writes all keys in one batch; `ApplyFontScale` re-applies row fonts.
@@ -71,7 +80,7 @@ All pushed; `origin/dev/v0.7.0` was at 093c6fd at the start of this session.
 - Settings file (14): backups already carry the settings; only "Export / Import settings" is proposed.
 - Sonara ideas (15): embedded lyrics and save queue as playlist are small; keep-awake, import tally, silence trimming next; Listen Together and shared playlists need pairing first.
 
-Last checks (22-Dec-2026): full tests 2193/2193 (Release), Debug and Release builds 0 warnings (after sidebar sections and hidden badges).
+Last checks (22-Dec-2026): full tests 2213/2213, Debug and Release builds 0 warnings (after the review fixes).
 
 ## Plugin index repo `ZenQuantDev/NullWave-plugins`
 - Public, SHA-256 object format (`actions/checkout` does not work; the workflows fetch by hand).
@@ -88,13 +97,14 @@ Last checks (22-Dec-2026): full tests 2193/2193 (Release), Debug and Release bui
 - Sandbox closed, its cache and memory process are gone (22-Dec); the `..\winget-pkgs\Tools` clone is kept for later tests.
 - Submit steps: `packaging/winget/README.md`.
 - Left: the review of winget-pkgs PR 513610, then the README install line and the `WINGET_TOKEN` secret.
-- AUR draft in `packaging/aur/` (FUTURE-DESIGN 12d): needs an AUR account and a makepkg test on Arch before publishing. The draft is for 0.6.6, which has no install-source detection, so publish it with the first 0.7.0 release instead.
+- AUR draft in `packaging/aur/` (FUTURE-DESIGN 12d): needs an AUR account and a makepkg test on Arch before publishing. The draft is for 0.6.6: it does not update itself from a package folder (it only shows a link), but About cannot say "System package" before 0.7.0.
 
 ## Open questions for the owner
 - Add embedded lyrics and "Save queue as playlist" to 0.7.0?
 - SignPath: apply or not (Sonora shows it working for a similar app; pipeline in FUTURE-DESIGN 12b).
 - Which of the remaining 12-16 designs go into which release (proposal in FUTURE-DESIGN section 9)? AUR needs an AUR account.
-- The spec questions in FUTURE-DESIGN 19g, 20f, 21g and 22g.
+- Plugin store: may the signed list get an optional `serial` number (FUTURE-DESIGN 20e)? The store tab waits for this.
+- Schema step 13: four new columns, or five with an unused `Year` (FUTURE-DESIGN 22g)?
 - Banner credit line.
 - VS Code default terminal: PowerShell (set now) or Git Bash.
 - Draft a pinned Discussions post?

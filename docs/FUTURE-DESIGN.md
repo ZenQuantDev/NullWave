@@ -626,7 +626,7 @@ MusicBrainz genres are sparse for new or obscure music (expect gaps); crowd tags
 Client against a local fake server: good index, bad index signature, truncated body, oversize body, older serial, timeout, offline (uses the cache); allowlist refusal; update detection (equal, newer, older); Store tab view model (list, install, update, remove, errors shown as toasts); `PRIVACY.md` contains the index host (`DocsTruthTests` reads `PRIVACY.md`: extend it so the index host must appear there).
 
 ### 20e. Risks and open points
-Rollback attack (an old signed index served again): needs a serial or date inside the signed bytes; `docs/INDEX-FORMAT.md` lives in the index repo and was not read in this pass: check it for one and add it if missing (a format change must land before the first public index). Store plugins are limited to radio with network access today; opening other kinds is a separate decision. Out-of-process hosting is already the default for store installs; keep it.
+Rollback attack (an old signed index served again): needs a serial or date inside the signed bytes; `docs/INDEX-FORMAT.md` in the index repo was read on 22-Dec-2026 and has neither. Proposal, waiting for the owner: an optional top-level `serial` number that rises with every signed list; the app refuses a lower one than it has seen. The app and `validate.mjs` ignore unknown fields, and the list is still empty and unsigned, so it breaks nothing now. Store plugins are limited to radio with network access today; opening other kinds is a separate decision. Out-of-process hosting is already the default for store installs; keep it.
 
 ### 20f. Owner answers (22-Dec-2026)
 1. The index is the raw file in the index repository only. No jsDelivr copy.
