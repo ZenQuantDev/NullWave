@@ -3,7 +3,6 @@
 All notable changes to NullWave will be documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
-## [0.6.6] - 20-Dec-2026
 ## [Unreleased]
 
 Work for 0.7.0 "Christmas Rose" so far.
@@ -23,6 +22,8 @@ Work for 0.7.0 "Christmas Rose" so far.
   format. Runs on your PC with FFmpeg; nothing is removed until you choose.
 - Density (Compact, Comfortable, Relaxed, and a super-compact switch) now reaches every window, menu and dialog.
 - Christmas Rose theme, sidebar sections you can move and hide (at most 6 pinned searches), and a few hidden badges.
+- **Run setup again** in Settings > Help: the setup window from the first start, with your current choices.
+- Sidebar sections also move with Alt+Up and Alt+Down in Settings > Appearance.
 
 ### Changed
 
@@ -30,11 +31,17 @@ Work for 0.7.0 "Christmas Rose" so far.
 
 ### Fixed
 
+- A song could be added twice after another one was removed.
+- Shuffle stopped when it reached a song that had been deleted.
+- Generating a mood mix deleted your own playlists whose names start with "Mood:".
+- The change notes in About were cut in the middle of a sentence.
+- The sort menu kept its old language after a language change.
 - yt-dlp could keep running after NullWave was closed or crashed (Windows).
 - Stopped downloads no longer leave part files behind.
 - A language chosen in Settings was lost on restart while the setup window was still open.
 - Some maintenance tasks left a "running" message on screen after they had finished.
 
+## [0.6.6] - 20-Dec-2026
 
 ### Added
 
