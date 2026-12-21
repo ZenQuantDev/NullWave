@@ -68,7 +68,7 @@ Grep of the code found no trace of these. Do not rebuild anything outside this l
 | Notifications | `NotificationService` router, native OS sink, per-source categories | 25 | after 0.6.6 |
 | Settings | Settings-only and library-only reset tiers as one guided flow | 26 | after 0.6.6 |
 | Plugins | Unverified plugin install with warning and no-liability agreement | 28 | 0.7.0 |
-| Updates | **Install source detection** (Velopack, portable, AppImage, Flatpak, AUR; self-update only where it belongs; docs/FUTURE-DESIGN.md 12a) | 28 | 0.7.0 |
+| Updates | **Install source detection** built 21-Dec-2026, not committed (`InstallSource` in Helpers/Platform; Velopack builds (installer, AppImage, Windows Portable.zip) update themselves; Flatpak and distro packages show only the new version; About and Copy diagnostics show it; docs/FUTURE-DESIGN.md 12a). Left: the AUR package must write the `install-source` file; check on a real Flatpak and AUR install | 28 | 0.7.0 |
 | Signing | SignPath pipeline prototype with the test policy (sign our files before `vpk pack`; 12b) | 30 | 0.7.0 |
 | Packaging | **WinGet** `ZenQuantDev.NullWave` (12c), **AUR** `nullwave-bin` (12d), **nightly** pre-release channel (12e) | 28 | 0.7.1 |
 | Packaging | **Flatpak / Flathub** (libvlc and ffmpeg built in the manifest; 12f) | 28 | 0.8.0+ |

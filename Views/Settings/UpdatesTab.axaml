@@ -35,7 +35,7 @@
                       IsEnabled="{Binding CanCheckUpdate}"/>
               <Button Classes="ghost" Content="{loc:Loc Settings_Updates_OpenRelease}"
                       Command="{Binding OpenReleasePageCommand}"
-                      IsVisible="{Binding UpdateAvailable}"
+                      IsVisible="{Binding ShowReleaseLink}"
                       HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
             </StackPanel>
           </Grid>

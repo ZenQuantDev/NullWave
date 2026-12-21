@@ -1,5 +1,6 @@
 using System;
 using System.Text.Json;
+using NullWave.Helpers;
 
 namespace NullWave.Services;
 
@@ -67,6 +68,8 @@ public static class UpdateVersioning
     public static string StatusText(UpdateCheckResult r) => r switch
     {
         { Failed: true }            => "Couldn't check for updates (offline or rate-limited)",
+        { IsUpdateAvailable: true, Source: InstallSource.Flatpak } => $"Update available: v{r.LatestVersion}. Updates come from Flathub.",
+        { IsUpdateAvailable: true, Source: InstallSource.Aur } => $"Update available: v{r.LatestVersion}. Updates come from your package manager.",
         { IsUpdateAvailable: true, NotInstalled: true } => $"Update available: v{r.LatestVersion}. This copy can't update itself: download it from GitHub.",
         { IsUpdateAvailable: true } => $"Update available: v{r.LatestVersion}",
         _                           => $"You are up to date (v{r.CurrentVersion})"
@@ -79,6 +82,8 @@ public static class UpdateVersioning
         return r switch
         {
             { Failed: true }            => loc("Settings_Updates_Status_CheckFailed"),
+            { IsUpdateAvailable: true, Source: InstallSource.Flatpak } => F(loc("Settings_Updates_Status_AvailableFlatpak"), r.LatestVersion),
+            { IsUpdateAvailable: true, Source: InstallSource.Aur } => F(loc("Settings_Updates_Status_AvailablePackage"), r.LatestVersion),
             { IsUpdateAvailable: true, NotInstalled: true } => F(loc("Settings_Updates_Status_AvailableManual"), r.LatestVersion),
             { IsUpdateAvailable: true } => F(loc("Settings_Updates_Status_Available"), r.LatestVersion),
             _                           => F(loc("Settings_Updates_Status_UpToDate"), r.CurrentVersion)

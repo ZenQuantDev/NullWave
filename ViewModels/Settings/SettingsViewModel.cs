@@ -142,6 +142,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     {
         var sb = new System.Text.StringBuilder();
         sb.AppendLine($"App Version: {VersionLabel}");
+        sb.AppendLine($"Install Source: {InstallSourceInfo.DiagnosticsText}");
         sb.AppendLine($"OS: {OsLabel} ({RuntimeInformation.OSDescription})");
         sb.AppendLine($"Architecture: {RuntimeInformation.OSArchitecture} (Process: {RuntimeInformation.ProcessArchitecture})");
         sb.AppendLine($"Runtime: {RuntimeInformation.FrameworkDescription}");
@@ -334,6 +335,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     public string VersionCodename => CurrentVersion.StartsWith("0.6") ? "Oxeye Daisy" : string.Empty;
     public string VersionLabel => string.IsNullOrEmpty(VersionCodename) ? $"v{CurrentVersion}" : $"v{CurrentVersion} “{VersionCodename}”";
     public string OsLabel => OperatingSystem.IsWindows() ? "Windows" : OperatingSystem.IsLinux() ? "Linux" : OperatingSystem.IsMacOS() ? "macOS" : "Unknown";
+    public string InstallSourceLabel => L("InstallSource_" + InstallSourceInfo.Current);
     public bool IsWindows => OperatingSystem.IsWindows();
     #endregion
 

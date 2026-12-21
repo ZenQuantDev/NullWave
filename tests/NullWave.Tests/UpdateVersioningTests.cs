@@ -20,7 +20,7 @@ public class UpdateVersioningTests
         Assert.DoesNotContain("up to date", UpdateVersioning.StatusText(new UpdateCheckResult { Failed = true }));
 
     [Fact] public void Build_without_updater_points_to_the_download() =>
-        Assert.Contains("download it from GitHub", UpdateVersioning.StatusText(new UpdateCheckResult { NotInstalled = true, IsUpdateAvailable = true, LatestVersion = "0.6.6" }));
+        Assert.Contains("download it from GitHub", UpdateVersioning.StatusText(new UpdateCheckResult { NotInstalled = true, IsUpdateAvailable = true, LatestVersion = "0.6.6", Source = NullWave.Helpers.InstallSource.PortableZip }));
 
     [Fact] public void Build_without_updater_can_be_up_to_date() =>
         Assert.Contains("up to date", UpdateVersioning.StatusText(new UpdateCheckResult { NotInstalled = true, CurrentVersion = "0.6.5" }));

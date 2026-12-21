@@ -72,7 +72,7 @@ public partial class SettingsViewModel
     }
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(CanCheckUpdate))] private bool _isCheckingUpdate;
     [ObservableProperty] private bool _isUpdatingYtDlp;
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(CanSelfUpdate))] private bool _updateAvailable;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(CanSelfUpdate))] [NotifyPropertyChangedFor(nameof(ShowReleaseLink))] private bool _updateAvailable;
     [ObservableProperty] private string _latestVersion = string.Empty;
     [ObservableProperty] private string _releaseUrl = string.Empty;
     [ObservableProperty] private string _updateStatus = "Not checked yet";
@@ -85,6 +85,8 @@ public partial class SettingsViewModel
     public bool IsAppInstalled => _updater.IsInstalled;
     // Builds without the updater can still check; only installed ones download and restart in-app.
     public bool CanSelfUpdate => UpdateAvailable && IsAppInstalled;
+    // Flatpak and distro packages show only the new version number: the download link is not how they update.
+    public bool ShowReleaseLink => UpdateAvailable && !InstallSourceInfo.IsPackageManaged(InstallSourceInfo.Current);
     public bool CanCheckUpdate => !IsCheckingUpdate && !IsStagingUpdate && !UpdateStaged;
     public bool HasLastCheck => LastCheckUtc.HasValue;
     public string LastCheckText => LastCheckUtc is { } time

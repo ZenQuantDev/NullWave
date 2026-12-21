@@ -3,6 +3,7 @@ using System.Net.Http;
 using System.Reflection;
 using System.Text.Json;
 using System.Threading.Tasks;
+using NullWave.Helpers;
 using Serilog;
 using Velopack;
 using Velopack.Sources;
@@ -14,6 +15,7 @@ public class UpdateCheckResult
     public bool IsUpdateAvailable { get; init; }
     public bool Failed { get; init; }
     public bool NotInstalled { get; init; }
+    public InstallSource Source { get; init; } = InstallSourceInfo.Current;
     public string CurrentVersion  { get; init; } = string.Empty;
     public string LatestVersion   { get; init; } = string.Empty;
     public string ReleaseUrl      { get; init; } = string.Empty;
@@ -42,7 +44,7 @@ public class UpdateService : IUpdateService
     private UpdateInfo? _pendingUpdate;
     private readonly string _displayVersion;
     private readonly bool _isPreRelease;
-    public bool HasStagedUpdate => _updateManager.IsInstalled && _updateManager.UpdatePendingRestart != null;
+    public bool HasStagedUpdate => IsInstalled && _updateManager.UpdatePendingRestart != null;
     public string? StagedVersion => _updateManager.UpdatePendingRestart?.Version?.ToString();
 
     public UpdateService()
@@ -56,16 +58,17 @@ public class UpdateService : IUpdateService
         var source = new GithubSource(RepoUrl, accessToken: null, prerelease: isPreRelease);
         _updateManager = new UpdateManager(source);
 
-        Log.Information("[UpdateService] Initialized. IsInstalled={IsInstalled}, Version={Version}, PreRelease={PreRelease}", 
-            _updateManager.IsInstalled, _displayVersion, isPreRelease);
+        Log.Information("[UpdateService] Initialized. IsInstalled={IsInstalled}, Source={Source}, Version={Version}, PreRelease={PreRelease}", 
+            _updateManager.IsInstalled, InstallSourceInfo.Current, _displayVersion, isPreRelease);
     }
 
-    public bool IsInstalled => _updateManager.IsInstalled;
+    // Self-update only for Velopack builds (installer, AppImage, portable zip); a Flatpak or distro package must not replace its own files.
+    public bool IsInstalled => _updateManager.IsInstalled && InstallSourceInfo.CanSelfUpdate(InstallSourceInfo.Current);
     public string CurrentVersion => _updateManager.CurrentVersion?.ToString() ?? _displayVersion;
 
     public async Task<UpdateCheckResult> CheckForUpdateAsync()
     {
-        if (!_updateManager.IsInstalled) return await CheckWithoutUpdaterAsync();
+        if (!IsInstalled) return await CheckWithoutUpdaterAsync();
 
         try
         {
@@ -141,7 +144,7 @@ public class UpdateService : IUpdateService
 
     public async Task<StageResult> StageUpdateAsync(Action<int>? progress = null)
     {
-        if (!_updateManager.IsInstalled) return new(StageOutcome.NotInstalled);
+        if (!IsInstalled) return new(StageOutcome.NotInstalled);
         try
         {
             _pendingUpdate ??= await _updateManager.CheckForUpdatesAsync();
@@ -161,7 +164,7 @@ public class UpdateService : IUpdateService
 
     public void ApplyUpdatesAndRestart()
     {
-        if (!_updateManager.IsInstalled)
+        if (!IsInstalled)
         {
             Log.Warning("[UpdateService] Cannot apply updates: app is not installed via Velopack.");
             return;

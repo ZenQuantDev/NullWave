@@ -9,7 +9,7 @@ Read this, then `docs/PROJECT.md` top block, then `ROADMAP.md`. Branch `dev/v0.7
 
 CI was green after these pushes.
 
-## Committed 21-Dec-2026, not pushed yet (1fa275d, 8dc091f, 236fa96 and the handoff commit)
+## Pushed 21-Dec-2026 (1fa275d, 8dc091f, 236fa96, 093c6fd)
 - `plugins/store/NullWave.Store.SomaFm/`: first store plugin (SomaFM channels, keyless, `allowedDomains` somafm.com).
 - `plugins/store/NullWave.Store.LautFm/`: second store plugin (laut.fm search and top stations, keyless, api.laut.fm).
 - `plugins/store/Pack-StorePlugin.ps1`: builds a store plugin and writes `<id>-<version>.zip` plus its SHA-256 (needs `pwsh`).
@@ -21,17 +21,25 @@ CI was green after these pushes.
 - `ROADMAP.md`: new "Never started" rows for those designs. `docs/PROJECT.md`: notes and Flatpak line. `docs/CODE-SIGNING-POLICY.md`: points to 12b.
 - This file, and the "Start here" line in `CLAUDE.md`.
 
-Push when the owner asks; CI has not run on these commits.
+All pushed; `origin/dev/v0.7.0` was at 093c6fd at the start of this session.
+
+## Uncommitted (21-Dec-2026): install source detection (FUTURE-DESIGN 12a)
+- New `Helpers/Platform/InstallSource.cs`: `InstallSource` enum, `InstallSourceInfo.Detect` (order: Flatpak, `install-source` file whose first line names the package = Aur, AppImage, Velopack `UpdateManager.IsInstalled` with `IsPortable` = PortableZip, Dev for a `bin` folder next to `NullWave.csproj`, then PortableZip / TarGz) and `ReadPackageName`.
+- `Services/System/UpdateService.cs`: self-update only when Velopack is installed and the source is Velopack, AppImage or PortableZip (owner kept self-update for the Windows Portable.zip, 21-Dec-2026); `UpdateCheckResult.Source`. yt-dlp updater unchanged.
+- `Services/System/UpdateVersioning.cs`: Flatpak / package status lines. `SettingsViewModel*.cs`: `InstallSourceLabel`, `ShowReleaseLink`, "Install Source" line in Copy diagnostics (with the package name). `AboutTab.axaml` row, `UpdatesTab.axaml` release link hidden for Flatpak and packages.
+- Strings in `Locales.cs` and `Locales.ru.cs`; `InstallSourceTests.cs`; allowlist entries in `LocalizationCoverageTests.cs`; one existing update test now sets `Source` explicitly.
+- Checks: Debug and Release builds 0 warnings, tests 2151/2151. About row checked in the dev app ("Developer build", no warnings in the log).
+- Not checked: the Russian About row and the update card on screen; Copy diagnostics output; an installed, portable-zip or AppImage copy; real Flatpak and AUR installs. The AUR package still has to write the `install-source` file.
 
 ## Designs waiting for the owner (FUTURE-DESIGN 9 and 12-16)
-- Build first, small: install source detection (12a). Everything about updates and packages depends on it.
+- Install source detection (12a): built, uncommitted (see above).
 - SignPath (12b): prototype with the test policy on `dev/*`; real application only after the owner says yes.
 - WinGet (12c) and AUR (12d) in 0.7.1; nightly channel (12e); Flatpak (12f) later, libvlc and ffmpeg must be built inside it.
 - Icon packs (13) need semantic icon names first; after density modes and looks.
 - Settings file (14): backups already carry the settings; only "Export / Import settings" is proposed.
 - Sonara ideas (15): embedded lyrics and save queue as playlist are small; keep-awake, import tally, silence trimming next; Listen Together and shared playlists need pairing first.
 
-Last checks: full tests 2137/2137, Release build 0 warnings.
+Last checks: full tests 2151/2151, Release build 0 warnings (after install source).
 
 ## Plugin index repo `ZenQuantDev/NullWave-plugins`
 - Public, SHA-256 object format (`actions/checkout` does not work; the workflows fetch by hand).
