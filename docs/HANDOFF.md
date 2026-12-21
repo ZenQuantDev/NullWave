@@ -51,8 +51,8 @@ All pushed; `origin/dev/v0.7.0` was at 093c6fd at the start of this session.
 - Hidden badges and eggs (FUTURE-DESIGN 8): `BadgeKind.Hidden`, `Preferences.HiddenBadges`, `Helpers/Badges/HiddenBadges.cs`; Christmas logo unlocks "Christmas Rose", first play between 00:00 and 00:59 unlocks "Night Owl" (no moon on the logo yet). Konami (seek bar spells NULL) and the `Null` playlist cover are built too (FUTURE-DESIGN 8, tests `EasterEggTests`); Konami checked on screen, the cover and the reduced-motion toast not. Tests `HiddenBadgeTests`. Not checked on screen (a real December click or midnight play).
 - **Tag coverage (FUTURE-DESIGN 19b):** Settings > Maintenance > the library health button also shows how many songs have tags and albums. Not checked on screen. Run it on the real library, then decide the rest of section 19.
 
-## Night plan, 22-Dec-2026 (owner asleep: "do all left over tasks", commit and push)
-Doing, in this order, each with tests and its own commit:
+## Night work, 22-Dec-2026: done, committed and pushed
+All seven are built with tests. Details and what was not checked: FUTURE-DESIGN 8, 20g and 21h.
 1. **Plugin store card** (FUTURE-DESIGN 20), behind `DevMode.ShowV07Features`: client for the signed list, browse, install, update, hints off by default. The app reads an optional `serial` number and refuses an older list than it has seen; lists without one still work. The index repository is not changed.
 2. **Labels that keep the old language** after a live switch (sort dropdown, update options).
 3. **Sidebar sections by keyboard** (Alt+Up / Alt+Down in Settings > Appearance).
@@ -61,7 +61,11 @@ Doing, in this order, each with tests and its own commit:
 6. **Website v1** (FUTURE-DESIGN 21): `site/` and a build script; the workflow only builds a preview, publishing stays a manual step for the owner.
 7. **Moon on the logo** for the Night Owl egg; the flower card in the command palette.
 
-Not doing, and why:
+Also fixed: change notes in About were cut at the line end; the guide still offered macOS builds.
+
+**For the owner:** look at the store card (dev mode), the site preview and the two new eggs; decide on `serial`; publish the site.
+
+Not done, and why:
 - Database step 13: must be the last change of 0.7.0, older versions refuse the file afterwards, and the owner still has to choose four or five columns.
 - More metadata work: the owner wants the tag numbers from the real library first.
 - Release banners (made by hand), SignPath, AUR, `WINGET_TOKEN`, winget-pkgs review: need the owner.
@@ -106,7 +110,7 @@ Not doing, and why:
 - Settings file (14): backups already carry the settings; only "Export / Import settings" is proposed.
 - Sonara ideas (15): embedded lyrics and save queue as playlist are small; keep-awake, import tally, silence trimming next; Listen Together and shared playlists need pairing first.
 
-Last checks (22-Dec-2026): full tests 2220/2220, Debug and Release builds 0 warnings (after the review fixes).
+Last checks (22-Dec-2026): full tests 2242/2242, Debug and Release builds 0 warnings (after the review fixes).
 
 ## Plugin index repo `ZenQuantDev/NullWave-plugins`
 - Public, SHA-256 object format (`actions/checkout` does not work; the workflows fetch by hand).
@@ -129,7 +133,7 @@ Last checks (22-Dec-2026): full tests 2220/2220, Debug and Release builds 0 warn
 - Add embedded lyrics and "Save queue as playlist" to 0.7.0?
 - SignPath: apply or not (Sonora shows it working for a similar app; pipeline in FUTURE-DESIGN 12b).
 - Which of the remaining 12-16 designs go into which release (proposal in FUTURE-DESIGN section 9)? AUR needs an AUR account.
-- Plugin store: may the signed list get an optional `serial` number (FUTURE-DESIGN 20e)? The store tab waits for this.
+- Plugin store: keep the optional `serial` number (FUTURE-DESIGN 20g)? If yes, add it to `docs/INDEX-FORMAT.md` in the index repository before signing the first list.
 - Schema step 13: four new columns, or five with an unused `Year` (FUTURE-DESIGN 22g)?
 - Banner credit line.
 - VS Code default terminal: PowerShell (set now) or Git Bash.
@@ -137,7 +141,7 @@ Last checks (22-Dec-2026): full tests 2220/2220, Debug and Release builds 0 warn
 - ZenQuantCode must accept the write invitations on both repos.
 
 ## Next 0.7.0 work
-Density modes (committed, owner checks per FUTURE-DESIGN 17e), "Christmas Rose" theme (committed, owner checks in FUTURE-DESIGN 18h), sidebar sections and the 6-pin limit (committed; section reorder in Settings, fold memory for Filters and Sources, no drag or keyboard reorder yet; checked on screen in light theme only, not maximized or Russian), Easter eggs and hidden badges, metadata work, github.io website, fingerprint schema, and unhiding lyrics, palette, audio and plugins from `DevMode.ShowV07Features` once tested. Details in `ROADMAP.md` and `docs/FUTURE-DESIGN.md`.
+Density modes (committed, owner checks per FUTURE-DESIGN 17e), "Christmas Rose" theme (committed, owner checks in FUTURE-DESIGN 18h), sidebar sections and the 6-pin limit (committed; section reorder in Settings, fold memory for Filters and Sources, no drag yet, keyboard reorder built; checked on screen in light theme only, not maximized or Russian), Easter eggs and hidden badges, metadata work, github.io website, fingerprint schema, and unhiding lyrics, palette, audio and plugins from `DevMode.ShowV07Features` once tested. Details in `ROADMAP.md` and `docs/FUTURE-DESIGN.md`.
 
 ## Not tested
 - `verify-index --download` against a real signed zip.
