@@ -51,6 +51,8 @@ public sealed class SomaFmStorePluginTests : IDisposable
         Assert.Equal(1200, stations[0].ClickCount);
         Assert.Equal("https://api.somafm.com/dronezone130.pls", stations[1].StreamUrl); // aac fallback, never aacp first
         Assert.Equal(800, stations[1].ClickCount);
+        Assert.Empty(SomaFmPlugin.Parse("[1]"));
+        Assert.Empty(SomaFmPlugin.Parse("""{"channels":[1,{"id":"a","title":"A","playlists":[2]}]}"""));
         Assert.Empty(SomaFmPlugin.Parse("{}"));
     }
 

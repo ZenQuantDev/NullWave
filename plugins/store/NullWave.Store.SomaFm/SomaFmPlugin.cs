@@ -73,9 +73,9 @@ public sealed class SomaFmPlugin : IRadioProvider
     {
         using var doc = JsonDocument.Parse(json);
         var result = new List<RadioStationInfo>();
-        if (!doc.RootElement.TryGetProperty("channels", out var channels) || channels.ValueKind != JsonValueKind.Array)
+        if (doc.RootElement.ValueKind != JsonValueKind.Object || !doc.RootElement.TryGetProperty("channels", out var channels) || channels.ValueKind != JsonValueKind.Array)
             return result;
-        foreach (var c in channels.EnumerateArray())
+        foreach (var c in channels.EnumerateArray().Where(c => c.ValueKind == JsonValueKind.Object))
         {
             var id = Text(c, "id");
             var title = Text(c, "title");
@@ -93,7 +93,7 @@ public sealed class SomaFmPlugin : IRadioProvider
     {
         if (!channel.TryGetProperty("playlists", out var lists) || lists.ValueKind != JsonValueKind.Array) return null;
         string? fallback = null;
-        foreach (var p in lists.EnumerateArray())
+        foreach (var p in lists.EnumerateArray().Where(p => p.ValueKind == JsonValueKind.Object))
         {
             var url = Https(Text(p, "url"));
             if (url == null) continue;

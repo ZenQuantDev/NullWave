@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Text.Json;
 using NullWave.Plugins.Contracts;
 
@@ -15,7 +17,10 @@ public sealed class LautFmPlugin : IRadioProvider
     private static readonly TimeSpan CacheFor = TimeSpan.FromMinutes(10);
 
     private IPluginHost? _host;
-    private readonly Dictionary<string, (RadioStationInfo? Station, DateTime AtUtc)> _stations = new(StringComparer.Ordinal);
+    /// <summary>NullWave stops a plugin that is silent for 8 seconds, so a slow connection gets the stations found so far; the cache lets the next call go on.</summary>
+    internal TimeSpan TopBudget { get; init; } = TimeSpan.FromSeconds(4);
+    // Requests are answered side by side, so the cache is shared between threads.
+    private readonly ConcurrentDictionary<string, (RadioStationInfo? Station, DateTime AtUtc)> _stations = new(StringComparer.Ordinal);
     private (Dictionary<string, int> Counts, DateTime AtUtc)? _listeners;
 
     public ProviderDescriptor Descriptor { get; } = new("lautfm", ProviderKind.Radio, "laut.fm", PluginId: "lautfm");
@@ -44,10 +49,14 @@ public sealed class LautFmPlugin : IRadioProvider
 
     public async Task<List<RadioStationInfo>> GetTopStationsAsync(int limit = 50, CancellationToken ct = default)
     {
+        var clock = Stopwatch.StartNew();
         var counts = await ListenersAsync(ct);
         var result = new List<RadioStationInfo>();
         foreach (var (name, listeners) in counts.OrderByDescending(p => p.Value).Take(Math.Min(limit, MaxTopDetails)))
+        {
+            if (result.Count > 0 && clock.Elapsed > TopBudget) break;
             if (await GetStationAsync(name, ct) is { } s) result.Add(s with { ClickCount = listeners });
+        }
         return result;
     }
 
@@ -56,9 +65,8 @@ public sealed class LautFmPlugin : IRadioProvider
         if (!IsValidName(stationId)) return null;
         if (_stations.TryGetValue(stationId, out var hit) && DateTime.UtcNow - hit.AtUtc < CacheFor) return hit.Station;
         var json = await GetAsync($"{Api}/station/{stationId}", ct);
-        if (json == null) return null;   // not cached: a network failure must not hide the station for ten minutes
-        RadioStationInfo? station;
-        using (var doc = JsonDocument.Parse(json)) station = ParseStation(doc.RootElement);
+        if (json == null || ParseObject(json) is not { } root) return null;   // not cached: a network failure must not hide the station for ten minutes
+        var station = ParseStation(root);
         _stations[stationId] = (station, DateTime.UtcNow);
         return station;
     }
@@ -70,12 +78,10 @@ public sealed class LautFmPlugin : IRadioProvider
     {
         if (_listeners is { } l && DateTime.UtcNow - l.AtUtc < CacheFor) return l.Counts;
         var json = await GetAsync($"{Api}/listeners", ct);
-        if (json == null) return _listeners?.Counts ?? [];
+        if (json == null || ParseObject(json) is not { } root) return _listeners?.Counts ?? [];
         var counts = new Dictionary<string, int>(StringComparer.Ordinal);
-        using (var doc = JsonDocument.Parse(json))
-            if (doc.RootElement.ValueKind == JsonValueKind.Object)
-                foreach (var p in doc.RootElement.EnumerateObject())
-                    if (IsValidName(p.Name) && p.Value.TryGetInt32(out var n)) counts[p.Name] = n;
+        foreach (var p in root.EnumerateObject())
+            if (IsValidName(p.Name) && p.Value.ValueKind == JsonValueKind.Number && p.Value.TryGetInt32(out var n)) counts[p.Name] = n;
         _listeners = (counts, DateTime.UtcNow);
         return counts;
     }
@@ -91,6 +97,17 @@ public sealed class LautFmPlugin : IRadioProvider
         }
     }
 
+    /// <summary>A JSON object, or null for anything else (a hotel Wi-Fi login page answers 200 with HTML).</summary>
+    private static JsonElement? ParseObject(string json)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            return doc.RootElement.ValueKind == JsonValueKind.Object ? doc.RootElement.Clone() : null;
+        }
+        catch (JsonException) { return null; }
+    }
+
     /// <summary>Station names are lowercase letters, digits, '-' and '_' (they go into the request path).</summary>
     internal static bool IsValidName(string? name) =>
         !string.IsNullOrEmpty(name) && name.Length <= 64 && name.All(c => c is (>= 'a' and <= 'z') or (>= '0' and <= '9') or '-' or '_');
@@ -100,17 +117,12 @@ public sealed class LautFmPlugin : IRadioProvider
     {
         var result = new List<RadioStationInfo>();
         var seen = new HashSet<string>(StringComparer.Ordinal);
-        try
-        {
-            using var doc = JsonDocument.Parse(json);
-            if (!doc.RootElement.TryGetProperty("results", out var results) || results.ValueKind != JsonValueKind.Array) return result;
-            foreach (var r in results.EnumerateArray())
-                if (r.TryGetProperty("items", out var items) && items.ValueKind == JsonValueKind.Array)
-                    foreach (var i in items.EnumerateArray())
-                        if (i.TryGetProperty("station", out var s) && ParseStation(s) is { } st && seen.Add(st.Id))
-                            result.Add(st);
-        }
-        catch (JsonException) { }
+        if (ParseObject(json) is not { } root || !root.TryGetProperty("results", out var results) || results.ValueKind != JsonValueKind.Array) return result;
+        foreach (var r in results.EnumerateArray())
+            if (r.ValueKind == JsonValueKind.Object && r.TryGetProperty("items", out var items) && items.ValueKind == JsonValueKind.Array)
+                foreach (var i in items.EnumerateArray())
+                    if (i.ValueKind == JsonValueKind.Object && i.TryGetProperty("station", out var s) && ParseStation(s) is { } st && seen.Add(st.Id))
+                        result.Add(st);
         return result;
     }
 

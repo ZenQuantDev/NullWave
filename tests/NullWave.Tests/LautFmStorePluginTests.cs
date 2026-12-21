@@ -95,6 +95,29 @@ public sealed class LautFmStorePluginTests
     }
 
     /// <summary>Answers by URL; null means "offline" (throws like HttpClient does).</summary>
+    // A Wi-Fi login page answers 200 with HTML; other wrong shapes must not end the call with an exception either.
+    [Theory]
+    [InlineData("<html>login</html>")]
+    [InlineData("[1]")]
+    [InlineData("""{"results":[1,{"items":[2]}],"s1":"many","s2":null}""")]
+    public async Task Answers_that_are_not_what_the_api_promises_give_nothing(string body)
+    {
+        var plugin = new LautFmPlugin();
+        await plugin.InitializeAsync(new FakePluginHost(http: new Router(_ => body)));
+        Assert.Empty(await plugin.SearchStationsAsync("jazz"));
+        Assert.Empty(await plugin.GetTopStationsAsync());
+        Assert.Null(await plugin.GetStationAsync("jazz"));
+    }
+
+    [Fact]
+    public async Task A_slow_connection_gets_the_stations_found_in_time_and_the_next_call_goes_on()
+    {
+        var handler = new Router(url => url.EndsWith("/listeners") ? """{"a":3,"b":2,"c":1}""" : Station(url[(url.LastIndexOf('/') + 1)..], "S"));
+        var plugin = new LautFmPlugin { TopBudget = TimeSpan.Zero };
+        await plugin.InitializeAsync(new FakePluginHost(http: handler));
+        Assert.Equal("a", Assert.Single(await plugin.GetTopStationsAsync()).Id);
+    }
+
     internal sealed class Router(Func<string, string?> answer) : HttpMessageHandler
     {
         public int Calls;
