@@ -25,7 +25,7 @@ It needs **VLC** for playback and **yt-dlp** for downloads; both are auto-probed
 - **yt-dlp** — downloads from YouTube/SoundCloud/Bandcamp/Audiomack/Archive.org/Mixcloud. The app
   probes the version and can stage an update; on Windows it will not silently fall back to winget.
 - **ffmpeg** — optional; improves transcode/demux coverage.
-- **OS** — Windows 10/11 (x64 + ARM64), Linux (x64 + ARM64), macOS (arm64 + x64, unsigned).
+- **OS** — Windows 10/11 (x64 + ARM64), Linux (x64 + ARM64). There is no macOS build.
 
 ### Windows
 

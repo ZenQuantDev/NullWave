@@ -150,6 +150,19 @@ public class DocsTruthTests
         Assert.Equal("", NullWave.ViewModels.SettingsViewModel.CodenameFor("0.70.0"));
     }
 
+    [Fact]
+    public void Readme_translation_table_is_true()
+    {
+        var table = Regex.Match(ReadmeMd, "<!-- i18n:start -->(.*?)<!-- i18n:end -->", RegexOptions.Singleline).Groups[1].Value;
+        var english = NullWave.Helpers.Localization.Locales.English;
+        foreach (var language in NullWave.Helpers.Localization.Locales.Available)
+        {
+            var done = english.Keys.Count(k => language.Strings.TryGetValue(k, out var text) && !string.IsNullOrWhiteSpace(text));
+            var name = language.DisplayName.Split(" (")[0];
+            Assert.Contains($"| {name} | {100 * done / english.Count}% |", table);
+        }
+    }
+
     private static string FindRepoRoot()
     {
         var dir = AppContext.BaseDirectory;

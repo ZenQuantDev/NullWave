@@ -50,11 +50,13 @@
 
 NullWave lets you save, organize, download, and play music from YouTube, SoundCloud, Bandcamp, radio streams, and local files in one unified library. It features context-aware playlist generation using local weather and on-device AI. Organizer-first, player second.
 
-New in v0.6.6 (in development): Albums and Artists pages, password-protected backups, album-art and shareable wallpapers, gamepad and media keys, listening streaks, a new logo that follows your accent. Synced lyrics, the equalizer, ReplayGain, the track editor and the command palette are built and arrive in v0.7.0.
+**What it is not:** no accounts, no cloud library, no tracking. Your library stays on your PC, and you may only download what you have the right to download.
+
+New in v0.6.6: Albums and Artists pages, password-protected backups, album-art and shareable wallpapers, gamepad and media keys, listening streaks, a new logo that follows your accent. Synced lyrics, the equalizer, ReplayGain, the track editor and the command palette are built and arrive in v0.7.0.
 
 ## Download
 
-Get the latest build from the [Releases page](https://github.com/ZenQuantDev/NullWave/releases) (v0.6.6 is still in development; release name to be decided).
+Get the latest build from the [Releases page](https://github.com/ZenQuantDev/NullWave/releases).
 
 | Platform | Package |
 |---|---|
@@ -85,7 +87,15 @@ Needs the tools listed under [Requirements](#requirements) (libVLC, yt-dlp, a Ja
 **Looks**
 - Light, dark, true-black and system themes; 9 accents and 10 two-colour pairs; wallpapers and scenes; three densities; font scaling. All apply live.
 - The logo is Graphite by default, White if you like, and wears your accent pair when you pick one.
-- English and Russian, switchable without a restart.
+- English and Russian, switchable without a restart:
+
+<!-- i18n:start -->
+| Language | Translated |
+|---|---|
+| English | 100% |
+| Русский | 100% |
+<!-- i18n:end -->
+
 
 **Care**
 - Originals are never changed by export or organize; removal goes to the Recycle Bin. Rolling backups with one-click restore; a backup you make yourself can be password-protected.

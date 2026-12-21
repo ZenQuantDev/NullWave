@@ -4,6 +4,9 @@ NullWave is free, open-source software provided "as is", without warranty of any
 express or implied, including but not limited to the warranties of merchantability,
 fitness for a particular purpose, and non-infringement.
 
+NullWave has no accounts, no cloud library and no tracking. It is meant for music you own or have the
+right to download.
+
 ## User Responsibility
 
 By using NullWave, you agree that:
