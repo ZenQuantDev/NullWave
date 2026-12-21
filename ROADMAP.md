@@ -52,15 +52,15 @@ Grep of the code found no trace of these. Do not rebuild anything outside this l
 | UI | **Onboarding extras** (six-step redesign shipped in 0.6.6, 19-Dec; left for 0.7.0: "Run setup again" in Settings > Help, a "Finish later" checklist on Home, live preview on the Appearance step, translated accent names) | 28 | 0.7.0 |
 | UI | **Smart Features tab redesign** (model size cards vs the model in use are confusing) | 28 | 0.7.0 |
 | UI | **Density modes** built 21-Dec-2026, committed 567f91d, CI green (Compact / Comfortable / Relaxed plus the super-compact switch, one table in `ThemeService` that reaches every window, dialog and menu through the shared styles; spec docs/FUTURE-DESIGN.md section 17). Left: owner checks per 17e; Onboarding inner steps and the left Profile panel keep their own fixed layout | 28 | 0.7.0 |
-| UI | **Christmas Rose theme** (0.7.0 flower codename; signature edition with its own palette, no snow or particle effects so old hardware is fine; spec with palette and measured contrast in docs/FUTURE-DESIGN.md section 18, waiting for the owner) | 30 | 0.7.0 |
+| UI | **Christmas Rose theme** (0.7.0 flower codename; signature edition with its own palette, no snow or particle effects so old hardware is fine; spec in docs/FUTURE-DESIGN.md section 18; built 21-Dec-2026, committed 22-Dec-2026: edition surfaces for Light and Dark, accent on the signature card, Oxeye Daisy moved to the base colours, accent text measured on the real background, the December logo egg, the static Frost scene and preset. Left: owner review, checks in 18h) | 30 | 0.7.0 |
 | Fix | **Saved language lost on restart** fixed 21-Dec-2026, committed b02dde5: onboarding (still open while `HasCompletedOnboarding` is false) replaced a saved language with the OS language. `Preferences.Language` now defaults to empty, and onboarding picks the OS language only when none was chosen. Test `Onboarding_keeps_a_language_the_user_already_picked` | - | 0.7.0 |
 | Fix | **Russian labels cut off and sidebar width text** fixed 21-Dec-2026: "Для разработчиков" is now "Разработчикам" in the Settings nav; theme-mode titles and the profile-frame warning wrap (no smaller font); the sidebar-width text says 180 / 240 / 300 px like the code | - | 0.7.0 |
-| Library | **Better metadata** (smart playlists come out identical or with 2-5 tracks because tracks carry little genre/year/mood; see docs/PROJECT.md research note) | 30 | 0.7.0 |
+| Library | **Better metadata** (smart playlists come out identical or with 2-5 tracks because tracks carry little genre/year/mood; see docs/PROJECT.md research note). Spec written 22-Dec-2026: docs/FUTURE-DESIGN.md section 19 (measure tag coverage first; keep embedded genre and year; tag clean-up; MusicBrainz genres; suggest then save), owner answered 22-Dec-2026 | 30 | 0.7.0 |
 | Signing | **SignPath Foundation** application (draft in docs/CODE-SIGNING-POLICY.md; see PROJECT.md checklist) | 30 | 0.7.0 |
 | Web | **Release banners** (hand-made flower posters for release pages, social preview and the website; docs/FUTURE-DESIGN.md section 5b) | 30 | 0.7.0 |
-| Web | **Website** on GitHub Pages plus plugin index and store (docs/FUTURE-DESIGN.md section 5) | 28, 30 | 0.7.0 |
-| Library | **Track fingerprint foundation** (stable track keys, Chromaprint, AcoustID; docs/FUTURE-DESIGN.md sections 1-2) | 30 | 0.7.0 schema, 0.7.2 job |
-| UI | **Sidebar upgrade** (no redesign; dynamic sections with reorder/hide, collapse memory, keyboard reorder, pin limit 6) | 28 | 0.7.0 |
+| Web | **Website** on GitHub Pages plus plugin index and store (docs/FUTURE-DESIGN.md section 5). Specs written 22-Dec-2026: section 21 (website v1) and section 20 (in-app store: the app does not fetch the index yet and `PRIVACY.md` lacks its address), owner answered 22-Dec-2026 | 28, 30 | 0.7.0 |
+| Library | **Track fingerprint foundation** (stable track keys, Chromaprint, AcoustID; docs/FUTURE-DESIGN.md sections 1-2; schema work list in section 22, written 22-Dec-2026, owner answered 22-Dec-2026) | 30 | 0.7.0 schema, 0.7.2 job |
+| UI | **Sidebar upgrade** (no redesign; dynamic sections with reorder/hide, collapse memory, keyboard reorder, pin limit 6) | 28 | 0.7.0, built 22-Dec-2026 (no keyboard reorder or drag of sections yet) |
 | UI | **Light-theme accents** darker than intended (needs the user to name the control) | 33 | 0.6.6 fix if named |
 | UI | Press feedback, staggered row entry (`StaggerStep`), shared cover transition | 29, 33 | 0.7.0+ |
 | UI | Empty states for pages other than the track list; larger text mode | 33, 34 | 0.7.0 |
@@ -91,7 +91,7 @@ Grep of the code found no trace of these. Do not rebuild anything outside this l
 | Accessibility | Narrator and NVDA pass; WCAG 2.2 AA goal | 33, 34 | 0.7.0 |
 | Security | gitleaks in CI, connect-time guard, image size caps, pairing attempt limit | 33 | 0.7.0 |
 | Polish | Update-option labels do not re-translate on a language change (file-picker titles and the seasonal-greeting switch done 18-Dec) | - | 0.6.6 fix |
-| Easter eggs | Only one exists (About, tap the version 7 / 14 / 21 times); more are open (confirmed for 0.7.0 on 21-Dec-2026) | - | 0.7.0 |
+| Easter eggs | Built 22-Dec-2026: hidden badges (new `BadgeKind.Hidden`, stored in `Preferences.HiddenBadges`, local and unsigned, shown in the profile only after unlocking) with two eggs: Christmas logo (5 clicks in December) unlocks **Christmas Rose**, first play between 00:00 and 00:59 local unlocks **Night Owl**. Also built: Konami (the seek bar spells NULL for 3 seconds; a toast with reduced motion) and the `Null` playlist cover. Open: flower card (needs the command palette), the moon on the logo | - | 0.7.0 |
 
 ### Started but not finished
 

@@ -2,7 +2,7 @@
 
 > Purpose: keep the 21-Dec-2026 discussion so the work is easy to start later. Every item has a goal, a design, risks and open questions. Items marked **UNVERIFIED** were not tested. Status: planning only. Owner decisions are in docs/PROJECT.md.
 
-Contents: 1 Track identity and fingerprinting - 2 Song recognition - 3 Subsonic server (v0.8.0) - 4 Portable mode - 5 Website and plugin hosting - 6 Sidebar upgrade - 7 Badges - 8 Easter eggs - 8b Languages and tools - 9 Order of work - 10 Sonara ideas - 11 Sonora ideas - 12 Install channels and signing (SignPath, WinGet, AUR, nightly, Flatpak) - 13 Icon packs - 14 Settings file - 15 Sonara ideas developed - 16 Other recommendations
+Contents: 1 Track identity and fingerprinting - 2 Song recognition - 3 Subsonic server (v0.8.0) - 4 Portable mode - 5 Website and plugin hosting - 6 Sidebar upgrade - 7 Badges - 8 Easter eggs - 8b Languages and tools - 9 Order of work - 10 Sonara ideas - 11 Sonora ideas - 12 Install channels and signing (SignPath, WinGet, AUR, nightly, Flatpak) - 13 Icon packs - 14 Settings file - 15 Sonara ideas developed - 16 Other recommendations - 17 Density modes - 18 Christmas Rose - 19 Better metadata - 20 Plugin store and index - 21 Website v1 - 22 Fingerprint schema
 
 ## 1. Track identity and fingerprinting (foundation, build before song recognition and Subsonic)
 
@@ -145,6 +145,8 @@ Rules: no data changes, no network, off the main path, respect reduced motion, t
 | Hidden playlist cover | a playlist named exactly `Null` | uses a special cover | cosmetic only |
 Decision (21-Dec-2026): eggs may unlock **hidden badges**. They are local-only and unsigned (they cannot be shared as verified), listed in the profile only after unlocking, never as locked entries with hints. Each needs an id, a trigger, a one-line description and a test.
 
+**Built and committed 22-Dec-2026:** `BadgeKind.Hidden` in `badges.catalog.json` (no rule), `Preferences.HiddenBadges` (ids), `Helpers/Badges/HiddenBadges.cs` (`Unlock` records the id and shows one "Badge earned" toast; unknown ids and repeats do nothing). Profile `RefreshBadges` lists only unlocked hidden badges and never adds them to the "next badges" hints. Eggs wired: Christmas logo (`christmasrose`, from `SidebarView.OnLogoTapped`) and Midnight (`nightowl`, from the track-started hook in `MainViewModel`, local hour 0). **Differences from the draft:** Midnight covers the whole 00:00-00:59 hour (a single minute would be missed by most plays) and shows no moon on the logo yet. Tests: `HiddenBadgeTests` (kinds, hour rule, both languages). **Also built 22-Dec-2026:** Konami (`Helpers/Theming/KonamiCode.cs`, fed from `MainWindow.OnAnyKeyDown`; works on any page when no text box has focus, because the seek bar sits in the player bar on every page, not only on Now Playing; `WaveSeekBar.SpellNull()` draws NULL in 5x7 dots for 3 s; with reduced motion the toast `Toast_Konami` is shown instead; an extra wrong key restarts the code) and the `Null` cover (`Playlist.IsNullCover`, name exactly `Null`, case-sensitive: the sidebar tile, playlist list and page header show a circle-off glyph instead of a track cover; a cover the user picked still wins). Tests `EasterEggTests`. Checked on screen: Konami in the dev app (letters pale because the bar is idle). Not checked on screen: the `Null` cover, reduced-motion toast. The flower card is not built (needs the command palette).
+
 ## 8b. Languages and tools evaluated (21-Dec-2026)
 
 - **Rattle** (Anthropic research preview, Rust-like, proofs down to machine code): rejected for now. Unmaintained, not production-ready, no .NET interop, and NullWave has no need for machine-code proofs. Revisit only for a tiny security-critical piece, never for the app or plugins.
@@ -248,12 +250,14 @@ Planned workflow for `release.yml`, Windows jobs only:
 - Installer: the **self-contained** Setup.exe (x64 and arm64), `InstallerType: exe`, `Scope: user`, silent switch `--silent` (Velopack documents `-s/--silent`; it also stops the app from starting after install). `UpgradeBehavior: install`. The framework-dependent channel is left out because the WinGet test machine has no .NET runtime.
 - Updates: Velopack keeps self-updating as today; `winget upgrade` simply runs the newer Setup.exe. **Check:** that Velopack updates the version in the Windows "Apps" entry after a self-update, or `winget list` will show the old version (not tested).
 - Automation after the first approval: a release workflow step runs `wingetcreate update ZenQuantDev.NullWave --version <v> --urls <x64 url> <arm64 url> --submit`, with a fine-grained token stored as a secret (it only needs to fork and open the PR). Runs only on stable tags.
+- **Started 21-Dec-2026:** manifests for 0.6.6 in `packaging/winget/manifests/z/ZenQuantDev/NullWave/0.6.6/` (same layout as winget-pkgs), `winget validate` passes, the id is free. Windows "Apps" entry of a Velopack install: key `NullWave`, publisher `NullWave` (read from the owner's PC). **Tested 21-Dec-2026 in Windows Sandbox** (winget-pkgs `SandboxTest.ps1 -Unattended`, x64): `winget install --manifest` exit 0, the Apps entry reads NullWave 0.6.6 / publisher NullWave, `winget list --name NullWave` shows `ARP\User\X64\NullWave 0.6.6` (it appears under its Apps id until the package is accepted into winget-pkgs; `list --id ZenQuantDev.NullWave` finds nothing before that, which is expected), NullWave.exe from `%LocalAppData%\NullWave\current` started and was still running after 20 s with its window titled NullWave. Microsoft's own ARP-compare step errors in a fresh Sandbox (their script, `$originalARP` is null) and ends the script before a `-Script` block runs, so run checks with `-MapFolder <manifest folder> -Script` and no `-Manifest` (the script installs itself). Not tested: arm64, an update from an older version. Submitted 21-Dec-2026: microsoft/winget-pkgs pull request 513610 (waiting for review). For later versions: the pull request to microsoft/winget-pkgs (first one: `wingetcreate submit <manifest folder> --token <token>`, or a fork and PR by hand; test first with winget-pkgs `Tools/SandboxTest.ps1 <manifest folder>`, which sets up WinGet inside Windows Sandbox). Automation: `.github/workflows/winget.yml` runs on "release published", skips drafts, pre-releases and a missing `WINGET_TOKEN` secret, and calls `wingetcreate update ... --submit`.
 - Unsigned installers are accepted but Microsoft's virus scan may flag one; SignPath (12b) lowers that risk. README gets `winget install ZenQuantDev.NullWave`.
 
 ### 12d. AUR `nullwave-bin` (Arch and Manjaro)
 
 - A PKGBUILD in its own AUR git repo: downloads `NullWave-<v>-Portable.tar.gz` from the GitHub release, checks its SHA-256 from SHA256SUMS, installs to `/opt/nullwave`, a `/usr/bin/nullwave` link, the `.desktop` file and icons, and writes `install-source` = `aur` (12a).
 - `depends=(vlc ffmpeg)`, `optdepends=(yt-dlp)`; matches the Linux build, which plays through system VLC.
+- **Draft written 21-Dec-2026:** `packaging/aur/` (PKGBUILD for 0.6.6 with the release hashes, `nullwave-url.desktop` named like the file the app writes so the menu shows one entry, README with the push steps). Not built with makepkg (no Arch machine here).
 - Update by a small script after each release (version and hash). Needs an AUR account; **owner decision**. Fedora users stay on the AppImage; an `.rpm` stays an idea (section 10, item 10).
 
 ### 12e. Nightly / pre-release channel
@@ -424,7 +428,7 @@ The owner asked that density reach the whole app: Settings, Profile, onboarding,
 - Left fixed on purpose: inner spacing of single pages (onboarding steps and frame, the left Profile panel, charts), the command palette search row and the downloader consent page (their edges match no key without changing Comfortable), `card-select` and `duo-chip` (Settings pickers whose text must fit), tooltips, scroll bars, window chrome. They still change through the shared styles they use (buttons, inputs, menus, cards).
 - Row fonts follow the Font size setting: a Font size change re-applies the density row fonts too.
 
-## 18. Christmas Rose theme (0.7.0) (spec 21-Dec-2026, waiting for the owner; nothing built)
+## 18. Christmas Rose theme (0.7.0) (spec 21-Dec-2026; owner answers 21-Dec-2026: full palette, TrueBlack keeps black, daisy art stays; built 21-Dec-2026, committed 22-Dec-2026)
 
 The 0.7.0 signature edition. Palette from the flower (white petals with a pink flush, green-yellow stamens, dark leaves) mixed with winter (spruce green, frost grey-blue, candle gold, dusty rose). Not all white with red. Static only: no snow, particles, timers or extra animation, so nothing costs old PCs anything.
 
@@ -439,13 +443,13 @@ The 0.7.0 signature edition. Palette from the flower (white petals with a pink f
 
 ### 18b. Proposal
 - **A full palette, not only an accent.** Picking the signature card selects the accent "Christmas Rose" (#D4819A dusty rose / #B5C43F stamen) **and** the edition surfaces below, on top of Light or Dark. Other accents keep the normal surfaces.
-- **How it applies (recommended, unverified):** write the edition values into the existing "Dark" and "Light" `ThemeDictionaries` entries (keep the originals to restore), not into the root. Each variant then holds its own colours, so an OS light/dark flip in System mode needs nothing extra. This is not the custom-variant case the TrueBlack comment warns about, but it must be tried first. Fallback: root overrides like TrueBlack, re-applied in the `ActualThemeVariantChanged` handler as well.
+- **How it applies (built):** root-level overrides, the same proven way as TrueBlack (`ThemeService.ApplySurfacePalette`). `SurfacePaletteFor(mode, accent, light)` picks TrueBlack, then the edition for Light or Dark, else nothing; the old overrides are removed first, so leaving the edition restores the XAML theme exactly. Re-applied on theme-mode changes, accent changes and OS light/dark flips in System mode. Writing into `ThemeDictionaries` was not tried.
 - **Stored as** the accent name only (`AccentColor = "Christmas Rose"`); no new setting. Look files carry it because the name joins the `LookFile` accent list.
 - **TrueBlack + Christmas Rose:** TrueBlack wins for surfaces (pure black stays pure black for OLED); only the accent applies. See question 2.
 - **`AccentPalette.Compute` gets an optional page colour** (and Dim/Glow mix target). Today's accents pass nothing and do not change. Christmas Rose passes its Hover colour, the lightest dark background and the darkest light one, so accent text keeps 4.5:1 on every surface, hover included.
-- **Oxeye Daisy** moves from the signature card to the end of `BaseAccents`, so people who use it keep it (duplicate-name check in tests). `CodenameAccent` becomes Christmas Rose; the 14-tap reward and `Lookup`'s fallback follow it automatically. Question: should the fallback stay Oxeye Daisy for users with an unknown saved name?
+- **Oxeye Daisy** moves from the signature card to the end of `BaseAccents`, so people who use it keep it (duplicate-name check in tests). `CodenameAccent` becomes Christmas Rose, so `Lookup`'s fallback for an unknown name is Christmas Rose. Built differently: the About 14-tap reward still gives Oxeye Daisy (`OxeyeDaisyAccent`), because its toast says "Oxeye Daisy, forever" and About keeps the daisy art. The default accent for new installs stays Oxeye Daisy.
 - **Preset:** `ChristmasRose` replaces nothing; added next to OxeyeClassic: Dark, "Christmas Rose", Comfortable, Medium, scene `frost`, wallpaper 35.
-- **Scene `frost`** (new, static, OLED-safe = false, lite = yes): a spruce wash from the bottom, a frost grey-blue glow top left and one small candle-gold glow. Same panel pattern as `forest`.
+- **Scene `frost`** (built; static, OLED-safe = false, lite = yes): a green wash from the bottom, a frost glow top left and one small candle glow. Scenes may only use theme resources (`SceneDefinitionTests`), so it uses `ColorGreen`, `ColorBlue` and `ColorAmber`: with the edition these are the spec's green, frost blue and candle gold; with other themes it follows their colours.
 - **Hero art:** the About tab shows the Oxeye Daisy PNGs. New art is an asset question (question 3); until then About keeps the daisy art.
 
 ### 18c. Palette: theme keys
@@ -490,9 +494,9 @@ Translucent keys reuse today's alpha bytes (8C, 73, CC, E6, BF, E6) on the new S
 Red is coral, not pink, so errors do not look like the rose accent.
 
 ### 18d. Palette: accent and shared keys
-- Accent pair "Christmas Rose": primary #D4819A, secondary #B5C43F. With the page change in 18b, `Compute` gives:
-  - Dark: AccentText #DFA0B3, TextOnAccent black (7.41:1 on #D4819A; white would be 2.84), Hover #DD9DB0, Dim #483547, Glow #69475B, Accent2 #B5C43F, Accent2Dim #3F482E.
-  - Light: AccentText #8A5464, Accent2 #767F29, Hover #B46E83, Dim #F9ECF0, Glow #F0D3DC.
+- Accent pair "Christmas Rose": primary #D4819A, secondary #B5C43F. With the page change in 18b (5.0:1 against the edition's Hover, the same 5.0 target as today), `Compute` gives:
+  - Dark: AccentText #E3ADBD, TextOnAccent black (7.41:1 on #D4819A; white would be 2.84), Hover #DD9DB0, Dim #483547, Glow #69475B, Accent2 #B5C43F, Accent2Dim #3F482E.
+  - Light: AccentText #7F4D5C, Accent2 #767F29, Hover #B46E83, Dim #F9ECF0, Glow #F0D3DC.
 - Unchanged on purpose: the Source* brand colours, the Mood colours, the Status colours (shared), ColorBlueDark.
 
 ### 18e. Measured contrast (WCAG, measured 21-Dec-2026)
@@ -503,7 +507,7 @@ Every text colour against every background of its mode.
 | TextPrimary | 15.44 / 13.74 / 11.97 / 10.42 / 8.61 | 15.12 / 14.60 / 13.90 / 15.83 / 13.01 |
 | TextSecondary | 10.28 / 9.15 / 7.97 / 6.94 / 5.74 | 7.85 / 7.59 / 7.22 / 8.22 / 6.76 |
 | TextMuted | 8.45 / 7.51 / 6.55 / 5.70 / 4.71 | 6.09 / 5.88 / 5.60 / 6.38 / 5.24 |
-| AccentText | 8.29 / 7.37 / 6.42 / 5.59 / 4.62 | 5.68 / 5.48 / 5.22 / 5.94 / 4.89 |
+| AccentText | 9.27 / 8.24 / 7.18 / 6.25 / 5.17 | 6.43 / 6.21 / 5.91 / 6.73 / 5.53 |
 | Red | 8.32 / 7.40 / 6.45 / 5.61 / 4.64 | 6.35 / 6.14 / 5.84 / 6.65 / 5.47 |
 | Blue | 9.00 / 8.01 / 6.98 / 6.07 / 5.02 | 7.00 / 6.76 / 6.44 / 7.33 / 6.03 |
 | Amber, InlineCode | 10.88 / 9.68 / 8.44 / 7.34 / 6.07 | 6.48 / 6.26 / 5.96 / 6.79 / 5.58 |
@@ -519,9 +523,11 @@ Every text colour against every background of its mode.
 ### 18f. Christmas logo Easter egg (section 8 draft)
 - Trigger: 5 clicks on the sidebar logo within 3 s, in December (local date from `DateTime.UtcNow.ToLocalTime()`, never `DateTime.Now`; the date is passed in so tests control it).
 - Effect: the logo uses the petal/rose pair above for the session. Not saved. Implement as a session-only override in `ThemeService` that `LogoColors` checks first, then `LogoVersion++`. Works with any accent and theme.
-- One toast, translated. With reduced motion, the same (there is no animation). Unlocks a hidden badge only if the badge work lands (section 8 rule: local, unsigned, shown only after unlocking).
+- One toast, translated. With reduced motion, the same (there is no animation). Unlocks a hidden badge only if the badge work lands (section 8 rule: local, unsigned, shown only after unlocking); not built.
+- Built: `Helpers/Theming/ChristmasLogoEgg.cs` (counts clicks; the month is passed in), `ThemeService.OnLogoClicked` and `ChristmasLogo` (session only), `LogoPalette.ChristmasRose`; the expanded sidebar logo handles `Tapped`. The collapsed rail logo is a button that expands the sidebar, so it does not count.
 
 ### 18g. Tests to add
+Built 21-Dec-2026 in `ChristmasRoseTests` (palette contrast, accent maths with and without a page, surface choice, key restore, accent names, look file, scene and preset, logo egg) and `ChristmasRoseApplyTests` (headless: apply, leave, TrueBlack).
 - Every Christmas Rose text key reaches 4.5:1 on Base, Surface, Surface2, Elevated and Hover in both modes (table-driven, reads the palette from code).
 - `AccentPalette.Compute` with a page colour: AccentText 4.5:1 on that page; without one, today's results are unchanged (existing tests stay).
 - Accent lists: add Christmas Rose to `AccentPaletteTests` (lines 13, 88); no duplicate names across codename, base and duotone; Oxeye Daisy still resolves.
@@ -551,3 +557,146 @@ Every main tab (Library, Playlists, Collections, Now Playing, Search, Profile, S
 1. Full palette (accent + spruce/frost surfaces, recommended) or only the accent plus the `frost` scene?
 2. TrueBlack with Christmas Rose: keep pure black surfaces (recommended), or let the edition's dark surfaces win?
 3. Hero art for About: make new Christmas Rose art (needs an asset), or keep the daisy art for 0.7.0?
+
+## 19. Better metadata (0.7.0) (spec 22-Dec-2026; owner answers 22-Dec-2026 in 19g; step 0 built)
+
+**Goal:** tracks carry enough genre, year and tags that mood playlists, "similar track" picks and search have something to work with. Nothing is written to a file or saved without the user seeing it first (the existing rule).
+
+### 19a. What exists today (checked 22-Dec-2026)
+- `Track` has `Title`, `Artist`, `Album`, `TrackNumber` and `Tags` (a list of strings). **No genre field, no year field.**
+- Local files: `LocalMetadataFetcher.DetectMediaType` reads `file.Tag.Genres` only to tell music from audiobooks and podcasts, then drops them. Embedded genre and year are never kept. `FetchAlbumAndTrackNumber` keeps album and track number only. This is the cheapest missing data: free, offline, no network address.
+- Online: `MetadataLookup.GetTrackInfoAsync` asks the active provider (MusicBrainz is the default) and returns a `TrackDetails` (`Tags`, `Album`, art URL, summary). Tags are filtered by `TagDenylist` and capped at `MaxTags = 5`. `FindAlbumAsync` checks the other providers and keeps a hit only when artist and title match.
+- `LastFmEnrichmentService` is a backfill for tracks with no tags (optional plugin, needs a Pro key, off by default). It has a retry-after list and staged tags.
+- `TagsRaw` is in the full-text index, so tags already help search. `PlaybackNavigator` picks the next similar track by shared tags.
+- The three built-in smart playlists (Recently Added, Most Played, Forgotten Favorites) use dates and play counts only, never tags. So the "identical or 2-5 tracks" complaint in `docs/PROJECT.md` most likely comes from mood playlists and similar-track picks. **This is not measured yet** (step 0 below).
+
+### 19b. Step 0: measure before building
+A read-only "Tag coverage" line in Settings > Maintenance: tracks with at least one tag, average tags per track, the 20 most common tags, tracks with no album. A pure function over `LibraryService.GetAll()`, with a test. Its numbers decide whether the work below is needed as written.
+
+### 19c. Proposal (in this order, each step shippable alone)
+1. **Keep embedded genre and year when a local file is imported or rescanned.** Genres go into `Tags` (normalised, de-duplicated, same cap and denylist). Year needs a place to live: a nullable `Year` column on `Tracks` (schema step 13, see 22; until then not stored).
+2. **Tag clean-up map:** one small table that folds spellings together ("hip hop", "hip-hop", "Hip-Hop" to one form; "r&b" and "rnb"), applied to every source. Unit tests.
+3. **MusicBrainz genres and year:** add optional `Year` and `Genres` to `TrackDetails` (new init properties with defaults; plugins built for the old contract keep working, see the plugin API version rule in `docs/PLUGINS.md`). The MusicBrainz plugin fills them from the recording's genres and first release date.
+4. **Suggest, then save:** results from steps 1 to 3 are staged and shown as "Suggested tags" with the track list before and after; the user accepts all or picks. Reuses the Last.fm backfill's staging and retry-after code; do not build a second one.
+5. **Smart playlists that use it:** only after the numbers from 19b: "Genre mixes" (one playlist per genre with at least 10 tracks) and "Decades". Behind `DevMode.ShowV07Features` until checked by hand.
+6. **AcoustID (0.7.2)** feeds the same staging list; nothing in this spec waits for it.
+
+### 19d. Rules
+- Network: MusicBrainz only (already listed in `PRIVACY.md`); 1 request per second, descriptive User-Agent (already done). No new address in 0.7.0.
+- Never overwrite tags the user typed. Staged values only fill empty fields unless the user chooses "replace".
+- A wrong match is worse than none: keep the existing "same artist and similar title" check; show the matched title and artist in the suggestion.
+- Radio, audiobooks and podcasts are skipped.
+
+### 19e. Tests to add
+Coverage function; tag clean-up map (spellings, denylist, cap); import keeps embedded genres and year from a small test file made in the test (TagLib can write one); staged suggestion is not applied until accepted; user-typed tags survive; a provider that returns no year or genres leaves the track unchanged; old-contract plugin still loads.
+
+### 19f. Risks
+MusicBrainz genres are sparse for new or obscure music (expect gaps); crowd tags can be noisy (denylist plus cap); rate limit makes a big library slow (background, resumable, shows progress, pauses on battery saver); the `Year` column needs the schema bump (22).
+
+### 19g. Owner answers (22-Dec-2026)
+1. Measure first (step 0), then decide the rest from the numbers.
+2. Better tags for the existing features first. No new smart playlists yet (19c step 5 waits).
+3. Genre and year are kept as tags only. No new columns and no new list columns.
+
+## 20. Plugin store and index (0.7.0) (spec 22-Dec-2026; owner answers 22-Dec-2026 in 20f)
+
+**Goal:** a user can browse, install and update signed plugins inside the app, and the website lists the same plugins. Security first: nothing installs without a valid signature, the right hash and the user's confirmation.
+
+### 20a. What exists today (checked 22-Dec-2026)
+- `Services/Plugins/Store/PluginStore.cs`: index and entry records, signature and SHA-256 checks, install and update rules (no downgrade, no package swap, refuses API keys, running programs and non-radio kinds for store installs), store installs run out of process (`Marker`). Nothing in it touches the network: the caller supplies the bytes.
+- Two store plugins (SomaFM, laut.fm) with `Pack-StorePlugin.ps1`, the signing and checking tool `tools/NullWave.StoreSign` (`sign-package`, `sign-index`, `verify-index`), the plugin index repo `ZenQuantDev/NullWave-plugins` with a verify job, `docs/INDEX-FORMAT.md` (in the index repo).
+- Tests: `PluginStoreTests`, `StoreChainTests` (whole chain with a throwaway key), `StoreVerifyTests`, one test per store plugin.
+- `ViewModels/Settings/PluginInstallFlow.cs` handles installing from a file.
+- **Not found in the app code:** any fetch of `plugins.json` (the file name appears only in comments), so there is no browse list, no update check, and **no index address in `PRIVACY.md`**. Both must be added together.
+
+### 20b. Proposal
+1. **Index reader** (`PluginStoreClient`): fetch `plugins.json` and `plugins.json.sig` from one fixed HTTPS address, verify the index signature before parsing, cache the last good copy on disk, refuse a copy that is older (a `generated` or serial number in the index; see 20e), timeouts and size cap (1 MB). Only on the user's action (open the Store tab, press Refresh) and, if the user turns it on, once a day for update hints. Never in the background by default.
+2. **Store tab** in Settings > Plugins, behind `DevMode.ShowV07Features` until checked by hand: list (name, author, kinds, version, description, permissions in plain words: "uses the network: somafm.com"), Install, Update, Remove. A confirmation dialog shows the permissions and the SHA-256 first 12 characters. Reuses `PluginInstallFlow` for the install itself.
+3. **Update check:** compare installed store plugins with the index; show "Update available" on the card; one click, same confirmation. No silent updates.
+4. **Unverified plugins** (not in the index): keep the warning flow already planned (agreement text, no-liability line), clearly separate from the store list.
+5. **`nullwave://plugin/install?id=...`:** the website button. The app fetches the entry, verifies, and always asks. Register the scheme only if the user agrees (it is already optional in `UriSchemeRegistrar`).
+6. **CI:** the index repo runs `verify-index` (needs the tool on `main`; see 5) next to the small JavaScript structure check.
+
+### 20c. Rules
+- One address, listed in `PRIVACY.md` with what is sent (a plain GET: IP address and the app's User-Agent, no id, no list of installed plugins). Prefer the raw file of the index repo; a second address (a CDN) only if the first is blocked, and then listed too.
+- Public key is in the app; private key stays on the maintainer PC (`nullwave-store.key`, never opened by any tool in this repo's sessions).
+- Download addresses must be GitHub release assets of the index repo's owner; the app checks the host against a short allowlist before downloading.
+
+### 20d. Tests to add
+Client against a local fake server: good index, bad index signature, truncated body, oversize body, older serial, timeout, offline (uses the cache); allowlist refusal; update detection (equal, newer, older); Store tab view model (list, install, update, remove, errors shown as toasts); `PRIVACY.md` contains the index host (`DocsTruthTests` reads `PRIVACY.md`: extend it so the index host must appear there).
+
+### 20e. Risks and open points
+Rollback attack (an old signed index served again): needs a serial or date inside the signed bytes; `docs/INDEX-FORMAT.md` lives in the index repo and was not read in this pass: check it for one and add it if missing (a format change must land before the first public index). Store plugins are limited to radio with network access today; opening other kinds is a separate decision. Out-of-process hosting is already the default for store installs; keep it.
+
+### 20f. Owner answers (22-Dec-2026)
+1. The index is the raw file in the index repository only. No jsDelivr copy.
+2. Update checks are off by default.
+3. Store plugins stay radio only in 0.7.0.
+
+## 21. Website v1 (0.7.0) (spec 22-Dec-2026; owner answers 22-Dec-2026 in 21g)
+
+Builds on section 5 (layout, hybrid install, what else it can hold) and 5b (banners). This section fixes the first release only.
+
+### 21a. Decisions needed first
+Address and source folder (open questions in section 5): the free `zenquantdev.github.io/NullWave` project page served from a `site/` folder of this repo by one GitHub Actions workflow (recommended: no second repo, docs and site change in one pull request); a custom domain can be added later without moving files.
+
+### 21b. Pages in v1 (English only; Russian after)
+| Page | Content | Source of truth |
+|---|---|---|
+| Home | what NullWave is, 4 screenshots, download button | README text and `docs/screenshots` |
+| Download | latest release per OS with file names and SHA-256; install notes (Windows installer, Portable.zip, AppImage, Flatpak and AUR when they exist) | the GitHub release, read when the site is built |
+| Docs | user guide, shortcuts, FAQ, Linux notes | `docs/GUIDE.md`, `docs/LINUX.md` rendered |
+| Privacy | the full `PRIVACY.md` | `PRIVACY.md` (never copied by hand) |
+| Code signing policy | required before applying to SignPath | `docs/CODE-SIGNING-POLICY.md` |
+| Plugins | the signed index as cards; developer docs | `plugins.json`, `docs/PLUGINS.md` |
+| Changelog | release notes | `CHANGELOG.md` and `docs/RELEASE-NOTES-*.md` |
+
+### 21c. How it is built
+- Plain HTML and CSS, no framework, no tracking, no cookies, no third-party fonts or scripts (fonts self-hosted, OFL, listed in `THIRD-PARTY-NOTICES.md`). A small build step (PowerShell in the workflow, the repo already uses it) renders the Markdown pages and fills the download table from the release; **no Node toolchain**. A Markdown renderer is needed: check that `Markdig` (MIT, a .NET library already used? not checked) or `pandoc` on the runner is acceptable; pick one and list it.
+- Looks like the app: Christmas Rose palette for 0.7.0 (light and dark by `prefers-color-scheme`), contrast checked with the same measuring script as 18e, visible focus, keyboard navigable, `lang` set, images with alt text, no motion.
+- `site/` holds templates and images only; the workflow output is never committed.
+- The release banner (5b) is the hero image; until it exists the home page uses the logo.
+
+### 21d. Rules
+Privacy page and the app's `PRIVACY.md` are one file; every network address on the site is fetched at build time, never by the visitor's browser from a third party; the download page links only to this repository's releases.
+
+### 21e. Tests and checks
+A workflow check that every internal link resolves and every image has alt text (a small PowerShell script run in the workflow); a test in the main test project that `PRIVACY.md` is the file the site includes; owner checks by hand: phone width, dark mode, keyboard only, a screen reader on the Download page.
+
+### 21f. Risks
+Release names and file names change each release (the build reads them, nothing is typed by hand); Pages is public the moment it is enabled (keep the workflow disabled until the owner reviews the preview artifact); content writing is the real cost.
+
+### 21g. Owner answers (22-Dec-2026)
+1. `github.io` project page, built from `site/` in this repository.
+2. No Plugins page until the in-app store is checked.
+3. The docs pages reuse `GUIDE.md`.
+
+## 22. Fingerprint schema (0.7.0) (spec 22-Dec-2026; builds on section 1; owner answers 22-Dec-2026 in 22g)
+
+**Goal for 0.7.0: schema and rules only.** The fingerprint job, the lookup and the dialog ship in 0.7.2 (owner decision, section 1). This section turns the "Code check" in section 1 into a work list and adds the other schema change from section 19.
+
+### 22a. Schema step 13 (one step for everything, done last in 0.7.0)
+- `CurrentSchemaVersion` goes 12 to 13 once (older builds then refuse the file with the existing "newer version" message, so bump only once, near the end).
+- Columns on `Tracks`, all nullable text unless noted: `ContentHash`, `Fingerprint`, `AcoustId`, `MbRecordingId`, and `Year` (nullable integer, from 19c). Each step is one repeat-safe `ALTER TABLE ... ADD COLUMN`, written after the backup, as in earlier steps. Index on `ContentHash` (non-unique: copies exist).
+- `Track` gets matching properties (not raising change notifications; they are not shown in lists). `Track.Id` is never replaced.
+
+### 22b. `TrackKey` rule
+A pure function `TrackKey.For(Track)`: `mb:<MbRecordingId>` if set, else `fp:<first 32 hex of SHA-256 of Fingerprint>`, else `sha:<ContentHash>`, else null. Lower-case, stable, never changes for the same inputs. Used later by sharing, sync, Subsonic ids and scrobble matching; nothing in 0.7.0 reads it.
+
+### 22c. Repository work
+Read and write the five columns in the track mapper; backup and restore carry them; export to CSV and M3U ignore them; "Copy diagnostics" does not include them (they identify files).
+
+### 22d. Tests
+`TrackKey` priority and stability (table of cases, case-insensitivity of ids, null when nothing is set); a v12 database file made by the test upgrades to v13 with data intact and the new columns null; running the step twice is harmless; a v13 file opened by "a v12 build" is refused with the newer-version result (the existing restore check, driven with a lower `CurrentSchemaVersion` in the test); backup then restore keeps the columns.
+
+### 22e. Not in 0.7.0
+Computing hashes or fingerprints, `fpcalc`, AcoustID calls, the PRIVACY.md text and the opt-in dialog (all 0.7.2; drafts already in section 1). If the owner wants a free win now: compute `ContentHash` for new imports only, offline, in the existing import step (no network, no privacy change); the duplicate finder could use it. Not planned unless asked.
+
+### 22f. Risks
+A one-way migration (backup first, already the pattern); a column added now and never filled costs nothing but a few bytes; the bump must come after the genre and year work (19) so there is one step, not two.
+
+### 22g. Owner answers (22-Dec-2026)
+1. One step 13 with all five columns, done last in 0.7.0.
+2. Every filling job (content hash, fingerprint, ids, year) waits for 0.7.2.
+
+**To confirm before the bump:** 19g says genre and year stay tags only with no new columns, but "all five columns" here includes `Year`. Either `Year` is added empty (nothing reads or fills it in 0.7.0) or step 13 has four columns.
