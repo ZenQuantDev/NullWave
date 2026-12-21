@@ -37,6 +37,13 @@ public class ChangelogParserTests
     }
 
     [Fact]
+    public void ParseSections_WrappedBulletsAreJoinedAndNestedOnesStillDropped()
+    {
+        var sections = ChangelogParser.ParseSections("### Added\n- one (the same\n  text goes on).\r\n  And on.\n  - nested\n    more nested\n- two\n\n  a paragraph\n");
+        Assert.Equal(["one (the same text goes on). And on.", "two"], sections[0].Bullets);
+    }
+
+    [Fact]
     public void ParseSections_EmptyInputGivesNoSections()
     {
         Assert.Empty(ChangelogParser.ParseSections(""));

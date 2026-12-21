@@ -188,7 +188,7 @@ public static partial class Locales
         ["Settings_About_Tagline"] = "Персональный органайзер музыки",
         ["Settings_About_License"] = "Открытый исходный код · MIT",
         ["Settings_About_VersionTooltip"] = "Любопытство вознаграждается",
-        ["Settings_About_Section_WhatsNew"] = "ЧТО НОВОГО В ЭТОЙ ВЕРСИИ",
+        ["Settings_About_Section_WhatsNew"] = "Что нового в этой версии",
         ["Settings_About_ShowFullChangelog"] = "Показать весь список изменений",
         ["Settings_About_Section_BuiltWith"] = "Создано с помощью",
         ["Settings_About_Section_System"] = "Системная информация",

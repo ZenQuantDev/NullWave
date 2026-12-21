@@ -208,7 +208,7 @@ public static partial class Locales
         ["Settings_About_Tagline"] = "Personal music organizer",
         ["Settings_About_License"] = "Open Source · MIT",
         ["Settings_About_VersionTooltip"] = "The curious get rewarded",
-        ["Settings_About_Section_WhatsNew"] = "WHAT'S NEW IN THIS VERSION",
+        ["Settings_About_Section_WhatsNew"] = "What's new in this version",
         ["Settings_About_ShowFullChangelog"] = "Show full changelog",
         ["Settings_About_Section_BuiltWith"] = "Built with",
         ["Settings_About_Section_System"] = "System information",

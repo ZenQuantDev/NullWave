@@ -83,6 +83,7 @@ public static class ChangelogParser
         if (string.IsNullOrWhiteSpace(raw)) return sections;
 
         ChangelogSection? current = null;
+        var inBullet = false; // the last bullet may go on over the next, indented lines
 
         foreach (var rawLine in raw.Split('\n'))
         {
@@ -91,10 +92,18 @@ public static class ChangelogParser
             {
                 current = new ChangelogSection(line[4..].Trim(), new List<string>());
                 sections.Add(current);
+                inBullet = false;
             }
             else if ((line.StartsWith("- ") || line.StartsWith("* ")) && current != null)
             {
                 current.Bullets.Add(line[2..].Trim());
+                inBullet = true;
+            }
+            else
+            {
+                var text = line.TrimStart();
+                inBullet &= text.Length > 0 && text.Length < line.Length && !text.StartsWith("- ") && !text.StartsWith("* ");
+                if (inBullet) current!.Bullets[^1] += " " + text;
             }
         }
         return sections;
