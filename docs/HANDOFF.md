@@ -51,6 +51,24 @@ All pushed; `origin/dev/v0.7.0` was at 093c6fd at the start of this session.
 - Hidden badges and eggs (FUTURE-DESIGN 8): `BadgeKind.Hidden`, `Preferences.HiddenBadges`, `Helpers/Badges/HiddenBadges.cs`; Christmas logo unlocks "Christmas Rose", first play between 00:00 and 00:59 unlocks "Night Owl" (no moon on the logo yet). Konami (seek bar spells NULL) and the `Null` playlist cover are built too (FUTURE-DESIGN 8, tests `EasterEggTests`); Konami checked on screen, the cover and the reduced-motion toast not. Tests `HiddenBadgeTests`. Not checked on screen (a real December click or midnight play).
 - **Tag coverage (FUTURE-DESIGN 19b):** Settings > Maintenance > the library health button also shows how many songs have tags and albums. Not checked on screen. Run it on the real library, then decide the rest of section 19.
 
+## Night plan, 22-Dec-2026 (owner asleep: "do all left over tasks", commit and push)
+Doing, in this order, each with tests and its own commit:
+1. **Plugin store card** (FUTURE-DESIGN 20), behind `DevMode.ShowV07Features`: client for the signed list, browse, install, update, hints off by default. The app reads an optional `serial` number and refuses an older list than it has seen; lists without one still work. The index repository is not changed.
+2. **Labels that keep the old language** after a live switch (sort dropdown, update options).
+3. **Sidebar sections by keyboard** (Alt+Up / Alt+Down in Settings > Appearance).
+4. **"Run setup again"** in Settings > Help.
+5. **Translation coverage table** in the README, kept true by a test; "What NullWave is not"; outdated 0.6.6 text in the README.
+6. **Website v1** (FUTURE-DESIGN 21): `site/` and a build script; the workflow only builds a preview, publishing stays a manual step for the owner.
+7. **Moon on the logo** for the Night Owl egg; the flower card in the command palette.
+
+Not doing, and why:
+- Database step 13: must be the last change of 0.7.0, older versions refuse the file afterwards, and the owner still has to choose four or five columns.
+- More metadata work: the owner wants the tag numbers from the real library first.
+- Release banners (made by hand), SignPath, AUR, `WINGET_TOKEN`, winget-pkgs review: need the owner.
+- Showing lyrics, palette, audio and plugins to everyone: only after the owner has tested them.
+- Smart Features redesign, update channel, `ILibraryStore`, `IMusicSearchProvider`, unverified plugin agreement, "Finish later" checklist: no written spec yet (the rule is spec first).
+- Tray, close dialog, download queue, phone export: another session is building these.
+
 ## Review of everything since v0.6.6, 22-Dec-2026
 - `THIRD-PARTY-NOTICES.md`: 14 Avalonia links pointed to a commit that does not exist; SystemEvents and MicroCom.Runtime were behind; the Linux SkiaSharp and HarfBuzzSharp packages were missing. `DocsTruthTests` now compares the notices with the restored packages.
 - An unknown accent name fell back to Christmas Rose (without its surfaces) instead of the default Oxeye Daisy.
