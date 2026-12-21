@@ -59,6 +59,8 @@ public partial class SettingsViewModel
     [RelayCommand] private void PreviewDuplicates() { DedupeStatus = L("Settings_Maintenance_Status_ScanningDuplicates"); RemoveDuplicatesRequested?.Invoke(true); }
     [RelayCommand] private void RemoveDuplicates() { DedupeStatus = L("Settings_Maintenance_Status_RemovingDuplicates"); RemoveDuplicatesRequested?.Invoke(false); }
     [RelayCommand] private void ReviewDuplicates() => ReviewDuplicatesRequested?.Invoke();
+    public event Action? CompareBySoundRequested;
+    [RelayCommand] private void CompareBySound() => CompareBySoundRequested?.Invoke();
     [RelayCommand] private void PreviewSyncFiles() { SyncFilesStatus = L("Settings_Maintenance_Status_ScanningFiles"); SyncFilesRequested?.Invoke(true); }
     [RelayCommand] private void SyncFiles() { SyncFilesStatus = L("Settings_Maintenance_Status_SyncingFiles"); SyncFilesRequested?.Invoke(false); }
     [RelayCommand] private void RequestBackfillDurations() => BackfillDurationsRequested?.Invoke();
