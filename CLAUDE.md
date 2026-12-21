@@ -3,6 +3,7 @@
 NullWave is a music player and organizer (Avalonia 12, .NET 10, SQLite, LibVLC) for Windows and Linux, MIT, one maintainer (ZenQuantDev). No macOS, no paid signing.
 
 ## Start here
+0. `docs/HANDOFF.md`: latest session handoff (uncommitted work, open questions).
 1. `docs/PROJECT.md`, top block ("Update, 21-Dec-2026"): state, decisions, next steps, standing rules.
 2. `ROADMAP.md` ("How to use this roadmap"): release order and every open item.
 3. `docs/FUTURE-DESIGN.md`: written designs (fingerprinting, Subsonic, portable mode, website and plugin hosting, sidebar, badges, Easter eggs, banners).
