@@ -423,3 +423,131 @@ The owner asked that density reach the whole app: Settings, Profile, onboarding,
 - Floors: `icon-btn.sm` and `help-btn` stay 24; menu items never below 24.
 - Left fixed on purpose: inner spacing of single pages (onboarding steps and frame, the left Profile panel, charts), the command palette search row and the downloader consent page (their edges match no key without changing Comfortable), `card-select` and `duo-chip` (Settings pickers whose text must fit), tooltips, scroll bars, window chrome. They still change through the shared styles they use (buttons, inputs, menus, cards).
 - Row fonts follow the Font size setting: a Font size change re-applies the density row fonts too.
+
+## 18. Christmas Rose theme (0.7.0) (spec 21-Dec-2026, waiting for the owner; nothing built)
+
+The 0.7.0 signature edition. Palette from the flower (white petals with a pink flush, green-yellow stamens, dark leaves) mixed with winter (spruce green, frost grey-blue, candle gold, dusty rose). Not all white with red. Static only: no snow, particles, timers or extra animation, so nothing costs old PCs anything.
+
+### 18a. What exists today (checked 21-Dec-2026)
+- `Themes/Colors.axaml`: about 34 keys per mode live in `ThemeDictionaries` "Dark" and "Light"; about 24 keys are shared (accent, status, source brands, moods). Every `Color*` key has a `Brush*` read through `DynamicResource`.
+- Theme modes: Dark, Light, System, TrueBlack. TrueBlack is the Dark variant plus root-level overrides from `ThemeService.TrueBlackPalette`, set with `SetColor` and cleared with `RemoveColor` in `ApplyThemeMode`. A custom `ThemeVariant` silently falls back to Dark, so it is not an option.
+- Accents: `AccentDef(Name, Primary, Secondary)`. `CodenameAccent` is "Oxeye Daisy" (#EAB308 / #65A30D). `AccentPalette.Compute` derives ColorAccent, AccentHover, AccentDim, AccentGlow, Accent2 (+Dim, Glow), TextOnAccent, AccentText and the SystemAccent and slider keys. It measures contrast against fixed pages (Dark #1C2333, Light white, TrueBlack black) and mixes Dim and Glow toward fixed targets (#111827, white, black). `ColorRowHover` is not written by the accent code: it stays a blue tint (#144E9BFF) in both modes.
+- In System mode the `ActualThemeVariantChanged` handler re-runs only the hero art and the accent.
+- The signature card in `AppearanceTab.axaml` has "Oxeye Daisy" hard-coded 3 times. Other places tied to the codename: `ThemeService.Lookup` (unknown names fall back to `CodenameAccent`), the accent list in `LookFile.cs:86` (look-file import), `AccentPaletteTests` lines 13 and 88 (accents under test), the About 14-tap reward (`SettingsViewModel.Updates.cs`, sets `CodenameAccent`), `AppearancePresets` (OxeyeClassic), and the hero art (`oxeye_daisy_dark.png` / `_light.png`, About tab).
+- Wallpaper scenes (`WallpaperScenes.All`, drawn in `Views/Controls/SceneView.axaml`) are static gradient panels, so a winter scene costs no more than the current ones.
+- `LogoPalette.Resolve(look, accent)`: a duotone accent's pair, else graphite or white; ink by `InkFor` (mean luma above 0.55 gives dark ink #1A1D22). No session-only override exists.
+
+### 18b. Proposal
+- **A full palette, not only an accent.** Picking the signature card selects the accent "Christmas Rose" (#D4819A dusty rose / #B5C43F stamen) **and** the edition surfaces below, on top of Light or Dark. Other accents keep the normal surfaces.
+- **How it applies (recommended, unverified):** write the edition values into the existing "Dark" and "Light" `ThemeDictionaries` entries (keep the originals to restore), not into the root. Each variant then holds its own colours, so an OS light/dark flip in System mode needs nothing extra. This is not the custom-variant case the TrueBlack comment warns about, but it must be tried first. Fallback: root overrides like TrueBlack, re-applied in the `ActualThemeVariantChanged` handler as well.
+- **Stored as** the accent name only (`AccentColor = "Christmas Rose"`); no new setting. Look files carry it because the name joins the `LookFile` accent list.
+- **TrueBlack + Christmas Rose:** TrueBlack wins for surfaces (pure black stays pure black for OLED); only the accent applies. See question 2.
+- **`AccentPalette.Compute` gets an optional page colour** (and Dim/Glow mix target). Today's accents pass nothing and do not change. Christmas Rose passes its Hover colour, the lightest dark background and the darkest light one, so accent text keeps 4.5:1 on every surface, hover included.
+- **Oxeye Daisy** moves from the signature card to the end of `BaseAccents`, so people who use it keep it (duplicate-name check in tests). `CodenameAccent` becomes Christmas Rose; the 14-tap reward and `Lookup`'s fallback follow it automatically. Question: should the fallback stay Oxeye Daisy for users with an unknown saved name?
+- **Preset:** `ChristmasRose` replaces nothing; added next to OxeyeClassic: Dark, "Christmas Rose", Comfortable, Medium, scene `frost`, wallpaper 35.
+- **Scene `frost`** (new, static, OLED-safe = false, lite = yes): a spruce wash from the bottom, a frost grey-blue glow top left and one small candle-gold glow. Same panel pattern as `forest`.
+- **Hero art:** the About tab shows the Oxeye Daisy PNGs. New art is an asset question (question 3); until then About keeps the daisy art.
+
+### 18c. Palette: theme keys
+Translucent keys reuse today's alpha bytes (8C, 73, CC, E6, BF, E6) on the new Surface and Base.
+
+| Key | Dark | Light |
+|---|---|---|
+| ColorBase | #0F1A1C (night spruce) | #FCF9F9 (petal white) |
+| ColorSurface | #16252A | #F4F6F7 (frost) |
+| ColorSurfaceTranslucent | #8C16252A | #B3F4F6F7 |
+| ColorSurfaceHeavyTranslucent | #7316252A | #99F4F6F7 |
+| ColorRowBackdrop | #CC16252A | #E6F4F6F7 |
+| ColorBaseTranslucent | #E60F1A1C | #E6FCF9F9 |
+| ColorWindowScrim | #BF0F1A1C | #E6FCF9F9 |
+| ColorSurface2 | #1D3036 | #ECF1F3 |
+| ColorElevated | #243A41 | #FFFFFF |
+| ColorHover | #2C4750 | #E3EAED |
+| ColorBorder | #2A4248 | #DCE3E6 |
+| ColorBorderSub | #34515A | #C5D0D5 |
+| ColorSliderGroove | #2A4248 | #C5D0D5 |
+| ColorPlayerIcon | #B7C8D0 | #3C525C |
+| ColorTextPrimary | #F3EEF0 (petal) | #14261F (dark leaf) |
+| ColorTextSecondary | #B7C8D0 (frost) | #3C525C |
+| ColorTextMuted | #A3B6C0 | #4F626B |
+| ColorStarOn | #F2C46D (candle gold) | #B7791F |
+| ColorStarOff | #6E838C | #7D8E95 |
+| ColorAmberDark | #F2C46D | #B7791F |
+| ColorInlineCode | #F2C46D | #7E5200 |
+| ColorRed | #FF9580 (coral, not rose) | #A8322C |
+| ColorBlue | #94BEDD (frost) | #285A80 |
+| ColorAmber | #F2C46D | #7E5200 |
+| ColorGreen | #9BD48F | #2D622D |
+| ColorShuffle | #C8A7E6 | #653C98 |
+| ColorShuffleSmart | #F2C46D | #7E5200 |
+| ColorBlueDim | #1A3346 | #DDEAF3 |
+| ColorAmberDim | #3D2C0C | #F8EDD3 |
+| ColorGreenDim | #173A26 | #E0EFDC |
+| ColorRedDim | #43201C | #F8E1DE |
+| ColorRowHover | #14D4819A | #14D4819A |
+| ColorAccentDim, ColorAccentGlow | from the accent (below) | from the accent |
+
+Red is coral, not pink, so errors do not look like the rose accent.
+
+### 18d. Palette: accent and shared keys
+- Accent pair "Christmas Rose": primary #D4819A, secondary #B5C43F. With the page change in 18b, `Compute` gives:
+  - Dark: AccentText #DFA0B3, TextOnAccent black (7.41:1 on #D4819A; white would be 2.84), Hover #DD9DB0, Dim #483547, Glow #69475B, Accent2 #B5C43F, Accent2Dim #3F482E.
+  - Light: AccentText #8A5464, Accent2 #767F29, Hover #B46E83, Dim #F9ECF0, Glow #F0D3DC.
+- Unchanged on purpose: the Source* brand colours, the Mood colours, the Status colours (shared), ColorBlueDark.
+
+### 18e. Measured contrast (WCAG, measured 21-Dec-2026)
+Every text colour against every background of its mode.
+
+| Text | Dark (Base / Surface / Surface2 / Elevated / Hover) | Light (Base / Surface / Surface2 / Elevated / Hover) |
+|---|---|---|
+| TextPrimary | 15.44 / 13.74 / 11.97 / 10.42 / 8.61 | 15.12 / 14.60 / 13.90 / 15.83 / 13.01 |
+| TextSecondary | 10.28 / 9.15 / 7.97 / 6.94 / 5.74 | 7.85 / 7.59 / 7.22 / 8.22 / 6.76 |
+| TextMuted | 8.45 / 7.51 / 6.55 / 5.70 / 4.71 | 6.09 / 5.88 / 5.60 / 6.38 / 5.24 |
+| AccentText | 8.29 / 7.37 / 6.42 / 5.59 / 4.62 | 5.68 / 5.48 / 5.22 / 5.94 / 4.89 |
+| Red | 8.32 / 7.40 / 6.45 / 5.61 / 4.64 | 6.35 / 6.14 / 5.84 / 6.65 / 5.47 |
+| Blue | 9.00 / 8.01 / 6.98 / 6.07 / 5.02 | 7.00 / 6.76 / 6.44 / 7.33 / 6.03 |
+| Amber, InlineCode | 10.88 / 9.68 / 8.44 / 7.34 / 6.07 | 6.48 / 6.26 / 5.96 / 6.79 / 5.58 |
+| Green | 10.30 / 9.16 / 7.99 / 6.95 / 5.75 | 6.92 / 6.69 / 6.37 / 7.25 / 5.96 |
+| Shuffle | 8.55 / 7.60 / 6.63 / 5.76 / 4.77 | 7.56 / 7.30 / 6.95 / 7.92 / 6.50 |
+| TextOnAccent | black on #D4819A: 7.41 | Light uses the same rule on the same primary: black, 7.41 |
+
+- Status text on its own Dim (badges), dark / light: Red 6.75 / 5.33, Blue 6.64 / 5.98, Amber 8.24 / 5.83, Green 7.31 / 6.06.
+- Stars and stamen Accent2 are icons and fills, not text: they need 3:1 (StarOn light 3.48, StarOff dark 3.97, light 3.25; Accent2 light on white 4.34).
+- Today's default theme is lower: muted text on Hover 3.69, Sky accent text on Hover 3.62. Christmas Rose is the first palette that keeps 4.5:1 on Hover.
+- Logo for the egg (18f): top #F6E4EA (petal), bottom #C96F8A (rose). Mean luma 0.714, so `InkFor` picks dark ink #1A1D22: 13.84 on the petal, 4.93 on the rose.
+
+### 18f. Christmas logo Easter egg (section 8 draft)
+- Trigger: 5 clicks on the sidebar logo within 3 s, in December (local date from `DateTime.UtcNow.ToLocalTime()`, never `DateTime.Now`; the date is passed in so tests control it).
+- Effect: the logo uses the petal/rose pair above for the session. Not saved. Implement as a session-only override in `ThemeService` that `LogoColors` checks first, then `LogoVersion++`. Works with any accent and theme.
+- One toast, translated. With reduced motion, the same (there is no animation). Unlocks a hidden badge only if the badge work lands (section 8 rule: local, unsigned, shown only after unlocking).
+
+### 18g. Tests to add
+- Every Christmas Rose text key reaches 4.5:1 on Base, Surface, Surface2, Elevated and Hover in both modes (table-driven, reads the palette from code).
+- `AccentPalette.Compute` with a page colour: AccentText 4.5:1 on that page; without one, today's results are unchanged (existing tests stay).
+- Accent lists: add Christmas Rose to `AccentPaletteTests` (lines 13, 88); no duplicate names across codename, base and duotone; Oxeye Daisy still resolves.
+- `LookFile`: a look file with "Christmas Rose" imports without a diagnostic.
+- Switching away from Christmas Rose restores every original theme key (no leftover spruce on the default theme), in Dark, Light and TrueBlack.
+- Scene `frost` is found by `WallpaperScenes.Find`; localization coverage for its name, the toast and the new card texts.
+- Logo egg: 5 clicks in December gives the rose pair; in November or with 4 clicks, nothing; the pair is not saved to prefs.
+
+### 18h. Checks (owner, by hand)
+Every main tab (Library, Playlists, Collections, Now Playing, Search, Profile, Settings pages, the player bar, queue and lyrics panels), plus a dialog and a context menu:
+- Dark and Light, with Christmas Rose, then switched back to another accent;
+- System mode with an OS light/dark flip while the app runs;
+- TrueBlack with Christmas Rose;
+- maximized and normal window size;
+- English and Russian (long labels on the signature card);
+- the `frost` scene at the preset's opacity; the logo egg in December (or with the date faked in a test build).
+
+### 18i. Risks
+- Writing into `ThemeDictionaries` at run time is untested in this app; the fallback (root overrides plus a re-apply on variant flips) is known to work for TrueBlack.
+- Restoring originals: a key missed on the way back leaves spruce on the default theme. The restore test in 18g covers it.
+- Rose accent next to coral error red is still a warm pair; check the error toast and destructive buttons by eye.
+- Light AccentDim #F9ECF0 is a faint pink on a frost surface: selected rows may look weak; may need a stronger mix for this edition only.
+- Moving `CodenameAccent` changes the fallback for unknown saved names and the 14-tap reward.
+- No new art yet: About shows the daisy while the app says Christmas Rose.
+
+### 18j. Questions for the owner
+1. Full palette (accent + spruce/frost surfaces, recommended) or only the accent plus the `frost` scene?
+2. TrueBlack with Christmas Rose: keep pure black surfaces (recommended), or let the edition's dark surfaces win?
+3. Hero art for About: make new Christmas Rose art (needs an asset), or keep the daisy art for 0.7.0?
