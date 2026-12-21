@@ -74,12 +74,6 @@ downloads, artwork, and logs:
 
 Set `NULLWAVE_HOME` to relocate the data directory. 
 
-### macOS
-
-The matrix publishes unsigned `nullwave-osx-arm64.tar.gz` and `nullwave-osx-x64.tar.gz`. A signed,
-notarized `.dmg` is a separate certified build step (cannot be produced from a non-Mac host).
-Keyboard shortcuts map Ctrl→Cmd.
-
 ### Data directory
 
 All state (library DB, art cache, plugins, prefs, logs, wallpapers) lives under the platform data

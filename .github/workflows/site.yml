@@ -1,0 +1,41 @@
+name: Website
+# Builds the site (site/build.ps1) and keeps it as a downloadable preview. Nothing goes public from a push:
+# publishing is a manual run with "publish" ticked, after GitHub Pages was enabled (Settings > Pages > Source: GitHub Actions).
+on:
+    push:
+        branches: ["main", "dev/**"]
+        paths: ["site/**", ".github/workflows/site.yml", "PRIVACY.md", "CHANGELOG.md", "docs/GUIDE.md", "docs/CODE-SIGNING-POLICY.md", "docs/screenshots/**"]
+    workflow_dispatch:
+        inputs:
+            publish: { description: "Publish to GitHub Pages", type: boolean, default: false }
+
+permissions:
+    contents: read
+
+jobs:
+    build:
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        steps:
+            - uses: actions/checkout@v7
+            - name: Build and check
+              shell: pwsh
+              env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+              run: ./site/build.ps1 -Out site-out
+            - uses: actions/upload-artifact@v7
+              with: { name: site-preview, path: site-out, if-no-files-found: error }
+            - name: Package for Pages
+              if: github.event_name == 'workflow_dispatch' && inputs.publish
+              uses: actions/upload-pages-artifact@v5
+              with: { path: site-out }
+
+    publish:
+        needs: build
+        if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        permissions: { pages: write, id-token: write }
+        environment: { name: github-pages, url: "${{ steps.deploy.outputs.page_url }}" }
+        steps:
+            - id: deploy
+              uses: actions/deploy-pages@v5

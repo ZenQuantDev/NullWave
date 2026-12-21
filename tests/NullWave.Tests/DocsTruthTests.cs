@@ -163,6 +163,18 @@ public class DocsTruthTests
         }
     }
 
+    // The website shows these files themselves; a copy would go out of date.
+    [Fact]
+    public void The_website_is_built_from_the_repository_files()
+    {
+        var build = File.ReadAllText(Path.Combine(RepoRoot, "site", "build.ps1"));
+        foreach (var file in new[] { "PRIVACY.md", "CHANGELOG.md", "docs/GUIDE.md", "docs/CODE-SIGNING-POLICY.md" })
+        {
+            Assert.Contains($"'{file}'", build);
+            Assert.True(File.Exists(Path.Combine(RepoRoot, file)));
+        }
+    }
+
     private static string FindRepoRoot()
     {
         var dir = AppContext.BaseDirectory;

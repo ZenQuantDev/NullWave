@@ -477,3 +477,6 @@ TestResults/
 StrykerOutput/
 smoke-report.json
 .dev-scratch/
+
+# Built website (site/build.ps1)
+site-out/
