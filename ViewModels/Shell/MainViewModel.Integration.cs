@@ -259,7 +259,7 @@ public partial class MainViewModel
             var dialog = new Views.Dialogs.CreateFolderDialog();
             return await DialogService.Instance.ShowDialogAsync<string?>(dialog);
         };
-        Export = new ExportViewModel(_library, _export, _playlists);
+        Export = new ExportViewModel(_library, _export, _playlists, _prefsService);
         Detail = new TrackDetailViewModel(_library, _metadataLookup, _identity, _prefsService);
         Import = new ImportViewModel(_library, _metadata, _prefsService);
         Settings.ImportExistingLibraryRequested += () => Import.ImportFolderCommand.Execute(null);
