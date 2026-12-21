@@ -63,7 +63,7 @@ public static class InstallSourceInfo
         try
         {
             // The same feed UpdateService uses; nothing is fetched here, Velopack only looks at the local install.
-            var manager = new UpdateManager("https://github.com/ZenQuantDev/NullWave");
+            var manager = new UpdateManager(NullWave.Services.UpdateService.RepoUrl);
             installed = manager.IsInstalled;
             portable = installed && manager.IsPortable;
         }

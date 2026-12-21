@@ -17,13 +17,13 @@ public class UpdateVersioningTests
     }
 
     [Fact] public void Failed_check_never_says_up_to_date() =>
-        Assert.DoesNotContain("up to date", UpdateVersioning.StatusText(new UpdateCheckResult { Failed = true }));
+        Assert.DoesNotContain("up to date", UpdateVersioning.StatusText(new UpdateCheckResult { Failed = true }, English));
 
     [Fact] public void Build_without_updater_points_to_the_download() =>
-        Assert.Contains("download it from GitHub", UpdateVersioning.StatusText(new UpdateCheckResult { NotInstalled = true, IsUpdateAvailable = true, LatestVersion = "0.6.6", Source = NullWave.Helpers.InstallSource.PortableZip }));
+        Assert.Contains("download it from GitHub", UpdateVersioning.StatusText(new UpdateCheckResult { NotInstalled = true, IsUpdateAvailable = true, LatestVersion = "0.6.6", Source = NullWave.Helpers.InstallSource.PortableZip }, English));
 
     [Fact] public void Build_without_updater_can_be_up_to_date() =>
-        Assert.Contains("up to date", UpdateVersioning.StatusText(new UpdateCheckResult { NotInstalled = true, CurrentVersion = "0.6.5" }));
+        Assert.Contains("up to date", UpdateVersioning.StatusText(new UpdateCheckResult { NotInstalled = true, CurrentVersion = "0.6.5" }, English));
 
     [Theory]
     [InlineData("0.6.6", "0.6.5", true)]
@@ -50,5 +50,7 @@ public class UpdateVersioningTests
     }
 
     [Fact] public void Available_shows_target_version() =>
-        Assert.Contains("0.6.6", UpdateVersioning.StatusText(new UpdateCheckResult { IsUpdateAvailable = true, LatestVersion = "0.6.6" }));
+        Assert.Contains("0.6.6", UpdateVersioning.StatusText(new UpdateCheckResult { IsUpdateAvailable = true, LatestVersion = "0.6.6" }, English));
+
+    private static string English(string key) => NullWave.Helpers.Localization.Locales.English[key];
 }

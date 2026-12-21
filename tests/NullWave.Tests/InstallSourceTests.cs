@@ -87,9 +87,11 @@ public class InstallSourceTests
     [InlineData(InstallSource.Aur, "Updates come from your package manager")]
     public void Package_sources_show_only_the_version(InstallSource source, string expected)
     {
-        var text = UpdateVersioning.StatusText(new UpdateCheckResult { NotInstalled = true, IsUpdateAvailable = true, LatestVersion = "0.7.1", Source = source });
+        var text = UpdateVersioning.StatusText(new UpdateCheckResult { NotInstalled = true, IsUpdateAvailable = true, LatestVersion = "0.7.1", Source = source }, English);
         Assert.Contains(expected, text);
         Assert.Contains("0.7.1", text);
         Assert.DoesNotContain("GitHub", text);
     }
+
+    private static string English(string key) => NullWave.Helpers.Localization.Locales.English[key];
 }
