@@ -163,4 +163,22 @@ public class PlaybackNavigatorShuffleTests
 
         Assert.Same(s.SameTag, s.Nav.GetNextTrack(s.Current));
     }
+
+    [Fact]
+    public void Tracks_deleted_after_the_shuffle_was_dealt_are_passed_over_and_playback_goes_on()
+    {
+        var lib = NavTest.Music(30);
+        var version = 0;
+        var nav = new PlaybackNavigator(() => lib, () => version, new Random(4)) { IsShuffle = true };
+        var current = nav.GetNextTrack(null);
+
+        lib = lib.Take(3).ToList();
+        version++;
+
+        for (var i = 0; i < 40; i++)
+        {
+            current = nav.GetNextTrack(current);
+            Assert.Contains(current, lib);
+        }
+    }
 }

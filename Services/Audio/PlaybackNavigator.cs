@@ -250,15 +250,16 @@ public partial class PlaybackNavigator : ObservableObject
                 }
             }
 
-            if (_shuffleDeck.Count == 0 || _shuffleIndex >= _shuffleDeck.Count - 1)
-                BuildShuffleDeck();
+            // A track deleted after the deck was dealt is passed over; the old deck plus one new one is enough to find a live one.
+            Track? nextTrack = null;
+            for (var tries = _shuffleDeck.Count + queue.Count; nextTrack == null && tries > 0; tries--)
+            {
+                if (_shuffleDeck.Count == 0 || _shuffleIndex >= _shuffleDeck.Count - 1)
+                    BuildShuffleDeck();
 
-            _shuffleIndex++;
-            var nextId = _shuffleDeck[_shuffleIndex];
-
-            Track? nextTrack = _trackIndexMap.TryGetValue(nextId, out var idx)
-                ? queue[idx]
-                : queue.FirstOrDefault(t => t.Id == nextId);
+                _shuffleIndex++;
+                if (_trackIndexMap.TryGetValue(_shuffleDeck[_shuffleIndex], out var idx)) nextTrack = queue[idx];
+            }
 
             CurrentTrack = nextTrack;
             return nextTrack;

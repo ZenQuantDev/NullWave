@@ -339,7 +339,8 @@ public partial class PlayerViewModel
             }
         }
         var id = _playlistDeck[_playlistDeckPos++];
-        return _activePlaylist.Tracks.FirstOrDefault(t => t.Id == id);
+        // Removed from the list since the deck was dealt: draw again. The next deck holds only what is left.
+        return _activePlaylist.Tracks.FirstOrDefault(t => t.Id == id) ?? DrawPlaylistShuffle();
     }
 
     // Where the playlist is: the playing song, or the last playlist song while a queued one from outside plays.
