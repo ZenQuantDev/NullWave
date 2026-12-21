@@ -1,0 +1,19 @@
+{
+  "id": "lautfm",
+  "name": "laut.fm",
+  "version": "1.0.0",
+  "apiVersion": "1.2",
+  "author": "ZenQuant",
+  "description": "Thousands of user-made stations from laut.fm (mostly German). Uses the public laut.fm API; no key needed.",
+  "kinds": ["Radio"],
+  "entryPoint": "NullWave.Store.LautFm.LautFmPlugin, NullWave.Store.LautFm",
+  "homepage": "https://laut.fm",
+  "enabledByDefault": true,
+  "permissions": {
+    "network": true,
+    "accessApiKeys": false,
+    "allowedDomains": ["api.laut.fm"]
+  },
+  "minHostVersion": "0.6.6",
+  "license": "MIT"
+}

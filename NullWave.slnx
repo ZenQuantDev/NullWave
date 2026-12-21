@@ -9,6 +9,10 @@
     <Project Path="tools/NullWave.StoreSign/NullWave.StoreSign.csproj" />
     <Project Path="tools/NullWave.DevMcp/NullWave.DevMcp.csproj" />
   </Folder>
+  <Folder Name="/plugins/store/">
+    <Project Path="plugins/store/NullWave.Store.LautFm/NullWave.Store.LautFm.csproj" />
+    <Project Path="plugins/store/NullWave.Store.SomaFm/NullWave.Store.SomaFm.csproj" />
+  </Folder>
   <Folder Name="/plugins/">
     <Project Path="plugins/NullWave.Plugins.Contracts/NullWave.Plugins.Contracts.csproj" />
     <Project Path="plugins/NullWave.Plugins.Testing/NullWave.Plugins.Testing.csproj" />
