@@ -110,7 +110,8 @@ public class Preferences
     public string LastPage { get; set; } = "Library";
     public bool HasCompletedOnboarding { get; set; } = false;
     public bool SettingsSidebarCollapsed { get; set; } = false;
-    public string Language { get; set; } = "en-US";
+    /// <summary>Language code; empty until the user (or onboarding, from the OS language) picks one. Empty shows English.</summary>
+    public string Language { get; set; } = "";
     public string ProfileBannerColor { get; set; } = "accent";
     public bool EnableTrackSharing { get; set; } = false;
     public List<PairedDevice> PairedDevices { get; set; } = new();

@@ -85,7 +85,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         Sources = new SourcesTabViewModel(providerRegistry, _prefsService);
         
         _isSettingsSidebarCollapsed = prefsService.Current.SettingsSidebarCollapsed;
-        _selectedLanguage = prefsService.Current.Language;
+        _selectedLanguage = HasChosenLanguage ? prefsService.Current.Language : "en-US";
         
         
         // API Keys Init
@@ -315,6 +315,8 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string _selectedLanguage = "en-US";
     public List<KeyValuePair<string, string>> SupportedLanguages => LocalizationService.SupportedLanguages;
     public bool IsLanguageApplyVisible => SelectedLanguage != LocalizationService.Instance.CurrentLanguage;
+    /// <summary>False until a language is saved, so onboarding may still pick the OS language.</summary>
+    public bool HasChosenLanguage => !string.IsNullOrEmpty(_prefsService.Current.Language);
     
     partial void OnSelectedLanguageChanged(string value)
     {

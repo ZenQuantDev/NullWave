@@ -125,6 +125,28 @@ public sealed class SettingsViewBindingTests
     [Fact]
     public Task Onboarding_window_has_no_binding_errors() => AssertNoBindingErrors(vm => new OnboardingWindow(vm));
 
+    // Onboarding opens on every start until it is finished; it must not undo a language the user already picked.
+    [Fact]
+    public async Task Onboarding_keeps_a_language_the_user_already_picked()
+    {
+        string? kept = null, saved = null;
+        var osCulture = System.Globalization.CultureInfo.CurrentUICulture;
+        await CollectBindingErrors(vm =>
+        {
+            vm.SelectedLanguage = "ru-RU";
+            System.Globalization.CultureInfo.CurrentUICulture = new System.Globalization.CultureInfo("en-US");
+            return new OnboardingWindow(vm);
+        }, (prefs, window) =>
+        {
+            var vm = (SettingsViewModel)window.DataContext!;
+            (kept, saved) = (vm.SelectedLanguage, prefs.Current.Language);
+            System.Globalization.CultureInfo.CurrentUICulture = osCulture;
+            vm.SelectedLanguage = "en-US"; // the language service is shared with the other tests
+        });
+        Assert.Equal("ru-RU", kept);
+        Assert.Equal("ru-RU", saved);
+    }
+
     // Typing a key and moving on by Back/Next/the rail must save it; only the keys step saves.
     [Fact]
     public Task Leaving_the_keys_step_saves_the_typed_key() => CollectBindingErrors(

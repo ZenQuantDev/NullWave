@@ -132,7 +132,8 @@ public partial class OnboardingWindow : Window
         var match = settings.SupportedLanguages.FirstOrDefault(kv =>
             kv.Key.StartsWith(osLang, StringComparison.OrdinalIgnoreCase));
 
-        if (match.Key is not null && settings.SelectedLanguage != match.Key)
+        // Only on a first run: a language the user already picked wins over the OS language.
+        if (!settings.HasChosenLanguage && match.Key is not null && settings.SelectedLanguage != match.Key)
             settings.SelectedLanguage = match.Key;
 
         settings.CheckDependenciesCommand.Execute(null);
