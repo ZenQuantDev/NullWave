@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=NullWave
+GenericName=Music Player
+Exec=/usr/bin/nullwave %u
+Icon=nullwave
+Terminal=false
+Categories=AudioVideo;Audio;Player;Music;
+MimeType=x-scheme-handler/nullwave;

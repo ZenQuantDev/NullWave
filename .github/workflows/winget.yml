@@ -1,0 +1,37 @@
+name: WinGet
+# After a stable release is published (not a draft, not a pre-release), open the update pull request in
+# microsoft/winget-pkgs. Works only once ZenQuantDev.NullWave is accepted there (first submission by hand,
+# manifests in packaging/winget). Skips quietly while the WINGET_TOKEN secret is missing.
+on:
+    release:
+        types: [published]
+    workflow_dispatch:
+        inputs:
+            tag: { description: "Release tag, for example v0.7.0", required: true }
+
+permissions:
+    contents: read
+
+jobs:
+    winget:
+        if: ${{ !github.event.release.prerelease }}
+        runs-on: windows-latest
+        timeout-minutes: 15
+        steps:
+            - name: Submit update to winget-pkgs
+              shell: pwsh
+              env:
+                  WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }} # classic token with public_repo, owner's account (wingetcreate forks and opens the PR)
+                  TAG: ${{ github.event.release.tag_name || inputs.tag }}
+              run: |
+                  if (-not $env:WINGET_TOKEN) { Write-Host "WINGET_TOKEN is not set; skipping."; exit 0 }
+                  if ($env:TAG -notmatch '^v\d+\.\d+\.\d+$') { Write-Host "Not a stable tag ($env:TAG); skipping."; exit 0 }
+                  $v = $env:TAG.Substring(1)
+                  $base = "https://github.com/ZenQuantDev/NullWave/releases/download/$env:TAG"
+                  Invoke-WebRequest https://aka.ms/wingetcreate/latest -OutFile wingetcreate.exe
+                  # Self-contained installers only: the WinGet test machine has no .NET runtime. wingetcreate downloads them and computes the hashes.
+                  ./wingetcreate.exe update ZenQuantDev.NullWave --version $v `
+                      --urls "$base/NullWave-$v-Setup.exe|x64" "$base/NullWave-$v-arm64-Setup.exe|arm64" `
+                      --release-notes-url "https://github.com/ZenQuantDev/NullWave/releases/tag/$env:TAG" `
+                      --submit --token $env:WINGET_TOKEN
+                  exit $LASTEXITCODE

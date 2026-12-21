@@ -1,0 +1,41 @@
+# Maintainer: ZenQuant <set before the first AUR push>
+# Draft for the AUR package nullwave-bin (docs/FUTURE-DESIGN.md 12d). Not published yet; not built with makepkg yet.
+pkgname=nullwave-bin
+pkgver=0.6.6
+pkgrel=1
+pkgdesc="Music player and organizer for local files plus YouTube, SoundCloud and Bandcamp in one library"
+arch=('x86_64' 'aarch64')
+url="https://github.com/ZenQuantDev/NullWave"
+license=('MIT')
+depends=('vlc' 'ffmpeg' 'icu' 'fontconfig')
+optdepends=('yt-dlp: download music from links'
+            'libsecret: keep API keys in the desktop keyring')
+provides=('nullwave')
+conflicts=('nullwave')
+options=('!strip' '!debug')
+_raw="https://raw.githubusercontent.com/ZenQuantDev/NullWave/v$pkgver"
+_rel="https://github.com/ZenQuantDev/NullWave/releases/download/v$pkgver"
+source=("LICENSE-$pkgver::$_raw/LICENSE"
+        "nullwave-$pkgver.png::$_raw/packaging/linux/nullwave.png"
+        'nullwave-url.desktop')
+source_x86_64=("NullWave-$pkgver-x86_64.tar.gz::$_rel/NullWave-$pkgver-linux-x64-Portable.tar.gz")
+source_aarch64=("NullWave-$pkgver-aarch64.tar.gz::$_rel/NullWave-$pkgver-linux-arm64-Portable.tar.gz")
+# The archive holds its files at the top level, so it is unpacked straight into /opt/nullwave in package().
+noextract=("NullWave-$pkgver-x86_64.tar.gz" "NullWave-$pkgver-aarch64.tar.gz")
+sha256sums=('235ec8abea6d5886c37355f6de9f14732824408cd91f932b0eac9f03beefa1a9'
+            'bdc7fa24ead2424217a3122aef44e459cf9abc2166bae5bf64edace4c16efa70'
+            'fa2b17bbd864c65314ca6842f3527dbecaf287db621529cdd13ee6da84a489e0')
+sha256sums_x86_64=('b01ae1a8bea149c4349d8c96d6d93f43a3e465a70b4e144f81d522521cc5f637')
+sha256sums_aarch64=('810da8543bcd31af9df820c40c133866d75503b2615d598bb23048d85ee86e02')
+
+package() {
+    install -d "$pkgdir/opt/nullwave" "$pkgdir/usr/bin"
+    bsdtar -xf "$srcdir/NullWave-$pkgver-$CARCH.tar.gz" -C "$pkgdir/opt/nullwave"
+    chmod 755 "$pkgdir/opt/nullwave/NullWave"
+    # Tells the app it came from a package: it shows "System package" and does not update itself (12a).
+    echo aur > "$pkgdir/opt/nullwave/install-source"
+    ln -s /opt/nullwave/NullWave "$pkgdir/usr/bin/nullwave"
+    install -Dm644 "nullwave-$pkgver.png" "$pkgdir/usr/share/icons/hicolor/512x512/apps/nullwave.png"
+    install -Dm644 nullwave-url.desktop "$pkgdir/usr/share/applications/nullwave-url.desktop"
+    install -Dm644 "LICENSE-$pkgver" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}
