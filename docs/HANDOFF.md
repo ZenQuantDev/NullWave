@@ -35,7 +35,7 @@ All pushed; `origin/dev/v0.7.0` was at 093c6fd at the start of this session.
 
 ## Committed and pushed 21-Dec-2026: Christmas Rose spec (b35aa12), CI green
 
-## Committed, not pushed: `2ef3585` "fix(ui): Russian labels that were cut off and the sidebar width text"
+## Committed 21-Dec-2026: `2ef3585` "fix(ui): Russian labels that were cut off and the sidebar width text"
 - Settings nav "Разработчикам"; theme-mode titles and the profile-frame warning wrap (Grid, not a horizontal StackPanel); sidebar-width text 180 / 240 / 300 px. Checked in Russian at 950x680 and maximized.
 
 ## Committed 22-Dec-2026: Christmas Rose theme (FUTURE-DESIGN 18); owner checks still open
@@ -44,7 +44,6 @@ All pushed; `origin/dev/v0.7.0` was at 093c6fd at the start of this session.
 - Checked on screen (dev app, seeded tracks): Library, Albums, Artists, Radio, Files, a playlist, Profile, Settings > Appearance; Dark, Light, TrueBlack; 1280x780 and maximized; English and Russian. The Russian signature text was shortened to fit on one line.
 - Also checked later: a track context menu, the Add to playlist dialog (dark) and Audiobooks (empty). Not checked: Now Playing and the player with a track playing (seeded tracks have no audio); an OS light/dark flip in System mode; the logo egg on screen (the dev tool cannot click the logo; logic covered by tests); light theme dialogs and menus.
 - Found, not fixed (older): the sort dropdown label in the track list ("Date added") does not follow a live language switch.
-- Note: another session added a WinGet line to `docs/FUTURE-DESIGN.md` (section 12c) and `packaging/winget/`; not part of this work.
 
 ## Committed 22-Dec-2026: sidebar sections, pin limit, hidden badges, tag coverage
 - **Specs written 22-Dec-2026 (no code):** FUTURE-DESIGN 19 better metadata, 20 plugin store and index, 21 website v1, 22 fingerprint schema. Each ends with questions for the owner. Findings: embedded genre and year are read and thrown away on import; the app never fetches the plugin index (and `PRIVACY.md` has no address for it); the schema bump (13) should carry the fingerprint columns and `Year` in one step at the end of 0.7.0. Nothing was built from them yet.
@@ -67,7 +66,7 @@ All pushed; `origin/dev/v0.7.0` was at 093c6fd at the start of this session.
 ## Designs waiting for the owner (FUTURE-DESIGN 9 and 12-16)
 - Install source detection (12a): committed f2a7bda (see above).
 - SignPath (12b): prototype with the test policy on `dev/*`; real application only after the owner says yes.
-- WinGet (12c) and AUR (12d) in 0.7.1; nightly channel (12e); Flatpak (12f) later, libvlc and ffmpeg must be built inside it.
+- WinGet (12c): submitted, see below. AUR (12d) and the nightly channel (12e) in 0.7.1; Flatpak (12f) later, libvlc and ffmpeg must be built inside it.
 - Icon packs (13) need semantic icon names first; after density modes and looks.
 - Settings file (14): backups already carry the settings; only "Export / Import settings" is proposed.
 - Sonara ideas (15): embedded lyrics and save queue as playlist are small; keep-awake, import tally, silence trimming next; Listen Together and shared playlists need pairing first.
@@ -82,11 +81,11 @@ Last checks (22-Dec-2026): full tests 2193/2193 (Release), Debug and Release bui
 - To publish SomaFM (owner only, the key stays on the owner's PC): `pwsh plugins/store/Pack-StorePlugin.ps1 ...`, `sign-package` the zip, upload it as release `somafm-1.0.0`, PR the entry into `plugins.json`, then `sign-index`. Steps in `plugins/store/README.md`.
 
 ## WinGet and AUR (started 21-Dec-2026, committed 22-Dec-2026)
-- `packaging/winget/manifests/z/ZenQuantDev/NullWave/0.6.6/`: three manifest files for 0.6.6 (self-contained Setup.exe x64 and arm64, silent `--silent`, hashes match SHA256SUMS). `winget validate` passes; `ZenQuantDev.NullWave` is not taken.
+- `packaging/winget/manifests/z/ZenQuantDev/NullWave/0.6.6/`: three manifest files for 0.6.6 (self-contained Setup.exe x64 and arm64, silent `--silent`, hashes match SHA256SUMS). `winget validate` passes.
 - `.github/workflows/winget.yml`: after a stable release is published, opens the WinGet update PR with wingetcreate. Skips until the `WINGET_TOKEN` secret exists and until the package is accepted.
-- Sandbox feature is enabled (21-Dec); it works after a Windows restart. Microsoft's `Tools` folder is cloned at `..\winget-pkgs` (outside this repo). Exact test command: `packaging/winget/README.md`. **Sandbox tests 21-Dec-2026 (unattended): passed.** x64 Setup.exe downloaded, hash matched, `--silent` exit 0, Apps entry NullWave 0.6.6 by publisher NullWave, `winget list --name NullWave` finds it, the app started and kept running 20 s. Microsoft's ARP-compare step errors in a fresh Sandbox (their script; install unaffected). Not tested: arm64, updating from an older version, `.github/workflows/winget.yml` (its PowerShell parses; it has not run). Details in FUTURE-DESIGN 12c.
-- **Submitted 21-Dec-2026 by the owner: https://github.com/microsoft/winget-pkgs/pull/513610** (0.6.6, x64 + arm64, via `wingetcreate submit` with a browser sign-in; the tool is installed and the GitHub login is cached on the owner's PC). Waiting for Microsoft's bots and a reviewer. If a check fails, paste the bot comment to Claude. After it is accepted: add `winget install ZenQuantDev.NullWave` to README.md, then create the classic `public_repo` token and the `WINGET_TOKEN` secret so `winget.yml` can send later versions.
-- Sandbox closed and its cache deleted (22-Dec); the `..\winget-pkgs\Tools` clone is kept for later tests. A `vmmemWindowsSandbox` process (3.4 GB) stayed after the force-close; it goes away by itself or at the next Windows restart.
+- Windows Sandbox is enabled and works on the owner's PC. Microsoft's `Tools` folder is cloned at `..\winget-pkgs` (outside this repo). Exact test command: `packaging/winget/README.md`. **Sandbox tests 21-Dec-2026 (unattended): passed.** x64 Setup.exe downloaded, hash matched, `--silent` exit 0, Apps entry NullWave 0.6.6 by publisher NullWave, `winget list --name NullWave` finds it, the app started and kept running 20 s. Microsoft's ARP-compare step errors in a fresh Sandbox (their script; install unaffected). Not tested: arm64, updating from an older version, `.github/workflows/winget.yml` (its PowerShell parses; it has not run). Details in FUTURE-DESIGN 12c.
+- **Submitted 21-Dec-2026 by the owner: https://github.com/microsoft/winget-pkgs/pull/513610** (0.6.6, x64 + arm64, via `wingetcreate submit` with a browser sign-in; the tool is installed and the GitHub login is cached on the owner's PC). CLA signed and passed 21-Dec. Checked 22-Dec 00:53: open, no labels, no new comments, validation pipeline not reported yet; "merging is blocked" is normal until a Microsoft reviewer approves. If a check fails, paste the bot comment to Claude. After it is accepted: add `winget install ZenQuantDev.NullWave` to README.md, then create the classic `public_repo` token and the `WINGET_TOKEN` secret so `winget.yml` can send later versions.
+- Sandbox closed, its cache and memory process are gone (22-Dec); the `..\winget-pkgs\Tools` clone is kept for later tests.
 - Submit steps: `packaging/winget/README.md`.
 - Left: the review of winget-pkgs PR 513610, then the README install line and the `WINGET_TOKEN` secret.
 - AUR draft in `packaging/aur/` (FUTURE-DESIGN 12d): needs an AUR account and a makepkg test on Arch before publishing. The draft is for 0.6.6, which has no install-source detection, so publish it with the first 0.7.0 release instead.
@@ -94,7 +93,8 @@ Last checks (22-Dec-2026): full tests 2193/2193 (Release), Debug and Release bui
 ## Open questions for the owner
 - Add embedded lyrics and "Save queue as playlist" to 0.7.0?
 - SignPath: apply or not (Sonora shows it working for a similar app; pipeline in FUTURE-DESIGN 12b).
-- Which of the 12-16 designs go into which release (proposal in FUTURE-DESIGN section 9)? AUR needs an AUR account; WinGet automation needs a token secret.
+- Which of the remaining 12-16 designs go into which release (proposal in FUTURE-DESIGN section 9)? AUR needs an AUR account.
+- The spec questions in FUTURE-DESIGN 19g, 20f, 21g and 22g.
 - Banner credit line.
 - VS Code default terminal: PowerShell (set now) or Git Bash.
 - Draft a pinned Discussions post?
@@ -108,4 +108,4 @@ Density modes (committed, owner checks per FUTURE-DESIGN 17e), "Christmas Rose" 
 - Playback of SomaFM `.pls` and laut.fm streams in the app; a live out-of-process laut.fm run.
 - A store UI (none yet), Velopack + SignPath together.
 - The new Windows Terminal default profile.
-- Every design in FUTURE-DESIGN 12-16 is on paper only. Unchecked facts there: Velopack updating the Windows "Apps" version after a self-update (WinGet), signing Setup.exe after `vpk pack`, the Flathub .NET 10 generator flags.
+- The designs in FUTURE-DESIGN 12-16 are on paper only, except 12a (built), 12c (submitted) and 12d (draft). Unchecked facts there: Velopack updating the Windows "Apps" version after a self-update (WinGet), signing Setup.exe after `vpk pack`, the Flathub .NET 10 generator flags.

@@ -72,7 +72,8 @@ Grep of the code found no trace of these. Do not rebuild anything outside this l
 | Plugins | Unverified plugin install with warning and no-liability agreement | 28 | 0.7.0 |
 | Updates | **Install source detection** built 21-Dec-2026, committed f2a7bda, CI green (`InstallSource` in Helpers/Platform; Velopack builds (installer, AppImage, Windows Portable.zip) update themselves; Flatpak and distro packages show only the new version; About and Copy diagnostics show it; docs/FUTURE-DESIGN.md 12a). Left: the AUR package must write the `install-source` file; check on a real Flatpak and AUR install | 28 | 0.7.0 |
 | Signing | SignPath pipeline prototype with the test policy (sign our files before `vpk pack`; 12b) | 30 | 0.7.0 |
-| Packaging | **WinGet** `ZenQuantDev.NullWave` (12c), **AUR** `nullwave-bin` (12d), **nightly** pre-release channel (12e) | 28 | 0.7.1 |
+| Packaging | **WinGet** `ZenQuantDev.NullWave` (12c): 0.6.6 submitted 21-Dec-2026 (winget-pkgs PR 513610, in review); left: README install line and the `WINGET_TOKEN` secret once accepted | 28 | 0.7.0 |
+| Packaging | **AUR** `nullwave-bin` (12d, draft in `packaging/aur/`), **nightly** pre-release channel (12e) | 28 | 0.7.1 |
 | Packaging | **Flatpak / Flathub** (libvlc and ffmpeg built in the manifest; 12f) | 28 | 0.8.0+ |
 | UI | Icon packs over semantic icon names (13); looks with per-effect switches and player styles (15) | 33 | 0.8.x |
 | Settings | Export / import settings only, reusing `SettingsSnapshot` (14) | 26 | 0.7.2 |
