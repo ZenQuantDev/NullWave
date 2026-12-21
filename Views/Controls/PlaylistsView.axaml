@@ -88,8 +88,8 @@
                 Background="{StaticResource BrushSurface}">
             <Grid ColumnDefinitions="*,8,Auto,8,Auto">
                 <TextBox AutomationProperties.Name="{loc:Loc Playlist_Tooltip_Rename}" Grid.Column="0" Text="{Binding Playlist.RenameText, Mode=TwoWay}" FontSize="{DynamicResource FontSizeLg}" FontWeight="SemiBold"/>
-                <Button Grid.Column="2" Classes="primary" Content="{loc:Loc Playlist_Button_Save}" Command="{Binding Playlist.ConfirmRenameCommand}" Padding="16,8"/>
-                <Button Grid.Column="4" Classes="secondary" Content="{loc:Loc Playlist_Button_Cancel}" Command="{Binding Playlist.CancelRenameCommand}" Padding="16,8"/>
+                <Button Grid.Column="2" Classes="primary" Content="{loc:Loc Playlist_Button_Save}" Command="{Binding Playlist.ConfirmRenameCommand}"/>
+                <Button Grid.Column="4" Classes="secondary" Content="{loc:Loc Playlist_Button_Cancel}" Command="{Binding Playlist.CancelRenameCommand}"/>
             </Grid>
         </Border>
 
@@ -236,7 +236,7 @@
                                 </Panel>
                             </Border>
 
-                            <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="2" Margin="10,0,8,0">
+                            <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="{DynamicResource RowTextSpacing}" Margin="10,0,8,0">
                                 <TextBlock Text="{Binding Title}" Foreground="{StaticResource BrushTextPrimary}"
                                            FontSize="{DynamicResource RowTitleSize}" FontWeight="Medium" TextTrimming="CharacterEllipsis"/>
                                 <TextBlock Text="{Binding Artist}" Foreground="{StaticResource BrushTextSecondary}"

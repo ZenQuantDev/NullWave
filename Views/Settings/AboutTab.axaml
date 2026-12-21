@@ -7,7 +7,7 @@
              xmlns:controls="using:NullWave.Views.Controls"
              x:Class="NullWave.Views.Settings.AboutTab"
              x:DataType="vm:SettingsViewModel">
-  <ScrollViewer Padding="24,20" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+  <ScrollViewer Padding="{DynamicResource PagePadding}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
     <StackPanel Spacing="0" MaxWidth="1700">
       <!-- HERO -->
         <Border Classes="settings-card" ClipToBounds="True">

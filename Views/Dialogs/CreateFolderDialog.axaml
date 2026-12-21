@@ -7,7 +7,7 @@
         WindowStartupLocation="CenterScreen"
         CanResize="False"
         Background="{StaticResource BrushBase}">
-    <DockPanel Margin="20">
+    <DockPanel Margin="{DynamicResource DialogPadding}">
         <StackPanel DockPanel.Dock="Bottom"
                     Orientation="Horizontal"
                     HorizontalAlignment="Right"
@@ -15,12 +15,10 @@
                     Margin="0,16,0,0">
             <Button Content="{loc:Loc Dialog_Cancel}"
                     Click="OnCancel"
-                    Classes="secondary"
-                    Padding="16,8"/>
+                    Classes="secondary"/>
             <Button Content="{loc:Loc Dialog_Create}"
                     Click="OnCreate"
-                    Classes="primary"
-                    Padding="16,8"/>
+                    Classes="primary"/>
         </StackPanel>
 
         <StackPanel Spacing="8" VerticalAlignment="Center">

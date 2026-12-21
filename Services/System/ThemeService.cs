@@ -361,53 +361,94 @@ public partial class ThemeService : ObservableObject
         double mult = scale switch { "Small" => 0.92, "Large" => 1.10, _ => 1.0 };
         foreach (var (key, basis) in FontScaleTable)
             SetRes(key, Math.Round(basis * mult, 1));
+        // Row fonts come from the density table and follow the same multiplier.
+        _fontMultiplier = mult;
+        foreach (var (key, _) in DensityFontTable)
+            SetRes(key, DensityValues(_density, mult)[key]!);
     }
 
-    /// <summary>Sets row, art, card and nav sizes from compact mode or the track-row style (Compact, Cozy, or the default).</summary>
+    /// <summary>Density levels from the two settings: the super-compact switch, then the row style.</summary>
+    public enum DensityLevel { SuperCompact, Compact, Comfortable, Relaxed }
+
+    public static DensityLevel DensityOf(Preferences p) => p.CompactMode
+        ? DensityLevel.SuperCompact
+        : p.TrackRowStyle switch { "Compact" => DensityLevel.Compact, "Cozy" => DensityLevel.Relaxed, _ => DensityLevel.Comfortable };
+
+    private static object[] D(double a, double b, double c, double d) => [a, b, c, d];
+    private static object[] T(string a, string b, string c, string d) => [Thickness.Parse(a), Thickness.Parse(b), Thickness.Parse(c), Thickness.Parse(d)];
+
+    /// <summary>Every density key with its value per level (SuperCompact, Compact, Comfortable, Relaxed); docs/FUTURE-DESIGN.md section 17.
+    /// Shapes.axaml holds the Comfortable values as defaults.</summary>
+    internal static readonly (string Key, object[] Values)[] DensityTable =
+    {
+        ("TrackRowHeight", D(28, 32, 44, 56)),
+        ("RowMargin", T("8,1", "8,2", "8,4", "8,8")),
+        ("RowTextSpacing", D(0, 2, 2, 2)),
+        ("RowArtSize", D(24, 28, 40, 48)),
+        ("CollectionCardSize", D(120, 136, 156, 184)),
+        ("CollectionCardWidth", D(140, 156, 176, 204)),
+        ("QueueRowHeight", D(32, 40, 48, 56)),
+        ("QueueArtSize", D(24, 32, 40, 48)),
+        ("DetailArtHeight", D(140, 180, 220, 260)),
+        ("MiniPlayerHeight", D(76, 84, 92, 100)),
+        ("MiniArtSize", D(44, 48, 52, 60)),
+        ("NavTileSize", D(28, 32, 36, 40)),
+        ("NavIconSize", D(16, 16, 20, 24)),
+        ("SidebarNavPadding", T("8,0", "12,0", "12,4", "12,8")),
+        ("NavPadding", T("8,4", "12,4", "12,8", "12,12")),
+        ("CardPadding", T("12", "16", "20", "24")),
+        ("CardMargin", T("0,0,0,8", "0,0,0,12", "0,0,0,16", "0,0,0,20")),
+        ("SectionLabelMargin", T("0,16,0,8", "0,20,0,8", "0,24,0,12", "0,28,0,16")),
+        ("SettingsHeaderHeight", D(64, 72, 84, 96)),
+        ("ButtonPadding", T("10,4", "12,6", "16,8", "20,12")),
+        ("GhostButtonPadding", T("8,4", "10,6", "14,7", "18,10")),
+        ("DangerButtonPadding", T("12,4", "14,6", "18,9", "22,12")),
+        ("ChipPadding", T("8,2", "10,4", "12,6", "16,8")),
+        ("InputPadding", T("8,2", "8,4", "10,7", "12,10")),
+        ("ListItemPadding", T("8,4", "8,6", "10,8", "12,12")),
+        ("MenuItemPadding", T("6,2", "8,4", "8,6", "12,8")),
+        ("MenuItemMinHeight", D(24, 28, 32, 40)),
+        ("TabItemPadding", T("12,6", "12,8", "16,10", "20,12")),
+        ("IconButtonSize", D(28, 28, 32, 36)),
+        ("PlayButtonSize", D(36, 40, 40, 48)),
+        ("BannerPadding", T("8,6", "12,8", "14,12", "16,16")),
+        ("SeparatorMargin", T("0,8", "0,10", "0,14", "0,18")),
+        ("PanelHeaderMargin", T("12,12,12,0", "12,12,12,0", "16,16,16,0", "20,20,20,0")),
+        ("DialogPadding", T("12", "16", "20", "24")),
+        ("DialogPaddingTight", T("8", "12", "16", "20")),
+        ("PagePadding", T("12,8", "16,12", "24,20", "32,28")),
+    };
+
+    /// <summary>Row title and secondary text per level, before the Font size multiplier; never below <see cref="MinFontSize"/>.</summary>
+    internal static readonly (string Key, double[] Values)[] DensityFontTable =
+    {
+        ("RowTitleSize", [12, 13, 15, 16]),
+        ("RowSubSize", [11, 11, 12, 13]),
+    };
+
+    internal const double MinFontSize = 11;
+    private DensityLevel _density = DensityLevel.Comfortable;
+    private double _fontMultiplier = 1.0;
+
+    /// <summary>Every density key for one level, row fonts scaled by the font multiplier.</summary>
+    internal static Dictionary<object, object?> DensityValues(DensityLevel level, double fontMultiplier)
+    {
+        var i = (int)level;
+        var values = new Dictionary<object, object?>();
+        foreach (var (key, v) in DensityTable) values[key] = v[i];
+        foreach (var (key, v) in DensityFontTable) values[key] = Math.Max(MinFontSize, Math.Round(v[i] * fontMultiplier));
+        return values;
+    }
+
+    /// <summary>Applies the density level to every window at once (one resource change, so one layout pass).</summary>
     public void ApplyDensity(Preferences p)
     {
-        bool compact = p.CompactMode;
-        (double row, double art, double title, double sub,
-         double mini, double miniArt, Thickness rowMargin, Thickness navPad) =
-            compact
-            ? (30.0, 22.0, 12.0, 11.0, 78.0, 44.0, new Thickness(8, 1), new Thickness(10, 3))
-            : p.TrackRowStyle switch
-            {
-                "Compact" => (32.0, 24.0, 13.0, 11.0, 90.0, 52.0, new Thickness(8, 2), new Thickness(12, 8)),
-                "Cozy"    => (56.0, 48.0, 16.0, 12.0, 96.0, 52.0, new Thickness(8, 8), new Thickness(12, 10)),
-                _         => (44.0, 40.0, 15.0, 12.0, 90.0, 52.0, new Thickness(8, 5), new Thickness(12, 8)),
-            };
-
-        SetRes("TrackRowHeight", row);
-        SetRes("RowArtSize", art);
-        SetRes("RowTitleSize", title);
-        SetRes("RowSubSize", sub);
-        SetRes("MiniPlayerHeight", mini);
-        SetRes("MiniArtSize", miniArt);
-        SetRes("RowMargin", rowMargin);
-        SetRes("NavPadding", navPad);
-        SetRes("DetailArtHeight", compact ? 140.0 : 220.0);
-        SetRes("QueueRowHeight", compact ? 36.0 : 48.0);
-        SetRes("QueueArtSize", compact ? 28.0 : 40.0);
-        SetRes("CardPadding", compact ? new Thickness(16, 14) : new Thickness(20));
-        SetRes("CardMargin", compact ? new Thickness(0, 0, 0, 10) : new Thickness(0, 0, 0, 16));
-        SetRes("SectionLabelMargin", compact ? new Thickness(0, 16, 0, 8) : new Thickness(0, 24, 0, 12));
-        SetRes("SettingsHeaderHeight", compact ? 64.0 : 84.0);
-
-        (double navTile, Thickness sideNavPad) = compact
-            ? (28.0, new Thickness(10, 3))
-            : p.TrackRowStyle switch
-            {
-                "Compact" => (32.0, new Thickness(12, 4)),
-                "Cozy"    => (40.0, new Thickness(12, 6)),
-                _         => (36.0, new Thickness(12, 4)),
-            };
-        SetRes("NavTileSize", navTile);
-        SetRes("SidebarNavPadding", sideNavPad);
-
-        TrackRowHeight = row;
-        RowArtSize = art;
-        Log.Debug("[ThemeService] Density applied: compact={Compact}, row={Row}", compact, row);
+        _density = DensityOf(p);
+        var values = DensityValues(_density, _fontMultiplier);
+        TrackRowHeight = (double)values["TrackRowHeight"]!;
+        RowArtSize = (double)values["RowArtSize"]!;
+        RunOnUi(() => (Application.Current?.Resources as Avalonia.Controls.ResourceDictionary)?.SetItems(values));
+        Log.Debug("[ThemeService] Density applied: {Level}", _density);
     }
 
     /// <summary>Sets the sidebar width: Narrow 180, Wide 300, otherwise 240 pixels.</summary>

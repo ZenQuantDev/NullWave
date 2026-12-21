@@ -28,7 +28,7 @@
         </Style>
     </UserControl.Styles>
 
-    <ScrollViewer Padding="24,20" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+    <ScrollViewer Padding="{DynamicResource PagePadding}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Spacing="12">
 
             <!-- Header: Tabs + Search + Install -->

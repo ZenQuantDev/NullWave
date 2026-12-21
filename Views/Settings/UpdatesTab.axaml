@@ -13,7 +13,7 @@
     <Style Selector="Ellipse.dot.warn"><Setter Property="Fill" Value="{StaticResource BrushAmber}"/></Style>
     <Style Selector="Ellipse.dot.bad"><Setter Property="Fill" Value="{StaticResource BrushRed}"/></Style>
   </UserControl.Styles>
-  <ScrollViewer Padding="24,20" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+  <ScrollViewer Padding="{DynamicResource PagePadding}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
     <controls:AutoFitPanel GroupSections="True" MinColumnWidth="520" Spacing="24" MaxWidth="1700">
       <TextBlock Classes="section-label" Text="{loc:Loc Settings_Updates_Section_App}" Margin="{StaticResource MarginSectionLabel}"/>
       <Border Classes="settings-card">

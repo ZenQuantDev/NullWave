@@ -7,7 +7,7 @@
         WindowStartupLocation="CenterOwner"
         CanResize="False"
         Background="{StaticResource BrushBase}">
-    <StackPanel Margin="20" Spacing="14">
+    <StackPanel Margin="{DynamicResource DialogPadding}" Spacing="14">
         <TextBlock Classes="setting-title" Text="{loc:Loc Dialog_YtMix_Title}"/>
         <TextBlock Classes="setting-desc" Text="{loc:Loc Dialog_YtMix_Message}"/>
         <!-- One chip per count; the selected one is "active" -->
@@ -17,8 +17,8 @@
             <TextBlock Classes="setting-note" Foreground="{StaticResource BrushTextPrimary}" Text="{loc:Loc Dialog_YtMix_AllWarning}"/>
         </Border>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-            <Button x:Name="SingleButton" Classes="secondary" Padding="16,8" Click="OnSingle"/>
-            <Button x:Name="ImportButton" Classes="primary" Padding="16,8" Click="OnImport" IsDefault="True"/>
+            <Button x:Name="SingleButton" Classes="secondary" Click="OnSingle"/>
+            <Button x:Name="ImportButton" Classes="primary" Click="OnImport" IsDefault="True"/>
         </StackPanel>
     </StackPanel>
 </Window>

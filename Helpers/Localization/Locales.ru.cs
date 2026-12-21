@@ -56,13 +56,13 @@ public static partial class Locales
         ["Settings_Appearance_Frame_None"] = "Нет",
         ["Settings_Appearance_Frame_Ring"] = "Кольцо",
         ["Settings_Appearance_Frame_Glow"] = "Свечение",
-        ["Settings_Appearance_Section_TrackRowStyle"] = "Стиль строк треков",
+        ["Settings_Appearance_Section_TrackRowStyle"] = "Плотность интерфейса",
         ["Settings_Appearance_RowStyle_Comfortable"] = "Комфортный",
-        ["Settings_Appearance_RowStyle_Comfortable_Desc"] = "44px - свободный",
+        ["Settings_Appearance_RowStyle_Comfortable_Desc"] = "Строки 44px - сбалансированный",
         ["Settings_Appearance_RowStyle_Compact"] = "Компактный",
-        ["Settings_Appearance_RowStyle_Compact_Desc"] = "32px - плотный",
-        ["Settings_Appearance_RowStyle_Cozy"] = "Уютный",
-        ["Settings_Appearance_RowStyle_Cozy_Desc"] = "56px - просторный",
+        ["Settings_Appearance_RowStyle_Compact_Desc"] = "Строки 32px - плотный",
+        ["Settings_Appearance_RowStyle_Cozy"] = "Просторный",
+        ["Settings_Appearance_RowStyle_Cozy_Desc"] = "Строки 56px - свободный",
         ["Settings_Appearance_RowStyle_Disabled_Tooltip"] = "Недоступно при включенном компактном режиме",
         ["Settings_Appearance_Section_Display"] = "Отображение",
         ["Settings_Appearance_FontScale_Title"] = "Масштаб шрифта",
@@ -73,7 +73,7 @@ public static partial class Locales
         ["Settings_Appearance_Width_Normal"] = "Обычная",
         ["Settings_Appearance_Width_Wide"] = "Широкая",
         ["Settings_Appearance_CompactMode_Title"] = "Компактный режим",
-        ["Settings_Appearance_CompactMode_Desc"] = "Экономия места: переопределяет стиль строк и уменьшает строки, боковую панель и панель плеера",
+        ["Settings_Appearance_CompactMode_Desc"] = "Экономия места: переопределяет плотность и уплотняет все окна",
 
         //  Plugins 
 

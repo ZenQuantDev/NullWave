@@ -11,7 +11,7 @@
     <Setter Property="BorderThickness" Value="1"/>
     <Setter Property="FontSize"     Value="{DynamicResource FontSizeBodyLarge}"/>
     <Setter Property="FontWeight"   Value="Medium"/>
-    <Setter Property="Padding"      Value="18,9"/>
+    <Setter Property="Padding"      Value="{DynamicResource DangerButtonPadding}"/>
     <Setter Property="CornerRadius" Value="{StaticResource RadiusMd}"/>
     <Setter Property="Cursor"       Value="Hand"/>
   </Style>
@@ -26,8 +26,8 @@
     <Setter Property="BorderBrush" Value="{StaticResource BrushRed}"/>
     <Setter Property="BorderThickness" Value="1"/>
     <Setter Property="CornerRadius" Value="{StaticResource RadiusMd}"/>
-    <Setter Property="Padding" Value="20"/>
-    <Setter Property="Margin" Value="0,0,0,16"/>
+    <Setter Property="Padding" Value="{DynamicResource CardPadding}"/>
+    <Setter Property="Margin" Value="{DynamicResource CardMargin}"/>
   </Style>
 
   <!--  GLOBAL TEXT DEFAULTS  -->
@@ -242,8 +242,8 @@
     <Setter Property="Foreground"   Value="{StaticResource BrushTextSecondary}"/>
     <Setter Property="BorderThickness" Value="0"/>
     <Setter Property="Padding"      Value="0"/>
-    <Setter Property="Width"        Value="32"/>
-    <Setter Property="Height"       Value="32"/>
+    <Setter Property="Width"        Value="{DynamicResource IconButtonSize}"/>
+    <Setter Property="Height"       Value="{DynamicResource IconButtonSize}"/>
     <Setter Property="CornerRadius" Value="{StaticResource RadiusMd}"/>
     <Setter Property="FontSize"     Value="16"/>
     <Setter Property="HorizontalContentAlignment" Value="Center"/>
@@ -269,8 +269,8 @@
     <Setter Property="Foreground"              Value="{StaticResource BrushPlayerIcon}"/>
     <Setter Property="BorderThickness"         Value="0"/>
     <Setter Property="Padding"                 Value="0"/>
-    <Setter Property="Width"                   Value="32"/>
-    <Setter Property="Height"                  Value="32"/>
+    <Setter Property="Width"                   Value="{DynamicResource IconButtonSize}"/>
+    <Setter Property="Height"                  Value="{DynamicResource IconButtonSize}"/>
     <Setter Property="CornerRadius"            Value="{StaticResource RadiusFull}"/>
     <Setter Property="HorizontalContentAlignment" Value="Center"/>
     <Setter Property="VerticalContentAlignment"   Value="Center"/>
@@ -288,8 +288,8 @@
   <Style Selector="Button.player-btn.play">
     <Setter Property="Background"  Value="{StaticResource BrushAccent}"/>
     <Setter Property="Foreground"  Value="{StaticResource BrushTextOnAccent}"/>
-    <Setter Property="Width"       Value="40"/>
-    <Setter Property="Height"      Value="40"/>
+    <Setter Property="Width"       Value="{DynamicResource PlayButtonSize}"/>
+    <Setter Property="Height"      Value="{DynamicResource PlayButtonSize}"/>
     <Setter Property="FontSize"    Value="18"/>
     <Setter Property="CornerRadius" Value="{StaticResource RadiusFull}"/>
   </Style>
@@ -324,7 +324,7 @@
     <Setter Property="Foreground"   Value="{StaticResource BrushTextOnAccent}"/>
     <Setter Property="FontSize"     Value="{DynamicResource FontSizeBody}"/>
     <Setter Property="FontWeight"   Value="SemiBold"/>
-    <Setter Property="Padding"      Value="16,8"/>
+    <Setter Property="Padding"      Value="{DynamicResource ButtonPadding}"/>
     <Setter Property="CornerRadius" Value="{StaticResource RadiusMd}"/>
     <Setter Property="Cursor"       Value="Hand"/>
   </Style>
@@ -362,7 +362,7 @@
     <Setter Property="BorderBrush" Value="{StaticResource BrushBorder}"/>
     <Setter Property="BorderThickness" Value="1"/>
     <Setter Property="CornerRadius" Value="{StaticResource RadiusFull}"/>
-    <Setter Property="Padding" Value="12,6"/>
+    <Setter Property="Padding" Value="{DynamicResource ChipPadding}"/>
     <Setter Property="FontSize" Value="{DynamicResource FontSizeSm}"/>
     <Setter Property="Cursor" Value="Hand"/>
   </Style>
@@ -466,7 +466,7 @@
     <Setter Property="BorderThickness" Value="1"/>
     <Setter Property="FontSize"     Value="{DynamicResource FontSizeBody}"/>
     <Setter Property="FontWeight"   Value="Medium"/>
-    <Setter Property="Padding"      Value="16,8"/>
+    <Setter Property="Padding"      Value="{DynamicResource ButtonPadding}"/>
     <Setter Property="CornerRadius" Value="{StaticResource RadiusMd}"/>
     <Setter Property="Cursor"       Value="Hand"/>
   </Style>
@@ -482,7 +482,7 @@
     <Setter Property="BorderBrush"       Value="{StaticResource BrushBorderSub}"/>
     <Setter Property="BorderThickness"   Value="1"/>
     <Setter Property="FontSize"          Value="{DynamicResource FontSizeBody}"/>
-    <Setter Property="Padding"           Value="14,7"/>
+    <Setter Property="Padding"           Value="{DynamicResource GhostButtonPadding}"/>
     <Setter Property="CornerRadius"      Value="{StaticResource RadiusMd}"/>
     <Setter Property="Cursor"            Value="Hand"/>
   </Style>
@@ -545,7 +545,7 @@
   <!--  SLIDE-IN PANEL HEADER  -->
   <Style Selector="StackPanel.panel-header">
     <Setter Property="Spacing" Value="0"/>
-    <Setter Property="Margin" Value="16,16,16,0"/>
+    <Setter Property="Margin" Value="{DynamicResource PanelHeaderMargin}"/>
   </Style>
   <Style Selector="TextBlock.panel-title">
     <Setter Property="Foreground" Value="{StaticResource BrushTextPrimary}"/>
@@ -566,7 +566,7 @@
     <Setter Property="BorderThickness"   Value="1"/>
     <Setter Property="CornerRadius"      Value="{StaticResource RadiusMd}"/>
     <Setter Property="FontSize"          Value="{DynamicResource FontSizeBody}"/>
-    <Setter Property="Padding"           Value="10,7"/>
+    <Setter Property="Padding"           Value="{DynamicResource InputPadding}"/>
   </Style>
   <Style Selector="TextBox:focus /template/ Border">
     <Setter Property="BorderBrush" Value="{StaticResource BrushAccent}"/>
@@ -601,7 +601,7 @@
     <Setter Property="BorderThickness" Value="1"/>
     <Setter Property="CornerRadius"    Value="{StaticResource RadiusMd}"/>
     <Setter Property="FontSize"        Value="{DynamicResource FontSizeBody}"/>
-    <Setter Property="Padding"         Value="10,7"/>
+    <Setter Property="Padding"         Value="{DynamicResource InputPadding}"/>
   </Style>
   <Style Selector="ComboBox:pointerover /template/ Border#Background, ComboBox:dropdownopen /template/ Border#Background">
     <Setter Property="BorderBrush" Value="{StaticResource BrushAccent}"/>
@@ -615,7 +615,7 @@
   <Style Selector="ComboBoxItem">
     <Setter Property="Background" Value="Transparent"/>
     <Setter Property="CornerRadius" Value="{StaticResource RadiusMd}"/>
-    <Setter Property="Padding" Value="10,8"/>
+    <Setter Property="Padding" Value="{DynamicResource ListItemPadding}"/>
     <Setter Property="Margin" Value="0,1"/>
   </Style>
   <Style Selector="ComboBoxItem:pointerover /template/ ContentPresenter, ComboBoxItem:selected:pointerover /template/ ContentPresenter">
@@ -641,7 +641,7 @@
     <Setter Property="Background"        Value="Transparent"/>
     <Setter Property="Foreground"        Value="{StaticResource BrushTextMuted}"/>
     <Setter Property="FontSize"          Value="{DynamicResource FontSizeBody}"/>
-    <Setter Property="Padding"           Value="16,10"/>
+    <Setter Property="Padding"           Value="{DynamicResource TabItemPadding}"/>
     <Setter Property="BorderThickness"   Value="0"/>
   </Style>
   <Style Selector="TabItem:selected">
@@ -734,13 +734,13 @@
     <Setter Property="BorderBrush" Value="{StaticResource BrushBorderSub}"/>
     <Setter Property="BorderThickness" Value="1,1,1,1"/>
     <Setter Property="CornerRadius" Value="{StaticResource RadiusMd}"/>
-    <Setter Property="Padding" Value="14,12"/>
+    <Setter Property="Padding" Value="{DynamicResource BannerPadding}"/>
     <Setter Property="Margin" Value="0,4,0,16"/>
   </Style>
   <Style Selector="Border.separator">
     <Setter Property="Height" Value="1"/>
     <Setter Property="Background" Value="{StaticResource BrushBorder}"/>
-    <Setter Property="Margin" Value="0,14"/>
+    <Setter Property="Margin" Value="{DynamicResource SeparatorMargin}"/>
   </Style>
   <Style Selector="Button.help-btn">
     <Setter Property="Background" Value="Transparent"/>
@@ -767,7 +767,7 @@
     <Setter Property="BorderBrush" Value="{StaticResource BrushBorder}"/>
     <Setter Property="BorderThickness" Value="1"/>
     <Setter Property="CornerRadius" Value="{StaticResource RadiusFull}"/>
-    <Setter Property="Padding" Value="12,6"/>
+    <Setter Property="Padding" Value="{DynamicResource ChipPadding}"/>
     <Setter Property="Margin" Value="0,0,8,8"/>
     <Setter Property="Cursor" Value="Hand"/>
     <Setter Property="HorizontalAlignment" Value="Left"/>
@@ -822,9 +822,9 @@
   <Style Selector="MenuItem">
     <Setter Property="Foreground" Value="{DynamicResource BrushTextPrimary}"/>
     <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}"/>
-    <Setter Property="Padding" Value="8,6"/>
+    <Setter Property="Padding" Value="{DynamicResource MenuItemPadding}"/>
     <Setter Property="Margin" Value="0,1"/>
-    <Setter Property="MinHeight" Value="32"/>
+    <Setter Property="MinHeight" Value="{DynamicResource MenuItemMinHeight}"/>
     <Setter Property="CornerRadius" Value="{StaticResource RadiusSm}"/>
     <Setter Property="BorderThickness" Value="2,0,0,0"/>
     <Setter Property="BorderBrush" Value="Transparent"/>

@@ -9,7 +9,7 @@
         Width="700" Height="500"
         WindowStartupLocation="CenterOwner"
         CanResize="True">
-    <DockPanel Margin="16">
+    <DockPanel Margin="{DynamicResource DialogPaddingTight}">
         <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,16,0,0">
             <Button Content="{loc:Loc M3uImport_Cancel}" Command="{Binding CancelCommand}" Classes="secondary"/>
             <Button Content="{loc:Loc M3uImport_Import}" Command="{Binding ImportCommand}" Classes="primary"

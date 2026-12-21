@@ -7,7 +7,7 @@
         Width="640" Height="560" MinWidth="420" MinHeight="320"
         WindowStartupLocation="CenterOwner"
         Background="{StaticResource BrushBase}">
-    <DockPanel Margin="20">
+    <DockPanel Margin="{DynamicResource DialogPadding}">
         <TextBlock DockPanel.Dock="Top" Classes="setting-note" Margin="0,0,0,12" Text="{loc:Loc Swap_Desc}"/>
         <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,16,0,0">
             <Button Classes="secondary" Content="{loc:Loc Dialog_Cancel}" Click="OnCancel" IsCancel="True"/>

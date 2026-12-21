@@ -75,7 +75,7 @@
                                            Stretch="UniformToFill"
                                            IsVisible="{Binding ArtPath, Converter={x:Static ObjectConverters.IsNotNull}}"/>
                                     <Border Classes="tile-ring"/>
-                                    <material:MaterialIcon Kind="{Binding IconKind}" Width="20" Height="20" Foreground="{StaticResource BrushAccent}"
+                                    <material:MaterialIcon Kind="{Binding IconKind}" Width="{DynamicResource NavIconSize}" Height="{DynamicResource NavIconSize}" Foreground="{StaticResource BrushAccent}"
                                                            HorizontalAlignment="Center" VerticalAlignment="Center"
                                                            IsVisible="{Binding ArtPath, Converter={x:Static ObjectConverters.IsNull}}"/>
                                 </Panel>

@@ -8,7 +8,7 @@
              x:Class="NullWave.Views.Settings.ApiKeysTab"
              x:DataType="vm:SettingsViewModel">
     <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-        <StackPanel Spacing="0" Margin="24,20">
+        <StackPanel Spacing="0" Margin="{DynamicResource PagePadding}">
             <TextBlock Classes="section-label" Text="{loc:Loc Settings_ApiKeys_Section_Metadata}" Margin="{StaticResource MarginSectionLabel}"/>
             <Border Classes="settings-card">
                 <StackPanel Spacing="16">

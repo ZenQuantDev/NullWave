@@ -6,7 +6,7 @@
              xmlns:controls="using:NullWave.Views.Controls"
              x:Class="NullWave.Views.Settings.AudioTab"
              x:DataType="vm:SettingsViewModel">
-  <ScrollViewer Padding="24,20" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+  <ScrollViewer Padding="{DynamicResource PagePadding}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
     <controls:AutoFitPanel GroupSections="True" MinColumnWidth="520" Spacing="24" MaxWidth="1700">
       <TextBlock Classes="section-label" Text="{loc:Loc Settings_Audio_Section_Playback}" Margin="{StaticResource MarginSectionLabel}"/>
       <Border Classes="settings-card">

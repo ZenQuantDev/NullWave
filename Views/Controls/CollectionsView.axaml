@@ -43,14 +43,14 @@
                       </ItemsControl.ItemsPanel>
                       <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:CollectionCard">
-                        <Button Classes="ghost" Width="176" Margin="6" Padding="10"
+                        <Button Classes="ghost" Width="{DynamicResource CollectionCardWidth}" Margin="6" Padding="10"
                                 HorizontalContentAlignment="Stretch" VerticalContentAlignment="Top"
                                 Background="{DynamicResource BrushElevated}"
                                 AutomationProperties.Name="{Binding Name}"
                                 Command="{Binding $parent[DockPanel].((vm:CollectionsViewModel)DataContext).OpenCommand}"
                                 CommandParameter="{Binding}">
                             <StackPanel Spacing="4">
-                                <Border Width="156" Height="156" ClipToBounds="True" CornerRadius="{Binding Corner}"
+                                <Border Width="{DynamicResource CollectionCardSize}" Height="{DynamicResource CollectionCardSize}" ClipToBounds="True" CornerRadius="{Binding Corner}"
                                         Background="{DynamicResource BrushSurface2}">
                                     <Panel>
                                         <material:MaterialIcon Kind="MusicNote" Width="48" Height="48"

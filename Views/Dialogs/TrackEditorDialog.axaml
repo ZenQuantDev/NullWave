@@ -8,7 +8,7 @@
         WindowStartupLocation="CenterOwner"
         CanResize="False"
         Background="{StaticResource BrushBase}">
-    <StackPanel Margin="20" Spacing="12">
+    <StackPanel Margin="{DynamicResource DialogPadding}" Spacing="12">
         <TextBlock x:Name="Heading" Classes="setting-title" TextTrimming="CharacterEllipsis"/>
         <WrapPanel>
             <Button x:Name="CropChip" Classes="chip" Margin="0,0,6,0" Content="{loc:Loc TrackEdit_Crop}" Click="OnCropMode"/>
@@ -41,8 +41,8 @@
         <TextBlock Classes="setting-note" Text="{loc:Loc TrackEdit_Note}" TextWrapping="Wrap"/>
         <TextBlock x:Name="ErrorText" IsVisible="False" TextWrapping="Wrap" Foreground="{StaticResource BrushAmber}"/>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-            <Button x:Name="CancelButton" Classes="secondary" Padding="16,8" Content="{loc:Loc Dialog_Cancel}" Click="OnCancel"/>
-            <Button x:Name="RunButton" Classes="primary" Padding="16,8" Content="{loc:Loc TrackEdit_Run}" Click="OnRun" IsDefault="True"/>
+            <Button x:Name="CancelButton" Classes="secondary" Content="{loc:Loc Dialog_Cancel}" Click="OnCancel"/>
+            <Button x:Name="RunButton" Classes="primary" Content="{loc:Loc TrackEdit_Run}" Click="OnRun" IsDefault="True"/>
         </StackPanel>
     </StackPanel>
 </Window>

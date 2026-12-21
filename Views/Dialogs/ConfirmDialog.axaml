@@ -8,18 +8,17 @@
         CanResize="False"
         Background="{StaticResource BrushBase}">
 
-    <DockPanel Margin="20">
+    <DockPanel Margin="{DynamicResource DialogPadding}">
         <StackPanel DockPanel.Dock="Bottom" Margin="0,16,0,0" Spacing="6">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
                 <Button x:Name="NoButton" Content="{loc:Loc Dialog_No}"
                         Click="OnNo"
-                        Classes="secondary"
-                        Padding="16,8"/>
+                        Classes="secondary"/>
                 <Panel>
                     <Button x:Name="YesButton" Content="{loc:Loc Dialog_Yes}"
                             Click="OnYes"
                             Classes="danger"
-                            Padding="16,8"/>
+                            Padding="{DynamicResource ButtonPadding}"/>
                     <!-- Fills while Yes is held (hold-to-confirm); never takes the pointer. -->
                     <Border x:Name="HoldFill" Width="0" Height="4" HorizontalAlignment="Left" VerticalAlignment="Bottom"
                             Background="White" Opacity="0.85" IsHitTestVisible="False" CornerRadius="{StaticResource RadiusXs}"/>

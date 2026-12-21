@@ -134,7 +134,7 @@
                 <DockPanel>
                     <Border DockPanel.Dock="Top"
                             Classes="rail-header"
-                            Height="{StaticResource SettingsHeaderHeight}"
+                            Height="{DynamicResource SettingsHeaderHeight}"
                             BorderBrush="{StaticResource BrushBorder}"
                             BorderThickness="0,0,0,1">
                         <Panel>
@@ -337,7 +337,7 @@
                         Classes="chrome"
                         BorderBrush="{StaticResource BrushBorder}"
                         BorderThickness="0,0,0,1"
-                        Height="{StaticResource SettingsHeaderHeight}"
+                        Height="{DynamicResource SettingsHeaderHeight}"
                         Padding="24,0">
                     <Panel>
                         <StackPanel Spacing="2" VerticalAlignment="Center">

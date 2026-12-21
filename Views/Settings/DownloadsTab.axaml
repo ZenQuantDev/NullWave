@@ -6,7 +6,7 @@
              xmlns:loc="using:NullWave.Helpers.Localization"
              x:Class="NullWave.Views.Settings.DownloadsTab"
              x:DataType="vm:SettingsViewModel">
-    <ScrollViewer Padding="24,20" VerticalScrollBarVisibility="Auto">
+    <ScrollViewer Padding="{DynamicResource PagePadding}" VerticalScrollBarVisibility="Auto">
         <controls:AutoFitPanel GroupSections="True" MinColumnWidth="520" Spacing="24" MaxWidth="1700">
 
             <!-- DOWNLOADER TERMS -->

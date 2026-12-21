@@ -77,13 +77,13 @@ public static partial class Locales
         ["Settings_Appearance_Frame_None"] = "None",
         ["Settings_Appearance_Frame_Ring"] = "Ring",
         ["Settings_Appearance_Frame_Glow"] = "Glow",
-        ["Settings_Appearance_Section_TrackRowStyle"] = "Track row style",
+        ["Settings_Appearance_Section_TrackRowStyle"] = "Density",
         ["Settings_Appearance_RowStyle_Comfortable"] = "Comfortable",
-        ["Settings_Appearance_RowStyle_Comfortable_Desc"] = "44px - relaxed",
+        ["Settings_Appearance_RowStyle_Comfortable_Desc"] = "44px rows - balanced",
         ["Settings_Appearance_RowStyle_Compact"] = "Compact",
-        ["Settings_Appearance_RowStyle_Compact_Desc"] = "32px - dense",
-        ["Settings_Appearance_RowStyle_Cozy"] = "Cozy",
-        ["Settings_Appearance_RowStyle_Cozy_Desc"] = "56px - spacious",
+        ["Settings_Appearance_RowStyle_Compact_Desc"] = "32px rows - dense",
+        ["Settings_Appearance_RowStyle_Cozy"] = "Relaxed",
+        ["Settings_Appearance_RowStyle_Cozy_Desc"] = "56px rows - spacious",
         ["Settings_Appearance_RowStyle_Disabled_Tooltip"] = "Disabled while Compact mode is on",
         ["Settings_Appearance_Section_Display"] = "Display",
         ["Settings_Appearance_FontScale_Title"] = "Font scale",
@@ -94,7 +94,7 @@ public static partial class Locales
         ["Settings_Appearance_Width_Normal"] = "Normal",
         ["Settings_Appearance_Width_Wide"] = "Wide",
         ["Settings_Appearance_CompactMode_Title"] = "Compact mode",
-        ["Settings_Appearance_CompactMode_Desc"] = "Space-saver: overrides row style and shrinks rows, sidebar and the player bar",
+        ["Settings_Appearance_CompactMode_Desc"] = "Space-saver: overrides density and tightens every window",
 
         //  Plugins 
 

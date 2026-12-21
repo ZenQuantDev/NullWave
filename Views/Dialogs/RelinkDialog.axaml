@@ -7,10 +7,10 @@
         WindowStartupLocation="CenterScreen"
         CanResize="False"
         Background="{StaticResource BrushBase}">
-    <DockPanel Margin="20">
+    <DockPanel Margin="{DynamicResource DialogPadding}">
         <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,16,0,0">
-            <Button Content="{loc:Loc Dialog_Cancel}" Click="OnCancel" Classes="secondary" Padding="16,8"/>
-            <Button Content="{loc:Loc Dialog_Save}" Click="OnSave" Classes="primary" Padding="16,8"/>
+            <Button Content="{loc:Loc Dialog_Cancel}" Click="OnCancel" Classes="secondary"/>
+            <Button Content="{loc:Loc Dialog_Save}" Click="OnSave" Classes="primary"/>
         </StackPanel>
         <StackPanel Spacing="8" VerticalAlignment="Center">
             <TextBlock Text="{loc:Loc Dialog_Relink_Label}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBody}"/>

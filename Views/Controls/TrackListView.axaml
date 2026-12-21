@@ -225,7 +225,7 @@
                         
                         <StackPanel Grid.Column="1"
                                     VerticalAlignment="Center"
-                                    Spacing="2"
+                                    Spacing="{DynamicResource RowTextSpacing}"
                                     Margin="10,0,8,0">
                             <TextBlock Text="{Binding Title}"
                                        Foreground="{StaticResource BrushTextPrimary}"

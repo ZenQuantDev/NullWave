@@ -308,3 +308,118 @@ Each has goal, logic and where it hooks in. Sizes: S = a day, M = a few days.
 - **"What NullWave is not" (S):** two lines at the top of the README and DISCLAIMER.md: local-first, no accounts, downloads only what the user may download. Sonora's plain statement works well.
 - **Repology:** once WinGet and AUR exist, a Repology badge in the README shows every package for free.
 - **No install counters:** GitHub release download counts are enough; nothing in the app reports installs.
+
+## 17. Density modes (0.7.0) (spec 21-Dec-2026, waiting for the owner)
+
+**Goal.** Comfortable, Compact, Cozy and the super-compact switch should look clearly different on every main page, not only in the track list. Nothing new to pick: the same three cards and the same switch in Settings > Appearance.
+
+### 17a. What exists today (checked 21-Dec-2026)
+- Settings: `Preferences.TrackRowStyle` ("Comfortable" default, "Compact", "Cozy"; the cards say "44px - relaxed", "32px - dense", "56px - spacious") and `Preferences.CompactMode` (the super-compact switch, overrides the row style). Both are also set by looks (`LookFile`), appearance presets (MidnightOled and FocusMinimal use "Compact") and Reset appearance.
+- `ThemeService.ApplyDensity` writes 17 keys. Defaults sit in `Themes/Shapes.axaml` and equal Comfortable. Values today:
+
+| Key (used in) | Super-compact | Compact | Comfortable | Cozy |
+| --- | --- | --- | --- | --- |
+| `TrackRowHeight` (row MinHeight: TrackListView, PlaylistsView) | 30 | 32 | 44 | 56 |
+| `RowMargin` (same rows) | 8,1 | 8,2 | 8,5 | 8,8 |
+| `RowArtSize` (rows, FileBrowserView) | 22 | 24 | 40 | 48 |
+| `RowTitleSize` / `RowSubSize` | 12 / 11 | 13 / 11 | 15 / 12 | 16 / 12 |
+| `MiniPlayerHeight` / `MiniArtSize` (player bar) | 78 / 44 | 90 / 52 | 90 / 52 | 96 / 52 |
+| `NavTileSize` / `SidebarNavPadding` (sidebar) | 28 / 10,3 | 32 / 12,4 | 36 / 12,4 | 40 / 12,6 |
+| `NavPadding` (Settings nav buttons) | 10,3 | 12,8 | 12,8 | 12,10 |
+| `QueueRowHeight` / `QueueArtSize` | 36 / 28 | 48 / 40 | 48 / 40 | 48 / 40 |
+| `DetailArtHeight` (track details) | 140 | 220 | 220 | 220 |
+| `CardPadding` / `CardMargin` (settings cards) | 16,14 / 0,0,0,10 | 20 / 0,0,0,16 | same | same |
+| `SectionLabelMargin` | 0,16,0,8 | 0,24,0,12 | same | same |
+| `SettingsHeaderHeight` | 64 | 84 | 84 | 84 |
+
+- Measured in the dev app (40 seeded tracks, 1280x780): track-row pitch 35 / 39 / 54 / 72 px; sidebar row pitch 42 (super-compact) and 48 (others). So the track list already changes; everything else hardly does.
+- Why the rest looks the same: Compact and Cozy only touch the track rows, the sidebar tile and the player bar; queue, details, cards, section labels and the Settings header change only with super-compact. Albums and Artists cards (`CollectionsView`, fixed 156 px), the page header and toolbar, sidebar icons (fixed 20 px) and every font outside the rows use fixed values. `RowTitleSize`/`RowSubSize` do not follow the Font size setting.
+- Live switching already works for all keys except `SettingsHeaderHeight` (2 `StaticResource` uses in `SettingsWindow.axaml`). No test covers `ApplyDensity`.
+
+### 17b. Proposed values
+One level from the two settings: super-compact switch on = SuperCompact, else the row style (Cozy is shown as "Relaxed" if the owner agrees, the stored value stays `Cozy`). Sizes (heights, widths, art) are multiples of 4; paddings and margins are multiples of 2 (except the 1 px super-compact row margin); font sizes are whole pixels.
+
+| What (key) | Super-compact | Compact | Comfortable | Relaxed |
+| --- | --- | --- | --- | --- |
+| Track row min height (`TrackRowHeight`) | 28 | 32 | 44 | 56 |
+| Row spacing (`RowMargin`, vertical) | 8,1 | 8,2 | 8,4 | 8,8 |
+| Gap between title and artist (new `RowTextSpacing`, now 2 fixed) | 0 | 2 | 2 | 2 |
+| Target row pitch (measured, ±2) | 32 | 40 | 52 | 72 |
+| Row art (`RowArtSize`) | 24 | 28 | 40 | 48 |
+| Row title / secondary (`RowTitleSize` / `RowSubSize`) | 12 / 11 | 13 / 11 | 15 / 12 | 16 / 13 |
+| Album and artist card (new `CollectionCardSize`, now 156 fixed) | 120 | 136 | 156 | 184 |
+| Queue row / art (`QueueRowHeight` / `QueueArtSize`) | 32 / 24 | 40 / 32 | 48 / 40 | 56 / 48 |
+| Track details art (`DetailArtHeight`) | 140 | 180 | 220 | 260 |
+| Player bar / art (`MiniPlayerHeight` / `MiniArtSize`) | 76 / 44 | 84 / 48 | 92 / 52 | 100 / 60 |
+| Sidebar tile (`NavTileSize`) | 28 | 32 | 36 | 40 |
+| Sidebar icon (new `NavIconSize`, now 20 fixed) | 16 | 16 | 20 | 24 |
+| Sidebar row padding (`SidebarNavPadding`) → row pitch | 8,0 → 36 | 12,0 → 40 | 12,4 → 52 | 12,8 → 64 |
+| Settings nav padding (`NavPadding`) | 8,4 | 12,4 | 12,8 | 12,12 |
+| Card padding (`CardPadding`) | 12 | 16 | 20 | 24 |
+| Card gap (`CardMargin`, bottom) | 8 | 12 | 16 | 20 |
+| Section label (`SectionLabelMargin`) | 0,16,0,8 | 0,20,0,8 | 0,24,0,12 | 0,28,0,16 |
+| Settings header (`SettingsHeaderHeight`) | 64 | 72 | 84 | 96 |
+| Body / secondary / headers (`FontSizeBody` 14, `FontSizeSm` 12, `FontSizeHeading` 24 at Medium) | unchanged: the Font size setting owns them (question 1) | | | |
+
+Comfortable keeps today's look except the row spacing (8,5 → 8,4), the player bar (90 → 92) and What's New (24 all round → 24,20). The row pitch is set by the two text lines, not by the minimum height: that is why super-compact needs no gap between title and artist and a 1 px row margin. `Shapes.axaml` defaults stay equal to Comfortable so the first frame matches.
+
+### 17c. How it applies
+- One table in `ThemeService` (same pattern as `FontScaleTable`): level → every key. `ApplyDensity` builds a dictionary and writes it with one `SetItems` call, as `ApplyAccentCore` does, so the window lays out once.
+- Every use is `DynamicResource`: change the two `SettingsHeaderHeight` uses; the two new keys replace the fixed 156 in `CollectionsView` and the fixed 20 in `SidebarView`. Nothing restarts; virtualized lists re-measure on their own.
+- Callers stay as they are: the two setters in `SettingsViewModel.Preferences.cs`, `ApplyAll`, looks, presets and Reset appearance.
+
+### 17d. Must stay readable
+- No text below 11 px at Medium font size; row fonts follow the Font size multiplier too (today they do not), with 11 px as the floor.
+- Click targets at least 24x24 px (WCAG 2.2 target size): row star and menu buttons, sidebar rows, player buttons. Player bar at 76 px must still fit the 40 px play button, the seek bar and the times.
+- Russian labels are longer: no fixed text widths; sidebar labels trim with a tooltip; check the narrow sidebar (180 px) with Relaxed.
+
+### 17e. Checks (owner, by hand)
+Each level x light and dark theme x English and Russian: maximized, normal (1280x780) and small (the minimum window size). Pages: Library, Albums, Artists, Playlists, Files, Radio, Now Playing (track details and queue), Profile, Settings. Also: a switch while music plays and while a long list is scrolled; a look file and a preset that set Compact.
+
+### 17f. Tests to add
+- Every level sets every density key (no key forgotten, no extra key).
+- Every key is ordered SuperCompact ≤ Compact ≤ Comfortable ≤ Relaxed.
+- Sizes are multiples of 4, paddings multiples of 2 (Comfortable may keep today's 7 and 9 px); row fonts ≥ 11 at every Font size.
+- `Shapes.axaml` defaults equal the Comfortable row.
+- Every density key in `.axaml` is used as `DynamicResource` (a text scan like the existing architecture tests).
+- Headless row-pitch test: not built (headless UI tests are order-dependent on Linux CI); measured by hand in the dev app instead.
+
+### 17g. Risks
+- Fixed sizes outside the keys (the 40/128/176/312 px values in `CollectionsView`, page header, toolbar) keep pages partly the same; this spec does not touch them unless the owner asks.
+- Bigger album cards change how many fit in a row; the wrap panel must stay adaptive.
+- Headless UI tests are order-dependent on Linux CI (known); the new headless test must not share state.
+- Presets and saved looks keep their stored values (`Compact`, `Cozy`); only labels change.
+
+### 17h. Questions for the owner
+1. Should density also change the global fonts (body, secondary, headers), or leave that to the Font size setting? Proposal: leave it.
+2. Show "Cozy" as "Relaxed" (stored value unchanged)?
+3. Keep super-compact as a switch, or make it a fourth card? Proposal: keep the switch.
+
+### 17i. Every window, not only the main one (owner, 21-Dec-2026)
+The owner asked that density reach the whole app: Settings, Profile, onboarding, What's New, the keymap editor, every dialog, menus and popups. The keys are already app-wide (`ThemeService` writes `Application.Current.Resources`, which every window and popup reads). What blocks it is fixed values, so the shared styles in `Themes/ControlStyles.axaml` move to keys; that one file reaches every window. One key per role, not per style. Comfortable keeps today's exact values (the 7 and 9 px paddings are the only odd ones; the test allows them).
+
+| Role (key) | Used by | Super-compact | Compact | Comfortable | Relaxed |
+| --- | --- | --- | --- | --- | --- |
+| Button padding (`ButtonPadding`) | primary, secondary | 10,4 | 12,6 | 16,8 | 20,12 |
+| Ghost button padding (`GhostButtonPadding`) | ghost (also the album and artist cards) | 8,4 | 10,6 | 14,7 | 18,10 |
+| Danger button padding (`DangerButtonPadding`) | danger | 12,4 | 14,6 | 18,9 | 22,12 |
+| Chip padding (`ChipPadding`) | chip, tech-chip | 8,2 | 10,4 | 12,6 | 16,8 |
+| Input padding (`InputPadding`) | TextBox, ComboBox | 8,2 | 8,4 | 10,7 | 12,10 |
+| List item padding (`ListItemPadding`) | ComboBoxItem | 8,4 | 8,6 | 10,8 | 12,12 |
+| Menu item (`MenuItemPadding` / `MenuItemMinHeight`) | context menus, flyouts, app menu | 6,2 / 24 | 8,4 / 28 | 8,6 / 32 | 12,8 / 40 |
+| Tab padding (`TabItemPadding`) | TabItem | 12,6 | 12,8 | 16,10 | 20,12 |
+| Icon button (`IconButtonSize`) | icon-btn, player-btn | 28 | 28 | 32 | 36 |
+| Play button (`PlayButtonSize`) | player-btn.play | 36 | 40 | 40 | 48 |
+| Banner padding (`BannerPadding`) | settings-banner | 8,6 | 12,8 | 14,12 | 16,16 |
+| Separator gap (`SeparatorMargin`) | Border.separator | 0,8 | 0,10 | 0,14 | 0,18 |
+| Panel header (`PanelHeaderMargin`) | panel-header (queue, lyrics, details) | 12,12,12,0 | 12,12,12,0 | 16,16,16,0 | 20,20,20,0 |
+| Dialog edge (`DialogPadding`) | dialogs with a 20 px edge | 12 | 16 | 20 | 24 |
+| Small dialog edge (`DialogPaddingTight`) | dialogs and the keymap editor with a 16 px edge | 8 | 12 | 16 | 20 |
+| Page edge (`PagePadding`) | What's New, every Settings tab | 12,8 | 16,12 | 24,20 | 32,28 |
+| Collection card (`CollectionCardWidth`) | album and artist card button (art + 20) | 140 | 156 | 176 | 204 |
+
+- `settings-card-danger` reuses `CardPadding` / `CardMargin` (same values today).
+- Dialog buttons that repeat `Padding="16,8"` inline lose it, so the style key applies.
+- Floors: `icon-btn.sm` and `help-btn` stay 24; menu items never below 24.
+- Left fixed on purpose: inner spacing of single pages (onboarding steps and frame, the left Profile panel, charts), the command palette search row and the downloader consent page (their edges match no key without changing Comfortable), `card-select` and `duo-chip` (Settings pickers whose text must fit), tooltips, scroll bars, window chrome. They still change through the shared styles they use (buttons, inputs, menus, cards).
+- Row fonts follow the Font size setting: a Font size change re-applies the density row fonts too.

@@ -14,7 +14,7 @@
         WindowStartupLocation="CenterOwner"
         CanResize="True"
         ShowInTaskbar="False">
-    <DockPanel Margin="16">
+    <DockPanel Margin="{DynamicResource DialogPaddingTight}">
         <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" ColumnSpacing="8">
             <TextBox x:Name="QueryBox" Text="{Binding Query, Mode=TwoWay}" PlaceholderText="{loc:Loc OnlineSearch_Placeholder}"
                      AutomationProperties.Name="{loc:Loc OnlineSearch_Placeholder}"/>

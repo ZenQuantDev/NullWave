@@ -44,7 +44,7 @@
       <Setter Property="Padding" Value="14"/>
     </Style>
   </UserControl.Styles>
-  <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Padding="24,20">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Padding="{DynamicResource PagePadding}">
     <StackPanel Spacing="0">
         
       <!-- QUICK START -->

@@ -9,7 +9,7 @@
     <UserControl.Resources>
         <converters:BoolToBrushConverter x:Key="OkBrush" TrueBrush="{StaticResource BrushGreen}" FalseBrush="{StaticResource BrushRed}"/>
     </UserControl.Resources>
-    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Padding="24,20">
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Padding="{DynamicResource PagePadding}">
         <controls:AutoFitPanel GroupSections="True" MinColumnWidth="520" Spacing="24" MaxWidth="1700">
 
             <!-- FORCE ALL FEATURES (moved from General) -->

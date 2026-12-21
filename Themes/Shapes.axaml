@@ -33,7 +33,7 @@
 
   <!-- Layout dimensions (single source of truth) -->
   <x:Double x:Key="SidebarWidth">240</x:Double>
-  <x:Double x:Key="MiniPlayerHeight">90</x:Double>
+  <x:Double x:Key="MiniPlayerHeight">92</x:Double>
   <x:Double x:Key="DetailPanelWidth">320</x:Double>
 
   <!-- Density tokens (rewritten at runtime by ThemeService) -->
@@ -45,7 +45,8 @@
   <x:Double x:Key="RowTitleSize">15</x:Double>
   <x:Double x:Key="RowSubSize">12</x:Double>
   <x:Double x:Key="MiniArtSize">52</x:Double>
-  <Thickness x:Key="RowMargin">8,5</Thickness>
+  <Thickness x:Key="RowMargin">8,4</Thickness>
+  <x:Double x:Key="RowTextSpacing">2</x:Double>
   <Thickness x:Key="NavPadding">12,8</Thickness>
 
   <!-- Panel specific density tokens -->
@@ -68,5 +69,27 @@
   <Thickness x:Key="CardMargin">0,0,0,16</Thickness>
   <Thickness x:Key="SectionLabelMargin">0,24,0,12</Thickness>
   <x:Double x:Key="SettingsHeaderHeight">84</x:Double>
+
+  <!-- Density tokens for every window (Comfortable values; ThemeService.DensityTable rewrites them, docs/FUTURE-DESIGN.md 17i) -->
+  <x:Double x:Key="CollectionCardSize">156</x:Double>
+  <x:Double x:Key="CollectionCardWidth">176</x:Double>
+  <x:Double x:Key="NavIconSize">20</x:Double>
+  <Thickness x:Key="ButtonPadding">16,8</Thickness>
+  <Thickness x:Key="GhostButtonPadding">14,7</Thickness>
+  <Thickness x:Key="DangerButtonPadding">18,9</Thickness>
+  <Thickness x:Key="ChipPadding">12,6</Thickness>
+  <Thickness x:Key="InputPadding">10,7</Thickness>
+  <Thickness x:Key="ListItemPadding">10,8</Thickness>
+  <Thickness x:Key="MenuItemPadding">8,6</Thickness>
+  <x:Double x:Key="MenuItemMinHeight">32</x:Double>
+  <Thickness x:Key="TabItemPadding">16,10</Thickness>
+  <x:Double x:Key="IconButtonSize">32</x:Double>
+  <x:Double x:Key="PlayButtonSize">40</x:Double>
+  <Thickness x:Key="BannerPadding">14,12</Thickness>
+  <Thickness x:Key="SeparatorMargin">0,14</Thickness>
+  <Thickness x:Key="PanelHeaderMargin">16,16,16,0</Thickness>
+  <Thickness x:Key="DialogPadding">20</Thickness>
+  <Thickness x:Key="DialogPaddingTight">16</Thickness>
+  <Thickness x:Key="PagePadding">24,20</Thickness>
 
 </ResourceDictionary>

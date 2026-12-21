@@ -4,7 +4,7 @@
         x:Class="NullWave.Views.Dialogs.RadioMoodDialog"
         Title="{loc:Loc Radio_MoodDialog_Title}" Width="460" Height="440"
         WindowStartupLocation="CenterScreen" Background="{StaticResource BrushBase}">
-  <DockPanel Margin="16">
+  <DockPanel Margin="{DynamicResource DialogPaddingTight}">
     <TextBlock DockPanel.Dock="Top" Text="{loc:Loc Radio_MoodDialog_Hint}" TextWrapping="Wrap"
                Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}" Margin="0,0,0,12"/>
     <Button DockPanel.Dock="Bottom" Classes="primary" Click="OnAddClicked"

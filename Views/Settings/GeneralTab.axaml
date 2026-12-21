@@ -8,7 +8,7 @@
              x:Class="NullWave.Views.Settings.GeneralTab"
              x:DataType="vm:SettingsViewModel">
 
-    <ScrollViewer Padding="24,20" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+    <ScrollViewer Padding="{DynamicResource PagePadding}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <controls:AutoFitPanel GroupSections="True" MinColumnWidth="520" Spacing="24" MaxWidth="1700">
 
             <!-- LANGUAGE SELECTOR CARD -->

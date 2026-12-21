@@ -15,7 +15,7 @@
     <converters:BoolToDimConverter x:Key="BoolToDim"/>
   </UserControl.Resources>
 
-  <ScrollViewer Padding="24,20" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+  <ScrollViewer Padding="{DynamicResource PagePadding}" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
     <controls:AutoFitPanel MinColumnWidth="520" Spacing="20" MaxWidth="1700">
 
       <!-- SIGNATURE EDITION -->

@@ -23,13 +23,20 @@ CI was green after these pushes.
 
 All pushed; `origin/dev/v0.7.0` was at 093c6fd at the start of this session.
 
-## Uncommitted (21-Dec-2026): install source detection (FUTURE-DESIGN 12a)
-- New `Helpers/Platform/InstallSource.cs`: `InstallSource` enum, `InstallSourceInfo.Detect` (order: Flatpak, `install-source` file whose first line names the package = Aur, AppImage, Velopack `UpdateManager.IsInstalled` with `IsPortable` = PortableZip, Dev for a `bin` folder next to `NullWave.csproj`, then PortableZip / TarGz) and `ReadPackageName`.
-- `Services/System/UpdateService.cs`: self-update only when Velopack is installed and the source is Velopack, AppImage or PortableZip (owner kept self-update for the Windows Portable.zip, 21-Dec-2026); `UpdateCheckResult.Source`. yt-dlp updater unchanged.
-- `Services/System/UpdateVersioning.cs`: Flatpak / package status lines. `SettingsViewModel*.cs`: `InstallSourceLabel`, `ShowReleaseLink`, "Install Source" line in Copy diagnostics (with the package name). `AboutTab.axaml` row, `UpdatesTab.axaml` release link hidden for Flatpak and packages.
-- Strings in `Locales.cs` and `Locales.ru.cs`; `InstallSourceTests.cs`; allowlist entries in `LocalizationCoverageTests.cs`; one existing update test now sets `Source` explicitly.
-- Checks: Debug and Release builds 0 warnings, tests 2151/2151. About row checked in the dev app ("Developer build", no warnings in the log).
-- Not checked: the Russian About row and the update card on screen; Copy diagnostics output; an installed, portable-zip or AppImage copy; real Flatpak and AUR installs. The AUR package still has to write the `install-source` file.
+## Committed and pushed 21-Dec-2026: install source detection (FUTURE-DESIGN 12a)
+- `f2a7bda` "feat(updates): detect how the app was installed and update only where that belongs". CI green (secret-scan, Ubuntu, Windows).
+- Still to check by hand: the Russian About row and the update card; a real installed copy, Portable.zip and AppImage; real Flatpak and AUR installs (the AUR package must write the `install-source` file).
+
+## Uncommitted (21-Dec-2026): density modes (FUTURE-DESIGN 17, 17i)
+- `Services/System/ThemeService.cs`: `DensityLevel`, `DensityOf`, `DensityTable` (36 keys, incl. `RowTextSpacing`: the two text lines set the row height) and `DensityFontTable` (row fonts, follow Font size, floor 11 px); `ApplyDensity` writes all keys in one batch; `ApplyFontScale` re-applies row fonts.
+- `Themes/Shapes.axaml`: Comfortable defaults for every key (row margin 8,4, player bar 92). `Themes/ControlStyles.axaml`: 23 fixed values now keys (buttons, chips, inputs, combo items, menus, tabs, icon and play buttons, banner, separator, panel header, danger card).
+- Views: all 12 Settings tabs (`PagePadding`), Settings header now `DynamicResource`, What's New, 16 dialogs (`DialogPadding` / `DialogPaddingTight`), album and artist cards (`CollectionCardSize` / `CollectionCardWidth`), sidebar icons (`NavIconSize`); inline `Padding="16,8"` removed from dialog buttons so the style applies.
+- Labels (English and Russian): section "Density", "Cozy" shown as "Relaxed" (stored value `Cozy` kept), new card and switch descriptions.
+- Tests: `DensityTests` (level mapping, every key per level, ordering, 4/2 px grid, row fonts ≥ 11, Shapes defaults = Comfortable, no `StaticResource` for density keys).
+- Checks: Debug and Release builds 0 warnings, tests 2164/2164.
+- On screen (dev app, 1280x780, light theme, English), measured with control bounds: track-row pitch 33 / 39 / 52 / 72 (spec 32 / 40 / 52 / 72), sidebar pitch 36 / 40 / 52 / 64 (spec the same); Settings at super-compact and Relaxed (header 64 vs 96, nav pitch 59 vs 75, card padding 12 vs 24); track context menu 236 vs 364 px tall; Add to playlist dialog at super-compact; Library at Relaxed (no clipping); Profile (tabs and cards change, left panel fixed).
+- Not checked: dark theme; Russian on screen (the language did not change after a dev-app restart); maximized and small windows; album and artist cards with real albums (seeded tracks have none); Radio, Files, Playlists, Now Playing panels, onboarding, keymap editor, What's New; the player bar at 76 px with a track actually playing. Left fixed on purpose: onboarding inner steps, left Profile panel, `card-select`, `duo-chip`, command palette, downloader consent page.
+- Owner decisions taken as proposed (spec 17h): fonts stay with Font size; super-compact stays a switch; Cozy shown as Relaxed.
 
 ## Designs waiting for the owner (FUTURE-DESIGN 9 and 12-16)
 - Install source detection (12a): built, uncommitted (see above).
@@ -39,7 +46,7 @@ All pushed; `origin/dev/v0.7.0` was at 093c6fd at the start of this session.
 - Settings file (14): backups already carry the settings; only "Export / Import settings" is proposed.
 - Sonara ideas (15): embedded lyrics and save queue as playlist are small; keep-awake, import tally, silence trimming next; Listen Together and shared playlists need pairing first.
 
-Last checks: full tests 2151/2151, Release build 0 warnings (after install source).
+Last checks: full tests 2164/2164, Release build 0 warnings (after density modes).
 
 ## Plugin index repo `ZenQuantDev/NullWave-plugins`
 - Public, SHA-256 object format (`actions/checkout` does not work; the workflows fetch by hand).
@@ -59,7 +66,7 @@ Last checks: full tests 2151/2151, Release build 0 warnings (after install sourc
 - ZenQuantCode must accept the write invitations on both repos.
 
 ## Next 0.7.0 work
-Density modes, "Christmas Rose" theme, sidebar sections (6 pins), Easter eggs and hidden badges, metadata work, github.io website, fingerprint schema, and unhiding lyrics, palette, audio and plugins from `DevMode.ShowV07Features` once tested. Details in `ROADMAP.md` and `docs/FUTURE-DESIGN.md`.
+Density modes (built, owner checks per FUTURE-DESIGN 17e), "Christmas Rose" theme, sidebar sections (6 pins), Easter eggs and hidden badges, metadata work, github.io website, fingerprint schema, and unhiding lyrics, palette, audio and plugins from `DevMode.ShowV07Features` once tested. Details in `ROADMAP.md` and `docs/FUTURE-DESIGN.md`.
 
 ## Not tested
 - `verify-index --download` against a real signed zip.

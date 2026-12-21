@@ -51,7 +51,7 @@ Grep of the code found no trace of these. Do not rebuild anything outside this l
 | ---- | ---- | ----- | ----------- |
 | UI | **Onboarding extras** (six-step redesign shipped in 0.6.6, 19-Dec; left for 0.7.0: "Run setup again" in Settings > Help, a "Finish later" checklist on Home, live preview on the Appearance step, translated accent names) | 28 | 0.7.0 |
 | UI | **Smart Features tab redesign** (model size cards vs the model in use are confusing) | 28 | 0.7.0 |
-| UI | **Density modes** (Comfortable / Compact / Relaxed and the super-compact toggle change almost nothing visible today; `ThemeService.ApplyDensity` only tweaks a few sizes. Make each mode clearly different: row height, spacing, art size, font size, sidebar rows; check maximized and Russian) | 28 | 0.7.0 |
+| UI | **Density modes** built 21-Dec-2026, not committed (Compact / Comfortable / Relaxed plus the super-compact switch, one table in `ThemeService` that reaches every window, dialog and menu through the shared styles; spec docs/FUTURE-DESIGN.md section 17). Left: owner checks per 17e; Onboarding inner steps and the left Profile panel keep their own fixed layout | 28 | 0.7.0 |
 | UI | **Christmas Rose theme** (0.7.0 flower codename; signature edition with its own palette, no snow or particle effects so old hardware is fine; see docs/PROJECT.md 21-Dec note) | 30 | 0.7.0 |
 | Library | **Better metadata** (smart playlists come out identical or with 2-5 tracks because tracks carry little genre/year/mood; see docs/PROJECT.md research note) | 30 | 0.7.0 |
 | Signing | **SignPath Foundation** application (draft in docs/CODE-SIGNING-POLICY.md; see PROJECT.md checklist) | 30 | 0.7.0 |
@@ -68,7 +68,7 @@ Grep of the code found no trace of these. Do not rebuild anything outside this l
 | Notifications | `NotificationService` router, native OS sink, per-source categories | 25 | after 0.6.6 |
 | Settings | Settings-only and library-only reset tiers as one guided flow | 26 | after 0.6.6 |
 | Plugins | Unverified plugin install with warning and no-liability agreement | 28 | 0.7.0 |
-| Updates | **Install source detection** built 21-Dec-2026, not committed (`InstallSource` in Helpers/Platform; Velopack builds (installer, AppImage, Windows Portable.zip) update themselves; Flatpak and distro packages show only the new version; About and Copy diagnostics show it; docs/FUTURE-DESIGN.md 12a). Left: the AUR package must write the `install-source` file; check on a real Flatpak and AUR install | 28 | 0.7.0 |
+| Updates | **Install source detection** built 21-Dec-2026, committed f2a7bda, CI green (`InstallSource` in Helpers/Platform; Velopack builds (installer, AppImage, Windows Portable.zip) update themselves; Flatpak and distro packages show only the new version; About and Copy diagnostics show it; docs/FUTURE-DESIGN.md 12a). Left: the AUR package must write the `install-source` file; check on a real Flatpak and AUR install | 28 | 0.7.0 |
 | Signing | SignPath pipeline prototype with the test policy (sign our files before `vpk pack`; 12b) | 30 | 0.7.0 |
 | Packaging | **WinGet** `ZenQuantDev.NullWave` (12c), **AUR** `nullwave-bin` (12d), **nightly** pre-release channel (12e) | 28 | 0.7.1 |
 | Packaging | **Flatpak / Flathub** (libvlc and ffmpeg built in the manifest; 12f) | 28 | 0.8.0+ |
