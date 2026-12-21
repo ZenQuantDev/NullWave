@@ -51,6 +51,14 @@ All pushed; `origin/dev/v0.7.0` was at 093c6fd at the start of this session.
 - Hidden badges and eggs (FUTURE-DESIGN 8): `BadgeKind.Hidden`, `Preferences.HiddenBadges`, `Helpers/Badges/HiddenBadges.cs`; Christmas logo unlocks "Christmas Rose", first play between 00:00 and 00:59 unlocks "Night Owl" (no moon on the logo yet). Konami (seek bar spells NULL) and the `Null` playlist cover are built too (FUTURE-DESIGN 8, tests `EasterEggTests`); Konami checked on screen, the cover and the reduced-motion toast not. Tests `HiddenBadgeTests`. Not checked on screen (a real December click or midnight play).
 - **Tag coverage (FUTURE-DESIGN 19b):** Settings > Maintenance > the library health button also shows how many songs have tags and albums. Not checked on screen. Run it on the real library, then decide the rest of section 19.
 
+## Review of everything since v0.6.6, 22-Dec-2026
+- `THIRD-PARTY-NOTICES.md`: 14 Avalonia links pointed to a commit that does not exist; SystemEvents and MicroCom.Runtime were behind; the Linux SkiaSharp and HarfBuzzSharp packages were missing. `DocsTruthTests` now compares the notices with the restored packages.
+- An unknown accent name fell back to Christmas Rose (without its surfaces) instead of the default Oxeye Daisy.
+- 0.7.x now has its codename in About; the About heading no longer names Oxeye Daisy.
+- laut.fm plugin: top stations could take longer than the 8 s after which NullWave stops a plugin; it now returns what it has after 4 s. Its cache is safe for parallel calls. laut.fm and SomaFM no longer throw on answers of the wrong shape.
+- Removed colours and a style for sliders; the app has no slider control.
+- Checked: smoke run over every page, 77 steps, no failures. Not checked by eye: About, Settings > Appearance.
+
 ## Review fixes, 22-Dec-2026
 - Library: removing a track marked the duplicate index as current even when it was stale or never built, so a song could be added twice. It is now rebuilt on the next check.
 - Shuffle (library and playlists) stopped when it drew a track that had been deleted; it now draws again.
@@ -80,7 +88,7 @@ All pushed; `origin/dev/v0.7.0` was at 093c6fd at the start of this session.
 - Settings file (14): backups already carry the settings; only "Export / Import settings" is proposed.
 - Sonara ideas (15): embedded lyrics and save queue as playlist are small; keep-awake, import tally, silence trimming next; Listen Together and shared playlists need pairing first.
 
-Last checks (22-Dec-2026): full tests 2213/2213, Debug and Release builds 0 warnings (after the review fixes).
+Last checks (22-Dec-2026): full tests 2220/2220, Debug and Release builds 0 warnings (after the review fixes).
 
 ## Plugin index repo `ZenQuantDev/NullWave-plugins`
 - Public, SHA-256 object format (`actions/checkout` does not work; the workflows fetch by hand).
