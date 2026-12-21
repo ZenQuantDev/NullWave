@@ -55,6 +55,7 @@ public partial class MainViewModel
             var tracks = _library.GetAll().ToList();
             var health = await Task.Run(() => LibraryHealth.Compute(tracks, File.Exists));
             Settings.ReportHealth(health);
+            Settings.ReportTagCoverage(await Task.Run(() => TagCoverage.Compute(tracks)));
         };
 
         Settings.CheckFilesRequested += () => RunMaintenanceTask("CheckFiles", false, async ct =>

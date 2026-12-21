@@ -1811,6 +1811,7 @@ public static partial class Locales
         ["Settings_Maintenance_Health_Button"] = "Проверить",
         ["Settings_Maintenance_Status_CheckingHealth"] = "Проверяю библиотеку...",
         ["Settings_Maintenance_Status_Health"] = "Здоровье {0}% из {1} песен: пропавших файлов {2}, без обложки {3}, без исполнителя {4}, без длительности {5}.",
+        ["Settings_Maintenance_Status_TagCoverage"] = "Теги: у {0}% песен ({1} из {2}) есть хотя бы один тег, в среднем {3}; без альбома {4}. Чаще всего: {5}.",
         ["Settings_Maintenance_CheckFiles_Title"] = "Проверить скачанные файлы",
         ["Settings_Maintenance_CheckFiles_Desc"] = "Находит загрузки, которые пропали или изменились с момента сохранения, и может скачать пропавшие заново по ссылке-источнику.",
         ["Settings_Maintenance_CheckFiles_Weekly"] = "Проверять раз в неделю",

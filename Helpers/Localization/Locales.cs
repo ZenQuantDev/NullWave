@@ -1833,6 +1833,7 @@ public static partial class Locales
         ["Settings_Maintenance_Health_Button"] = "Check",
         ["Settings_Maintenance_Status_CheckingHealth"] = "Checking the library...",
         ["Settings_Maintenance_Status_Health"] = "Health {0}% of {1} song(s): {2} missing file(s), {3} without cover, {4} without artist, {5} without length.",
+        ["Settings_Maintenance_Status_TagCoverage"] = "Tags: {0}% of songs ({1} of {2}) have at least one tag, {3} on average; {4} without album. Most common: {5}.",
         ["Settings_Maintenance_CheckFiles_Title"] = "Check downloaded files",
         ["Settings_Maintenance_CheckFiles_Desc"] = "Finds downloads that went missing or changed since NullWave saved them, and can fetch missing ones again from their source link.",
         ["Settings_Maintenance_CheckFiles_Weekly"] = "Check once a week",

@@ -36,6 +36,7 @@ public partial class SettingsViewModel
     [ObservableProperty] private string _verifyLinksStatus = string.Empty;
     [ObservableProperty] private string _checkFilesStatus = string.Empty;
     [ObservableProperty] private string _healthStatus = string.Empty;
+    [ObservableProperty] private string _tagCoverageStatus = string.Empty;
     [ObservableProperty] private string _forceCleanStatus = string.Empty;
     [ObservableProperty] private string _dedupeStatus = string.Empty;
     [ObservableProperty] private string _syncFilesStatus = string.Empty;
@@ -136,6 +137,11 @@ public partial class SettingsViewModel
     /// <summary>Fills the library health line (score, totals, missing files, no cover/artist/length).</summary>
     public void ReportHealth(LibraryHealth h) =>
         HealthStatus = string.Format(L("Settings_Maintenance_Status_Health"), h.Score, h.Total, h.MissingFiles, h.NoCover, h.NoArtist, h.NoLength);
+    /// <summary>Fills the tag coverage line under the health line.</summary>
+    public void ReportTagCoverage(TagCoverage c) =>
+        TagCoverageStatus = c.Total == 0 ? string.Empty : string.Format(L("Settings_Maintenance_Status_TagCoverage"),
+            c.TaggedPercent, c.Tagged, c.Total, c.AverageTags.ToString("0.0", System.Globalization.CultureInfo.CurrentCulture), c.NoAlbum,
+            c.TopTags.Count == 0 ? "-" : string.Join(", ", c.TopTags.Select(x => $"{x.Tag} ({x.Count})")));
     /// <summary>Shows "all files fine" or how many files are missing or changed on disk.</summary>
     public void ReportCheckFilesComplete(int checkedCount, int missing, int changed)
     {
