@@ -691,6 +691,13 @@ public partial class SettingsViewModel
         }
     }
 
+    /// <summary>Closing the window hides NullWave in the tray instead of ending it.</summary>
+    public bool CloseToTray
+    {
+        get => _prefsService.Current.CloseToTray;
+        set { _prefsService.Update(p => p.CloseToTray = value); OnPropertyChanged(); }
+    }
+
     public bool StreakReminder
     {
         get => _prefsService.Current.StreakReminder;

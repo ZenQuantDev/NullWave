@@ -14,7 +14,7 @@ namespace NullWave.Services;
 
 public record ExportFolderResult(int Copied, int Skipped, int Failed, string? PlaylistPath);
 
-public class ExportService
+public partial class ExportService
 {
     /// <summary>Writes the tracks to a file as indented JSON.</summary>
     public void ExportToJson(IReadOnlyList<Track> tracks, string filePath)
@@ -60,15 +60,7 @@ public class ExportService
             int copied = 0, skipped = 0, failed = 0;
             var exportedTracks = new List<Track>();
 
-            // Force ID3v2.3 for maximum compatibility (Android players, older car stereos).
-            // These are STATIC in TagLib, so we MUST restore them in a finally block or every
-            // later tag write in the app silently becomes v2.3.
-            var prevForce = TagLib.Id3v2.Tag.ForceDefaultVersion;
-            var prevVer = TagLib.Id3v2.Tag.DefaultVersion;
-            TagLib.Id3v2.Tag.ForceDefaultVersion = true;
-            TagLib.Id3v2.Tag.DefaultVersion = 3;
-
-            try
+            using (new Id3v23Scope())
             {
                 for (int i = 0; i < tracks.Count; i++)
                 {
@@ -143,12 +135,6 @@ public class ExportService
                 }
 
                 return new ExportFolderResult(copied, skipped, failed, m3uPath);
-            }
-            finally
-            {
-                // ALWAYS restore TagLib's global state, even if cancellation or error.
-                TagLib.Id3v2.Tag.ForceDefaultVersion = prevForce;
-                TagLib.Id3v2.Tag.DefaultVersion = prevVer;
             }
         }, ct);
     }

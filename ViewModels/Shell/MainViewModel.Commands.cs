@@ -39,9 +39,7 @@ public partial class MainViewModel
         ExitCommand = new RelayCommand(() =>
         {
             NullActionLogger.User("AppExit", "shutdown", nameof(MainViewModel));
-            _ = _plugins.ShutdownAllAsync();
-            if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
-                desktop.Shutdown();
+            QuitRequested?.Invoke(); // the window asks about running downloads first
         });
 
         OpenSettingsCommand = new RelayCommand(() =>

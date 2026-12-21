@@ -12,7 +12,7 @@ namespace NullWave.ViewModels.Dialogs;
 
 public sealed partial class DuplicateMemberViewModel : ObservableObject
 {
-    public DuplicateMemberViewModel(Track track, string groupName, bool keep)
+    public DuplicateMemberViewModel(Track track, string groupName, bool keep, bool showName = false)
     {
         Track = track;
         GroupName = groupName;
@@ -27,6 +27,7 @@ public sealed partial class DuplicateMemberViewModel : ObservableObject
             string.Format(CultureInfo.CurrentCulture, l["Dup_Plays"], track.PlayCount),
             string.Format(CultureInfo.CurrentCulture, l["Dup_Added"], track.DateAdded.ToString("d", CultureInfo.CurrentCulture))
         });
+        if (showName) Details = $"{track.Artist} – {track.Title}\n{Details}";
     }
 
     public Track Track { get; }
@@ -37,11 +38,13 @@ public sealed partial class DuplicateMemberViewModel : ObservableObject
 
 public sealed partial class DuplicateGroupViewModel : ObservableObject
 {
-    public DuplicateGroupViewModel(IReadOnlyList<Track> tracks)
+    public DuplicateGroupViewModel(IReadOnlyList<Track> tracks, bool skip = false)
     {
+        _skip = skip;
+        var sameName = tracks.All(t => t.Title == tracks[0].Title && t.Artist == tracks[0].Artist);
         var name = Guid.NewGuid().ToString("N");
         Heading = $"{tracks[0].Artist} – {tracks[0].Title}";
-        Members = tracks.Select((t, i) => new DuplicateMemberViewModel(t, name, keep: i == 0)).ToList();   // first = suggested
+        Members = tracks.Select((t, i) => new DuplicateMemberViewModel(t, name, keep: i == 0, showName: !sameName)).ToList();   // first = suggested
     }
 
     public string Heading { get; }
@@ -56,10 +59,11 @@ public sealed partial class DuplicateResolverViewModel : ObservableObject
 {
     private readonly LibraryService _library;
 
-    public DuplicateResolverViewModel(LibraryService library, IEnumerable<IReadOnlyList<Track>> groups)
+    /// <param name="startSkipped">Every group begins as "leave alone": for matches the person should look at one by one.</param>
+    public DuplicateResolverViewModel(LibraryService library, IEnumerable<IReadOnlyList<Track>> groups, bool startSkipped = false)
     {
         _library = library;
-        Groups = groups.Select(g => new DuplicateGroupViewModel(g)).ToList();
+        Groups = groups.Select(g => new DuplicateGroupViewModel(g, startSkipped)).ToList();
         Summary = string.Format(CultureInfo.CurrentCulture, LocalizationService.Instance["Dup_Summary"], Groups.Count);
         foreach (var g in Groups)
             g.PropertyChanged += (_, e) =>

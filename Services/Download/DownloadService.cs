@@ -49,10 +49,7 @@ public class DownloadService
             TrackId = trackId,
             Url = url,
             Title = title,
-            Artist = artist,
-            RetryAction = () => _ = DownloadAsync(trackId, url,
-                _prefsService.Current.AudioFormat, _prefsService.Current.AudioQuality,
-                title: title, artist: artist)
+            Artist = artist
         };
         
         void AddJob() => ActiveJobs.Insert(0, job);
@@ -241,11 +238,98 @@ public class DownloadService
         Log.Information("[DownloadService] Concurrency limit updated to {Limit}", newLimit);
     }
 
-    public DownloadService(LibraryService libraryService, PreferencesService prefsService, AlbumArtService albumArtService)
+    /// <param name="queue">Where unfinished and failed downloads are kept; without it nothing is remembered.</param>
+    public DownloadService(LibraryService libraryService, PreferencesService prefsService, AlbumArtService albumArtService, DownloadQueueStore? queue = null)
     {
+        _queue = queue;
         _libraryService = libraryService;
         _prefsService = prefsService;
         _albumArtService = albumArtService;
+    }
+
+    private readonly DownloadQueueStore? _queue;
+    private readonly CancellationTokenSource _stop = new();   // cancelled once, when the app closes
+    private readonly ConcurrentDictionary<string, CancellationTokenSource> _running = new();   // by track id
+    private bool Stopping => _stop.IsCancellationRequested;
+
+    /// <summary>The last running or waiting download has ended. May be raised from any thread.</summary>
+    public event Action? BecameIdle;
+
+    /// <summary>True while a download, a playlist import or a mix split is running or waiting for its turn.</summary>
+    public bool IsBusy
+    {
+        get
+        {
+            lock (_activePlaylists) if (_activePlaylists.Count > 0) return true;
+            lock (_activeDownloads) return _activeDownloads.Count > 0 || ActiveDownloads > 0;
+        }
+    }
+
+    private void RaiseIfIdle() { if (!IsBusy) BecameIdle?.Invoke(); }
+
+    /// <summary>Ends the download of one track, running or waiting. Its partial files are removed.</summary>
+    public void CancelTrack(string trackId)
+    {
+        if (!_running.TryGetValue(trackId, out var cts)) return;
+        try { cts.Cancel(); }
+        catch (ObjectDisposedException) { /* it ended at the same moment */ }
+    }
+
+    /// <summary>Ends every download for good (the app is closing) and waits until yt-dlp is gone and its partial files are
+    /// removed. What was not finished stays in the saved queue. Returns false when something was still running after <paramref name="limit"/>.</summary>
+    public async Task<bool> StopAllAsync(TimeSpan limit)
+    {
+        await _stop.CancelAsync();
+        var until = Environment.TickCount64 + (long)limit.TotalMilliseconds;
+        while (IsBusy && Environment.TickCount64 < until) await Task.Delay(50);
+        return !IsBusy;
+    }
+
+    /// <summary>The app is closing and cannot wait: ends yt-dlp at once. The saved queue continues at the next start, and yt-dlp
+    /// goes on from its own partial file.</summary>
+    public void StopNow() => _stop.Cancel();
+
+    /// <summary>Tries a failed track again. A playlist import takes failed tracks out of the library, so the track is put back
+    /// first, and taken out again when it still cannot be downloaded.</summary>
+    public async Task RetryAsync(FailedDownload failed)
+    {
+        if (failed.IsPlaylist || !Guid.TryParse(failed.TrackId, out var id)) return;
+        var track = _libraryService.GetAll().FirstOrDefault(t => t.Id == id);
+        var putBack = track == null;
+        if (track == null)
+        {
+            track = new Track { Id = id, Title = failed.Title, Artist = failed.Artist, Url = failed.Url, Source = SourceDetector.Detect(failed.Url), DateAdded = DateTime.UtcNow };
+            if (_libraryService.IsDuplicate(track) || !_libraryService.Add(track)) { _queue?.RemoveFailure(failed.Url); return; } // the song has arrived some other way
+        }
+
+        await DownloadAsync(failed.TrackId, failed.Url, _prefsService.Current.AudioFormat, _prefsService.Current.AudioQuality,
+            isInteractive: false, title: failed.Title, artist: failed.Artist);
+        if (putBack && !Stopping && _queue?.Failures.Any(f => f.TrackId == failed.TrackId) == true) _libraryService.Remove(id);
+    }
+
+    /// <summary>Removes what an unfinished download left behind. After a failure a finished audio file is kept: "Repair" can still link it.</summary>
+    private async Task DeleteLeftoversAsync(string trackHash, bool keepAudio)
+    {
+        try
+        {
+            var dir = new DirectoryInfo(DownloadDirectory);
+            if (!dir.Exists || trackHash.Length < 8) return;
+            var linked = _libraryService?.LinkedFiles();
+            var marker = TagWritePolicy.RecoveryMarker + trackHash + "-";
+            foreach (var file in dir.GetFiles().Where(f => f.Name.Contains(marker, StringComparison.OrdinalIgnoreCase)))
+            {
+                if (linked?.Contains(file.FullName) == true || (keepAudio && AudioExts.Contains(file.Extension.ToLowerInvariant()))) continue;
+                for (var attempt = 0; ; attempt++)
+                {
+                    try { file.Delete(); break; }
+                    catch (IOException) when (attempt < 5) { await Task.Delay(200); } // Windows frees the file a moment after yt-dlp is gone
+                }
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Log.Debug(ex, "[DownloadService] Could not remove the leftovers of {Hash}", trackHash);
+        }
     }
 
     /// <summary>Cancels the download that is running now. Does nothing if there is none.</summary>
@@ -616,18 +700,22 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
             _activeDownloads.Add(url);
         }
 
+        DownloadJob? job = null;
         CancellationTokenSource cts;
         lock (this)
         {
-            cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            cts = CancellationTokenSource.CreateLinkedTokenSource(ct, _stop.Token);
             if (cancelOnSkip) _currentDownloadCts = cts;
         }
+
+        _running[trackId] = cts;
+        _queue?.AddTrack(new QueuedTrack(trackId, url, title ?? "Track", artist ?? "Unknown"));
+        void Failed(string error) => _queue?.AddFailure(new FailedDownload(trackId, url, job?.Title ?? title ?? "Track", job?.Artist ?? artist ?? "Unknown", error, DateTime.UtcNow));
 
         ct = cts.Token; // the 20-minute limit starts once the download gets a slot, so a pause cannot use it up
 
         var activeDownloadCounted = false;
         string? siteKey = null;
-        DownloadJob? job = null;
 
         try
         {
@@ -639,6 +727,7 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
             if (QueuePaused) job.Status = "Paused";
             await WaitForSlotAsync(ct);
             cts.CancelAfter(TimeSpan.FromMinutes(20));
+            var started = Environment.TickCount64;
             Interlocked.Increment(ref _activeDownloadCount);
             activeDownloadCounted = true;
             job.Status = "Downloading..."; // Now it's actually downloading
@@ -729,6 +818,9 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
             if (result.Canceled || result.TimedOut)
             {
                 Log.Warning("Download cancelled or timed out: {TrackId}", trackId);
+                await DeleteLeftoversAsync(trackHash, keepAudio: false);
+                // Both 20-minute limits start together, so the token may fire first and read as "cancelled".
+                if (result.TimedOut || Environment.TickCount64 - started >= 20 * 60_000 - 1000) Failed("Timed out");
                 DownloadFailed?.Invoke(trackId, result.TimedOut ? "Timed out" : "Cancelled", isInteractive);
                 job.IsFailed = true;
                 job.Status = "Failed";
@@ -743,6 +835,7 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
                 job.IsCompleted = true;
                 job.Status = "Completed";
                 job.Progress = 100;
+                _queue?.RemoveFailure(url, job.Title, job.Artist);
                 DownloadCompleted?.Invoke(trackId, outputFilePath, isInteractive);
                 PruneCompletedJobs();
             }
@@ -758,12 +851,15 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
                     job.IsCompleted = true;
                     job.Status = "Completed";
                     job.Progress = 100;
+                    _queue?.RemoveFailure(url, job.Title, job.Artist);
                     DownloadCompleted?.Invoke(trackId, recent, isInteractive);
                     PruneCompletedJobs();
                 }
                 else
                 {
                     Log.Error("[DownloadService] Download exited 0 but no output file found for {TrackId}", trackId);
+                    await DeleteLeftoversAsync(trackHash, keepAudio: true);
+                    Failed("File not found after download");
                     DownloadFailed?.Invoke(trackId, "File not found after download", isInteractive);
                     job.IsFailed = true;
                     job.Status = "Failed";
@@ -795,6 +891,8 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
                 
                 _failureKinds[trackId] = kind;
                 job.ErrorMessage = friendlyError;
+                await DeleteLeftoversAsync(trackHash, keepAudio: true);
+                Failed(friendlyError);
                 DownloadFailed?.Invoke(trackId, friendlyError, isInteractive);
                 PruneCompletedJobs();
             }
@@ -809,6 +907,7 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
         catch (Exception ex)
         {
             Log.Error(ex, "Download exception for {Url}", url);
+            if (job is not { IsCompleted: true }) Failed(ex.Message);
             DownloadFailed?.Invoke(trackId, ex.Message, isInteractive);
             if (job is { IsCompleted: false }) { job.IsFailed = true; job.Status = "Failed"; job.ErrorMessage = ex.Message; }
             PruneCompletedJobs();
@@ -821,8 +920,11 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
                 Interlocked.Decrement(ref _activeDownloadCount);
                 _gate.Release(); // FIXED: Always release the gate
             }
+            _running.TryRemove(new KeyValuePair<string, CancellationTokenSource>(trackId, cts));
+            if (!Stopping) _queue?.RemoveTrack(url); // closing: it is continued at the next start
             lock (_activeDownloads)
                 _activeDownloads.Remove(url);
+            RaiseIfIdle();
         }
     }
 
@@ -861,6 +963,8 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
         if (!DownloadsEnabled) { Log.Information("[DownloadService] Mix split skipped: downloads are turned off."); return []; }
         string? siteKey = null;
         var slot = false;
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, _stop.Token);
+        ct = linked.Token;
         try
         {
             siteKey = await _sites.EnterAsync(url, ct);
@@ -874,6 +978,7 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
         {
             if (siteKey != null) _sites.Leave(siteKey);
             if (slot) { Interlocked.Decrement(ref _activeDownloadCount); _gate.Release(); }
+            RaiseIfIdle();
         }
     }
 
@@ -955,14 +1060,21 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
             }
         }
         
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, _stop.Token);
+        _queue?.AddPlaylist(new QueuedPlaylist(playlistUrl, mixLimit));
         try
         {
-            await DownloadPlaylistCoreAsync(playlistUrl, mixLimit, onTrackReady, onTrackStarted,
-                onTrackCompleted, onTrackFailed, ct);
+            var problem = await DownloadPlaylistCoreAsync(playlistUrl, mixLimit, onTrackReady, onTrackStarted,
+                onTrackCompleted, onTrackFailed, linked.Token);
+            if (Stopping) return; // stays in the queue
+            if (problem == null) _queue?.RemoveFailure(playlistUrl);
+            else _queue?.AddFailure(new FailedDownload("", playlistUrl, playlistUrl, "", problem, DateTime.UtcNow, IsPlaylist: true, MixLimit: mixLimit));
         }
         finally
         {
+            if (!Stopping) _queue?.RemovePlaylist(playlistUrl);
             lock (_activePlaylists) _activePlaylists.Remove(key);
+            RaiseIfIdle();
         }
     }
 
@@ -988,7 +1100,8 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
         return link == null ? null : (link, source, null);
     }
 
-    private async Task DownloadPlaylistCoreAsync(
+    /// <returns>Null when the list was worked through (single tracks may have failed), else why it stopped.</returns>
+    private async Task<string?> DownloadPlaylistCoreAsync(
         string playlistUrl,
         int mixLimit,
         Action<Track>? onTrackReady = null,
@@ -999,7 +1112,7 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
     {
         if (!await GateConsentAsync(true))
         {
-            return;
+            return null;
         }
 
         // YouTube Mixes (RD...) are auto-generated radios: take the number of tracks the user picked (0 = all).
@@ -1048,12 +1161,13 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
                 metadataResult = await list();
             }
 
-            if (metadataResult.Canceled) return;
+            if (metadataResult.Canceled) return null;
             if (metadataResult.ExitCode != 0 || metadataResult.TimedOut)
             {
                 Log.Error("Failed to fetch playlist metadata: {Error}", metadataResult.StandardError);
                 PostToUiThread(() => ToastService.Instance.Show(LocalizationService.Instance["Toast_Download_PlaylistFailed"], ToastType.Warning, scope: "download"));
-                return;
+                return metadataResult.TimedOut ? "Timed out"
+                    : metadataResult.StandardError.Split('\n').LastOrDefault(l => l.Contains("ERROR", StringComparison.OrdinalIgnoreCase))?.Trim() ?? "The playlist could not be read";
             }
 
             var metadataOutput = metadataResult.StandardOutput;
@@ -1128,6 +1242,7 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
             int failedCount = 0;
             int skippedCount = 0;
             int envStreak = 0;
+            string? problem = null;
 
             for (int i = 0; i < tracks.Count; i++)
             {
@@ -1243,6 +1358,7 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
                             ToastService.Instance.Show(
                                 $"Playlist paused: {kind}. Fix this and re-import. Remaining tracks were not touched.",
                                 ToastType.Warning, scope: "download");
+                            problem = $"Paused: {kind}";
                             break;
                         }
                     }
@@ -1329,14 +1445,17 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
 
             Log.Information("Playlist download complete");
             PlaylistBatchCompleted?.Invoke(completedCount, failedCount, skippedCount);
+            return problem;
         }
         catch (OperationCanceledException)
         {
             Log.Warning("Playlist download cancelled");
+            return null;
         }
         catch (Exception ex)
         {
             Log.Error(ex, "Playlist download failed");
+            return ex.Message;
         }
     }
 

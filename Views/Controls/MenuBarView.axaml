@@ -14,6 +14,7 @@
     <MenuItem Header="{loc:Loc Menu_AddLocalFile}" Command="{Binding Input.AddLocalFileCommand}"/>
     <MenuItem Header="{loc:Loc Menu_ImportFolder}"  Command="{Binding Import.ImportFolderCommand}"/>
     <Separator/>
+    <MenuItem Header="{loc:Loc Menu_SendToPhone}" Command="{Binding Export.ExportPhoneCommand}"/>
     <MenuItem Header="{loc:Loc Menu_ExportJson}" Command="{Binding Export.ExportJsonCommand}"/>
     <MenuItem Header="{loc:Loc Menu_ExportCsv}"  Command="{Binding Export.ExportCsvCommand}"/>
     <MenuItem Header="{loc:Loc Menu_ExportM3u}"  Command="{Binding Export.ExportM3uCommand}"/>
