@@ -45,6 +45,14 @@ public partial class MainViewModel
                 ApplyLiveAudioSettings();
             if (changed.Contains(nameof(Preferences.ShowSidebarFilters))) OnPropertyChanged(nameof(ShowSidebarFilters));
             if (changed.Contains(nameof(Preferences.ShowSidebarSources))) OnPropertyChanged(nameof(ShowSidebarSources));
+            if (changed.Contains(nameof(Preferences.ShowSidebarFolders))) OnPropertyChanged(nameof(ShowSidebarFolders));
+            if (changed.Contains(nameof(Preferences.ShowSidebarUnpinned))) OnPropertyChanged(nameof(ShowSidebarUnpinned));
+            if (changed.Contains(nameof(Preferences.SidebarSectionOrder))) OnPropertyChanged(nameof(SidebarSectionOrder));
+            if (changed.Contains(nameof(Preferences.SidebarCollapsedSections)))
+            {
+                OnPropertyChanged(nameof(IsFiltersFolded)); OnPropertyChanged(nameof(IsSourcesFolded));
+                OnPropertyChanged(nameof(ShowFiltersBody)); OnPropertyChanged(nameof(ShowSourcesBody));
+            }
             if (changed.Contains(nameof(Preferences.StreakReminder))) CheckStreakReminder();
             if (changed.Contains(nameof(Preferences.WallpaperPlaylistArt))) UpdatePageWallpaper();
             if (changed.Contains(nameof(Preferences.AccentFollowsMusic)))
@@ -1022,7 +1030,7 @@ public partial class MainViewModel
 
             var playlist = _playlists.Create("Mood Mix", $"{result.Mood} · {result.WeatherCondition}, {result.TemperatureC:F0}°C · auto-generated");
             foreach (var track in result.Tracks) _playlists.AddTrack(playlist.Id, track);
-            if (wasPinned) Nav.PinPlaylist(playlist.Id, playlist.Name);
+            if (wasPinned) Nav.PinPlaylist(playlist.Id, playlist.Name, replacesPin: true);
 
             Playlist.Refresh(); Nav.RefreshPlaylistLists();
             Settings.ReportMoodPlaylistGenerated(result.Tracks.Count, result.Mood);

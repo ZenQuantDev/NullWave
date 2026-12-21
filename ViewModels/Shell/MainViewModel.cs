@@ -92,6 +92,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             _isSidebarCollapsed = value;
             OnPropertyChanged();
             OnPropertyChanged(nameof(IsSidebarExpanded));
+            OnPropertyChanged(nameof(ShowFiltersBody));
+            OnPropertyChanged(nameof(ShowSourcesBody));
             OnPropertyChanged(nameof(SidebarCollapseIconKind));
             OnPropertyChanged(nameof(SidebarWidth));
         }

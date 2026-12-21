@@ -189,14 +189,27 @@
         <TextBlock Classes="section-label" Text="{loc:Loc Settings_Appearance_Sidebar_Title}" Margin="{StaticResource MarginSectionLabel}"/>
         <Border Classes="settings-card">
           <StackPanel Spacing="10">
-          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-            <TextBlock Grid.Column="0" Classes="setting-title" Text="{loc:Loc Settings_Appearance_Sidebar_Filters}" VerticalAlignment="Center"/>
-            <ToggleSwitch Grid.Column="1" IsChecked="{Binding ShowSidebarFilters, Mode=TwoWay}" AutomationProperties.Name="{loc:Loc Settings_Appearance_Sidebar_Filters}"/>
-          </Grid>
-          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-            <TextBlock Grid.Column="0" Classes="setting-title" Text="{loc:Loc Settings_Appearance_Sidebar_Sources}" VerticalAlignment="Center"/>
-            <ToggleSwitch Grid.Column="1" IsChecked="{Binding ShowSidebarSources, Mode=TwoWay}" AutomationProperties.Name="{loc:Loc Settings_Appearance_Sidebar_Sources}"/>
-          </Grid>
+          <ItemsControl ItemsSource="{Binding SidebarSectionRows}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:SidebarSectionRow">
+                <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8" Margin="0,0,0,6">
+                  <TextBlock Grid.Column="0" Classes="setting-title" Text="{Binding Label}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                  <Button Grid.Column="1" Classes="icon-btn sm" IsEnabled="{Binding CanMoveUp}"
+                          Command="{Binding $parent[ItemsControl].((vm:SettingsViewModel)DataContext).MoveSidebarSectionUpCommand}" CommandParameter="{Binding Id}"
+                          ToolTip.Tip="{loc:Loc Settings_Appearance_Sidebar_MoveUp}" AutomationProperties.Name="{loc:Loc Settings_Appearance_Sidebar_MoveUp}">
+                    <material:MaterialIcon Kind="ArrowUp" Width="16" Height="16"/>
+                  </Button>
+                  <Button Grid.Column="2" Classes="icon-btn sm" IsEnabled="{Binding CanMoveDown}"
+                          Command="{Binding $parent[ItemsControl].((vm:SettingsViewModel)DataContext).MoveSidebarSectionDownCommand}" CommandParameter="{Binding Id}"
+                          ToolTip.Tip="{loc:Loc Settings_Appearance_Sidebar_MoveDown}" AutomationProperties.Name="{loc:Loc Settings_Appearance_Sidebar_MoveDown}">
+                    <material:MaterialIcon Kind="ArrowDown" Width="16" Height="16"/>
+                  </Button>
+                  <ToggleSwitch Grid.Column="3" IsChecked="{Binding IsVisible, Mode=TwoWay}" AutomationProperties.Name="{Binding Label}"/>
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Button Classes="chip" HorizontalAlignment="Left" Command="{Binding ResetSidebarCommand}" Content="{loc:Loc Settings_Appearance_Sidebar_Reset}"/>
           </StackPanel>
         </Border>
       </StackPanel>

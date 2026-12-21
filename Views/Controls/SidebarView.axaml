@@ -481,11 +481,6 @@
 
         <Grid>
             <ScrollViewer Classes="side-scroll">
-                <!-- TODO(customize-sidebar): Filters/Sources/Folders/Unpinned are hardcoded StackPanel
-                    children. Making section ORDER user-configurable means promoting them to a
-                    data-bound section collection (like Nav.Items) + reusing the existing reorder
-                    commands/drag handlers. Post-v0.6.6; the current order (Filters+Sources above the
-                    variable-length folder tree) is the safe default that keeps sources always-visible. -->
                 <Grid>
                     <StackPanel Spacing="0">
                         <Grid Classes="expand-only" ColumnDefinitions="*,Auto,Auto" Margin="4,0,4,12" IsVisible="{Binding IsSidebarExpanded}">
@@ -630,9 +625,20 @@
                             </Grid>
                         </Button>
 
-                        <StackPanel IsVisible="{Binding ShowSidebarFilters}">
+                        <!-- The four sections live in SectionHost; SidebarView reorders them from SidebarSectionOrder. -->
+                        <StackPanel x:Name="SectionHost" Spacing="0">
+                        <StackPanel Tag="filters" IsVisible="{Binding ShowSidebarFilters}">
                         <Border Classes="sidebar-sep" Height="1" Background="{StaticResource BrushBorder}" Margin="4,12,4,8"/>
-                        <TextBlock Classes="section-label expand-only" Text="{loc:Loc Sidebar_Section_Filters}" Margin="4,0,0,8" IsVisible="{Binding IsSidebarExpanded}"/>
+                        <Button Classes="flat expand-only" Command="{Binding ToggleSidebarSectionCommand}" CommandParameter="filters"
+                                HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="4,2" Margin="0,0,0,4"
+                                IsVisible="{Binding IsSidebarExpanded}" AutomationProperties.Name="{loc:Loc Sidebar_Section_Filters}">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Classes="section-label" Margin="0" Text="{loc:Loc Sidebar_Section_Filters}" VerticalAlignment="Center"/>
+                                <material:MaterialIcon Grid.Column="1" Kind="ChevronDown" Width="14" Height="14" Foreground="{StaticResource BrushTextMuted}" IsVisible="{Binding !IsFiltersFolded}"/>
+                                <material:MaterialIcon Grid.Column="1" Kind="ChevronRight" Width="14" Height="14" Foreground="{StaticResource BrushTextMuted}" IsVisible="{Binding IsFiltersFolded}"/>
+                            </Grid>
+                        </Button>
+                        <StackPanel IsVisible="{Binding ShowFiltersBody}">
 
                         <Button Classes="nav sidebar_nav" Margin="0,3" Classes.active="{Binding Library.IsFavoritesView}" Command="{Binding Library.ShowFavoritesCommand}" ToolTip.Tip="{loc:Loc Sidebar_Filter_Favorites}">
                             <Grid ColumnDefinitions="Auto,*">
@@ -655,11 +661,20 @@
                         </Button>
 
                         </StackPanel>
-                        <StackPanel IsVisible="{Binding ShowSidebarSources}">
+                        </StackPanel>
+                        <StackPanel Tag="sources" IsVisible="{Binding ShowSidebarSources}">
                         <Border Classes="sidebar-sep" Height="1" Background="{StaticResource BrushBorder}" Margin="4,12,4,8"/>
-                        <TextBlock Classes="section-label expand-only" Text="{loc:Loc Sidebar_Section_Sources}" Margin="4,0,0,8" IsVisible="{Binding IsSidebarExpanded}"/>
+                        <Button Classes="flat expand-only" Command="{Binding ToggleSidebarSectionCommand}" CommandParameter="sources"
+                                HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="4,2" Margin="0,0,0,4"
+                                IsVisible="{Binding IsSidebarExpanded}" AutomationProperties.Name="{loc:Loc Sidebar_Section_Sources}">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Classes="section-label" Margin="0" Text="{loc:Loc Sidebar_Section_Sources}" VerticalAlignment="Center"/>
+                                <material:MaterialIcon Grid.Column="1" Kind="ChevronDown" Width="14" Height="14" Foreground="{StaticResource BrushTextMuted}" IsVisible="{Binding !IsSourcesFolded}"/>
+                                <material:MaterialIcon Grid.Column="1" Kind="ChevronRight" Width="14" Height="14" Foreground="{StaticResource BrushTextMuted}" IsVisible="{Binding IsSourcesFolded}"/>
+                            </Grid>
+                        </Button>
 
-                        <ItemsControl ItemsSource="{Binding Library.SourceFilters}">
+                        <ItemsControl ItemsSource="{Binding Library.SourceFilters}" IsVisible="{Binding ShowSourcesBody}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:SourceFilterViewModel">
                                     <Button Classes="nav sidebar_nav" Margin="0,3"
@@ -689,7 +704,7 @@
                         </ItemsControl>
                         </StackPanel>
 
-                        <ItemsControl ItemsSource="{Binding Nav.FolderNodes}" Margin="0,8,0,0">
+                        <ItemsControl Tag="folders" ItemsSource="{Binding Nav.FolderNodes}" Margin="0,8,0,0" IsVisible="{Binding ShowSidebarFolders}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="models:SidebarFolderNode">
                                     <StackPanel Spacing="0">
@@ -752,7 +767,7 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
 
-                        <Border DragDrop.AllowDrop="True"
+                        <Border Tag="unpinned" IsVisible="{Binding ShowSidebarUnpinned}" DragDrop.AllowDrop="True"
                                 DragDrop.DragEnter="OnTopLevelDragEnter"
                                 DragDrop.DragLeave="OnTopLevelDragLeave"
                                 DragDrop.Drop="OnTopLevelDrop">
@@ -790,6 +805,7 @@
                                 </TextBlock>
                             </Panel>
                         </Border>
+                        </StackPanel>
                     </StackPanel>
 
                     <!-- Bead lives INSIDE the scrolling content so it tracks scroll offset -->

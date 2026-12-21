@@ -96,6 +96,12 @@ public class Preferences
     public bool AutoSuggestPinEnabled { get; set; } = true;
     public bool ShowSidebarFilters { get; set; } = true;
     public bool ShowSidebarSources { get; set; } = true;
+    public bool ShowSidebarFolders { get; set; } = true;
+    public bool ShowSidebarUnpinned { get; set; } = true;
+    /// <summary>Order of the sidebar sections (ids from SidebarSections); empty = the default order.</summary>
+    public List<string> SidebarSectionOrder { get; set; } = new();
+    /// <summary>Sections the user folded up (filters, sources).</summary>
+    public List<string> SidebarCollapsedSections { get; set; } = new();
     /// <summary>Animation speed: "system" (follow the OS, the default), "reduced" (none), "normal" or "relaxed" (longer).</summary>
     public string MotionMode { get; set; } = "system";
     // Notification kinds shown as toasts; errors always show.

@@ -43,6 +43,26 @@ public partial class MainViewModel
 
     public bool ShowSidebarFilters => _prefsService.Current.ShowSidebarFilters;
     public bool ShowSidebarSources => _prefsService.Current.ShowSidebarSources;
+    public bool ShowSidebarFolders => _prefsService.Current.ShowSidebarFolders;
+    public bool ShowSidebarUnpinned => _prefsService.Current.ShowSidebarUnpinned;
+
+    /// <summary>The sidebar sections in the saved order.</summary>
+    public IReadOnlyList<string> SidebarSectionOrder => Helpers.SidebarSections.Normalize(_prefsService.Current.SidebarSectionOrder);
+
+    // A folded section stays open in the narrow rail, where its header is not shown.
+    private bool IsFolded(string id) => _prefsService.Current.SidebarCollapsedSections.Contains(id);
+    public bool IsFiltersFolded => IsFolded(Helpers.SidebarSections.Filters);
+    public bool IsSourcesFolded => IsFolded(Helpers.SidebarSections.Sources);
+    public bool ShowFiltersBody => !IsFiltersFolded || !IsSidebarExpanded;
+    public bool ShowSourcesBody => !IsSourcesFolded || !IsSidebarExpanded;
+
+    /// <summary>Folds or unfolds a sidebar section (parameter: its id) and remembers it.</summary>
+    public ICommand ToggleSidebarSectionCommand => _toggleSectionCommand ??= new RelayCommand<string>(id =>
+    {
+        if (id == null) return;
+        _prefsService.Update(p => { if (!p.SidebarCollapsedSections.Remove(id)) p.SidebarCollapsedSections.Add(id); });
+    });
+    private ICommand? _toggleSectionCommand;
 
     private void PersistSavedSearches()
     {

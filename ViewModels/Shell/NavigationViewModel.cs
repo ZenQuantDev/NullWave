@@ -273,12 +273,25 @@ public class NavigationViewModel : ViewModelBase
         return item;
     }
 
-    /// <summary>Pins a saved playlist to the sidebar (smart/virtual playlists and repeats are ignored) and stores it in the preferences.</summary>
-    public void PinPlaylist(Guid playlistId, string label)
+    /// <summary>The most pins the sidebar accepts (FUTURE-DESIGN 6). Users who already have more keep them but cannot add.</summary>
+    public const int MaxPins = 6;
+
+    /// <summary>True while another pin fits; otherwise tells the user which one to unpin first.</summary>
+    private bool HasRoomForPin()
+    {
+        var pins = _prefs.Current.PinnedItems;
+        if (pins.Count < MaxPins) return true;
+        ToastService.Instance.Show(string.Format(LocalizationService.Instance["Toast_PinLimit"], MaxPins, pins[^1].Label), ToastType.Info);
+        return false;
+    }
+
+    /// <summary>Pins a saved playlist to the sidebar (smart/virtual playlists and repeats are ignored) and stores it in the preferences. <paramref name="replacesPin"/> skips the limit when the playlist takes the place of one that was just unpinned.</summary>
+    public void PinPlaylist(Guid playlistId, string label, bool replacesPin = false)
     {
         if (_playlists.GetById(playlistId) == null) return; // guard: virtual/smart playlists can't be pinned
         var key = $"pin:{playlistId}";
         if (_prefs.Current.PinnedItems.Any(p => p.Key == key)) return;
+        if (!replacesPin && !HasRoomForPin()) return;
 
         _prefs.Update(p => p.PinnedItems.Add(new PinnedItemData
         {
@@ -295,7 +308,7 @@ public class NavigationViewModel : ViewModelBase
     {
         var q = query.Trim();
         var key = SearchKey(q);
-        if (q.Length == 0 || _prefs.Current.PinnedItems.Any(p => p.Key == key)) return;
+        if (q.Length == 0 || _prefs.Current.PinnedItems.Any(p => p.Key == key) || !HasRoomForPin()) return;
         _prefs.Update(p => p.PinnedItems.Add(new PinnedItemData { Key = key, Type = NavItemType.SavedSearch, Label = q, TargetQuery = q }));
         Rebuild();
     }

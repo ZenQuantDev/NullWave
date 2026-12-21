@@ -292,6 +292,68 @@ public partial class SettingsViewModel
     public bool ShowSidebarFilters { get => _prefsService.Current.ShowSidebarFilters; set { _prefsService.Update(p => p.ShowSidebarFilters = value); OnPropertyChanged(); } }
     public bool ShowSidebarSources { get => _prefsService.Current.ShowSidebarSources; set { _prefsService.Update(p => p.ShowSidebarSources = value); OnPropertyChanged(); } }
 
+    private static readonly System.Collections.Generic.Dictionary<string, string> SectionLabelKeys = new()
+    {
+        [SidebarSections.Filters] = "Sidebar_Section_Filters", [SidebarSections.Sources] = "Sidebar_Section_Sources",
+        [SidebarSections.Folders] = "Sidebar_Section_Folders", [SidebarSections.Unpinned] = "Sidebar_Section_Playlists",
+    };
+
+    private bool SectionShown(string id) => id switch
+    {
+        SidebarSections.Filters => _prefsService.Current.ShowSidebarFilters,
+        SidebarSections.Sources => _prefsService.Current.ShowSidebarSources,
+        SidebarSections.Folders => _prefsService.Current.ShowSidebarFolders,
+        _ => _prefsService.Current.ShowSidebarUnpinned,
+    };
+
+    private void SetSectionShown(string id, bool shown) => _prefsService.Update(p =>
+    {
+        switch (id)
+        {
+            case SidebarSections.Filters: p.ShowSidebarFilters = shown; break;
+            case SidebarSections.Sources: p.ShowSidebarSources = shown; break;
+            case SidebarSections.Folders: p.ShowSidebarFolders = shown; break;
+            default: p.ShowSidebarUnpinned = shown; break;
+        }
+    });
+
+    /// <summary>The sidebar sections in their saved order, for the Appearance page (rebuilt on a move, reset or language change).</summary>
+    public System.Collections.Generic.IReadOnlyList<SidebarSectionRow> SidebarSectionRows
+    {
+        get
+        {
+            var order = SidebarSections.Normalize(_prefsService.Current.SidebarSectionOrder);
+            return order.Select((id, i) => new SidebarSectionRow(id, LocalizationService.Instance[SectionLabelKeys[id]],
+                SectionShown(id), i > 0, i < order.Count - 1, SetSectionShown)).ToList();
+        }
+    }
+
+    [RelayCommand] private void MoveSidebarSectionUp(string? id) => MoveSidebarSection(id, -1);
+    [RelayCommand] private void MoveSidebarSectionDown(string? id) => MoveSidebarSection(id, 1);
+
+    private void MoveSidebarSection(string? id, int delta)
+    {
+        if (id == null) return;
+        _prefsService.Update(p => p.SidebarSectionOrder = SidebarSections.Move(p.SidebarSectionOrder, id, delta));
+        OnPropertyChanged(nameof(SidebarSectionRows));
+    }
+
+    /// <summary>Back to today's layout: default order, nothing folded or hidden. Pins and playlists are not touched.</summary>
+    [RelayCommand]
+    private void ResetSidebar()
+    {
+        _prefsService.Update(p =>
+        {
+            p.SidebarSectionOrder = new();
+            p.SidebarCollapsedSections = new();
+            p.ShowSidebarFilters = p.ShowSidebarSources = p.ShowSidebarFolders = p.ShowSidebarUnpinned = true;
+        });
+        OnPropertyChanged(nameof(SidebarSectionRows));
+        OnPropertyChanged(nameof(ShowSidebarFilters));
+        OnPropertyChanged(nameof(ShowSidebarSources));
+        ToastService.Instance.Show(LocalizationService.Instance["Toast_SidebarReset"], ToastType.Success);
+    }
+
     public string MotionMode => _prefsService.Current.MotionMode;
 
     [CommunityToolkit.Mvvm.Input.RelayCommand]

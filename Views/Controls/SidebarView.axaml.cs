@@ -83,6 +83,7 @@ public partial class SidebarView : Border
         }
 
         ApplyEffectsTier();
+        ApplySectionOrder();
         ScheduleBead();
     }
 
@@ -160,6 +161,17 @@ public partial class SidebarView : Border
     {
         if (e.PropertyName == nameof(MainViewModel.CurrentEffectsTier)) ApplyEffectsTier();
         if (e.PropertyName == nameof(MainViewModel.IsSidebarExpanded)) ScheduleBead();
+        if (e.PropertyName == nameof(MainViewModel.SidebarSectionOrder)) { ApplySectionOrder(); ScheduleBead(); }
+    }
+
+    /// <summary>Puts the Filters, Sources, Folders and Unpinned blocks in the saved order (each is tagged with its id).</summary>
+    private void ApplySectionOrder()
+    {
+        var order = _mainViewModel?.SidebarSectionOrder ?? NullWave.Helpers.SidebarSections.DefaultOrder;
+        var sorted = SectionHost.Children.OrderBy(c => order.ToList().IndexOf(c.Tag as string ?? "")).ToList();
+        if (sorted.SequenceEqual(SectionHost.Children)) return;
+        SectionHost.Children.Clear();
+        SectionHost.Children.AddRange(sorted);
     }
 
     private void ApplyEffectsTier()

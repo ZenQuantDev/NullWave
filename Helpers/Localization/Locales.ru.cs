@@ -515,6 +515,8 @@ public static partial class Locales
         ["Toast_Clipboard_Failed"] = "Нет доступа к буферу обмена.",
         ["Toast_Daisy"] = "🌼 Нивяник расцветает для любопытных.",
         ["Toast_ChristmasLogo"] = "Логотип в цветах морозника до конца сеанса.",
+        ["Toast_PinLimit"] = "В боковой панели не больше {0} закреплённых. Сначала открепите один, например «{1}».",
+        ["Toast_SidebarReset"] = "Разделы боковой панели возвращены к исходному виду.",
         ["Toast_Cover_CopyFailed"] = "Не удалось скопировать обложку: {0}",
         ["Toast_Playlist_CoverUpdated"] = "Обложка «{0}» обновлена.",
         ["Toast_AI_Offline"] = "Локальный ИИ отключён.",
@@ -1156,6 +1158,11 @@ public static partial class Locales
         ["Sidebar_Filter_Favorites"] = "Избранное",
         ["Sidebar_Filter_Recent"] = "Недавно добавленные",
         ["Sidebar_Section_Sources"] = "Источники",
+        ["Sidebar_Section_Folders"] = "Папки",
+        ["Sidebar_Section_Playlists"] = "Плейлисты",
+        ["Settings_Appearance_Sidebar_Reset"] = "Сбросить боковую панель",
+        ["Settings_Appearance_Sidebar_MoveUp"] = "Выше",
+        ["Settings_Appearance_Sidebar_MoveDown"] = "Ниже",
 
         // Track Detail View
         ["Detail_NoArtwork"] = "Нет обложки",

@@ -535,6 +535,8 @@ public static partial class Locales
         ["Toast_Clipboard_Failed"] = "Could not access clipboard.",
         ["Toast_Daisy"] = "🌼 Oxeye Daisy blooms for the curious.",
         ["Toast_ChristmasLogo"] = "The logo wears Christmas Rose colours for this session.",
+        ["Toast_PinLimit"] = "The sidebar holds {0} pins. Unpin one first, for example \"{1}\".",
+        ["Toast_SidebarReset"] = "Sidebar sections are back to the default layout.",
         ["Toast_Cover_CopyFailed"] = "Couldn't copy cover image: {0}",
         ["Toast_Playlist_CoverUpdated"] = "Cover updated for '{0}'.",
         ["Toast_AI_Offline"] = "Local AI offline.",
@@ -1176,6 +1178,11 @@ public static partial class Locales
         ["Sidebar_Filter_Favorites"] = "Favorites",
         ["Sidebar_Filter_Recent"] = "Recently added",
         ["Sidebar_Section_Sources"] = "Sources",
+        ["Sidebar_Section_Folders"] = "Folders",
+        ["Sidebar_Section_Playlists"] = "Playlists",
+        ["Settings_Appearance_Sidebar_Reset"] = "Reset sidebar",
+        ["Settings_Appearance_Sidebar_MoveUp"] = "Move up",
+        ["Settings_Appearance_Sidebar_MoveDown"] = "Move down",
 
         // Track Detail View
         ["Detail_NoArtwork"] = "No artwork",

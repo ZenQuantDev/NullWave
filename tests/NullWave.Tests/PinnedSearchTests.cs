@@ -48,4 +48,33 @@ public class PinnedSearchTests : IDisposable
         _nav.UnpinSearch("IS:FAVORITE");
         Assert.DoesNotContain(_nav.Items, i => i.Type == NavItemType.SavedSearch);
     }
+
+    [Fact]
+    public void The_sidebar_holds_six_pins_and_refuses_a_seventh_by_name()
+    {
+        for (var i = 1; i <= NavigationViewModel.MaxPins; i++) _nav.PinSearch($"search {i}");
+        Assert.Equal(6, NavigationViewModel.MaxPins);
+
+        _nav.PinSearch("one too many");
+
+        Assert.Equal(NavigationViewModel.MaxPins, _prefs.Current.PinnedItems.Count);
+        Assert.False(_nav.IsSearchPinned("one too many"));
+        Assert.True(_nav.IsSearchPinned("search 6"));
+    }
+
+    [Fact]
+    public void Someone_with_more_pins_than_the_limit_keeps_them_but_cannot_add()
+    {
+        _prefs.Update(p => { for (var i = 1; i <= 8; i++) p.PinnedItems.Add(new PinnedItemData { Key = $"search:old {i}", Type = NavItemType.SavedSearch, Label = $"old {i}", TargetQuery = $"old {i}" }); });
+
+        _nav.PinSearch("new");
+        Assert.Equal(8, _prefs.Current.PinnedItems.Count);
+
+        _nav.UnpinSearch("old 1");
+        _nav.UnpinSearch("old 2");
+        _nav.UnpinSearch("old 3");
+        Assert.Equal(5, _prefs.Current.PinnedItems.Count);
+        _nav.PinSearch("new");
+        Assert.True(_nav.IsSearchPinned("new"));
+    }
 }
