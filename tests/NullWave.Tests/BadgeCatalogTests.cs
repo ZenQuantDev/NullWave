@@ -75,4 +75,20 @@ public class HiddenBadgeTests
             foreach (var lang in new[] { "en-US", "ru-RU" })
                 Assert.True(Locales.GetDictionary(lang).ContainsKey(d.NameKey) && Locales.GetDictionary(lang).ContainsKey(d.DescKey), $"{d.Id} {lang}");
     }
+
+    [Fact]
+    public void Unlock_saves_a_badge_once_and_ignores_unknown_or_ordinary_ids()
+    {
+        var file = Path.Combine(Path.GetTempPath(), $"nw-badge-{Guid.NewGuid():N}.json");
+        try
+        {
+            using var prefs = new NullWave.Services.PreferencesService(file);
+            Assert.True(HiddenBadges.Unlock(prefs, HiddenBadges.NightOwl));
+            Assert.False(HiddenBadges.Unlock(prefs, HiddenBadges.NightOwl));
+            Assert.False(HiddenBadges.Unlock(prefs, "nosuchbadge"));
+            Assert.False(HiddenBadges.Unlock(prefs, "founder"));
+            Assert.Equal([HiddenBadges.NightOwl], prefs.Current.HiddenBadges);
+        }
+        finally { File.Delete(file); }
+    }
 }
