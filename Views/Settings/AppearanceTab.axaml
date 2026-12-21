@@ -189,10 +189,10 @@
         <TextBlock Classes="section-label" Text="{loc:Loc Settings_Appearance_Sidebar_Title}" Margin="{StaticResource MarginSectionLabel}"/>
         <Border Classes="settings-card">
           <StackPanel Spacing="10">
-          <ItemsControl ItemsSource="{Binding SidebarSectionRows}">
+          <ItemsControl x:Name="SectionRows" ItemsSource="{Binding SidebarSectionRows}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:SidebarSectionRow">
-                <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8" Margin="0,0,0,6">
+                <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8" Margin="0,0,0,6" KeyDown="OnSectionKeyDown">
                   <TextBlock Grid.Column="0" Classes="setting-title" Text="{Binding Label}" VerticalAlignment="Center" TextWrapping="Wrap"/>
                   <Button Grid.Column="1" Classes="icon-btn sm" IsEnabled="{Binding CanMoveUp}"
                           Command="{Binding $parent[ItemsControl].((vm:SettingsViewModel)DataContext).MoveSidebarSectionUpCommand}" CommandParameter="{Binding Id}"
@@ -209,6 +209,7 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
+          <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Appearance_Sidebar_Keys}" TextWrapping="Wrap"/>
           <Button Classes="chip" HorizontalAlignment="Left" Command="{Binding ResetSidebarCommand}" Content="{loc:Loc Settings_Appearance_Sidebar_Reset}"/>
           </StackPanel>
         </Border>

@@ -250,6 +250,15 @@
         </StackPanel>
       </Border>
 
+      <!-- SETUP -->
+      <TextBlock Classes="section-label" Text="{loc:Loc Settings_Help_Section_Setup}" Margin="0,16,0,12"/>
+      <Border Classes="settings-card">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+          <TextBlock Classes="setting-note" TextWrapping="Wrap" Text="{loc:Loc Settings_Help_Setup_Desc}" VerticalAlignment="Center"/>
+          <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc Settings_Help_Setup_Button}" Click="OnRunSetupClick" VerticalAlignment="Center"/>
+        </Grid>
+      </Border>
+
       <!-- TROUBLESHOOTING -->
       <TextBlock Classes="section-label" Text="{loc:Loc Settings_Help_Section_Trouble}" Margin="0,16,0,12"/>
       <Border Classes="settings-card">

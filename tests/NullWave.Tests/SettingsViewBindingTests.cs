@@ -126,6 +126,21 @@ public sealed class SettingsViewBindingTests
     [Fact]
     public Task Onboarding_window_has_no_binding_errors() => AssertNoBindingErrors(vm => new OnboardingWindow(vm));
 
+    [Fact]
+    public Task Automatic_check_options_show_the_new_language_after_a_switch() =>
+        CollectBindingErrors(vm => new Window { Width = 1200, Height = 900, Content = new NullWave.Views.Settings.UpdatesTab { DataContext = vm } }, (_, window) =>
+        {
+            var box = window.GetVisualDescendants().OfType<ComboBox>().First();
+            try
+            {
+                Services.LocalizationService.Instance.SetLanguage("ru-RU");
+                Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+                Assert.Contains(box.SelectedItem as string, box.ItemsSource!.Cast<string>());
+                Assert.Matches("[а-я]", (string)box.SelectionBoxItem!);
+            }
+            finally { Services.LocalizationService.Instance.SetLanguage("en-US"); }
+        });
+
     // Onboarding opens on every start until it is finished; it must not undo a language the user already picked.
     [Fact]
     public async Task Onboarding_keeps_a_language_the_user_already_picked()
@@ -258,6 +273,28 @@ public sealed class SettingsViewBindingTests
     {
         public void Emit(LogEvent logEvent) => events.Add(logEvent);
     }
+
+    [Fact]
+    public Task Alt_and_arrows_move_the_focused_sidebar_section_and_stop_at_the_ends() =>
+        CollectBindingErrors(vm => new Window { Width = 1200, Height = 900, Content = new NullWave.Views.Settings.AppearanceTab { DataContext = vm } }, (prefs, window) =>
+        {
+            prefs.Update(p => p.SidebarSectionOrder = new());
+            void Press(string id, Avalonia.Input.Key key, Avalonia.Input.KeyModifiers mods)
+            {
+                window.UpdateLayout();
+                var row = window.GetVisualDescendants().OfType<ToggleSwitch>().First(t => t.DataContext is SidebarSectionRow r && r.Id == id);
+                row.RaiseEvent(new Avalonia.Input.KeyEventArgs { RoutedEvent = Avalonia.Input.InputElement.KeyDownEvent, Key = key, KeyModifiers = mods });
+                Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            }
+            Press("sources", Avalonia.Input.Key.Up, Avalonia.Input.KeyModifiers.None);
+            Assert.Empty(prefs.Current.SidebarSectionOrder);
+            Press("sources", Avalonia.Input.Key.Up, Avalonia.Input.KeyModifiers.Alt);
+            Assert.Equal(["sources", "filters", "folders", "unpinned"], prefs.Current.SidebarSectionOrder);
+            Press("sources", Avalonia.Input.Key.Up, Avalonia.Input.KeyModifiers.Alt);
+            Press("filters", Avalonia.Input.Key.Down, Avalonia.Input.KeyModifiers.Alt);
+            Assert.Equal(["sources", "folders", "filters", "unpinned"], prefs.Current.SidebarSectionOrder);
+            prefs.Update(p => p.SidebarSectionOrder = new());
+        });
 
     [Fact]
     public Task Reset_sidebar_restores_the_sections_and_keeps_the_pins()

@@ -73,6 +73,13 @@ public partial class HelpTab : UserControl
         PadList.ItemsSource = PadRows.Select(p => new ShortcutRow(p.Keys, loc[p.Label])).ToList();
     }
 
+    // Nothing is reset: the window shows the current choices. "Setup done" stays saved, so closing it half way is fine.
+    private async void OnRunSetupClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is SettingsViewModel vm && TopLevel.GetTopLevel(this) is Window owner)
+            await new NullWave.Views.Windows.OnboardingWindow(vm).ShowDialog(owner);
+    }
+
     private async void OnCopyLogClick(object? sender, RoutedEventArgs e)
     {
         if (DataContext is SettingsViewModel vm)
