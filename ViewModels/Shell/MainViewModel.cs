@@ -47,6 +47,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable
 
     private DownloadService _downloadService = null!;
     internal DownloadService Downloads => _downloadService;
+    /// <summary>File > Exit.</summary>
+    internal event Action? QuitRequested;
     private SpotifyBridgeService _spotifyBridge = null!;
     private PreferencesService _prefsService = null!;
     private LastFmEnrichmentService _enrichment = null!;
@@ -531,6 +533,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
                         Settings.ShowPluginProblems(_discoveredPlugins!.Failures);
                 });
             StartupTimeline.LogSummary();
+            _ = ResumeDownloadsAsync();
         }
         catch (Exception ex)
         {

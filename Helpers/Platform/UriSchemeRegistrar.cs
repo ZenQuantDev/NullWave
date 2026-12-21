@@ -31,9 +31,11 @@ public static class UriSchemeRegistrar
     /// </summary>
     public static string[] SanitizeArgs(string[] args)
     {
-        var link = Array.Find(args, a => a.StartsWith("nullwave:", StringComparison.OrdinalIgnoreCase));
+        var link = Array.Find(args, IsLink);
         return link == null ? args : [link];
     }
+
+    public static bool IsLink(string text) => text.StartsWith("nullwave:", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Registers the nullwave: link handler for the current Windows user.</summary>
     public static void RegisterWindows()

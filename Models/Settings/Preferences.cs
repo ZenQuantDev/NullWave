@@ -164,6 +164,7 @@ public class Preferences
     public string StreakReminderLastDay { get; set; } = "";   // streak day (yyyy-MM-dd) already reminded
     public bool ControllerEnabled { get; set; } = false;
     public string PhoneExportFolder { get; set; } = "";     // where "Send to phone" copied last
+    public bool CloseToTray { get; set; } = false;          // closing the window hides it next to the clock
     public DownloaderConsent? DownloaderConsent { get; set; }
     public bool? PackageManagerInstallConsent { get; set; }
     /// <summary>Cover inside audio files: 0 = as it comes, -1 = none, otherwise the widest it may be, in pixels.</summary>

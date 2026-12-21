@@ -95,7 +95,8 @@ public partial class MainViewModel
         _playlists = new PlaylistService(dbService, _library);
 
         var albumArtService = new AlbumArtService(_metadataLookup, () => _prefsService.Current.AutoFetchMetadata);
-        _downloadService = new DownloadService(_library, _prefsService, albumArtService);
+        _downloadQueue = new DownloadQueueStore(System.IO.Path.Combine(NullWavePaths.DataDir, "download-queue.json"));
+        _downloadService = new DownloadService(_library, _prefsService, albumArtService, _downloadQueue);
         _downloadService.UpdateConcurrencyLimit(_prefsService.Current.MaxConcurrentDownloads);
         _downloadService.UpdatePerSiteLimit(_prefsService.Current.MaxDownloadsPerSite);
 
@@ -145,6 +146,7 @@ public partial class MainViewModel
     }
 
     private readonly HashSet<string> _activePlaylistImports = new();
+    private DownloadQueueStore _downloadQueue = null!;
 
     // --- Extracted Singleton Event Handlers ---
     private void OnLibraryChanged(object? sender, EventArgs e)
@@ -192,7 +194,8 @@ public partial class MainViewModel
         Input = new TrackInputViewModel(_library, _metadata, _urlParser, _downloadService, _spotifyBridge, Settings, new AlbumArtService(_metadataLookup, () => _prefsService.Current.AutoFetchMetadata));
 
         DownloadManager = new DownloadManagerViewModel();
-        DownloadManager.AttachService(_downloadService);
+        DownloadManager.AttachService(_downloadService, _downloadQueue);
+        DownloadManager.Retry = f => f.IsPlaylist ? ImportPlaylistAsync(f.Url, f.MixLimit) : _downloadService.RetryAsync(f);
 
         Library = new LibraryViewModel(_library, _localAI, _prefsService, _identity);
         Library.IsAiPromptEnabled = true;
@@ -242,6 +245,7 @@ public partial class MainViewModel
         }
         // Posted like the removal below, so it runs first.
         _library.TrackMerged += (oldId, kept) => Dispatcher.UIThread.Post(() => _playlists.ReplaceTrack(oldId, kept));
+        _library.TrackRemovedFromLibrary += (_, id) => _downloadService.CancelTrack(id.ToString());
         _library.TrackRemovedFromLibrary += (_, id) => Dispatcher.UIThread.Post(() =>
         {
             Player?.ForgetTrack(id);
@@ -592,53 +596,7 @@ public partial class MainViewModel
                 : string.Format(LocalizationService.Instance["Main_PluginImport_Done"], result.PlaylistName, result.Added + result.AlreadyHad),
                 result == null ? ToastType.Warning : ToastType.Success);
         };
-        Input.PlaylistImportRequested += async (playlistUrl, mixCount) =>
-        {
-            // Normalize URL for comparison (strip tracking params)
-            var normalizedUrl = NormalizePlaylistUrl(playlistUrl);
-            
-            // Guard: prevent double imports
-            lock (_activePlaylistImports)
-            {
-                if (_activePlaylistImports.Contains(normalizedUrl))
-                {
-                    Log.Information("[MainViewModel] Playlist import already in progress: {Url}", normalizedUrl);
-                    ToastService.Instance.Show(LocalizationService.Instance["Main_AlreadyImporting"], ToastType.Info, scope: "import");
-                    return;
-                }
-                _activePlaylistImports.Add(normalizedUrl);
-            }
-
-            try
-            {
-                // A Mix link with no song in it: ask how many tracks here.
-                if (mixCount is null && YouTubeListLink.IsMix(playlistUrl))
-                {
-                    mixCount = await DialogService.Instance.ShowDialogAsync<int?>(new Views.Dialogs.MixImportDialog(offerSingleSong: false));
-                    if (mixCount is null) return;
-                }
-
-                if (_providerRegistry.GetActive<IDownloadProvider>(ProviderKind.Download) is not { } downloader || !downloader.SupportsUrl(playlistUrl))
-                {
-                    ToastService.Instance.Show(LocalizationService.Instance["Main_DownloadsDisabled"], ToastType.Warning);
-                    return;
-                }
-
-                await _downloadService.DownloadPlaylistAsync(playlistUrl, mixLimit: mixCount ?? Views.Dialogs.MixImport.Default, onTrackReady: (downloadedTrack) =>
-                {
-                    if (_metadataLookup.IsAvailable) _enrichment.EnrichAsync(downloadedTrack);
-                    Dispatcher.UIThread.Post(() => Library.Refresh());
-                });
-            }
-            finally
-            {
-                // Always remove from active set
-                lock (_activePlaylistImports)
-                {
-                    _activePlaylistImports.Remove(normalizedUrl);
-                }
-            }
-        };
+        Input.PlaylistImportRequested += async (playlistUrl, mixCount) => await ImportPlaylistAsync(playlistUrl, mixCount);
 
         Input.RadioSiteRequested += async (stationName, channels) =>
         {
@@ -818,6 +776,81 @@ public partial class MainViewModel
             Settings.ReportImportComplete(applied, results.Count);
             return null;
         };
+    }
+
+    /// <summary>Imports a playlist link and adds covers and tags as the tracks arrive.</summary>
+    private async Task ImportPlaylistAsync(string playlistUrl, int? mixCount)
+    {
+        // Normalize URL for comparison (strip tracking params)
+        var normalizedUrl = NormalizePlaylistUrl(playlistUrl);
+        
+        // Guard: prevent double imports
+        lock (_activePlaylistImports)
+        {
+            if (_activePlaylistImports.Contains(normalizedUrl))
+            {
+                Log.Information("[MainViewModel] Playlist import already in progress: {Url}", normalizedUrl);
+                ToastService.Instance.Show(LocalizationService.Instance["Main_AlreadyImporting"], ToastType.Info, scope: "import");
+                return;
+            }
+            _activePlaylistImports.Add(normalizedUrl);
+        }
+
+        try
+        {
+            // A Mix link with no song in it: ask how many tracks here.
+            if (mixCount is null && YouTubeListLink.IsMix(playlistUrl))
+            {
+                mixCount = await DialogService.Instance.ShowDialogAsync<int?>(new Views.Dialogs.MixImportDialog(offerSingleSong: false));
+                if (mixCount is null) return;
+            }
+
+            if (_providerRegistry.GetActive<IDownloadProvider>(ProviderKind.Download) is not { } downloader || !downloader.SupportsUrl(playlistUrl))
+            {
+                ToastService.Instance.Show(LocalizationService.Instance["Main_DownloadsDisabled"], ToastType.Warning);
+                return;
+            }
+
+            await _downloadService.DownloadPlaylistAsync(playlistUrl, mixLimit: mixCount ?? Views.Dialogs.MixImport.Default, onTrackReady: (downloadedTrack) =>
+            {
+                if (_metadataLookup.IsAvailable) _enrichment.EnrichAsync(downloadedTrack);
+                Dispatcher.UIThread.Post(() => Library.Refresh());
+            });
+        }
+        finally
+        {
+            // Always remove from active set
+            lock (_activePlaylistImports)
+            {
+                _activePlaylistImports.Remove(normalizedUrl);
+            }
+        }
+    }
+
+    /// <summary>Continues what was not finished when NullWave last closed, crashed or lost power.</summary>
+    private async Task ResumeDownloadsAsync()
+    {
+        try
+        {
+            // A song that was removed, or that did arrive before the app ended, needs nothing more.
+            var library = _library.GetAll().ToDictionary(t => t.Id.ToString());
+            foreach (var t in _downloadQueue.Tracks)
+                if (!library.TryGetValue(t.TrackId, out var track) || System.IO.File.Exists(track.FilePath)) _downloadQueue.RemoveTrack(t.Url);
+
+            var (tracks, lists) = (_downloadQueue.Tracks, _downloadQueue.Playlists);
+            if (tracks.Count + lists.Count == 0) return;
+            if (!_downloadService.HasConsent() || !_downloadService.DownloadsEnabled) return; // stays saved
+            while (!System.Net.NetworkInformation.NetworkInterface.GetIsNetworkAvailable()) await Task.Delay(TimeSpan.FromSeconds(15));
+
+            Log.Information("[MainViewModel] Continuing {Tracks} unfinished downloads and {Lists} playlists", tracks.Count, lists.Count);
+            ToastService.Instance.Show(LocalizationService.Instance["Toast_Download_Resumed"], ToastType.Info, scope: "download");
+            foreach (var t in tracks)
+                _ = Task.Run(() => _downloadService.DownloadAsync(t.TrackId, t.Url, _prefsService.Current.AudioFormat, _prefsService.Current.AudioQuality,
+                    isInteractive: false, title: t.Title, artist: t.Artist));
+            foreach (var p in lists)
+                _ = Dispatcher.UIThread.InvokeAsync(() => ImportPlaylistAsync(p.Url, p.MixLimit));
+        }
+        catch (Exception ex) { Log.Error(ex, "[MainViewModel] Could not continue the unfinished downloads"); }
     }
 
     private static string NormalizePlaylistUrl(string url)

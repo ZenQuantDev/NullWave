@@ -51,7 +51,7 @@ public static class DevControlHost
 
         DevControlCommands.TrackPopups();
         DevControlServer? server = null;
-        mainWindow.Opened += async (_, _) =>
+        mainWindow.OnFirstOpened(async () =>
         {
             Log.Information("[DevControl] Avalonia log sink after startup: {Sink}", Avalonia.Logging.Logger.Sink?.GetType().Name ?? "none");
             var commands = new DevControlCommands(mainWindow.DataContext as MainViewModel);
@@ -71,7 +71,7 @@ public static class DevControlHost
             catch (Exception ex) { Log.Error(ex, "[DevControl] Could not start the control channel"); }
 
             await RunFlagsAsync(flags, commands, mainWindow.DataContext as MainViewModel);
-        };
+        });
 
         desktop.Exit += (_, _) =>
         {

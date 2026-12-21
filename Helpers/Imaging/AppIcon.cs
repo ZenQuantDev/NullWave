@@ -29,7 +29,7 @@ public static class AppIcon
         };
     }
 
-    private static WindowIcon? Build()
+    internal static WindowIcon? Build()
     {
         try
         {
