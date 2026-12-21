@@ -42,10 +42,10 @@
                 </Border>
               </Grid>
             </Border>
-            <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
-              <material:MaterialIcon Kind="WeatherNight" Width="14" Height="14" Foreground="{DynamicResource BrushTextSecondary}"/>
-              <TextBlock Text="{loc:Loc Settings_Appearance_Theme_Dark}" FontWeight="SemiBold" FontSize="{DynamicResource FontSizeSm}"/>
-            </StackPanel>
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" HorizontalAlignment="Center">
+              <material:MaterialIcon Kind="WeatherNight" Width="14" Height="14" Foreground="{DynamicResource BrushTextSecondary}" VerticalAlignment="Center"/>
+              <TextBlock Grid.Column="1" Text="{loc:Loc Settings_Appearance_Theme_Dark}" FontWeight="SemiBold" FontSize="{DynamicResource FontSizeSm}" TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center"/>
+            </Grid>
           </StackPanel>
         </Button>
 
@@ -76,10 +76,10 @@
                 </Border>
               </Grid>
             </Border>
-            <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
-              <material:MaterialIcon Kind="Cellphone" Width="14" Height="14" Foreground="{DynamicResource BrushTextSecondary}"/>
-              <TextBlock Text="{loc:Loc Settings_Appearance_Theme_TrueBlack}" FontWeight="SemiBold" FontSize="{DynamicResource FontSizeSm}"/>
-            </StackPanel>
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" HorizontalAlignment="Center">
+              <material:MaterialIcon Kind="Cellphone" Width="14" Height="14" Foreground="{DynamicResource BrushTextSecondary}" VerticalAlignment="Center"/>
+              <TextBlock Grid.Column="1" Text="{loc:Loc Settings_Appearance_Theme_TrueBlack}" FontWeight="SemiBold" FontSize="{DynamicResource FontSizeSm}" TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center"/>
+            </Grid>
           </StackPanel>
         </Button>
 
@@ -110,10 +110,10 @@
                 </Border>
               </Grid>
             </Border>
-            <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
-              <material:MaterialIcon Kind="WeatherSunny" Width="14" Height="14" Foreground="{DynamicResource BrushAmberDark}"/>
-              <TextBlock Text="{loc:Loc Settings_Appearance_Theme_Light}" FontWeight="SemiBold" FontSize="{DynamicResource FontSizeSm}"/>
-            </StackPanel>
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" HorizontalAlignment="Center">
+              <material:MaterialIcon Kind="WeatherSunny" Width="14" Height="14" Foreground="{DynamicResource BrushAmberDark}" VerticalAlignment="Center"/>
+              <TextBlock Grid.Column="1" Text="{loc:Loc Settings_Appearance_Theme_Light}" FontWeight="SemiBold" FontSize="{DynamicResource FontSizeSm}" TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center"/>
+            </Grid>
           </StackPanel>
         </Button>
 
@@ -140,10 +140,10 @@
                 </Border>
               </Grid>
             </Border>
-            <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
-              <material:MaterialIcon Kind="DesktopTower" Width="14" Height="14" Foreground="{DynamicResource BrushTextSecondary}"/>
-              <TextBlock Text="{loc:Loc Settings_Appearance_Theme_System}" FontWeight="SemiBold" FontSize="{DynamicResource FontSizeSm}"/>
-            </StackPanel>
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" HorizontalAlignment="Center">
+              <material:MaterialIcon Kind="DesktopTower" Width="14" Height="14" Foreground="{DynamicResource BrushTextSecondary}" VerticalAlignment="Center"/>
+              <TextBlock Grid.Column="1" Text="{loc:Loc Settings_Appearance_Theme_System}" FontWeight="SemiBold" FontSize="{DynamicResource FontSizeSm}" TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center"/>
+            </Grid>
           </StackPanel>
         </Button>
       </UniformGrid>

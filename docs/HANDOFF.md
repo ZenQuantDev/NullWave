@@ -27,11 +27,11 @@ All pushed; `origin/dev/v0.7.0` was at 093c6fd at the start of this session.
 - `f2a7bda` "feat(updates): detect how the app was installed and update only where that belongs". CI green (secret-scan, Ubuntu, Windows).
 - Still to check by hand: the Russian About row and the update card; a real installed copy, Portable.zip and AppImage; real Flatpak and AUR installs (the AUR package must write the `install-source` file).
 
-## Uncommitted (21-Dec-2026): saved language lost on restart
+## Committed and pushed 21-Dec-2026: saved language lost on restart (b02dde5; docs b35aa12)
 - Cause: onboarding opens on every start until completed; its constructor set the language from the OS, replacing a language saved in Settings. Not the dev launcher.
 - Fix: `Models/Settings/Preferences.cs` (`Language` defaults to ""), `ViewModels/Settings/SettingsViewModel.cs` (`HasChosenLanguage`), `Views/Windows/OnboardingWindow.axaml.cs` (OS language only when none was chosen). Test: `SettingsViewBindingTests.Onboarding_keeps_a_language_the_user_already_picked` (failed before, passes now).
 - Checks: Debug and Release 0 warnings, tests 2165/2165. On screen: Russian kept after exit and relaunch; Settings > Appearance > Density in Russian at 950x680 and maximized 1920x1009, labels fit.
-- Found, not fixed (older): clipped Russian labels "Для разработчико…" (Settings nav), "Глубокий чёрны…" (theme-mode card), the end of the profile-frame warning; the sidebar-width description says 160 / 210 / 280 px, the code uses 180 / 240 / 300.
+- Fixed in the next commit: the clipped Russian labels (Settings nav "Разработчикам", theme-mode titles and the profile-frame warning now wrap) and the sidebar-width text (180 / 240 / 300 px, English and Russian).
 
 ## Spec (21-Dec-2026): Christmas Rose theme (FUTURE-DESIGN 18)
 Palette, measured contrast, logo egg, tests, checks and risks written; nothing built. Waiting for the owner's answers in 18j (full palette or accent only; TrueBlack with the edition; hero art).
@@ -64,6 +64,10 @@ Last checks: full tests 2165/2165, Debug and Release builds 0 warnings (after th
 - CI: `validate` (node script) and `verify` (runs `verify-index` from `ZenQuantDev/NullWave` at `dev/v0.7.0`; switch to `main` after the 0.7.0 release, then make it required).
 - `plugins.json` is still empty and unsigned.
 - To publish SomaFM (owner only, the key stays on the owner's PC): `pwsh plugins/store/Pack-StorePlugin.ps1 ...`, `sign-package` the zip, upload it as release `somafm-1.0.0`, PR the entry into `plugins.json`, then `sign-index`. Steps in `plugins/store/README.md`.
+
+## WinGet (started 21-Dec-2026, uncommitted)
+- `packaging/winget/manifests/z/ZenQuantDev/NullWave/0.6.6/`: three manifest files for 0.6.6 (self-contained Setup.exe x64 and arm64, silent `--silent`, hashes match SHA256SUMS). `winget validate` passes; `ZenQuantDev.NullWave` is not taken.
+- Left: test install in Windows Sandbox, then the pull request to microsoft/winget-pkgs from the owner's fork, then automation in release.yml (FUTURE-DESIGN 12c).
 
 ## Open questions for the owner
 - Add embedded lyrics and "Save queue as playlist" to 0.7.0?

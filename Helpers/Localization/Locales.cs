@@ -89,7 +89,7 @@ public static partial class Locales
         ["Settings_Appearance_FontScale_Title"] = "Font scale",
         ["Settings_Appearance_FontScale_Desc"] = "Scales all text in the interface",
         ["Settings_Appearance_SidebarWidth_Title"] = "Sidebar width",
-        ["Settings_Appearance_SidebarWidth_Desc"] = "Narrow 160px - Normal 210px - Wide 280px",
+        ["Settings_Appearance_SidebarWidth_Desc"] = "Narrow 180px - Normal 240px - Wide 300px",
         ["Settings_Appearance_Width_Narrow"] = "Narrow",
         ["Settings_Appearance_Width_Normal"] = "Normal",
         ["Settings_Appearance_Width_Wide"] = "Wide",
