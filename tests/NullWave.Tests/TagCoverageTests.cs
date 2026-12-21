@@ -37,4 +37,8 @@ public class TagCoverageTests
         Assert.Equal(0, TagCoverage.Compute([radio]).Total);
         Assert.Equal(0, TagCoverage.Compute([]).TaggedPercent);
     }
+
+    [Fact]
+    public void Average_counts_a_repeated_tag_once_like_the_top_list() =>
+        Assert.Equal(1, TagCoverage.Compute([T("a", "Rock", "rock ")]).AverageTags);
 }
