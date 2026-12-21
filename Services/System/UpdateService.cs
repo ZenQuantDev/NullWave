@@ -38,7 +38,7 @@ public interface IUpdateService
 
 public class UpdateService : IUpdateService
 {
-    private const string RepoUrl = "https://github.com/ZenQuantDev/NullWave";
+    internal const string RepoUrl = "https://github.com/ZenQuantDev/NullWave";
     
     private readonly UpdateManager _updateManager;
     private UpdateInfo? _pendingUpdate;
