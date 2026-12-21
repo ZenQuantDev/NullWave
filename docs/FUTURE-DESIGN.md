@@ -2,7 +2,7 @@
 
 > Purpose: keep the 21-Dec-2026 discussion so the work is easy to start later. Every item has a goal, a design, risks and open questions. Items marked **UNVERIFIED** were not tested. Status: planning only. Owner decisions are in docs/PROJECT.md.
 
-Contents: 1 Track identity and fingerprinting - 2 Song recognition - 3 Subsonic server (v0.8.0) - 4 Portable mode - 5 Website and plugin hosting - 6 Sidebar upgrade - 7 Badges - 8 Easter eggs - 9 Order of work
+Contents: 1 Track identity and fingerprinting - 2 Song recognition - 3 Subsonic server (v0.8.0) - 4 Portable mode - 5 Website and plugin hosting - 6 Sidebar upgrade - 7 Badges - 8 Easter eggs - 8b Languages and tools - 9 Order of work - 10 Sonara ideas - 11 Sonora ideas - 12 Install channels and signing (SignPath, WinGet, AUR, nightly, Flatpak) - 13 Icon packs - 14 Settings file - 15 Sonara ideas developed - 16 Other recommendations
 
 ## 1. Track identity and fingerprinting (foundation, build before song recognition and Subsonic)
 
@@ -154,3 +154,157 @@ Decision (21-Dec-2026): eggs may unlock **hidden badges**. They are local-only a
 ## 9. Order of work (proposal)
 
 0.7.0: dependency update (done), density modes, Christmas Rose theme, sidebar sections, easter eggs, metadata research -> first enrichment, website v1 + plugin index/store, SignPath application, fingerprint column foundation (schema only, job later if time allows). 0.7.1: pairing, track-link sharing. 0.7.2: fingerprint job + file recognition (opt-in, with the explanation dialog), hybrid install links. 0.8.0: Subsonic server, then portable mode and microphone recognition if still wanted.
+
+Added 21-Dec-2026 (sections 12-16, proposals until the owner decides): 0.7.0: install source detection (12a), SignPath prototype with the test policy (12b), translation coverage test (16); embedded lyrics and save queue as playlist only if the owner says yes (15). 0.7.1: WinGet (12c), AUR (12d), nightly channel (12e), keep-awake and import tally (15). 0.7.2: silence trimming (15), settings export/import (14). 0.8.0 and later: Flatpak (12f), looks and player styles, icon packs (13), Listen Together and collaborative playlists (15).
+
+## 10. Ideas from other apps: Sonara (read 21-Dec-2026)
+
+Source: the README of github.com/Inventor365/Sonara (pasted by the owner; the code was not read). **Sonara is GPL-3.0 and NullWave is MIT: take ideas only, never code or assets.**
+
+**How it differs from NullWave**
+| | Sonara | NullWave |
+|---|---|---|
+| Platforms | Android, Android TV, Wear OS, Android Auto, macOS, Windows, Linux, web + browser extension | Windows and Linux desktop only |
+| Stack | Kotlin Multiplatform, Compose, C++/ONNX DSP, React, Go backend | C#/.NET 10, Avalonia, LibVLC, SQLite |
+| Music source | Streams YouTube Music (optional Google sign-in for Premium quality), local and lossless files | Local library first; links downloaded with yt-dlp; no streaming account |
+| Accounts and servers | Guest mode works, but collaborative playlists need a Google login (OIDC) and a self-hosted Go server | No accounts, no NullWave server; plugins and pairing are local |
+| Social | Listen Together rooms, collaborative playlists with roles and contributor attribution | Profile cards, badges, pairing (0.7.1 plan) |
+| Packaging | APK, dmg/pkg, exe/msi/portable, AppImage/deb/rpm | Setup.exe, Portable.zip, AppImage, tar.gz (Velopack) |
+| Extras | Beat-matched automix (ONNX), word-synced lyrics from 12 providers, motion artwork, 6 themes with own icons, 8 player styles | Mood/weather AI playlists, plugins with a signed store, wallpapers, gamepad, streaks |
+
+**Ideas worth taking (fit NullWave's rules: local-first, no accounts, free keyless)**
+1. **Embedded lyrics first** (USLT/SYLT in MP3, LYRICS in FLAC/M4A): offline, private, no request to LRCLIB. Today `LyricsService` only asks providers. Small; fits the 0.7.0 lyrics unhide.
+2. **Save queue as playlist** (queue removal already has Undo). Small, 0.7.x.
+3. **Themes as complete looks:** each look brings its colors, type and optionally an icon, and **every effect has its own switch, heavy ones off by default**. Matches the Christmas Rose plan (no snow) and the density work.
+4. **Player styles** (alternative Now Playing layouts such as a lyrics stage or a big clock): later, after the density modes.
+5. **Small personal switches:** total duration instead of time left; keep the PC awake while playing (Windows `SetThreadExecutionState`, Linux idle inhibit); plain pages instead of artwork-tinted ones.
+6. **Import tally:** after a playlist import show matched / missing / downloaded per source. NullWave already has playlist import providers.
+7. **Listen Together without a server:** room code or QR on the LAN, host-locked or open queue, clock sync. This is the "Campfire" row in docs/PLANS.md; build it on the 0.7.1 pairing, not on accounts.
+8. **Collaborative playlists without accounts:** roles (editor/viewer), expiring and revocable invites, "added by" attribution signed by the device key instead of a Google profile, a short activity list. After pairing and sync exist (0.8.0+).
+9. **Smarter transitions:** start with cheap ones (skip leading/trailing silence, match loudness) before any beat matching; ONNX beat tracking is heavy for older PCs.
+10. **Release and docs habits:** a README troubleshooting section (for example, the AppImage needs FUSE2 on Ubuntu 24.04+: `libfuse2t64` or `--appimage-extract-and-run`); a "Copy log" next to the player for bug reports (NullWave has "Copy diagnostics" only in Settings > Help); later an `.rpm` for Fedora.
+11. **Website:** a "looks" preview by link (`?look=winter`), a tour and an install guide page; fits section 5.
+
+**Not for NullWave:** Google sign-in or any account, a hosted backend, YouTube Music Premium cookie sign-in and stream extraction inside the app (terms risk), Spotify Canvas / Apple motion artwork (third-party assets), macOS builds, Android apps.
+
+Developed into designs in section 15.
+
+## 11. Ideas from other apps: Sonora by sonorahq (read 21-Dec-2026)
+
+Source: the README of github.com/sonorahq/sonora (pasted by the owner; code not read). GPL-3.0 or later: ideas only.
+
+**What it is:** a native streaming client (Rust, Zed's `gpui` renderer) for macOS, Linux and Windows that plays YouTube Music (its own `ytmusic-rs` client) and local files. 21 languages with a coverage table, adaptive themes, romanized lyrics, four interchangeable icon sets.
+
+**Differences from NullWave**
+- It streams and **refuses downloading** ("not a piracy tool": no decrypted streams, no ripping, subscriptions respected). NullWave downloads links with yt-dlp and keeps a local library. Our stance lives in DISCLAIMER.md; a short, plain statement like theirs at the top of the README would help.
+- Native Rust UI vs our Avalonia/.NET; they ship macOS too (with a paid Apple Developer ID), we do not.
+- They have a Discord + Matrix community, nightly builds and an install counter; we have GitHub only.
+
+**Ideas worth taking**
+1. **SignPath in practice:** a comparable open-source music player already ships Windows builds signed through the SignPath Foundation from GitHub Actions, and its README carries the code-signing section (attribution line, reviewers, approver, link to the privacy policy). That is the exact shape of our `docs/CODE-SIGNING-POLICY.md`; it makes the SignPath application more realistic. The Velopack packing question (section 4b) still needs our own prototype.
+2. **More install channels, cheapest first:** WinGet manifest (free, fits Windows; needs a stable download URL and SHA-256 per release), Flatpak (best for Fedora and other distros; sandbox permissions for music folders need care), an AUR `-bin` package. Repology then lists them. Snap and Nix are lower priority.
+3. **Nightly / pre-release channel:** matches the existing "stable / pre-release update channel" row; a `nightly` tag rebuilt from `dev/*` with its own Velopack feed.
+4. **Translation coverage table** generated into the README between markers (`<!-- i18n:start -->`), counted from `Locales.cs` vs `Locales.ru.cs`; a test can keep it true like DocsTruthTests. Good groundwork for community translations.
+5. **Icon packs:** interchangeable icon sets, each with its license next to it. Low priority; NullWave uses Material Icons.
+6. **Declarative settings:** a documented settings file that can be pre-filled (their Nix module). For us: a documented `settings.json` import/export for power users and the portable mode.
+7. **Community:** GitHub Discussions first (already on); Matrix or Discord only if people ask.
+
+**Not for NullWave:** a YouTube Music streaming client inside the app, macOS builds, install counters that phone home (would conflict with PRIVACY.md unless opt-in).
+
+Developed: items 1-3 in section 12, item 4 in section 16, item 5 in section 13, item 6 in section 14.
+
+## 12. Install channels and signing (designed 21-Dec-2026, nothing built)
+
+One shared piece first, then each channel. Order by cost: install source (small) → SignPath prototype → WinGet → AUR → nightly → Flatpak (largest).
+
+### 12a. Install source: the app knows how it was installed (build first)
+
+Every channel below needs this. Today `UpdateService` only knows Velopack `IsInstalled` true/false (false = "check without updater" and show a link).
+- `enum InstallSource { Velopack, PortableZip, AppImage, TarGz, Flatpak, Winget, Aur, Dev }` in `Helpers/Platform`, detected once at start:
+  - Flatpak: env `FLATPAK_ID` is set or `/.flatpak-info` exists.
+  - AUR or another package: a file `install-source` next to the executable, written by the package (`aur`, `deb`...). Any distro package uses the same file, so no per-distro code.
+  - Velopack installed → `Velopack` (WinGet installs the same Setup.exe, so it is Velopack too; see 12c).
+  - Otherwise the existing portable checks (zip, tar.gz, AppImage), `Dev` for `dotnet run`.
+- Rules from it: self-update only for `Velopack` and `AppImage`. For `Flatpak` and `Aur` the update card says "Updates come from Flathub / your package manager" and only shows the new version number. Portable keeps today's link. The yt-dlp updater keeps working everywhere because it writes into the data folder.
+- Shown in About and in "Copy diagnostics". Unit test: detection order with fake env and files.
+- No network address changes; PRIVACY.md stays as is.
+
+### 12b. SignPath signing pipeline (prototype; apply only after the owner decides)
+
+What the owner must do once: apply at signpath.org (OSI license MIT is fine), turn on MFA for GitHub and SignPath, publish docs/CODE-SIGNING-POLICY.md on the website, add the attribution line to the README. A comparable player (Sonora, section 11) ships this way.
+SignPath works only from a trusted build: the GitHub Action uploads an artifact, SignPath checks it came from our workflow, a person approves, the action downloads the signed files ([docs.signpath.io/trusted-build-systems/github](https://docs.signpath.io/trusted-build-systems/github)).
+Planned workflow for `release.yml`, Windows jobs only:
+1. `dotnet publish` (as today in `build-release.ps1`), then `actions/upload-artifact` of the publish folder.
+2. `signpath/github-action-submit-signing-request` (pin the commit, as other actions are pinned) with `wait-for-completion: true`, a long `wait-for-completion-timeout-in-seconds` (manual approval; the old default 600 s is too short) and `output-artifact-directory: signed`. The SignPath artifact configuration signs only our own files: `NullWave.exe`, `NullWave*.dll`, plugin DLLs. Third-party DLLs are not signed by us (Foundation rule: sign only what the project builds).
+3. `build-release.ps1` gets a `-PublishDir signed` switch so `vpk pack` packs the signed folder instead of publishing again.
+4. Setup.exe and Update.exe come from Velopack. First prototype leaves them unsigned (option a in 4b). Then try a second signing request for `Setup.exe` after `vpk pack` and check that it still installs (Velopack stores the package inside Setup.exe; whether signing afterwards breaks it is **not tested**).
+5. Test policy first: SignPath offers a test-signing policy with a test certificate; prototype on `dev/*` with it, so no approvals and no real certificate are used.
+- Linux files are not signed (SignPath Foundation is for Windows Authenticode here); SHA256SUMS stays.
+- Done when: a test-signed Setup.exe installs, updates from the previous version, and `Get-AuthenticodeSignature` shows our exe signed.
+
+### 12c. WinGet (smallest public channel)
+
+- Package id `ZenQuantDev.NullWave`, manifests in microsoft/winget-pkgs, added by a pull request there (the first one by hand, review takes days).
+- Installer: the **self-contained** Setup.exe (x64 and arm64), `InstallerType: exe`, `Scope: user`, silent switch `--silent` (Velopack documents `-s/--silent`; it also stops the app from starting after install). `UpgradeBehavior: install`. The framework-dependent channel is left out because the WinGet test machine has no .NET runtime.
+- Updates: Velopack keeps self-updating as today; `winget upgrade` simply runs the newer Setup.exe. **Check:** that Velopack updates the version in the Windows "Apps" entry after a self-update, or `winget list` will show the old version (not tested).
+- Automation after the first approval: a release workflow step runs `wingetcreate update ZenQuantDev.NullWave --version <v> --urls <x64 url> <arm64 url> --submit`, with a fine-grained token stored as a secret (it only needs to fork and open the PR). Runs only on stable tags.
+- Unsigned installers are accepted but Microsoft's virus scan may flag one; SignPath (12b) lowers that risk. README gets `winget install ZenQuantDev.NullWave`.
+
+### 12d. AUR `nullwave-bin` (Arch and Manjaro)
+
+- A PKGBUILD in its own AUR git repo: downloads `NullWave-<v>-Portable.tar.gz` from the GitHub release, checks its SHA-256 from SHA256SUMS, installs to `/opt/nullwave`, a `/usr/bin/nullwave` link, the `.desktop` file and icons, and writes `install-source` = `aur` (12a).
+- `depends=(vlc ffmpeg)`, `optdepends=(yt-dlp)`; matches the Linux build, which plays through system VLC.
+- Update by a small script after each release (version and hash). Needs an AUR account; **owner decision**. Fedora users stay on the AppImage; an `.rpm` stays an idea (section 10, item 10).
+
+### 12e. Nightly / pre-release channel
+
+- Velopack channels already exist (`--channel`). Add a scheduled workflow (once a day, only if `dev/*` changed) that builds with version `0.7.0-nightly.<yyyyMMdd>` and channel `nightly`, and publishes a GitHub **pre-release** tagged `nightly` (replaced each time; old nightly assets deleted so the repo does not grow).
+- The app's "Update channel: Stable / Pre-release" setting (planned 0.7.0 row) maps Pre-release to the `nightly` Velopack channel. Switching back to Stable waits for the next stable version (no downgrade).
+- Never pushed to WinGet, AUR or Flathub.
+
+### 12f. Flatpak / Flathub (most work; after the others)
+
+- Runtime `org.freedesktop.Platform` 24.08, SDK extension `org.freedesktop.Sdk.Extension.dotnet10` (on Flathub, community built). Flathub builds from source offline, so `flatpak-dotnet-generator.py` writes the NuGet source list (docs show .NET 8; adjust for 10, **not tested**).
+- **LibVLC is the hard part:** the sandbox has no system VLC. Options: build libvlc as a module in the manifest (long build, but other Flathub apps do it), or the VLC Flatpak's libraries (not a shared runtime, so no). Plan for building it.
+- **ffmpeg:** the `ffmpeg-full` extension gives libraries, not the `ffmpeg`/`ffprobe` programs NullWave calls; bundle a small ffmpeg build in the manifest. **yt-dlp:** bundle the zipapp (python3 is in the runtime) or let the existing updater download it into the data folder.
+- Permissions: `--share=network`, `--socket=wayland`, `--socket=fallback-x11`, `--socket=pulseaudio`, `--filesystem=xdg-music` (other folders through the file portal), `--own-name=org.mpris.MediaPlayer2.NullWave` (media keys), `--talk-name=org.freedesktop.secrets` (API keys), `--device=all` only if gamepads need it (SDL; check `--device=input` on newer Flatpak).
+- Data lives in `~/.var/app/<id>/`; first run offers to import from the old `~/.local/share` data folder (one copy, never move).
+- App id needs a domain we control: `io.github.zenquantdev.NullWave` fits the free github.io site. Flathub also needs AppStream metadata with screenshots and release notes (reuse README screenshots and RELEASE-NOTES).
+- Self-update off (12a). Update PROJECT.md 4.6 "Flatpak not planned" when this starts.
+
+## 13. Icon packs (designed, low priority: 0.8.x or later)
+
+Today icons are `Material.Icons.Avalonia` kinds used directly: about 115 different kinds in AXAML and 95 in code. A pack system needs one indirection first; that is the real cost.
+1. **Semantic names:** a static `AppIcon` list (`Play`, `Pause`, `Library`, `Radio`...) mapping to geometry. Today's Material kind stays the default for each name. A markup extension `{icon:Icon Play}` and a code helper replace `MaterialIconKind.X` gradually; a test fails if any AXAML still uses a raw kind once migration ends.
+2. **Packs:** each pack is a folder `icons/<pack>/` with one SVG path per semantic name plus `LICENSE`. Candidates with MIT-compatible licenses: Lucide (ISC), Phosphor (MIT), Tabler (MIT). A missing icon falls back to Material, so a pack can be partial.
+3. **Setting:** Appearance > Icons, live switch (icons re-resolve on change like the theme does). Stroke packs need one stroke width per density mode.
+4. Plugins may ship packs later (same folder format, no code).
+- Not before: density modes and the "looks" work (section 10 item 3), so icons are changed once.
+
+## 14. Settings file (verdict: mostly already there)
+
+- Settings live in `prefs.json` (about 140 values) plus `keymap.json`, `profile.json`, `badges.json`; `SettingsSnapshot` already zips them into every backup and `EncryptedBackup` protects them with a password. A Nix-style declarative file does not fit a desktop app with one user.
+- What is still worth adding (small): **Export settings / Import settings** in Settings > Advanced, reusing `SettingsSnapshot` without the library database. Import rules: never import API keys or the profile signing key, skip folder paths that do not exist on this PC, ignore unknown names, clamp numbers to valid ranges, keep a copy of the current settings first (Undo). Use: moving to a new PC, sharing a setup, portable mode later.
+- Optional for power users: a `defaults.json` next to the executable (or in a portable folder) applied only on first start. Only if someone asks.
+
+## 15. Sonara ideas developed (from section 10)
+
+Each has goal, logic and where it hooks in. Sizes: S = a day, M = a few days.
+1. **Embedded lyrics first (S, 0.7.0 if the owner says yes).** `LyricsService` asks providers only. Add a first step: read the file's own lyrics (TagLib: MP3 USLT, FLAC/OGG `LYRICS`, M4A `©lyr`; synced SYLT or LRC text with timestamps is parsed by the existing LRC parser). Found → use it, no network. Setting "Prefer lyrics in the file" (on). Optional "Save lyrics into file" writes provider lyrics into the tag after a backup of the file, off by default. Tests: each format, synced vs plain.
+2. **Save queue as playlist (S).** Queue context menu and Ctrl+S on the queue: name dialog (default "Queue <date>"), creates a normal playlist with the current order, skips radio items, toast with "Open". Reuses playlist creation code.
+3. **Looks with per-effect switches (M, with density and Christmas Rose).** A "look" = palette + optional font + optional icon pack (13) + effects. Each effect (blur, glow, animated wallpaper, cover tint) has its own switch; heavy ones default off on weak hardware (the hardware detector already exists). Christmas Rose becomes the first look.
+4. **Player styles (M, later).** Now Playing layouts as separate views over the same view model: Default, Lyrics stage (big synced lyrics), Clock (time + small cover), Minimal. A setting picks one; the keyboard cycles.
+5. **Small switches (S each):** "Show total length instead of time left" (one formatter); **Keep PC awake while playing** (Windows `SetThreadExecutionState(ES_SYSTEM_REQUIRED)` while playing, Linux `org.freedesktop.ScreenSaver.Inhibit` / logind inhibit over D-Bus, released on pause and exit); "Plain pages" (no artwork tint).
+6. **Import tally (S).** After a playlist import: matched in library / downloaded / missing, per source, with "Copy missing list". `PluginImportService` already knows each result; this is a summary dialog.
+7. **Listen Together on the LAN (L, after 0.7.1 pairing).** Host makes a room (code + QR), only paired devices join; queue host-locked or open; sync by host clock offset (ping 5 times, take the median), clients seek when drift > 300 ms. Plays only files every device has (matched by the fingerprint key, section 1), otherwise the host streams over the existing Subsonic-style server (0.8.0). No internet server.
+8. **Collaborative playlists without accounts (L, 0.8.0+).** Playlist changes as signed entries (device key, as profile cards), merged by time; roles editor/viewer; invites expire and can be revoked. Needs pairing and sync first.
+9. **Smarter transitions (M).** `LoudnessScanner` already lowers loud tracks and `LevelEnvelope` reads levels over time with ffmpeg. Add: skip leading and trailing silence (from the envelope: first and last point above a threshold, max 10 s each) when crossfade or gapless is on. No beat matching (ONNX too heavy).
+10. **Troubleshooting and "Copy log" (S).** README section (AppImage FUSE2 on Ubuntu 24.04+, VLC missing on Linux, SmartScreen warning) and a "Copy log" item in the player's error toast reusing "Copy diagnostics".
+11. **Website looks preview:** later, with section 5.
+
+## 16. Other recommendations (from both apps and this review)
+
+- **Translation coverage table (S):** a test counts keys in `Locales.cs` vs `Locales.ru.cs` and fails if the README table between `<!-- i18n:start -->` and `<!-- i18n:end -->` is wrong; the table shows percent per language. Groundwork for community translations.
+- **"What NullWave is not" (S):** two lines at the top of the README and DISCLAIMER.md: local-first, no accounts, downloads only what the user may download. Sonora's plain statement works well.
+- **Repology:** once WinGet and AUR exist, a Repology badge in the README shows every package for free.
+- **No install counters:** GitHub release download counts are enough; nothing in the app reports installs.

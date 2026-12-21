@@ -296,6 +296,10 @@ tip of the pushed commits is known to build: shared files (`Locales*.cs`, `MainV
 
 **Second discussion, 21-Dec-2026 (full notes in docs/FUTURE-DESIGN.md):** Subsonic server moved to v0.8.0 with no accounts (generated per-device keys, plus OpenSubsonic apiKey auth); portable mode analyzed, not scheduled; sidebar upgrade = dynamic sections, pin limit 6; website on GitHub Pages reading the same signed plugin index as the app (hybrid install link later, about 0.7.2); track fingerprinting and song recognition built together, fingerprint columns first; density modes and Christmas Rose are the two top 0.7.0 priorities; every idea needs a written spec before work starts.
 
+**First store plugin (21-Dec-2026, uncommitted):** `plugins/store/NullWave.Store.SomaFm` (SomaFM stations from the public channel list, no key, not bundled), `plugins/store/Pack-StorePlugin.ps1` and `plugins/store/README.md` (release steps). `SomaFmStorePluginTests` runs pack, sign (throwaway key), verify-index, ReadIndex and install on every build; a one-off live run out of process returned real SomaFM stations. A second store plugin `NullWave.Store.LautFm` (laut.fm search and top stations, keyless) and `StoreChainTests` (two plugins, update, downgrade, tamper) followed. Owner steps left: sign-package with the real key, upload the zip as a NullWave-plugins release, add the entry, sign-index. Playback of the .pls streams was not tested.
+
+**Install channels and ideas (21-Dec-2026, designs only):** docs/FUTURE-DESIGN.md sections 10-16 cover two similar apps (Sonara, Sonora), install source detection, a SignPath pipeline, WinGet, AUR, nightly channel, Flatpak, icon packs, settings export and developed versions of the Sonara ideas. Proposed order is in section 9. Nothing is built; the owner decides each item. Handoff: docs/HANDOFF.md.
+
 **Release banners (21-Dec-2026):** owner will make hand-made flower posters in Affinity for release pages, social preview and the website; rules in docs/FUTURE-DESIGN.md section 5b. Fingerprint schema step 13 is planned but not coded; bump the schema once at the end of 0.7.0. Owner has no opinion yet on SignPath vs Setup.exe being unsigned.
 
 **Third discussion, 21-Dec-2026 (details in docs/FUTURE-DESIGN.md):** AcoustID lookup is opt-in with a plain explanation (what is sent, to whom, when); only file/download recognition is promised, microphone mode is an experiment; free github.io site address, no custom domain; Easter eggs may unlock local-only hidden badges; fingerprint schema in 0.7.0, working feature about 0.7.2. Checked: Velopack has a self-updating portable zip but its in-zip update behavior is untested; Velopack signs during `vpk pack` while SignPath is asynchronous with manual approval, so SignPath needs a prototype before applying; AcoustID's 3 requests per second figure is unconfirmed (throttle to one per 350 ms).
@@ -798,7 +802,7 @@ the ordered steps.
 #### 4.6 Packaging and platform decisions 📋
 
 - ✅ Linux package format: AppImage (Velopack `linux` channel) + portable tar.gz, built by
-  `build-release.ps1 -Rid linux-x64` in the release workflow. Flatpak not planned.
+  `build-release.ps1 -Rid linux-x64` in the release workflow. Flatpak planned later (docs/FUTURE-DESIGN.md 12f, 21-Dec-2026).
 - Portable build audio verification: local formats, https radio, first-try import on a clean
   data directory.
 - Decide and document the container/demuxer whitelist for the pruned playback engine
