@@ -65,34 +65,6 @@ public class DialogService
         }
     }
 
-    /// <summary>Opens a multi-file picker dialog. Returns selected file paths.</summary>
-    public async Task<IReadOnlyList<string>> PickFilesAsync(string title, params string[] patterns)
-    {
-        var window = MainWindow;
-        if (window == null)
-        {
-            Log.Warning("[DialogService] PickFilesAsync: MainWindow not available");
-            return Array.Empty<string>();
-        }
-
-        try
-        {
-            var files = await window.StorageProvider.OpenFilesAsync(new FilePickerOpenOptions
-            {
-                Title = title,
-                AllowMultiple = true,
-                FileTypeFilter = CreateFileTypes(patterns)
-            });
-
-            return files.Select(f => f.Path.LocalPath).Where(p => !string.IsNullOrEmpty(p)).ToList();
-        }
-        catch (Exception ex)
-        {
-            Log.Error(ex, "[DialogService] PickFilesAsync failed");
-            return Array.Empty<string>();
-        }
-    }
-
     /// <summary>Opens a save file dialog. Returns the selected path, or null if cancelled.</summary>
     public async Task<string?> SaveFileAsync(string title, string defaultExtension, string? suggestedFileName = null, params string[] patterns)
     {
@@ -155,16 +127,6 @@ public class DialogService
 
     // WINDOW MANAGEMENT
 
-
-    /// <summary>Shows a window (non-modal).</summary>
-    public void ShowWindow(Window window)
-    {
-        var main = MainWindow;
-        if (main != null)
-            window.Show(main);
-        else
-            window.Show();
-    }
 
     /// <summary>Shows a window modally over the main window (falls back to non-modal if there is none).</summary>
     public void ShowModal(Window window)

@@ -21,8 +21,6 @@ public static partial class WallpaperCatalog
 
     public static bool IsAvailable => !new Uri(CatalogUrl).Host.EndsWith(".invalid", StringComparison.Ordinal);
 
-    public static string CacheDir => Path.Combine(NullWavePaths.DataDir, "wallpaper-catalog");
-
     [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}\.(jpg|jpeg|png|webp)\z")]
     private static partial Regex SafeFileName();
 

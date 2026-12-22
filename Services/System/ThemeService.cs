@@ -21,7 +21,6 @@ public partial class ThemeService : ObservableObject
         public Color SecondaryColor => Color.Parse(Secondary);
         public SolidColorBrush Brush => new SolidColorBrush(PrimaryColor);
         public SolidColorBrush PrimaryBrush => new SolidColorBrush(PrimaryColor);
-        public SolidColorBrush SecondaryBrush => new SolidColorBrush(SecondaryColor);
 
         private LinearGradientBrush? _splitGradient;
         public LinearGradientBrush SplitGradient => _splitGradient ??= new()

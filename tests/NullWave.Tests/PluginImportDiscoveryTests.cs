@@ -117,7 +117,8 @@ public class PluginImportServiceTests : IDisposable
         var service = new PluginImportService(_registry, _library, _playlists, TimeSpan.FromSeconds(30)); // a slow CI thread pool
         var result = await service.ImportAsync("https://lists.example/abc");
         Assert.NotNull(result);
-        Assert.Equal((2, 0, 3), (result!.Added, result.AlreadyHad, result.Skipped));
+        Assert.Equal((2, 0), (result!.Added, result.AlreadyHad));
+        Assert.Equal(["C - NoUrl", "D - File", "https://cdn.example/5"], result.Missing);
         Assert.Equal(2, _playlists.GetAll().Single(p => p.Name == name).Tracks.Count);
     }
 

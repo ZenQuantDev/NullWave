@@ -80,7 +80,6 @@ public partial class SettingsViewModel
     [RelayCommand] private void SyncFiles() { SyncFilesStatus = L("Settings_Maintenance_Status_SyncingFiles"); SyncFilesRequested?.Invoke(false); }
     [RelayCommand] private void RequestBackfillDurations() => BackfillDurationsRequested?.Invoke();
     public event Action<string>? BackupDatabaseRequested;
-    [RelayCommand] private void RequestBackup(string path) => BackupDatabaseRequested?.Invoke(path);
 
     [RelayCommand] private void RestoreDatabase() => RestoreDatabaseRequested?.Invoke();   
 
@@ -245,22 +244,10 @@ public partial class SettingsViewModel
         RepairStatus = string.Format(L("Settings_Maintenance_Status_ResyncComplete"), cleared);
         ToastService.Instance.Show(RepairStatus, ToastType.Success, scope: "maintenance");
     }
-    /// <summary>Shows a failed repair operation with its reason as an error.</summary>
-    public void ReportRepairFailed(string operation, string reason)
-    {
-        RepairStatus = string.Format(L("Settings_Maintenance_Status_OperationFailed"), operation, reason);
-        ToastService.Instance.Show(RepairStatus, ToastType.Error, scope: "maintenance");
-    }
-
     /// <summary>Toasts that the backup file was written.</summary>
     public void ReportBackupComplete(string fileName)
     {
         ToastService.Instance.Show(string.Format(L("Settings_Maintenance_Status_BackupComplete"), fileName), ToastType.Success, scope: "maintenance");
-    }
-    /// <summary>Toasts that the backup failed, with the reason.</summary>
-    public void ReportBackupFailed(string reason)
-    {
-        ToastService.Instance.Show(string.Format(L("Settings_Maintenance_Status_BackupFailed"), reason), ToastType.Error, scope: "maintenance");
     }
     #endregion
 }

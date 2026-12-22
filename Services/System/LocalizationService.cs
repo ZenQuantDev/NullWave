@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Globalization;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using NullWave.Helpers.Localization;
@@ -37,6 +38,36 @@ public class LocalizationService : INotifyPropertyChanged
         }
     }
 
+    /// <summary>"1 track", "5 tracks", in the plural form of the current language.</summary>
+    public string TrackCount(int count) =>
+        string.Format(this[TrackCountKey(PluralRules.GetCategory(count, _currentLanguage))], count);
+
+    internal static string TrackCountKey(string category) =>
+        category switch { "one" => "Library_ResultCount_One", "few" => "Library_ResultCount_Few", _ => "Library_ResultCount_Format" };
+
+    private static readonly CultureInfo SystemCulture = CultureInfo.CurrentCulture;
+
+    /// <summary>Dates keep the system's order and numbers, but their month and day names follow the app's language.</summary>
+    private static void UseMonthNamesOf(string languageCode)
+    {
+        var known = Locales.Available.Any(l => l.Code == languageCode); // anything else shows English texts
+        var names = CultureInfo.GetCultureInfo(known ? languageCode : "en-US").DateTimeFormat;
+        var culture = (CultureInfo)SystemCulture.Clone();
+        var format = culture.DateTimeFormat;
+        if (format.Calendar is not GregorianCalendar) return; // its months are others
+        format.MonthNames = names.MonthNames;
+        format.MonthGenitiveNames = names.MonthGenitiveNames;
+        format.AbbreviatedMonthNames = names.AbbreviatedMonthNames;
+        format.AbbreviatedMonthGenitiveNames = names.AbbreviatedMonthGenitiveNames;
+        format.DayNames = names.DayNames;
+        format.AbbreviatedDayNames = names.AbbreviatedDayNames;
+        CultureInfo.DefaultThreadCurrentCulture = culture;
+    }
+
+    /// <summary>"December 2026", in the form that follows "since" (Russian: "декабря 2026").</summary>
+    public static string MonthAndYear(DateTime date) =>
+        $"{CultureInfo.CurrentCulture.DateTimeFormat.MonthGenitiveNames[date.Month - 1]} {date.Year}";
+
     public void Initialize(string languageCode)
     {
         SetLanguage(languageCode);
@@ -50,6 +81,7 @@ public class LocalizationService : INotifyPropertyChanged
         _currentLanguage = normalized;
         _activeDictionary = Locales.GetDictionary(_currentLanguage);
         _version++;
+        UseMonthNamesOf(_currentLanguage);
         Serilog.Log.Information("[Locale] SetLanguage {Code} v{Version}", normalized, _version);
 
         // Notify ALL indexer bindings. Avalonia re-evaluates [Key] paths on "Item[]" notification.

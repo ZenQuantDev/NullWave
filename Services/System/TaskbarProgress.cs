@@ -43,7 +43,7 @@ public sealed class TaskbarProgress : IDisposable
 
     private void OnProgress(string id, float fraction) { lock (_lock) { _active[id] = fraction; _failed = false; } Push(false); }
     private void OnDone(string id, string path, bool interactive) { lock (_lock) { _active.Remove(id); _failed = false; } Push(true); }
-    private void OnFailed(string id, string error, bool interactive) { lock (_lock) { _active.Remove(id); _failed = true; } Push(true); }
+    private void OnFailed(string id, string error, bool interactive) { lock (_lock) { _active.Remove(id); _failed = error != "Cancelled"; } Push(true); }
 
     /// <summary>At most about four updates a second, except when a download ends.</summary>
     private void Push(bool force)

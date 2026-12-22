@@ -56,10 +56,8 @@ public sealed class ProviderRegistry
 
         // Handle pairing locks: if this provider forces a paired provider, activate it.
         if (provider.Descriptor.PairedWithProviderId is { } pairedId
-            && _providers.TryGetValue(pairedId, out _))
+            && _providers.TryGetValue(pairedId, out var paired))
         {
-            // Find the kind of the paired provider and activate it
-            var paired = _providers[pairedId];
             _activeByKind[paired.Descriptor.Kind] = pairedId;
         }
 

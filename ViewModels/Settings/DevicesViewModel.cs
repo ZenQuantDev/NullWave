@@ -210,10 +210,15 @@ public partial class DevicesViewModel : ObservableObject, IDisposable
                 System.Net.Sockets.SocketException s => $"SocketException {s.SocketErrorCode}",
                 _ => ex.GetType().Name
             });
-            Status = L("Settings_Devices_JoinFailed", ex.Message);
+            Status = L("Settings_Devices_JoinFailed", Explain(ex));
         }
         finally { PairPrompt = string.Empty; }
     }
+
+    // A timeout or dropped connection has only a technical text ("A task was canceled").
+    internal static string Explain(Exception ex) =>
+        ex is OperationCanceledException or System.Net.Sockets.SocketException or System.IO.IOException or System.Security.Authentication.AuthenticationException
+            ? L("Settings_Devices_NoAnswer") : ex.Message;
 
     public void SetAccess(PairedDevice device, DeviceAccess access)
     {

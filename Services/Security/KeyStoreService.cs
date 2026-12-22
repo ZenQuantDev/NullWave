@@ -50,19 +50,19 @@ public class KeyStoreService
         if (OperatingSystem.IsWindows())
         {
             var dpapi = new DpapiProtector();
-            _activeProtector = dpapi.IsAvailable ? dpapi : new LegacyDerivedProtector(storePath);
+            _activeProtector = dpapi.IsAvailable ? dpapi : new LegacyDerivedProtector();
         }
         else if (OperatingSystem.IsLinux())
         {
             var secretService = new SecretServiceProtector();
             _secretServiceProtector = secretService;
-            _activeProtector = secretService.IsAvailable ? secretService : new LegacyDerivedProtector(storePath);
+            _activeProtector = secretService.IsAvailable ? secretService : new LegacyDerivedProtector();
         }
         else
         {
-            _activeProtector = new LegacyDerivedProtector(storePath);
+            _activeProtector = new LegacyDerivedProtector();
         }
-        _legacyProtector = new LegacyDerivedProtector(storePath);
+        _legacyProtector = new LegacyDerivedProtector();
         Initialize();
     }
 
@@ -140,7 +140,7 @@ public class KeyStoreService
         {
             var blob = File.ReadAllBytes(_storePath);
             
-            if (blob.Length >= 6 && blob[0] == 'N' && blob[1] == 'W' && blob[2] == 'K' && blob[3] == 'S')
+            if (HasHeader(blob))
             {
                 Log.Debug("[KeyStoreService] Keystore already v2 format");
                 return false;
@@ -157,16 +157,8 @@ public class KeyStoreService
 
             if (_activeProtector != null)
             {
-                var newBlob = EncryptWithActiveProtector(json);
-                
-                try
-                {
-                    var payload = new byte[newBlob.Length - 6];
-                    Array.Copy(newBlob, 6, payload, 0, payload.Length);
-                    var check = _activeProtector.Unprotect(payload);
-                    if (Encoding.UTF8.GetString(check) != json)
-                        throw new CryptographicException("Round-trip mismatch");
-                }
+                byte[] newBlob;
+                try { newBlob = Seal(Encoding.UTF8.GetBytes(json), _activeProtector, verify: true); }
                 catch (Exception ex)
                 {
                     Log.Warning(ex, "[KeyStoreService] v1->v2 round-trip failed; keeping v1 file untouched");
@@ -192,19 +184,15 @@ public class KeyStoreService
         }
     }
 
-    private byte[] EncryptWithActiveProtector(string plaintext)
-    {
-        if (_activeProtector == null)
-            throw new InvalidOperationException("No active protector available");
+    private static bool HasHeader(byte[] blob) => blob.Length >= 6 && blob.AsSpan(0, 4).SequenceEqual("NWKS"u8);
 
-        var plaintextBytes = Encoding.UTF8.GetBytes(plaintext);
-        var payload = _activeProtector.Protect(plaintextBytes);
-        var blob = new byte[6 + payload.Length];
-        blob[0] = (byte)'N'; blob[1] = (byte)'W'; blob[2] = (byte)'K'; blob[3] = (byte)'S';
-        blob[4] = 2;
-        blob[5] = _activeProtector.Id;
-        Array.Copy(payload, 0, blob, 6, payload.Length);
-        return blob;
+    // File layout: "NWKS", format version 2, protector id, payload.
+    private static byte[] Seal(byte[] json, ISecretProtector protector, bool verify)
+    {
+        var payload = protector.Protect(json);
+        if (verify && !protector.Unprotect(payload).AsSpan().SequenceEqual(json))
+            throw new CryptographicException("Round-trip mismatch");
+        return [.. "NWKS"u8, 2, protector.Id, .. payload];
     }
 
     private void MigrateLegacyIfNeeded()
@@ -241,7 +229,6 @@ public class KeyStoreService
 
     private Dictionary<string, string> LoadFromDiskLocked()
     {
-        if (_cache != null) return _cache;
         if (!File.Exists(_storePath)) return _cache = new Dictionary<string, string>();
 
         try
@@ -249,7 +236,7 @@ public class KeyStoreService
             var blob = File.ReadAllBytes(_storePath);
             string json;
             
-            if (blob.Length >= 6 && blob[0] == 'N' && blob[1] == 'W' && blob[2] == 'K' && blob[3] == 'S')
+            if (HasHeader(blob))
             {
                 // K3 FIX: Reject newer format versions explicitly
                 if (blob[4] != 2)
@@ -390,6 +377,7 @@ public class KeyStoreService
             _diskKeys = new Dictionary<string, string>();
             IsSessionOnly = false;
             _readOnlyReason = null;
+            _quarantineFailed = false; // the unreadable file is gone
             _protectorMissing = false;
             UsedFallback = false;
             _storedWithFallbackProtection = false;
@@ -470,16 +458,7 @@ public class KeyStoreService
     private void WriteBlob(Dictionary<string, string> keys, ISecretProtector protector, bool verify = false)
     {
         var json = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(keys));
-        var payload = protector.Protect(json);
-        if (verify && !protector.Unprotect(payload).AsSpan().SequenceEqual(json))
-            throw new CryptographicException("Round-trip mismatch");
-
-        var blob = new byte[6 + payload.Length];
-        blob[0] = (byte)'N'; blob[1] = (byte)'W'; blob[2] = (byte)'K'; blob[3] = (byte)'S';
-        blob[4] = 2;
-        blob[5] = protector.Id;
-        Array.Copy(payload, 0, blob, 6, payload.Length);
-
+        var blob = Seal(json, protector, verify);
         var tmp = _storePath + ".tmp";
         WriteSecure(tmp, blob); // K4 FIX
 
@@ -496,6 +475,7 @@ public class KeyStoreService
         if (!OperatingSystem.IsWindows()) o.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
         using var fs = new FileStream(path, o);
         fs.Write(data);
+        fs.Flush(flushToDisk: true); // before it replaces the old file: a power cut must not leave an empty key file
     }
 
     private void ReplaceStoreFile(string temporaryPath)
@@ -557,9 +537,7 @@ internal sealed class DpapiProtector : ISecretProtector
 
 internal sealed class LegacyDerivedProtector : ISecretProtector
 {
-    private readonly byte[] _key;
-
-    public LegacyDerivedProtector(string storePath) => _key = DeriveKey();
+    private readonly byte[] _key = DeriveKey();
 
     /// <summary>Derives the old fixed key from the machine id and user name (legacy only, kept so old files can still be opened).</summary>
     internal static byte[] DeriveKey() =>

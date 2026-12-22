@@ -47,6 +47,10 @@ internal static class BadgeIssue
                     }
                     days = d;
                     break;
+                default: // a skipped "--days" would sign a badge that never expires; the text is not shown, it could be a key
+                    stderr.WriteLine($"Argument {i + 1} is unknown or has no value.");
+                    stderr.WriteLine(Usage);
+                    return 1;
             }
         }
 

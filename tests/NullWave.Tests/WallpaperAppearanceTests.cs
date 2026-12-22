@@ -192,6 +192,10 @@ public class WallpaperAppearanceTests : IDisposable
     [InlineData("TrueBlack", "AccentGlow", false, true)]
     [InlineData("TrueBlack", "Scene", true, false)]
     [InlineData("TrueBlack", "Scene", false, true)]
+    [InlineData("TrueBlack", "BuiltIn", false, true)]
+    [InlineData("TrueBlack", "BuiltIn", true, false)]
+    [InlineData("TrueBlack", "Auto", false, true)]
+    [InlineData("TrueBlack", "NowPlaying", false, true)]
     [InlineData("TrueBlack", "None", false, false)]
     [InlineData("Dark", "Scene", false, false)]
     public void TrueBlack_warning_follows_the_oled_safe_table(string mode, string style, bool oledSafe, bool expected)
@@ -251,6 +255,24 @@ public class WallpaperAppearanceTests : IDisposable
 
         Assert.Equal("None", WallpaperService.Instance.Style);
         Assert.False(WallpaperService.Instance.HasActiveWallpaper);
+    }
+
+    [Fact]
+    public void A_slideshow_goes_on_when_its_shown_image_was_deleted()
+    {
+        var dir = Directory.CreateTempSubdirectory("nw-show-").FullName;
+        try
+        {
+            var left = Path.Combine(dir, "b.png");
+            File.WriteAllBytes(left, Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="));
+            var prefs = new Preferences { WallpaperStyle = "Custom", WallpaperPath = Path.Combine(dir, "a.png"), WallpaperSlideshowFolder = dir };
+
+            WallpaperService.Instance.ApplyFrom(prefs);
+
+            Assert.Equal("Custom", prefs.WallpaperStyle);
+            Assert.Equal(left, prefs.WallpaperPath);
+        }
+        finally { try { Directory.Delete(dir, true); } catch (IOException) { } } // the decode may still hold the file
     }
 
     [Fact]

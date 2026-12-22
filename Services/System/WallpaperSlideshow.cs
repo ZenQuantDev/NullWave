@@ -12,14 +12,16 @@ public static class WallpaperSlideshow
     private static readonly string[] Extensions = [".png", ".jpg", ".jpeg", ".webp"];
 
     /// <summary>Usable images in name order (at most <see cref="MaxFiles"/>); empty when the folder is missing or unreadable.</summary>
-    public static IReadOnlyList<string> Images(string? folder)
+    public static List<string> Images(string? folder)
     {
         if (string.IsNullOrWhiteSpace(folder)) return [];
         try
         {
-            return Directory.EnumerateFiles(folder)
-                .Where(f => Extensions.Contains(Path.GetExtension(f), StringComparer.OrdinalIgnoreCase))
-                .Where(f => new FileInfo(f).Length is > 0 and <= WallpaperImport.MaxBytes)
+            // DirectoryInfo: on Windows the sizes come with the listing, not with one more disk read per file.
+            return new DirectoryInfo(folder).EnumerateFiles()
+                .Where(f => Extensions.Contains(f.Extension, StringComparer.OrdinalIgnoreCase))
+                .Where(f => f.Length is > 0 and <= WallpaperImport.MaxBytes)
+                .Select(f => f.FullName)
                 .OrderBy(f => f, StringComparer.OrdinalIgnoreCase)
                 .Take(MaxFiles)
                 .ToList();
@@ -32,7 +34,7 @@ public static class WallpaperSlideshow
     {
         var images = Images(folder);
         if (images.Count == 0) return null;
-        var index = images.ToList().FindIndex(f => string.Equals(f, current, StringComparison.OrdinalIgnoreCase));
+        var index = images.FindIndex(f => string.Equals(f, current, StringComparison.OrdinalIgnoreCase));
         return images[(index + 1) % images.Count];
     }
 }

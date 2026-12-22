@@ -155,6 +155,21 @@ public class SecureDeleteServiceTests : IDisposable
     }
 
     [Fact]
+    public void Songs_moved_to_the_trash_folder_on_a_drive_without_a_recycle_bin_survive_the_wipe()
+    {
+        Directory.CreateDirectory(NullWavePaths.DownloadsDir);
+        File.WriteAllText(Path.Combine(NullWavePaths.DownloadsDir, "a.mp3"), "x");
+        var service = new SecureDeleteService(MakeStore());
+
+        Assert.Equal((1, 0), service.DeleteEverything(recycle: RecycleBin.FallbackRecycle));
+        service.ScheduleLeftoverWipe(new WipeOptions());
+        SecureDeleteService.FinishPendingWipe(_dataDir);
+
+        Assert.Single(Directory.GetFiles(Path.Combine(NullWavePaths.DownloadsDir, RecycleBin.FallbackFolder)));
+        Directory.Delete(NullWavePaths.DownloadsDir, true);
+    }
+
+    [Fact]
     public void The_wipe_marker_carries_what_to_spare_to_the_next_start()
     {
         var service = new SecureDeleteService(MakeStore());

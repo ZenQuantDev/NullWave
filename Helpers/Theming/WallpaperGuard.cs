@@ -44,14 +44,14 @@ internal static class WallpaperGuard
         string.Equals(style, "NowPlaying", StringComparison.OrdinalIgnoreCase) || // W1: the playing track's cover
         string.Equals(style, "Auto", StringComparison.OrdinalIgnoreCase);         // W6: scene by time of day
 
-    /// <summary>True when the wallpaper (a custom image, accent glow, or a scene that isn't OLED-safe) would make True Black mode show lit pixels.</summary>
+    /// <summary>True when the wallpaper (a custom image, album art, accent glow, or a scene or painting that isn't OLED-safe) would make True Black mode show lit pixels.</summary>
     public static bool TrueBlackWarning(string themeMode, string style, bool sceneIsOledSafe)
     {
         if (!string.Equals(themeMode, "TrueBlack", StringComparison.OrdinalIgnoreCase)) return false;
         return style switch
         {
-            "Custom" or "AccentGlow" => true,
-            "Scene" => !sceneIsOledSafe,
+            "Custom" or "AccentGlow" or "NowPlaying" => true,
+            "Scene" or "Auto" or "BuiltIn" => !sceneIsOledSafe,
             _ => false
         };
     }

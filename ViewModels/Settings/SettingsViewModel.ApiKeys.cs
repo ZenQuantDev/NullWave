@@ -109,13 +109,22 @@ public partial class SettingsViewModel
             saved.Add(name);
         }
 
-        Save("YouTube", YouTubeApiKey);
-        Save("Spotify:ClientId", SpotifyClientId);
-        Save("Spotify:ClientSecret", SpotifyClientSecret);
-        Save("SoundCloud", SoundCloudClientId);
-        Save("LastFm", LastFmApiKey);
-        Save("LastFm:Secret", LastFmApiSecret);
-        Save("OpenWeather", OpenWeatherApiKey);
+        try
+        {
+            Save("YouTube", YouTubeApiKey);
+            Save("Spotify:ClientId", SpotifyClientId);
+            Save("Spotify:ClientSecret", SpotifyClientSecret);
+            Save("SoundCloud", SoundCloudClientId);
+            Save("LastFm", LastFmApiKey);
+            Save("LastFm:Secret", LastFmApiSecret);
+            Save("OpenWeather", OpenWeatherApiKey);
+        }
+        catch (IOException ex)
+        {
+            Log.Warning(ex, "[Settings] The API keys could not be saved");
+            ToastService.Instance.Show(L("Settings_Keys_SaveFailed"), ToastType.Error, 10000);
+            return;
+        }
         if (_keyStore.IsSessionOnly) ToastService.Instance.Show(KeyStorageFallbackNotice, ToastType.Warning);
         RefreshKeyStorageNotice();
         ReinitializeKeyedPlugins(saved);

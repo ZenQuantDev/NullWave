@@ -60,18 +60,13 @@ internal static class PluginInstallFlow
         await ReviewAsync(prefs, runtime, PluginTrust.ReadManifest(dir, out _) ?? manifest, dir);
     }
 
-    /// <summary>Downloads a store package, lets <see cref="PluginStore.InstallAsync"/> check it, asks the user, then approves and starts it. An update stops the running copy only after the user agrees.</summary>
+    /// <summary>Downloads a store package, lets <see cref="PluginStore.InstallAsync"/> check it, asks the user, then approves and starts it. An update stops the running copy only once the new one is in place.</summary>
     public static async Task InstallFromStoreAsync(PreferencesService prefs, PluginRuntime runtime, PluginStoreClient client, PluginStore store, StoreEntry entry)
     {
         try
         {
             var package = await client.DownloadPackageAsync(entry);
-            var dest = await store.InstallAsync(entry, package, async m =>
-            {
-                if (!await AskAsync(m)) return false;
-                await runtime.UnloadAsync(m.Id);
-                return true;
-            });
+            var dest = await store.InstallAsync(entry, package, AskAsync);
             if (dest == null || PluginTrust.ReadManifest(dest, out _) is not { } manifest) return;
             PluginTrust.Approve(prefs, manifest.Id, dest);
             await StartAsync(runtime, manifest, dest);
@@ -121,7 +116,6 @@ internal static class PluginInstallFlow
 
     private static async Task InstallAsync(PreferencesService prefs, PluginRuntime runtime, string source)
     {
-
         var manifest = PluginTrust.ReadManifest(source, out var error);
         if (manifest == null)
         {

@@ -21,6 +21,8 @@ public class Preferences
     public string YtDlpBrowserCookies { get; set; } = string.Empty;
     public bool AutoFetchMetadata { get; set; } = true;
     public bool AutoPlayNext { get; set; } = true;
+    /// <summary>Stops the PC from going to sleep while a song plays.</summary>
+    public bool KeepAwakeWhilePlaying { get; set; } = false;
     public bool DownloadOnAdd { get; set; } = true;
     public bool ScrobbleToLastFm { get; set; } = false;
     public bool AutoCleanMetadata { get; set; } = true;
@@ -33,21 +35,18 @@ public class Preferences
     public bool   CompactMode    { get; set; } = false;
     public string SidebarWidth   { get; set; } = "Normal";
     public string ProfileFrameStyle { get; set; } = "None";
-    public string SelectedAIModel { get; set; } = "qwen2.5:7b";
+    public string SelectedAIModel { get; set; } = "qwen3.5:4b";
     public bool   UseLocalAI      { get; set; } = true;
     public double Latitude        { get; set; } = 0.0;
     public double Longitude       { get; set; } = 0.0;
     public bool   AutoGenerateMoodPlaylist { get; set; } = false;
-    public string MoodRefreshInterval      { get; set; } = "Never";
-    public string AIConfidenceThreshold    { get; set; } = "70%";
     public string ExternalAIExportFormat { get; set; } = "txt";
     public float ScrobbleThreshold { get; set; } = 0.50f;
     public int SkipPenaltyWindowSeconds { get; set; } = 15;
     public int SkipPenaltyCap { get; set; } = 3;
     public int MaxConcurrentDownloads { get; set; } = 2;
     public int MaxDownloadsPerSite { get; set; } = 5;   // 5 = no limit beyond MaxConcurrentDownloads
-    public string BatteryModel { get; set; } = "qwen2.5:3b";
-    public string PerformanceModel { get; set; } = "qwen2.5:7b";
+    public string BatteryModel { get; set; } = "qwen3.5:2b";
     public bool AutoPowerModelSwitch { get; set; } = false;
     public bool AIFeaturesEnabled { get; set; } = true;
     public bool FadeOnPauseEnabled { get; set; } = true;
@@ -86,7 +85,6 @@ public class Preferences
     public bool EnableOllama { get; set; } = true;
     public bool EnableOpenWeather { get; set; } = true;
     public bool EnableLastFm { get; set; } = false;   // off on a fresh install: Last.fm API keys need a Pro account since 2026-12-01
-    public bool EnableSoundCloud { get; set; } = true;
     public List<PluginConfig> PluginConfigs { get; set; } = new();
     public List<string> NavOrder { get; set; } = new();
     public List<string> SavedSearches { get; set; } = new();   // search-box menu, newest first, at most 20
@@ -117,9 +115,13 @@ public class Preferences
     public bool QueueManualInsertAtBlockEnd { get; set; } = true;
     public bool KeepPlayingSimilar { get; set; }
     public bool LyricsLargeText { get; set; }
+    /// <summary>Lyrics stored in the song file win over online ones.</summary>
+    public bool PreferFileLyrics { get; set; } = true;
     public bool SidebarCollapsed { get; set; } = false;
     public string LastPage { get; set; } = "Library";
     public bool HasCompletedOnboarding { get; set; } = false;
+    /// <summary>The "Finish setting up" card may show; set when setup ends, cleared when the card is closed or everything is solved.</summary>
+    public bool SetupListOpen { get; set; }
     public bool SettingsSidebarCollapsed { get; set; } = false;
     /// <summary>Language code; empty until the user (or onboarding, from the OS language) picks one. Empty shows English.</summary>
     public string Language { get; set; } = "";
@@ -140,7 +142,6 @@ public class Preferences
     public bool AutoEffectsTier { get; set; } = true;
     public bool AutoHealRadioStreams { get; set; } = true;
     public string EffectsTier { get; set; } = "Standard"; // Parsed as EffectsTier enum at runtime
-    public string ComposeMode { get; set; } = "winui";
     public string WallpaperStyle { get; set; } = "None";
     public string WallpaperPath { get; set; } = string.Empty;
     public int WallpaperOpacity { get; set; } = 40;   // percent

@@ -45,7 +45,7 @@ public static class ErrorReporter
                 type: ToastType.Error,
                 durationMs: 8000,
                 detailedMessage: details,
-                actionText: "Copy Details",
+                actionText: LocalizationService.Instance["Error_CopyDetails"],
                 actionCallback: () => CopyToClipboard(details),
                 scope: scope ?? "error",
                 priority: ToastPriority.Normal
@@ -106,7 +106,7 @@ public static class ErrorReporter
             {
                 await clipboard.SetTextAsync(text);
                 ToastService.Instance.Show(
-                    "Error details copied to clipboard.",
+                    LocalizationService.Instance["Error_Copied"],
                     ToastType.Success,
                     durationMs: 2000,
                     scope: "clipboard"
@@ -115,7 +115,7 @@ public static class ErrorReporter
             else
             {
                 ToastService.Instance.Show(
-                    "Could not access clipboard.",
+                    LocalizationService.Instance["Error_NoClipboard"],
                     ToastType.Warning,
                     durationMs: 2000,
                     scope: "clipboard"

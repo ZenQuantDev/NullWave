@@ -57,7 +57,7 @@ public class SafeRelayCommand : ICommand
         }
         catch (Exception ex)
         {
-            ErrorReporter.Report(ex, "An unexpected error occurred.", _errorScope);
+            ErrorReporter.Report(ex, NullWave.Services.LocalizationService.Instance["Error_Unexpected"], _errorScope);
         }
         finally
         {
@@ -126,7 +126,7 @@ public class SafeRelayCommand<T> : ICommand
         }
         catch (Exception ex)
         {
-            ErrorReporter.Report(ex, "An unexpected error occurred.", _errorScope);
+            ErrorReporter.Report(ex, NullWave.Services.LocalizationService.Instance["Error_Unexpected"], _errorScope);
         }
         finally
         {

@@ -227,6 +227,10 @@ public partial class WallpaperService : ObservableObject
     public void ApplyFrom(Preferences p)
     {
         p.UnlockedExclusiveWallpapers ??= new();
+        // The shown slideshow image was deleted: go on with the folder instead of switching the wallpaper off.
+        if (p.WallpaperStyle == "Custom" && !File.Exists(p.WallpaperPath)
+            && WallpaperSlideshow.Next(p.WallpaperSlideshowFolder, p.WallpaperPath) is { } next)
+            p.WallpaperPath = next;
         var normalizedStyle = WallpaperGuard.NormalizeStyle(p.WallpaperStyle, p.WallpaperPath, File.Exists(p.WallpaperPath));
         var scene = WallpaperScenes.Find(p.WallpaperSceneId);
         if (string.Equals(normalizedStyle, "Scene", StringComparison.OrdinalIgnoreCase) && scene == null)

@@ -48,6 +48,7 @@ public partial class SettingsViewModel
         }
     }
     public bool AutoPlayNext { get => _prefsService.Current.AutoPlayNext; set { _prefsService.Update(p => p.AutoPlayNext = value); OnPropertyChanged(); } }
+    public bool KeepAwakeWhilePlaying { get => _prefsService.Current.KeepAwakeWhilePlaying; set { _prefsService.Update(p => p.KeepAwakeWhilePlaying = value); OnPropertyChanged(); } }
     public bool DownloadOnAdd { get => _prefsService.Current.DownloadOnAdd; set { _prefsService.Update(p => p.DownloadOnAdd = value); OnPropertyChanged(); } }
     public bool ScrobbleToLastFm { get => _prefsService.Current.ScrobbleToLastFm; set { _prefsService.Update(p => p.ScrobbleToLastFm = value); OnPropertyChanged(); } }
     public bool AutoCleanMetadata { get => _prefsService.Current.AutoCleanMetadata; set { _prefsService.Update(p => p.AutoCleanMetadata = value); OnPropertyChanged(); } }
@@ -85,6 +86,7 @@ public partial class SettingsViewModel
     public int ThumbnailSizeIndex { get => Math.Max(0, Array.IndexOf(ThumbSizes, _prefsService.Current.ThumbnailMaxSide)); set { if (value < 0) return; _prefsService.Update(p => p.ThumbnailMaxSide = ThumbSizes[value]); OnPropertyChanged(); } }
 
     public bool OfferMixSplit { get => DevMode.ShowV07Features && _prefsService.Current.OfferMixSplit; set { _prefsService.Update(p => p.OfferMixSplit = value); OnPropertyChanged(); } }
+    public bool PreferFileLyrics { get => _prefsService.Current.PreferFileLyrics; set { _prefsService.Update(p => p.PreferFileLyrics = value); OnPropertyChanged(); } }
     public bool SkipNonMusicParts { get => _prefsService.Current.SkipNonMusicParts; set { _prefsService.Update(p => p.SkipNonMusicParts = value); OnPropertyChanged(); } }
     public bool SortDownloadsByArtist { get => _prefsService.Current.SortDownloadsByArtist; set { _prefsService.Update(p => p.SortDownloadsByArtist = value); OnPropertyChanged(); } }
     public bool UseAria2c { get => _prefsService.Current.UseAria2c; set { _prefsService.Update(p => p.UseAria2c = value); OnPropertyChanged(); } }
@@ -141,7 +143,7 @@ public partial class SettingsViewModel
             catch (Exception ex)
             {
                 Log.Warning(ex, "[Settings] Could not update the proxy password");
-                ToastService.Instance.Show(LocalizationService.Instance["Settings_Keys_RemoveFailed"], ToastType.Error, 10000);
+                ToastService.Instance.Show(L(string.IsNullOrEmpty(value) ? "Settings_Keys_RemoveFailed" : "Settings_Keys_SaveFailed"), ToastType.Error, 10000);
             }
             OnPropertyChanged();
             ProxyTestResult = string.Empty;
@@ -489,6 +491,7 @@ public partial class SettingsViewModel
             p.WallpaperSceneId = defaults.WallpaperSceneId;
             p.WallpaperBuiltInId = string.Empty;
             p.WallpaperSlideshowFolder = defaults.WallpaperSlideshowFolder;
+            p.WallpaperRotation = defaults.WallpaperRotation;
             p.WallpaperPlaylistArt = defaults.WallpaperPlaylistArt;
             p.SceneMotion = defaults.SceneMotion;
             p.SceneReactive = defaults.SceneReactive;
@@ -496,35 +499,9 @@ public partial class SettingsViewModel
             p.AutoSceneWeather = defaults.AutoSceneWeather;
         });
 
-        OnPropertyChanged(nameof(WallpaperPlaylistArt));
-        OnPropertyChanged(nameof(SceneMotion));
-        OnPropertyChanged(nameof(SceneReactive));
-        OnPropertyChanged(nameof(AccentFollowsMusic));
-        OnPropertyChanged(nameof(AutoSceneWeather));
-        OnPropertyChanged(nameof(IsAutoWallpaper));
-        OnPropertyChanged(nameof(ThemeMode));
-        OnPropertyChanged(nameof(AccentColor));
-        OnPropertyChanged(nameof(LogoLook));
-        OnPropertyChanged(nameof(TrackRowStyle));
-        OnPropertyChanged(nameof(FontScale));
-        OnPropertyChanged(nameof(CompactMode));
-        OnPropertyChanged(nameof(SidebarWidth));
-        OnPropertyChanged(nameof(ProfileFrameStyle));
-        OnPropertyChanged(nameof(ActivePresetId));
-        OnPropertyChanged(nameof(WallpaperStyle));
-        OnPropertyChanged(nameof(WallpaperPath));
-        OnPropertyChanged(nameof(WallpaperOpacity));
-        OnPropertyChanged(nameof(WallpaperBlur));
-        OnPropertyChanged(nameof(WallpaperSoftness));
-        OnPropertyChanged(nameof(WallpaperFit));
-        OnPropertyChanged(nameof(WallpaperSceneId));
-        OnPropertyChanged(nameof(WallpaperBuiltInId));
-        OnPropertyChanged(nameof(WallpaperSelectionKey));
-        OnPropertyChanged(nameof(WallpaperStatusLabel));
-        OnPropertyChanged(nameof(ShowWallpaperTrueBlackWarning));
+        OnPropertyChanged((string?)null); // all of them
         ThemeService.Instance.ApplyAll(_prefsService.Current);
         WallpaperService.Instance.ApplyFrom(_prefsService.Current);
-
     }
 
     public string LogoLook
@@ -577,29 +554,27 @@ public partial class SettingsViewModel
     }
 
     // AI & Smart Features
-    public string SelectedModel { get => _prefsService.Current.SelectedAIModel; set { _prefsService.Update(p => p.SelectedAIModel = value); OnPropertyChanged(); RaiseModelFit(); } }
+    public string SelectedModel { get => _prefsService.Current.SelectedAIModel; set { _prefsService.Update(p => p.SelectedAIModel = value); OnPropertyChanged(); OnModelChoiceChanged(); } }
     public bool UseLocalAI { get => _prefsService.Current.UseLocalAI; set { _prefsService.Update(p => p.UseLocalAI = value); OnPropertyChanged(); } }
     public double Latitude { get => _prefsService.Current.Latitude; set { _prefsService.Update(p => p.Latitude = value); OnPropertyChanged(); } }
     public double Longitude { get => _prefsService.Current.Longitude; set { _prefsService.Update(p => p.Longitude = value); OnPropertyChanged(); } }
     public bool AutoGenerateMoodPlaylist { get => _prefsService.Current.AutoGenerateMoodPlaylist; set { _prefsService.Update(p => p.AutoGenerateMoodPlaylist = value); OnPropertyChanged(); } }
-    public string MoodRefreshInterval { get => _prefsService.Current.MoodRefreshInterval; set { _prefsService.Update(p => p.MoodRefreshInterval = value); OnPropertyChanged(); } }
-    public string AIConfidenceThreshold { get => _prefsService.Current.AIConfidenceThreshold; set { _prefsService.Update(p => p.AIConfidenceThreshold = value); OnPropertyChanged(); } }
     public string ExportFormat { get => _prefsService.Current.ExternalAIExportFormat; set { _prefsService.Update(p => p.ExternalAIExportFormat = value); OnPropertyChanged(); } }
     
     public string BatteryModel
     {
         get => _prefsService.Current.BatteryModel;
-        set { _prefsService.Update(p => p.BatteryModel = value); OnPropertyChanged(); PowerModelsChanged?.Invoke(value, PerformanceModel, AutoPowerModelSwitch); }
-    }
-    public string PerformanceModel
-    {
-        get => _prefsService.Current.PerformanceModel;
-        set { _prefsService.Update(p => p.PerformanceModel = value); OnPropertyChanged(); PowerModelsChanged?.Invoke(BatteryModel, value, AutoPowerModelSwitch); }
+        set { if (value == null) return; _prefsService.Update(p => p.BatteryModel = value); OnPropertyChanged(); OnModelChoiceChanged(); } // null: the dropdown's list was replaced
     }
     public bool AutoPowerModelSwitch
     {
         get => _prefsService.Current.AutoPowerModelSwitch;
-        set { _prefsService.Update(p => p.AutoPowerModelSwitch = value); OnPropertyChanged(); PowerModelsChanged?.Invoke(BatteryModel, PerformanceModel, value); }
+        set { _prefsService.Update(p => p.AutoPowerModelSwitch = value); OnPropertyChanged(); OnModelChoiceChanged(); }
+    }
+    private void OnModelChoiceChanged()
+    {
+        ModelChoiceChanged?.Invoke();
+        RaiseModels();
     }
     
     public bool AIFeaturesEnabled
@@ -610,8 +585,11 @@ public partial class SettingsViewModel
             _prefsService.Update(p => p.AIFeaturesEnabled = value);
             OnPropertyChanged();
             OnPropertyChanged(nameof(AIFeaturesControlsEnabled));
+            OnPropertyChanged(nameof(CanUseLocalAi));
 
             AIFeaturesEnabledChanged?.Invoke(value);
+            RaiseModels();
+            UpdateSetupList();
         }
     }
 
@@ -749,8 +727,8 @@ public partial class SettingsViewModel
 
     // Localized Formatters
     public string LoggingModeLabel => string.Format(L("Settings_Dynamic_Log_CurrentMode"), VerboseLogging ? L("Settings_Dynamic_Log_Verbose") : L("Settings_Dynamic_Log_Default"));
-    public string FadeDurationDisplay => $"{FadeOnPauseDurationMs} ms";
-    public string CrossfadeDurationDisplay => $"{CrossfadeDurationSeconds} s";
+    public string FadeDurationDisplay => string.Format(L("Unit_Milliseconds"), FadeOnPauseDurationMs);
+    public string CrossfadeDurationDisplay => string.Format(L("Unit_Seconds"), CrossfadeDurationSeconds);
     public string ScrobbleThresholdDisplay => string.Format(L("Settings_Dynamic_Scrobble_Threshold"), ScrobbleThreshold);
     public bool AIFeaturesControlsEnabled => AIFeaturesEnabled;
 

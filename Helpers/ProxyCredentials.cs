@@ -89,6 +89,7 @@ internal static class ProxyCredentials
         catch (Exception ex)
         {
             Log.Warning(ex, "[ProxyCredentials] Could not update the {Name} password", prefName);
+            ToastService.Instance.Show(LocalizationService.Instance[string.IsNullOrEmpty(password) ? "Settings_Keys_RemoveFailed" : "Settings_Keys_SaveFailed"], ToastType.Error, 10000);
         }
         return bare;
     }

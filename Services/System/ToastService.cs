@@ -35,6 +35,8 @@ public class ToastService : INotifyPropertyChanged
     public const int MaxQueuedToasts = 8;
 
     private readonly ConcurrentDictionary<Guid, CancellationTokenSource> _timers = new();
+    // Shown toasts change on the UI thread, but Show and StartLiveActivity search them from any thread (Mood Mix, downloads).
+    private readonly object _toastsLock = new();
     private readonly Queue<LiveNotification> _overflow = new();
     private readonly object _overflowLock = new();
 
@@ -83,24 +85,28 @@ public class ToastService : INotifyPropertyChanged
         foreach (var cts in _timers.Values) cts.Cancel();
         _timers.Clear();
         lock (_overflowLock) _overflow.Clear();
-        ActiveToasts.Clear();
+        lock (_toastsLock) ActiveToasts.Clear();
         IsTypeEnabled = _ => true;
     }
 
-    //  Pathway 1: static toast
-    /// <summary>Shows a plain toast for 7 seconds. A shortcut for <see cref="Show"/>.</summary>
-    public LiveNotification ShowToast(string message, ToastType type = ToastType.Info, string title = "", string detailedMessage = "")
-        => Show(message, type, 7000, title, detailedMessage);
-
-    //  Pathway 2: live activity (scope = reuse existing instead of stacking)
+    //  Live activity (scope = reuse existing instead of stacking)
     /// <summary>Shows a toast that stays and can be updated (a download, a scan). With a scope, an existing activity of that scope is reused instead of stacking a second one.</summary>
     public LiveNotification StartLiveActivity(string title, string initialMessage, bool isIndeterminate = true, string? scope = null)
     {
         if (scope != null)
         {
-            var existing = ActiveToasts.FirstOrDefault(t => t.IsLiveActivity && t.Scope == scope);
+            var existing = Find(t => t.IsLiveActivity && t.Scope == scope && !t.IsDismissing);
             if (existing != null)
             {
+                // It may be the finished toast of the last run: stop its countdown and make it a running one again.
+                if (_timers.TryRemove(existing.Id, out var old)) old.Cancel();
+                RunOnUiThread(() =>
+                {
+                    existing.IsCompleted = false;
+                    existing.Type = ToastType.Info;
+                    existing.ShowActionButton = false;
+                    existing.ActionCommand = null;
+                });
                 UpdateLiveActivity(existing, initialMessage, 0, isIndeterminate, title); // FIX: forward title
                 return existing;
             }
@@ -191,7 +197,7 @@ public class ToastService : INotifyPropertyChanged
             return new LiveNotification { Message = message, Type = type };
 
         var existing = !string.IsNullOrEmpty(scope)
-            ? ActiveToasts.FirstOrDefault(t => t.Scope == scope)
+            ? Find(t => t.Scope == scope && !t.IsDismissing)
             : null;
 
         var notification = existing ?? new LiveNotification
@@ -204,7 +210,7 @@ public class ToastService : INotifyPropertyChanged
         // Live-update semantics: a scoped call NEVER spawns a second toast.
         // Keep the live activity's title; only new toasts fall back to the type name.
         if (!string.IsNullOrWhiteSpace(title)) notification.Title = title;
-        else if (existing == null) notification.Title = type.ToString();
+        else if (existing == null) notification.Title = LocalizationService.Instance["Toast_Title_" + type];
 
         notification.Message = message;
         notification.DetailedMessage = detailedMessage;
@@ -244,10 +250,15 @@ public class ToastService : INotifyPropertyChanged
         if (_timers.TryGetValue(n.Id, out var cts)) cts.Cancel();
     }
 
-    /// <summary>Restarts the countdown after the pointer leaves.</summary>
-    public void ResumeAutoDismiss(LiveNotification n, int ms = 4000) => ScheduleDismiss(n, ms);
+    /// <summary>Restarts the countdown after the pointer leaves. A running activity has none.</summary>
+    public void ResumeAutoDismiss(LiveNotification n, int ms = 4000)
+    {
+        if (!n.IsLiveActivity || n.IsCompleted) ScheduleDismiss(n, ms);
+    }
 
     //  Internals
+    private LiveNotification? Find(Func<LiveNotification, bool> match) { lock (_toastsLock) return ActiveToasts.FirstOrDefault(match); }
+
     private void AddToast(LiveNotification n)
     {
         void Add()
@@ -258,12 +269,12 @@ public class ToastService : INotifyPropertyChanged
                 if (mustShow)
                 {
                     // High priority makes room by evicting the oldest Normal toast.
-                    var victim = ActiveToasts.FirstOrDefault(t =>
+                    var victim = Find(t =>
                         !t.IsLiveActivity && !t.IsDismissing && t.Priority == ToastPriority.Normal);
                     if (victim != null)
                     {
                         if (_timers.TryRemove(victim.Id, out var cts)) cts.Cancel();
-                        ActiveToasts.Remove(victim);
+                        lock (_toastsLock) ActiveToasts.Remove(victim);
                     }
                     else
                     {
@@ -294,7 +305,7 @@ public class ToastService : INotifyPropertyChanged
 
     private void DisplayToast(LiveNotification n)
     {
-        ActiveToasts.Add(n);
+        lock (_toastsLock) ActiveToasts.Add(n);
         // FIX: Do not auto-dismiss live activities while they are still in progress
         if (!(n.IsLiveActivity && !n.IsCompleted))
         {
@@ -341,7 +352,7 @@ public class ToastService : INotifyPropertyChanged
             await Task.Delay(220);
             void Remove()
             {
-                if (ActiveToasts.Contains(notification)) ActiveToasts.Remove(notification);
+                lock (_toastsLock) ActiveToasts.Remove(notification);
                 PumpOverflow();
             }
             RunOnUiThread(Remove);

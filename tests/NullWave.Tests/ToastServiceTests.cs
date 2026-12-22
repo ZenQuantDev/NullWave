@@ -73,6 +73,21 @@ public class ToastServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task A_running_activity_does_not_vanish_after_the_pointer_leaves_or_after_the_run_before_it()
+    {
+        var toast = ToastService.Instance.StartLiveActivity("Working", "step 1", scope: "unit-live");
+        ToastService.Instance.ResumeAutoDismiss(toast, ms: 20);
+        await Task.Delay(100);
+        Assert.False(toast.IsDismissing);
+
+        ToastService.Instance.CompleteLiveActivity(toast, "Done", lingerMs: 60);
+        Assert.Same(toast, ToastService.Instance.StartLiveActivity("Working", "again", scope: "unit-live"));
+        await Task.Delay(150);
+        Assert.False(toast.IsDismissing);
+        Assert.False(toast.IsCompleted);
+    }
+
+    [Fact]
     public void Show_with_scope_reuses_existing_toast_and_updates_title()
     {
         var toast = ToastService.Instance.Show("first", ToastType.Info, scope: "unit-title-4");
@@ -81,5 +96,16 @@ public class ToastServiceTests : IDisposable
         Assert.Same(toast, again);
         Assert.Equal("Renamed", again.Title);
         Assert.Equal("second", again.Message);
+    }
+
+    [Fact]
+    public void Showing_toasts_from_several_threads_does_not_break_the_list()
+    {
+        // Mood Mix starts from a background thread while other toasts come and go.
+        System.Threading.Tasks.Parallel.For(0, 400, i =>
+        {
+            ToastService.Instance.Show("text", ToastType.Info, scope: "unit-thread-" + i);
+            ToastService.Instance.StartLiveActivity("Working", "text", scope: "unit-live-" + i % 3);
+        });
     }
 }

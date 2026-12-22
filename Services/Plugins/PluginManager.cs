@@ -113,13 +113,6 @@ public class PluginManager
             .Where(p => p.IsEnabled && p.State != PluginState.Error);
     }
 
-    /// <summary>Lookup a plugin by its <see cref="IPlugin.Name"/>.</summary>
-    public IPlugin? GetByName(string name)
-    {
-        return Snapshot().FirstOrDefault(p =>
-            p.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
-    }
-
     /// <summary>
     /// Initialize every enabled plugin at the same time. Total start-up time is the slowest plugin,
     /// not the sum. A plugin that does not finish within <paramref name="perPluginTimeout"/> is marked

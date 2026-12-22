@@ -257,8 +257,7 @@ public partial class PluginRowViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(Description));
         OnPropertyChanged(nameof(VersionLabel));
         OnPropertyChanged(nameof(KindTags));
-        OnPropertyChanged(nameof(StatusText));
-        OnPropertyChanged(nameof(HasStatusBadge));
+        NotifyStatus();
     }
 
     public void Dispose()

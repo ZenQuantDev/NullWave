@@ -79,6 +79,15 @@ public sealed class P2PTests : IDisposable
     // ---- Handshake and pairing ----
 
     [Fact]
+    public void A_pairing_that_times_out_says_so_in_plain_words()
+    {
+        var text = LocalizationService.Instance["Settings_Devices_NoAnswer"];
+        Assert.Equal(text, NullWave.ViewModels.Settings.DevicesViewModel.Explain(new TaskCanceledException()));
+        Assert.Equal(text, NullWave.ViewModels.Settings.DevicesViewModel.Explain(new System.Net.Sockets.SocketException(10061)));
+        Assert.Equal("fixed", NullWave.ViewModels.Settings.DevicesViewModel.Explain(new PeerException("fixed")));
+    }
+
+    [Fact]
     public async Task Pairing_over_a_pinned_handshake_stores_both_sides_and_serves_hello_and_profile()
     {
         var host = NewPeer("host", listen: true);
