@@ -180,16 +180,27 @@
                 <StackPanel Classes="plugin-bound" IsEnabled="{Binding IsWeatherOn}">
                 <Border Classes="settings-card">
                     <StackPanel Spacing="0">
-                        <Grid ColumnDefinitions="*,16,*">
-                            <StackPanel Grid.Column="0" Spacing="6">
-                                <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Smart_Lat}"/>
-                                <TextBox Text="{Binding Latitude, Mode=TwoWay}" AutomationProperties.Name="{loc:Loc Settings_Smart_Lat}" PlaceholderText="{loc:Loc Settings_Smart_Lat_Placeholder}"/>
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
+                                <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Smart_City_Title}"/>
+                                <TextBlock Classes="setting-desc" Text="{Binding LocationText}" TextWrapping="Wrap"/>
                             </StackPanel>
-                            <StackPanel Grid.Column="2" Spacing="6">
-                                <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Smart_Lon}"/>
-                                <TextBox Text="{Binding Longitude, Mode=TwoWay}" AutomationProperties.Name="{loc:Loc Settings_Smart_Lon}" PlaceholderText="{loc:Loc Settings_Smart_Lon_Placeholder}"/>
-                            </StackPanel>
+                            <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc Settings_Smart_City_Remove}" Command="{Binding RemoveLocationCommand}" IsVisible="{Binding HasLocation}" VerticalAlignment="Center"/>
                         </Grid>
+                        <Grid ColumnDefinitions="*,8,Auto" Margin="0,8,0,0">
+                            <TextBox x:Name="CityBox" Text="{Binding CityQuery, Mode=TwoWay}" MaxLength="80" AutomationProperties.Name="{loc:Loc Settings_Smart_City_Title}" PlaceholderText="{loc:Loc Settings_Smart_City_Placeholder}" KeyDown="OnCityKeyDown"/>
+                            <Button Grid.Column="2" x:Name="CitySearchButton" Classes="secondary" Content="{loc:Loc Settings_Smart_City_Search}" Command="{Binding FindCityCommand}"/>
+                        </Grid>
+                        <TextBlock Classes="setting-desc" Text="{Binding CitySearchMessage}" TextWrapping="Wrap" Margin="0,8,0,0"
+                                   IsVisible="{Binding CitySearchMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" AutomationProperties.LiveSetting="Polite"/>
+                        <ItemsControl ItemsSource="{Binding CityMatches}" IsVisible="{Binding CityMatches.Count}" Margin="0,8,0,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Classes="ghost" Content="{Binding Label}" Margin="0,0,0,4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                                            Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).PickCityCommand}" CommandParameter="{Binding}"/>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
                         <Border Classes="separator"/>
                         <Grid ColumnDefinitions="*,Auto">
                             <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">

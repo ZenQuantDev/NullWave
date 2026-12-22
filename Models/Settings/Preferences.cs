@@ -39,6 +39,7 @@ public class Preferences
     public bool   UseLocalAI      { get; set; } = true;
     public double Latitude        { get; set; } = 0.0;
     public double Longitude       { get; set; } = 0.0;
+    public string LocationName    { get; set; } = string.Empty; // the city the coordinates belong to
     public bool   AutoGenerateMoodPlaylist { get; set; } = false;
     public string ExternalAIExportFormat { get; set; } = "txt";
     public float ScrobbleThreshold { get; set; } = 0.50f;
