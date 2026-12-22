@@ -68,7 +68,7 @@ Grep of the code found no trace of these. Do not rebuild anything outside this l
 | UI | Press feedback, staggered row entry (`StaggerStep`), shared cover transition | 29, 33 | 0.7.0+ |
 | UI | Empty states for pages other than the track list; larger text mode | 33, 34 | 0.7.0 |
 | UI | README screenshots on demo data (Library, Now Playing, Profile with badges, Lyrics, Radio, Updates, pairing) | 33 | before release |
-| Updates | Stable / pre-release update channel | 28 | 0.7.0 |
+| Updates | **Stable or test versions** built 22-Dec-2026 (docs/FUTURE-DESIGN.md section 23): one switch in Settings > Updates. Left: check with a real published beta | 28 | 0.7.0 |
 | Storage | `ILibraryStore` interface plus contract tests (today `DatabaseService` is concrete, 11 users; only an architecture test guards `using SQLite;`) | PLANS.md | 0.7.0 |
 | Notifications | `NotificationService` router, native OS sink, per-source categories | 25 | after 0.6.6 |
 | Settings | Settings-only and library-only reset tiers as one guided flow | 26 | after 0.6.6 |

@@ -24,6 +24,7 @@ Work for 0.7.0 "Christmas Rose" so far.
 - Christmas Rose theme, sidebar sections you can move and hide (at most 6 pinned searches), and a few hidden badges.
 - **Run setup again** in Settings > Help: the setup window from the first start, with your current choices.
 - Sidebar sections also move with Alt+Up and Alt+Down in Settings > Appearance.
+- **Also offer test versions** in Settings > Updates: get betas on a stable version, or go back to stable versions only.
 
 ### Changed
 
@@ -40,6 +41,8 @@ Work for 0.7.0 "Christmas Rose" so far.
 - Stopped downloads no longer leave part files behind.
 - A language chosen in Settings was lost on restart while the setup window was still open.
 - Some maintenance tasks left a "running" message on screen after they had finished.
+- Closing NullWave right after a download could lose the details found for that song.
+- "Daily" and "Weekly" update checks ran at every start in copies that cannot update themselves.
 
 ## [0.6.6] - 20-Dec-2026
 

@@ -338,15 +338,15 @@ tip of the pushed commits is known to build: shared files (`Locales*.cs`, `MainV
 - Commits: one per topic, no AI attribution lines, only when asked; push with the GitHub CLI login if the credential manager hangs (`GIT_TERMINAL_PROMPT=0 git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin <branch>`).
 - Docs dates are DD-Mon-YYYY; time in code is UTC (`DateTime.Now` is banned by analyzer RS0030).
 
-**Update, 21-Dec-2026 (newest; start here; nothing committed yet, all in the working tree of `dev/v0.7.0`):**
+**Update, 21-Dec-2026 (last changed 22-Dec-2026; everything here is committed and pushed; current next steps are at the top of docs/HANDOFF.md):**
 
 Added 22-Dec-2026 (committed): sidebar upgrade (pin limit 6, section reorder/hide/reset, fold memory for Filters and Sources) and hidden badges with four Easter eggs (Christmas logo, Night Owl, Konami, `Null` playlist cover). Details in docs/HANDOFF.md and ROADMAP.md. Tag coverage count built (FUTURE-DESIGN 19b).
 
-Added 22-Dec-2026 (pushed): unfinished downloads continue at the next start, a question before closing while songs download, optional tray icon, failed downloads list, File > Send to phone, Find duplicates by sound. Open: artist folders for the library's own downloads. Details in docs/HANDOFF.md.
+Added 22-Dec-2026 (pushed): unfinished downloads continue at the next start, a question before closing while songs download, optional tray icon, failed downloads list, File > Send to phone, Find duplicates by sound. Also a switch for test versions (FUTURE-DESIGN 23). Open: artist folders for the library's own downloads. Details in docs/HANDOFF.md.
 
 **Owner answers, 22-Dec-2026 (FUTURE-DESIGN 19g, 20f, 21g, 22g):** metadata: measure first, then decide; better tags for existing features, no new smart playlists yet; genre and year only as tags, no new columns. Store: raw file in the index repo only, no jsDelivr; update checks off by default; radio plugins only in 0.7.0. Website: github.io from `site/` here, no Plugins page until the in-app store is checked, docs reuse `GUIDE.md`. Schema: one step 13 with all five columns, last in 0.7.0; filling jobs wait for 0.7.2.
 
-Done (uncommitted):
+Done (committed in 7c55733):
 - All dependencies updated in `Directory.Packages.props`: Avalonia family + Headless 12.2.2, ppy.SDL3-CS 2026.1217.0, QRCoder 1.10.0, Serilog 4.4.2, Sinks.Console 6.1.2, Sinks.File 8.0.0 (major), ProtectedData and System.Drawing.Common 10.0.16 (kept on the 10.x line; 11.x is .NET 11), TimeProvider.Testing 10.11.1, Test.Sdk 18.13.0, xunit runner 4.0.2. Notices updated (THIRD-PARTY-NOTICES, LICENSES/README, component license files renamed to the new versions, ROADMAP/GUIDE version mentions). Debug and Release builds 0/0, 2107/2107 tests passed before the cache cleanup. Dependabot PRs #19/#20/#21 must be closed after this is pushed.
 - ROADMAP: new 0.7.0 rows for density modes, Christmas Rose theme, better metadata, SignPath.
 - NuGet cache on the maintainer PC (`~/.nuget/packages`, was 8.3 GB of old versions, mostly old runtime packs) cleared with `dotnet nuget locals all --clear`; it refills on the next restore (about 1 GB).

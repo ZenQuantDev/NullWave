@@ -715,3 +715,24 @@ A one-way migration (backup first, already the pattern); a column added now and 
 2. Every filling job (content hash, fingerprint, ids, year) waits for 0.7.2.
 
 **To confirm before the bump:** 19g says genre and year stay tags only with no new columns, but "all five columns" here includes `Year`. Either `Year` is added empty (nothing reads or fills it in 0.7.0) or step 13 has four columns.
+
+## 23. Update channel: stable or test versions (0.7.0) (spec and build 22-Dec-2026)
+
+**Goal:** someone on a stable version can choose to get betas, and someone on a beta can go back to stable, without reinstalling.
+
+### 23a. What exists today
+- The choice is fixed by the installed build: a version with "-beta" is offered pre-releases, a stable one never is (`UpdateService`).
+- Stable and beta builds are published to the same Velopack feeds (`full`, `fx`, `linux`); GitHub marks betas as "pre-release". So no new feed is needed, only the flag.
+
+### 23b. Design
+- One switch in Settings > Updates: "Also offer test versions". `Preferences.IncludePreReleases` (`bool?`): empty follows the installed build as before, so nobody sees a change after updating.
+- Changing it forgets the last answer; the next check uses the new choice. The switch is locked while an update is downloading or ready to install.
+- Switching off on a beta never downgrades: the next stable version is offered when it is newer.
+- Hidden for Flatpak and distro packages: their package manager decides.
+- Same address as today (GitHub releases), so `PRIVACY.md` does not change.
+
+### 23c. Not part of this
+- Nightly builds (12e). If they come, publish them as GitHub pre-releases to the same feeds and this switch covers them; a separate `nightly` feed would need a second setting.
+
+### 23d. Checks (owner, by hand)
+- With an installed 0.6.6: switch on, check, a newer beta is offered (needs a published beta). Switch off again: "up to date".
