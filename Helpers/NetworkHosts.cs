@@ -22,6 +22,7 @@ public static class NetworkHosts
         new("dataservice.accuweather.com", "AccuWeather weather", "accuweather", RequiresKey: true),
         new("api.weatherapi.com", "WeatherAPI.com weather", "weatherapi", RequiresKey: true),
         new("api.open-meteo.com", "Open-Meteo weather", "openmeteo"),
+        new("geocoding-api.open-meteo.com", "City search for the weather location, only when you press Search", null),
         new("api.met.no", "MET Norway weather", "metnorway"),
         new("radio-browser.info", "Radio station directory", "radio"),
         new("somafm.com", "SomaFM radio streams", "radio"),

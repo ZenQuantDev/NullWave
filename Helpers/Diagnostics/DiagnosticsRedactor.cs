@@ -142,7 +142,7 @@ public static class DiagnosticsRedactor
                 foreach (var prop in element.EnumerateObject())
                 {
                     writer.WritePropertyName(prop.Name); 
-                    if (prop.Name == "PairedDevices") writer.WriteStringValue("[REDACTED]"); // other people's names and keys
+                    if (prop.Name is "PairedDevices" or "LocationName") writer.WriteStringValue("[REDACTED]"); // other people's names and keys; where the user lives
                     else WriteRedactedElement(prop.Value, writer, prop.Name);
                 }
 

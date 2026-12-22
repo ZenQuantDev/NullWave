@@ -38,9 +38,10 @@ Albums > "Find albums" sends the title and artist of each track without an album
 - **dataservice.accuweather.com**: AccuWeather, when its plugin is on (requires your API key)
 - **api.weatherapi.com**: WeatherAPI.com, when its plugin is on (requires your API key)
 - **api.open-meteo.com**: Open-Meteo (no key). On by default, used when no other weather service is set up; turn it off in Settings → Integrations
+- **geocoding-api.open-meteo.com**: Open-Meteo city search (no key). Gets the city name you type in Settings → Smart features, only when you press Search
 - **api.met.no**: MET Norway (Yr), when its plugin is on (no key)
 
-Weather requests send your approximate coordinates. Local AI plugins (Ollama, LM Studio, llama.cpp, Jan, KoboldCpp) only talk to the address you give them, by default this computer.
+Weather requests send your approximate coordinates (the city you chose, rounded to about 1 km). Local AI plugins (Ollama, LM Studio, llama.cpp, Jan, KoboldCpp) only talk to the address you give them, by default this computer.
 
 ### Radio & Streaming
 
