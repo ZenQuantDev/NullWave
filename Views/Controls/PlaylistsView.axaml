@@ -69,7 +69,7 @@
                                 IsVisible="{Binding !Playlist.IsSmartPlaylistActive}">
                             <material:MaterialIcon Kind="TrashCan" Width="18" Height="18"/>
                         </Button>
-                        <Button Classes="secondary" Click="OnImportM3uClick" ToolTip.Tip="{loc:Loc Playlist_ImportM3u_Tooltip}"
+                        <Button Classes="secondary" Command="{Binding ImportM3uCommand}" ToolTip.Tip="{loc:Loc Playlist_ImportM3u_Tooltip}"
                                 IsVisible="{Binding !Playlist.IsSmartPlaylistActive}">
                             <StackPanel Orientation="Horizontal" Spacing="6">
                                 <material:MaterialIcon Kind="Import" Width="16" Height="16"/>
@@ -311,7 +311,7 @@
                                     </MultiBinding>
                                 </TextBlock.Text>
                             </TextBlock>
-                            <TextBlock Grid.Column="7" Text="{Binding DateAdded, StringFormat='{}{0:dd MMM yyyy}'}"
+                            <TextBlock Grid.Column="7" Text="{Binding DateAdded, Converter={x:Static converters:LocalTimeConverter.Instance}, StringFormat='{}{0:dd MMM yyyy}'}"
                                        Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"
                                        VerticalAlignment="Center"
                                        IsVisible="{Binding $parent[ListBox].DataContext.Playlist.IsSmartPlaylistActive}"/>

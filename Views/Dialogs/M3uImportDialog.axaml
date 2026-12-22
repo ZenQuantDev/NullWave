@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:NullWave.ViewModels.Dialogs"
         xmlns:models="using:NullWave.Services"
+        xmlns:material="using:Material.Icons.Avalonia"
         xmlns:loc="using:NullWave.Helpers.Localization"
         x:Class="NullWave.Views.Dialogs.M3uImportDialog"
         x:DataType="vm:M3uImportDialogViewModel"
@@ -30,10 +31,10 @@
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="models:M3uImportMatch">
                             <Grid ColumnDefinitions="24,*,Auto" Margin="4,2">
-                                <TextBlock Grid.Column="0" 
-                                           Text="{Binding MatchType}" 
-                                           Foreground="{DynamicResource BrushTextSecondary}"
-                                           FontSize="{DynamicResource FontSizeXs}" VerticalAlignment="Center"/>
+                                <material:MaterialIcon Grid.Column="0" Kind="Check" Width="16" Height="16" Foreground="{DynamicResource BrushAccentText}"
+                                                       IsVisible="{Binding MatchedTrack, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                                <material:MaterialIcon Grid.Column="0" Kind="Close" Width="16" Height="16" Foreground="{DynamicResource BrushTextSecondary}"
+                                                       IsVisible="{Binding MatchedTrack, Converter={x:Static ObjectConverters.IsNull}}"/>
                                 <StackPanel Grid.Column="1" Margin="8,0,0,0">
                                     <TextBlock Text="{Binding Entry.Title}" FontWeight="SemiBold"
                                                TextTrimming="CharacterEllipsis"/>
@@ -42,7 +43,7 @@
                                                FontSize="{DynamicResource FontSizeSm}" TextTrimming="CharacterEllipsis"/>
                                 </StackPanel>
                                 <TextBlock Grid.Column="2" 
-                                           Text="{Binding MatchedTrack.Title}" 
+                                           Text="{Binding MatchedTrack?.Title}"
                                            Foreground="{DynamicResource BrushAccentText}"
                                            VerticalAlignment="Center"
                                            IsVisible="{Binding MatchedTrack, Converter={x:Static ObjectConverters.IsNotNull}}"/>

@@ -41,8 +41,11 @@ public partial class RelinkDialog : Window
         UrlInput.Text = _chosenPath;
     }
 
+    // A link typed over the chosen file wins: what the box shows is what is saved.
     private void OnSave(object? sender, RoutedEventArgs e) =>
-        Close(new RelinkResult { Url = _chosenPath == null ? UrlInput.Text?.Trim() : null, Path = _chosenPath });
+        Close(_chosenPath != null && UrlInput.Text == _chosenPath
+            ? new RelinkResult { Path = _chosenPath }
+            : new RelinkResult { Url = UrlInput.Text?.Trim() });
 
     private void OnCancel(object? sender, RoutedEventArgs e) =>
         Close(new RelinkResult { Url = null, Path = null });

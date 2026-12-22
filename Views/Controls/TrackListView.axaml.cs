@@ -216,8 +216,13 @@ public partial class TrackListView : DockPanel
         e.Handled = true;
     }
 
+    /// <summary>False for a double-click on a button in a row (two quick clicks on the star) or on the empty part of the list.</summary>
+    internal static bool IsOnRow(TappedEventArgs e) =>
+        e.Source is Visual v && v.FindAncestorOfType<Button>(includeSelf: true) == null && v.FindAncestorOfType<ListBoxItem>(includeSelf: true) != null;
+
     private void OnTrackDoubleTapped(object? sender, TappedEventArgs e)
     {
+        if (!IsOnRow(e)) return;
         if (DataContext is LibraryViewModel vm && vm.SelectedTrack != null)
         {
             vm.PlayTrackCommand.Execute(vm.SelectedTrack);

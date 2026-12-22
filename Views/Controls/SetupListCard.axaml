@@ -1,0 +1,39 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:NullWave.ViewModels"
+             xmlns:material="using:Material.Icons.Avalonia"
+             xmlns:loc="using:NullWave.Helpers.Localization"
+             x:Class="NullWave.Views.Controls.SetupListCard"
+             x:DataType="vm:SettingsViewModel"
+             IsVisible="{Binding ShowSetupList}">
+    <!-- What is still open after setup. A line goes away when it is solved, the card with the last one. -->
+    <Border Classes="settings-card" Margin="16,12,16,4" Padding="16,10">
+        <StackPanel Spacing="6">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Classes="setting-title" Text="{loc:Loc Setup_Title}" VerticalAlignment="Center"/>
+                <Button Grid.Column="1" Classes="icon-btn sm" Command="{Binding CloseSetupListCommand}"
+                        ToolTip.Tip="{loc:Loc Setup_Close}" AutomationProperties.Name="{loc:Loc Setup_Close}">
+                    <material:MaterialIcon Kind="Close" Width="14" Height="14"/>
+                </Button>
+            </Grid>
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" IsVisible="{Binding SetupNeedsMusic}">
+                    <material:MaterialIcon Kind="MusicNotePlus" Width="16" Height="16" Foreground="{DynamicResource BrushTextMuted}" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="1" Classes="setting-desc" Text="{loc:Loc Setup_Music}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                    <Button Grid.Column="2" Classes="secondary" Content="{loc:Loc Setup_Music_Button}" Command="{Binding ImportExistingLibraryCommand}"/>
+                </Grid>
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" IsVisible="{Binding SetupNeedsTools}">
+                    <material:MaterialIcon Kind="Download" Width="16" Height="16" Foreground="{DynamicResource BrushTextMuted}" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="1" Classes="setting-desc" Text="{Binding SetupToolsText}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                    <Button Grid.Column="2" Classes="secondary" Content="{loc:Loc Setup_Tools_Button}" Command="{Binding OpenSetupToolsCommand}"/>
+                </Grid>
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" IsVisible="{Binding SetupNeedsAi}">
+                    <material:MaterialIcon Kind="Brain" Width="16" Height="16" Foreground="{DynamicResource BrushTextMuted}" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="1" Classes="setting-desc" Text="{loc:Loc Setup_Ai}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6">
+                        <Button Classes="ghost" Content="{loc:Loc Setup_Ai_Off}" Command="{Binding TurnAiOffCommand}"/>
+                        <Button Classes="secondary" Content="{loc:Loc Setup_Ai_Button}" Command="{Binding SetUpAiCommand}"/>
+                    </StackPanel>
+                </Grid>
+        </StackPanel>
+    </Border>
+</UserControl>

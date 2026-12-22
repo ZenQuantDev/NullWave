@@ -72,11 +72,11 @@ public partial class UserProfileViewModel
         if (validDurations.Any())
         {
             var longest = validDurations.OrderByDescending(t => t.Duration).First();
-            _longestTrack = $"{longest.Title} ({longest.Duration:mm\\:ss})";
+            _longestTrack = $"{longest.Title} ({longest.DisplayDuration})";
             var shortest = validDurations.OrderBy(t => t.Duration).First();
-            _shortestTrack = $"{shortest.Title} ({shortest.Duration:mm\\:ss})";
+            _shortestTrack = $"{shortest.Title} ({shortest.DisplayDuration})";
             var avgTicks = (long)validDurations.Average(t => t.Duration.Ticks);
-            _averageTrackLength = TimeSpan.FromTicks(avgTicks).ToString(@"m\:ss");
+            _averageTrackLength = DurationFormatter.Format(TimeSpan.FromTicks(avgTicks));
         }
         else { _longestTrack = "-"; _shortestTrack = "-"; _averageTrackLength = "0:00"; }
 

@@ -2,6 +2,8 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:material="using:Material.Icons.Avalonia"
         xmlns:models="using:NullWave.Models"
+        xmlns:converters="using:NullWave.Helpers.Converters"
+        xmlns:services="using:NullWave.Services"
         xmlns:loc="using:NullWave.Helpers.Localization"
         x:Class="NullWave.Views.Dialogs.AddToPlaylistDialog"
         Title="{loc:Loc Dialog_AddToPlaylist_Title}" Width="380" Height="460"
@@ -34,7 +36,14 @@
                                 <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
                                 <StackPanel Orientation="Horizontal" Spacing="4">
                                     <TextBlock Text="{Binding Tracks.Count}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
-                                    <TextBlock Text="{loc:Loc Dialog_Tracks_Word}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
+                                    <TextBlock Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}">
+                                        <TextBlock.Text>
+                                            <MultiBinding Converter="{x:Static converters:TrackWordConverter.Instance}">
+                                                <Binding Path="Tracks.Count"/>
+                                                <Binding Source="{x:Static services:LocalizationService.Instance}" Path="Version"/>
+                                            </MultiBinding>
+                                        </TextBlock.Text>
+                                    </TextBlock>
                                 </StackPanel>
                             </StackPanel>
                         </Grid>

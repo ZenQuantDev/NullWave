@@ -13,6 +13,7 @@
     <MenuItem Header="{loc:Loc Menu_AddTrack}"      Command="{Binding Input.AddTrackCommand}"/>
     <MenuItem Header="{loc:Loc Menu_AddLocalFile}" Command="{Binding Input.AddLocalFileCommand}"/>
     <MenuItem Header="{loc:Loc Menu_ImportFolder}"  Command="{Binding Import.ImportFolderCommand}"/>
+    <MenuItem Header="{loc:Loc Playlist_ImportM3u}" Command="{Binding ImportM3uCommand}"/>
     <Separator/>
     <MenuItem Header="{loc:Loc Menu_SendToPhone}" Command="{Binding Export.ExportPhoneCommand}"/>
     <MenuItem Header="{loc:Loc Menu_ExportJson}" Command="{Binding Export.ExportJsonCommand}"/>

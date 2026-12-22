@@ -34,6 +34,7 @@ public partial class QueueView : UserControl
 
     private void OnTrackDoubleTapped(object? sender, TappedEventArgs e)
     {
+        if (!TrackListView.IsOnRow(e)) return;
         if (sender is Control control && control.Tag is QueueEntry entry)
         {
             if (DataContext is MainViewModel vm)
@@ -60,6 +61,7 @@ public partial class QueueView : UserControl
             Menus.AppMenu.Sep(),
             Menus.AppMenu.Action(L["ContextMenu_ViewDetails"], Material.Icons.MaterialIconKind.InformationOutline, () => vm.Detail.OpenFor(t)),
             Menus.AppMenu.Item(L["ContextMenu_AddToPlaylist"], Material.Icons.MaterialIconKind.PlaylistMusicOutline, vm.AddTrackToPlaylistCommand, t),
+            Menus.AppMenu.Item(L["Queue_Save"], Material.Icons.MaterialIconKind.PlaylistPlus, vm.SaveQueueCommand, null, "Ctrl+S"),
             Menus.AppMenu.Sep(),
             Menus.AppMenu.Danger(L["ContextMenu_RemoveFromQueue"], vm.Queue.RemoveFromQueueCommand, entry, "Del"),
         }).ShowAt(QueueTrackList, true);
@@ -68,9 +70,16 @@ public partial class QueueView : UserControl
     // Tunnel, so Alt+Up/Down reach us before the ListBox moves its selection.
     private void OnQueueTrackListKeyDown(object? sender, KeyEventArgs e)
     {
-        if (DataContext is not MainViewModel vm || QueueTrackList.SelectedItem is not QueueEntry entry) return;
+        if (DataContext is not MainViewModel vm) return;
         var action = Keymap.Current.Match(KeyScope.Queue, e.Key, e.KeyModifiers,
             vm.Settings.SingleLetterShortcuts, TextInputFocus.IsWithin(e.Source));
+        if (action == KeyAction.QueueSave)
+        {
+            vm.SaveQueueCommand.Execute(null);
+            e.Handled = true;
+            return;
+        }
+        if (QueueTrackList.SelectedItem is not QueueEntry entry) return;
         switch (action)
         {
             case KeyAction.QueueRemove: vm.Queue.RemoveFromQueueCommand.Execute(entry); break;

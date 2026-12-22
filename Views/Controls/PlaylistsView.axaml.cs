@@ -67,48 +67,6 @@ public partial class PlaylistsView : DockPanel
         return Menus.TrackMenu.Build(root, root.Library, track, root.Playlist.SelectedTracks.ToList(), Menus.TrackMenuSurface.Playlist);
     }
 
-    private async void OnImportM3uClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
-    {
-        if (DataContext is not MainViewModel vm) return;
-        var window = Avalonia.Application.Current?.ApplicationLifetime is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop
-            ? desktop.MainWindow : null;
-        if (window == null) return;
-        var dialog = new Avalonia.Platform.Storage.FilePickerOpenOptions
-        {
-            Title = LocalizationService.Instance["Picker_M3u"],
-            AllowMultiple = false,
-            FileTypeFilter = new[]
-            {
-                new Avalonia.Platform.Storage.FilePickerFileType("M3U Playlist")
-                {
-                    Patterns = new[] { "*.m3u", "*.m3u8" }
-                }
-            }
-        };
-        var files = await window.StorageProvider.OpenFilesAsync(dialog);
-        if (files.Count == 0) return;
-
-        try
-        {
-            var m3uPath = files[0].Path.LocalPath;
-            var importer = new M3uImporter(vm.LibraryService);
-            var importVm = new ViewModels.Dialogs.M3uImportDialogViewModel(importer, m3uPath);
-            var importDialog = new Views.Dialogs.M3uImportDialog { DataContext = importVm };
-            importVm.CloseRequested += () => importDialog.Close();
-            await importDialog.ShowDialog(window);
-            // WIRE FIX: Pass the result to PlaylistViewModel to handle the DB insertion
-            if (importVm.DialogResult != null)
-            {
-                await vm.Playlist.ImportM3uPlaylistAsync(importVm.DialogResult.Preview, importVm.DialogResult.PlaylistName);
-            }
-        }
-        catch (Exception ex)
-        {
-            Serilog.Log.Warning(ex, "[PlaylistsView] M3U import failed");
-            ToastService.Instance.Show(LocalizationService.Instance["Toast_M3uImport_Failed"], ToastType.Error);
-        }
-    }
-
     private void OnTrackSelected(object? sender, SelectionChangedEventArgs e)
     {
         if (sender is not ListBox list) return;
@@ -120,6 +78,7 @@ public partial class PlaylistsView : DockPanel
 
     private void OnTrackDoubleTapped(object? sender, TappedEventArgs e)
     {
+        if (!TrackListView.IsOnRow(e)) return;
         var track = (e.Source as Control)?.DataContext as Track
                     ?? (sender as ListBox)?.SelectedItem as Track;
         if (track != null && DataContext is not null && DataContext is MainViewModel vm)
@@ -135,7 +94,8 @@ public partial class PlaylistsView : DockPanel
         var dragData = new DataTransfer();
         dragData.Add(DataTransferItem.Create(DataFormat.Text, track.Id.ToString()));
 
-        await DragDrop.DoDragDropAsync(e, dragData, DragDropEffects.Move);
+        try { await DragDrop.DoDragDropAsync(e, dragData, DragDropEffects.Move); }
+        finally { _draggedTrack = null; } // also after a cancelled drag: text dropped later must not move this song
     }
 
     private void OnRowDragOver(object? sender, DragEventArgs e)

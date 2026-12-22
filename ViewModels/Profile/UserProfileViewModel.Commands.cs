@@ -84,7 +84,7 @@ public partial class UserProfileViewModel
             await SaveInternalAsync(showToast: false);
             TryDeleteProfileAsset(oldBannerPath);
         }
-        catch (Exception ex) { Log.Error(ex, "Failed to set banner image."); ToastService.Instance.Show(LocalizationService.Instance["Profile_Badge_Invalid"], ToastType.Error); }
+        catch (Exception ex) { Log.Error(ex, "Failed to set banner image."); ToastService.Instance.Show(LocalizationService.Instance["Profile_Image_Failed"], ToastType.Error); }
     }
 
     private async Task ClearBannerImageAsync()
@@ -122,7 +122,7 @@ public partial class UserProfileViewModel
             await SaveInternalAsync(showToast: false);
             TryDeleteProfileAsset(oldAvatarPath);
         }
-        catch (Exception ex) { Log.Error(ex, "Failed to process selected avatar image."); }
+        catch (Exception ex) { Log.Error(ex, "Failed to process selected avatar image."); ToastService.Instance.Show(LocalizationService.Instance["Profile_Image_Failed"], ToastType.Error); }
     }
 
     private async void ResetAvatar()
@@ -187,10 +187,10 @@ public partial class UserProfileViewModel
             var match = _library.GetAll().FirstOrDefault(t => t.Title.Equals(shared.Title, StringComparison.OrdinalIgnoreCase) && t.Artist.Equals(shared.Artist, StringComparison.OrdinalIgnoreCase));
             if (match != null) { _library.AddToQueue(match.Id); queued++; }
         }
-        ToastService.Instance.Show(queued > 0 ? $"Queued {queued} matching track(s)!" : "No matching tracks found in your library.", queued > 0 ? ToastType.Success : ToastType.Info);
+        ToastService.Instance.Show(queued > 0 ? string.Format(LocalizationService.Instance["Toast_Profile_Queued"], LocalizationService.Instance.TrackCount(queued)) : LocalizationService.Instance["Toast_Ai_NoMatch"], queued > 0 ? ToastType.Success : ToastType.Info);
     }
 
-    public void TriggerExportSuccessToast() => _ = ShowToastAsync("Profile Card Exported!");
+    public void TriggerExportSuccessToast() => _ = ShowToastAsync(LocalizationService.Instance["Toast_Profile_CardExported"]);
 
     private async Task ShowToastAsync(string message)
     {

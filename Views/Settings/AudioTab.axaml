@@ -18,6 +18,15 @@
           <ToggleSwitch Grid.Column="1" IsChecked="{Binding AutoPlayNext, Mode=TwoWay}" VerticalAlignment="Center"/>
         </Grid>
       </Border>
+      <Border Classes="settings-card">
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
+            <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Audio_KeepAwake_Title}"/>
+            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Audio_KeepAwake_Desc}" TextWrapping="Wrap"/>
+          </StackPanel>
+          <ToggleSwitch Grid.Column="1" IsChecked="{Binding KeepAwakeWhilePlaying}" VerticalAlignment="Center" AutomationProperties.Name="{loc:Loc Settings_Audio_KeepAwake_Title}"/>
+        </Grid>
+      </Border>
 
       <TextBlock Classes="section-label" Text="{loc:Loc Settings_Audio_Section_Transitions}"/>
       <Border Classes="settings-card">
@@ -72,7 +81,19 @@
         </StackPanel>
       </Border>
 
-      <!-- The next three sections are held back until v0.7.0 -->
+      <!-- The next four sections are held back until v0.7.0 -->
+      <TextBlock IsVisible="{Binding ShowNewAudio}" Classes="section-label" Text="{loc:Loc Lyrics_Title}"/>
+      <Border IsVisible="{Binding ShowNewAudio}" Classes="settings-card">
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
+            <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Audio_FileLyrics_Title}"/>
+            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Audio_FileLyrics_Desc}" TextWrapping="Wrap"/>
+          </StackPanel>
+          <ToggleSwitch Grid.Column="1" x:Name="FileLyricsSwitch" IsChecked="{Binding PreferFileLyrics}" VerticalAlignment="Center"
+                        AutomationProperties.Name="{loc:Loc Settings_Audio_FileLyrics_Title}"/>
+        </Grid>
+      </Border>
+
       <!-- SOUND: equalizer, applied live to both players -->
       <TextBlock IsVisible="{Binding ShowNewAudio}" Classes="section-label" Text="{loc:Loc Settings_Audio_Section_Sound}"/>
       <Border IsVisible="{Binding ShowNewAudio}" Classes="settings-card">
