@@ -84,6 +84,7 @@ Rows that say "built" are done and wait only for what follows "Left". The others
 | Playback | Lyrics from the song file, save queue as playlist, keep PC awake, import summary and skipping silence between songs (behind `--dev`): built 22-Dec-2026 (15), left: hand checks | 30 | 0.7.0-0.7.2 |
 | Docs | Translation coverage table: built 22-Dec-2026 (README, checked by `DocsTruthTests`) | 34 | 0.7.0 |
 | Plugins | `IMusicSearchProvider` plugin interface, search ranking | 30 | 0.7.1+ |
+| AI | "Other model" box: type the name of any Ollama model that is not in the list | owner, 22-Dec-2026 | 0.7.1 |
 | Downloads | Stop button for a running playlist download (today: close with "Stop and close", it continues at the next start) | 28 | 0.7.1 |
 | Sources | Discord Rich Presence, portable mode (analysis in docs/FUTURE-DESIGN.md; dropped from 0.7.0 on 21-Dec-2026; not planned now) | 30 | later |
 | Server | Subsonic server (opt-in, LAN only, no accounts; design in docs/FUTURE-DESIGN.md) | 30 | 0.8.0 |

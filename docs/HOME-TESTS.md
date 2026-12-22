@@ -30,6 +30,8 @@ Use a scratch data folder for anything destructive: `NULLWAVE_HOME=<empty folder
 - [ ] Stop and close, start again: the rest of the playlist downloads and lands in the right playlist.
 - [ ] Download window: failed songs show a readable reason (light and dark), and Retry works.
 - [ ] Settings > General > Closing the window: turn the tray icon on. The icon looks right, its menu works, closing hides the window, the music goes on.
+- [ ] Tray menu, right click: a normal Windows menu with the song on top, Play or Pause, Next, Previous, Favorite with a check mark; during a playlist download a line with the count. It follows the dark mode of Windows.
+- [ ] Settings > Smart features > Location for the weather: search your city (Enter or Search), pick it, then make a mood mix. Remove clears it.
 - [ ] File > Send to phone, copy to the S25 by USB: artists, covers and playlists show in the phone's music app.
 - [ ] Settings > Maintenance > Find duplicates by sound on the real library: the groups make sense and nothing is removed until you choose.
 - [ ] Settings > Maintenance > Sort downloads into artist folders, on the real library: the list makes sense; after Yes the songs play, and Repair paths and Move orphaned files (preview) report nothing wrong.
@@ -68,7 +70,7 @@ Use a scratch data folder for anything destructive: `NULLWAVE_HOME=<empty folder
 - [ ] Start Claude Code in the repo on Fedora and follow LINUX.md sections 4 and 7.
 - [ ] Build and run; play a local mp3, flac and m4a, and an https radio stream.
 - [ ] MPRIS: media keys and the desktop media widget show NullWave and respond (never run yet).
-- [ ] Gamepad detected; keymap editor works; tray and window controls behave on your desktop (GNOME or KDE).
+- [ ] Gamepad detected; keymap editor works; tray (menu shows the song and the check mark) and window controls behave on your desktop (GNOME or KDE).
 - [ ] Wipe everything on a scratch folder: songs go to the trash (not deleted), data folder empty after restart.
 - [ ] Pair with the Windows machine; check the firewall (`firewall-cmd`) lets the pairing port in.
 - [ ] AppImage and tar.gz from the release rehearsal both start.
