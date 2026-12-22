@@ -50,6 +50,8 @@ public class ProviderPluginsTests
         var schema = JsonSerializer.Serialize(OpenAICompatPlugin.BuildBody(request, JsonMode.JsonSchema));
         Assert.Contains("\"type\":\"json_schema\"", schema);
         Assert.Contains("\"max_tokens\":99", schema);
+        Assert.Contains("\"reasoning_effort\":\"none\"", schema);
+        Assert.Contains("\"chat_template_kwargs\":{\"enable_thinking\":false}", schema);
         Assert.Contains("\"messages\":[{\"role\":\"user\",\"content\":\"p\"}]", schema);
 
         Assert.Contains("\"type\":\"json_object\"", JsonSerializer.Serialize(OpenAICompatPlugin.BuildBody(request, JsonMode.JsonObject)));
@@ -376,17 +378,23 @@ public sealed class OpenAICompatHttpTests : IDisposable
         cts.Cancel();
     }
 
-    [Fact]
-    public async Task Generate_retries_without_response_format_when_the_server_rejects_it()
+    [Theory]
+    [InlineData("nothing", 1)]
+    [InlineData("reasoning_effort", 2)] // a model that cannot think
+    [InlineData("response_format", 3)] // thinking stays off
+    [InlineData("response_format|reasoning_effort", 4)]
+    public async Task Generate_retries_without_the_fields_the_server_rejects(string rejected, int expectedCalls)
     {
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
         var calls = 0;
+        var last = "";
         var (port, _) = Serve(request =>
         {
             if (request.StartsWith("GET")) return (200, """{"data":[]}""");
             calls++;
-            return request.Contains("response_format")
-                ? (400, """{"error":"unknown response_format"}""")
+            last = request;
+            return rejected.Split('|').Any(request.Contains)
+                ? (400, """{"error":"unknown field"}""")
                 : (200, """{"choices":[{"message":{"content":"{\"indices\":[0]}"}}]}""");
         }, cts.Token);
         var host = Host();
@@ -395,7 +403,8 @@ public sealed class OpenAICompatHttpTests : IDisposable
         Assert.True(await plugin.InitializeAsync(host));
 
         Assert.Equal("{\"indices\":[0]}", await plugin.GenerateAsync(new ModelRequest("m", "p")));
-        Assert.Equal(2, calls);
+        Assert.Equal(expectedCalls, calls);
+        Assert.Equal(!rejected.Contains("reasoning_effort"), last.Contains("reasoning_effort"));
         cts.Cancel();
     }
 }

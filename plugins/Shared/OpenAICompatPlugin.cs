@@ -108,15 +108,15 @@ public abstract class OpenAICompatPlugin : IMoodProvider
     {
         try
         {
-            var body = BuildBody(request, request.Json ? Json : JsonMode.None);
-            using var response = await PostChat(body, ct);
-            if (response.StatusCode == HttpStatusCode.BadRequest && body.Remove("response_format"))
+            // Some builds reject a field they do not know, or thinking options for a model that cannot think.
+            foreach (var without in LeftOut)
             {
-                // Some builds reject a response_format they do not know; the prompt still asks for JSON.
-                using var retry = await PostChat(body, ct);
-                return await ReadAnswer(retry, ct);
+                var body = BuildBody(request, request.Json ? Json : JsonMode.None);
+                foreach (var field in without) body.Remove(field);
+                using var response = await PostChat(body, ct);
+                if (response.StatusCode != HttpStatusCode.BadRequest || without == LeftOut[^1]) return await ReadAnswer(response, ct);
             }
-            return await ReadAnswer(response, ct);
+            return null;
         }
         catch (Exception ex) when (ex is HttpRequestException or JsonException)
         {
@@ -124,6 +124,13 @@ public abstract class OpenAICompatPlugin : IMoodProvider
             return null;
         }
     }
+
+    // What each try leaves out after "bad request". Without response_format the prompt still asks for JSON.
+    private static readonly string[][] LeftOut =
+    {
+        Array.Empty<string>(), new[] { "reasoning_effort", "chat_template_kwargs" }, new[] { "response_format" },
+        new[] { "reasoning_effort", "chat_template_kwargs", "response_format" }
+    };
 
     private Task<HttpResponseMessage> PostChat(Dictionary<string, object> body, CancellationToken ct)
     {
@@ -160,7 +167,11 @@ public abstract class OpenAICompatPlugin : IMoodProvider
             ["temperature"] = r.Temperature,
             ["top_p"] = r.TopP,
             ["max_tokens"] = r.MaxTokens,
-            ["stream"] = false
+            ["stream"] = false,
+            // Newer models think first and use up max_tokens before the answer. Tested 22-Dec-2026: llama.cpp takes either
+            // field, KoboldCpp only the first.
+            ["reasoning_effort"] = "none",
+            ["chat_template_kwargs"] = new Dictionary<string, object> { ["enable_thinking"] = false }
         };
         if (mode == JsonMode.JsonObject)
             body["response_format"] = new Dictionary<string, object> { ["type"] = "json_object" };

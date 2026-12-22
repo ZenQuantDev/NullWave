@@ -88,6 +88,22 @@ public class PowerStateService : IDisposable
         return PowerState.Unknown;
     }
 
+    /// <summary>False only when the system clearly says there is no battery (a desktop PC).</summary>
+    public static bool HasBattery(string sysFsRoot = DefaultSysFsRoot)
+    {
+        try
+        {
+            if (OperatingSystem.IsWindows()) return !GetSystemPowerStatus(out var status) || status.BatteryFlag != 128; // 128 = no system battery
+            return !Directory.Exists(sysFsRoot) || Array.Exists(Directory.GetDirectories(sysFsRoot), d => Read(d, "type") == "Battery" && Read(d, "scope") != "Device");
+        }
+        catch (Exception ex)
+        {
+            Log.Debug(ex, "[PowerState] Could not check for a battery");
+            return true;
+        }
+        static string Read(string dir, string name) => File.Exists(Path.Combine(dir, name)) ? File.ReadAllText(Path.Combine(dir, name)).Trim() : "";
+    }
+
     /// <summary>Reads Linux power-supply files to tell battery (discharging) from mains; Unknown if the folder is missing.</summary>
     public static PowerState ParseSysFs(string sysFsRoot)
     {

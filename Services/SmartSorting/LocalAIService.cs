@@ -26,18 +26,16 @@ public partial class LocalAIService : IDisposable
         AllowSynchronousContinuations = false
     });
 
-    private string _batteryModel = "qwen2.5:3b";
-    private string _preferredPerformanceModel = "gemma3:4b";
+    private string _batteryModel = "qwen3.5:2b";
+    private string _pickedModel = "qwen3.5:4b";
 
-    private volatile string _currentModel = "qwen2.5:3b";
+    private volatile string _currentModel = "qwen3.5:4b";
+    private volatile string? _usedModel; // what the last request really ran on; null before the first
     private volatile PowerState _currentPowerState = PowerState.AC;
-    private volatile bool _autoPowerSwitch = true;
+    private volatile bool _autoPowerSwitch;
 
     private volatile bool _isReachable = true;
     public bool IsReachable => _isReachable;
-
-    // FIX: Track if we have actually probed Ollama at least once.
-    private volatile bool _reachabilityProbed;
 
     private volatile bool _isModelLoaded;
     public bool IsModelLoaded => _isModelLoaded;

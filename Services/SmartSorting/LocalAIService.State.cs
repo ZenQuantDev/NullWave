@@ -35,54 +35,28 @@ public partial class LocalAIService
                 if (isUp)
                 {
                     Log.Information("[LocalAIService] Healing ping succeeded. Local AI is back online.");
-                    FallbackNotice?.Invoke("Local AI connection restored! AI features are back online.");
+                    FallbackNotice?.Invoke(LocalizationService.Instance["Toast_Ai_Restored"]);
                 }
             }
         }
     }
 
-    /// <summary>Queues the battery model, the performance model and the auto-switch choice; the change is applied in order with other state changes.</summary>
-    public void ConfigurePowerModels(string batteryModel, string performanceModel, bool autoSwitch)
+    /// <summary>Queues the picked model, the battery model and whether to switch on battery; applied in order with power changes.</summary>
+    public void ConfigureModels(string model, string batteryModel, bool switchOnBattery)
     {
         _stateQueue.Writer.TryWrite(async () =>
         {
             await UpdateStateAndApplyAsync("Configuration Update", () =>
             {
+                _pickedModel = model;
                 _batteryModel = batteryModel;
-                _preferredPerformanceModel = performanceModel;
-                _autoPowerSwitch = autoSwitch;
+                _autoPowerSwitch = switchOnBattery;
             });
         });
     }
 
-    public string CurrentModel
-    {
-        get => _currentModel;
-        set
-        {
-            if (_autoPowerSwitch && _currentPowerState == PowerState.Battery)
-            {
-                Log.Debug("[LocalAIService] Ignoring CurrentModel override to '{Requested}' because system is on Battery power.", value);
-                return;
-            }
-            var newValue = value?.Trim();
-            if (string.IsNullOrEmpty(newValue)) return;
-            if (!string.Equals(_currentModel, newValue, StringComparison.OrdinalIgnoreCase))
-            {
-                var oldModel = _currentModel;
-                _currentModel = newValue;
-                _stateQueue.Writer.TryWrite(async () =>
-                {
-                    await _aiEngineLock.WaitAsync();
-                    try
-                    {
-                        await SwapModelAsync("Manual Override", oldModel, newValue);
-                    }
-                    finally { _aiEngineLock.Release(); }
-                });
-            }
-        }
-    }
+    /// <summary>The model that should be used now: the picked one, or the battery model while on battery with switching on.</summary>
+    public string CurrentModel => _currentModel;
 
     /// <summary>Queues a power-state change so the model can switch when auto-switch is on.</summary>
     public void OnPowerStateChanged(PowerState state)
@@ -99,24 +73,13 @@ public partial class LocalAIService
         try
         {
             stateMutation();
-            string? targetModel = (_autoPowerSwitch && _currentPowerState == PowerState.Battery) ? _batteryModel : _preferredPerformanceModel;
-            targetModel = targetModel?.Trim();
-            if (string.IsNullOrEmpty(targetModel)) return;
+            var target = (_autoPowerSwitch && _currentPowerState == PowerState.Battery ? _batteryModel : _pickedModel)?.Trim();
+            if (string.IsNullOrEmpty(target) || string.Equals(_currentModel, target, StringComparison.OrdinalIgnoreCase)) return;
 
-            if (!string.Equals(_currentModel, targetModel, StringComparison.OrdinalIgnoreCase))
-            {
-                // FIX: Only swap if we have actually probed Ollama and it is reachable.
-                // Prevents phantom "Swapping models" INF logs on cold start before the first ping completes.
-                if (_reachabilityProbed && !_isReachable)
-                {
-                    Log.Debug("[LocalAIService] [{Source}] Skipping model swap to '{New}' because Ollama is unreachable.", contextSource, targetModel);
-                    return;
-                }
-
-                var oldModel = _currentModel;
-                _currentModel = targetModel;
-                await SwapModelAsync(contextSource, oldModel, targetModel);
-            }
+            var loaded = _usedModel ?? _currentModel; // may be a stand-in for a model that is not downloaded
+            _currentModel = target;
+            _usedModel = null;
+            await SwapModelAsync(contextSource, loaded, target);
         }
         finally { _aiEngineLock.Release(); }
     }

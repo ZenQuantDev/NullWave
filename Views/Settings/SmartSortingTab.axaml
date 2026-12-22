@@ -10,8 +10,12 @@
         <Style Selector="ProgressBar">
             <Setter Property="Foreground" Value="{StaticResource BrushAccent}"/>
         </Style>
-        <Style Selector="ProgressBar.too-big">
-            <Setter Property="Foreground" Value="{StaticResource BrushRed}"/>
+        <Style Selector="Border.model-row">
+            <Setter Property="Padding" Value="12,8"/>
+            <Setter Property="CornerRadius" Value="{StaticResource RadiusMd}"/>
+        </Style>
+        <Style Selector="Border.model-row.picked">
+            <Setter Property="Background" Value="{StaticResource BrushAccentDim}"/>
         </Style>
     </UserControl.Styles>
     <ScrollViewer Padding="{DynamicResource PagePadding}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
@@ -43,158 +47,98 @@
                 </StackPanel>
             </Border>
 
-            <!-- Dimmed wrapper when AI is off -->
-            <StackPanel Spacing="0" IsEnabled="{Binding AIFeaturesEnabled}" IsVisible="{Binding ShowAdvancedFeatures}">
-                <StackPanel.Styles>
-                    <Style Selector="StackPanel:disabled"><Setter Property="Opacity" Value="0.4"/></Style>
-                </StackPanel.Styles>
-
-                <!-- EXPERIMENTAL BADGE -->
+            <StackPanel Spacing="0" IsVisible="{Binding ShowAdvancedFeatures}">
                 <TextBlock Text="{loc:Loc Common_Experimental}" FontSize="{DynamicResource FontSizeSm}" Foreground="{StaticResource BrushTextMuted}" Margin="0,16,0,12"/>
 
-                <!-- Local AI (the Ollama plugin) -->
-                <StackPanel IsVisible="{Binding HasOllama}">
+                <!-- Everything that needs the local AI app: dimmed while AI is off -->
                 <TextBlock Classes="section-label" Text="{loc:Loc Settings_Smart_Section_LocalAI}" Margin="{StaticResource MarginSectionLabel}"/>
-                <controls:PluginOffHint IsVisible="{Binding IsOllamaOff}"/>
-                <StackPanel Classes="plugin-bound" IsEnabled="{Binding IsOllamaOn}">
-                <controls:AutoFitPanel MinColumnWidth="400" Spacing="12">
-                <Border Classes="settings-card">
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Grid.Column="0" Spacing="8" Margin="{StaticResource MarginCardInternal}">
-                            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                                <Border Width="10" Height="10" CornerRadius="5" VerticalAlignment="Center" Background="{Binding AIStatusDotBrush}"/>
-                                <TextBlock Classes="setting-title" Text="{Binding AIStatusLabel}" VerticalAlignment="Center"/>
-                            </StackPanel>
-                            <TextBlock Classes="setting-desc" Text="{Binding AIStatusDescription}" TextWrapping="Wrap"/>
-                            <StackPanel Spacing="6" IsVisible="{Binding IsDownloadingModel}" Margin="0,4,0,0">
-                                <ProgressBar AutomationProperties.Name="{loc:Loc A11y_DownloadProgress}" Value="{Binding ModelDownloadProgress}" Maximum="100" Height="4"/>
-                                <TextBlock Classes="setting-note" Text="{Binding ModelDownloadStatus}"/>
-                            </StackPanel>
-                        </StackPanel>
-                        <StackPanel Grid.Column="1" Spacing="8" VerticalAlignment="Center">
-                            <Button Classes="primary" Content="{loc:Loc Settings_Smart_CheckConnection}" Command="{Binding CheckAIConnectionCommand}" IsEnabled="{Binding !IsDownloadingModel}" MinWidth="130" HorizontalContentAlignment="Center"/>
-                            <Button Classes="secondary" Content="{loc:Loc Settings_Smart_DownloadModel}" Command="{Binding DownloadModelCommand}" IsEnabled="{Binding !IsDownloadingModel}" IsVisible="{Binding CanDownloadModel}" MinWidth="130" HorizontalContentAlignment="Center"/>
-                        </StackPanel>
-                    </Grid>
-                </Border>
+                <controls:PluginOffHint IsVisible="{Binding IsMoodAiOff}"/>
+                <StackPanel Classes="plugin-bound" IsEnabled="{Binding CanUseLocalAi}">
                 <Border Classes="settings-card">
                     <StackPanel Spacing="12">
-                        <!-- This computer: chips, power state, re-detect; then the recommendation as a sentence -->
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                        <WrapPanel>
-                            <ItemsControl ItemsSource="{Binding HardwareChips}">
-                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="x:String">
-                                        <Border Background="{StaticResource BrushElevated}" CornerRadius="{StaticResource RadiusFull}" Padding="12,6" Margin="0,0,8,8">
-                                            <TextBlock Text="{Binding}" FontWeight="SemiBold" FontSize="{DynamicResource FontSizeSm}" Foreground="{StaticResource BrushTextPrimary}"/>
-                                        </Border>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                            <Border Background="{StaticResource BrushElevated}" CornerRadius="{StaticResource RadiusFull}" Padding="12,6" Margin="0,0,8,8">
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <material:MaterialIcon Kind="Flash" Width="14" Height="14" Foreground="{StaticResource BrushAmber}"/>
-                                    <TextBlock Classes="setting-note" Text="{Binding PowerStateLabel}" VerticalAlignment="Center"/>
-                                </StackPanel>
-                            </Border>
-                        </WrapPanel>
-                        <Button Grid.Column="1" Classes="ghost" VerticalAlignment="Top" Padding="8,4" Command="{Binding DetectHardwareCommand}" IsEnabled="{Binding !IsDetectingHardware}" ToolTip.Tip="{loc:Loc Settings_Smart_Redetect}" AutomationProperties.Name="{loc:Loc Settings_Smart_Redetect}">
-                            <material:MaterialIcon Kind="Refresh" Width="16" Height="16"/>
-                        </Button>
+                        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
+                            <Border Width="10" Height="10" CornerRadius="5" VerticalAlignment="Center" Background="{Binding AIStatusDotBrush}"/>
+                            <TextBlock Grid.Column="1" Classes="setting-title" Text="{Binding AIStatusText}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                            <Button Grid.Column="2" Classes="primary" Content="{Binding DownloadWantedLabel}" Command="{Binding DownloadModelCommand}" IsEnabled="{Binding !IsDownloadingModel}" IsVisible="{Binding CanDownloadWanted}"/>
+                            <Button Grid.Column="3" Classes="secondary" Content="{loc:Loc Settings_Smart_CheckConnection}" Command="{Binding CheckAIConnectionCommand}" IsEnabled="{Binding !IsDownloadingModel}"/>
                         </Grid>
-                        <TextBlock Classes="setting-desc" Text="{Binding HardwareInfo}" TextWrapping="Wrap"/>
+                        <TextBlock Classes="setting-note" Text="{Binding ModelDownloadStatus}" TextWrapping="Wrap" IsVisible="{Binding ModelDownloadStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                        <ProgressBar AutomationProperties.Name="{loc:Loc A11y_DownloadProgress}" Value="{Binding ModelDownloadProgress}" Maximum="100" Height="4" IsVisible="{Binding IsDownloadingModel}"/>
+                        <Border Classes="separator" Margin="0"/>
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                            <TextBlock Classes="setting-note" Text="{Binding HardwareLine}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                            <Button Grid.Column="1" Classes="ghost" Padding="8,4" Command="{Binding DetectHardwareCommand}" IsEnabled="{Binding !IsDetectingHardware}" ToolTip.Tip="{loc:Loc Settings_Smart_Redetect}" AutomationProperties.Name="{loc:Loc Settings_Smart_Redetect}">
+                                <material:MaterialIcon Kind="Refresh" Width="16" Height="16"/>
+                            </Button>
+                        </Grid>
                     </StackPanel>
                 </Border>
-                </controls:AutoFitPanel>
 
-                <!-- Model -->
+                <!-- Models: one row each, with the one thing you can do with it -->
                 <TextBlock Classes="section-label" Text="{loc:Loc Settings_Smart_Section_Model}"/>
                 <Border Classes="settings-card">
-                    <StackPanel Spacing="0">
-                        <Grid ColumnDefinitions="*,Auto">
-                            <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
-                                <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Smart_ActiveModel_Title}"/>
-                                <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Smart_ActiveModel_Desc}" TextWrapping="Wrap"/>
-                            </StackPanel>
-                            <ComboBox Grid.Column="1" ItemsSource="{Binding AIModelOptions}" SelectedItem="{Binding SelectedModel, Mode=TwoWay}" MinWidth="180" MaxWidth="240" VerticalAlignment="Center"/>
-                        </Grid>
-                        <!-- One card per size step: how much of the GPU memory each fills; the dropdown above has every model -->
-                        <ItemsControl ItemsSource="{Binding ModelCards}" Margin="0,12,0,12">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate><controls:AutoFitPanel MinColumnWidth="200" Spacing="8"/></ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
+                    <StackPanel Spacing="8">
+                        <ItemsControl ItemsSource="{Binding ModelRows}">
                             <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="vm:SettingsViewModel+ModelCard">
-                                    <Button Classes="card-select" Classes.active="{Binding IsSelected}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="12,10"
-                                            Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).PickModelCommand}" CommandParameter="{Binding Id}"
-                                            AutomationProperties.Name="{Binding Name}">
-                                        <StackPanel Spacing="6">
-                                            <TextBlock Classes="setting-title" Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
-                                                <Border HorizontalAlignment="Left" Background="{StaticResource BrushGreenDim}" CornerRadius="{StaticResource RadiusFull}" Padding="8,1"
-                                                        IsVisible="{Binding IsRecommended}" VerticalAlignment="Center">
-                                                    <TextBlock Text="{loc:Loc Settings_Smart_Recommended}" Foreground="{StaticResource BrushGreen}" FontSize="{DynamicResource FontSizeXs}"/>
-                                                </Border>
-                                            <ProgressBar AutomationProperties.Name="{Binding Name}" Height="6" Maximum="100" Value="{Binding FitPercent}" IsVisible="{Binding HasFit}" Classes.too-big="{Binding !Fits}"/>
-                                            <TextBlock Classes="setting-note" Text="{Binding Note}" TextWrapping="Wrap"/>
-                                        </StackPanel>
-                                    </Button>
+                                <DataTemplate x:DataType="vm:SettingsViewModel+ModelRow">
+                                    <Border Classes="model-row" Classes.picked="{Binding IsPicked}">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" MinHeight="36">
+                                            <StackPanel Spacing="2" VerticalAlignment="Center">
+                                                <WrapPanel>
+                                                    <TextBlock Classes="setting-title" Text="{Binding Name}" Margin="0,0,8,0"/>
+                                                    <Border Background="{StaticResource BrushGreenDim}" CornerRadius="{StaticResource RadiusFull}" Padding="8,1" IsVisible="{Binding IsRecommended}" VerticalAlignment="Center">
+                                                        <TextBlock Text="{loc:Loc Settings_Smart_Recommended}" Foreground="{StaticResource BrushGreen}" FontSize="{DynamicResource FontSizeXs}"/>
+                                                    </Border>
+                                                </WrapPanel>
+                                                <TextBlock Classes="setting-note" Text="{Binding Detail}" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                                                <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsInUse}">
+                                                    <material:MaterialIcon Kind="Check" Width="16" Height="16" Foreground="{StaticResource BrushGreen}" VerticalAlignment="Center"/>
+                                                    <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Smart_InUse}" VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                                <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Smart_Picked}" IsVisible="{Binding IsOnlyPicked}" VerticalAlignment="Center"/>
+                                                <Button Classes="secondary" MinWidth="96" HorizontalContentAlignment="Center" Content="{loc:Loc Settings_Smart_Use}" IsVisible="{Binding CanUse}"
+                                                        Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).PickModelCommand}" CommandParameter="{Binding Id}" AutomationProperties.HelpText="{Binding Name}"/>
+                                                <Button Classes="secondary" MinWidth="96" HorizontalContentAlignment="Center" Content="{loc:Loc Settings_Smart_Download}" IsVisible="{Binding CanDownload}"
+                                                        IsEnabled="{Binding !$parent[UserControl].((vm:SettingsViewModel)DataContext).IsDownloadingModel}"
+                                                        Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).DownloadModelCommand}" CommandParameter="{Binding Id}" AutomationProperties.HelpText="{Binding Name}"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <TextBlock Classes="setting-note" Text="{Binding ModelOffLadderText}" IsVisible="{Binding ModelIsOffLadder}" TextWrapping="Wrap" Margin="0,0,0,12"/>
-                        <Border Classes="separator"/>
+                        <Button Classes="ghost" HorizontalAlignment="Left" Content="{Binding ShowAllModelsLabel}" Command="{Binding ToggleAllModelsCommand}"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- On battery (only on a PC that has one) -->
+                <Border Classes="settings-card" IsVisible="{Binding HasBattery}">
+                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+                        <StackPanel Spacing="3" VerticalAlignment="Center">
+                            <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Smart_PowerSwitch_Title}"/>
+                            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Smart_PowerSwitch_Desc}" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <ComboBox Grid.Column="1" ItemsSource="{Binding BatteryModelOptions}" SelectedItem="{Binding BatteryModel, Mode=TwoWay}" MinWidth="160" MaxWidth="220" VerticalAlignment="Center"
+                                  IsVisible="{Binding AutoPowerModelSwitch}" AutomationProperties.Name="{loc:Loc Settings_Smart_PowerSwitch_Title}"/>
+                        <ToggleSwitch Grid.Column="2" IsChecked="{Binding AutoPowerModelSwitch, Mode=TwoWay}" VerticalAlignment="Center" AutomationProperties.Name="{loc:Loc Settings_Smart_PowerSwitch_Title}"/>
+                    </Grid>
+                </Border>
+
+                <!-- What AI does -->
+                <TextBlock Classes="section-label" Text="{loc:Loc Settings_Smart_Section_Does}"/>
+                <Border Classes="settings-card">
+                    <StackPanel Spacing="0">
                         <Grid ColumnDefinitions="*,Auto">
                             <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
                                 <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Smart_UseAIMoodMix_Title}"/>
                                 <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Smart_UseAIMoodMix_Desc}" TextWrapping="Wrap"/>
                             </StackPanel>
-                            <ToggleSwitch Grid.Column="1" IsChecked="{Binding UseLocalAI, Mode=TwoWay}" VerticalAlignment="Center"/>
+                            <ToggleSwitch Grid.Column="1" IsChecked="{Binding UseLocalAI, Mode=TwoWay}" VerticalAlignment="Center" AutomationProperties.Name="{loc:Loc Settings_Smart_UseAIMoodMix_Title}"/>
                         </Grid>
                     </StackPanel>
                 </Border>
-
-
-                <!-- Power-aware switching -->
-                <TextBlock Classes="section-label" Text="{loc:Loc Settings_Smart_Section_Power}"/>
-                <Border Classes="settings-card">
-                    <StackPanel Spacing="0">
-                        <Grid ColumnDefinitions="*,Auto">
-                            <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Smart_PowerSwitch_Title}"/>
-                                    <Button Classes="help-btn" ToolTip.Tip="{loc:Loc Settings_Smart_PowerSwitch_Tooltip}"><material:MaterialIcon Kind="HelpCircleOutline" Width="14" Height="14"/></Button>
-                                </StackPanel>
-                                <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Smart_PowerSwitch_Desc}" TextWrapping="Wrap"/>
-                            </StackPanel>
-                            <ToggleSwitch Grid.Column="1" IsChecked="{Binding AutoPowerModelSwitch, Mode=TwoWay}" VerticalAlignment="Center"/>
-                        </Grid>
-                        <Border Classes="separator"/>
-                        <Grid ColumnDefinitions="*,Auto">
-                            <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <material:MaterialIcon Kind="BatteryMedium" Width="16" Height="16" Foreground="{StaticResource BrushAmber}"/>
-                                    <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Smart_Battery_Title}"/>
-                                </StackPanel>
-                                <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Smart_Battery_Desc}" TextWrapping="Wrap"/>
-                            </StackPanel>
-                            <ComboBox Grid.Column="1" ItemsSource="{Binding AIModelOptions}" SelectedItem="{Binding BatteryModel, Mode=TwoWay}" MinWidth="180" MaxWidth="240" VerticalAlignment="Center" IsEnabled="{Binding AutoPowerModelSwitch}"/>
-                        </Grid>
-                        <Border Classes="separator"/>
-                        <Grid ColumnDefinitions="*,Auto">
-                            <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <material:MaterialIcon Kind="Flash" Width="16" Height="16" Foreground="{StaticResource BrushGreen}"/>
-                                    <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Smart_Plugged_Title}"/>
-                                </StackPanel>
-                                <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Smart_Plugged_Desc}" TextWrapping="Wrap"/>
-                            </StackPanel>
-                            <ComboBox Grid.Column="1" ItemsSource="{Binding AIModelOptions}" SelectedItem="{Binding PerformanceModel, Mode=TwoWay}" MinWidth="180" MaxWidth="240" VerticalAlignment="Center" IsEnabled="{Binding AutoPowerModelSwitch}"/>
-                        </Grid>
-                    </StackPanel>
-                </Border>
-
-                </StackPanel>
                 </StackPanel>
 
                 <!-- External AI tagging -->
@@ -230,18 +174,6 @@
                     </StackPanel>
                 </Border>
 
-                <!-- Smart Shuffle -->
-                <TextBlock Classes="section-label" Text="{loc:Loc Settings_Smart_Section_Shuffle}"/>
-                <Border Classes="settings-card">
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
-                            <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Smart_Confidence_Title}"/>
-                            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Smart_Confidence_Desc}" TextWrapping="Wrap"/>
-                        </StackPanel>
-                        <ComboBox Grid.Column="1" ItemsSource="{Binding AIConfidenceOptions}" SelectedItem="{Binding AIConfidenceThreshold, Mode=TwoWay}" MinWidth="140" VerticalAlignment="Center"/>
-                    </Grid>
-                </Border>
-
                 <!-- Weather and Mood Mix -->
                 <TextBlock Classes="section-label" Text="{loc:Loc Settings_Smart_Section_Weather}"/>
                 <controls:PluginOffHint IsVisible="{Binding IsWeatherOff}"/>
@@ -265,14 +197,6 @@
                                 <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Smart_AutoMood_Desc}" TextWrapping="Wrap"/>
                             </StackPanel>
                             <ToggleSwitch Grid.Column="1" IsChecked="{Binding AutoGenerateMoodPlaylist, Mode=TwoWay}" VerticalAlignment="Center"/>
-                        </Grid>
-                        <Border Classes="separator"/>
-                        <Grid ColumnDefinitions="*,Auto">
-                            <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
-                                <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Smart_RefreshInterval_Title}"/>
-                                <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Smart_RefreshInterval_Desc}" TextWrapping="Wrap"/>
-                            </StackPanel>
-                            <ComboBox Grid.Column="1" ItemsSource="{Binding MoodRefreshOptions}" SelectedItem="{Binding MoodRefreshInterval, Mode=TwoWay}" MinWidth="140" VerticalAlignment="Center"/>
                         </Grid>
                     </StackPanel>
                 </Border>
