@@ -68,6 +68,7 @@
 
       <TextBlock Classes="section-label" Text="{loc:Loc Settings_Updates_Section_Auto}" Margin="{StaticResource MarginSectionLabel}"/>
       <Border Classes="settings-card">
+        <StackPanel Spacing="16">
         <Grid ColumnDefinitions="*,Auto">
           <StackPanel Grid.Column="0" Spacing="4" Margin="{StaticResource MarginCardInternal}">
             <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Updates_Auto_Title}"/>
@@ -77,6 +78,15 @@
                     ItemsSource="{Binding UpdateScheduleOptions}" SelectedIndex="{Binding UpdateScheduleIndex}"
                     AutomationProperties.Name="{loc:Loc Settings_Updates_Auto_Title}"/>
         </Grid>
+        <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding ShowPreReleaseSwitch}">
+          <StackPanel Grid.Column="0" Spacing="4" Margin="{StaticResource MarginCardInternal}">
+            <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Updates_Channel_Title}"/>
+            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Updates_Channel_Desc}" TextWrapping="Wrap"/>
+          </StackPanel>
+          <ToggleSwitch Grid.Column="1" IsChecked="{Binding IncludePreReleases, Mode=TwoWay}" IsEnabled="{Binding CanCheckUpdate}" VerticalAlignment="Center"
+                        AutomationProperties.Name="{loc:Loc Settings_Updates_Channel_Title}"/>
+        </Grid>
+        </StackPanel>
       </Border>
 
       <TextBlock Classes="section-label" Text="{loc:Loc Settings_Updates_Section_Deps}"/>

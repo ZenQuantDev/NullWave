@@ -66,7 +66,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         _plugins = plugins;
         GamepadService.Shared.ControllersChanged += () => Dispatcher.UIThread.Post(() => OnPropertyChanged(nameof(ControllerStatus)));
         Devices = new DevicesViewModel(prefsService, () => new IdentityService(keyStore));
-        _updater = IsDevMode ? new FakeUpdateService() : new UpdateService();
+        _updater = IsDevMode ? new FakeUpdateService() : new UpdateService(() => prefsService.Current.IncludePreReleases);
         if (_updater.HasStagedUpdate)
         {
             UpdateStaged = true;

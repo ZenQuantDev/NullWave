@@ -144,6 +144,22 @@ public partial class SettingsViewModel
         set { _prefsService.Update(p => p.UpdateSchedule = ScheduleKeys[Math.Clamp(value, 0, ScheduleKeys.Length - 1)]); OnPropertyChanged(); }
     }
 
+    /// <summary>"Also offer test versions". A change forgets the last answer, which was for the other choice.</summary>
+    public bool IncludePreReleases
+    {
+        get => UpdateVersioning.IncludePreReleases(_prefsService.Current.IncludePreReleases, CurrentVersion);
+        set
+        {
+            if (value == IncludePreReleases) return;
+            _prefsService.Update(p => p.IncludePreReleases = value);
+            UpdateAvailable = false;
+            UpdateStatus = L("Settings_Updates_Channel_Changed");
+            OnPropertyChanged();
+        }
+    }
+    /// <summary>Flatpak and distro packages follow their own package manager.</summary>
+    public bool ShowPreReleaseSwitch => !InstallSourceInfo.IsPackageManaged(InstallSourceInfo.Current);
+
     /// <summary>Runs the check chosen under "Automatic checks" if it is due; tells the user by toast only when a new version exists.</summary>
     internal async Task RunScheduledUpdateCheckAsync()
     {
@@ -167,7 +183,7 @@ public partial class SettingsViewModel
             ReleaseUrl = result.ReleaseUrl;
             
             UpdateStatus = UpdateVersioning.StatusText(result, L);
-            if (!result.Failed && !result.NotInstalled)
+            if (!result.Failed) // also for copies without the updater, or "daily" would ask at every start
             {
                 LastCheckUtc = DateTime.UtcNow;
                 _prefsService.Update(p => p.LastUpdateCheckUtc = LastCheckUtc);

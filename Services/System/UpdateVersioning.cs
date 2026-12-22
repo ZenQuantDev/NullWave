@@ -22,6 +22,9 @@ public static class UpdateVersioning
     /// <summary>True when the version has a pre-release part such as "-beta.1".</summary>
     public static bool IsPreRelease(string? info) => Display(info).Contains('-');
 
+    /// <summary>Whether test versions are offered: the user's choice, or, when none was made, only to someone who runs one.</summary>
+    public static bool IncludePreReleases(bool? choice, string? installedVersion) => choice ?? IsPreRelease(installedVersion);
+
     /// <summary>SemVer precedence: true if <paramref name="candidate"/> is newer (0.6.5 &gt; 0.6.5-beta.2 &gt; 0.6.5-beta.1).</summary>
     public static bool IsNewer(string candidate, string current)
     {

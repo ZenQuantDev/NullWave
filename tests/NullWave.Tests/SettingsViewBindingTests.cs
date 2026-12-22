@@ -127,6 +127,25 @@ public sealed class SettingsViewBindingTests
     public Task Onboarding_window_has_no_binding_errors() => AssertNoBindingErrors(vm => new OnboardingWindow(vm));
 
     [Fact]
+    public Task Choosing_test_versions_is_saved_and_forgets_the_last_answer()
+    {
+        SettingsViewModel vm = null!;
+        return CollectBindingErrors(created => { vm = created; return new Window(); }, (prefs, _) =>
+        {
+            prefs.Update(p => p.IncludePreReleases = null);
+            var before = vm.IncludePreReleases;
+            vm.UpdateAvailable = true;
+            vm.IncludePreReleases = before; // no change: nothing is forgotten or saved
+            Assert.True(vm.UpdateAvailable);
+            Assert.Null(prefs.Current.IncludePreReleases);
+            vm.IncludePreReleases = !before;
+            Assert.False(vm.UpdateAvailable);
+            Assert.Equal(!before, prefs.Current.IncludePreReleases);
+            prefs.Update(p => p.IncludePreReleases = null);
+        });
+    }
+
+    [Fact]
     public Task Automatic_check_options_show_the_new_language_after_a_switch() =>
         CollectBindingErrors(vm => new Window { Width = 1200, Height = 900, Content = new NullWave.Views.Settings.UpdatesTab { DataContext = vm } }, (_, window) =>
         {
