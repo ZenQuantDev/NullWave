@@ -61,6 +61,7 @@ public partial class DownloadManagerViewModel : ObservableObject
         _queue = queue;
         if (queue == null) return;
         queue.FailuresChanged += () => Dispatcher.UIThread.Post(ShowFailures);
+        LocalizationService.Instance.PropertyChanged += (_, e) => { if (e.PropertyName is "Item[]") ShowFailures(); }; // the title is made text
         ShowFailures();
     }
 
