@@ -32,7 +32,15 @@ Use a scratch data folder for anything destructive: `NULLWAVE_HOME=<empty folder
 - [ ] Settings > General > Closing the window: turn the tray icon on. The icon looks right, its menu works, closing hides the window, the music goes on.
 - [ ] File > Send to phone, copy to the S25 by USB: artists, covers and playlists show in the phone's music app.
 - [ ] Settings > Maintenance > Find duplicates by sound on the real library: the groups make sense and nothing is removed until you choose.
+- [ ] Settings > Maintenance > Sort downloads into artist folders, on the real library: the list makes sense; after Yes the songs play, and Repair paths and Move orphaned files (preview) report nothing wrong.
+- [ ] Settings > Downloads: turn on artist folders for new downloads, download one song and a playlist: each ends up in its artist's folder.
 - [ ] Settings > Updates: "Also offer test versions" is readable in English and Russian and keeps its state after a restart.
+- [ ] With `--dev`: select the PASTEL GHOST songs, right-click > Remove cover borders: the black frame is gone. Reset cover brings it back.
+- [ ] Cover editor with the mouse: move the crop, pull sides and corners (also past the picture's edge and back), with Square and Free.
+- [ ] Cover editor with the keyboard: Tab to the picture, arrows move, Shift+arrows resize; Ctrl+Z and Ctrl+Y.
+- [ ] Cover editor: straighten, turn and mirror; "Hold for original"; save as PNG and as WebP; open again and the settings are still there.
+- [ ] Cover editor in Russian and on a small screen: nothing is cut off.
+- [ ] Cover editor on Windows, and on a song whose file gets the cover written into it (tag writing on).
 
 ## Fedora
 

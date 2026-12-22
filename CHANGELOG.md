@@ -21,6 +21,13 @@ Work for 0.7.0 "Christmas Rose" so far.
 - **Find duplicates by sound** (Settings > Maintenance): finds the same recording under another name or in another
   format. Runs on your PC with FFmpeg; nothing is removed until you choose.
 - Density (Compact, Comfortable, Relaxed, and a super-compact switch) now reaches every window, menu and dialog.
+- **Artist folders for downloads**: Settings > Maintenance sorts the songs in the download folder into one folder per
+  artist, with a list to confirm first. Settings > Downloads can do the same for new songs (off by default). Only files
+  NullWave downloaded move; their names stay the same and nothing is overwritten.
+- **Cover editor** (with `--dev` until tested): "Edit cover..." in the song menu and the detail panel. Remove borders,
+  crop (free, square, original shape), turn, mirror, straighten, largest size, JPEG/PNG/WebP and quality, undo/redo,
+  reset, and hold to see the original. The untouched picture is kept, so editing again loses nothing. "Remove cover
+  borders" in the menu does it for several songs at once.
 - Christmas Rose theme, sidebar sections you can move and hide (at most 6 pinned searches), and a few hidden badges.
 - **Run setup again** in Settings > Help: the setup window from the first start, with your current choices.
 - Sidebar sections also move with Alt+Up and Alt+Down in Settings > Appearance.
@@ -29,9 +36,18 @@ Work for 0.7.0 "Christmas Rose" so far.
 ### Changed
 
 - Starting NullWave a second time shows the window that is already open instead of doing nothing.
+- In the song details, "Fans also like" comes after all of the artists.
 
 ### Fixed
 
+- Covers read from audio files kept the black frame of a video thumbnail. Pictures that are not square are now trimmed;
+  covers already saved stay as they are.
+- Trimming could leave a thin dark line beside a removed frame.
+- A playlist download could trim a cover you had picked by hand.
+- Cut or split songs share one cover: changing or resetting one no longer deletes the other's.
+- A picked phone photo could come out sideways, and see-through pictures got a black background.
+- A missing optional program (for example Deno) was logged as a warning at every check.
+- "Move orphaned files" also looks in folders one level below the download folder, for files NullWave named.
 - A song could be added twice after another one was removed.
 - Shuffle stopped when it reached a song that had been deleted.
 - Generating a mood mix deleted your own playlists whose names start with "Mood:".

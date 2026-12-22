@@ -51,7 +51,8 @@ Grep of the code found no trace of these. Do not rebuild anything outside this l
 | ---- | ---- | ----- | ----------- |
 | Downloads | **Safe closing, saved queue, failed list, tray icon** built 22-Dec-2026 (57e2065): downloads continue after a restart, closing asks first. Left: hand checks in docs/HOME-TESTS.md; ending yt-dlp after a crash on Linux | - | 0.7.0 |
 | Library | **Send to phone** (de06431) and **Find duplicates by sound** (ca96335) built 22-Dec-2026. Left: hand checks on the real library and a phone | - | 0.7.0 |
-| Library | **Artist folders for the library's own downloads**, with a preview before existing files are moved (asked for by the owner 22-Dec-2026; not started) | - | 0.7.0 |
+| Library | **Artist folders for the library's own downloads** built 22-Dec-2026. Left: hand checks in docs/HOME-TESTS.md | - | 0.7.0 |
+| Library | **Cover editor** (remove borders, crop, rotate, straighten, resize, undo, format). Built 22-Dec-2026 behind `--dev` (docs/FUTURE-DESIGN.md section 24). Left: hand checks in docs/HOME-TESTS.md, then turn on for everyone; the "later" list in 24c | - | 0.7.0 |
 | UI | **Onboarding extras** (six-step redesign shipped in 0.6.6, 19-Dec; left for 0.7.0: "Run setup again" in Settings > Help, a "Finish later" checklist on Home, live preview on the Appearance step, translated accent names) | 28 | 0.7.0 |
 | UI | **Smart Features tab redesign** (model size cards vs the model in use are confusing) | 28 | 0.7.0 |
 | UI | **Density modes** built 21-Dec-2026, committed 567f91d, CI green (Compact / Comfortable / Relaxed plus the super-compact switch, one table in `ThemeService` that reaches every window, dialog and menu through the shared styles; spec docs/FUTURE-DESIGN.md section 17). Left: owner checks per 17e; Onboarding inner steps and the left Profile panel keep their own fixed layout | 28 | 0.7.0 |

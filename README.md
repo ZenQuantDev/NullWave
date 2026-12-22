@@ -256,9 +256,13 @@ See [ROADMAP.md](ROADMAP.md) for the full phased development plan.
 
 ---
 
-## AI assistance
+## How AI is used
 
-NullWave is built with AI assistance (Claude, by Anthropic): much of its code, tests and documentation was written or edited with it, under the maintainer's direction. This is about how the app is made. The app's own AI features are separate: they run on your computer and stay off until you set them up.
+I build NullWave on my own and I'm still learning, so I use AI tools to move faster: mostly Claude (Anthropic), and also Qwen. A good share of the code, tests and documentation was written or edited with them. It isn't vibe-coding, though: I decide what gets built and how it should behave.
+
+You will still run into odd code structure and bugs here and there. That is what a solo project by a beginner looks like, and bug reports and pull requests are very welcome.
+
+The AI features inside the app are a separate thing. They run on your computer and stay off until you set them up.
 
 ## Author
 

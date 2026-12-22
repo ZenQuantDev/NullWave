@@ -2,20 +2,22 @@
 
 Read this, then `docs/PROJECT.md` top block, then `ROADMAP.md`. Branch `dev/v0.7.0` (target 2-3 Jan 2027).
 
-## Start here (22-Dec-2026, morning)
-Everything is committed and pushed to `dev/v0.7.0`; no other worktree, branch or stash holds work. Last check: Debug and Release 0 warnings, 2259/2259 tests. Run `git pull` first, above all on the laptop.
+## Start here (22-Dec-2026, afternoon)
+Artist folders for downloads and the cover editor are built, committed and pushed. Debug and Release 0 warnings, all tests pass.
 
 **Next, in this order:**
 1. Owner: the boxes under "New on 22-Dec" in `docs/HOME-TESTS.md` (downloads, closing, tray icon, phone, duplicates, test versions). Fix what fails.
-2. Artist folders for the library's own `downloads` folder, with a preview before existing files move. Asked for by the owner, not started. `ExportService.Phone.cs` already builds artist folders; reuse it.
-3. Owner: look at the plugin store card (`--dev`), the website preview and the new Easter eggs; run the library health button on the real library for the tag numbers.
-4. Turn on lyrics, command palette, audio and plugins for everyone once tested (`DevMode.ShowV07Features`).
-5. Last change of 0.7.0: database step 13 (FUTURE-DESIGN 22), after the owner chooses four or five columns.
+2. Owner: try the artist folders. Checked live in a scratch folder, including a new download with a stand-in yt-dlp. Not checked: a real library with downloads (the Linux dev library has none in its download folder), Windows, an unplugged drive. New downloads still waiting when NullWave closes are left for the Maintenance button.
+3. Owner: try the cover editor with `--dev` (FUTURE-DESIGN 24). Checked in a scratch folder: Remove borders (also on a copy of the PASTEL GHOST cover, 360x360), turn and undo, save, reset. Not checked: dragging the crop with a mouse, straighten and hold-for-original on screen, Russian, Windows.
+4. Owner: look at the plugin store card (`--dev`), the website preview and the new Easter eggs; run the library health button on the real library for the tag numbers.
+5. Turn on lyrics, command palette, audio, plugins and the cover editor for everyone once tested (`DevMode.ShowV07Features`).
+6. Last change of 0.7.0: database step 13 (FUTURE-DESIGN 22), after the owner chooses four or five columns.
 
 **Waiting for the owner:**
+- Cover editor: built with the defaults (0.7.0 behind `--dev`; written into files like a picked cover). Say if either should differ.
 - Delete the leftover part files and `_orphans` in the real `downloads` folder?
 - Close Dependabot PRs #19, #20, #21 (their updates are already in `7c55733`).
-- WinGet PR https://github.com/microsoft/winget-pkgs/pull/513610: comments not read since 22-Dec 00:53.
+- WinGet PR https://github.com/microsoft/winget-pkgs/pull/513610: read 22-Dec 12:27: validation passed, waiting for a moderator, nothing to do. After the merge add the install line to README and set the `WINGET_TOKEN` secret.
 - Three playlists added 21-Dec 23:16-23:17 have to be added again.
 - Plugin list: sign it and decide on `serial`. Website: publish by hand.
 - More under "Open questions for the owner" below.
