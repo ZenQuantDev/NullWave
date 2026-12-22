@@ -2,6 +2,33 @@
 
 Read this, then `docs/PROJECT.md` top block, then `ROADMAP.md`. Branch `dev/v0.7.0` (target 2-3 Jan 2027).
 
+## Start here (22-Dec-2026, morning)
+Everything is committed and pushed to `dev/v0.7.0`; no other worktree, branch or stash holds work. Last check: Debug and Release 0 warnings, 2259/2259 tests. Run `git pull` first, above all on the laptop.
+
+**Next, in this order:**
+1. Owner: the boxes under "New on 22-Dec" in `docs/HOME-TESTS.md` (downloads, closing, tray icon, phone, duplicates, test versions). Fix what fails.
+2. Artist folders for the library's own `downloads` folder, with a preview before existing files move. Asked for by the owner, not started. `ExportService.Phone.cs` already builds artist folders; reuse it.
+3. Owner: look at the plugin store card (`--dev`), the website preview and the new Easter eggs; run the library health button on the real library for the tag numbers.
+4. Turn on lyrics, command palette, audio and plugins for everyone once tested (`DevMode.ShowV07Features`).
+5. Last change of 0.7.0: database step 13 (FUTURE-DESIGN 22), after the owner chooses four or five columns.
+
+**Waiting for the owner:**
+- Delete the leftover part files and `_orphans` in the real `downloads` folder?
+- Close Dependabot PRs #19, #20, #21 (their updates are already in `7c55733`).
+- WinGet PR https://github.com/microsoft/winget-pkgs/pull/513610: comments not read since 22-Dec 00:53.
+- Three playlists added 21-Dec 23:16-23:17 have to be added again.
+- Plugin list: sign it and decide on `serial`. Website: publish by hand.
+- More under "Open questions for the owner" below.
+
+Everything under this block is detail and history.
+
+## Test versions switch and three small fixes, 22-Dec-2026 (pushed)
+- Settings > Updates > "Also offer test versions" (FUTURE-DESIGN 23): `Preferences.IncludePreReleases`, empty follows the installed build as before. `UpdateService` makes a new Velopack manager when the choice changes. Hidden for Flatpak and distro packages.
+- The scheduled update check also remembers its time in copies without the updater; "Daily" asked at every start there.
+- A downloaded song's details are saved before its cover is fetched, so closing NullWave meanwhile does not lose them.
+- The failed downloads title follows a language change.
+- Not checked: the switch on screen; a real beta offered to an installed copy (needs a published beta).
+
 ## Pushed on `dev/v0.7.0`
 - `7c55733` dependency bump (Avalonia 12.2.2 and others), v0.7.0 plan, `CLAUDE.md`.
 - `b7ba45c` pull request template and contribution guide.
@@ -70,7 +97,7 @@ Not done, and why:
 - More metadata work: the owner wants the tag numbers from the real library first.
 - Release banners (made by hand), SignPath, AUR, `WINGET_TOKEN`, winget-pkgs review: need the owner.
 - Showing lyrics, palette, audio and plugins to everyone: only after the owner has tested them.
-- Smart Features redesign, update channel, `ILibraryStore`, `IMusicSearchProvider`, unverified plugin agreement, "Finish later" checklist: no written spec yet (the rule is spec first).
+- Smart Features redesign, `ILibraryStore`, `IMusicSearchProvider`, unverified plugin agreement, "Finish later" checklist: no written spec yet (the rule is spec first).
 - Tray, close dialog, download queue, phone export: built by another session, see below.
 
 ## Downloads, phone export, tray, duplicates by sound, 22-Dec-2026 (pushed)
@@ -82,7 +109,7 @@ Not done, and why:
 - Checked: Debug and Release 0 warnings, 2232/2232 tests, and live in a scratch folder with a fake yt-dlp: continue after restart, all three close answers, hide to tray, forced kill, phone export, sound check.
 - Not checked: the tray icon's look and menu; the close dialog and the Maintenance row after their last layout change; text colours in the download list; a real yt-dlp download; the real library; Linux; a real phone. Boxes are in `docs/HOME-TESTS.md`.
 - **Open, asked for by the owner:** artist folders for the library's own `downloads` folder, with a preview before existing files move. Only the phone export has them now.
-- **Open, owner decides:** leftover part files and `_orphans` in the real `downloads` folder were not deleted; three playlists added 21-Dec 23:16-23:17 have to be added again.
+- Phone copy: 22-Dec-2026 all 576 files (575 songs and one playlist) were copied to the S25 (`Music/NullWave for phone`) by script and match in size; playing them there was not checked.
 
 ## Review of everything since v0.6.6, 22-Dec-2026
 - `THIRD-PARTY-NOTICES.md`: 14 Avalonia links pointed to a commit that does not exist; SystemEvents and MicroCom.Runtime were behind; the Linux SkiaSharp and HarfBuzzSharp packages were missing. `DocsTruthTests` now compares the notices with the restored packages.

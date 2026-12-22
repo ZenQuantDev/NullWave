@@ -32,6 +32,7 @@ Use a scratch data folder for anything destructive: `NULLWAVE_HOME=<empty folder
 - [ ] Settings > General > Closing the window: turn the tray icon on. The icon looks right, its menu works, closing hides the window, the music goes on.
 - [ ] File > Send to phone, copy to the S25 by USB: artists, covers and playlists show in the phone's music app.
 - [ ] Settings > Maintenance > Find duplicates by sound on the real library: the groups make sense and nothing is removed until you choose.
+- [ ] Settings > Updates: "Also offer test versions" is readable in English and Russian and keeps its state after a restart.
 
 ## Fedora
 
