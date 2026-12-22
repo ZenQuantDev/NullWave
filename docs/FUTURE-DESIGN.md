@@ -736,3 +736,52 @@ A one-way migration (backup first, already the pattern); a column added now and 
 
 ### 23d. Checks (owner, by hand)
 - With an installed 0.6.6: switch on, check, a newer beta is offered (needs a published beta). Switch off again: "up to date".
+
+## 24. Cover editor (built 22-Dec-2026, behind `--dev`)
+
+Owner request: covers work well, but some have black borders (example: "x - pastel ghost"). Wanted: a simple editor with rotate, crop and straighten, resize, undo/redo, reset, format and quality.
+
+### Built
+24b and 24c are done; 24d is as written except: the settings are in `art/edit_{id}.json`, which names the result it
+made, so picking another cover or using Reset cover simply makes the old settings stop applying. Code:
+`Helpers/Imaging/CoverEdit.cs`, `ImageLoad.cs`, `Services/Library/LibraryService.CoverEdit.cs`,
+`Views/Controls/CropArea.cs`, `Views/Dialogs/CoverEditorDialog`. Extracted art is trimmed only when not square.
+The likely cause in 24a was confirmed on the real cover: a 640x480 thumbnail saved untrimmed from the audio file.
+Both questions in 24f took the default: 0.7.0 behind the flag, and the cover is written into files under the same
+tag-write setting as picked covers. The owner can change either.
+
+### 24a. What existed before
+- Bars are trimmed after a thumbnail download (`Helpers/Imaging/ThumbnailCropper.cs`), then `ThumbnailEncoder` applies the format and size settings. Covers live in `<data>/art`.
+- A hand-picked cover is `custom_{id}_{ticks}.jpg` (JPEG 90, at most 1200 wide) and the automatic one is kept as `orig_{id}` (`LibraryService.Covers.cs`). Reset returns to it.
+- SkiaSharp 3.119.4 comes with Avalonia. There is no crop control.
+
+Likely causes of the borders, not checked against the real file: yt-dlp embeds the raw thumbnail and `ExtractAlbumArtAsync` saves it untrimmed; or the trim was refused because less than half of one side would remain (lines 76-77 of the cropper), or a bar holds a logo or noise.
+
+### 24b. Fix first (needed with or without an editor)
+1. The playlist download trims the cover in place with no `IsCustomArt` check (`DownloadService.cs`, `TrimLetterboxInPlace` call).
+2. Cut and split tracks share their source's cover path (`TrackEditService.cs`), and changing or resetting a cover deletes the old `custom_` file without checking other users.
+3. `EncodeCoverJpeg` ignores photo orientation (`SKBitmap.Decode`; `SKImage.FromEncodedData` applies it) and turns transparency black. Reported from a test on 3.119.4.
+4. Also trim covers read out of audio files.
+
+### 24c. Version 1
+One song at a time, behind `DevMode.ShowV07Features` until tested: **Remove borders** (automatic, with tolerance), crop (free, square, original ratio), rotate 90 degrees and flip, straighten (zooms so no empty corners), maximum size, format and quality with the resulting file size, undo/redo, reset, hold to compare with the original. No new package: a small own crop control (the only NuGet one found is circular/avatar oriented and built for Avalonia 11).
+
+Later: apply to a whole album or selection, drop or paste an image, save a copy, pad to square with blur or colour, brightness and contrast, playlist covers.
+Not planned: filters, text, layers, AI retouching, perspective.
+
+### 24d. Data model
+- The untouched source is kept as `src_{id}` with a small record of the edits; the result is always rendered from the source, so editing again loses nothing.
+- The result is a new `custom_{id}_{ticks}` file, never written in place. Automatic refreshes already leave such files alone and the new name refreshes the caches.
+- "Reset edits" returns to the source; the existing "Reset cover" returns to the automatic cover. `src_` must count as user art (kept by clear-all, backups and sweeps).
+- The copy embedded in the audio file stays JPEG and follows the tag-write rules.
+
+### 24e. Entry points and phases
+"Edit cover..." in the track menu and on the detail panel. A dialog with the picture and crop handles on the left and the tools on the right.
+1. The fixes in 24b, with tests in `CustomCoverTests`.
+2. `Helpers/Imaging/CoverEdit.cs`: edit record, geometry, rendering, border detection, with tests.
+3. Storage, both resets, shared paths.
+4. Dialog, crop control, menu entries, English and Russian texts.
+
+### 24f. Open questions for the owner
+- 0.7.0 or later? Suggested: the fixes and Remove borders in 0.7.0, the full editor in 0.7.x.
+- May NullWave write the edited cover into downloaded files, as hand-picked covers are now?
