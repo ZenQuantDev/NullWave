@@ -520,8 +520,20 @@ public partial class PlayerViewModel
         _library.FillQueue(upcoming);
     }
 
+    private int _crossfadeTick;
+
+    /// <summary>VLC's last position tick comes up to a second before the end, too early for the short gapless overlap.
+    /// The newest tick therefore looks again at the right moment.</summary>
+    private async Task CheckCrossfadeLaterAsync(double seconds, float pos)
+    {
+        var (tick, track) = (_crossfadeTick, _currentTrack);
+        await Task.Delay(TimeSpan.FromSeconds(seconds));
+        if (tick == _crossfadeTick && ReferenceEquals(track, _currentTrack) && State == PlaybackState.Playing) CheckCrossfade(pos);
+    }
+
     private void CheckCrossfade(float pos)
     {
+        _crossfadeTick++;
         if (_currentTrack?.MediaType is MediaType.Radio or MediaType.Audiobook) return;
         var fadeSeconds = AudioSettings.TransitionSeconds(_settings.CrossfadeEnabled, _settings.CrossfadeDurationSeconds, _settings.GaplessEnabled);
         var gapless = !_settings.CrossfadeEnabled; // fadeSeconds > 0 and no crossfade: the short overlap that hides the gap
@@ -532,18 +544,32 @@ public partial class PlayerViewModel
         var duration = TrackDuration.TotalSeconds;
         if (duration <= 0 || duration < 2 * fadeSeconds) return; // too short to fade
         var remaining = duration - (pos * duration);
-        if (remaining <= fadeSeconds)
+        if (remaining > fadeSeconds + EdgeSilence.MaxSeconds + 10) return; // the 10 s are for measuring the silence
+        // Peek without side effects (queue head, or the next track of an unshuffled playlist or library); the normal
+        // end-of-track path then plays it. shortcut: shuffled next tracks are not peeked; they rarely continue an album,
+        // and silence at their start is not skipped.
+        var peek = _library.GetQueue() is { Count: > 0 } q ? q[0].Track
+            : _activePlaylist is not { Tracks.Count: > 0 } pl ? _navigator.PeekNext(_currentTrack)
+            : !IsShuffle && PlaylistPosition() is var i && i >= 0 && i < pl.Tracks.Count - 1 ? pl.Tracks[i + 1]
+            : null;
+        var sameAlbum = peek != null && AudioSettings.ContinuesAlbum(_currentTrack.Album, _currentTrack.TrackNumber, peek.Album, peek.TrackNumber);
+        var trim = NullWave.Helpers.DevMode.ShowV07Features && !sameAlbum; // a pause inside an album is meant to be there
+        if (trim)
+        {
+            _edges.Prepare(_currentTrack.FilePath);
+            _edges.Prepare(peek?.FilePath);
+        }
+        var tail = trim ? Math.Min(_edges.Get(_currentTrack.FilePath).Tail, duration - 2 * fadeSeconds) : 0; // a short song is still heard
+        tail = Math.Max(tail, AudioSettings.EndLossSeconds);
+        var wait = remaining - fadeSeconds - tail;
+        if (wait is > 0 and < 1.5) _ = CheckCrossfadeLaterAsync(wait, (float)((duration - fadeSeconds - tail + 0.01) / duration)); // a hair past the moment, for rounding
+        if (AudioSettings.IsTransitionDue(remaining, fadeSeconds, tail))
         {
             _hasTriggeredCrossfade = true;
-            // Peek without side effects (queue head, or the next track of an unshuffled playlist); the normal
-            // end-of-track path then plays it. shortcut: auto-picked next tracks are not peeked; they rarely continue an album.
-            var peek = _library.GetQueue() is { Count: > 0 } q ? q[0].Track
-                : _activePlaylist is { } pl && !IsShuffle && PlaylistPosition() is var i && i >= 0 && i < pl.Tracks.Count - 1 ? pl.Tracks[i + 1]
-                : null;
             // A crossfade would cut into an album meant to run on; the gapless overlap is made for exactly that case.
-            if (!gapless && peek != null && AudioSettings.ContinuesAlbum(_currentTrack.Album, _currentTrack.TrackNumber, peek.Album, peek.TrackNumber))
+            if (!gapless && sameAlbum)
             {
-                Log.Debug("[Crossfade] Skipped: {Next} continues the album", peek.Title);
+                Log.Debug("[Crossfade] Skipped: {Next} continues the album", peek!.Title);
                 return;
             }
             Track? next = null;
@@ -592,7 +618,8 @@ public partial class PlayerViewModel
                 _library.TryRelink(next);
 
             // A song that would end while still fading in is left to the normal end-of-track path.
-            var tooShort = next != null && next.Duration > TimeSpan.Zero && next.Duration.TotalSeconds < 2 * fadeSeconds;
+            var lead = trim ? _edges.Get(next?.FilePath).Lead : 0;
+            var tooShort = next != null && next.Duration > TimeSpan.Zero && next.Duration.TotalSeconds - lead < 2 * fadeSeconds;
 
             if (next != null && !tooShort && !string.IsNullOrEmpty(next.FilePath)
                 && File.Exists(next.FilePath) && PlaybackService.CanOpenLocal(next.FilePath))
@@ -613,9 +640,9 @@ public partial class PlayerViewModel
                 if (hadPlaylist) RebuildAutoQueue(); // also drops the entries of a playlist just left
                 else if (nextFromQueue) RefillAutoQueue();
                 AlbumArtPath = next.AlbumArtPath;
-                Log.Information("Starting crossfade transition to {NextTitle}", next.Title);
+                Log.Information("Starting crossfade transition to {NextTitle}, {Tail:0.0} s before the end and {Lead:0.0} s into the next", next.Title, tail, lead);
                 var sessionId = _playSessionId;
-                var crossfadeTask = _playback.CrossfadeToAsync(next.FilePath, (int)(fadeSeconds * 1000), _volume);
+                var crossfadeTask = _playback.CrossfadeToAsync(next.FilePath, (int)(fadeSeconds * 1000), _volume, lead);
                 _ = crossfadeTask.ContinueWith(t =>
                 {
                     Dispatcher.UIThread.Post(() =>
@@ -637,6 +664,7 @@ public partial class PlayerViewModel
             }
             else
             {
+                if (next != null && !nextFromQueue && hadPlaylist && IsShuffle) _playlistDeckPos--; // draw it again at the end
                 _queueInterrupt = false;
                 Log.Debug("[PlayerViewModel] Approaching end of playlist or no valid next track. Crossfade bypassed.");
             }

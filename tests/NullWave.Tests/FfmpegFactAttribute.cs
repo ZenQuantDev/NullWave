@@ -10,10 +10,16 @@ namespace NullWave.Tests;
 /// </summary>
 public sealed class FfmpegFactAttribute : FactAttribute
 {
-    private static readonly Lazy<string?> Missing = new(() =>
+    internal static readonly Lazy<string?> Missing = new(() =>
         !ProcessRunner.CheckExistsAsync("ffmpeg", ["-version"], 10000).GetAwaiter().GetResult() ? "ffmpeg is not on PATH"
         : !ProcessRunner.CheckExistsAsync("ffprobe", ["-version"], 10000).GetAwaiter().GetResult() ? "ffprobe is not on PATH"
         : null);
 
     public FfmpegFactAttribute() => Skip = Missing.Value;
+}
+
+/// <summary>The same for a test with several inputs.</summary>
+public sealed class FfmpegTheoryAttribute : TheoryAttribute
+{
+    public FfmpegTheoryAttribute() => Skip = FfmpegFactAttribute.Missing.Value;
 }

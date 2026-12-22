@@ -59,6 +59,12 @@ public static class AudioSettings
     public static double TransitionSeconds(bool crossfade, int crossfadeSeconds, bool gapless) =>
         crossfade ? crossfadeSeconds : gapless ? GaplessSeconds : 0;
 
+    /// <summary>What the Windows output drops at the end of a song (see <see cref="EngineArgs"/>); a change has to be over before it.</summary>
+    public static readonly double EndLossSeconds = OperatingSystem.IsWindows() ? 0.25 : 0;
+
+    /// <summary>True when the change to the next song starts now: silence at the end of this one counts as already over.</summary>
+    public static bool IsTransitionDue(double remaining, double fadeSeconds, double tailSilence) => remaining <= fadeSeconds + tailSilence;
+
     /// <summary>True when the next track continues the same album (live albums, DJ mixes): crossfading there
     /// would cut into music that was meant to run on, so the tracks play back to back instead.</summary>
     public static bool ContinuesAlbum(string? album, int trackNumber, string? nextAlbum, int nextTrackNumber) =>
@@ -75,7 +81,14 @@ public static class AudioSettings
     public static string[] EngineArgs(Preferences p, bool windows)
     {
         var args = new List<string>();
-        if (windows) args.Add("--aout=directsound");
+        if (windows)
+        {
+            // The other outputs give both players one shared volume, which breaks the crossfade.
+            args.Add("--aout=directsound");
+            // DirectSound drops what is still buffered when a song ends: about 1 s with VLC's default of 1000 ms.
+            // 200 ms showed no more dropouts than 1000 on a fully loaded CPU; about 0.25 s is still lost.
+            args.Add("--file-caching=200");
+        }
         args.Add("--no-video");
         args.Add("--quiet");
         var mode = p.ReplayGainMode?.ToLowerInvariant();

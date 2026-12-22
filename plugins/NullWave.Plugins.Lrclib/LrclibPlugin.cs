@@ -1,13 +1,12 @@
 using System.Globalization;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using NullWave.Plugins.Contracts;
 
 namespace NullWave.Plugins.Lrclib;
 
 /// <summary>Lyrics from LRCLIB (lrclib.net): free, no key, synced where the community added timings.
 /// Off by default: turning it on sends the playing track's title, artist, album and length to lrclib.net.</summary>
-public sealed partial class LrclibPlugin : ILyricsProvider
+public sealed class LrclibPlugin : ILyricsProvider
 {
     private IPluginHost? _host;
 
@@ -63,35 +62,9 @@ public sealed partial class LrclibPlugin : ILyricsProvider
         if (root.ValueKind != JsonValueKind.Object) return null;
         if (root.TryGetProperty("instrumental", out var inst) && inst.ValueKind == JsonValueKind.True)
             return new Lyrics(LyricsKind.Instrumental, Array.Empty<LyricsLine>(), "LRCLIB");
-        if (Text(root, "syncedLyrics") is { } synced && ParseLrc(synced) is { Count: > 0 } lines)
-            return new Lyrics(LyricsKind.Synced, lines, "LRCLIB");
-        if (Text(root, "plainLyrics") is { } plain)
-            return new Lyrics(LyricsKind.Plain, plain.Replace("\r", "").Split('\n').Select(l => new LyricsLine(TimeSpan.Zero, l)).ToList(), "LRCLIB");
-        return null;
+        return LrcText.ToLyrics(Text(root, "syncedLyrics"), "LRCLIB") ?? LrcText.ToLyrics(Text(root, "plainLyrics"), "LRCLIB");
     }
 
     private static string? Text(JsonElement root, string name) =>
         root.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(v.GetString()) ? v.GetString() : null;
-
-    [GeneratedRegex(@"^\[(\d{1,3}):(\d{2}(?:[.:]\d{1,3})?)\]")]
-    private static partial Regex Stamp();
-
-    /// <summary>LRC lines "[mm:ss.xx] text", sorted by time. A line with several stamps repeats; tag lines ([ar:…]) are skipped.</summary>
-    internal static List<LyricsLine> ParseLrc(string lrc)
-    {
-        var lines = new List<LyricsLine>();
-        foreach (var raw in lrc.Replace("\r", "").Split('\n'))
-        {
-            var rest = raw.Trim();
-            var times = new List<TimeSpan>();
-            for (var m = Stamp().Match(rest); m.Success; m = Stamp().Match(rest))
-            {
-                var seconds = double.Parse(m.Groups[2].Value.Replace(':', '.'), CultureInfo.InvariantCulture);
-                times.Add(TimeSpan.FromMinutes(int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture)) + TimeSpan.FromSeconds(seconds));
-                rest = rest[m.Length..];
-            }
-            foreach (var t in times) lines.Add(new LyricsLine(t, rest.Trim()));
-        }
-        return lines.OrderBy(l => l.Time).ToList();
-    }
 }

@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using NullWave.Helpers;
 using NullWave.Plugins.Contracts;
 using NullWave.Plugins.Lrclib;
 using NullWave.Services;
@@ -19,7 +20,7 @@ public class LrclibTests
     [Fact]
     public void Lrc_lines_parse_sorted_with_repeats_and_tags_skipped()
     {
-        var lines = LrclibPlugin.ParseLrc("[ar:Someone]\n[00:12.50] Second\r\n[00:01.00][01:00.25]Chorus\n[00:05:10] Third style\nno stamp");
+        var lines = Parse("""{"syncedLyrics":"[ar:Someone]\n[00:12.50] Second\r\n[00:01.00][01:00.25]Chorus\n[00:05:10] Third style\nno stamp"}""")!.Lines;
 
         Assert.Equal(new[] { "Chorus", "Third style", "Second", "Chorus" }, lines.Select(l => l.Text));
         Assert.Equal(TimeSpan.FromSeconds(1), lines[0].Time);
@@ -140,6 +141,106 @@ public class LyricsServiceTests
         Assert.Same(Synced, LyricsService.Best(Plain, null, Synced));
         Assert.Same(Plain, LyricsService.Best(new Lyrics(LyricsKind.Plain, [new(TimeSpan.Zero, "x")], "short"), Plain));
         Assert.Null(LyricsService.Best(null, null));
+    }
+
+    private static async Task<string> SongAsync(string dir, string ext)
+    {
+        Directory.CreateDirectory(dir);
+        var path = Path.Combine(dir, "song" + ext);
+        var made = await ProcessRunner.RunAsync("ffmpeg", ["-hide_banner", "-y", "-f", "lavfi", "-i", "sine=duration=1", path]);
+        Assert.Equal(0, made.ExitCode);
+        return path;
+    }
+
+    private static void Tag(string path, Action<TagLib.File> write) { using var f = TagLib.File.Create(path); write(f); f.Save(); }
+
+    [FfmpegTheory]
+    [InlineData(".mp3")]
+    [InlineData(".flac")]
+    [InlineData(".ogg")]
+    [InlineData(".m4a")]
+    public async Task Lyrics_in_the_file_are_read_plain_or_timed(string ext)
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "nw-lyrics-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var path = await SongAsync(dir, ext);
+            Assert.Null(FileLyrics.Read(path));
+
+            Tag(path, f => f.Tag.Lyrics = "one\ntwo");
+            var plain = FileLyrics.Read(path)!;
+            Assert.Equal((LyricsKind.Plain, "one|two"), (plain.Kind, string.Join("|", plain.Lines.Select(l => l.Text))));
+
+            Tag(path, f => f.Tag.Lyrics = "[00:01.00]one\n[00:02.50]two");
+            var timed = FileLyrics.Read(path)!;
+            Assert.Equal((LyricsKind.Synced, TimeSpan.FromSeconds(2.5)), (timed.Kind, timed.Lines[1].Time));
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    [FfmpegTheory]
+    [InlineData("Hello |world|\nNext |line")] // break before the new line
+    [InlineData("Hello |world\n|Next |line")] // break after the old one
+    [InlineData("Hello world|Next line")]     // one entry per line
+    public async Task Timed_mp3_frames_become_lines_and_win_over_plain_text(string entries)
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "nw-lyrics-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var path = await SongAsync(dir, ".mp3");
+            var texts = entries.Split('|');
+            Tag(path, f =>
+            {
+                f.Tag.Lyrics = "plain";
+                ((TagLib.Id3v2.Tag)f.GetTag(TagLib.TagTypes.Id3v2, true)).AddFrame(
+                    new TagLib.Id3v2.SynchronisedLyricsFrame("", "eng", TagLib.Id3v2.SynchedTextType.Lyrics, TagLib.StringType.UTF16)
+                    {
+                        Format = TagLib.Id3v2.TimestampFormat.AbsoluteMilliseconds,
+                        Text = texts.Select((t, i) => new TagLib.Id3v2.SynchedText(1000 * (i + 1), t)).ToArray(),
+                    });
+            });
+
+            var found = FileLyrics.Read(path)!;
+
+            Assert.Equal(LyricsKind.Synced, found.Kind);
+            Assert.Equal(["Hello world", "Next line"], found.Lines.Select(l => l.Text));
+            Assert.Equal(TimeSpan.FromSeconds(Array.FindIndex(texts, t => t.Contains("Next")) + 1), found.Lines[1].Time);
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    [FfmpegFact]
+    public async Task File_lyrics_win_without_asking_online_and_are_the_fallback_when_turned_off()
+    {
+        var (service, registry, dir) = Make();
+        var online = new FakeLyrics("fake-online", Synced);
+        registry.Register(online);
+        try
+        {
+            var path = await SongAsync(dir, ".mp3");
+            Tag(path, f => f.Tag.Lyrics = "from file");
+            var track = new TrackInfo("t", "a");
+
+            Assert.Equal("from file", (await service.GetAsync(track, "k", path))!.Lines[0].Text);
+            Assert.Equal(0, online.Calls);
+            Assert.Equal("S", (await service.GetAsync(track, "k", path, preferFile: false))!.Source);
+
+            online.IsEnabled = false;
+            service.Forget("k");
+            Assert.Equal("from file", (await service.GetAsync(track, "k", path, preferFile: false))!.Lines[0].Text);
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    [Fact]
+    public void A_missing_or_damaged_file_has_no_lyrics()
+    {
+        Assert.Null(FileLyrics.Read(null));
+        Assert.Null(FileLyrics.Read("C:/nope.mp3"));
+        var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".flac");
+        File.WriteAllText(path, "not a song");
+        try { Assert.Null(FileLyrics.Read(path)); }
+        finally { File.Delete(path); }
     }
 
     [Theory]

@@ -289,6 +289,15 @@ public partial class PlaybackNavigator : ObservableObject
         return null;
     }
 
+    /// <summary>The next library track in list order, without moving on. Null while shuffling and at the end of the list.</summary>
+    public Track? PeekNext(Track current)
+    {
+        if (IsShuffle) return null; // drawn only when it is needed
+        var queue = NavigationPool(current);
+        EnsureIndexMap(queue);
+        return _trackIndexMap.TryGetValue(current.Id, out var i) && i < queue.Count - 1 ? queue[i + 1] : null;
+    }
+
     private Track? GetSmartRecommendation(Track current, IReadOnlyList<Track> queue)
     {
         var scored = RankSimilar(current, queue, _history.ToHashSet());

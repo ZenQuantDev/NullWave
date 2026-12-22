@@ -63,13 +63,18 @@ public sealed class LevelEnvelope
     /// <summary>Decodes the file with ffmpeg (8 kHz mono, at most 15 minutes) and builds the envelope. Null when the file is
     /// missing, ffmpeg is not installed or it fails; the scene then simply does not react.</summary>
     public static async Task<LevelEnvelope?> ComputeAsync(string path, CancellationToken ct = default)
+        => await DecodeAsync(path, [], MaxSeconds, ct) is { } pcm ? FromPcm(pcm) : null;
+
+    /// <summary>16-bit mono samples of (a part of) the file at <see cref="SampleRate"/>, or null when it cannot be read.
+    /// <paramref name="seek"/>: ffmpeg options placed before the input.</summary>
+    internal static async Task<byte[]?> DecodeAsync(string path, string[] seek, int maxSeconds, CancellationToken ct)
     {
         if (!File.Exists(path)) return null;
-        var psi = new ProcessStartInfo("ffmpeg")
+        var psi = new ProcessStartInfo(NullWave.Helpers.PlatformHelper.ResolveExecutable("ffmpeg"))
         {
             RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true,
         };
-        foreach (var a in new[] { "-v", "quiet", "-nostdin", "-i", path, "-vn", "-ac", "1", "-ar", SampleRate.ToString(), "-t", MaxSeconds.ToString(), "-f", "s16le", "-" })
+        foreach (var a in new[] { "-v", "quiet", "-nostdin" }.Concat(seek).Concat(new[] { "-i", path, "-vn", "-ac", "1", "-ar", SampleRate.ToString(), "-t", maxSeconds.ToString(), "-f", "s16le", "-" }))
             psi.ArgumentList.Add(a);
         try
         {
@@ -79,7 +84,7 @@ public sealed class LevelEnvelope
             using var buffer = new MemoryStream();
             await process.StandardOutput.BaseStream.CopyToAsync(buffer, ct);
             await process.WaitForExitAsync(ct);
-            return process.ExitCode == 0 && buffer.Length > 0 ? FromPcm(buffer.GetBuffer().AsSpan(0, (int)buffer.Length)) : null;
+            return process.ExitCode == 0 && buffer.Length > 0 ? buffer.ToArray() : null;
         }
         catch (OperationCanceledException) { return null; }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or IOException or InvalidOperationException)
