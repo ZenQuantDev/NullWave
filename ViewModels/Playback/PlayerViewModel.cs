@@ -203,6 +203,9 @@ public partial class PlayerViewModel : ViewModelBase, IDisposable
             ToastService.Instance.Show(string.Format(LocalizationService.Instance["Toast_Radio_Unreachable"], _currentTrack.Title), ToastType.Warning, scope: "radio"); 
         });
 
+    /// <summary>False while NullWave only finishes its downloads in the background: a song that arrives then must not start.</summary>
+    public bool PlaysFinishedDownloads { get; set; } = true;
+
     private void OnDownloadCompleted(string trackId, string filePath, bool isInteractive)
     {
         if (!isInteractive || string.IsNullOrEmpty(filePath)) return;
@@ -237,7 +240,7 @@ public partial class PlayerViewModel : ViewModelBase, IDisposable
             {
                 var fresh = _library.GetAll().FirstOrDefault(t => t.Id == id) ?? track;
                 
-                if (_currentTrack?.Id == id || _state != PlaybackState.Playing) 
+                if (PlaysFinishedDownloads && (_currentTrack?.Id == id || _state != PlaybackState.Playing)) 
                     PlayTrack(fresh);
                 else 
                     ToastService.Instance.Show(string.Format(LocalizationService.Instance["Toast_Download_Done"], fresh.Title), ToastType.Success, scope: "download");
