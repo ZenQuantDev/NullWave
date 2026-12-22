@@ -180,6 +180,33 @@ public partial class LibraryViewModel
     }
 
     [RelayCommand]
+    private async Task EditCoverAsync(object? scope)
+    {
+        if (Targets(scope) is [var track] && await EditCoverAsync(_library, track)) TriggerRefresh(debounce: false);
+    }
+
+    /// <summary>Shared by the track menu and the detail panel; true when a new cover was saved.</summary>
+    internal static async Task<bool> EditCoverAsync(LibraryService library, Track track)
+    {
+        var saved = await DialogService.Instance.ShowDialogAsync<bool?>(() => new Views.Dialogs.CoverEditorDialog(track, library)) == true;
+        if (!saved) return false;
+        NullActionLogger.User("EditCover", "saved", "LibraryViewModel");
+        ToastService.Instance.Show(string.Format(LocalizationService.Instance["Cover_Updated"], 1), ToastType.Success, scope: "cover");
+        return true;
+    }
+
+    [RelayCommand]
+    private async Task RemoveCoverBordersAsync(object? scope)
+    {
+        var targets = Targets(scope);
+        var count = await Task.Run(() => _library.RemoveCoverBorders(targets));
+        NullActionLogger.User("RemoveCoverBorders", $"count={count}", "LibraryViewModel");
+        if (count > 0) TriggerRefresh(debounce: false);
+        ToastService.Instance.Show(count > 0 ? string.Format(LocalizationService.Instance["Cover_BordersRemoved"], count)
+            : LocalizationService.Instance["CoverEdit_NoBorders"], ToastType.Info, scope: "cover");
+    }
+
+    [RelayCommand]
     private void BulkAddToQueue(object? scope)
     {
         var targets = Targets(scope);

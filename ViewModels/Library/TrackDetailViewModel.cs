@@ -222,6 +222,7 @@ public class TrackDetailViewModel : ViewModelBase
 
     public string? CurrentTrackArtPath => _currentTrack?.AlbumArtPath;
     public bool HasCustomArt => NullWavePaths.IsCustomArt(_currentTrack?.AlbumArtPath);
+    public bool CanEditCover => DevMode.ShowV07Features && File.Exists(_currentTrack?.AlbumArtPath);
     public string DisplayUrl => _currentTrack?.Url ?? _currentTrack?.FilePath ?? "-";
     
     public string DisplaySource => _currentTrack?.MediaType switch
@@ -267,6 +268,7 @@ public class TrackDetailViewModel : ViewModelBase
     public ICommand RelinkFileCommand { get; }
     public ICommand ChangeCoverCommand { get; }
     public ICommand ResetCoverCommand { get; }
+    public ICommand EditCoverCommand { get; }
 
     public TrackDetailViewModel(LibraryService library, MetadataLookup metadata, IdentityService identity, PreferencesService prefs)
     {
@@ -290,6 +292,10 @@ public class TrackDetailViewModel : ViewModelBase
             var image = await DialogService.Instance.PickFileAsync(
                 LocalizationService.Instance["Cover_Picker_Title"], "*.jpg", "*.jpeg", "*.png", "*.webp", "*.bmp");
             if (!string.IsNullOrEmpty(image)) await LibraryViewModel.ApplyCoverAsync(_library, new[] { track }, image);
+        });
+        EditCoverCommand = new RelayCommand(async () =>
+        {
+            if (_currentTrack is { } track) await LibraryViewModel.EditCoverAsync(_library, track);
         });
         ResetCoverCommand = new RelayCommand(async () =>
         {
@@ -358,6 +364,7 @@ public class TrackDetailViewModel : ViewModelBase
     {
         OnPropertyChanged(nameof(CurrentTrackArtPath));
         OnPropertyChanged(nameof(HasCustomArt));
+        OnPropertyChanged(nameof(CanEditCover));
         OnPropertyChanged(nameof(DisplayUrl));
         OnPropertyChanged(nameof(DisplaySource));
         OnPropertyChanged(nameof(DisplayAlbum));

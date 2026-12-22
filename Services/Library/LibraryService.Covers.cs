@@ -22,7 +22,7 @@ public partial class LibraryService
     /// <summary>Re-encodes any image SkiaSharp reads (jpg/png/webp/…) to a JPEG at most 1200px wide.</summary>
     internal static byte[] EncodeCoverJpeg(string imagePath)
     {
-        using var src = SKBitmap.Decode(imagePath)
+        using var src = ImageLoad.Upright(imagePath, SKColors.White)
             ?? throw new InvalidDataException($"Not a readable image: {Path.GetFileName(imagePath)}");
         return ToJpeg(src, MaxCoverWidth);
     }
@@ -42,7 +42,7 @@ public partial class LibraryService
     {
         if (size < 0) return null;
         if (size == 0) return picture;
-        using var src = SKBitmap.Decode(picture);
+        using var src = ImageLoad.Upright(picture, SKColors.White);
         return src == null || src.Width <= size ? picture : ToJpeg(src, size);
     }
 
@@ -89,28 +89,30 @@ public partial class LibraryService
         Directory.CreateDirectory(NullWavePaths.ArtCacheDir);
         var ticks = DateTime.UtcNow.Ticks; // new name each time: the image cache is keyed by path
 
-        foreach (var t in tracks)
-        {
-            var old = t.AlbumArtPath;
-            if (!NullWavePaths.IsUserArt(old) && !string.IsNullOrEmpty(old) && File.Exists(old) && FindOriginalArt(t) == null)
-            {
-                try { File.Copy(old, Path.Combine(NullWavePaths.ArtCacheDir, $"orig_{t.Id:N}{Path.GetExtension(old)}")); }
-                catch (Exception ex) { Log.Warning(ex, "[Covers] Could not keep the automatic cover of {Title}", t.Title); }
-            }
-
-            var dest = Path.Combine(NullWavePaths.ArtCacheDir, $"custom_{t.Id:N}_{ticks}.jpg");
-            File.WriteAllBytes(dest, jpeg);
-            t.AlbumArtPath = dest;
-            if (NullWavePaths.IsCustomArt(old)) DeleteArtFile(old!);
-
-            EmbedIfAllowed(t, jpeg);
-            _db.Update(t);
-        }
+        foreach (var t in tracks) GiveCustomArt(t, jpeg, ".jpg", jpeg, ticks);
 
         StateVersion++;
         OnLibraryChanged();
         Log.Information("[Covers] Custom cover set on {Count} track(s)", tracks.Count);
         return tracks.Count;
+    }
+
+    private void GiveCustomArt(Track t, byte[] picture, string extension, byte[] jpeg, long ticks)
+    {
+        var old = t.AlbumArtPath;
+        // A cut or split part shares its source's cover; the source's original becomes the part's too.
+        if (NullWavePaths.IsCustomArt(old) && FindOriginalArt(t) == null && FindOriginal(OwnerId(old!)) is { } sourceOrig)
+            CopyArt(sourceOrig, $"orig_{t.Id:N}{Path.GetExtension(sourceOrig)}");
+        if (!NullWavePaths.IsUserArt(old) && !string.IsNullOrEmpty(old) && File.Exists(old) && FindOriginalArt(t) == null)
+            CopyArt(old, $"orig_{t.Id:N}{Path.GetExtension(old)}");
+
+        var dest = Path.Combine(NullWavePaths.ArtCacheDir, $"custom_{t.Id:N}_{ticks}{extension}");
+        File.WriteAllBytes(dest, picture);
+        t.AlbumArtPath = dest;
+        if (NullWavePaths.IsCustomArt(old) && !ArtInUse(old!)) DeleteArtFile(old!);
+
+        EmbedIfAllowed(t, jpeg);
+        _db.Update(t);
     }
 
     /// <summary>Puts the automatic cover back on tracks that have a custom one.</summary>
@@ -120,13 +122,18 @@ public partial class LibraryService
         bool needsRefetch = false;
         foreach (var t in tracks.Where(t => NullWavePaths.IsCustomArt(t.AlbumArtPath)))
         {
-            DeleteArtFile(t.AlbumArtPath!);
-            var orig = FindOriginalArt(t);
+            var custom = t.AlbumArtPath!;
+            var owner = OwnerId(custom);
+            var orig = FindOriginalArt(t) ?? FindOriginal(owner);
             if (orig != null)
             {
                 // Leave the orig_ name behind so automatic refreshes may replace it again.
                 var restored = Path.Combine(NullWavePaths.ArtCacheDir, $"auto_{t.Id:N}_{DateTime.UtcNow.Ticks}{Path.GetExtension(orig)}");
-                File.Move(orig, restored);
+                // Another song with a cover made from the same original still needs it. The file goes in
+                // place before the track is told: the screen loads it as soon as the path changes.
+                var name = Path.GetFileNameWithoutExtension(orig)["orig_".Length..];
+                if (OriginalNeeded(name, except: t)) File.Copy(orig, restored);
+                else File.Move(orig, restored);
                 t.AlbumArtPath = restored;
                 byte[]? jpeg = null;
                 try { jpeg = EncodeCoverJpeg(restored); } catch (Exception ex) { Log.Warning(ex, "[Covers] Could not re-encode {Path}", restored); }
@@ -138,6 +145,8 @@ public partial class LibraryService
                 EmbedIfAllowed(t, null);
                 needsRefetch = true;
             }
+            if (!ArtInUse(custom)) DeleteArtFile(custom);
+            DeleteEditFiles(t);
             _db.Update(t);
             reset++;
         }
@@ -165,12 +174,17 @@ public partial class LibraryService
         var files = Directory.GetFiles(dir);
         HashSet<string> inUse;
         HashSet<string> keepOrig;
+        HashSet<string> keepEdit;
         lock (_tracksLock)
         {
             inUse = _tracks.Where(t => !string.IsNullOrEmpty(t.AlbumArtPath))
                 .Select(t => Path.GetFileName(t.AlbumArtPath!)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            keepEdit = _tracks.Where(t => NullWavePaths.IsCustomArt(t.AlbumArtPath))
+                .SelectMany(t => new[] { $"src_{t.Id:N}", $"edit_{t.Id:N}" })
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
             keepOrig = _tracks.Where(t => NullWavePaths.IsCustomArt(t.AlbumArtPath))
-                .Select(t => $"orig_{t.Id:N}").ToHashSet(StringComparer.OrdinalIgnoreCase);
+                .SelectMany(t => new[] { $"orig_{t.Id:N}", $"orig_{OwnerId(t.AlbumArtPath!)}" })
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
         }
 
         int deleted = 0;
@@ -180,7 +194,9 @@ public partial class LibraryService
             bool unused =
                 (name.StartsWith("custom_", StringComparison.OrdinalIgnoreCase) || name.StartsWith("auto_", StringComparison.OrdinalIgnoreCase))
                     ? !inUse.Contains(name)
-                : name.StartsWith("orig_", StringComparison.OrdinalIgnoreCase) && !keepOrig.Contains(Path.GetFileNameWithoutExtension(name));
+                : name.StartsWith("orig_", StringComparison.OrdinalIgnoreCase) ? !keepOrig.Contains(Path.GetFileNameWithoutExtension(name))
+                : (name.StartsWith("src_", StringComparison.OrdinalIgnoreCase) || name.StartsWith("edit_", StringComparison.OrdinalIgnoreCase))
+                    && !keepEdit.Contains(Path.GetFileNameWithoutExtension(name));
             if (!unused) continue;
             DeleteArtFile(path);
             deleted++;
@@ -189,10 +205,37 @@ public partial class LibraryService
         return deleted;
     }
 
-    private static string? FindOriginalArt(Track t)
+    private static string? FindOriginalArt(Track t) => FindOriginal(t.Id.ToString("N"));
+
+    private static string? FindOriginal(string id)
     {
         var dir = NullWavePaths.ArtCacheDir;
-        return Directory.Exists(dir) ? Directory.EnumerateFiles(dir, $"orig_{t.Id:N}.*").FirstOrDefault() : null;
+        return id.Length > 0 && Directory.Exists(dir) ? Directory.EnumerateFiles(dir, $"orig_{id}.*").FirstOrDefault() : null;
+    }
+
+    /// <summary>The song a "custom_{id}_{ticks}" cover was first made for; empty for any other name.</summary>
+    private static string OwnerId(string art)
+    {
+        var parts = Path.GetFileNameWithoutExtension(art).Split('_');
+        return parts.Length == 3 && Guid.TryParseExact(parts[1], "N", out _) ? parts[1] : "";
+    }
+
+    private bool ArtInUse(string path)
+    {
+        lock (_tracksLock) return _tracks.Any(t => string.Equals(t.AlbumArtPath, path, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private bool OriginalNeeded(string id, Track except)
+    {
+        lock (_tracksLock)
+            return _tracks.Any(t => t.Id != except.Id && NullWavePaths.IsCustomArt(t.AlbumArtPath)
+                && (t.Id.ToString("N") == id || OwnerId(t.AlbumArtPath!) == id));
+    }
+
+    private static void CopyArt(string from, string name)
+    {
+        try { File.Copy(from, Path.Combine(NullWavePaths.ArtCacheDir, name), overwrite: true); }
+        catch (Exception ex) { Log.Warning(ex, "[Covers] Could not copy {Path}", from); }
     }
 
     private static void DeleteArtFile(string path)

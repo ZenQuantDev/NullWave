@@ -9,6 +9,7 @@ using NullWave.Helpers;
 using NullWave.Models;
 using NullWave.Services.Metadata;
 using Serilog;
+using SkiaSharp;
 
 namespace NullWave.Services;
 
@@ -211,6 +212,12 @@ public class MetadataService
                 if (!System.IO.File.Exists(artPath))
                 {
                     System.IO.File.WriteAllBytes(artPath, picture.Data.Data);
+                    // A picture that is not square is a video thumbnail with its frame still on. Square covers
+                    // are left alone: a dark margin there is usually part of the artwork.
+                    var isSquare = true;
+                    using (var codec = SKCodec.Create(artPath))
+                        if (codec != null) isSquare = Math.Abs(codec.Info.Width - codec.Info.Height) <= codec.Info.Width / 50;
+                    if (!isSquare) ThumbnailCropper.TrimLetterboxInPlace(artPath);
                     Log.Information("Album art extracted: {Path}", artPath);
                 }
                 return artPath;

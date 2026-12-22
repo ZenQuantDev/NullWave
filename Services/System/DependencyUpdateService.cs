@@ -374,7 +374,9 @@ public class DependencyUpdateService
                 return result.StandardOutput;
 
             if (!string.IsNullOrWhiteSpace(result.StandardError))
-                Log.Warning("[DependencyUpdate] {Cmd} exited {Code}: {Err}", cmd, result.ExitCode, result.StandardError.Trim());
+                // -1 on a version question means the program is not installed, which is a normal answer.
+                Log.Write(result.ExitCode == -1 && args is ["--version" or "-version"] ? Serilog.Events.LogEventLevel.Debug : Serilog.Events.LogEventLevel.Warning,
+                    "[DependencyUpdate] {Cmd} exited {Code}: {Err}", cmd, result.ExitCode, result.StandardError.Trim());
 
             return null;
         }

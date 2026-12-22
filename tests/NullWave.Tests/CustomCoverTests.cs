@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using NullWave.Helpers;
 using NullWave.Models;
 using NullWave.Services;
+using NullWave.Services.Metadata;
 using SkiaSharp;
 using Xunit;
 
@@ -163,6 +164,204 @@ public sealed class CustomCoverTests : IDisposable
         Assert.True(MetadataService.EmbedCover(wav, null));
         using (var f = TagLib.File.Create(wav))
             Assert.Empty(f.Tag.Pictures);
+    }
+
+    /// <summary>A black 640x480 frame around a square picture, as in a YouTube thumbnail of a square cover.</summary>
+    private string Framed()
+    {
+        var path = Path.Combine(_work, $"{Guid.NewGuid():N}.jpg");
+        using var bmp = new SKBitmap(640, 480);
+        using (var canvas = new SKCanvas(bmp))
+        {
+            canvas.Clear(SKColors.Black);
+            using var paint = new SKPaint { Color = SKColors.SkyBlue };
+            canvas.DrawRect(new SKRect(140, 60, 500, 420), paint);
+        }
+        using var data = bmp.Encode(SKEncodedImageFormat.Jpeg, 90);
+        File.WriteAllBytes(path, data.ToArray());
+        return path;
+    }
+
+    private static (int, int) Size(string path)
+    {
+        using var bmp = SKBitmap.Decode(path);
+        return (bmp.Width, bmp.Height);
+    }
+
+    [Fact]
+    public void Automatic_trimming_never_rewrites_a_picked_cover()
+    {
+        var picked = Path.Combine(NullWavePaths.ArtCacheDir, $"custom_{Guid.NewGuid():N}_1.jpg");
+        File.Copy(Framed(), picked);
+
+        Assert.False(ThumbnailCropper.TrimLetterboxInPlace(picked));
+        Assert.Equal((640, 480), Size(picked));
+        File.Delete(picked);
+    }
+
+    [Fact]
+    public void Changing_or_resetting_a_shared_cover_keeps_the_file_for_the_other_song()
+    {
+        var song = AddTrackWithAutoArt("source");
+        var autoBytes = File.ReadAllBytes(song.AlbumArtPath!);
+        _library.SetCustomArt(new[] { song }, Png(30, 30, SKColors.Blue));
+        var shared = song.AlbumArtPath!;
+        var parts = new[] { "part 1", "part 2" }.Select(name => { var t = AddTrackWithAutoArt(name); t.AlbumArtPath = shared; return t; }).ToArray();
+
+        _library.SetCustomArt(new[] { parts[0] }, Png(30, 30, SKColors.Green));
+        Assert.True(File.Exists(shared));
+
+        // A part has no original of its own: it gets the source's, and the source keeps it too.
+        _library.ResetArt(new[] { parts[1] });
+        Assert.True(File.Exists(shared));
+        Assert.Equal(autoBytes, File.ReadAllBytes(parts[1].AlbumArtPath!));
+        _library.SweepUnusedUserArt();
+        _library.ResetArt(new[] { song });
+        Assert.False(File.Exists(shared));
+        Assert.Equal(autoBytes, File.ReadAllBytes(song.AlbumArtPath!));
+
+        // The part with its own cover can still go back too.
+        _library.ResetArt(new[] { parts[0] });
+        Assert.Equal(autoBytes, File.ReadAllBytes(parts[0].AlbumArtPath!));
+    }
+
+    [Fact]
+    public void A_sideways_photo_is_stored_upright()
+    {
+        var jpeg = Path.Combine(_work, "photo.jpg");
+        using (var bmp = new SKBitmap(40, 20))
+        {
+            bmp.Erase(SKColors.Red);
+            using var data = bmp.Encode(SKEncodedImageFormat.Jpeg, 90);
+            var bytes = data.ToArray();
+            // EXIF block saying "rotate 90 degrees to show".
+            byte[] exif = [0xFF, 0xE1, 0, 34, (byte)'E', (byte)'x', (byte)'i', (byte)'f', 0, 0,
+                (byte)'I', (byte)'I', 42, 0, 8, 0, 0, 0, 1, 0, 0x12, 1, 3, 0, 1, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0];
+            File.WriteAllBytes(jpeg, [.. bytes[..2], .. exif, .. bytes[2..]]);
+        }
+
+        using var stored = SKBitmap.Decode(LibraryService.EncodeCoverJpeg(jpeg));
+
+        Assert.Equal((20, 40), (stored.Width, stored.Height));
+    }
+
+    [Fact]
+    public void Transparent_areas_become_white_not_black()
+    {
+        using var stored = SKBitmap.Decode(LibraryService.EncodeCoverJpeg(Png(20, 20, SKColors.Transparent)));
+
+        Assert.True(stored.GetPixel(10, 10).Red > 240);
+    }
+
+    [Theory]
+    [InlineData(true, 360, 360)]   // framed thumbnail: trimmed
+    [InlineData(false, 300, 300)]  // square cover with a dark margin of its own: left alone
+    public async Task A_cover_read_from_a_file_loses_its_frame_only_when_it_is_not_square(bool framed, int width, int height)
+    {
+        var picture = Framed();
+        if (!framed)
+        {
+            using var bmp = new SKBitmap(300, 300);
+            using (var canvas = new SKCanvas(bmp))
+            {
+                canvas.Clear(SKColors.Black);
+                using var paint = new SKPaint { Color = SKColors.SkyBlue };
+                canvas.DrawRect(new SKRect(30, 30, 270, 270), paint);
+            }
+            using var data = bmp.Encode(SKEncodedImageFormat.Jpeg, 90);
+            File.WriteAllBytes(picture, data.ToArray());
+        }
+        var wav = Path.Combine(_work, $"{Guid.NewGuid():N}.wav");
+        WriteSilentWav(wav);
+        Assert.True(MetadataService.EmbedCover(wav, File.ReadAllBytes(picture)));
+        var metadata = new MetadataService(
+            new ConfigService(new NullWave.Services.Security.KeyStoreService(Path.Combine(_work, "keys.enc"))),
+            new NullWave.Services.Integration.MetadataLookup(() => null));
+
+        var art = await metadata.ExtractAlbumArtAsync(wav);
+
+        Assert.Equal((width, height), Size(art!));
+        File.Delete(art!);
+    }
+
+    private string[] Kept(Track t) => Directory.GetFiles(NullWavePaths.ArtCacheDir, $"*_{t.Id:N}*")
+        .Select(Path.GetFileName).Where(n => n!.StartsWith("src_") || n.StartsWith("edit_")).Select(n => n!).ToArray();
+
+    [Fact]
+    public void An_edit_is_always_made_from_the_untouched_picture()
+    {
+        var t = AddTrackWithAutoArt("edited");
+        File.Copy(Framed(), t.AlbumArtPath!, overwrite: true);
+        var untouched = File.ReadAllBytes(t.AlbumArtPath!);
+
+        _library.SaveCoverEdit(t, new CoverEdit { Crop = new CropRect(0, 0, 0.5, 0.5) });
+        var first = t.AlbumArtPath!;
+        Assert.True(NullWavePaths.IsCustomArt(first));
+        Assert.Equal((320, 240), Size(first));
+
+        var (source, edit) = _library.LoadCoverEdit(t);
+        Assert.Equal(untouched, File.ReadAllBytes(source!));
+        Assert.Equal(0.5, edit.Crop.Width);
+
+        _library.SaveCoverEdit(t, edit with { Crop = CropRect.Full, Format = "png" });
+        Assert.Equal((640, 480), Size(t.AlbumArtPath!)); // back to the whole picture, not the quarter
+        Assert.EndsWith(".png", t.AlbumArtPath);
+        Assert.False(File.Exists(first));
+
+        _library.ClearAllArt();
+        _library.SweepUnusedUserArt();
+        Assert.Equal(2, Kept(t).Length);
+
+        _library.ResetArt(new[] { t });
+        Assert.Equal(untouched, File.ReadAllBytes(t.AlbumArtPath!));
+        Assert.Empty(Kept(t));
+    }
+
+    [Fact]
+    public void Picking_another_picture_after_an_edit_starts_a_new_one()
+    {
+        var t = AddTrackWithAutoArt("repicked");
+        _library.SaveCoverEdit(t, new CoverEdit { Turns = 1 });
+
+        _library.SetCustomArt(new[] { t }, Png(60, 30, SKColors.Blue));
+        var (source, edit) = _library.LoadCoverEdit(t);
+
+        Assert.Equal(t.AlbumArtPath, source);
+        Assert.Equal(new CoverEdit(), edit);
+        _library.ResetArt(new[] { t });
+    }
+
+    [Fact]
+    public void Remove_borders_trims_framed_covers_and_leaves_plain_ones()
+    {
+        var framed = AddTrackWithAutoArt("framed");
+        File.Copy(Framed(), framed.AlbumArtPath!, overwrite: true);
+        var plain = AddTrackWithAutoArt("plain");
+        var plainArt = plain.AlbumArtPath;
+
+        Assert.Equal(1, _library.RemoveCoverBorders(new[] { framed, plain }));
+
+        Assert.Equal((360, 360), Size(framed.AlbumArtPath!));
+        Assert.Equal(plainArt, plain.AlbumArtPath);
+        Assert.Equal(0, _library.RemoveCoverBorders(new[] { framed })); // nothing left to remove
+        _library.ResetArt(new[] { framed });
+        Assert.Equal((640, 480), Size(framed.AlbumArtPath!));
+    }
+
+    [Fact]
+    public void A_reset_cover_is_on_disk_before_anything_is_told_about_it()
+    {
+        var t = AddTrackWithAutoArt("announced");
+        _library.SetCustomArt(new[] { t }, Png(20, 20, SKColors.Blue));
+        var missing = new System.Collections.Generic.List<string>();
+        t.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(Track.AlbumArtPath) && t.AlbumArtPath is { } p && !File.Exists(p)) missing.Add(p);
+        };
+
+        _library.ResetArt(new[] { t });
+
+        Assert.Empty(missing);
     }
 
     private static void WriteSilentWav(string path)
