@@ -2,34 +2,108 @@
 
 Read this, then `docs/PROJECT.md` top block, then `ROADMAP.md`. Branch `dev/v0.7.0` (target 2-3 Jan 2027).
 
-## Start here (22-Dec-2026, afternoon)
-Artist folders for downloads and the cover editor are built, committed and pushed. Debug and Release 0 warnings, all tests pass.
+## Start here (22-Dec-2026, evening)
 
-**Next, in this order:**
-1. Owner: the boxes under "New on 22-Dec" in `docs/HOME-TESTS.md` (downloads, closing, tray icon, phone, duplicates, test versions). Fix what fails.
-2. Owner: try the artist folders. Checked live in a scratch folder, including a new download with a stand-in yt-dlp. Not checked: a real library with downloads (the Linux dev library has none in its download folder), Windows, an unplugged drive. New downloads still waiting when NullWave closes are left for the Maintenance button.
-3. Owner: try the cover editor with `--dev` (FUTURE-DESIGN 24). Checked in a scratch folder: Remove borders (also on a copy of the PASTEL GHOST cover, 360x360), turn and undo, save, reset. Not checked: dragging the crop with a mouse, straighten and hold-for-original on screen, Russian, Windows.
-4. Owner: look at the plugin store card (`--dev`), the website preview and the new Easter eggs; run the library health button on the real library for the tag numbers.
-5. Turn on lyrics, command palette, audio, plugins and the cover editor for everyone once tested (`DevMode.ShowV07Features`).
-6. Last change of 0.7.0: database step 13 (FUTURE-DESIGN 22), after the owner chooses four or five columns.
+**State.** 0.7.0 is feature-complete and in **feature freeze** (owner, 22-Dec-2026): only fixes, texts, docs, and what the owner's hand checks turn up.
+New ideas go to `ROADMAP.md` for 0.7.1 or later. There is no 0.6.7. Schema 13 is in: no more database changes in 0.7.0. The library is backed up by itself
+before the first start (`backups/before-<version>-schema13-...db`).
+
+**What is left is mostly by hand. Next, in this order:**
+1. Owner: start this build with the real library (backup, schema 13), then the open boxes in `docs/HOME-TESTS.md`. Fix what fails.
+2. Owner: try what is hidden (`--dev`): lyrics, command palette, audio, plugins, plugin store card, cover editor, silence skipping, the "Finish setting up" card.
+   Then decide what everyone gets (`DevMode.ShowV07Features`).
+3. Owner: read the Russian texts; look at the Smart features page (FUTURE-DESIGN 25) and the setup window (26).
+4. Fedora: pull, build, the Linux boxes in `docs/HOME-TESTS.md`, and 5, 6 and 7 in `docs/FEDORA-BUGS.md`.
+5. Release: CHANGELOG date, version number, banner, PR to `main`, tag `v0.7.0`, title `NullWave v0.7.0 - "Christmas Rose"`.
 
 **Waiting for the owner:**
-- Cover editor: built with the defaults (0.7.0 behind `--dev`; written into files like a picked cover). Say if either should differ.
-- Delete the leftover part files and `_orphans` in the real `downloads` folder?
-- Close Dependabot PRs #19, #20, #21 (their updates are already in `7c55733`).
-- WinGet PR https://github.com/microsoft/winget-pkgs/pull/513610: read 22-Dec 12:27: validation passed, waiting for a moderator, nothing to do. After the merge add the install line to README and set the `WINGET_TOKEN` secret.
+- **Clipboard question.** Reading the clipboard has not worked since Avalonia 12 (`ClipboardHelper.GetTextAsync` looks for methods that no longer exist). The fix is
+  one line (`await clipboard.TryGetTextAsync()`), but it was **not** made: opening the Add box would then look up a copied link online without a click, and
+  opening Profile would load a copied profile code by itself. `PRIVACY.md` says nothing about it. Proposal: 0.7.1, with a small "Add this link?" message first.
+- Website: `pwsh site/build.ps1 -Out site-out`, look at it, merge to `main`, Settings > Pages > GitHub Actions, run the Website workflow with "publish".
+- Plugin list: look at the store card, decide on `serial` (FUTURE-DESIGN 20g), sign and publish the list (`plugins/store/README.md`).
+- Close Dependabot PRs #19, #20, #21 (their updates are in `7c55733`).
+- WinGet PR https://github.com/microsoft/winget-pkgs/pull/513610: validation passed, waits for a moderator. After the merge: install line in README, `WINGET_TOKEN` secret.
 - Three playlists added 21-Dec 23:16-23:17 have to be added again.
-- Plugin list: sign it and decide on `serial`. Website: publish by hand.
+- Run the library health button on the real library for the tag numbers (decides the rest of FUTURE-DESIGN 19).
 - More under "Open questions for the owner" below.
 
-Everything under this block is detail and history.
+## Already checked: do not do it again
+- **Code read by two sessions, 22-Dec-2026:** nearly everything in Services, ViewModels, Helpers, windows, dialogs, controls, bundled plugins and `tools/BadgeIssuer`
+  (lists in the two review sections below). Not read: `tools/logo`, most of `tools/NullWave.DevMcp`, `FakePluginHost`, charts and scene drawing (`AccentPalette`, `DataScenes`,
+  Donut and Radar chart, `KeyCapsView`, `LogoMark`, `SceneView`), some window layouts. Problems found were fixed; the user-visible ones are in `CHANGELOG.md`. Read again only what changes from here.
+- **Seen in the running app, 22-Dec-2026:** Russian dates, the slideshow Stop button, a playlist download stopped with "Stop and close" that went on after the restart,
+  Import M3U, gapless, saving a queue, sorting Albums and Artists, the Smart features page. Details in the sections below.
+- **False alarms:** the support bundle does redact private data (`SettingsViewModel.BuildDiagnosticsText`); a playlist that "closed halfway" was only waiting for the close question.
+- **Reviewed and left as is:** commands without a button in `LibraryViewModel` (FocusSearch, SortByLastPlayed, FilterBySource) and `FileBrowserViewModel` (ShowThisPc);
+  no connect-time guard in `UrlGuard` (reason in the file); `LoudnessScanner` measures files without a result again on each scan (`shortcut:` comment in the code).
+- **Not checked by anyone yet:** the newest fixes in the running app, a real USB stick or network drive, a real phone, a screen reader, Linux since 21-Dec.
+
+Everything below is detail and history.
+
+## Code review of the leftovers, 22-Dec-2026
+- Read: services in Audio, Plugins, Radio, P2P, Security, SmartSorting and System; the settings, profile and dialog view models; the main window, sidebar, setup and track editor windows; the Ollama and weather plugins. User-visible fixes are in `CHANGELOG.md`.
+- `RecycleBin`: a drive that is not a fixed one (USB stick, network) uses the hidden `.trash` folder beside the song. A wipe keeps `downloads` while songs are still in it.
+- `WeatherService` keeps the coordinates with the cached weather. `DurationFormatter.Format` is the one way to show a song length.
+- Second round the same day: merges and removals go through one ordered queue (`MainViewModel.QueueLibraryChange`, `PlaylistService.ApplyLibraryChanges`), so each playlist is saved once and a merge cannot run after its removal; an import reads a file's tags once (`LocalTagCache.Details`). `ThumbnailEncoder` uses `ImageLoad.Upright` (white behind see-through covers, camera rotation kept); `LyricsView` lets go of its window. `ToastService` locks its list of shown messages. Settings nothing read were removed (`MoodRefreshInterval`, `AIConfidenceThreshold`, `EnableSoundCloud`, `ComposeMode`).
+- Tests: `LeftoverAuditTests`, new cases in `ToastServiceTests` and `SecureDeleteServiceTests`. Debug and Release 0 warnings, 2436 tests pass at the end of the day.
+- Not checked: the changes in the running app, a real USB stick or network drive, Ollama in Docker, Linux.
+
+## Code review of the remaining parts, 22-Dec-2026
+- Read in full: Services/Database, Library, Download, FileSystem, Metadata, Integration; ViewModels/Tools, Library, Playlists and most of Shell and Playback (`SavedSearches`, `PlayerViewModel.Commands` and `.Listening` were read later that day). User-visible fixes are in `CHANGELOG.md`.
+- `DownloadService.ActiveJobs` is changed only under `_jobsLock`; `DownloadManagerViewModel` moves changes to the UI thread.
+- `TrackNormalizer.NormalizeForCompare` remembers up to 50,000 results: 200 imports into 10,000 songs took 1862 ms, now 529 ms.
+- `LibraryService.SaveAll` saves a maintenance run in one transaction; `DatabaseService.CopyIfValid` is the one way to write a backup.
+- Tests: `LibrarySearchTests`, and new cases in `DownloadServiceTests`, `DatabaseSafetyTests`, `FileBrowserTests`, `AutoFetchMetadataTests`. Debug and Release 0 warnings, 2415 tests pass.
+- Not checked: the changes in the running app, a USB drive on Fedora, relinking by hand.
+
+## Step 13, Import M3U, ends of songs, 22-Dec-2026
+- Schema 13: `ContentHash` (indexed), `Fingerprint`, `AcoustId`, `MbRecordingId` on `Track` and `TrackRecord`, and `TrackKey.For`. Nothing fills or reads them before 0.7.2. sqlite-net's `CreateTable` adds the columns and the index, so the step only raises the version. 0.6.6 still opens such a library, with a warning; it refuses to restore a backup made from it.
+- The backup before an upgrade looked only at the app version, which is still 0.6.6 here, so step 13 would have run without one. The marker now includes the schema version.
+- The menu bar was 0 pixels high since it was added (`MenuBarView` had no theme; `StyleKeyOverride` fixes it, `MenuBarViewTests`). Seen in the dev app, English and light: Alt shows it, the File menu opens, Import M3U in it opens the import window.
+- Import M3U: `MainViewModel.ImportM3uCommand`, used by the File menu, the sidebar "+" menu and the Playlists page.
+- Old bug, also in 0.6.6: DirectSound threw away about the last second of local songs. `--file-caching=200` lowers that to 0.25-0.29 s (`AudioSettings.EngineArgs`, `EndLossSeconds`; numbers in PLANS.md, audio system).
+- Old bug: gapless never triggered, because the position updates are too far apart. `CheckCrossfadeLaterAsync` sets a timer for the exact moment.
+- Pauses inside an album are now kept in library playback too (`PlaybackNavigator.PeekNext`).
+- Russian: `TrackWordConverter` (forms of "трек"), `Toast_Title_*`, `Sort_Custom`. The Russian sidebar row of a playlist shows only the count.
+- Review of all uncommitted changes, 22-Dec-2026: M3U import uses `PlaylistService.CreateFrom` (one save); "N tracks" texts come from `LocalizationService.TrackCount`; a skipped crossfade puts the drawn shuffle song back (`CheckCrossfade`, `PlayerShuffleTests`).
+- `SourcePassportTests` failed now and then: the test deleted a song while `Add` was still reading its cover. It now waits (`DeleteWhenFree`), 0 failures in 40 runs. The app was not wrong.
+- Seen in the dev app at volume 0: import from the "+" menu, message counts, gapless between songs and inside an album. Not checked: listening to it, slow or network drives, Linux.
+
+## AI models and AI search, 22-Dec-2026
+- New model list and measurements: FUTURE-DESIGN 25e. Defaults: `qwen3.5:4b`, on battery `qwen3.5:2b`.
+- `AiCandidates` chooses the songs the AI sees (mood mix and `ai:` search). `SuggestTagsForRequestAsync` turns an `ai:` request into tags first. Keyword ranking no longer pads with songs that do not match.
+- Seen in the app: `ai: rainy evening drive` with gemma3:4b on 40 songs without tags gave 5 fitting songs. Not checked: mood mix in the app, a large library, a PC without a graphics card.
+
+## Smart features page and setup extras, 22-Dec-2026
+- AI: `LocalAIService.ConfigureModels` (picked model, or the battery model on battery with switching on); `PickInstalled` is the one rule for a missing model, used by the service and the page. `AIModelCatalog.FitOn` rates a model for this PC. `Preferences.PerformanceModel` is gone; old settings files still load.
+- Setup: `SettingsViewModel.SetupList.cs` with `SetupListCard`, `AppPreview`, `AccentNameConverter` (saved accent names stay English).
+- Seen on screen: the page in English dark and Russian light, AI off, picking a model; preview in both themes; the card with no songs, gone after adding songs. Not checked: a model download, LM Studio, a PC with a battery, the tools and AI lines of the card, Linux.
+
+## Albums/Artists, save queue, lyrics from the file, 22-Dec-2026 evening
+- Albums and Artists: sort menu, spacing, empty page, language change. Sidebar: Files, Favorites, Recently added and sources have a selected row.
+- Save queue as playlist: queue header button, right-click, Ctrl+S (`KeyAction.QueueSave`), `PlaylistService.CreateFrom`.
+- Lyrics from the song file: `Services/Metadata/FileLyrics.cs`; the LRC parser moved to `plugins/NullWave.Plugins.Lrclib/LrcText.cs`, which the app compiles too (the plugin API did not change). Setting `PreferFileLyrics`. Lyrics stay behind `ShowV07Features`.
+- Seen on screen with 9 test songs, light theme, English: sorting, sidebar row, saving a queue and opening it, timed and plain lyrics, "no lyrics" text. Not checked: dark theme, maximized, Linux, real songs with lyrics.
+
+## Keep the PC awake while playing, 22-Dec-2026
+- `Services/System/KeepAwake.cs`, `Preferences.KeepAwakeWhilePlaying` (off), switch in Settings > Audio, wired in `MainViewModel`. Windows: `SetThreadExecutionState`; Linux: `org.freedesktop.ScreenSaver.Inhibit`, ended by closing the D-Bus connection.
+- Checked: the switch on screen (English, light), Windows accepts and releases the request. Not checked: a PC that really stays awake, Linux.
+- The lost 22-Dec lines in `ROADMAP.md` and `docs/PROJECT.md` are back.
+
+## Import summary and skipping silence, 22-Dec-2026
+- `Services/Library/ImportTally.cs`: one message for plugin links, M3U files and YouTube lists. M3U and YouTube used English-only texts before.
+- `Services/Audio/EdgeSilence.cs`, used in `PlayerViewModel.CheckCrossfade`; `CrossfadeToAsync` takes a start position.
+- Seen in the dev app (English, light): M3U import with one missing song, the copy button, a 2 s crossfade that skipped 5.9 s and 3.9 s of silence. Not checked: listening to it, gapless, a real plugin link or YouTube list, Russian, Linux.
+- `EdgeSilenceTests` uses `FfmpegTheory` from `FfmpegFactAttribute.cs` (changed with the lyrics work): commit that first.
 
 ## Test versions switch and three small fixes, 22-Dec-2026 (pushed)
 - Settings > Updates > "Also offer test versions" (FUTURE-DESIGN 23): `Preferences.IncludePreReleases`, empty follows the installed build as before. `UpdateService` makes a new Velopack manager when the choice changes. Hidden for Flatpak and distro packages.
 - The scheduled update check also remembers its time in copies without the updater; "Daily" asked at every start there.
 - A downloaded song's details are saved before its cover is fetched, so closing NullWave meanwhile does not lose them.
 - The failed downloads title follows a language change.
-- Not checked: the switch on screen; a real beta offered to an installed copy (needs a published beta).
+- Seen on screen in English and Russian (22-Dec, 950x680, light). Known: after a language change with Settings open, "Check all dependencies" stays cut off until Settings is opened again.
+- Not checked: a real beta offered to an installed copy (needs a published beta).
 
 ## Pushed on `dev/v0.7.0`
 - `7c55733` dependency bump (Avalonia 12.2.2 and others), v0.7.0 plan, `CLAUDE.md`.
@@ -95,11 +169,10 @@ Also fixed: change notes in About were cut at the line end; the guide still offe
 **For the owner:** look at the store card (dev mode), the site preview and the two new eggs; decide on `serial`; publish the site.
 
 Not done, and why:
-- Database step 13: must be the last change of 0.7.0, older versions refuse the file afterwards, and the owner still has to choose four or five columns.
 - More metadata work: the owner wants the tag numbers from the real library first.
 - Release banners (made by hand), SignPath, AUR, `WINGET_TOKEN`, winget-pkgs review: need the owner.
 - Showing lyrics, palette, audio and plugins to everyone: only after the owner has tested them.
-- Smart Features redesign, `ILibraryStore`, `IMusicSearchProvider`, unverified plugin agreement, "Finish later" checklist: no written spec yet (the rule is spec first).
+- `ILibraryStore`, `IMusicSearchProvider`, unverified plugin agreement: no written spec yet (the rule is spec first).
 - Tray, close dialog, download queue, phone export: built by another session, see below.
 
 ## Downloads, phone export, tray, duplicates by sound, 22-Dec-2026 (pushed)
@@ -110,7 +183,7 @@ Not done, and why:
 - These are visible to everyone (not behind `ShowV07Features`). No new network addresses.
 - Checked: Debug and Release 0 warnings, 2232/2232 tests, and live in a scratch folder with a fake yt-dlp: continue after restart, all three close answers, hide to tray, forced kill, phone export, sound check.
 - Not checked: the tray icon's look and menu; the close dialog and the Maintenance row after their last layout change; text colours in the download list; a real yt-dlp download; the real library; Linux; a real phone. Boxes are in `docs/HOME-TESTS.md`.
-- **Open, asked for by the owner:** artist folders for the library's own `downloads` folder, with a preview before existing files move. Only the phone export has them now.
+- Artist folders for the library's own `downloads` folder followed the same day (`9823271`).
 - Phone copy: 22-Dec-2026 all 576 files (575 songs and one playlist) were copied to the S25 (`Music/NullWave for phone`) by script and match in size; playing them there was not checked.
 
 ## Review of everything since v0.6.6, 22-Dec-2026
@@ -148,7 +221,7 @@ Not done, and why:
 - WinGet (12c): submitted, see below. AUR (12d) and the nightly channel (12e) in 0.7.1; Flatpak (12f) later, libvlc and ffmpeg must be built inside it.
 - Icon packs (13) need semantic icon names first; after density modes and looks.
 - Settings file (14): backups already carry the settings; only "Export / Import settings" is proposed.
-- Sonara ideas (15): embedded lyrics and save queue as playlist are small; keep-awake, import tally, silence trimming next; Listen Together and shared playlists need pairing first.
+- Sonara ideas (15): embedded lyrics and save queue as playlist are small; keep-awake, import tally and silence trimming are built; Listen Together and shared playlists need pairing first.
 
 Last checks (22-Dec-2026): full tests 2254/2254 with both sessions' work merged, Debug and Release builds 0 warnings (after the review fixes).
 
@@ -170,22 +243,20 @@ Last checks (22-Dec-2026): full tests 2254/2254 with both sessions' work merged,
 - AUR draft in `packaging/aur/` (FUTURE-DESIGN 12d): needs an AUR account and a makepkg test on Arch before publishing. The draft is for 0.6.6: it does not update itself from a package folder (it only shows a link), but About cannot say "System package" before 0.7.0.
 
 ## Open questions for the owner
-- Add embedded lyrics and "Save queue as playlist" to 0.7.0?
 - SignPath: apply or not (Sonora shows it working for a similar app; pipeline in FUTURE-DESIGN 12b).
 - Which of the remaining 12-16 designs go into which release (proposal in FUTURE-DESIGN section 9)? AUR needs an AUR account.
 - Plugin store: keep the optional `serial` number (FUTURE-DESIGN 20g)? If yes, add it to `docs/INDEX-FORMAT.md` in the index repository before signing the first list.
-- Schema step 13: four new columns, or five with an unused `Year` (FUTURE-DESIGN 22g)?
 - Banner credit line.
 - VS Code default terminal: PowerShell (set now) or Git Bash.
 - Draft a pinned Discussions post?
 - ZenQuantCode must accept the write invitations on both repos.
 
-## Next 0.7.0 work
+## 0.7.0 work list of 21-Dec-2026 (history)
 Density modes (committed, owner checks per FUTURE-DESIGN 17e), "Christmas Rose" theme (committed, owner checks in FUTURE-DESIGN 18h), sidebar sections and the 6-pin limit (committed; section reorder in Settings, fold memory for Filters and Sources, no drag yet, keyboard reorder built; checked on screen in light theme only, not maximized or Russian), Easter eggs and hidden badges, metadata work, github.io website, fingerprint schema, and unhiding lyrics, palette, audio and plugins from `DevMode.ShowV07Features` once tested. Details in `ROADMAP.md` and `docs/FUTURE-DESIGN.md`.
 
 ## Not tested
 - `verify-index --download` against a real signed zip.
 - Playback of SomaFM `.pls` and laut.fm streams in the app; a live out-of-process laut.fm run.
-- A store UI (none yet), Velopack + SignPath together.
+- Velopack + SignPath together.
 - The new Windows Terminal default profile.
 - The designs in FUTURE-DESIGN 12-16 are on paper only, except 12a (built), 12c (submitted) and 12d (draft). Unchecked facts there: Velopack updating the Windows "Apps" version after a self-update (WinGet), signing Setup.exe after `vpk pack`, the Flathub .NET 10 generator flags.

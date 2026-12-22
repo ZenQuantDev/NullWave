@@ -86,27 +86,27 @@ Ctrl+K palette. All of those were otherwise fine (nothing clipped, plurals right
 - **Steps:** language Russian, default sidebar width (Normal), look at the Filters block.
 - **Expected:** "Недавно добавленные" fits.
 - **Actual:** the last letter is cut off at the sidebar's right edge. Every time.
-- **Status:** open. Shorten the text (`Sidebar_Filter_Recent` in `Helpers/Localization/Locales.cs`) or let it wrap.
+- **Status:** fits on Windows since the sidebar work (seen 22-Dec-2026). Look once more on Fedora.
 
 **7b. Dates and the "Local" chip stay English.**
 - **Steps:** language Russian, open the library list.
 - **Expected:** the Added column in Russian ("18 дек. 2026") and a Russian source name.
 - **Actual:** "18 Dec 2026" and "Local". Cause: `TrackViewModel.cs:18` and `TrackDetailViewModel.cs:234`, `235`, `255` format
   dates with `"dd MMM yyyy"` and no culture, so the app's language is not used. `RelativeTimeConverter.cs:29` does pass a culture.
-- **Status:** open.
+- **Status:** dates fixed 22-Dec-2026 (month names follow the app language); the "Local" chip is still open.
 
 **7c. Slider units.**
 - **Steps:** language Russian, Settings > Audio.
 - **Expected:** "300 мс", "5 с".
 - **Actual:** "300 ms", "5 s".
-- **Status:** open, cosmetic.
+- **Status:** fixed in the code 22-Dec-2026, not yet seen on screen.
 
 **7d. Switching language while the app runs leaves the sort box stale.**
 - **Steps:** with the app open, change the language (Russian to English or back), look at the sort box above the list.
 - **Expected:** it changes with everything else.
 - **Actual:** it keeps the old language ("Date Added" after switching to Russian, "Дата добавления" after switching back)
   until the next start. Everything else updates.
-- **Status:** open, minor.
+- **Status:** fixed 22-Dec-2026 (sort names follow the language).
 
 ## 8. Tooling note (not a bug in the app)
 

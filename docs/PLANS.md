@@ -26,7 +26,7 @@ ordered plan. It replaces the "Equalizer and normalization" row in MASTER-GUIDE 
 - **LibVLC** through LibVLCSharp, with a bundled, plugin-pruned VLC on Windows (system VLC on
   Linux). It starts lazily after the first frame (`WarmUpAsync`, `EnsureReady`); if VLC is
   missing, `EngineError` explains why and the UI stays usable.
-- Options: `--no-video --quiet`, and `--aout=directsound` on Windows. VLC's default output on
+- Options: `--no-video --quiet`, and `--aout=directsound --file-caching=200` on Windows. VLC's default output on
   Windows is WASAPI; DirectSound was picked in `d4a940a` along with the dual-player crossfade.
 - **Two long-lived `MediaPlayer`s** (active + standby) that swap roles on crossfade.
   Transitions are generation-guarded, and native disposal is delayed (fixes a PipeWire segfault
@@ -168,8 +168,10 @@ Each step lands with tests, docs (CHANGELOG, this file, README features) and EN/
 - Enumerate devices on open of Settings → Audio and on `AudioDevice` change events; ComboBox
   with "System default" first. Save the device id; at start, if it is missing, fall back to the
   default and show a one-time toast.
-- Revisit `--aout=directsound`: test WASAPI against the crossfade (two players) on Windows. If
-  it is stable, switch (lower latency, better device switching); otherwise document why we stay.
+- `--aout=directsound` stays (measured 22-Dec-2026): `mmdevice` (WASAPI) and `waveout` play to the end, but both players
+  then share one volume, which breaks the crossfade. DirectSound drops the end of a song, as long as the file buffer:
+  1000 ms (default) 1.04-1.09 s, 300 ms 0.35-0.39, 200 ms 0.25-0.29, 100 ms 0.15-0.19, 0 ms 0.05-0.10. Under full CPU
+  load 200 ms had no more timing warnings than 1000 ms; 0 ms had four times as many. So: 200 ms.
 - Tests: fallback logic with a fake device list.
 
 #### Step 5 — Smoother albums (S–M): A5, A6

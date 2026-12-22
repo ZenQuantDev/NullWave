@@ -12,12 +12,14 @@
 
 ## NullWave Project State
 
-- Updated: 19-Dec-2026. **Current state: [Handoff (18-Dec-2026)](#handoff-18-dec-2026-start-here).** Everything older in this
-  file is history; where it says "uncommitted", that work has since been committed.
-- Branch: dev/v0.6.6
+- Updated: 22-Dec-2026. Branch: `dev/v0.7.0`. Version 0.6.6 is published; 0.7.0 is planned for 2-3 Jan 2027 and is in feature freeze
+  (fixes, texts and docs only).
+- **Current state and next steps: [HANDOFF.md](HANDOFF.md).** Decisions for 0.7.0: the block "Update, 21-Dec-2026" further down in this file.
+- **Everything else in this file is history from 0.6.6 and older.** Do not take tasks from it: "Next actions", "Left to build", "not committed"
+  and "Branch: dev/v0.6.6" below describe those days. Open work is only in HANDOFF.md and [ROADMAP](../ROADMAP.md) ("Never started").
 - Fedora work (14-Dec): Fedora work: [fedora work the whole picture](LINUX.md#fedora-work-the-whole-picture)
 
-### Where v0.6.6 stands
+### Where v0.6.6 stood (history)
 
 Maintainer, 11-Dec: v0.6.6 builds everything planned in the docs, R3-R14 included. The features listed under
 "Held back" are built in v0.6.6 and released in v0.7.0. Where older documents give a feature a v0.7 target, this
@@ -51,7 +53,7 @@ Shown in dev mode only (`DevMode.ShowV07Features`); settings saved by a dev buil
 
 The plugin store has no tab yet, so there is nothing to hide for it.
 
-### Next actions
+### Next actions (history, 0.6.6)
 
 1. Run the open hand tests with a fresh build (TESTING.md).
 2. Build the rest of the plans, in this order (small and unblocked first):
@@ -287,12 +289,12 @@ desktop app. Section 6 of that file says what is done (small logo, URL guard, co
 - Never open `.env` or touch API keys or `~/NullWaveDev` real data. Do not change the look of the main window. Layouts must adapt to the window size.
 - After each task: build, then `dotnet test tests/NullWave.Tests`. Do not kill the maintainer's running `NullWave.exe`.
 
-## Handoff (18-Dec-2026): start here
+## Handoff (18-Dec-2026): history
 
 **State:** branch `dev/v0.6.6`, committed by topic and pushed on 18-Dec. Release of v0.6.6 is about 20-Dec. Only the
 tip of the pushed commits is known to build: shared files (`Locales*.cs`, `MainViewModel*.cs`) were not split.
 
-**Update, 19-Dec-2026 late (newest; not committed):** UI unslop pass on top of `512b025`: rounder track rows, calmer type (sentence case, SemiBold, US spelling), flat playlist header, no watermark icon in Settings, isolation pill only on third-party plugins, "Needs setup" tooltip on the amber dots, plain "Experimental" label, radii from theme tokens (new `RadiusControl` 8 px). README pictures retaken on the dev data (TrueBlack theme restored). CHANGELOG 0.6.6 is dated `20-Dec-2026` (the file uses DD-Mon-YYYY) and the draft note is gone. 2107 tests pass, Debug and Release build clean, dev smoke 77 of 78 (the seeded-track playback step). **Left for the maintainer:** commit by topic, CI, `release.yml` by hand on the branch, update a real 0.6.5 install, merge to `main`, tag `v0.6.6`, check the draft, publish; then set the ROADMAP v0.6.6 row to "Shipped 20-Dec-2026".
+**Update, 19-Dec-2026 late (since committed):** UI unslop pass on top of `512b025`: rounder track rows, calmer type (sentence case, SemiBold, US spelling), flat playlist header, no watermark icon in Settings, isolation pill only on third-party plugins, "Needs setup" tooltip on the amber dots, plain "Experimental" label, radii from theme tokens (new `RadiusControl` 8 px). README pictures retaken on the dev data (TrueBlack theme restored). CHANGELOG 0.6.6 is dated `20-Dec-2026` (the file uses DD-Mon-YYYY) and the draft note is gone. 2107 tests pass, Debug and Release build clean, dev smoke 77 of 78 (the seeded-track playback step). **Left for the maintainer:** commit by topic, CI, `release.yml` by hand on the branch, update a real 0.6.5 install, merge to `main`, tag `v0.6.6`, check the draft, publish; then set the ROADMAP v0.6.6 row to "Shipped 20-Dec-2026".
 
 **Second discussion, 21-Dec-2026 (full notes in docs/FUTURE-DESIGN.md):** Subsonic server moved to v0.8.0 with no accounts (generated per-device keys, plus OpenSubsonic apiKey auth); portable mode analyzed, not scheduled; sidebar upgrade = dynamic sections, pin limit 6; website on GitHub Pages reading the same signed plugin index as the app (hybrid install link later, about 0.7.2); track fingerprinting and song recognition built together, fingerprint columns first; density modes and Christmas Rose are the two top 0.7.0 priorities; every idea needs a written spec before work starts.
 
@@ -310,7 +312,7 @@ tip of the pushed commits is known to build: shared files (`Locales*.cs`, `MainV
 
 **Density modes (21-Dec-2026, committed 567f91d, CI green):** spec in docs/FUTURE-DESIGN.md section 17 (17i: every window). `ThemeService.DensityTable` holds 36 keys plus 2 row-font keys for four levels (super-compact switch, Compact, Comfortable, Relaxed); `ApplyDensity` writes them in one batch to the app resources, so every window, dialog and popup changes live. Shared styles in `Themes/ControlStyles.axaml` (buttons, chips, inputs, combo items, menus, tabs, icon and play buttons, banners, separators, panel headers) now read keys; Settings tabs, What's New and 16 dialogs use page and dialog edge keys; album and artist cards and sidebar icons scale. Comfortable keeps today's look except the row margin (8,5 → 8,4) and player bar (90 → 92). Row fonts follow the Font size setting (floor 11 px). Labels: "Cozy" shows as "Relaxed" (stored value unchanged), the section is called "Density". Tests: `DensityTests`. Owner decisions taken as proposed: fonts stay with Font size; super-compact stays a switch.
 
-**Release banners (21-Dec-2026):** owner will make hand-made flower posters in Affinity for release pages, social preview and the website; rules in docs/FUTURE-DESIGN.md section 5b. Fingerprint schema step 13 is planned but not coded; bump the schema once at the end of 0.7.0. Owner has no opinion yet on SignPath vs Setup.exe being unsigned.
+**Release banners (21-Dec-2026):** owner will make hand-made flower posters in Affinity for release pages, social preview and the website; rules in docs/FUTURE-DESIGN.md section 5b. Fingerprint schema step 13 is built (22-Dec-2026); no more schema changes in 0.7.0. Owner has no opinion yet on SignPath vs Setup.exe being unsigned.
 
 **Third discussion, 21-Dec-2026 (details in docs/FUTURE-DESIGN.md):** AcoustID lookup is opt-in with a plain explanation (what is sent, to whom, when); only file/download recognition is promised, microphone mode is an experiment; free github.io site address, no custom domain; Easter eggs may unlock local-only hidden badges; fingerprint schema in 0.7.0, working feature about 0.7.2. Checked: Velopack has a self-updating portable zip but its in-zip update behavior is untested; Velopack signs during `vpk pack` while SignPath is asynchronous with manual approval, so SignPath needs a prototype before applying; AcoustID's 3 requests per second figure is unconfirmed (throttle to one per 350 ms).
 
@@ -338,13 +340,15 @@ tip of the pushed commits is known to build: shared files (`Locales*.cs`, `MainV
 - Commits: one per topic, no AI attribution lines, only when asked; push with the GitHub CLI login if the credential manager hangs (`GIT_TERMINAL_PROMPT=0 git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin <branch>`).
 - Docs dates are DD-Mon-YYYY; time in code is UTC (`DateTime.Now` is banned by analyzer RS0030).
 
-**Update, 21-Dec-2026 (last changed 22-Dec-2026; everything here is committed and pushed; current next steps are at the top of docs/HANDOFF.md):**
+**Update, 21-Dec-2026 (last changed 22-Dec-2026; current next steps are at the top of docs/HANDOFF.md):**
 
 Added 22-Dec-2026 (committed): sidebar upgrade (pin limit 6, section reorder/hide/reset, fold memory for Filters and Sources) and hidden badges with four Easter eggs (Christmas logo, Night Owl, Konami, `Null` playlist cover). Details in docs/HANDOFF.md and ROADMAP.md. Tag coverage count built (FUTURE-DESIGN 19b).
 
+**Built in the night of 22-Dec-2026:** plugin store card, website v1 (preview only), keyboard reorder of sidebar sections, "Run setup again", translation table, two more eggs. What is left and why is in docs/HANDOFF.md ("Night work").
+
 Added 22-Dec-2026 (pushed): unfinished downloads continue at the next start, a question before closing while songs download, optional tray icon, failed downloads list, File > Send to phone, Find duplicates by sound. Also a switch for test versions (FUTURE-DESIGN 23). Artist folders for the library's own downloads were built later that day, and after them the cover editor (FUTURE-DESIGN 24, visible with `--dev`) and fixes to cover trimming. Details in docs/HANDOFF.md.
 
-**Owner answers, 22-Dec-2026 (FUTURE-DESIGN 19g, 20f, 21g, 22g):** metadata: measure first, then decide; better tags for existing features, no new smart playlists yet; genre and year only as tags, no new columns. Store: raw file in the index repo only, no jsDelivr; update checks off by default; radio plugins only in 0.7.0. Website: github.io from `site/` here, no Plugins page until the in-app store is checked, docs reuse `GUIDE.md`. Schema: one step 13 with all five columns, last in 0.7.0; filling jobs wait for 0.7.2.
+**Owner answers, 22-Dec-2026 (FUTURE-DESIGN 19g, 20f, 21g, 22g):** metadata: measure first, then decide; better tags for existing features, no new smart playlists yet; genre and year only as tags, no new columns. Store: raw file in the index repo only, no jsDelivr; update checks off by default; radio plugins only in 0.7.0. Website: github.io from `site/` here, no Plugins page until the in-app store is checked, docs reuse `GUIDE.md`. Schema: one step 13 with four columns (changed later on 22-Dec-2026: no `Year`), last in 0.7.0; filling jobs wait for 0.7.2.
 
 Done (committed in 7c55733):
 - All dependencies updated in `Directory.Packages.props`: Avalonia family + Headless 12.2.2, ppy.SDL3-CS 2026.1217.0, QRCoder 1.10.0, Serilog 4.4.2, Sinks.Console 6.1.2, Sinks.File 8.0.0 (major), ProtectedData and System.Drawing.Common 10.0.16 (kept on the 10.x line; 11.x is .NET 11), TimeProvider.Testing 10.11.1, Test.Sdk 18.13.0, xunit runner 4.0.2. Notices updated (THIRD-PARTY-NOTICES, LICENSES/README, component license files renamed to the new versions, ROADMAP/GUIDE version mentions). Debug and Release builds 0/0, 2107/2107 tests passed before the cache cleanup. Dependabot PRs #19/#20/#21 must be closed after this is pushed.
@@ -363,7 +367,7 @@ Next (in order): (1) re-check the app visually after the Avalonia 12.2.2 bump (d
 
 **Update, 19-Dec-2026 night:** everything from the evening block below is now **committed and pushed** (7 topic commits plus one test fix, `55b09da`); CI is green on Ubuntu, Windows and the secret scan. The Ubuntu test `Leaving_the_keys_step_saves_the_typed_key` had failed because a machine without a secret service keeps keys for the session only; it now reads the window's own key store. New research on improving existing features and on free hosting (Cloudflare, Vercel, GitHub Pages) is in [IMPROVEMENT-RESEARCH.md](IMPROVEMENT-RESEARCH.md); that file is committed with the docs pass. Still the maintainer's: run TESTING.md, merge to main, set the release date, tag, approve `release.yml`. **Look pass (uncommitted, 19-Dec):** tooltips like menus, sidebar rings, one yellow star, sortable Files columns, row-virtualized Albums/Artists, bright icons in light theme, profile editor as overlay. Build, Release build and 2107 tests pass; README screenshots library-dark, library-light and audio-dark were retaken (now-playing and playlist-dark are from before the look pass).
 
-**Update, 19-Dec-2026 evening (newest; read this first):** all of this is local (since committed, see above).
+**Update, 19-Dec-2026 evening:** all of this is local (since committed, see above).
 Debug and Release builds have 0 errors and 2102 tests pass.
 
 - **Done today:** six-step onboarding redesign (Appearance like Settings, new dependency detection, Guide link); holiday greeting switch; Last.fm scrobbling off by default;
@@ -906,7 +910,7 @@ Gate: `TagWritePolicy` is the shared decision point for both versions.
 | Library Doctor                   | One screen listing dead paths, duplicates, zero durations, inconsistent names, garbled tags; dry-run, fix, undo; reuses existing maintenance tools | Very high |
 | Tag mojibake rescue              | Detect mis-decoded ID3 text and offer a re-decode preview                                                                                          | High      |
 | Phone sync profile               | Saved export target with rules; copies only the difference                                                                                         | High      |
-| Clipboard "Add this link?" toast | Resurface deferred clipboard pre-fill as a toast                                                                                                   | High      |
+| Clipboard "Add this link?" toast | Owner question 22-Dec-2026, see HANDOFF.md. Resurface deferred clipboard pre-fill as a toast                                                                                                   | High      |
 | Local yearly recap               | Generated from play history; shareable image; no telemetry                                                                                         | High      |
 | Album-art accent extraction      | Sample dominant color of playing track; temporary UI tint                                                                                          | Med-High  |
 | Waveform seek bar                | Precompute peaks offline; render inside the seek bar                                                                                               | Med-High  |

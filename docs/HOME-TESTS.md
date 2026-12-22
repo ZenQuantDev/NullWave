@@ -34,6 +34,14 @@ Use a scratch data folder for anything destructive: `NULLWAVE_HOME=<empty folder
 - [ ] Settings > Maintenance > Find duplicates by sound on the real library: the groups make sense and nothing is removed until you choose.
 - [ ] Settings > Maintenance > Sort downloads into artist folders, on the real library: the list makes sense; after Yes the songs play, and Repair paths and Move orphaned files (preview) report nothing wrong.
 - [ ] Settings > Downloads: turn on artist folders for new downloads, download one song and a playlist: each ends up in its artist's folder.
+- [ ] Albums and Artists: cards line up, the sort menu and arrow work, in Compact and Relaxed, light and dark.
+- [ ] Queue: save it with the button and with Ctrl+S; the playlist has the same order. Radio is left out.
+- [ ] With `--dev`: a real song with lyrics in its file shows them (timed ones follow the music). Settings > Audio: turn the switch off, online lyrics come first.
+- [ ] Settings > Smart features: pick a model, make a mood mix, and `ollama ps` shows that model. Download one from the list: it is used afterwards.
+- [ ] Type `ai: rainy evening drive` in the search with your real library: the playlist fits the request.
+- [ ] Make a mood mix twice: both fit the weather and they are not the same songs.
+- [ ] Smart features on the laptop: "Smaller model on battery" is shown and switches when you unplug it.
+- [ ] With `--dev`: Settings > Help > Run setup again, choose colors (the small preview follows), press Skip. If something is still open, the card is on top of Library; closing it keeps it closed after a restart.
 - [ ] Settings > Updates: "Also offer test versions" is readable in English and Russian and keeps its state after a restart.
 - [ ] With `--dev`: select the PASTEL GHOST songs, right-click > Remove cover borders: the black frame is gone. Reset cover brings it back.
 - [ ] Cover editor with the mouse: move the crop, pull sides and corners (also past the picture's edge and back), with Square and Free.
@@ -41,6 +49,18 @@ Use a scratch data folder for anything destructive: `NULLWAVE_HOME=<empty folder
 - [ ] Cover editor: straighten, turn and mirror; "Hold for original"; save as PNG and as WebP; open again and the settings are still there.
 - [ ] Cover editor in Russian and on a small screen: nothing is cut off.
 - [ ] Cover editor on Windows, and on a song whose file gets the cover written into it (tag writing on).
+- [ ] Settings > Audio > "Keep the PC awake while playing": with a short sleep time (and PowerToys Awake off) the PC stays awake during a song and sleeps after a pause. Same on Fedora.
+- [ ] The same switch in Russian and in the dark theme: the text fits and is readable.
+- [ ] Import an M3U file with a missing song, and a YouTube playlist: the message has the right numbers, "Copy missing list" copies the names. Also in Russian: the button fits.
+- [ ] With `--dev`, crossfade on, then gapless on: songs with silence at the end or start follow each other without a hole, no first note is cut, and songs of one album keep their pauses.
+- [ ] Listen to the last second of a few songs without crossfade: nothing is cut off. Same on Fedora.
+- [ ] Gapless on, a live or mixed album: songs follow each other without a hole or a repeated piece.
+- [ ] Play from a slow or network drive for a few minutes: no dropouts (the buffer is smaller now: 200 ms instead of 1000 ms).
+- [ ] Press Alt: the menu bar appears (it never did before). Try File, Library, Settings and Help, in light and dark and in Russian; Alt hides it again. The "+" menu in the sidebar has Import M3U too.
+- [ ] First start of this build with the real library: the backups folder has a new `before-...-schema13-...db`; all songs, playlists and play counts are there.
+- [ ] Settings > Downloads: turn "Download on Add" off and add a YouTube link: the song is listed without a download and is fetched when you play it. Turn it on again.
+- [ ] Remove several songs that are in playlists, then Undo: they are back in the same playlists.
+- [ ] Import a folder with an audiobook (.m4b): it is under Audiobooks, not in the music list.
 
 ## Fedora
 

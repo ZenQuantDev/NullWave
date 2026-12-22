@@ -253,7 +253,7 @@ radio catalog never blocks the UI.
 ### Data layer
 
 `DatabaseService` (split into focused partials) owns SQLite in **WAL mode** with a `user_version`
-schema and ordered, run-once migrations (current schema v11). `LibraryService` keeps an in-memory
+schema and ordered, run-once migrations (current schema v13). `LibraryService` keeps an in-memory
 **O(1) identity index** for duplicate detection, normalizes tracks through a single
 `TrackNormalizer`, and enforces **strict UTC** everywhere (a Roslyn `BannedSymbols` analyzer rejects
 `DateTime.Now` at build time). Playlist/folder/queue cascades are reversible via an undo capture.
