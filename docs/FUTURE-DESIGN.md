@@ -294,15 +294,15 @@ Today icons are `Material.Icons.Avalonia` kinds used directly: about 115 differe
 ## 15. Sonara ideas developed (from section 10)
 
 Each has goal, logic and where it hooks in. Sizes: S = a day, M = a few days.
-1. **Embedded lyrics first (S, 0.7.0 if the owner says yes).** `LyricsService` asks providers only. Add a first step: read the file's own lyrics (TagLib: MP3 USLT, FLAC/OGG `LYRICS`, M4A `©lyr`; synced SYLT or LRC text with timestamps is parsed by the existing LRC parser). Found → use it, no network. Setting "Prefer lyrics in the file" (on). Optional "Save lyrics into file" writes provider lyrics into the tag after a backup of the file, off by default. Tests: each format, synced vs plain.
-2. **Save queue as playlist (S).** Queue context menu and Ctrl+S on the queue: name dialog (default "Queue <date>"), creates a normal playlist with the current order, skips radio items, toast with "Open". Reuses playlist creation code.
+1. **Embedded lyrics first (S). Built 22-Dec-2026** (`FileLyrics`; "Save lyrics into file" not built). Turned off, the file is still used when no online source has lyrics. Plan was: `LyricsService` asks providers only. Add a first step: read the file's own lyrics (TagLib: MP3 USLT, FLAC/OGG `LYRICS`, M4A `©lyr`; synced SYLT or LRC text with timestamps is parsed by the existing LRC parser). Found → use it, no network. Setting "Prefer lyrics in the file" (on). Optional "Save lyrics into file" writes provider lyrics into the tag after a backup of the file, off by default. Tests: each format, synced vs plain.
+2. **Save queue as playlist (S). Built 22-Dec-2026**, also as a button in the queue header; the song playing now is not part of it. Plan was: Queue context menu and Ctrl+S on the queue: name dialog (default "Queue <date>"), creates a normal playlist with the current order, skips radio items, toast with "Open". Reuses playlist creation code.
 3. **Looks with per-effect switches (M, with density and Christmas Rose).** A "look" = palette + optional font + optional icon pack (13) + effects. Each effect (blur, glow, animated wallpaper, cover tint) has its own switch; heavy ones default off on weak hardware (the hardware detector already exists). Christmas Rose becomes the first look.
 4. **Player styles (M, later).** Now Playing layouts as separate views over the same view model: Default, Lyrics stage (big synced lyrics), Clock (time + small cover), Minimal. A setting picks one; the keyboard cycles.
-5. **Small switches (S each):** "Show total length instead of time left" (one formatter); **Keep PC awake while playing** (Windows `SetThreadExecutionState(ES_SYSTEM_REQUIRED)` while playing, Linux `org.freedesktop.ScreenSaver.Inhibit` / logind inhibit over D-Bus, released on pause and exit); "Plain pages" (no artwork tint).
-6. **Import tally (S).** After a playlist import: matched in library / downloaded / missing, per source, with "Copy missing list". `PluginImportService` already knows each result; this is a summary dialog.
+5. **Small switches (S each):** "Show total length instead of time left" (one formatter); **Keep PC awake while playing: built 22-Dec-2026** (`KeepAwake`, Settings > Audio, off by default; Linux uses only the ScreenSaver call, no logind) (Windows `SetThreadExecutionState(ES_SYSTEM_REQUIRED)` while playing, Linux `org.freedesktop.ScreenSaver.Inhibit` / logind inhibit over D-Bus, released on pause and exit); "Plain pages" (no artwork tint).
+6. **Import tally (S). Built 22-Dec-2026** (`ImportTally`: a message with a "Copy missing list" button, no dialog; plugin links, M3U and YouTube lists). Plan was: After a playlist import: matched in library / downloaded / missing, per source, with "Copy missing list". `PluginImportService` already knows each result; this is a summary dialog.
 7. **Listen Together on the LAN (L, after 0.7.1 pairing).** Host makes a room (code + QR), only paired devices join; queue host-locked or open; sync by host clock offset (ping 5 times, take the median), clients seek when drift > 300 ms. Plays only files every device has (matched by the fingerprint key, section 1), otherwise the host streams over the existing Subsonic-style server (0.8.0). No internet server.
 8. **Collaborative playlists without accounts (L, 0.8.0+).** Playlist changes as signed entries (device key, as profile cards), merged by time; roles editor/viewer; invites expire and can be revoked. Needs pairing and sync first.
-9. **Smarter transitions (M).** `LoudnessScanner` already lowers loud tracks and `LevelEnvelope` reads levels over time with ffmpeg. Add: skip leading and trailing silence (from the envelope: first and last point above a threshold, max 10 s each) when crossfade or gapless is on. No beat matching (ONNX too heavy).
+9. **Smarter transitions (M). Skipping silence built 22-Dec-2026** (`EdgeSilence`, behind `ShowV07Features`; decodes only the first and last 10 s; not between songs of one album; silence at the start is skipped only when the next song is known: always, except with shuffle). Plan was: `LoudnessScanner` already lowers loud tracks and `LevelEnvelope` reads levels over time with ffmpeg. Add: skip leading and trailing silence (from the envelope: first and last point above a threshold, max 10 s each) when crossfade or gapless is on. No beat matching (ONNX too heavy).
 10. **Troubleshooting and "Copy log" (S).** README section (AppImage FUSE2 on Ubuntu 24.04+, VLC missing on Linux, SmartScreen warning) and a "Copy log" item in the player's error toast reusing "Copy diagnostics".
 11. **Website looks preview:** later, with section 5.
 
@@ -686,20 +686,20 @@ Release names and file names change each release (the build reads them, nothing 
 2. No Plugins page until the in-app store is checked.
 3. The docs pages reuse `GUIDE.md`.
 
-## 22. Fingerprint schema (0.7.0) (spec 22-Dec-2026; builds on section 1; owner answers 22-Dec-2026 in 22g)
+## 22. Fingerprint schema (0.7.0) (built 22-Dec-2026; spec 22-Dec-2026; builds on section 1; owner answers 22-Dec-2026 in 22g)
 
 **Goal for 0.7.0: schema and rules only.** The fingerprint job, the lookup and the dialog ship in 0.7.2 (owner decision, section 1). This section turns the "Code check" in section 1 into a work list and adds the other schema change from section 19.
 
 ### 22a. Schema step 13 (one step for everything, done last in 0.7.0)
-- `CurrentSchemaVersion` goes 12 to 13 once (older builds then refuse the file with the existing "newer version" message, so bump only once, near the end).
-- Columns on `Tracks`, all nullable text unless noted: `ContentHash`, `Fingerprint`, `AcoustId`, `MbRecordingId`, and `Year` (nullable integer, from 19c). Each step is one repeat-safe `ALTER TABLE ... ADD COLUMN`, written after the backup, as in earlier steps. Index on `ContentHash` (non-unique: copies exist).
+- `CurrentSchemaVersion` goes 12 to 13 once (older builds then show the "newer version" warning and refuse to restore a backup of it, so bump only once, near the end).
+- Columns on `Tracks`, all nullable text unless noted: `ContentHash`, `Fingerprint`, and `AcoustId`, `MbRecordingId` (four; no `Year`, see 22g). As built: no `ALTER TABLE`, because `CreateTable` adds the columns and the index before the steps run; step 13 only raises the version, after the backup. Index on `ContentHash` (non-unique: copies exist).
 - `Track` gets matching properties (not raising change notifications; they are not shown in lists). `Track.Id` is never replaced.
 
 ### 22b. `TrackKey` rule
 A pure function `TrackKey.For(Track)`: `mb:<MbRecordingId>` if set, else `fp:<first 32 hex of SHA-256 of Fingerprint>`, else `sha:<ContentHash>`, else null. Lower-case, stable, never changes for the same inputs. Used later by sharing, sync, Subsonic ids and scrobble matching; nothing in 0.7.0 reads it.
 
 ### 22c. Repository work
-Read and write the five columns in the track mapper; backup and restore carry them; export to CSV and M3U ignore them; "Copy diagnostics" does not include them (they identify files).
+Read and write the four columns in the track mapper; backup and restore carry them; export to CSV and M3U ignore them; "Copy diagnostics" does not include them (they identify files).
 
 ### 22d. Tests
 `TrackKey` priority and stability (table of cases, case-insensitivity of ids, null when nothing is set); a v12 database file made by the test upgrades to v13 with data intact and the new columns null; running the step twice is harmless; a v13 file opened by "a v12 build" is refused with the newer-version result (the existing restore check, driven with a lower `CurrentSchemaVersion` in the test); backup then restore keeps the columns.
@@ -708,13 +708,13 @@ Read and write the five columns in the track mapper; backup and restore carry th
 Computing hashes or fingerprints, `fpcalc`, AcoustID calls, the PRIVACY.md text and the opt-in dialog (all 0.7.2; drafts already in section 1). If the owner wants a free win now: compute `ContentHash` for new imports only, offline, in the existing import step (no network, no privacy change); the duplicate finder could use it. Not planned unless asked.
 
 ### 22f. Risks
-A one-way migration (backup first, already the pattern); a column added now and never filled costs nothing but a few bytes; the bump must come after the genre and year work (19) so there is one step, not two.
+The version does not go back down (0.6.6 opens the library with a warning and keeps the new columns; backup first, already the pattern); a column added now and never filled costs nothing but a few bytes; the bump must come after the genre and year work (19) so there is one step, not two.
 
 ### 22g. Owner answers (22-Dec-2026)
 1. One step 13 with all five columns, done last in 0.7.0.
 2. Every filling job (content hash, fingerprint, ids, year) waits for 0.7.2.
 
-**To confirm before the bump:** 19g says genre and year stay tags only with no new columns, but "all five columns" here includes `Year`. Either `Year` is added empty (nothing reads or fills it in 0.7.0) or step 13 has four columns.
+**Decided 22-Dec-2026, replaces the number in answer 1:** four columns, no `Year`. Nothing would read or fill it, and 19g keeps the year as a tag only.
 
 ## 23. Update channel: stable or test versions (0.7.0) (spec and build 22-Dec-2026)
 
@@ -785,3 +785,76 @@ Not planned: filters, text, layers, AI retouching, perspective.
 ### 24f. Open questions for the owner
 - 0.7.0 or later? Suggested: the fixes and Remove borders in 0.7.0, the full editor in 0.7.x.
 - May NullWave write the edited cover into downloaded files, as hand-picked covers are now?
+
+## 25. Smart features settings (0.7.0) (built 22-Dec-2026)
+
+**Goal:** open the page and see at once which AI model is used, whether it works, and what to press if it does not.
+
+### 25a. What is wrong today (read in the code, page seen on screen 22-Dec-2026)
+1. **The picked model is not always the one used.** At start and on every power change `LocalAIService` switches to the "Plugged in" model, even when "Switch models on power change" is off (`UpdateStateAndApplyAsync`). The picked model is applied only by "Check connection" and by making a mood mix.
+2. **"Model ... is ready" is not checked.** The page only asks whether Ollama answers. If the model is not downloaded, another installed one is used and only the log says so (`ResolveActiveModelAsync`).
+3. The same choice is shown twice (dropdown and size cards), and the cards do not say which models are downloaded.
+4. With AI off the whole page is grey, also the parts that need no AI: mood mix by tags, weather, export for a chatbot.
+
+### 25b. The page
+1. **Status card.** One sentence and one button that fits it:
+   - "Qwen 2.5 7B is in use" - Check again
+   - "Qwen 2.5 7B is not downloaded. Llama 3.2 3B is used instead" - Download (4.7 GB)
+   - "Ollama does not answer" - Check again, link to the guide
+   Below it one small line with this PC's memory and graphics card.
+2. **Model list** instead of dropdown and cards. A row: name, size, how it runs here ("Runs well" / "Slow on this PC"), marks "In use", "Recommended", "Downloaded", and one button: Use or Download. First the five size steps and everything downloaded; "Show all models" opens the rest.
+3. **On battery**: one switch with one dropdown (downloaded models only). "Plugged in" goes away: that is the model in use. Shown only on a PC with a battery.
+4. **What AI does**: AI for mood mix. (Smart Shuffle confidence was removed 22-Dec-2026: it never did anything.)
+5. **Works without AI** (never grey): location and mood mix, tagging with a chatbot.
+
+### 25c. Steps
+1. Fix 25a.1 and 25a.2 with tests: switch off or plugged in = picked model; picking applies at once; the status names the model really used. Useful even without the new page.
+2. `LocalAIService` offers the list of downloaded models (the call exists, it is private).
+3. The page, English and Russian texts, on-screen check in both themes.
+Old settings stay readable; the saved "Plugged in" model is ignored. No new network address.
+
+### 25d. Decided by the owner (22-Dec-2026)
+1. A list with one button per row. 2. "Plugged in" is removed.
+
+Built differently from the text above: when no AI app answers, the row offers Use (what is downloaded is unknown); the status text has no link to the guide.
+
+### 25e. Model list, measured 22-Dec-2026 (RTX 4060 8 GB, Ollama 0.40)
+Mood prompt, 6 rankings of 10 from 40 known songs without tags. "Opposite" = an energetic song for calm, or the other way round.
+
+| Model | Right of 60 | Opposite | Download |
+|---|---|---|---|
+| gemma4:e4b | 56 | 0 | 6.6 GB |
+| qwen3.5:9b | 55 | 0 | 6.6 GB |
+| qwen3.5:2b / 4b | 49 / 49 | 3 / 2 | 2.7 / 3.3 GB |
+| qwen2.5:7b (old default) | 46 | 2 | 4.7 GB |
+| gemma3:4b | 44 | 3 | 3.3 GB |
+| qwen2.5:3b (old battery default) | 34 | 15 | 1.9 GB |
+| qwen3.5:0.8b, qwen2.5:0.5b, llama3.2:1b, gemma3:1b | 18-22 | 22-28 | not offered |
+
+- Recommended steps: qwen3.5 2b, 4b, 9b. Bigger models are listed but were not measured. PCs without a graphics card were not measured.
+- Ollama requests send `think: false`; with thinking on, qwen3.5:4b answered none of the 6 rankings. llama.cpp and KoboldCpp get `reasoning_effort: none` and `chat_template_kwargs` (tested: no answer before, a correct one after). LM Studio and Jan get the same fields, not tested; a rejected field is left out and the request repeated.
+- Several songs are tagged as `{ "1": [...], "2": [...] }` with every number listed. A list of objects lost songs on qwen3.5; a two-entry example was copied by qwen2.5:7b.
+- Later: a mark for tags guessed by AI (needs a database column, so not in 0.7.0).
+
+## 26. Setup extras (0.7.0) (built 22-Dec-2026)
+
+### 26a. "Finish later" list
+- A slim card at the top of Library after setup was finished or skipped: "Finish setting up", one line per open point with one button, and a close button.
+- Points are worked out from the real state, nothing is ticked by hand:
+  1. No songs yet - Add music
+  2. yt-dlp, FFmpeg or VLC missing - Open Updates
+  3. AI is on but no AI app answers - Set up, or Turn AI off
+- A point goes away when it is solved; the card goes away with the last one. Closing it, or solving everything, ends it for good (`Preferences.SetupListOpen`, set when setup ends), so later starts do not check the tools. Finishing or skipping "Run setup again" brings it back. Behind `ShowV07Features`.
+- API keys and scrobbling are not listed: they are optional, and a list that never empties annoys.
+- There is no Home page, so Library is the place (the roadmap said "Home").
+
+### 26b. Live preview on the Appearance step
+- Colours already change the setup window at once. Missing is how the app itself looks: a small picture of NullWave (sidebar, three songs, player bar) drawn with the same theme brushes, so it follows theme, accent and logo by itself.
+- Place: in the left rail under the steps, where there is free space. No extra scrolling; hidden when the rail is narrow (window under 900 px).
+
+### 26c. Small fixes in the same step
+- Colour names (Purple, Violet & Lime ...) are translated. The saved value stays the English name.
+- Step 2 is titled "Welcome to NullWave" although it is the second step. New title: "Choose your look".
+
+### 26d. Decided by the owner (22-Dec-2026)
+Card on top of Library: yes, to try. Preview: left rail.

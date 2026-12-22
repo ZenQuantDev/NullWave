@@ -116,7 +116,7 @@ Defaults (Settings → Help lists your current keys; F1 opens that list). Bare k
 | Ctrl+1 … Ctrl+6 | Library, queue, playlists, radio, audiobooks, files |
 | Ctrl+B, Alt or F10, F11 or Alt+Enter | Sidebar, menu bar, full screen |
 | Ctrl+, , F1, F3 | Settings, shortcut list, performance overlay |
-| Alt+Up / Alt+Down, Delete | Queue: move or remove the selected track |
+| Alt+Up / Alt+Down, Delete, Ctrl+S | Queue: move or remove the selected track, save the queue as a playlist |
 | Ctrl+Tab / Ctrl+Shift+Tab | Settings: next / previous tab |
 
 - **Single-key shortcuts** (N, P, M) can be turned off in Settings → General → Keyboard (WCAG 2.1.4); Ctrl/Alt keys keep working.

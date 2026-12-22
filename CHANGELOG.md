@@ -31,26 +31,112 @@ Work for 0.7.0 "Christmas Rose" so far.
 - Christmas Rose theme, sidebar sections you can move and hide (at most 6 pinned searches), and a few hidden badges.
 - **Run setup again** in Settings > Help: the setup window from the first start, with your current choices.
 - Sidebar sections also move with Alt+Up and Alt+Down in Settings > Appearance.
+- **Save queue as playlist**: button in the queue, its right-click menu, or Ctrl+S. Keeps the order; radio is left out.
+- **Lyrics from the song file** (with `--dev` until tested): plain or timed lyrics in MP3, FLAC, OGG and M4A files are shown
+  first, without asking online. Settings > Audio > "Prefer lyrics in the song file".
+- **Keep the PC awake while playing** (Settings > Audio, off by default): no sleep during a song; the screen can still
+  turn off on Windows.
+- **Import M3U** is now also in the File menu and in the sidebar's "+" menu, and opens the new playlist when it is done.
+- **Import summary**: after a playlist import the message says how many songs are new, already in the library and
+  missing. With missing songs, "Copy missing list" copies their names.
+- **Silence between songs is skipped** (with `--dev` until tested) while crossfade or gapless is on: up to 10 seconds at
+  the end of a song and the start of the next. Not inside an album. Needs FFmpeg.
+- **Sort menu for Albums and Artists**: by name or number of songs, in both directions.
+- **Finish setting up** (with `--dev` until tested): a card on top of Library lists what is still open after setup: no songs,
+  missing tools, or no AI app. It goes away when everything is solved.
+- The Appearance step of setup shows a small preview of NullWave in the chosen theme and colors.
 - **Also offer test versions** in Settings > Updates: get betas on a stable version, or go back to stable versions only.
 
 ### Changed
 
+- **Smart features** page: one list of AI models that says how each runs on this PC, with one button to use or download it.
+  Mood mix and tagging with a chatbot stay usable while AI is off. The separate "Plugged in" model is gone.
+- **Newer AI models**: Qwen 3.5 (2B, 4B, 9B) and Gemma 4 replace the old list, chosen by measuring them with NullWave's own
+  requests. New installs start with Qwen 3.5 4B; a model you already picked stays.
+- **AI search understands the request**: `ai: rainy evening drive` also finds songs without those words in the title or tags.
+  AI playlists have up to 25 songs.
+- Import reads each file's tags once instead of three times.
+- **Mood mix varies more**: the AI also sees rarely played songs, and songs without tags when few songs match.
+- Color names are translated.
 - Starting NullWave a second time shows the window that is already open instead of doing nothing.
 - In the song details, "Fans also like" comes after all of the artists.
 
 ### Fixed
 
+- The menu bar (Alt or F10) never appeared: it was there, but 0 pixels high. File, Library, Settings and Help can be used again.
+- Windows: about the last second of every local song was cut off. Now at most a quarter of a second is lost.
+- Gapless never started; songs followed each other with the normal pause.
+- A shuffled playlist could pass over a song when it was too short to fade in or not on the PC, with an empty queue.
+- Typing an `ai:` request with a pause in it could make two playlists. Only the last request makes one.
+- Searching for text with a colon, like "Re:Zero", listed the whole library. `Artist:` with a capital letter now filters too.
+- Continuing several downloads at start could fail one of them or upset the download list. When two playlists download
+  at once, the message of the right one closes.
+- A song from a playlist that had arrived was removed from the library when its cover or tags could not be finished.
+- Covers for songs from files are searched with the artist too; before only the title was used, which gave wrong covers or none.
+- "Relink file" could save the wrong song when the details panel changed while the cover was loading.
+- Adding a file that is already in the library now says so. Song lengths read again by Maintenance are right for MP3 files.
+- Linux: USB drives and CDs show in the file browser.
+- Messages about adding songs to a playlist, moving a playlist and checking radio stations are translated.
+- Importing songs into a large library is faster, and NullWave loads fewer covers into memory at start.
+- "Download on Add" had no effect: songs were downloaded even when it was off. Now a song added by link or from Spotify is
+  only listed, and is fetched when you play it. Playlist imports always download.
+- Mood Mix at start could fail when another message appeared or closed at the same moment.
+- Russian: slider units (мс, с) and the "Live" and "Audiobook" labels in the song details.
+- Importing a folder saved audiobooks (.m4b, or an audiobook genre) as music.
+- Removing many songs, or undoing it, no longer saves the same playlist again for every song.
+- Radio catalog: a slow first answer could replace the results of a search. Two messages there are now translated.
+- Relink: a link typed after choosing a file was ignored.
+- Double-clicking a button in a song row, or the empty part of a list, no longer starts a song.
+- After a cancelled drag in a playlist, dropping text from another app could move a song.
+- First start: What's New no longer opens together with the setup window.
+- Saving the profile card says so when it fails, and its window texts are translated.
+- Songs on a USB stick or network drive were deleted for good instead of going to the Recycle Bin, which such drives do
+  not have. They now go to a hidden `.trash` folder beside the song.
+- Songs and audiobooks of an hour or more showed a wrong length ("15:00" instead of "1:15:00").
+- Progress messages could disappear while the work was still going on.
+- Skipping silence and wallpapers that react to music did nothing when FFmpeg was installed but not in the PATH.
+- Ollama in Docker or WSL is found when its address is entered in Settings.
+- After changing the location, mood mix used the weather of the old place for up to an hour.
+- A profile picture or banner that cannot be used says so. Last.fm connection messages are translated.
+- Dates use the language of the app, and times such as "last played" are shown in local time instead of UTC.
+- Settings survive a power cut during saving, and changes made just before "Restart to update" are kept.
+- If an update cannot be installed, NullWave says so. The same for a proxy password that could not be saved.
+- "Stop slideshow" disappears after choosing one image; "Reset appearance" also resets the rotation.
+- A cancelled download no longer turns the taskbar icon red.
+- Importing a long M3U file saved the playlist again for every song. It is now saved once.
+- A Spotify link without a match on YouTube, a declined download and a song already in the library showed no message. Now they do.
+- After a failed mood mix, Settings kept saying "Generating...". The weather message asked for an OpenWeather key that is not needed.
+- "Export to folder" stayed at 0 until the end; it now counts.
+- API keys: after "delete all keys" new keys can be saved again even if the old key file was damaged, and a failed save shows a clear message.
+- Pairing devices: timeouts and refusals are explained in plain words.
+- A plugin whose files cannot be read is listed with the reason.
+- A wallpaper slideshow goes on when the image on screen was deleted. The True Black warning also covers paintings, album art and Auto.
+- A stopped playlist download named an internal code such as "BotCheck"; it now says what to do.
+- Russian: messages for AI search, mood mix, playlist downloads, export, import and errors, and the tool states in setup, are translated.
+- The match column in the M3U import window was cut off; it now shows a tick or a cross.
+- Russian: titles of messages and the "Custom" sort order were in English, "4 треков" is now "4 трека", and the plays column in
+  playlists is no longer cut off.
+- The AI model you picked was replaced by the "Plugged in" model at every start, even with switching turned off.
+- The page said an AI model was ready when it was not downloaded. It now names the model that is really used.
+- Albums and Artists: cards line up with the page edge and fill the width in every density; the empty page says what to
+  do, like the other pages; texts follow a language change.
+- The selected page Files, Favorites, Recently added and the source filters had no coloured row in the sidebar.
+- The sort arrow in the toolbar did not turn when you sorted by a column header.
 - Covers read from audio files kept the black frame of a video thumbnail. Pictures that are not square are now trimmed;
   covers already saved stay as they are.
 - Trimming could leave a thin dark line beside a removed frame.
 - A playlist download could trim a cover you had picked by hand.
 - Cut or split songs share one cover: changing or resetting one no longer deletes the other's.
-- A picked phone photo could come out sideways, and see-through pictures got a black background.
+- A picked phone photo could come out sideways, and see-through pictures got a black background. The same for downloaded covers saved as JPEG.
 - A missing optional program (for example Deno) was logged as a warning at every check.
 - "Move orphaned files" also looks in folders one level below the download folder, for files NullWave named.
 - A song could be added twice after another one was removed.
 - Shuffle stopped when it reached a song that had been deleted.
 - Generating a mood mix deleted your own playlists whose names start with "Mood:".
+- Mood mix missed songs tagged "rock", "acoustic" and similar, because it looked for "Rock/Metal" and "Ambient/Chill".
+- Newer AI models gave no usable answer in Ollama, llama.cpp and KoboldCpp, because they used up the answer length by thinking first.
+- Small AI models lost most songs when tagging several at once.
+- An AI answer that could not be read made an AI search end with no songs.
 - The change notes in About were cut in the middle of a sentence.
 - The sort menu kept its old language after a language change.
 - yt-dlp could keep running after NullWave was closed or crashed (Windows).
@@ -59,6 +145,10 @@ Work for 0.7.0 "Christmas Rose" so far.
 - Some maintenance tasks left a "running" message on screen after they had finished.
 - Closing NullWave right after a download could lose the details found for that song.
 - "Daily" and "Weekly" update checks ran at every start in copies that cannot update themselves.
+
+### Removed
+
+- Smart features: "Refresh interval" and "Smart Shuffle confidence". Neither ever did anything.
 
 ## [0.6.6] - 20-Dec-2026
 

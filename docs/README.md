@@ -5,7 +5,10 @@ Search inside them; the longer ones start with a table of contents.
 | File | What is in it |
 | --- | --- |
 | [GUIDE.md](GUIDE.md) | Install, sources and API keys, Mood Mix, architecture, troubleshooting, dev control channel |
-| [PROJECT.md](PROJECT.md) | Where the project stands, maintainer decisions, open questions, handoff notes |
+| [HANDOFF.md](HANDOFF.md) | **Start here:** current state, next steps, what waits for the maintainer, what was already checked |
+| [FUTURE-DESIGN.md](FUTURE-DESIGN.md) | Written designs for 0.7.0 and later, with the maintainer's answers |
+| [PROJECT.md](PROJECT.md) | Maintainer decisions and history |
+| [FEDORA-BUGS.md](FEDORA-BUGS.md) | Findings from the Fedora laptop and their status |
 | [TESTING.md](TESTING.md) | Manual tests still to run before a release, test links |
 | [HOME-TESTS.md](HOME-TESTS.md) | Short list of what the maintainer tests by hand on Windows and Fedora before release |
 | [PLUGINS.md](PLUGINS.md) | Writing plugins, bundled providers, the store, the plugin plan |

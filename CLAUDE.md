@@ -4,7 +4,7 @@ NullWave is a music player and organizer (Avalonia 12, .NET 10, SQLite, LibVLC) 
 
 ## Start here
 0. `docs/HANDOFF.md`: read its "Start here" block first (state, next steps, what waits for the owner).
-1. `docs/PROJECT.md`, top block ("Update, 21-Dec-2026"): state, decisions, next steps, standing rules.
+1. `docs/PROJECT.md`, block "Update, 21-Dec-2026": decisions for 0.7.0. The rest of that file is history.
 2. `ROADMAP.md` ("How to use this roadmap"): release order and every open item.
 3. `docs/FUTURE-DESIGN.md`: written designs (fingerprinting, Subsonic, portable mode, website and plugin hosting, sidebar, badges, Easter eggs, banners).
 Branch: `dev/v0.7.0` (target 2-3 Jan 2027). `main` is protected: changes reach it by pull request only.
