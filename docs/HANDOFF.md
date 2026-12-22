@@ -30,8 +30,8 @@ before the first start (`backups/before-<version>-schema13-...db`).
 
 ## Already checked: do not do it again
 - **Code read by two sessions, 22-Dec-2026:** nearly everything in Services, ViewModels, Helpers, windows, dialogs, controls, bundled plugins and `tools/BadgeIssuer`
-  (lists in the two review sections below). Not read: `tools/logo`, most of `tools/NullWave.DevMcp`, `FakePluginHost`, charts and scene drawing (`AccentPalette`, `DataScenes`,
-  Donut and Radar chart, `KeyCapsView`, `LogoMark`, `SceneView`), some window layouts. Problems found were fixed; the user-visible ones are in `CHANGELOG.md`. Read again only what changes from here.
+  (lists in the two review sections below). The charts, scene drawing, `tools/logo`, `tools/NullWave.DevMcp` and
+  `FakePluginHost` were read last. Not read: some window layouts. Problems found were fixed; the user-visible ones are in `CHANGELOG.md`. Read again only what changes from here.
 - **Seen in the running app, 22-Dec-2026:** Russian dates, the slideshow Stop button, a playlist download stopped with "Stop and close" that went on after the restart,
   Import M3U, gapless, saving a queue, sorting Albums and Artists, the Smart features page. Details in the sections below.
 - **False alarms:** the support bundle does redact private data (`SettingsViewModel.BuildDiagnosticsText`); a playlist that "closed halfway" was only waiting for the close question.
@@ -46,7 +46,8 @@ Everything below is detail and history.
 - `RecycleBin`: a drive that is not a fixed one (USB stick, network) uses the hidden `.trash` folder beside the song. A wipe keeps `downloads` while songs are still in it.
 - `WeatherService` keeps the coordinates with the cached weather. `DurationFormatter.Format` is the one way to show a song length.
 - Second round the same day: merges and removals go through one ordered queue (`MainViewModel.QueueLibraryChange`, `PlaylistService.ApplyLibraryChanges`), so each playlist is saved once and a merge cannot run after its removal; an import reads a file's tags once (`LocalTagCache.Details`). `ThumbnailEncoder` uses `ImageLoad.Upright` (white behind see-through covers, camera rotation kept); `LyricsView` lets go of its window. `ToastService` locks its list of shown messages. Settings nothing read were removed (`MoodRefreshInterval`, `AIConfidenceThreshold`, `EnableSoundCloud`, `ComposeMode`).
-- Tests: `LeftoverAuditTests`, new cases in `ToastServiceTests` and `SecureDeleteServiceTests`. Debug and Release 0 warnings, 2436 tests pass at the end of the day.
+- Third round: "Auto-play next" works (`PlayerViewModel.StopsAtEnd`; off = stop after the song, except repeat-one, songs queued by hand and audiobook chapters), `RadioStationCatalog` compares whole site names, `KeyCapsView` shows + and / keys.
+- Tests: `RadioStationCatalogTests`, `PlayerShuffleTests`, `LeftoverAuditTests`, new cases in `ToastServiceTests` and `SecureDeleteServiceTests`. Debug and Release 0 warnings, 2442 tests pass at the end of the day.
 - Not checked: the changes in the running app, a real USB stick or network drive, Ollama in Docker, Linux.
 
 ## Code review of the remaining parts, 22-Dec-2026

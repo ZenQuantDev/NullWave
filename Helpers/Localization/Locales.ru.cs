@@ -17,7 +17,7 @@ public static partial class Locales
         ["Settings_General_AutoFetchMetadata_Tooltip"] = "Ищет теги и обложки в сети (Last.fm, MusicBrainz и другие сервисы метаданных) при добавлении треков и для треков, у которых их ещё нет. Если выключено, в фоне ничего не ищется. Действия в «Обслуживании» и сведения об артисте в карточке трека продолжают работать.",
         ["Settings_General_Section_MetadataScrobbling"] = "Метаданные и скробблинг",
         ["Settings_General_AutoPlayNext_Title"] = "Автовоспроизведение",
-        ["Settings_General_AutoPlayNext_Desc"] = "Автоматически переходить к следующему треку в списке.",
+        ["Settings_General_AutoPlayNext_Desc"] = "Когда трек заканчивается, включать следующий. Треки, которые вы сами поставили в очередь, играют всегда.",
         ["Settings_General_DownloadOnAdd_Title"] = "Скачивать при добавлении",
         ["Settings_General_DownloadOnAdd_Desc"] = "Автоматически скачивать треки при добавлении ссылок.",
         ["Settings_General_Scrobble_Title"] = "Скробблинг",

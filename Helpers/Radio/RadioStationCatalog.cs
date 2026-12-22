@@ -92,7 +92,7 @@ public static class RadioStationCatalog
         var host = uri.Host.Replace("www.", "");
         foreach (var (key, value) in KnownSites)
         {
-            if (host.EndsWith(key, StringComparison.OrdinalIgnoreCase))
+            if (host.Equals(key, StringComparison.OrdinalIgnoreCase) || host.EndsWith("." + key, StringComparison.OrdinalIgnoreCase))
             {
                 stationName = value.Station;
                 channels = value.Channels;

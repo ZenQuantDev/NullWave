@@ -54,6 +54,8 @@ public class CommandPaletteTests
     [InlineData("Ctrl+K  /  Ctrl+L", "Ctrl,K|Ctrl,L")]
     [InlineData("Left Alt  /  Alt+F10", "Left Alt|Alt,F10")]
     [InlineData("Ctrl+,", "Ctrl,,")]
+    [InlineData("Ctrl++", "Ctrl,+")]
+    [InlineData("Ctrl+/  /  /", "Ctrl,/|/")]
     [InlineData("-", "")]
     [InlineData("", "")]
     public void Shortcut_text_becomes_key_badges(string text, string expected)

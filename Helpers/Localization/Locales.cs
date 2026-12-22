@@ -38,7 +38,7 @@ public static partial class Locales
         ["Settings_General_AutoFetchMetadata_Tooltip"] = "Looks up tags and cover art online (Last.fm, MusicBrainz and other metadata services) when tracks are added, and for tracks still missing them. When off, nothing is looked up in the background. The Maintenance actions and the artist info in track details still work.",
         ["Settings_General_Section_MetadataScrobbling"] = "Metadata & scrobbling",
         ["Settings_General_AutoPlayNext_Title"] = "Auto-play next track",
-        ["Settings_General_AutoPlayNext_Desc"] = "Automatically queue and play the next track in list.",
+        ["Settings_General_AutoPlayNext_Desc"] = "When a song ends, play the next one. Songs you queued yourself always play.",
         ["Settings_General_DownloadOnAdd_Title"] = "Download on Add",
         ["Settings_General_DownloadOnAdd_Desc"] = "Automatically start downloading tracks when added from URLs.",
         ["Settings_General_Scrobble_Title"] = "Scrobbling",
