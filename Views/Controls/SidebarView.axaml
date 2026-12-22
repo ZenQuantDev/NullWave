@@ -233,42 +233,30 @@
             <Setter Property="Foreground" Value="{StaticResource BrushAccent}"/>
         </Style>
 
-        <Style Selector="Border.folder-children">
-            <Setter Property="Margin" Value="18,0,0,4"/>
-            <Setter Property="MaxHeight" Value="1200"/>
-            <Setter Property="Opacity" Value="1"/>
-            <Setter Property="ClipToBounds" Value="True"/>
+        <Style Selector="controls|FoldPanel">
             <Setter Property="Transitions">
                 <Transitions>
-                    <DoubleTransition Property="Opacity" Duration="{DynamicResource DurationBase}" Easing="CubicEaseOut"/>
-                    <DoubleTransition Property="MaxHeight" Duration="{DynamicResource DurationBase}" Easing="CubicEaseOut"/>
+                    <DoubleTransition Property="Fraction" Duration="{DynamicResource DurationBase}" Easing="CubicEaseOut"/>
                 </Transitions>
             </Setter>
         </Style>
-        <Style Selector="Border.folder-children:not(.expanded)">
-            <Setter Property="MaxHeight" Value="0"/>
-            <Setter Property="Opacity" Value="0"/>
-            <Setter Property="IsHitTestVisible" Value="False"/>
-        </Style>
-        <Style Selector="Border.folder-children.expanded">
-            <Setter Property="MaxHeight" Value="1200"/>
-            <Setter Property="Opacity" Value="1"/>
-            <Setter Property="IsHitTestVisible" Value="True"/>
+        <Style Selector="controls|FoldPanel.folder-children">
+            <Setter Property="Margin" Value="18,0,0,4"/>
         </Style>
         <Style Selector="ContentControl.folder-child-content">
             <Setter Property="Margin" Value="20,0,0,0"/>
         </Style>
-        <Style Selector="material|MaterialIcon#ChevronIcon">
+        <Style Selector="material|MaterialIcon.fold-chevron">
             <Setter Property="Transitions">
                 <Transitions>
                     <TransformOperationsTransition Property="RenderTransform" Duration="{DynamicResource DurationBase}" Easing="CubicEaseOut"/>
                 </Transitions>
             </Setter>
         </Style>
-        <Style Selector=".effects-minimal Border.folder-children">
+        <Style Selector=".effects-minimal controls|FoldPanel">
             <Setter Property="Transitions" Value="{x:Null}"/>
         </Style>
-        <Style Selector=".effects-minimal material|MaterialIcon#ChevronIcon">
+        <Style Selector=".effects-minimal material|MaterialIcon.fold-chevron">
             <Setter Property="Transitions" Value="{x:Null}"/>
         </Style>
 
@@ -359,7 +347,7 @@
         <Style Selector=".collapsed ContentControl.folder-child-content">
             <Setter Property="Margin" Value="20,0,0,0"/>
         </Style>
-        <Style Selector=".collapsed Border.folder-children">
+        <Style Selector=".collapsed controls|FoldPanel.folder-children">
             <Setter Property="Margin" Value="0,0,0,4"/>
         </Style>
     </Border.Styles>
@@ -677,11 +665,12 @@
                                 IsVisible="{Binding IsSidebarExpanded}" AutomationProperties.Name="{loc:Loc Sidebar_Section_Filters}">
                             <Grid ColumnDefinitions="*,Auto">
                                 <TextBlock Classes="section-label" Margin="0" Text="{loc:Loc Sidebar_Section_Filters}" VerticalAlignment="Center"/>
-                                <material:MaterialIcon Grid.Column="1" Kind="ChevronDown" Width="14" Height="14" Foreground="{StaticResource BrushTextMuted}" IsVisible="{Binding !IsFiltersFolded}"/>
-                                <material:MaterialIcon Grid.Column="1" Kind="ChevronRight" Width="14" Height="14" Foreground="{StaticResource BrushTextMuted}" IsVisible="{Binding IsFiltersFolded}"/>
+                                <material:MaterialIcon Grid.Column="1" Classes="fold-chevron" Kind="ChevronRight" Width="14" Height="14" Foreground="{StaticResource BrushTextMuted}"
+                                                       RenderTransform="{Binding !IsFiltersFolded, Converter={StaticResource BoolToRotate}}"/>
                             </Grid>
                         </Button>
-                        <StackPanel IsVisible="{Binding ShowFiltersBody}">
+                        <controls:FoldPanel IsOpen="{Binding ShowFiltersBody}">
+                        <StackPanel>
 
                         <Button Classes="nav sidebar_nav solo" Margin="0,3" Classes.active="{Binding Library.IsFavoritesView}" Command="{Binding Library.ShowFavoritesCommand}" ToolTip.Tip="{loc:Loc Sidebar_Filter_Favorites}">
                             <Grid ColumnDefinitions="Auto,*">
@@ -704,6 +693,7 @@
                         </Button>
 
                         </StackPanel>
+                        </controls:FoldPanel>
                         </StackPanel>
                         <StackPanel Tag="sources" IsVisible="{Binding ShowSidebarSources}">
                         <Border Classes="sidebar-sep" Height="1" Background="{StaticResource BrushBorder}" Margin="4,12,4,8"/>
@@ -712,12 +702,13 @@
                                 IsVisible="{Binding IsSidebarExpanded}" AutomationProperties.Name="{loc:Loc Sidebar_Section_Sources}">
                             <Grid ColumnDefinitions="*,Auto">
                                 <TextBlock Classes="section-label" Margin="0" Text="{loc:Loc Sidebar_Section_Sources}" VerticalAlignment="Center"/>
-                                <material:MaterialIcon Grid.Column="1" Kind="ChevronDown" Width="14" Height="14" Foreground="{StaticResource BrushTextMuted}" IsVisible="{Binding !IsSourcesFolded}"/>
-                                <material:MaterialIcon Grid.Column="1" Kind="ChevronRight" Width="14" Height="14" Foreground="{StaticResource BrushTextMuted}" IsVisible="{Binding IsSourcesFolded}"/>
+                                <material:MaterialIcon Grid.Column="1" Classes="fold-chevron" Kind="ChevronRight" Width="14" Height="14" Foreground="{StaticResource BrushTextMuted}"
+                                                       RenderTransform="{Binding !IsSourcesFolded, Converter={StaticResource BoolToRotate}}"/>
                             </Grid>
                         </Button>
 
-                        <ItemsControl ItemsSource="{Binding Library.SourceFilters}" IsVisible="{Binding ShowSourcesBody}">
+                        <controls:FoldPanel IsOpen="{Binding ShowSourcesBody}">
+                        <ItemsControl ItemsSource="{Binding Library.SourceFilters}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:SourceFilterViewModel">
                                     <Button Classes="nav sidebar_nav solo" Margin="0,3"
@@ -745,6 +736,7 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
+                        </controls:FoldPanel>
                         </StackPanel>
 
                         <ItemsControl Tag="folders" ItemsSource="{Binding Nav.FolderNodes}" Margin="0,8,0,0" IsVisible="{Binding ShowSidebarFolders}">
@@ -781,7 +773,7 @@
                                                         <Border Grid.Column="2" Classes="folder-count expand-only" Background="{StaticResource BrushSurface2}" CornerRadius="{StaticResource RadiusFull}" Padding="6,1" Margin="0,0,6,0" VerticalAlignment="Center" IsVisible="{Binding $parent[controls:SidebarView].DataContext(vm:MainViewModel).IsSidebarExpanded}">
                                                             <TextBlock Text="{Binding Playlists.Count}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" VerticalAlignment="Center"/>
                                                         </Border>
-                                                        <material:MaterialIcon Grid.Column="3" x:Name="ChevronIcon" Classes="expand-only" Kind="ChevronRight" Width="16" Height="16" Foreground="{StaticResource BrushTextMuted}"
+                                                        <material:MaterialIcon Grid.Column="3" Classes="expand-only fold-chevron" Kind="ChevronRight" Width="16" Height="16" Foreground="{StaticResource BrushTextMuted}"
                                                                                RenderTransform="{Binding IsExpanded, Converter={StaticResource BoolToRotate}}" VerticalAlignment="Center"
                                                                                IsVisible="{Binding $parent[controls:SidebarView].DataContext(vm:MainViewModel).IsSidebarExpanded}"/>
                                                     </Grid>
@@ -800,11 +792,10 @@
                                             </Grid>
                                         </Border>
 
-                                        <Border Classes="folder-children" Classes.expanded="{Binding IsExpanded}"
-                                            BorderBrush="{StaticResource BrushBorder}" BorderThickness="0" Padding="0">
+                                        <controls:FoldPanel Classes="folder-children" IsOpen="{Binding IsExpanded}">
                                             <ItemsControl ItemsSource="{Binding Playlists}"
                                                           ItemTemplate="{StaticResource FolderChildRowTemplate}"/>
-                                        </Border>
+                                        </controls:FoldPanel>
                                     </StackPanel>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
