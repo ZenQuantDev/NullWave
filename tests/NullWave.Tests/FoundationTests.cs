@@ -34,6 +34,9 @@ public class FoundationTests
     [InlineData("not json")]
     [InlineData("{}")]
     [InlineData("""{"Peer":[1,2]}""")]
+    [InlineData("[]")]
+    [InlineData("""{"Peer":{"a":1}}""")]
+    [InlineData("""{"Peer":{"a":{"TailscaleIPs":[1]}}}""")]
     public void Bad_status_output_gives_no_peers(string json) => Assert.Empty(Tailscale.ParsePeers(json));
 
     [Fact]

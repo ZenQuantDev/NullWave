@@ -28,7 +28,7 @@ public static class BitmapCacheService
 
     private static readonly Dictionary<string, CacheEntry> Cache = new();
     private static readonly LinkedList<string> Lru = new();
-    private const int MaxEntries = 800;
+    internal const int MaxEntries = 800;
 
     private static string Key(string path, int width) => width <= 0 ? path : $"{path}@{width}";
     private static readonly System.Threading.SemaphoreSlim DecodeGate = new(4, 4);

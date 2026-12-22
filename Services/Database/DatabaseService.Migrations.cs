@@ -125,6 +125,13 @@ public partial class DatabaseService
                     });
             }
             catch (Exception ex) { Log.Warning(ex, "[DatabaseService] Schema migration 12 failed"); }
+
+            // 13: ContentHash, Fingerprint, AcoustId, MbRecordingId. CreateTable already added the columns and the index.
+            try
+            {
+                if (_db.ExecuteScalar<int>("PRAGMA user_version;") == 12) _db.Execute("PRAGMA user_version = 13;");
+            }
+            catch (Exception ex) { Log.Warning(ex, "[DatabaseService] Schema migration 13 failed"); }
         }
     }
 

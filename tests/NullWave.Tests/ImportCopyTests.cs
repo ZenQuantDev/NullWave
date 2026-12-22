@@ -67,4 +67,20 @@ public sealed class ImportCopyTests : IDisposable
         Assert.Single(Directory.GetFiles(_dest));   // only the first copy
         Assert.True(File.Exists(secondSource));      // the user's original is never touched
     }
+
+    [Theory]
+    [InlineData("book.m4b", MediaType.Audiobook)]
+    [InlineData("song.mp3", MediaType.Music)]
+    public async Task Folder_import_recognises_an_audiobook(string name, MediaType expected)
+    {
+        using var prefs = new PreferencesService();
+        var metadata = new MetadataService(
+            new ConfigService(new NullWave.Services.Security.KeyStoreService(Path.Combine(_root, "keys.enc"))),
+            new NullWave.Services.Integration.MetadataLookup(() => null));
+
+        var result = await new ImportViewModel(_library, metadata, prefs).ImportFilesAsync([Source(name)], forceKeepInPlace: true);
+
+        Assert.Equal(1, result.Added);
+        Assert.Equal(expected, Assert.Single(_library.GetAll()).MediaType);
+    }
 }

@@ -121,7 +121,7 @@ public partial class LibraryService
                 var source = passport == null ? TrackSource.Local : SourceDetector.Detect(passport.SourceUrl);
                 var track = new Track
                 {
-                    Title = title, Artist = artist, Album = album ?? sharedAlbum,TrackNumber = number, Duration = duration,
+                    Title = title, Artist = artist, Album = album ?? sharedAlbum, TrackNumber = number, Duration = duration,
                     FilePath = file, Url = passport?.SourceUrl,
                     Source = source == TrackSource.Unknown ? TrackSource.Local : source,
                     MediaType = _metadata.DetectLocalMediaType(file),

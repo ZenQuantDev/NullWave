@@ -141,14 +141,4 @@ public static class FileNamer
             path = Path.Combine(directory, $"{Path.GetFileNameWithoutExtension(fileName)}_{n}{Path.GetExtension(fileName)}");
         return path;
     }
-
-    /// <summary>True when the name is not empty, fits the byte limit, has no forbidden or control characters and no path parts ("..", "/" or "\").</summary>
-    public static bool IsValidFilename(string filename)
-    {
-        if (string.IsNullOrWhiteSpace(filename)) return false;
-        if (Encoding.UTF8.GetByteCount(filename) > MaxFilenameBytes) return false;
-        if (filename.Any(c => InvalidChars.Contains(c) || c < 32)) return false;
-        if (filename.Contains("..") || filename.Contains('/') || filename.Contains('\\')) return false;
-        return true;
-    }
 }

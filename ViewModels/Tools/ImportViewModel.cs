@@ -99,7 +99,8 @@ public class ImportViewModel : ViewModelBase
                     Artist = artist,
                     FilePath = originalPath,
                     Source = TrackSource.Local,
-                    Duration = duration
+                    Duration = duration,
+                    MediaType = _metadata.DetectLocalMediaType(originalPath)
                 };
                 var (album, trackNum) = _metadata.FetchAlbumAndTrackNumber(originalPath);
                 track.Album = album ?? sharedAlbum;
@@ -242,10 +243,6 @@ public class ImportViewModel : ViewModelBase
         }).Where(NullWave.Helpers.AudioFiles.IsAudio);
 
     /// <summary>
-    /// Decides whether to copy files based on the saved ImportMode pref. Only prompts
-    /// when the mode is "Ask"; "Copy" and "Keep" short-circuit the dialog.
-    /// </summary>
-    /// <summary>
     /// Copies the file into <paramref name="destDir"/> (when set) and adds the track. If the add is
     /// refused (for example a parallel import added the same song first), the fresh copy is deleted
     /// so no orphan file is left behind.
@@ -278,6 +275,10 @@ public class ImportViewModel : ViewModelBase
         return false;
     }
 
+    /// <summary>
+    /// Decides whether to copy files based on the saved ImportMode pref. Only prompts
+    /// when the mode is "Ask"; "Copy" and "Keep" short-circuit the dialog.
+    /// </summary>
     private async Task<bool> ResolveCopyDecisionAsync()
     {
         var mode = _prefs.Current.ImportMode;
@@ -286,16 +287,13 @@ public class ImportViewModel : ViewModelBase
 
         // "Ask" or unrecognized value: prompt the user.
         var dialog = new Views.ConfirmDialog(
-            "Import Mode",
-            "Copy these files into your NullWave library folder?\n\n" +
-            "Yes = Copy files (Safe, managed by NullWave)\n" +
-            "No = Keep in place (Files stay where they are)");
+            LocalizationService.Instance["Import_Mode_Title"], LocalizationService.Instance["Import_Mode_Text"]);
         return await DialogService.Instance.ShowDialogAsync<bool>(dialog);
     }
 
     private static async Task<bool> AskIncludeSubfoldersAsync()
     {
-        var dialog = new Views.ConfirmDialog("Import Subfolders?", "Include all subfolders in the import?");
+        var dialog = new Views.ConfirmDialog(LocalizationService.Instance["Import_Subfolders_Title"], LocalizationService.Instance["Import_Subfolders_Text"]);
         return await DialogService.Instance.ShowDialogAsync<bool>(dialog);
     }
 }

@@ -31,73 +31,45 @@ public class DownloadService
 
     public ObservableCollection<DownloadJob> ActiveJobs { get; } = new();
 
-    private DownloadJob GetOrCreateJob(string trackId, string url, string title, string artist)
-    {
-        var existing = ActiveJobs.FirstOrDefault(j => j.Url == url && !j.IsCompleted && !j.IsFailed);
-        if (existing != null)
-        {
-            if (existing.Title == "Track" && title != "Track")
-            {
-                existing.Title = title;
-                existing.Artist = artist;
-            }
-            return existing;
-        }
+    // Several downloads start, end and report at the same time from different threads.
+    private readonly object _jobsLock = new();
 
-        var job = new DownloadJob
+    internal DownloadJob GetOrCreateJob(string trackId, string url, string title, string artist)
+    {
+        lock (_jobsLock)
         {
-            TrackId = trackId,
-            Url = url,
-            Title = title,
-            Artist = artist
-        };
-        
-        void AddJob() => ActiveJobs.Insert(0, job);
-        if (Avalonia.Threading.Dispatcher.UIThread.CheckAccess()) AddJob();
-        else
-        {
-            try { AddJob(); }
-            catch { Avalonia.Threading.Dispatcher.UIThread.Post(AddJob); }
+            var existing = ActiveJobs.FirstOrDefault(j => j.Url == url && !j.IsCompleted && !j.IsFailed);
+            if (existing != null)
+            {
+                if (existing.Title == "Track" && title != "Track")
+                {
+                    existing.Title = title;
+                    existing.Artist = artist;
+                }
+                return existing;
+            }
+
+            var job = new DownloadJob { TrackId = trackId, Url = url, Title = title, Artist = artist };
+            ActiveJobs.Insert(0, job);
+            return job;
         }
-        return job;
     }
 
     /// <summary>Updates the title and artist shown for a running download once they are known. Safe to call from any thread.</summary>
     public void UpdateJobMetadata(string trackId, string? title, string? artist)
     {
-        void Apply()
-        {
-            var job = ActiveJobs.FirstOrDefault(j => j.TrackId == trackId);
-            if (job == null) return;
-            if (!string.IsNullOrWhiteSpace(title)) job.Title = title;
-            if (!string.IsNullOrWhiteSpace(artist)) job.Artist = artist;
-        }
-
-        if (Avalonia.Threading.Dispatcher.UIThread.CheckAccess()) Apply();
-        else
-        {
-            try { Apply(); }
-            catch { Avalonia.Threading.Dispatcher.UIThread.Post(Apply); }
-        }
+        DownloadJob? job;
+        lock (_jobsLock) job = ActiveJobs.FirstOrDefault(j => j.TrackId == trackId);
+        if (job == null) return;
+        if (!string.IsNullOrWhiteSpace(title)) job.Title = title;
+        if (!string.IsNullOrWhiteSpace(artist)) job.Artist = artist;
     }
 
-    private void PruneCompletedJobs()
+    internal void PruneCompletedJobs()
     {
-        void Prune()
-        {
+        lock (_jobsLock)
             while (ActiveJobs.Count > 25)
-            {
-                var victim = ActiveJobs.LastOrDefault(j => j.IsCompleted || j.IsFailed) ?? ActiveJobs[^1];
-                if (victim != null) ActiveJobs.Remove(victim);
-            }
-        }
-
-        if (Avalonia.Threading.Dispatcher.UIThread.CheckAccess()) Prune();
-        else
-        {
-            try { Prune(); }
-            catch { Avalonia.Threading.Dispatcher.UIThread.Post(Prune); }
-        }
+                ActiveJobs.Remove(ActiveJobs.LastOrDefault(j => j.IsCompleted || j.IsFailed) ?? ActiveJobs[^1]);
     }
 
     /// <summary>Set by the shell: false when the download provider chosen in Settings → Integrations is
@@ -161,7 +133,7 @@ public class DownloadService
         
         Log.Warning("[DownloadService] Browser cookies unusable ({Reason}); continuing without them this session", reason);
         ToastService.Instance.Show(
-            "Couldn't read your browser's cookies (close the browser, or clear the cookie setting). Downloading without them.",
+            LocalizationService.Instance["Toast_Download_Cookies"],
             ToastType.Warning, scope: "download-cookies");
     }
 
@@ -337,8 +309,9 @@ public class DownloadService
     {
         var cts = _currentDownloadCts;
         if (cts == null || cts.IsCancellationRequested) return;
-        
-        cts.Cancel();
+
+        try { cts.Cancel(); }
+        catch (ObjectDisposedException) { return; } // it ended at the same moment
         Log.Debug("[DownloadService] Current download cancelled by caller");
     }
 
@@ -551,12 +524,23 @@ public class DownloadService
         
         Log.Warning("[DownloadService] Download blocked: consent not given or outdated");
         ToastService.Instance.Show(
-            "Please accept the downloader terms in Settings → Downloads",
+            LocalizationService.Instance["Toast_Download_Terms"],
             ToastType.Warning,
             scope: "download");
         return false;
     }
     
+    /// <summary>What went wrong and what to do about it; null for an unknown cause.</summary>
+    private static string? FailureText(DownloadFailureKind kind) => kind switch
+    {
+        DownloadFailureKind.CookiesUnusable => LocalizationService.Instance["Download_Fail_Cookies"],
+        DownloadFailureKind.BotCheck => LocalizationService.Instance["Download_Fail_BotCheck"],
+        DownloadFailureKind.RateLimited => LocalizationService.Instance["Download_Fail_RateLimited"],
+        DownloadFailureKind.JsRuntimeMissing => LocalizationService.Instance["Download_Fail_JsRuntime"],
+        DownloadFailureKind.Unavailable => LocalizationService.Instance["Download_Fail_Unavailable"],
+        _ => null
+    };
+
     /// <summary>Downloads one track with yt-dlp. It stops early (reporting a failure) when downloads are off or the terms are not accepted, and reports progress and the result through events.</summary>
     public async Task DownloadAsync(
         string trackId,
@@ -625,10 +609,8 @@ public class DownloadService
         }
         var trackHash = trackId.Length >= 8 ? trackId[..8] : trackId;
         // FIX: Inject a unique NullWave hash so we can ALWAYS find the file, even on Bandcamp/SoundCloud
-        // Use FileNamer-compatible template for consistency
-// Format: {title} [nw-{id8}-{videoId}].{ext}
-// The [nw-{id8}] suffix allows TryRelink to find files even if renamed
-var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHash}-%(id)s].%(ext)s");
+        // Format: {title} [nw-{id8}-{videoId}].{ext}; the [nw-{id8} part allows TryRelink to find files even if renamed
+        var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHash}-%(id)s].%(ext)s");
         
         var qualityValue = audioQuality switch
         {
@@ -701,12 +683,8 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
         }
 
         DownloadJob? job = null;
-        CancellationTokenSource cts;
-        lock (this)
-        {
-            cts = CancellationTokenSource.CreateLinkedTokenSource(ct, _stop.Token);
-            if (cancelOnSkip) _currentDownloadCts = cts;
-        }
+        var cts = CancellationTokenSource.CreateLinkedTokenSource(ct, _stop.Token);
+        if (cancelOnSkip) _currentDownloadCts = cts;
 
         _running[trackId] = cts;
         _queue?.AddTrack(new QueuedTrack(trackId, url, title ?? "Track", artist ?? "Unknown"));
@@ -879,15 +857,7 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
                 var detail = recentStdErr.LastOrDefault(l => l.Contains("ERROR", StringComparison.OrdinalIgnoreCase))
                              ?? recentStdErr.LastOrDefault() ?? $"exit code {result.ExitCode}";
                 
-                var friendlyError = kind switch
-                {
-                    DownloadFailureKind.CookiesUnusable   => "Browser cookies couldn't be read. Close the browser or clear the cookie setting.",
-                    DownloadFailureKind.BotCheck          => "YouTube wants a sign-in check. Try browser cookies in Settings.",
-                    DownloadFailureKind.RateLimited       => "YouTube rate limit (429). Wait a few minutes.",
-                    DownloadFailureKind.JsRuntimeMissing  => "YouTube signatures error. Install Deno 2.3+ or Node 22+.",
-                    DownloadFailureKind.Unavailable       => "This video is unavailable.",
-                    _                                     => $"yt-dlp failed: {detail}"
-                };
+                var friendlyError = FailureText(kind) ?? $"yt-dlp failed: {detail}";
                 
                 _failureKinds[trackId] = kind;
                 job.ErrorMessage = friendlyError;
@@ -921,6 +891,8 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
                 _gate.Release(); // FIXED: Always release the gate
             }
             _running.TryRemove(new KeyValuePair<string, CancellationTokenSource>(trackId, cts));
+            Interlocked.CompareExchange(ref _currentDownloadCts, null, cts);
+            cts.Dispose();
             if (!Stopping) _queue?.RemoveTrack(url); // closing: it is continued at the next start
             lock (_activeDownloads)
                 _activeDownloads.Remove(url);
@@ -928,7 +900,7 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
         }
     }
 
-    /// <summary>A long video's title, uploader and chapters, read without downloading anything. Null when yt-dlp cannot read it.</summary>
+    /// <summary>A long video's title, uploader and chapters, read without downloading anything.</summary>
     public sealed record ChapterProbe(string Title, string Uploader, string VideoId, IReadOnlyList<MixChapter> Chapters);
 
     /// <summary>Asks yt-dlp (60 second limit, nothing downloaded) for the chapters of a video; null on any failure.</summary>
@@ -949,14 +921,14 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
         catch (System.Text.Json.JsonException) { return null; }
     }
 
+    internal bool DownloadsEnabled => DownloadsAllowed?.Invoke() != false;
+
     /// <summary>
     /// Downloads one long video and lets yt-dlp cut it at its chapters. Everything goes into a temp folder first and the
     /// chapter files are read back from it, so the number of files does not matter. Returns the chapter files by number
     /// (moved into <paramref name="albumDir"/>), or an empty list on failure. The full mix is not kept.
+    /// Same gates as a normal download: the "downloads off" switch, the per-site limit, the queue pause and the total limit.
     /// </summary>
-    internal bool DownloadsEnabled => DownloadsAllowed?.Invoke() != false;
-
-    /// <summary>Same gates as a normal download: the "downloads off" switch, the per-site limit, the queue pause and the total limit.</summary>
     public async Task<List<(int Number, string Path)>> DownloadChaptersAsync(
         string url, string albumDir, string audioFormat, string audioQuality, Action<float>? progress = null, CancellationToken ct = default)
     {
@@ -1317,9 +1289,6 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
 
                     tcs.TrySetResult(false);
 
-                    DownloadCompleted -= OnCompleted;
-                    DownloadFailed    -= OnFailed;
-
                     var success = await tcs.Task;
 
                     lock (_aria2cLock)
@@ -1356,9 +1325,9 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
                         {
                             Log.Warning("[DownloadService] Stopping playlist after {N} consecutive {Kind} failures", envStreak, kind);
                             ToastService.Instance.Show(
-                                $"Playlist paused: {kind}. Fix this and re-import. Remaining tracks were not touched.",
+                                string.Format(LocalizationService.Instance["Toast_Batch_Paused"], FailureText(kind)),
                                 ToastType.Warning, scope: "download");
-                            problem = $"Paused: {kind}";
+                            problem = FailureText(kind);
                             break;
                         }
                     }
@@ -1427,19 +1396,23 @@ var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHas
                 catch (OperationCanceledException)
                 {
                     Log.Warning("Playlist download cancelled by user.");
-                    DownloadCompleted -= OnCompleted;
-                    DownloadFailed    -= OnFailed;
                     break;
                 }
                 catch (Exception ex)
                 {
-                    Log.Debug(ex, "Skipping unavailable track {Url}: {Msg}", cleanUrl, ex.Message);
-                    _libraryService.Remove(trackId);
-                    failedCount++;
+                    Log.Warning(ex, "[DownloadService] Playlist track failed: {Url}", cleanUrl);
+                    // A song that has arrived stays, even when its cover or tags could not be finished.
+                    if (finalFilePath == null)
+                    {
+                        _libraryService.Remove(trackId);
+                        failedCount++;
+                    }
+                    PlaylistBatchProgress?.Invoke(completedCount, tracks.Count, skippedCount);
+                }
+                finally
+                {
                     DownloadCompleted -= OnCompleted;
                     DownloadFailed    -= OnFailed;
-                    PlaylistBatchProgress?.Invoke(completedCount, tracks.Count, skippedCount);
-                    continue;
                 }
             }
 

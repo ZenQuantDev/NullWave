@@ -39,6 +39,8 @@ public partial class CollectionsViewModel : ObservableObject
     [ObservableProperty] private string _searchQuery = "";
     [ObservableProperty] private bool _isEmpty;
     [ObservableProperty] private string _emptyText = "";
+    [ObservableProperty] private string _emptyHint = "";
+    public Material.Icons.MaterialIconKind EmptyIcon => IsAlbums ? Material.Icons.MaterialIconKind.Album : Material.Icons.MaterialIconKind.AccountMusic;
 
     [ObservableProperty] private string _missingText = "";
     [ObservableProperty] private bool _hasMissing;
@@ -72,14 +74,43 @@ public partial class CollectionsViewModel : ObservableObject
         _open = open;
     }
 
+    [ObservableProperty] private SortField _currentSort = SortField.Name;
+    [ObservableProperty] private bool _sortAscending = true;
+
     partial void OnSearchQueryChanged(string value) => Refresh();
+    partial void OnCurrentSortChanged(SortField value)
+    {
+        SortAscending = value == SortField.Name; // names A to Z, counts biggest first
+        Refresh();
+    }
+
+    [RelayCommand]
+    private void ToggleSortDirection()
+    {
+        SortAscending = !SortAscending;
+        Refresh();
+    }
+
+    // The groups come sorted by name, and both sorts keep that order between equal counts. The card without a name stays last.
+    private IEnumerable<TrackCollection> Sorted(List<TrackCollection> groups)
+    {
+        var named = groups.Where(g => g.Key.Length > 0);
+        var sorted = (CurrentSort, SortAscending) switch
+        {
+            (SortField.TrackCount, true) => named.OrderBy(g => g.Count),
+            (SortField.TrackCount, false) => named.OrderByDescending(g => g.Count),
+            (_, false) => named.Reverse(),
+            _ => named
+        };
+        return sorted.Concat(groups.Where(g => g.Key.Length == 0));
+    }
 
     [RelayCommand] private void Open(CollectionCard card) => _open(this, card);
 
     public void Refresh()
     {
         var music = Music();
-        IEnumerable<TrackCollection> groups = IsAlbums ? TrackCollections.Albums(music) : TrackCollections.Artists(music);
+        var groups = Sorted(IsAlbums ? TrackCollections.Albums(music) : TrackCollections.Artists(music));
 
         var query = SearchQuery?.Trim() ?? "";
         if (query.StartsWith("ai:", StringComparison.OrdinalIgnoreCase)) query = ""; // AI search, as on playlists
@@ -93,6 +124,8 @@ public partial class CollectionsViewModel : ObservableObject
         EmptyText = query.Length == 0
             ? LocalizationService.Instance["Collections_Empty"]
             : string.Format(LocalizationService.Instance["Collections_NoMatch"], query);
+        EmptyHint = LocalizationService.Instance[
+            query.Length > 0 ? "Collections_NoMatch_Hint" : IsAlbums ? "Collections_Empty_Albums" : "Collections_Empty_Artists"];
 
         var missing = IsAlbums ? music.Count(t => string.IsNullOrWhiteSpace(t.Album)) : 0;
         HasMissing = missing > 0;
@@ -158,10 +191,9 @@ public partial class CollectionsViewModel : ObservableObject
     private CollectionCard Card(TrackCollection c)
     {
         var loc = LocalizationService.Instance;
-        var form = PluralRules.GetCategory(c.Count, loc.CurrentLanguage) switch { "one" => "One", "few" => "Few", _ => "Format" };
-        var count = string.Format(loc[$"Library_ResultCount_{form}"], c.Count);
+        var count = loc.TrackCount(c.Count);
         var name = c.Key.Length > 0 ? c.Name : loc["Collections_UnknownArtist"];
         return new CollectionCard(c, name, IsAlbums && c.Artist.Length > 0 ? $"{c.Artist} · {count}" : count,
-            new Avalonia.CornerRadius(IsAlbums ? 8 : 80));
+            new Avalonia.CornerRadius(IsAlbums ? 8 : 100));
     }
 }

@@ -52,7 +52,7 @@ public partial class ExportService
     /// FileNamer (255-byte limit), retags the COPIES (forcing ID3v2.3 for compatibility),
     /// and generates a relative M3U8 playlist. Original files are never modified.
     /// </summary>
-    public Task<ExportFolderResult> ExportToFolderAsync(IReadOnlyList<Track> tracks, string destDir, CancellationToken ct = default)
+    public Task<ExportFolderResult> ExportToFolderAsync(IReadOnlyList<Track> tracks, string destDir, CancellationToken ct = default, IProgress<int>? progress = null)
     {
         return Task.Run(() =>
         {
@@ -65,6 +65,7 @@ public partial class ExportService
                 for (int i = 0; i < tracks.Count; i++)
                 {
                     ct.ThrowIfCancellationRequested();
+                    progress?.Report(i);
                     var t = tracks[i];
 
                     if (string.IsNullOrEmpty(t.FilePath) || !File.Exists(t.FilePath))

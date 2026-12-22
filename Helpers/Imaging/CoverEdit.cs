@@ -53,7 +53,6 @@ public readonly record struct CropRect(double Left, double Top, double Width, do
 public sealed record CoverEdit
 {
     public const int DefaultMaxSide = 1200, DefaultQuality = 90;
-    public const double MaxStraighten = 15;
 
     /// <summary>Quarter turns to the right, 0-3, done before <see cref="Mirrored"/>.</summary>
     public int Turns { get; init; }

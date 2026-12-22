@@ -46,7 +46,6 @@ public class TrackInputViewModel : ViewModelBase
     private bool _isFetching;
     private bool _adding;
     private bool _isUrlInputVisible;
-    private string _statusMessage = string.Empty;
     private readonly HashSet<string> _fetchesInFlight = new();
     private string? _lastFetchedThumbnail;
     private TimeSpan _lastFetchedDuration;
@@ -77,12 +76,6 @@ public class TrackInputViewModel : ViewModelBase
     {
         get => _isUrlInputVisible;
         set { _isUrlInputVisible = value; OnPropertyChanged(); }
-    }
-
-    public string StatusMessage
-    {
-        get => _statusMessage;
-        set { _statusMessage = value; OnPropertyChanged(); }
     }
 
     public string InputUrl
@@ -385,24 +378,9 @@ public class TrackInputViewModel : ViewModelBase
             }
             if (File.Exists(url) && _urlParser.IsSupportedAudioFile(url))
             {
-                var (t, a, duration) = _metadata.FetchFromLocalFile(url);
-                var track = new Track
-                {
-                    Title = string.IsNullOrWhiteSpace(providedTitle) ? t : providedTitle,
-                    Artist = InputArtist.Trim().Length > 0 ? InputArtist.Trim() : a,
-                    FilePath = url,
-                    Source = TrackSource.Local,
-                    Duration = duration,
-                    MediaType = _metadata.DetectLocalMediaType(url)
-                };
-                var (album, trackNum) = _metadata.FetchAlbumAndTrackNumber(url);
-                track.Album = album;
-                track.TrackNumber = trackNum;
-                _library.Add(track);
-                NullActionLogger.TrackAdded(track.Id.ToString(), url, nameof(TrackInputViewModel));
+                AddLocalTrack(url, providedTitle, InputArtist.Trim());
                 ClearInputs();
                 IsUrlInputVisible = false;
-                TrackAdded?.Invoke();
                 return;
             }
         }
@@ -410,10 +388,10 @@ public class TrackInputViewModel : ViewModelBase
         if (!SourceDetector.IsPlayableUrl(url))
         {
             ToastService.Instance.Show(
-                "That URL doesn't look like a playable track. Paste a direct video or track link.",
+                LocalizationService.Instance["Toast_Url_Invalid"],
                 type: ToastType.Warning,
                 durationMs: 4000,
-                title: "Invalid URL"
+                title: LocalizationService.Instance["Toast_Url_InvalidTitle"]
             );
             Log.Warning("[{Source}] Rejected unplayable URL: {Url}", nameof(TrackInputViewModel), url);
             return;
@@ -473,21 +451,21 @@ public class TrackInputViewModel : ViewModelBase
             return;
         }
 
+        // With "Download on Add" off the song is only listed; pressing play fetches it.
+        var download = SourceDetector.IsYtDlpSource(source) && _settings.DownloadOnAdd;
+
         // FIX: Check consent BEFORE adding to the library to prevent ghost rows on decline
-        if (SourceDetector.IsYtDlpSource(source))
-        {
-            if (!await _download.EnsureConsentAsync()) return;
-        }
+        if (download && !await _download.EnsureConsentAsync()) return;
 
         // The split question needs the length. Add pressed before it arrived must wait for it, not skip the question.
-        if (source == TrackSource.YouTube && _settings.OfferMixSplit && _download.DownloadsEnabled && _lastDurationUrl != url)
+        if (download && source == TrackSource.YouTube && _settings.OfferMixSplit && _download.DownloadsEnabled && _lastDurationUrl != url)
         {
             _fetchDebounce?.Cancel(); // Add can beat the typing delay, so start the lookup now or wait for the running one
             if (!_fetchesInFlight.Contains(url)) await FetchMetadataAsync(url);
             for (var i = 0; i < 150 && _fetchesInFlight.Contains(url); i++) await Task.Delay(100);
         }
 
-        if (source == TrackSource.YouTube && _settings.OfferMixSplit && _lastDurationUrl == url
+        if (download && source == TrackSource.YouTube && _settings.OfferMixSplit && _lastDurationUrl == url
             && _download.DownloadsEnabled && _lastFetchedDuration >= MixChapters.MinLength && await TryOfferMixSplitAsync(url))
             return;
 
@@ -503,7 +481,7 @@ public class TrackInputViewModel : ViewModelBase
         IsUrlInputVisible = false;
         TrackAdded?.Invoke();
 
-        if (SourceDetector.IsYtDlpSource(source))
+        if (download)
         {
             _ = Task.Run(async () =>
                 await _download.DownloadAsync(
@@ -731,21 +709,30 @@ public class TrackInputViewModel : ViewModelBase
         var filePath = files[0].Path.LocalPath;
         if (!_urlParser.IsSupportedAudioFile(filePath)) return;
 
+        AddLocalTrack(filePath);
+    }
+
+    /// <summary>Adds one audio file where it lies; a typed title or artist wins over the file's own.</summary>
+    internal void AddLocalTrack(string filePath, string typedTitle = "", string typedArtist = "")
+    {
         var (title, artist, duration) = _metadata.FetchFromLocalFile(filePath);
+        var (album, number) = _metadata.FetchAlbumAndTrackNumber(filePath);
         var track = new Track
         {
-            Title = title,
-            Artist = artist,
+            Title = typedTitle.Length > 0 ? typedTitle : title,
+            Artist = typedArtist.Length > 0 ? typedArtist : artist,
+            Album = album,
+            TrackNumber = number,
             FilePath = filePath,
             Source = TrackSource.Local,
             Duration = duration,
             MediaType = _metadata.DetectLocalMediaType(filePath)
         };
-        var (album, trackNum) = _metadata.FetchAlbumAndTrackNumber(filePath);
-        track.Album = album;
-        track.TrackNumber = trackNum;
-
-        _library.Add(track);
+        if (!_library.Add(track))
+        {
+            ToastService.Instance.Show(LocalizationService.Instance["Toast_AddTrack_Exists"], ToastType.Info, durationMs: 3000);
+            return;
+        }
         NullActionLogger.TrackAdded(track.Id.ToString(), filePath, nameof(TrackInputViewModel));
         TrackAdded?.Invoke();
     }
@@ -768,11 +755,11 @@ public class TrackInputViewModel : ViewModelBase
 
     private async Task HandleSpotifyUrlAsync(string spotifyUrl)
     {
-        StatusMessage = "Looking up Spotify track...";
+        ToastService.Instance.Show(LocalizationService.Instance["Spotify_Looking"], ToastType.Info, scope: "spotify");
         var result = await _spotifyBridge.BridgeAsync(spotifyUrl);
         if (!result.Found)
         {
-            StatusMessage = "Could not find a YouTube match for this Spotify track";
+            ToastService.Instance.Show(LocalizationService.Instance["Spotify_NoMatch"], ToastType.Warning, scope: "spotify");
             return;
         }
 
@@ -780,20 +767,15 @@ public class TrackInputViewModel : ViewModelBase
             ? desktop.MainWindow : null;
         if (window == null) return;
 
-        var message = $"Found on YouTube:\n\"{result.YouTubeTitle}\"\n" +
-                      $"Spotify track: {result.SpotifyTitle} by {result.SpotifyArtist}\nAdd to library?";
-        var dialog = new Views.ConfirmDialog("Spotify → YouTube Match", message);
+        var message = string.Format(LocalizationService.Instance["Spotify_Match_Text"], result.YouTubeTitle, result.SpotifyTitle, result.SpotifyArtist);
+        var dialog = new Views.ConfirmDialog(LocalizationService.Instance["Spotify_Match_Title"], message);
         var confirmed = await dialog.ShowDialog<bool>(window);
-        if (!confirmed)
-        {
-            StatusMessage = "Cancelled";
-            return;
-        }
+        if (!confirmed) return;
 
         // FIX: Check consent BEFORE adding to the library
-        if (!await _download.EnsureConsentAsync())
+        if (_settings.DownloadOnAdd && !await _download.EnsureConsentAsync())
         {
-            StatusMessage = "Downloads disabled";
+            ToastService.Instance.Show(LocalizationService.Instance["Main_DownloadsDisabled"], ToastType.Warning, scope: "spotify");
             return;
         }
 
@@ -807,12 +789,13 @@ public class TrackInputViewModel : ViewModelBase
 
         if (!_library.Add(track)) // refused duplicate: downloading would leave a file no track points to
         {
-            StatusMessage = LocalizationService.Instance["Toast_AddTrack_Exists"];
+            ToastService.Instance.Show(LocalizationService.Instance["Toast_AddTrack_Exists"], ToastType.Info, scope: "spotify");
             return;
         }
         NullActionLogger.TrackAdded(track.Id.ToString(), result.YouTubeUrl, nameof(TrackInputViewModel));
         TrackAdded?.Invoke();
-        StatusMessage = $"Added: {track.Title}";
+        ToastService.Instance.Show(string.Format(LocalizationService.Instance["Spotify_Added"], track.Title), ToastType.Success, scope: "spotify");
+        if (!_settings.DownloadOnAdd) return;
 
         _ = Task.Run(async () =>
             await _download.DownloadAsync(

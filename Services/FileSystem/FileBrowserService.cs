@@ -282,7 +282,7 @@ var places = new[]
     {
         "ext2", "ext3", "ext4", "btrfs", "xfs", "f2fs", "jfs", "reiserfs", "erofs",
         "overlay", "overlayfs",
-        "vfat", "exfat", "ntfs", "ntfs3", "udf", "iso9666",
+        "vfat", "exfat", "ntfs", "ntfs3", "udf", "iso9660",
         "zfs", "nfs", "nfs4", "cifs", "smbfs", "fuseblk", "fuse.sshfs"
     };
 
@@ -293,6 +293,11 @@ var places = new[]
     };
 
     private const int LinuxMaxRoots = 12;
+
+    // Fedora and Arch mount USB drives and discs in /run/media/<user>/.
+    internal static bool IsHiddenLinuxMount(string mount) =>
+        mount != "/" && !mount.StartsWith("/run/media/", StringComparison.Ordinal)
+        && LinuxSkipMountPrefixes.Any(p => mount == p || mount.StartsWith(p + "/", StringComparison.Ordinal));
 
     private static IEnumerable<FileSystemNode> LinuxMountRoots()
     {
@@ -306,7 +311,7 @@ var places = new[]
             if (!LinuxRealFilesystems.Contains(parts[2])) continue;
 
             var mp = UnescapeMountPath(parts[1]);
-            if (mp != "/" && LinuxSkipMountPrefixes.Any(p => mp == p || mp.StartsWith(p + "/", StringComparison.Ordinal))) continue;
+            if (IsHiddenLinuxMount(mp)) continue;
             if (!seen.Add(mp)) continue;
             if (seen.Count > LinuxMaxRoots) yield break;
 

@@ -171,6 +171,13 @@ public sealed class SourcePassportTests : IDisposable
         Assert.False(IntegrityReport.CanRedownload(new Track { Source = TrackSource.Local }));
     }
 
+    // Add reads the cover in the background, and Windows does not delete a file that is being read.
+    private static void DeleteWhenFree(string path)
+    {
+        for (var tries = 0; File.Exists(path) && tries < 40; tries++) { try { File.Delete(path); } catch (IOException) { Thread.Sleep(50); } }
+        Assert.False(File.Exists(path));
+    }
+
     private LibraryService RebuildLibrary(PreferencesService prefs)
     {
         prefs.Update(p => { p.TagWriteMode = TagWriteMode.Always; p.DownloadDirectory = _work; });
@@ -277,7 +284,7 @@ public sealed class SourcePassportTests : IDisposable
         var first = entry.FilePath!;
         entry.FilePath = Path.Combine(_work, "gone.wav");   // the entry exists, its file does not
         library.Update(entry);
-        for (var tries = 0; File.Exists(first) && tries < 40; tries++) { try { File.Delete(first); } catch (IOException) { Thread.Sleep(50); } }   // Add may still be reading it
+        DeleteWhenFree(first);
         var path = Path.Combine(_work, $"C418 - Wet Hands [nw-{entry.Id.ToString("N")[..8]}].wav");
         File.Move(Wav(), path);   // its tags know nothing of the song
 
@@ -296,7 +303,7 @@ public sealed class SourcePassportTests : IDisposable
         SourcePassport.Write(path, new PassportInfo("https://www.youtube.com/watch?v=lost1", DateTime.UtcNow, null));
         var entry = new Track { Title = "lost", Artist = "a", Url = "https://www.youtube.com/watch?v=lost1", Source = TrackSource.YouTube, FilePath = Wav() };
         library.Add(entry);
-        File.Delete(entry.FilePath!);   // the entry exists, its file does not
+        DeleteWhenFree(entry.FilePath!);   // the entry exists, its file does not
 
         var result = library.RebuildFromFiles();
 

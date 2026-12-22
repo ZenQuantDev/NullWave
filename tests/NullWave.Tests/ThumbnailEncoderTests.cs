@@ -33,6 +33,23 @@ public class ThumbnailEncoderTests : IDisposable
     }
 
     [Fact]
+    public void A_see_through_picture_gets_a_white_background_as_jpeg()
+    {
+        var path = Path.Combine(_dir, "clear.jpg"); // PNG bytes under a .jpg name
+        using (var clear = new SKBitmap(50, 50))
+        {
+            clear.Erase(SKColors.Transparent);
+            using var data = clear.Encode(SKEncodedImageFormat.Png, 90);
+            File.WriteAllBytes(path, data.ToArray());
+        }
+
+        Assert.True(ThumbnailEncoder.Apply(path, 0));
+
+        using var after = SKBitmap.Decode(path);
+        Assert.True(after.GetPixel(25, 25).Red > 250);
+    }
+
+    [Fact]
     public void Small_cover_is_never_enlarged_and_is_left_untouched()
     {
         var path = Make("b.jpg", 300, 300, SKEncodedImageFormat.Jpeg);

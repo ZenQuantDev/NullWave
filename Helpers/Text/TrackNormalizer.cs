@@ -236,6 +236,16 @@ public static partial class TrackNormalizer
     public static string NormalizeForCompare(string s)
     {
         if (string.IsNullOrEmpty(s)) return string.Empty;
+        if (Normalized.TryGetValue(s, out var known)) return known;
+        if (Normalized.Count >= 50_000) Normalized.Clear(); // simple bound: the next pass refills what is still needed
+        return Normalized[s] = Normalize(s);
+    }
+
+    // An import checks every new song against the whole library, so the same names are asked for again and again.
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> Normalized = new(StringComparer.Ordinal);
+
+    private static string Normalize(string s)
+    {
         var decomposed = s.Normalize(NormalizationForm.FormD);
         var kept = new StringBuilder(decomposed.Length);
         var letter = '\0';

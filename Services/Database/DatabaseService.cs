@@ -20,7 +20,7 @@ public enum RestoreCheck { Ready, Damaged, NewerVersion }
 public partial class DatabaseService : IDisposable
 {
     /// <summary>The user_version this build writes. Raise it with every migration.</summary>
-    internal const int CurrentSchemaVersion = 12;
+    internal const int CurrentSchemaVersion = 13;
 
     /// <summary>The library was last written by a newer NullWave.</summary>
     public bool FromNewerVersion { get; private set; }
@@ -54,7 +54,8 @@ public partial class DatabaseService : IDisposable
 
         ApplyPendingRestore(path);
         MigrateLegacyDatabaseIfNeeded(path);
-        BackupBeforeUpgrade(path, NullWavePaths.BackupsDir, NullWave.Helpers.AppVersionInfo.Current);
+        // The schema counts too: a development build changes it while the app version stays the same.
+        BackupBeforeUpgrade(path, NullWavePaths.BackupsDir, $"{NullWave.Helpers.AppVersionInfo.Current}-schema{CurrentSchemaVersion}");
         CreateRollingBackupIfNeeded(path);
 
         try { _db = Open(path); }

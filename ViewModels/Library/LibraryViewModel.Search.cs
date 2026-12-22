@@ -7,6 +7,7 @@ using Avalonia.Threading;
 using Serilog;
 using NullWave.Models;
 using NullWave.Services;
+using NullWave.Services.SmartSorting;
 using NullWave.Helpers.Logging;
 
 namespace NullWave.ViewModels;
@@ -49,7 +50,11 @@ public partial class LibraryViewModel
     }
     partial void OnActiveSourceFilterChanged(TrackSource? value) => TriggerRefresh(debounce: false);
 
-    private IEnumerable<Track> ApplySmartSearch(IEnumerable<Track> tracks, string query)
+    // Any other word with a colon ("Re:Zero") is text to search for.
+    private static readonly HashSet<string> FilterKeys = new(StringComparer.OrdinalIgnoreCase)
+        { "artist", "a", "title", "t", "source", "s", "tag", "genre", "is" };
+
+    internal IEnumerable<Track> ApplySmartSearch(IEnumerable<Track> tracks, string query)
     {
         if (string.IsNullOrWhiteSpace(query)) return tracks;
         var words = query.Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -63,7 +68,7 @@ public partial class LibraryViewModel
             if (pendingKey == null) return;
             var value = string.Join(' ', pendingValueParts).ToLowerInvariant();
             var negate = pendingKey.StartsWith('-');
-            var key = negate ? pendingKey[1..] : pendingKey;
+            var key = (negate ? pendingKey[1..] : pendingKey).ToLowerInvariant();
             Func<Track, bool> filter = key switch
             {
                 "artist" or "a" => t => t.Artist.ToLowerInvariant().Contains(value),
@@ -81,7 +86,7 @@ public partial class LibraryViewModel
         foreach (var word in words)
         {
             var colonIndex = word.IndexOf(':');
-            if (colonIndex > 0)
+            if (colonIndex > 0 && FilterKeys.Contains(word[..colonIndex].TrimStart('-')))
             {
                 FlushPending();
                 pendingKey = word[..colonIndex];
@@ -155,8 +160,11 @@ public partial class LibraryViewModel
         return ((ascending ? sorted : sorted.Reverse()).ToList(), wasSearch);
     }
 
+    private int _aiRequest;
+
     private async Task HandleAIPromptAsync(string prompt)
     {
+        var request = Interlocked.Increment(ref _aiRequest);
         var query = prompt.Substring(3).Trim();
         if (string.IsNullOrWhiteSpace(query))
         {
@@ -169,7 +177,7 @@ public partial class LibraryViewModel
         LiveNotification? activity = null;
         await Dispatcher.UIThread.InvokeAsync(() =>
         {
-            activity = ToastService.Instance.StartLiveActivity("AI Playlist Generation", "Analyzing your library...", isIndeterminate: true);
+            activity = ToastService.Instance.StartLiveActivity(LocalizationService.Instance["Toast_Ai_Title"], LocalizationService.Instance["Toast_Ai_Analyzing"], isIndeterminate: true);
         });
 
         try
@@ -177,28 +185,29 @@ public partial class LibraryViewModel
             // ai: playlists are music playlists: never pull radio streams or audiobooks
             // into them (keyword matches like "pop" -> "Indie Pop Rocks" station).
             var allTracks = _library.GetAll().Where(t => t.MediaType == MediaType.Music).ToArray();
-            var keywords = query.ToLowerInvariant().Split(new[] { ' ', ',', ';' }, StringSplitOptions.RemoveEmptyEntries).Where(k => k.Length > 2 || k.Any(c => c > '\u02FF')).ToArray();
-            var candidateTracks = allTracks.Where(t =>
-            {
-                var searchText = $"{t.Title} {t.Artist} {string.Join(" ", t.Tags)}".ToLowerInvariant();
-                return keywords.Any(k => searchText.Contains(k));
-            }).ToArray();
+            const int PlaylistLength = 25;
+            using var limit = new CancellationTokenSource(TimeSpan.FromMinutes(2)); // for both questions: when the AI app hangs, the search goes on by words
+            var tags = await _localAI.SuggestTagsForRequestAsync(query, limit.Token);
+            if (request != _aiRequest) { ToastService.Instance.Dismiss(activity!); return; } // a pause while typing started this one; only the last request makes a playlist
+            Log.Information("[AI] Request \"{Query}\" means tags: {Tags}", query, string.Join(", ", tags));
+            var finalCandidates = AiCandidates.ForSearch(allTracks, query, tags, PlaylistLength);
 
-            if (candidateTracks.Length == 0)
+            if (finalCandidates.Length == 0)
             {
-                await Dispatcher.UIThread.InvokeAsync(() => { if (activity != null) ToastService.Instance.CompleteLiveActivity(activity, "No matching tracks found."); });
+                await Dispatcher.UIThread.InvokeAsync(() => { if (activity != null) ToastService.Instance.CompleteLiveActivity(activity, LocalizationService.Instance["Toast_Ai_NoMatch"]); });
                 return;
             }
 
-            const int MaxCandidatesForAI = 60;
-            Track[] finalCandidates = candidateTracks.Length > MaxCandidatesForAI
-                ? candidateTracks.OrderByDescending(t => t.IsFavorite).ThenByDescending(t => t.PlayCount).Take(MaxCandidatesForAI).ToArray()
-                : candidateTracks;
+            await Dispatcher.UIThread.InvokeAsync(() => { if (activity != null) ToastService.Instance.UpdateLiveActivity(activity, message: string.Format(LocalizationService.Instance["Toast_Ai_Ranking"], LocalizationService.Instance.TrackCount(finalCandidates.Length))); });
 
-            await Dispatcher.UIThread.InvokeAsync(() => { if (activity != null) ToastService.Instance.UpdateLiveActivity(activity, message: $"Found {finalCandidates.Length} candidates. Asking AI to rank..."); });
-
-            var rankedIds = await _localAI.RankTracksForMoodAsync(query, "custom", 20.0, finalCandidates, maxResults: Math.Min(50, finalCandidates.Length));
-            var rankedTracks = rankedIds.Select(id => allTracks.FirstOrDefault(t => t.Id.ToString() == id)).Where(t => t != null).Cast<Track>().ToList();
+            var rankedIds = await _localAI.RankTracksForMoodAsync(tags.Length > 0 ? $"{query}, {string.Join(", ", tags)}" : query, "custom", 20.0, finalCandidates, maxResults: Math.Min(PlaylistLength, finalCandidates.Length), ct: limit.Token);
+            if (request != _aiRequest) { ToastService.Instance.Dismiss(activity!); return; }
+            var rankedTracks = rankedIds.Select(id => finalCandidates.FirstOrDefault(t => t.Id.ToString() == id)).Where(t => t != null).Cast<Track>().ToList();
+            if (rankedTracks.Count == 0)
+            {
+                await Dispatcher.UIThread.InvokeAsync(() => { if (activity != null) ToastService.Instance.CompleteLiveActivity(activity, LocalizationService.Instance["Toast_Ai_NoMatch"]); });
+                return;
+            }
 
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
@@ -215,8 +224,7 @@ public partial class LibraryViewModel
             Log.Error(ex, "AI playlist generation failed");
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
-                if (activity != null) ToastService.Instance.CompleteLiveActivity(activity, "AI generation failed.");
-                ToastService.Instance.Show(LocalizationService.Instance["Toast_Library_AiFailed"], ToastType.Error);
+                if (activity != null) ToastService.Instance.CompleteLiveActivity(activity, LocalizationService.Instance["Toast_Library_AiFailed"], finalType: ToastType.Error);
             });
         }
     }

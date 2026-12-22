@@ -53,9 +53,9 @@ public partial class DownloadManagerViewModel : ObservableObject
         foreach (var j in service.ActiveJobs) Add(j);
         service.ActiveJobs.CollectionChanged += (_, e) =>
         {
-            if (e.NewItems != null) foreach (DownloadJob j in e.NewItems) Add(j);
-            if (e.OldItems != null) foreach (DownloadJob j in e.OldItems) { j.PropertyChanged -= OnJobChanged; Jobs.Remove(j); }
-            OnPropertyChanged(nameof(HasJobs));
+            // Downloads run on background threads; the list on screen may only change on the UI thread.
+            if (Dispatcher.UIThread.CheckAccess()) ApplyChange(e);
+            else Dispatcher.UIThread.Post(() => ApplyChange(e));
         };
 
         _queue = queue;
@@ -66,6 +66,13 @@ public partial class DownloadManagerViewModel : ObservableObject
     }
 
     public void Dismiss(FailedDownload failed) => _queue?.RemoveFailure(failed.Url);
+
+    private void ApplyChange(System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
+    {
+        if (e.NewItems != null) foreach (DownloadJob j in e.NewItems) Add(j);
+        if (e.OldItems != null) foreach (DownloadJob j in e.OldItems) { j.PropertyChanged -= OnJobChanged; Jobs.Remove(j); }
+        OnPropertyChanged(nameof(HasJobs));
+    }
 
     private void Add(DownloadJob job)
     {

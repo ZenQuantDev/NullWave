@@ -11,14 +11,14 @@ using Serilog;
 
 namespace NullWave.Services;
 
+/// <summary>A chapter of a file (a mix or an audiobook): where it starts and what it is called.</summary>
+public sealed record Chapter(TimeSpan Start, string Title);
+
 /// <summary>
 /// The ffmpeg side of the track editor: argument lists, time parsing and part planning, with no library or UI in it.
 /// Cuts and joins copy the audio as it is (no re-encoding), so they are fast and lose no quality; for the formats
 /// NullWave plays, every frame starts a decodable chunk, so a cut lands within a frame of the time asked for.
 /// </summary>
-/// <summary>A chapter of a file (a mix or an audiobook): where it starts and what it is called.</summary>
-public sealed record Chapter(TimeSpan Start, string Title);
-
 public static class TrackEditor
 {
     public const int MaxParts = 200;

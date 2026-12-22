@@ -84,7 +84,7 @@ public partial class LibraryViewModel
                     ToastService.Instance.Show(LocalizationService.Instance["Library_Undo_RestoreFailed"], ToastType.Warning, durationMs: 4000, scope: "library-delete");
                     return;
                 }
-                RestorePlaylistMemberships?.Invoke(undoTrack, memberships);
+                RestorePlaylistMemberships?.Invoke([(undoTrack, memberships)]);
                 TriggerRefresh(debounce: false);
                 ToastService.Instance.Show(LocalizationService.Instance["Toast_Library_Restored"], ToastType.Success, durationMs: 2000, scope: "library-delete");
             },
@@ -115,10 +115,7 @@ public partial class LibraryViewModel
         ToastService.Instance.Show(message: string.Format(LocalizationService.Instance["Toast_Library_RemovedMany"], targets.Count), type: ToastType.Warning, durationMs: 6000, actionText: LocalizationService.Instance["Common_Undo"],
             actionCallback: () => 
             { 
-                foreach (var t in targets) 
-                {
-                    if (_library.Add(t) && membershipsMap.TryGetValue(t.Id, out var m)) RestorePlaylistMemberships?.Invoke(t, m);
-                }
+                RestorePlaylistMemberships?.Invoke(targets.Where(t => _library.Add(t)).Select(t => (t, membershipsMap[t.Id])).ToList());
                 TriggerRefresh(debounce: false); 
                 ToastService.Instance.Show(LocalizationService.Instance["Toast_Library_RestoredMany"], ToastType.Success, durationMs: 2000, scope: "library-delete"); 
             },
@@ -276,23 +273,17 @@ public partial class LibraryViewModel
         ToastService.Instance.Show(message: string.Format(LocalizationService.Instance["Toast_Queue_Added"], target.Title), type: ToastType.Info, durationMs: 2500, scope: "queue-add");
     }
 
-    [RelayCommand] private void RequestAddToPlaylist(Track? t) { var target = t ?? SelectedTrack; if (target != null) AddToPlaylistRequested?.Invoke(target); }
-
     [RelayCommand] private void SortByTitle() => SetSort(SortField.Title);
     [RelayCommand] private void SortByArtist() => SetSort(SortField.Artist);
     [RelayCommand] private void SortByDate() => SetSort(SortField.DateAdded);
     [RelayCommand] private void SortByPlayCount() => SetSort(SortField.PlayCount);
     [RelayCommand] private void SortBySource() => SetSort(SortField.Source);
-    [RelayCommand] private void SortByLastPlayed() => SetSort(SortField.LastPlayed);
     [RelayCommand] private void SortByLength() => SetSort(SortField.Length); // Phase 1.4 Length Sort
-    [RelayCommand] private void FocusSearch() => SearchQuery = string.Empty;
     [RelayCommand] private void ClearSearchText() => SearchQuery = string.Empty;
     [RelayCommand] private void ToggleSortDirection() => SortAscending = !SortAscending;
     [RelayCommand] private void ClearSearch() { SearchQuery = string.Empty; CurrentView = LibraryView.All; ActiveSourceFilter = null; }
     [RelayCommand] private void ShowFavorites() { CurrentView = LibraryView.Favorites; ActiveSourceFilter = null; }
     [RelayCommand] private void ShowRecent() { CurrentView = LibraryView.Recent; ActiveSourceFilter = null; }
-    [RelayCommand] private void FilterBySource(TrackSource source) => SetSourceFilter(source);
-    [RelayCommand] private void OpenDetail() { if (SelectedTrack != null) TrackDetailRequested?.Invoke(SelectedTrack); }
 
     [RelayCommand]
     private void PlayTrack(Track? t)

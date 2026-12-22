@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using Serilog;
 using TagLib;
 using NullWave.Models;
 
@@ -13,62 +12,43 @@ public class LocalMetadataFetcher
     {
         try
         {
-            var ext = System.IO.Path.GetExtension(filePath).ToLowerInvariant();
-            if (ext == ".m4b") return MediaType.Audiobook;
+            if (IsAudiobookFile(filePath)) return MediaType.Audiobook;
+            if (LocalTagCache.Details(filePath) is { } known) return known.MediaType;
 
             using var file = TagLib.File.Create(filePath);
-            var genres = file.Tag.Genres ?? Array.Empty<string>();
-            foreach (var genre in genres)
-            {
-                var g = genre.ToLowerInvariant();
-                if (g.Contains("audiobook") || g.Contains("spoken word") || g.Contains("speech"))
-                    return MediaType.Audiobook;
-                if (g.Contains("podcast"))
-                    return MediaType.Podcast;
-            }
+            return MediaTypeOf(filePath, file.Tag);
         }
         catch { }
         return MediaType.Music;
     }
 
+    internal static MediaType MediaTypeOf(string filePath, Tag tag)
+    {
+        if (IsAudiobookFile(filePath)) return MediaType.Audiobook;
+        foreach (var genre in tag.Genres ?? Array.Empty<string>())
+        {
+            var g = genre.ToLowerInvariant();
+            if (g.Contains("audiobook") || g.Contains("spoken word") || g.Contains("speech"))
+                return MediaType.Audiobook;
+            if (g.Contains("podcast"))
+                return MediaType.Podcast;
+        }
+        return MediaType.Music;
+    }
+
+    internal static (string? Album, int TrackNumber) AlbumOf(Tag tag) =>
+        (string.IsNullOrWhiteSpace(tag.Album) ? null : tag.Album, (int)tag.Track);
+
+    private static bool IsAudiobookFile(string filePath) => filePath.EndsWith(".m4b", StringComparison.OrdinalIgnoreCase);
+
     public (string? Album, int TrackNumber) FetchAlbumAndTrackNumber(string filePath)
     {
         try
         {
+            if (LocalTagCache.Details(filePath) is { } known) return (known.Album, known.TrackNumber);
             using var file = TagLib.File.Create(filePath);
-            var album = file.Tag.Album;
-            var trackNum = (int)file.Tag.Track;
-            return (string.IsNullOrWhiteSpace(album) ? null : album, trackNum);
+            return AlbumOf(file.Tag);
         }
         catch { return (null, 0); }
-    }
-
-    public (string Title, string Artist, TimeSpan Duration) FetchFromLocalFile(string filePath)
-    {
-        if (LocalTagCache.TryGet(filePath, out var cached)) return cached;
-        try
-        {
-            using var file = TagLib.File.Create(filePath);
-            var title = file.Tag.Title;
-            var artist = file.Tag.FirstPerformer
-                         ?? (file.Tag.Performers.Length > 0
-                             ? string.Join(", ", file.Tag.Performers)
-                             : null);
-            var duration = file.Properties.Duration;
-
-            if (string.IsNullOrWhiteSpace(title))
-                title = Path.GetFileNameWithoutExtension(filePath);
-            if (string.IsNullOrWhiteSpace(artist))
-                artist = "Unknown";
-
-            Log.Debug("Local file tags read: {Title} by {Artist}", title, artist);
-            LocalTagCache.Store(filePath, (title, artist, duration));
-            return (title, artist, duration);
-        }
-        catch (Exception ex)
-        {
-            Log.Error(ex, "TagLib failed for {Path}, falling back to filename", filePath);
-            return (Path.GetFileNameWithoutExtension(filePath), "Unknown", TimeSpan.Zero);
-        }
     }
 }

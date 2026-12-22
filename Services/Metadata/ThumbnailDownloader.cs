@@ -63,100 +63,60 @@ public static class ThumbnailDownloader
     /// <summary>Downloads a thumbnail into the art cache and returns its path; addresses that failed with 404 earlier are skipped.</summary>
     public static async Task<string?> FetchAsync(string url, string cacheKey)
     {
+        var ext = Path.GetExtension(url.Split('?')[0]);
+        if (ext.ToLowerInvariant() is not (".jpg" or ".jpeg" or ".png" or ".webp")) ext = ".jpg";
+        var artPath = ArtPath(cacheKey, ext);
+        return File.Exists(artPath) || await SaveAsync(url, artPath) ? artPath : null;
+    }
+
+    /// <summary>Tries each address in turn and returns the first thumbnail that downloads; an already cached file is returned directly.</summary>
+    public static async Task<string?> FetchWithFallbackAsync(IEnumerable<string> urls, string cacheKey)
+    {
+        var artPath = ArtPath(cacheKey, ".jpg");
+        if (File.Exists(artPath)) return artPath;
+        foreach (var url in urls)
+            if (await SaveAsync(url, artPath)) return artPath;
+        return null;
+    }
+
+    private static string ArtPath(string cacheKey, string ext) =>
+        Path.Combine(NullWavePaths.ArtCacheDir, cacheKey + ThumbnailEncoder.Extension(PreferencesService.Shared.Current.ThumbnailFormat, ext));
+
+    /// <summary>Downloads one address to this path, trimmed and in the chosen format; false when there is no usable picture.</summary>
+    private static async Task<bool> SaveAsync(string url, string artPath)
+    {
         if (NegativeCache.ContainsKey(url))
         {
-            Log.Debug("Skipping known 404 URL in FetchAsync: {Url}", url);
-            return null;
+            Log.Debug("Skipping known 404 URL: {Url}", url);
+            return false;
         }
 
         try
         {
-            var ext = Path.GetExtension(url.Split('?')[0]);
-            if (ext.ToLowerInvariant() is not (".jpg" or ".jpeg" or ".png" or ".webp")) ext = ".jpg";
-            ext = ThumbnailEncoder.Extension(PreferencesService.Shared.Current.ThumbnailFormat, ext);
-
-            var artPath = Path.Combine(NullWavePaths.ArtCacheDir, $"{cacheKey}{ext}");
-            if (File.Exists(artPath)) return artPath;
-
             var bytes = await UrlGuard.GetPublicBytesAsync(Http, url);
-            if (bytes == null) { Log.Debug("Refusing non-public thumbnail URL"); return null; }
-
+            if (bytes == null) { Log.Debug("Refusing non-public thumbnail URL"); return false; }
             if (bytes.Length < 2048)
             {
                 Log.Debug("Thumbnail too small (placeholder?), skipping: {Url}", url);
-                return null;
+                return false;
             }
 
             await File.WriteAllBytesAsync(artPath, bytes);
-            Log.Information("Thumbnail saved: {Path}", artPath);
-
             ThumbnailCropper.TrimLetterboxInPlace(artPath);
             ThumbnailEncoder.Apply(artPath, PreferencesService.Shared.Current.ThumbnailMaxSide);
-
-            return artPath;
+            Log.Information("Thumbnail saved: {Path}", artPath);
+            return true;
         }
         catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound)
         {
             NegativeCache.TryAdd(url, true);
             PersistNegativeCache();
             Log.Debug("Thumbnail not found at {Url} (cached as 404)", url);
-            return null;
         }
         catch (Exception ex)
         {
             Log.Warning("Thumbnail download failed for {Url}: {Error}", url, ex.Message);
-            return null;
         }
-    }
-
-    /// <summary>Tries each address in turn and returns the first thumbnail that downloads; an already cached file is returned directly.</summary>
-    public static async Task<string?> FetchWithFallbackAsync(IEnumerable<string> urls, string cacheKey)
-    {
-        var artPath = Path.Combine(NullWavePaths.ArtCacheDir, $"{cacheKey}{ThumbnailEncoder.Extension(PreferencesService.Shared.Current.ThumbnailFormat, ".jpg")}");
-
-        if (File.Exists(artPath)) return artPath;
-
-        foreach (var url in urls)
-        {
-            if (NegativeCache.ContainsKey(url)) 
-            {
-                Log.Debug("Skipping known 404 URL: {Url}", url);
-                continue; 
-            }
-
-            try
-            {
-                var bytes = await UrlGuard.GetPublicBytesAsync(Http, url);
-                if (bytes == null) continue;
-
-                if (bytes.Length < 2048)
-                {
-                    Log.Debug("Thumbnail too small (placeholder?), skipping: {Url}", url);
-                    continue;
-                }
-
-                await File.WriteAllBytesAsync(artPath, bytes);
-                Log.Information("High-res thumbnail saved: {Path}", artPath);
-
-                ThumbnailCropper.TrimLetterboxInPlace(artPath);
-                ThumbnailEncoder.Apply(artPath, PreferencesService.Shared.Current.ThumbnailMaxSide);
-
-                return artPath;
-            }
-            catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound)
-            {
-                NegativeCache.TryAdd(url, true);
-                PersistNegativeCache();
-                Log.Debug("Thumbnail not found at {Url}, trying fallback...", url);
-                continue;
-            }
-            catch (Exception ex)
-            {
-                Log.Warning("Thumbnail download failed for {Url}: {Error}", url, ex.Message);
-                continue;
-            }
-        }
-
-        return null;
+        return false;
     }
 }

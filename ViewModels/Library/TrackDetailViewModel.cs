@@ -103,7 +103,7 @@ public class TrackDetailViewModel : ViewModelBase
     private string _editArtist = string.Empty;
     private string _editNotes = string.Empty;
     private string _newTag = string.Empty;
-    private string _copyStatus = "Copy";
+    private string _copyStatus = "";
     private bool _isCopying;
 
     private string? _otherArtists;
@@ -216,7 +216,7 @@ public class TrackDetailViewModel : ViewModelBase
     public bool IsDirty => _currentTrack is { } t
         && (EditTitle.Trim() != t.Title || EditArtist.Trim() != t.Artist || EditNotes != (t.Notes ?? string.Empty) || !Tags.SequenceEqual(t.Tags));
     public string NewTag { get => _newTag; set { _newTag = value; OnPropertyChanged(); } }
-    public string CopyStatus { get => _copyStatus; set { _copyStatus = value; OnPropertyChanged(); } }
+    public string CopyStatus { get => _copyStatus.Length > 0 ? _copyStatus : LocalizationService.Instance["Detail_Copy"]; set { _copyStatus = value; OnPropertyChanged(); } }
 
     public ObservableCollection<string> Tags { get; } = new();
 
@@ -227,13 +227,13 @@ public class TrackDetailViewModel : ViewModelBase
     
     public string DisplaySource => _currentTrack?.MediaType switch
     {
-        MediaType.Radio     => "Live",
-        MediaType.Audiobook => "Audiobook",
+        MediaType.Radio     => LocalizationService.Instance["Detail_Source_Live"],
+        MediaType.Audiobook => LocalizationService.Instance["Detail_Source_Audiobook"],
         _ => _currentTrack?.Source.ToString() ?? "-"
     };
     public string? DisplayAlbum => string.IsNullOrWhiteSpace(_currentTrack?.Album) ? null : _currentTrack.Album;
-    public string DisplayDateAdded => _currentTrack?.DateAdded.ToString("dd MMM yyyy") ?? "-";
-    public string DisplayLastPlayed => _currentTrack?.LastPlayed?.ToString("dd MMM yyyy HH:mm") ?? LocalizationService.Instance["Detail_Never"];
+    public string DisplayDateAdded => _currentTrack?.DateAdded.ToLocalTime().ToString("dd MMM yyyy") ?? "-";
+    public string DisplayLastPlayed => _currentTrack?.LastPlayed?.ToLocalTime().ToString("dd MMM yyyy HH:mm") ?? LocalizationService.Instance["Detail_Never"];
     public string DisplayPlayCount => _currentTrack?.PlayCount.ToString() ?? "0";
     public string DisplayDuration => _currentTrack?.DisplayDuration ?? "-";
     
@@ -253,7 +253,7 @@ public class TrackDetailViewModel : ViewModelBase
         }
     }
 
-    public string DisplayLastSkipped => _currentTrack?.LastSkipped?.ToString("dd MMM yyyy HH:mm") ?? LocalizationService.Instance["Detail_Never"];
+    public string DisplayLastSkipped => _currentTrack?.LastSkipped?.ToLocalTime().ToString("dd MMM yyyy HH:mm") ?? LocalizationService.Instance["Detail_Never"];
     public bool IsFavorite => _currentTrack?.IsFavorite ?? false;
     public bool IsTrackSharingEnabled => _prefs.Current.EnableTrackSharing;
     public bool HasUrl => !string.IsNullOrEmpty(_currentTrack?.Url);
@@ -433,18 +433,18 @@ public class TrackDetailViewModel : ViewModelBase
             _isCopying = true;
             if (await Helpers.ClipboardHelper.CopyTrackLinkAsync(_currentTrack, _prefs, _identity))
             {
-                CopyStatus = "Copied!";
+                CopyStatus = LocalizationService.Instance["Detail_Copied"];
                 await Task.Delay(2000);
             }
             else
             {
-                CopyStatus = "Failed";
+                CopyStatus = LocalizationService.Instance["Detail_CopyFailed"];
                 await Task.Delay(2000);
             }
         }
         finally
         {
-            CopyStatus = "Copy";
+            CopyStatus = "";
             _isCopying = false;
         }
     }
@@ -474,35 +474,35 @@ public class TrackDetailViewModel : ViewModelBase
 
     private async Task RelinkFileAsync()
     {
-        if (_currentTrack == null) return;
+        if (_currentTrack is not { } track) return; // kept: the panel can close or show another song while the cover loads
         var window = Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop
             ? desktop.MainWindow : null;
         if (window == null) return;
 
-        var result = await new Views.Dialogs.RelinkDialog(_currentTrack.Url ?? "").ShowDialog<Views.Dialogs.RelinkResult>(window);
+        var result = await new Views.Dialogs.RelinkDialog(track.Url ?? "").ShowDialog<Views.Dialogs.RelinkResult>(window);
         if (result.Cancelled) return;
 
         string changes = "";
 
         if (result.Path != null)
         {
-            _currentTrack.FilePath = result.Path;
-            await _library.RefreshAlbumArtAsync(_currentTrack);
+            track.FilePath = result.Path;
+            await _library.RefreshAlbumArtAsync(track);
             changes += $"FilePath relinked to \"{result.Path}\"";
-            Log.Information("Track relinked to local file: {Title} > {Path}", _currentTrack.Title, result.Path);
+            Log.Information("Track relinked to local file: {Title} > {Path}", track.Title, result.Path);
         }
 
         if (result.Url != null)
         {
-            _currentTrack.Url = result.Url;
+            track.Url = result.Url;
             if (changes.Length > 0) changes += ", ";
             changes += $"Url relinked to \"{result.Url}\"";
-            Log.Information("Track relinked to URL: {Title} > {Url}", _currentTrack.Title, result.Url);
+            Log.Information("Track relinked to URL: {Title} > {Url}", track.Title, result.Url);
         }
 
-        _library.Update(_currentTrack);
-        NullActionLogger.TrackEdited(_currentTrack.Id.ToString(), changes, "TrackDetailViewModel");
-        ToastService.Instance.Show(string.Format(LocalizationService.Instance["Toast_Detail_Relinked"], _currentTrack.Title), ToastType.Success);
+        _library.Update(track);
+        NullActionLogger.TrackEdited(track.Id.ToString(), changes, "TrackDetailViewModel");
+        ToastService.Instance.Show(string.Format(LocalizationService.Instance["Toast_Detail_Relinked"], track.Title), ToastType.Success);
         RefreshDisplayProperties();
     }
 
