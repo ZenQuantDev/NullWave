@@ -26,12 +26,12 @@ public static class ThumbnailEncoder
         try
         {
             if (!File.Exists(path)) return false;
-            using var src = SKBitmap.Decode(path);
+            var ext = Path.GetExtension(path).ToLowerInvariant();
+            var format = ext switch { ".webp" => SKEncodedImageFormat.Webp, ".png" => SKEncodedImageFormat.Png, _ => SKEncodedImageFormat.Jpeg };
+            using var src = ImageLoad.Upright(path, format == SKEncodedImageFormat.Jpeg ? SKColors.White : null);
             if (src == null) return false;
 
             var longSide = Math.Max(src.Width, src.Height);
-            var ext = Path.GetExtension(path).ToLowerInvariant();
-            var format = ext switch { ".webp" => SKEncodedImageFormat.Webp, ".png" => SKEncodedImageFormat.Png, _ => SKEncodedImageFormat.Jpeg };
             bool sameFormat;
             using (var codec = SKCodec.Create(path)) sameFormat = codec?.EncodedFormat == format; // closed before the file is replaced
             var shrink = maxSide > 0 && longSide > maxSide;

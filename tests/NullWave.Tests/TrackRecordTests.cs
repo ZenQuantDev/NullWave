@@ -30,7 +30,8 @@ public class TrackRecordTests
             Tags = new() { "indie", "psychedelic" },
             Album = "Currents", TrackNumber = 1, Notes = "great intro",
             Duration = TimeSpan.FromSeconds(467),
-            MediaType = MediaType.Audiobook, PlaybackPositionTicks = 12345, TitleForceCleaned = true
+            MediaType = MediaType.Audiobook, PlaybackPositionTicks = 12345, TitleForceCleaned = true,
+            ContentHash = "c1", Fingerprint = "AQAA", AcoustId = "a1", MbRecordingId = "m1"
         };
 
         var copy = TrackRecord.FromTrack(original).ToTrack();
@@ -56,6 +57,10 @@ public class TrackRecordTests
         Assert.Equal(original.MediaType, copy.MediaType);
         Assert.Equal(original.PlaybackPositionTicks, copy.PlaybackPositionTicks);
         Assert.Equal(original.TitleForceCleaned, copy.TitleForceCleaned);
+        Assert.Equal(original.ContentHash, copy.ContentHash);
+        Assert.Equal(original.Fingerprint, copy.Fingerprint);
+        Assert.Equal(original.AcoustId, copy.AcoustId);
+        Assert.Equal(original.MbRecordingId, copy.MbRecordingId);
     }
 
     [Fact]

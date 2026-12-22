@@ -85,6 +85,25 @@ public partial class DatabaseService
         MergeWal(to);
     }
 
+    /// <summary>A backup gets its real name only when it is complete and passes its check: half a copy (full disk) or a
+    /// damaged one must not count as the newest backup or push a good one out.</summary>
+    internal static bool CopyIfValid(string from, string target)
+    {
+        var temp = target + ".tmp";
+        try
+        {
+            CopyDatabase(from, temp);
+            if (!IsValidDatabase(temp)) return false;
+            File.Move(temp, target, overwrite: true);
+            return true;
+        }
+        finally
+        {
+            File.Delete(temp);
+            File.Delete(temp + "-wal");
+        }
+    }
+
     /// <summary>Copies a backup next to the database, to be swapped in at the next start.</summary>
     internal static RestoreCheck StageRestore(string backupFile, string stagedPath)
     {
@@ -164,7 +183,6 @@ public partial class DatabaseService
     /// copy (full disk) is tried again on the next start.
     /// </summary>
     // shortcut: one file per version change, never pruned; prune if that ever adds up.
-    /// <summary>Copies the library once per app version before the new version opens it (see the note above).</summary>
     internal static void BackupBeforeUpgrade(string dbPath, string backupDir, string version)
     {
         var marker = Path.Combine(Path.GetDirectoryName(dbPath)!, "last-version.txt");
@@ -175,14 +193,7 @@ public partial class DatabaseService
             {
                 Directory.CreateDirectory(backupDir);
                 var target = Path.Combine(backupDir, $"before-{version}-{UtcTime.FileStamp()}.db");
-                var temp = target + ".tmp";
-                CopyDatabase(dbPath, temp);
-                if (!IsValidDatabase(temp))
-                {
-                    File.Delete(temp); // damaged: the file itself is set aside when it is opened
-                    return;
-                }
-                File.Move(temp, target, overwrite: true);
+                if (!CopyIfValid(dbPath, target)) return; // damaged: the file itself is set aside when it is opened
                 SettingsSnapshot.Write(Path.GetDirectoryName(dbPath)!, SettingsSnapshot.PathFor(target));
                 Log.Information("[DatabaseService] Backed up the library before running {Version}: {Backup}", version, target);
             }
@@ -252,11 +263,8 @@ public partial class DatabaseService
             string backupFileName = $"library-{UtcTime.FileStamp()}.db";
             string backupPath = Path.Combine(backupDir, backupFileName);
 
-            CopyDatabase(dbPath, backupPath);
-            // A damaged copy must not count as the newest backup or push a good one out.
-            if (!IsValidDatabase(backupPath))
+            if (!CopyIfValid(dbPath, backupPath))
             {
-                File.Delete(backupPath);
                 Log.Warning("[DatabaseService] The library did not pass its check; older backups are kept");
                 return;
             }

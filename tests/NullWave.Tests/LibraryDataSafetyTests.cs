@@ -178,7 +178,7 @@ public sealed class LibraryDataSafetyTests : IDisposable
         using var reopened = new DatabaseService();
 
         using var check = new SQLiteConnection(NullWavePaths.DatabasePath);
-        Assert.Equal(12, check.ExecuteScalar<int>("PRAGMA user_version;"));
+        Assert.Equal(DatabaseService.CurrentSchemaVersion, check.ExecuteScalar<int>("PRAGMA user_version;"));
         Assert.Equal(TimeZoneInfo.ConvertTimeToUtc(local, TimeZoneInfo.Local).Ticks,
             reopened.LoadAll().Single(t => t.Id == track.Id).LastPlayed!.Value.Ticks);
     }

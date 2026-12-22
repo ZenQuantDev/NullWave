@@ -63,21 +63,18 @@ public partial class LibraryService : IDisposable
         _ = Task.Run(async () =>
         {
             await Task.Delay(1500);
-            List<Track> targets;
-            lock (_tracksLock)
-            {
-                targets = _tracks.Where(t => !string.IsNullOrEmpty(t.AlbumArtPath)).ToList();
-            }
-            targets = targets.Where(t => File.Exists(t.AlbumArtPath)).ToList();
+            // Each picture once, and no more than the cache keeps: the rest would be decoded and thrown away again.
+            var targets = GetAll().Select(t => t.AlbumArtPath).Where(p => !string.IsNullOrEmpty(p)).Distinct()
+                .Where(File.Exists).Take(BitmapCacheService.MaxEntries).ToList();
             if (targets.Count == 0) return;
 
             var warmed = new List<Avalonia.Media.IImage>(targets.Count);
             int i = 0;
-            foreach (var t in targets)
+            foreach (var path in targets)
             {
                 try
                 {
-                    var img = BitmapCacheService.DecodeSync(t.AlbumArtPath!, 96);
+                    var img = BitmapCacheService.DecodeSync(path!, 96);
                     if (img != null) warmed.Add(img);
                 }
                 catch { }
@@ -218,12 +215,7 @@ public partial class LibraryService : IDisposable
         var counts = new Dictionary<TrackSource, int>();
         lock (_tracksLock)
         {
-            foreach (var track in _tracks)
-            {
-                if (!counts.ContainsKey(track.Source))
-                    counts[track.Source] = 0;
-                counts[track.Source]++;
-            }
+            foreach (var track in _tracks) counts[track.Source] = counts.GetValueOrDefault(track.Source) + 1;
         }
         return counts;
     }
@@ -254,7 +246,7 @@ public partial class LibraryService : IDisposable
         OnLibraryChanged();
         TrackRemovedFromLibrary?.Invoke(this, id);
 
-        if (recycleFile && track != null && !string.IsNullOrEmpty(track.FilePath) && File.Exists(track.FilePath))
+        if (recycleFile && !string.IsNullOrEmpty(track.FilePath) && File.Exists(track.FilePath))
         {
             // Unified rule: only managed downloads may be recycled.
             if (IsManagedDownload(track.FilePath))

@@ -49,6 +49,18 @@ public sealed class PlaylistSelectionTests : IDisposable
     }
 
     [Fact]
+    public async System.Threading.Tasks.Task An_m3u_import_makes_one_playlist_in_file_order_without_doubles()
+    {
+        Track a = new() { Title = "A" }, b = new() { Title = "B" };
+        M3uImportMatch Match(Track? t) => new(new M3uEntry("x.mp3", false, "x", null, null), t, t == null ? M3uMatchType.NotFound : M3uMatchType.PathMatch);
+
+        await _vm.ImportM3uPlaylistAsync(new M3uImportPreview([Match(b), Match(null), Match(a), Match(b)], 4, 3, 1, null), "From file");
+
+        Assert.Equal([b, a], Assert.Single(_playlists.GetAll(), p => p.Name == "From file").Tracks);
+        Assert.Equal("From file", _vm.SelectedPlaylist?.Name);
+    }
+
+    [Fact]
     public void Switching_playlist_closes_the_rename_box()
     {
         var a = _playlists.Create("A");

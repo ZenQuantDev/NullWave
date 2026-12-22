@@ -97,7 +97,7 @@ public sealed class TrackDeletionTests : IDisposable
 
         // Undo
         Assert.True(_library.Add(track));
-        _playlists.AddTrackToPlaylists(track, memberships);
+        _playlists.RestoreTracks([(track, memberships)]);
         Assert.Contains(track, a.Tracks);
         Assert.Contains(track, b.Tracks);
         Assert.DoesNotContain(track, c.Tracks);
@@ -113,5 +113,25 @@ public sealed class TrackDeletionTests : IDisposable
         var p = _playlists.Create("P");
         _playlists.AddTrack(p.Id, track);
         Assert.True(_playlists.RemoveTrackFromAllPlaylists(track.Id));
+    }
+
+    [Fact]
+    public void A_batch_of_merges_and_removals_keeps_the_merged_song_and_saves_the_result()
+    {
+        Track copy = NewTrack("Copy"), kept = NewTrack("Kept"), gone = NewTrack("Gone"), stays = NewTrack("Stays");
+        foreach (var t in new[] { copy, kept, gone, stays }) Assert.True(_library.Add(t));
+        var onlyCopy = _playlists.Create("Only copy");
+        var both = _playlists.Create("Both");
+        foreach (var t in new[] { copy, gone, stays }) _playlists.AddTrack(onlyCopy.Id, t);
+        foreach (var t in new[] { kept, copy }) _playlists.AddTrack(both.Id, t);
+
+        Assert.True(_playlists.ApplyLibraryChanges([(copy.Id, kept), (copy.Id, null), (gone.Id, null)]));
+
+        Assert.Equal([kept.Id, stays.Id], onlyCopy.Tracks.Select(t => t.Id));
+        Assert.Equal([kept.Id], both.Tracks.Select(t => t.Id));
+        _db.FlushWrites();
+        var saved = new PlaylistService(_db, _library);
+        Assert.Equal([kept.Id, stays.Id], saved.GetById(onlyCopy.Id)!.Tracks.Select(t => t.Id));
+        Assert.Equal([kept.Id], saved.GetById(both.Id)!.Tracks.Select(t => t.Id));
     }
 }

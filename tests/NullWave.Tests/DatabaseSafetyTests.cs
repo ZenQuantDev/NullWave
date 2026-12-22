@@ -45,6 +45,26 @@ public class DatabaseSafetyTests : IDisposable
     }
 
     [Fact]
+    public void A_damaged_database_never_becomes_a_backup()
+    {
+        var source = Path.Combine(_tempDir, "source.db");
+        var target = Path.Combine(_tempDir, "backup.db");
+        File.WriteAllText(source, "this is not a database");
+
+        bool copied;
+        try { copied = DatabaseService.CopyIfValid(source, target); }
+        catch (SQLiteException) { copied = false; } // callers log this
+        Assert.False(copied);
+        Assert.Empty(Directory.GetFiles(_tempDir, "backup.db*"));
+
+        File.Delete(source);
+        CreateDbWithTrack(source, "Good");
+        Assert.True(DatabaseService.CopyIfValid(source, target));
+        Assert.True(DatabaseService.IsValidDatabase(target));
+        Assert.Equal([target], Directory.GetFiles(_tempDir, "backup.db*"));
+    }
+
+    [Fact]
     public void An_invalid_restore_file_is_rejected_and_the_current_database_is_kept()
     {
         CreateDbWithTrack(_dbPath, "Current");
@@ -269,9 +289,74 @@ public class DatabaseSafetyTests : IDisposable
 
         using var db = new DatabaseService();
 
-        Assert.Equal(12, db.SchemaVersion);
+        Assert.Equal(DatabaseService.CurrentSchemaVersion, db.SchemaVersion);
         using var check = new SQLiteConnection(_dbPath);
         Assert.StartsWith(PathHelper.DataToken, check.Table<TrackRecord>().Single().FilePath);
+    }
+
+    private static readonly string[] IdentityColumns = { "ContentHash", "Fingerprint", "AcoustId", "MbRecordingId" };
+
+    [Fact]
+    public void A_version_12_library_gets_the_identity_columns_and_keeps_its_data()
+    {
+        CreateDbWithTrack(_dbPath, "Old");
+        using (var conn = new SQLiteConnection(_dbPath))
+        {
+            conn.Execute("DROP INDEX Tracks_ContentHash;");
+            foreach (var column in IdentityColumns) conn.Execute($"ALTER TABLE Tracks DROP COLUMN {column};");
+            conn.Execute("PRAGMA user_version = 12;");
+        }
+
+        for (var open = 0; open < 2; open++) // the second start must change nothing
+        {
+            using var db = new DatabaseService();
+            Assert.Equal(13, db.SchemaVersion);
+            var track = db.LoadAll().Single();
+            Assert.Equal("Old", track.Title);
+            Assert.Null(track.ContentHash);
+            Assert.Null(TrackKey.For(track));
+        }
+
+        using var check = new SQLiteConnection(_dbPath);
+        Assert.Empty(IdentityColumns.Except(check.GetTableInfo("Tracks").Select(c => c.Name)));
+        Assert.Equal(1, check.ExecuteScalar<int>("SELECT COUNT(*) FROM sqlite_master WHERE type = 'index' AND name = 'Tracks_ContentHash';"));
+    }
+
+    // The marker 0.6.6 leaves: a build with the same version number but a newer schema skipped the backup.
+    [Fact]
+    public void A_schema_change_gets_a_backup_even_when_the_app_version_is_the_same()
+    {
+        CreateDbWithTrack(_dbPath, "Old");
+        using (var conn = new SQLiteConnection(_dbPath)) conn.Execute("PRAGMA user_version = 12;");
+        var marker = Path.Combine(Path.GetDirectoryName(_dbPath)!, "last-version.txt");
+        File.WriteAllText(marker, AppVersionInfo.Current);
+        var before = Directory.Exists(NullWavePaths.BackupsDir) ? Directory.GetFiles(NullWavePaths.BackupsDir, "before-*-schema13-*.db") : [];
+        foreach (var file in before) File.Delete(file);
+
+        using (new DatabaseService()) { }
+
+        var backup = Assert.Single(Directory.GetFiles(NullWavePaths.BackupsDir, "before-*-schema13-*.db"));
+        using (var conn = new SQLiteConnection(backup, SQLiteOpenFlags.ReadOnly))
+            Assert.Equal(12, conn.ExecuteScalar<int>("PRAGMA user_version;"));
+        File.Delete(backup);
+    }
+
+    [Fact]
+    public void Identity_values_survive_a_backup_and_restore()
+    {
+        var backup = Path.Combine(_tempDir, "backup.db");
+        using (var conn = new SQLiteConnection(backup))
+        {
+            conn.CreateTable<TrackRecord>();
+            conn.Insert(TrackRecord.FromTrack(new Track { Title = "T", ContentHash = "c", Fingerprint = "f", AcoustId = "a", MbRecordingId = "m" }));
+            conn.Execute("PRAGMA user_version = 13;");
+        }
+
+        Assert.Equal(RestoreCheck.Ready, DatabaseService.StageRestore(backup, _dbPath + ".restoring"));
+        using var db = new DatabaseService();
+
+        var track = db.LoadAll().Single();
+        Assert.Equal(("c", "f", "a", "m"), (track.ContentHash, track.Fingerprint, track.AcoustId, track.MbRecordingId));
     }
 
     [Fact]

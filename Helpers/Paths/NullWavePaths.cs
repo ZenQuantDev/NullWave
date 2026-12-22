@@ -110,7 +110,6 @@ public static class NullWavePaths
     public static string BackupsDir   => Path.Combine(DataDir, "backups");
     public static string DatabasePath => Path.Combine(DataDir, "library.db");
     public static string LegacyDatabasePath => Path.Combine(LegacyDataDir, "library.db");
-    public static string KeyStorePath => Path.Combine(DataDir, "keys.enc");
     public static string ProfilePath  => Path.Combine(DataDir, "profile.json");
     public static string AvatarPath   => Path.Combine(DataDir, "avatar.png");
     public static string PrefsPath        => Path.Combine(DataDir, "prefs.json");

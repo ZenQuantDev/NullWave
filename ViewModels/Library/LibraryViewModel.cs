@@ -157,9 +157,6 @@ public partial class LibraryViewModel : ObservableObject
     public BulkObservableCollection<Track> Tracks { get; } = new();
     public ObservableCollection<SourceFilterViewModel> SourceFilters { get; } = new();
 
-    /// <summary>Only the sorts that make sense outside a playlist (never "Custom").</summary>
-    public Array SortOptions => SortFieldCatalog.Library;
-    
     public bool IsFavoritesView => CurrentView == LibraryView.Favorites;
     public bool IsRecentView => CurrentView == LibraryView.Recent;
 
@@ -191,20 +188,7 @@ public partial class LibraryViewModel : ObservableObject
         }
     }
 
-    public string ResultCountLabel
-    {
-        get
-        {
-            var category = PluralRules.GetCategory(Tracks.Count, LocalizationService.Instance.CurrentLanguage);
-            var key = category switch
-            {
-                "one" => "Library_ResultCount_One",
-                "few" => "Library_ResultCount_Few",
-                _ => "Library_ResultCount_Format"
-            };
-            return string.Format(LocalizationService.Instance[key], Tracks.Count);
-        }
-    }
+    public string ResultCountLabel => LocalizationService.Instance.TrackCount(Tracks.Count);
     /// <summary>Only the main Library VM should trigger the AI playlist generation prompt.</summary>
     public bool IsAiPromptEnabled { get; set; }
 
@@ -212,15 +196,13 @@ public partial class LibraryViewModel : ObservableObject
     public Func<Guid, List<Guid>>? GetPlaylistMemberships { get; set; }
     
     /// <summary>2.5: Callback to restore a track to its playlists after an Undo.</summary>
-    public Action<Track, List<Guid>>? RestorePlaylistMemberships { get; set; }
+    public Action<List<(Track Track, List<Guid> PlaylistIds)>>? RestorePlaylistMemberships { get; set; }
 
 
-    public event Action<Track>? TrackDetailRequested;
     public event Action<Track>? PlayTrackRequested;
     public event Action<Playlist, Track>? PlayListRequested;
     public event Action<string, System.Collections.Generic.List<Track>>? AiPlaylistRequested;
     public event Action<List<Track>>? BulkAddToPlaylistRequested;
-    public event Action<Track>? AddToPlaylistRequested;
 
     public LibraryViewModel(LibraryService library, LocalAIService localAI, PreferencesService prefs, IdentityService identity)
     {
@@ -298,7 +280,7 @@ public partial class LibraryViewModel : ObservableObject
     /// <summary>Reloads the track list now, without waiting for the debounce.</summary>
     public void Refresh() => TriggerRefresh(debounce: false);
 
-        /// <summary>Called by TrackListView when the OLD list has finished fading out (the trough).
+    /// <summary>Called by TrackListView when the OLD list has finished fading out (the trough).
     /// Applies the deferred swap here — while opacity is 0 — then raises the fade-IN leg.</summary>
     public void CompleteListFadeOut(int seq)
     {

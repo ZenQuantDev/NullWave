@@ -26,6 +26,14 @@ public class NaturalComparerTests
 
 public class FileBrowserPathTests
 {
+    [Theory]
+    [InlineData("/run/media/alex/USB", false)] // USB drives and CDs on Fedora
+    [InlineData("/", false)]
+    [InlineData("/run/user/1000/doc", true)]
+    [InlineData("/tmp", true)]
+    public void System_mounts_are_hidden_but_inserted_drives_are_not(string mount, bool hidden)
+        => Assert.Equal(hidden, FileBrowserService.IsHiddenLinuxMount(mount));
+
     [Fact]
     public void Normalize_expands_tilde_to_profile()
     {

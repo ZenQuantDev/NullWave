@@ -41,6 +41,13 @@ public class TrackRecord
     public bool IsOffline { get; set; }
     public string? SourceHash { get; set; }
 
+    [Indexed]
+    public string? ContentHash { get; set; }
+
+    public string? Fingerprint { get; set; }
+    public string? AcoustId { get; set; }
+    public string? MbRecordingId { get; set; }
+
     public static TrackRecord FromTrack(Track t) => new()
     {
         Id = t.Id.ToString(),
@@ -64,6 +71,10 @@ public class TrackRecord
         TitleForceCleaned = t.TitleForceCleaned,
         IsOffline = t.IsOffline,
         SourceHash = t.SourceHash,
+        ContentHash = t.ContentHash,
+        Fingerprint = t.Fingerprint,
+        AcoustId = t.AcoustId,
+        MbRecordingId = t.MbRecordingId,
         Album = t.Album,
         TrackNumber = t.TrackNumber,
     };
@@ -93,6 +104,10 @@ public class TrackRecord
         TitleForceCleaned = TitleForceCleaned,
         IsOffline = IsOffline,
         SourceHash = SourceHash,
+        ContentHash = ContentHash,
+        Fingerprint = Fingerprint,
+        AcoustId = AcoustId,
+        MbRecordingId = MbRecordingId,
         Album = Album,
         TrackNumber = TrackNumber,
     };

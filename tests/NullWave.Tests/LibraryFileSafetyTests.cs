@@ -193,9 +193,17 @@ public sealed class LibraryFileSafetyTests : IDisposable
             Source = TrackSource.Local
         };
 
-        var result = await new ExportService().ExportToFolderAsync(new[] { track }, exportDirectory);
+        var steps = new Steps();
+        var result = await new ExportService().ExportToFolderAsync(new[] { track }, exportDirectory, progress: steps);
 
+        Assert.Equal(new[] { 0 }, steps.Seen);
         Assert.Equal(1, result.Copied);
         Assert.Equal(originalHash, SHA256.HashData(await File.ReadAllBytesAsync(sourcePath)));
+    }
+
+    private sealed class Steps : IProgress<int>
+    {
+        public List<int> Seen { get; } = new();
+        public void Report(int value) => Seen.Add(value);
     }
 }

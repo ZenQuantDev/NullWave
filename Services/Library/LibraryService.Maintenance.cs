@@ -15,6 +15,9 @@ namespace NullWave.Services;
 
 public partial class LibraryService
 {
+    /// <summary>Saves many tracks in one transaction: one by one, each waits for the disk.</summary>
+    private void SaveAll(IEnumerable<Track> tracks) => _db.RunInTransaction(() => { foreach (var t in tracks) _db.Update(t); });
+
     private void CleanupBadUrls()
     {
         List<Track> bad;
@@ -30,9 +33,9 @@ public partial class LibraryService
         foreach (var t in bad)
         {
             t.IsOffline = true;
-            _db.Update(t);
             Log.Warning("[LibraryService] Found unplayable URL, marking as offline: {Url}", t.Url);
         }
+        SaveAll(bad);
         StateVersion++;
         Log.Information("[LibraryService] Marked {Count} bad tracks as offline in DB", bad.Count);
     }
@@ -256,11 +259,7 @@ public partial class LibraryService
                 if (ar != null) t.Artist = ar;
             }
             StateVersion++;
-            _ = Task.Run(() => _db.RunInTransaction(() =>
-            {
-                foreach (var (t, _) in results) _db.Update(t);
-                foreach (var (t, _, _) in metaUpdates) _db.Update(t);
-            }));
+            _ = Task.Run(() => SaveAll(results.Select(r => r.Track).Concat(metaUpdates.Select(m => m.Track))));
         });
     }
 
@@ -271,10 +270,7 @@ public partial class LibraryService
         {
             foreach (var (t, p) in results) t.AlbumArtPath = p;
             StateVersion++;
-            _ = Task.Run(() => _db.RunInTransaction(() =>
-            {
-                foreach (var (t, _) in results) _db.Update(t);
-            }));
+            _ = Task.Run(() => SaveAll(results.Select(r => r.Track)));
         });
     }
 
@@ -300,7 +296,7 @@ public partial class LibraryService
             t.AlbumArtPath = null;
         }
 
-        _db.RunInTransaction(() => { foreach (var t in affected) _db.Update(t); });
+        SaveAll(affected);
         StateVersion++;
         Dispatcher.UIThread.Post(() => LibraryChanged?.Invoke(this, EventArgs.Empty));
 
@@ -331,7 +327,7 @@ public partial class LibraryService
         if (targets.Count == 0) return 0;
 
         foreach (var t in targets) t.AlbumArtPath = null;
-        _db.RunInTransaction(() => { foreach (var t in targets) _db.Update(t); });
+        SaveAll(targets);
         StateVersion++;
 
         Dispatcher.UIThread.Post(() => LibraryChanged?.Invoke(this, EventArgs.Empty));
@@ -352,12 +348,12 @@ public partial class LibraryService
     /// <summary>Reads the length from the file for tracks that have none yet. Returns how many were filled in.</summary>
     public int BackfillDurations()
     {
-        var fetcher = new LocalMetadataFetcher();
+        if (_metadata == null) return 0;
         int updated = 0;
         var targets = GetAll().Where(t => t.Duration == TimeSpan.Zero && !string.IsNullOrEmpty(t.FilePath) && File.Exists(t.FilePath)).ToList();
         foreach (var t in targets)
         {
-            var (_, _, dur) = fetcher.FetchFromLocalFile(t.FilePath!);
+            var (_, _, dur) = _metadata.FetchFromLocalFile(t.FilePath!);
             if (dur > TimeSpan.Zero) { t.Duration = dur; Update(t); updated++; }
         }
         return updated;
@@ -385,7 +381,7 @@ public partial class LibraryService
         if (!Directory.Exists(dir)) return 0;
         var all = GetAll();
         var linked = all.Where(t => !string.IsNullOrEmpty(t.FilePath)).Select(t => t.FilePath!).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var files = Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories).Where(AudioFiles.IsAudio)
+        var files = Directory.EnumerateFiles(dir, "*", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true }).Where(AudioFiles.IsAudio)
             .Where(f => !linked.Contains(f)).ToList(); // a file belongs to one track
         // A missing folder usually means an unplugged drive: that path is right, leave it.
         var candidates = all.Where(t => string.IsNullOrEmpty(t.FilePath)
@@ -409,8 +405,7 @@ public partial class LibraryService
             if (match != null) { match.FilePath = f; matchedIds.Add(match.Id); matchedFiles.Add(f); toUpdate.Add(match); }
         }
 
-        foreach (var t in toUpdate) _db.Update(t);
-        if (toUpdate.Count > 0) StateVersion++;
+        if (toUpdate.Count > 0) { SaveAll(toUpdate); StateVersion++; }
         return toUpdate.Count;
     }
 
@@ -459,24 +454,23 @@ public partial class LibraryService
     {
         var set = group.Variants.ToHashSet(StringComparer.Ordinal);
         var toUpdate = GetAll().Where(t => set.Contains(t.Artist)).ToList();
-        foreach (var t in toUpdate) { t.Artist = group.CanonicalName; _db.Update(t); }
-        if (toUpdate.Count > 0) StateVersion++;
+        foreach (var t in toUpdate) t.Artist = group.CanonicalName;
+        if (toUpdate.Count > 0) { SaveAll(toUpdate); StateVersion++; }
         return toUpdate.Count;
     }
 
     /// <summary>Fills albums that are empty; a tag already there is never replaced.</summary>
     public int SetMissingAlbums(IReadOnlyList<(Track Track, string Album)> found)
     {
-        var count = 0;
+        var changed = new List<Track>();
         foreach (var (track, album) in found)
         {
             if (!string.IsNullOrWhiteSpace(track.Album) || string.IsNullOrWhiteSpace(album)) continue;
             track.Album = album.Trim();
-            _db.Update(track);
-            count++;
+            changed.Add(track);
         }
-        if (count > 0) StateVersion++;
-        return count;
+        if (changed.Count > 0) { SaveAll(changed); StateVersion++; }
+        return changed.Count;
     }
 
     /// <summary>Repairs one mislabelled album: the old title is the album, the old artist is the song.</summary>
@@ -573,7 +567,7 @@ public partial class LibraryService
             UpdateFileTags(c.Track);
         }
         foreach (var t in plan.Unchanged) { t.TitleForceCleaned = true; toUpdate.Add(t); }
-        if (toUpdate.Count > 0) { _db.RunInTransaction(() => { foreach (var t in toUpdate) _db.Update(t); }); StateVersion++; }
+        if (toUpdate.Count > 0) { SaveAll(toUpdate); StateVersion++; }
         return plan.Changes.Count;
     }
 
@@ -583,10 +577,10 @@ public partial class LibraryService
     /// <summary>Empties every track's tag list, so tags can be fetched again. Returns how many tracks had tags.</summary>
     public int ClearTagsForReSync()
     {
-        int cleared = 0;
-        foreach (var t in GetAll()) { if (t.Tags.Count == 0) continue; t.Tags.Clear(); _db.Update(t); cleared++; }
-        if (cleared > 0) StateVersion++;
-        return cleared;
+        var tagged = GetAll().Where(t => t.Tags.Count > 0).ToList();
+        foreach (var t in tagged) t.Tags.Clear();
+        if (tagged.Count > 0) { SaveAll(tagged); StateVersion++; }
+        return tagged.Count;
     }
 
     /// <summary>Finds audio files in the downloads folder that no track points to. Unless dryRun, it moves them into an "_orphans" subfolder (never deletes). It refuses to run when the library has no linked files, or when more than half of 10 or more files look orphaned, because the library paths are then probably stale.</summary>
@@ -594,9 +588,7 @@ public partial class LibraryService
     {
         if (!Directory.Exists(downloadsDir)) return (0, 0, 0, 0);
 
-        var known = new HashSet<string>(
-            GetAll().Where(t => !string.IsNullOrEmpty(t.FilePath)).Select(t => Path.GetFullPath(t.FilePath!)),
-            StringComparer.OrdinalIgnoreCase);
+        var known = LinkedFiles();
 
         if (known.Count == 0)
         {
@@ -614,7 +606,7 @@ public partial class LibraryService
         // One level down: artist folders. There only marked files count, so anything else kept in a subfolder is safe.
         var activeDir = Path.GetFullPath(NullWavePaths.ResolveDownloadsDir(_prefs?.Current.DownloadDirectory));
         files.AddRange(Directory.GetDirectories(downloadsDir)
-            .Where(d => Path.GetFileName(d) != OrphansFolder && !string.Equals(Path.GetFullPath(d), activeDir, StringComparison.OrdinalIgnoreCase))
+            .Where(d => Path.GetFileName(d) is not (OrphansFolder or RecycleBin.FallbackFolder) && !string.Equals(Path.GetFullPath(d), activeDir, StringComparison.OrdinalIgnoreCase))
             .SelectMany(d => Directory.EnumerateFiles(d, "*.*", new EnumerationOptions { IgnoreInaccessible = true }))
             .Where(f => AudioFiles.IsAudio(f) && Path.GetFileName(f).Contains(TagWritePolicy.RecoveryMarker, StringComparison.OrdinalIgnoreCase)));
 

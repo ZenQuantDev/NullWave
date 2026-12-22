@@ -25,7 +25,7 @@ public sealed partial class DuplicateMemberViewModel : ObservableObject
             track.Duration > TimeSpan.Zero ? track.DisplayDuration : "–",
             l[onDisk ? "Dup_OnDisk" : "Dup_LinkOnly"],
             string.Format(CultureInfo.CurrentCulture, l["Dup_Plays"], track.PlayCount),
-            string.Format(CultureInfo.CurrentCulture, l["Dup_Added"], track.DateAdded.ToString("d", CultureInfo.CurrentCulture))
+            string.Format(CultureInfo.CurrentCulture, l["Dup_Added"], track.DateAdded.ToLocalTime().ToString("d", CultureInfo.CurrentCulture))
         });
         if (showName) Details = $"{track.Artist} – {track.Title}\n{Details}";
     }

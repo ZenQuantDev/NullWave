@@ -8,7 +8,7 @@ namespace NullWave.Helpers;
 
 public static class RecycleBin
 {
-    /// <summary>Moves an existing file to the system trash (Windows Recycle Bin, Linux trash, macOS Trash); false for an empty path, a missing file or a failure.</summary>
+    /// <summary>Moves an existing file to the system trash (Windows Recycle Bin, Linux trash), or to a ".trash" folder beside it where there is none; false for an empty path, a missing file or a failure.</summary>
     public static bool SendToRecycleBin(string filePath)
     {
         if (string.IsNullOrWhiteSpace(filePath))
@@ -35,7 +35,6 @@ public static class RecycleBin
         {
             if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) return SendToRecycleBinWindows(fullPath);
             if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))   return SendToRecycleBinLinux(fullPath);
-            if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))     return SendToRecycleBinMacOS(fullPath);
             return FallbackRecycle(fullPath);
         }
         catch (Exception ex)
@@ -66,10 +65,15 @@ public static class RecycleBin
     private const int FOF_NOCONFIRMATION = 0x0010;
     private const int FOF_SILENT = 0x0004;
 
+    // Windows has no Recycle Bin on USB sticks and network drives: there the call below deletes for good, without a word.
+    private static bool HasRecycleBin(string filePath) =>
+        !filePath.StartsWith(@"\\", StringComparison.Ordinal) && new DriveInfo(filePath).DriveType == DriveType.Fixed;
+
     private static bool SendToRecycleBinWindows(string filePath)
     {
         try
         {
+            if (!HasRecycleBin(filePath)) return FallbackRecycle(filePath);
             var fileOp = new SHFILEOPSTRUCT
             {
                 wFunc = FO_DELETE,
@@ -127,34 +131,10 @@ public static class RecycleBin
         }
     }
 
-    private static bool SendToRecycleBinMacOS(string filePath)
-    {
-        try
-        {
-            // Pass the path via argv, not string interpolation. This closes the
-            // AppleScript injection hole for titles containing quote characters.
-            if (RunProcess("osascript", new[]
-                {
-                    "-e", "on run argv",
-                    "-e", "tell application \"Finder\" to delete (POSIX file (item 1 of argv))",
-                    "-e", "end run",
-                    filePath
-                }) == 0)
-            {
-                Log.Information("[RecycleBin] Successfully recycled (macOS): {Path}", filePath);
-                return true;
-            }
-            Log.Warning("[RecycleBin] macOS osascript failed, using fallback");
-            return FallbackRecycle(filePath);
-        }
-        catch (Exception ex)
-        {
-            Log.Warning(ex, "[RecycleBin] macOS recycle failed, using fallback");
-            return FallbackRecycle(filePath);
-        }
-    }
+    /// <summary>Where songs go on a drive without a Recycle Bin. Hidden, so folder scans pass it by.</summary>
+    internal const string FallbackFolder = ".trash";
 
-    private static bool FallbackRecycle(string filePath)
+    internal static bool FallbackRecycle(string filePath)
     {
         try
         {
@@ -165,8 +145,11 @@ public static class RecycleBin
                 return false;
             }
 
-            var trashDir = Path.Combine(dir, ".trash");
+            if (Path.GetFileName(dir) == FallbackFolder) return true; // already there
+
+            var trashDir = Path.Combine(dir, FallbackFolder);
             Directory.CreateDirectory(trashDir);
+            if (OperatingSystem.IsWindows()) File.SetAttributes(trashDir, FileAttributes.Directory | FileAttributes.Hidden);
 
             var timestamp = DateTime.UtcNow.ToString("yyyyMMdd_HHmmss_fff");
             var fileName = Path.GetFileName(filePath);

@@ -109,8 +109,18 @@ public sealed class AutoFetchMetadataTests : IDisposable
         Assert.True(_provider.Calls > 0);
     }
 
+    [Fact]
+    public async Task Album_art_searches_with_the_artist_of_the_track()
+    {
+        await new AlbumArtService(_lookup).GetArtPathAsync(
+            new Track { Title = "Some Song", Artist = "Some Artist", Source = TrackSource.Local });
+
+        Assert.Equal(("Some Song", "Some Artist"), _provider.FirstAsked);
+    }
+
     private sealed class CountingProvider : IMetadataProvider
     {
+        public (string Title, string Artist)? FirstAsked;
         private int _calls;
         public int Calls => Volatile.Read(ref _calls);
         public ProviderDescriptor Descriptor { get; } = new("fake-meta", ProviderKind.Metadata, "Fake");
@@ -125,6 +135,7 @@ public sealed class AutoFetchMetadataTests : IDisposable
         public Task<TrackMatch?> SearchTrackAsync(string title, string artist, CancellationToken ct = default) => Task.FromResult<TrackMatch?>(null);
         public Task<TrackDetails?> GetTrackInfoAsync(string title, string artist, CancellationToken ct = default)
         {
+            FirstAsked ??= (title, artist);
             Interlocked.Increment(ref _calls);
             return Task.FromResult<TrackDetails?>(null);
         }

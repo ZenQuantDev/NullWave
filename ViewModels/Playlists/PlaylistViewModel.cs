@@ -65,41 +65,22 @@ public class PlaylistViewModel : ViewModelBase
     };
 
     public string HeaderTitle => IsSmartPlaylistActive ? SmartPlaylistTitle : SelectedPlaylist?.Name ?? string.Empty;
-    public string HeaderMeta
-    {
-        get
-        {
-            var loc = LocalizationService.Instance;
-            var form = PluralRules.GetCategory(FilteredTracks.Count, loc.CurrentLanguage) switch { "one" => "One", "few" => "Few", _ => "Format" };
-            return TrackCollections.Summary(FilteredTracks, string.Format(loc[$"Library_ResultCount_{form}"], FilteredTracks.Count));
-        }
-    }
+    public string HeaderMeta => TrackCollections.Summary(FilteredTracks, LocalizationService.Instance.TrackCount(FilteredTracks.Count));
 
     /// <summary>Creates a playlist from an M3U preview and adds every matched track. Unmatched entries are skipped. Selects the new playlist and toasts the count.</summary>
     public async Task ImportM3uPlaylistAsync(M3uImportPreview preview, string playlistName)
     {
-        var playlist = _playlists.Create(playlistName);
+        var playlist = _playlists.CreateFrom(playlistName, preview.Matches.Select(m => m.MatchedTrack).OfType<Track>());
         NullActionLogger.PlaylistCreated(playlist.Id.ToString(), playlist.Name, nameof(PlaylistViewModel));
-        
-        foreach (var match in preview.Matches)
-        {
-            if (match.MatchedTrack != null && _playlists.AddTrack(playlist.Id, match.MatchedTrack))
-            {
-                NullActionLogger.PlaylistTrackAdded(
-                    playlist.Id.ToString(),
-                    match.MatchedTrack.Id.ToString(),
-                    nameof(PlaylistViewModel));
-            }
-        }
-        
+        foreach (var track in playlist.Tracks)
+            NullActionLogger.PlaylistTrackAdded(playlist.Id.ToString(), track.Id.ToString(), nameof(PlaylistViewModel));
+
         Playlists.Add(playlist);
         SelectedPlaylist = playlist;
         PlaylistsChanged?.Invoke();
         
-        ToastService.Instance.Show(
-            $"Imported {preview.MatchedCount} tracks to '{playlistName}'",
-            ToastType.Success,
-            scope: "import");
+        ImportTally.Show(playlistName, 0, preview.MatchedCount, preview.Matches.Where(m => m.MatchedTrack == null)
+            .Select(m => ImportTally.Line(m.Entry.Artist, m.Entry.Title, m.Entry.Target)).ToList());
     }
 
     public bool HasActivePlaylist => SelectedPlaylist != null || IsSmartPlaylistActive;
@@ -124,8 +105,6 @@ public class PlaylistViewModel : ViewModelBase
         get => _sortAscending;
         set { _sortAscending = value; OnPropertyChanged(); RefreshFilteredTracks(); }
     }
-
-    public Array SortOptions => SortFieldCatalog.Playlist;
 
     public bool IsSortedByTitle => CurrentSort == SortField.Title;
     public bool IsSortedByArtist => CurrentSort == SortField.Artist;

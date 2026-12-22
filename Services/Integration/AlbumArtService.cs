@@ -2,6 +2,7 @@ using System;
 using System.Collections.Concurrent;
 using System.IO;
 using System.Threading.Tasks;
+using NullWave.Helpers;
 using NullWave.Models;
 using NullWave.Services.Metadata;
 using Serilog;
@@ -104,23 +105,11 @@ public class AlbumArtService
     private async Task<string?> TryLastFmAsync(Track track)
     {
         if (!_lookupsEnabled() || !_metadata.IsAvailable) return null;
-        var split = NullWave.Helpers.TrackNormalizer.TrySplit(track.Title);
-var searchArtist = split?.Artist ?? string.Empty;
-var searchTitle = split?.Title ?? track.Title;
-        if (string.IsNullOrWhiteSpace(searchArtist) || searchArtist == "Unknown Artist" || searchArtist == "Unknown")
-        {
-            var parsed = NullWave.Helpers.TrackNormalizer.TrySplit(track.Title);
-            if (parsed != null)
-            {
-                searchArtist = parsed.Value.Artist;
-                searchTitle = parsed.Value.Title;
-            }
-        }
+        var (searchArtist, searchTitle) = TrackNormalizer.TrySplit(track.Title)
+            ?? (TrackNormalizer.IsPlaceholderArtist(track.Artist) ? "" : track.Artist, track.Title);
         var info = await _metadata.GetTrackInfoAsync(searchTitle, searchArtist);
-        if (info == null && !string.IsNullOrWhiteSpace(searchArtist) && searchArtist != "Unknown Artist" && searchArtist != "Unknown")
-        {
+        if (info == null && !TrackNormalizer.IsPlaceholderArtist(searchArtist))
             info = await _metadata.GetTrackInfoAsync(searchArtist, searchTitle);
-        }
         if (info == null || string.IsNullOrEmpty(info.AlbumArtUrl)) return null;
         return await ThumbnailDownloader.FetchAsync(info.AlbumArtUrl, $"lfm_{track.Id:N}");
     }

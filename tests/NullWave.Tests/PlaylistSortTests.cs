@@ -105,7 +105,7 @@ public sealed class PlaylistSortTests
     [Fact]
     public void Playlist_catalog_covers_every_sort_field()
     {
-        foreach (var field in Enum.GetValues<SortField>())
+        foreach (var field in Enum.GetValues<SortField>().Except(SortFieldCatalog.Collections)) // those are for album and artist cards
             Assert.Contains(field, SortFieldCatalog.Playlist);
     }
 

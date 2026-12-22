@@ -283,6 +283,20 @@ public class DownloadServiceTests : IDisposable
     }
 
     [Fact]
+    public void The_download_list_survives_many_downloads_at_once()
+    {
+        Parallel.For(0, 2000, i =>
+        {
+            _service.GetOrCreateJob($"many-{i}", $"https://youtube.com/watch?v=MANY{i}", "Track", "");
+            _service.UpdateJobMetadata($"many-{i}", "Title", "Artist");
+            _service.PruneCompletedJobs();
+        });
+
+        Assert.Equal(25, _service.ActiveJobs.Count);
+        Assert.DoesNotContain(null, _service.ActiveJobs);
+    }
+
+    [Fact]
     public async Task Skipping_cancels_the_play_download_but_not_one_added_by_hand()
     {
         Environment.SetEnvironmentVariable("FAKE_YTDLP_MODE", "hang");

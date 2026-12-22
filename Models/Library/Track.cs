@@ -84,5 +84,11 @@ public class Track : NotifyBase
     /// <summary>SHA-256 of the file as NullWave last wrote it (set for downloads that carry a source passport). Null when unknown.</summary>
     public string? SourceHash { get; set; }
 
-    public string DisplayDuration => Duration.ToString(@"m\:ss");
+    // Identity keys, read through TrackKey. Nothing fills them before 0.7.2.
+    public string? ContentHash { get; set; }
+    public string? Fingerprint { get; set; }
+    public string? AcoustId { get; set; }
+    public string? MbRecordingId { get; set; }
+
+    public string DisplayDuration => DurationFormatter.Format(Duration);
 }

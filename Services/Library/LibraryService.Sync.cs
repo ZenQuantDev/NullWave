@@ -125,7 +125,13 @@ public partial class LibraryService
             if (string.IsNullOrEmpty(track.FilePath) || string.IsNullOrEmpty(track.Url) || !System.IO.File.Exists(track.FilePath)) return false;
             if (!CanWriteTags(track.FilePath)) return false;
             if (!SourcePassport.Write(track.FilePath, new PassportInfo(track.Url, DateTime.UtcNow, ytDlpVersion))) return false;
-            track.SourceHash = SourcePassport.HashFile(track.FilePath);
+            try { track.SourceHash = SourcePassport.HashFile(track.FilePath); }
+            // Another program holds the file. The caller is an event handler, where an error would close NullWave.
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                Log.Debug(ex, "[Passport] could not hash {Path}", track.FilePath);
+                return false;
+            }
         }
         Update(track);
         return true;

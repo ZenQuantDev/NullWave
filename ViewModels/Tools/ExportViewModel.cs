@@ -51,7 +51,7 @@ public class ExportViewModel : ViewModelBase
     private async Task ExportAsync(string format)
     {
         var window = Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop ? desktop.MainWindow : null;
-        if (window == null) { ErrorReporter.Report("Could not access application window.", "export"); return; }
+        if (window == null) { ErrorReporter.Report(LocalizationService.Instance["Toast_Export_Failed"], "export"); return; }
 
         var file = await window.StorageProvider.SaveFileAsync(new FilePickerSaveOptions
         {
@@ -63,7 +63,7 @@ public class ExportViewModel : ViewModelBase
         if (file == null) return;
 
         var path = file.Path.LocalPath;
-        if (string.IsNullOrWhiteSpace(path)) { ErrorReporter.Report("Invalid file path selected.", "export"); return; }
+        if (string.IsNullOrWhiteSpace(path)) { ErrorReporter.Report(LocalizationService.Instance["Toast_Export_Failed"], "export"); return; }
 
         try
         {
@@ -80,7 +80,7 @@ public class ExportViewModel : ViewModelBase
 
             ToastService.Instance.Show(string.Format(LocalizationService.Instance["Toast_Export_File"], tracks.Count, Path.GetFileName(path)), ToastType.Success, durationMs: 4000, scope: "export");
         }
-        catch (Exception ex) { ErrorReporter.Report(ex, "Export failed. Please try again.", "export"); }
+        catch (Exception ex) { ErrorReporter.Report(ex, LocalizationService.Instance["Toast_Export_Failed"], "export"); }
     }
 
     /// <summary>File names for a batch of playlists: unsafe characters become _, an empty name becomes "Playlist", repeats get " (2)", " (3)"...</summary>
@@ -147,24 +147,25 @@ public class ExportViewModel : ViewModelBase
             return;
         }
 
-        var activity = ToastService.Instance.StartLiveActivity("Exporting to Folder", $"Copying 0/{tracks.Count}...", isIndeterminate: false);
+        var activity = ToastService.Instance.StartLiveActivity(LocalizationService.Instance["Toast_ExportFolder_Title"], Progress(0), isIndeterminate: false);
+        string Progress(int done) => string.Format(LocalizationService.Instance["Toast_ExportFolder_Progress"], done, tracks.Count);
 
         try
         {
-            var cts = new CancellationTokenSource();
             // Runs on a pool thread inside ExportService.
-            var result = await _export.ExportToFolderAsync(tracks, destDir, cts.Token);
+            var result = await _export.ExportToFolderAsync(tracks, destDir,
+                progress: new Progress<int>(done => ToastService.Instance.UpdateLiveActivity(activity, Progress(done), done * 100.0 / tracks.Count)));
 
             ToastService.Instance.CompleteLiveActivity(
                 activity,
-                $"Export complete: {result.Copied} copied, {result.Skipped} skipped, {result.Failed} failed.",
+                string.Format(LocalizationService.Instance["Toast_ExportFolder_Done"], result.Copied, result.Skipped, result.Failed),
                 lingerMs: 5000,
                 finalType: result.Failed > 0 ? ToastType.Warning : ToastType.Success);
         }
         catch (Exception ex)
         {
             ToastService.Instance.Dismiss(activity);
-            ErrorReporter.Report(ex, "Folder export failed.", "export-folder");
+            ErrorReporter.Report(ex, LocalizationService.Instance["Toast_Export_Failed"], "export-folder");
         }
     }
 }

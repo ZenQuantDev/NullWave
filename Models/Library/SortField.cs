@@ -7,5 +7,7 @@ public enum SortField
     PlayCount,
     LastPlayed,
     Length,
-    Custom // Used for manual playlist drag-and-drop ordering
+    Custom, // Used for manual playlist drag-and-drop ordering
+    Name,       // Albums and Artists pages
+    TrackCount  // Albums and Artists pages
 }

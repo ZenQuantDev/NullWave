@@ -142,7 +142,9 @@ public class MetadataService
                     artist = "Unknown";
 
                 Log.Debug("Local file tags read: {Title} by {Artist}", title, artist);
-                LocalTagCache.Store(filePath, (title, artist, duration));
+                // Album, track number and media type come from the same read, so an import opens the file once for its tags.
+                var (album, number) = LocalMetadataFetcher.AlbumOf(file.Tag);
+                LocalTagCache.Store(filePath, (title, artist, duration), (album, number, LocalMetadataFetcher.MediaTypeOf(filePath, file.Tag)));
                 return (title, artist, duration);
             }
         }
