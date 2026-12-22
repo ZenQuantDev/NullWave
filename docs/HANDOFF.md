@@ -2,17 +2,26 @@
 
 Read this, then `docs/PROJECT.md` top block, then `ROADMAP.md`. Branch `dev/v0.7.0` (target 2-3 Jan 2027).
 
-## Start here (22-Dec-2026, evening)
+## Start here (22-Dec-2026, end of the day)
 
 **State.** 0.7.0 is feature-complete and in **feature freeze** (owner, 22-Dec-2026): only fixes, texts, docs, and what the owner's hand checks turn up.
 New ideas go to `ROADMAP.md` for 0.7.1 or later. There is no 0.6.7. Schema 13 is in: no more database changes in 0.7.0. The library is backed up by itself
 before the first start (`backups/before-<version>-schema13-...db`).
 
+Everything is committed and pushed. Debug and Release build with 0 warnings, 2446 tests pass, CI is green.
+
+**Done on 22-Dec-2026:** the code review of nearly everything and its fixes; closing with unfinished downloads and continuing them; failed downloads list; tray icon
+with a native Windows menu; Send to phone; duplicates by sound; artist folders; Import M3U; newer AI models with one list; the setup window; complete Russian;
+sidebar sections that fold with an animation; city search for the weather. User-visible list: `CHANGELOG.md`.
+
+**The owner checked on the real library and confirmed:** library and playlists complete after the update to schema 13, songs play to the end, the Alt menu bar,
+downloads go on in the background, Russian texts so far, the tray icon and its menu during a download, the city search with a mood mix.
+
 **What is left is mostly by hand. Next, in this order:**
-1. Owner: start this build with the real library (backup, schema 13), then the open boxes in `docs/HOME-TESTS.md`. Fix what fails.
+1. Owner: the other open boxes in `docs/HOME-TESTS.md` (tick the ones confirmed above). Fix what fails.
 2. Owner: try what is hidden (`--dev`): lyrics, command palette, audio, plugins, plugin store card, cover editor, silence skipping, the "Finish setting up" card.
    Then decide what everyone gets (`DevMode.ShowV07Features`).
-3. Owner: read the Russian texts; look at the Smart features page (FUTURE-DESIGN 25) and the setup window (26).
+3. Owner: read the rest of the Russian texts; look at the Smart features page (FUTURE-DESIGN 25) and the setup window (26).
 4. Fedora: pull, build, the Linux boxes in `docs/HOME-TESTS.md`, and 5, 6 and 7 in `docs/FEDORA-BUGS.md`.
 5. Release: CHANGELOG date, version number, banner, PR to `main`, tag `v0.7.0`, title `NullWave v0.7.0 - "Christmas Rose"`.
 
@@ -37,7 +46,7 @@ before the first start (`backups/before-<version>-schema13-...db`).
 - **False alarms:** the support bundle does redact private data (`SettingsViewModel.BuildDiagnosticsText`); a playlist that "closed halfway" was only waiting for the close question.
 - **Reviewed and left as is:** commands without a button in `LibraryViewModel` (FocusSearch, SortByLastPlayed, FilterBySource) and `FileBrowserViewModel` (ShowThisPc);
   no connect-time guard in `UrlGuard` (reason in the file); `LoudnessScanner` measures files without a result again on each scan (`shortcut:` comment in the code).
-- **Not checked by anyone yet:** the newest fixes in the running app, a real USB stick or network drive, a real phone, a screen reader, Linux since 21-Dec.
+- **Not checked by anyone yet:** the tray and its menu on Linux, the tray menu while Windows is in light mode, a real USB stick or network drive, a real phone, a screen reader, Linux since 21-Dec.
 
 **Owner's first test, 22-Dec-2026 evening (real dev library):** library and playlists complete, song ends, menu bar, continuing downloads and Russian are fine.
 Found and fixed: the tray icon never appeared (since Avalonia 12 an icon must be in `TrayIcon.Icons` of the application; `TrayService`), so a hidden NullWave could not be
@@ -48,6 +57,7 @@ The owner confirmed the tray and these fixes. Then, at the owner's request:
 - The tray menu is a native Windows menu (`WindowsTrayMenu`: takes the right click from Avalonia's message window, message `WM_USER + 1024`; check it after each Avalonia update,
   Avalonia's own menu shows if it changed). A WinUI menu would need the Windows App SDK, so it was not used. Linux uses the same entries (`TrayService.Entries`) in the system's menu.
 - The weather location is found by city name (`CitySearch`, `SettingsViewModel.Location.cs`, Open-Meteo geocoding). Coordinates typed in earlier keep working. Seen in English and Russian.
+- The owner tried both that evening (menu during a playlist download, city and mood mix): they work.
 - More AI models: skipped by the owner for 0.7.0 (idea in `ROADMAP.md`).
 
 Everything below is detail and history.
