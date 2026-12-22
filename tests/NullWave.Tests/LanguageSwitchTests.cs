@@ -1,3 +1,4 @@
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Controls;
@@ -32,6 +33,22 @@ public sealed class LanguageSwitchTests
         }
     }, CancellationToken.None);
 
+    [Theory]
+    [InlineData("ru-RU", 1, "трек")]
+    [InlineData("ru-RU", 4, "трека")]
+    [InlineData("ru-RU", 12, "треков")]
+    [InlineData("ru-RU", "3 из 4", "треков")]
+    [InlineData("ru-RU", "3 из 21", "трека")]
+    [InlineData("en-US", 1, "track")]
+    [InlineData("en-US", 4, "tracks")]
+    [InlineData("en-US", "0 of 1", "tracks")]
+    public void The_word_tracks_fits_the_count(string language, object count, string expected)
+    {
+        LocalizationService.Instance.SetLanguage(language);
+        try { Assert.Equal(expected, NullWave.Helpers.Converters.TrackWordConverter.Instance.Convert(new[] { count, 0 }, typeof(string), null, System.Globalization.CultureInfo.InvariantCulture)); }
+        finally { LocalizationService.Instance.SetLanguage("en-US"); }
+    }
+
     // The value (a sort field) does not change with the language, so the text needs a second reason to be made again.
     [Fact]
     public Task Sort_names_follow_a_language_change() => SettingsViewBindingTests.Session.Dispatch(() =>
@@ -58,4 +75,36 @@ public sealed class LanguageSwitchTests
             window.Close();
         }
     }, CancellationToken.None);
+
+    [Theory]
+    [InlineData("ru-RU", "05 дек. 2026", "декабря 2026")]
+    [InlineData("en-US", "05 Dec 2026", "December 2026")]
+    [InlineData("not a language", "05 Dec 2026", "December 2026")]
+    public void Month_names_follow_the_app_language(string language, string day, string month)
+    {
+        var date = new DateTime(2026, 12, 5);
+        string shownDay = "", shownMonth = "";
+        try
+        {
+            LocalizationService.Instance.SetLanguage(language);
+            // A new thread: a test thread may carry a culture of its own.
+            var thread = new System.Threading.Thread(() =>
+            {
+                shownDay = date.ToString("dd MMM yyyy");
+                shownMonth = LocalizationService.MonthAndYear(date);
+            });
+            using (System.Threading.ExecutionContext.SuppressFlow()) thread.Start();
+            thread.Join();
+        }
+        finally { LocalizationService.Instance.SetLanguage("en-US"); }
+        Assert.Equal((day, month), (shownDay, shownMonth));
+    }
+
+    [Fact]
+    public void Stored_dates_are_shown_in_local_time()
+    {
+        var stored = new DateTime(2026, 12, 5, 23, 30, 0, DateTimeKind.Utc);
+        var shown = NullWave.Helpers.Converters.LocalTimeConverter.Instance.Convert(stored, typeof(string), null, System.Globalization.CultureInfo.InvariantCulture);
+        Assert.Equal(stored.ToLocalTime(), shown);
+    }
 }

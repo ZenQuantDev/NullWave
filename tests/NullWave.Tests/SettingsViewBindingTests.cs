@@ -127,6 +127,38 @@ public sealed class SettingsViewBindingTests
     public Task Onboarding_window_has_no_binding_errors() => AssertNoBindingErrors(vm => new OnboardingWindow(vm));
 
     [Fact]
+    public async Task Setup_card_lists_open_points_and_closes_itself_when_all_are_solved()
+    {
+        var before = DevMode.ShowV07Features;
+        DevMode.ShowV07Features = true;
+        try
+        {
+            SettingsViewModel? seen = null;
+            var errors = await CollectBindingErrors(vm =>
+            {
+                seen = vm;
+                vm.YtDlpStatus = "2026.12.01"; vm.VlcStatus = "3.0.21"; vm.FfmpegStatus = "Not installed"; // known, so no real check runs
+                vm.AIFeaturesEnabled = false;
+                return new Window { Content = new NullWave.Views.Controls.SetupListCard { DataContext = vm } };
+            }, (prefs, _) =>
+            {
+                Assert.False(seen!.ShowSetupList); // setup has not ended yet
+                prefs.Update(p => p.SetupListOpen = true);
+                seen.CheckSetupListAsync().GetAwaiter().GetResult(); // AI is off: completes at once
+                Assert.True(seen.ShowSetupList && seen.SetupNeedsMusic && !seen.SetupNeedsAi);
+                Assert.Equal("FFmpeg", seen.SetupMissingTools);
+
+                seen.FfmpegStatus = "7.1";
+                seen.SetHasSongs(true);
+                Assert.False(seen.ShowSetupList);
+                Assert.False(prefs.Current.SetupListOpen); // later starts do not check again
+            });
+            Assert.Empty(errors);
+        }
+        finally { DevMode.ShowV07Features = before; }
+    }
+
+    [Fact]
     public Task Choosing_test_versions_is_saved_and_forgets_the_last_answer()
     {
         SettingsViewModel vm = null!;
@@ -156,6 +188,7 @@ public sealed class SettingsViewBindingTests
                 Avalonia.Threading.Dispatcher.UIThread.RunJobs();
                 Assert.Contains(box.SelectedItem as string, box.ItemsSource!.Cast<string>());
                 Assert.Matches("[а-я]", (string)box.SelectionBoxItem!);
+                Assert.Equal(Services.LocalizationService.Instance["Settings_Updates_Status_NotChecked"], ((SettingsViewModel)((Control)window.Content!).DataContext!).UpdateStatus);
             }
             finally { Services.LocalizationService.Instance.SetLanguage("en-US"); }
         });

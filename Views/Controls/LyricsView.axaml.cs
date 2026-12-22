@@ -46,16 +46,20 @@ public partial class LyricsView : UserControl
         catch (System.Exception ex) { Serilog.Log.Warning(ex, "[Lyrics] Copy failed"); }
     }
 
+    private Window? _window; // kept: once detached, the view no longer knows its window
+
     // Back from Settings (where LRCLIB is turned on), the main window is activated again.
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
-        if (TopLevel.GetTopLevel(this) is Window w) w.Activated += OnWindowActivated;
+        _window = TopLevel.GetTopLevel(this) as Window;
+        if (_window != null) _window.Activated += OnWindowActivated;
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
-        if (TopLevel.GetTopLevel(this) is Window w) w.Activated -= OnWindowActivated;
+        if (_window != null) _window.Activated -= OnWindowActivated;
+        _window = null;
         base.OnDetachedFromVisualTree(e);
     }
 

@@ -14,7 +14,8 @@ public sealed record CollectionRow(IReadOnlyList<CollectionCard> Cards);
 
 public partial class CollectionsView : DockPanel
 {
-    private const double CardSlot = 188;   // card width 176 + 2 x 6 margin
+    // Follows the density setting; a fixed width cut off the last card in Relaxed.
+    private static readonly StyledProperty<double> CardWidthProperty = AvaloniaProperty.Register<CollectionsView, double>("CardWidth", 176);
     private ItemsControl _rows = null!;
     private System.Collections.ObjectModel.ObservableCollection<CollectionCard>? _source;
     private int _columns = 1;
@@ -23,14 +24,15 @@ public partial class CollectionsView : DockPanel
     {
         AvaloniaXamlLoader.Load(this);
         _rows = this.FindControl<ItemsControl>("CardRows")!;
+        Bind(CardWidthProperty, this.GetResourceObservable("CollectionCardWidth"));
         DataContextChanged += (_, _) => Watch();
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property != BoundsProperty) return;
-        var columns = Math.Max(1, (int)((Bounds.Width - 16) / CardSlot));
+        if (change.Property != BoundsProperty && change.Property != CardWidthProperty) return;
+        var columns = Math.Max(1, (int)((Bounds.Width - 20) / (GetValue(CardWidthProperty) + 12)));   // 2 x 10 page margin, 2 x 6 card margin
         if (columns != _columns) { _columns = columns; Rebuild(); }
     }
 

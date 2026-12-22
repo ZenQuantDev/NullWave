@@ -12,6 +12,13 @@
             NameInput.AttachedToVisualTree += (_, _) => NameInput.Focus();
         }
 
+        /// <param name="suggestedName">Filled in and selected, so typing replaces it.</param>
+        public CreatePlaylistDialog(string suggestedName) : this()
+        {
+            NameInput.Text = suggestedName;
+            NameInput.AttachedToVisualTree += (_, _) => NameInput.SelectAll();
+        }
+
         private void OnCreate(object? sender, RoutedEventArgs e) => CloseWithResult();
 
         private void OnCancel(object? sender, RoutedEventArgs e) => Close(null);

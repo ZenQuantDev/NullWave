@@ -104,8 +104,6 @@ public sealed class SceneRenderer : Control
         InvalidateVisual();
     }
 
-    private bool IsAttachedToVisualTree() => VisualRoot != null;
-
     private void SetClock(bool on)
     {
         if (on == _clockOn) return;

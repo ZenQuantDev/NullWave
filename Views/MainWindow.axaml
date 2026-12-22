@@ -91,7 +91,7 @@
                 <controls:SidebarView Grid.Column="0"/>
 
                 <!-- CENTER: Main Content -->
-                <Grid Grid.Column="1" RowDefinitions="Auto,*">
+                <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*">
                     <!-- Top Toolbar -->
                     <Border Grid.Row="0" Classes="chrome" BorderBrush="{StaticResource BrushBorder}" BorderThickness="0,0,0,1" Padding="12,8">
                         <Grid ColumnDefinitions="*,12,Auto" VerticalAlignment="Center">
@@ -210,13 +210,17 @@
                         </Grid>
                     </Border>
 
+                    <Panel Grid.Row="1" IsVisible="{Binding IsOnLibraryPage}">
+                        <controls:SetupListCard DataContext="{Binding Settings}"/>
+                    </Panel>
+
                     <!-- Unified List Views with Cross-Fade.
                          The page transition is owned by MainWindow.axaml.cs -> ApplyEffectsTier(),
                          which reads the DurationPage token (and forces null under effects-minimal).
                          CrossFade.Duration is a plain CLR property, so it cannot bind to a resource;
                          and this XAML value was overwritten on startup by the code path anyway.
                          Leaving it unset here makes the token the single source of truth. -->
-                    <TransitioningContentControl x:Name="PageHost" Grid.Row="1"
+                    <TransitioningContentControl x:Name="PageHost" Grid.Row="2"
                                                  HorizontalContentAlignment="Stretch"
                                                  VerticalContentAlignment="Stretch"/>
                 </Grid>

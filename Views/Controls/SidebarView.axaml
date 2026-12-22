@@ -62,7 +62,14 @@
                                                Foreground="{DynamicResource BrushTextPrimary}" TextTrimming="CharacterEllipsis"/>
                                     <StackPanel Orientation="Horizontal" Spacing="4">
                                         <TextBlock Text="{Binding Tracks.Count}" Foreground="{DynamicResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
-                                        <TextBlock Text="{loc:Loc Sidebar_Label_Tracks}" Foreground="{DynamicResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
+                                        <TextBlock Foreground="{DynamicResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}">
+                                            <TextBlock.Text>
+                                                <MultiBinding Converter="{x:Static converters:TrackWordConverter.Instance}">
+                                                    <Binding Path="Tracks.Count"/>
+                                                    <Binding Source="{x:Static services:LocalizationService.Instance}" Path="Version"/>
+                                                </MultiBinding>
+                                            </TextBlock.Text>
+                                        </TextBlock>
                                     </StackPanel>
                                 </StackPanel>
                             </Border>
@@ -84,7 +91,14 @@
                                 <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
                                 <StackPanel Orientation="Horizontal" Spacing="4">
                                     <TextBlock Text="{Binding Tracks.Count}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
-                                    <TextBlock Text="{loc:Loc Sidebar_Label_Tracks}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
+                                    <TextBlock Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}">
+                                        <TextBlock.Text>
+                                            <MultiBinding Converter="{x:Static converters:TrackWordConverter.Instance}">
+                                                <Binding Path="Tracks.Count"/>
+                                                <Binding Source="{x:Static services:LocalizationService.Instance}" Path="Version"/>
+                                            </MultiBinding>
+                                        </TextBlock.Text>
+                                    </TextBlock>
                                 </StackPanel>
                             </StackPanel>
                         </Grid>
@@ -141,6 +155,17 @@
         <Style Selector="Button.nav:pressed /template/ ContentPresenter">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderBrush" Value="Transparent"/>
+        </Style>
+
+        <!-- Files, Favorites, Recently Added and the source filters stand alone: the row colour the other items get from Border.playlist-row. -->
+        <Style Selector="Button.nav.solo /template/ ContentPresenter">
+            <Setter Property="CornerRadius" Value="12"/>
+        </Style>
+        <Style Selector="Button.nav.solo:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="{StaticResource BrushSurface2}"/>
+        </Style>
+        <Style Selector="Button.nav.solo.active /template/ ContentPresenter">
+            <Setter Property="Background" Value="{StaticResource BrushAccentDim}"/>
         </Style>
 
         <Style Selector="Button.sidebar-action">
@@ -378,7 +403,14 @@
             <StackPanel Spacing="6">
                 <StackPanel Classes="expand-only" Orientation="Horizontal" Spacing="4" Margin="8,0,0,0" IsVisible="{Binding IsSidebarExpanded}">
                     <controls:RollingText Text="{Binding Library.SidebarCount}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
-                    <TextBlock Text="{loc:Loc Sidebar_Label_Tracks}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
+                    <TextBlock Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}">
+                        <TextBlock.Text>
+                            <MultiBinding Converter="{x:Static converters:TrackWordConverter.Instance}">
+                                <Binding Path="Library.SidebarCount"/>
+                                <Binding Source="{x:Static services:LocalizationService.Instance}" Path="Version"/>
+                            </MultiBinding>
+                        </TextBlock.Text>
+                    </TextBlock>
                 </StackPanel>
 
                 <Panel>
@@ -513,6 +545,17 @@
                                                     </StackPanel>
                                                 </Grid>
                                             </Button>
+                                            <Button Classes="flyout-item" Command="{Binding ImportM3uCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Background="Transparent" Padding="8">
+                                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                                    <Border Width="36" Height="36" CornerRadius="{StaticResource RadiusLg}" Background="{StaticResource BrushAccentDim}">
+                                                        <material:MaterialIcon Kind="Import" Width="20" Height="20" Foreground="{StaticResource BrushAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                    </Border>
+                                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                                                        <TextBlock Text="{loc:Loc Playlist_ImportM3u}" FontWeight="SemiBold"/>
+                                                        <TextBlock Text="{loc:Loc Sidebar_Menu_ImportM3u_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Button>
                                         </StackPanel>
                                     </Flyout>
                                 </Button.Flyout>
@@ -568,7 +611,7 @@
                                                         <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis"
                                                                    FontWeight="{Binding IsActive, Converter={x:Static converters:BoolToFontWeightConverter.Instance}}"/>
                                                         <TextBlock Text="{Binding Subtitle}" IsVisible="{Binding HasSubtitle}"
-                                                                   Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
+                                                                   Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" TextTrimming="CharacterEllipsis"/>
                                                     </StackPanel>
                                                 </Grid>
                                             </Button>
@@ -608,7 +651,7 @@
                         </ItemsControl>
 
                         <!-- Files Browser Button -->
-                        <Button Classes="nav sidebar_nav" Margin="0,3"
+                        <Button Classes="nav sidebar_nav solo" Margin="0,3"
                                 Classes.active="{Binding CurrentPage, Converter={StaticResource StrEq}, ConverterParameter=FileBrowser}"
                                 Command="{Binding NavigateToFileBrowserCommand}"
                                 ToolTip.Tip="{loc:Loc Files_NavTooltip}">
@@ -640,7 +683,7 @@
                         </Button>
                         <StackPanel IsVisible="{Binding ShowFiltersBody}">
 
-                        <Button Classes="nav sidebar_nav" Margin="0,3" Classes.active="{Binding Library.IsFavoritesView}" Command="{Binding Library.ShowFavoritesCommand}" ToolTip.Tip="{loc:Loc Sidebar_Filter_Favorites}">
+                        <Button Classes="nav sidebar_nav solo" Margin="0,3" Classes.active="{Binding Library.IsFavoritesView}" Command="{Binding Library.ShowFavoritesCommand}" ToolTip.Tip="{loc:Loc Sidebar_Filter_Favorites}">
                             <Grid ColumnDefinitions="Auto,*">
                                 <Border Grid.Column="0" Classes="art-tile" Background="{StaticResource BrushSurface2}">
                                     <material:MaterialIcon Kind="Star" Width="20" Height="20" Foreground="{StaticResource BrushStarOn}"
@@ -650,7 +693,7 @@
                             </Grid>
                         </Button>
 
-                        <Button Classes="nav sidebar_nav" Margin="0,3" Classes.active="{Binding Library.IsRecentView}" Command="{Binding Library.ShowRecentCommand}" ToolTip.Tip="{loc:Loc Sidebar_Filter_Recent}">
+                        <Button Classes="nav sidebar_nav solo" Margin="0,3" Classes.active="{Binding Library.IsRecentView}" Command="{Binding Library.ShowRecentCommand}" ToolTip.Tip="{loc:Loc Sidebar_Filter_Recent}">
                             <Grid ColumnDefinitions="Auto,*">
                                 <Border Grid.Column="0" Classes="art-tile" Background="{StaticResource BrushSurface2}">
                                     <material:MaterialIcon Kind="History" Width="20" Height="20" Foreground="{StaticResource BrushBlue}"
@@ -677,7 +720,7 @@
                         <ItemsControl ItemsSource="{Binding Library.SourceFilters}" IsVisible="{Binding ShowSourcesBody}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:SourceFilterViewModel">
-                                    <Button Classes="nav sidebar_nav" Margin="0,3"
+                                    <Button Classes="nav sidebar_nav solo" Margin="0,3"
                                             Classes.active="{Binding IsActive}"
                                             Opacity="{Binding IsEmpty, Converter={StaticResource EmptyOpacity}, ConverterParameter='1,0.5'}"
                                             Command="{Binding FilterCommand}"

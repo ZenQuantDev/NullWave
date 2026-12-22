@@ -34,6 +34,7 @@ public partial class MainViewModel
         ToggleDetailCommand = new RelayCommand(ToggleDetail);
 
         AddTrackToPlaylistCommand = new RelayCommand<Track>(t => _ = AddTrackToPlaylistAsync(t));
+        SaveQueueCommand = new SafeRelayCommand(SaveQueueAsync, errorScope: "playlist");
         MovePlaylistToFolderCommand = new RelayCommand<Playlist>(p => _ = MovePlaylistToFolderAsync(p));
 
         ExitCommand = new RelayCommand(() =>
@@ -91,9 +92,32 @@ public partial class MainViewModel
             LogNav("Playlists");
         });
 
+        ImportM3uCommand = new SafeRelayCommand(ImportM3uAsync, errorScope: "import");
+
         ToggleQueueCommand = new RelayCommand(() => { Queue.IsOpen = !Queue.IsOpen; LogNav("Queue"); });
         ToggleLyricsCommand = new RelayCommand(() => { if (!DevMode.ShowV07Features) return; Lyrics.IsOpen = !Lyrics.IsOpen; LogNav("Lyrics"); });
         OpenLyricsSourcesCommand = new RelayCommand(() => { Settings.CurrentSettingsPage = "Integrations"; OpenSettings(); });
+    }
+
+    /// <summary>Asks for an M3U file, shows what was found, makes the playlist and opens it.</summary>
+    private async Task ImportM3uAsync()
+    {
+        if (await DialogService.Instance.PickFileAsync(LocalizationService.Instance["Picker_M3u"], "*.m3u", "*.m3u8") is not { } path) return;
+        try
+        {
+            var import = new Dialogs.M3uImportDialogViewModel(new M3uImporter(_library), path);
+            var dialog = new Views.Dialogs.M3uImportDialog { DataContext = import };
+            import.CloseRequested += () => dialog.Close();
+            await DialogService.Instance.ShowDialogAsync(dialog);
+            if (import.DialogResult is not { } result) return;
+            await Playlist.ImportM3uPlaylistAsync(result.Preview, result.PlaylistName);
+            NavigateToPlaylistCommand.Execute(Playlist.SelectedPlaylist);
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "[MainViewModel] M3U import failed");
+            ToastService.Instance.Show(LocalizationService.Instance["Toast_M3uImport_Failed"], ToastType.Error);
+        }
     }
 
     private void OpenSettings()
@@ -178,6 +202,7 @@ public partial class MainViewModel
 
     private async Task AddTracksToPlaylistAsync(List<Track> tracks)
     {
+        if (tracks.Count == 1) { await AddTrackToPlaylistAsync(tracks[0]); return; }
         if (tracks.Count == 0) return;
         var playlist = await DialogService.Instance.ShowDialogAsync<Playlist?>(new Views.Dialogs.AddToPlaylistDialog(_playlists));
         if (playlist == null) return;
@@ -185,10 +210,33 @@ public partial class MainViewModel
         foreach (var t in tracks)
             if (_playlists.AddTrack(playlist.Id, t)) added++;
         ToastService.Instance.Show(
-            added > 0 ? $"Added {added} track(s) to '{playlist.Name}'." : $"All tracks already in '{playlist.Name}'.",
+            added > 0 ? string.Format(LocalizationService.Instance["Playlist_Toast_AddedMany"], playlist.Name, LocalizationService.Instance.TrackCount(added))
+                : string.Format(LocalizationService.Instance["Playlist_Toast_AllAlreadyIn"], playlist.Name),
             added > 0 ? ToastType.Success : ToastType.Info, scope: "playlist");
         Playlist.Refresh();
         Nav.RefreshPlaylistLists();
+    }
+
+    /// <summary>Asks for a name and saves the upcoming songs, in order, as a normal playlist. Radio stations are left out.</summary>
+    private async Task SaveQueueAsync()
+    {
+        var loc = LocalizationService.Instance;
+        var tracks = _library.GetQueue().Select(e => e.Track).Where(t => t.MediaType != MediaType.Radio).ToList();
+        if (tracks.Count == 0)
+        {
+            ToastService.Instance.Show(loc["Queue_Save_Nothing"], ToastType.Info, scope: "playlist");
+            return;
+        }
+        var now = DateTime.UtcNow.ToLocalTime();
+        var suggested = string.Format(loc["Queue_Save_Name"], now.ToString("d MMM yyyy", System.Globalization.CultureInfo.GetCultureInfo(loc.CurrentLanguage)));
+        var name = await DialogService.Instance.ShowDialogAsync<string?>(new Views.Dialogs.CreatePlaylistDialog(suggested));
+        if (name == null) return;
+        if (_playlists.NameExists(name)) name = $"{name} ({now:HH:mm:ss})";
+        var playlist = _playlists.CreateFrom(name, tracks);
+        Playlist.Refresh();
+        Nav.RefreshPlaylistLists();
+        ToastService.Instance.Show(string.Format(loc["Queue_Save_Done"], playlist.Name, playlist.Tracks.Count), ToastType.Success, scope: "playlist",
+            actionText: loc["ContextMenu_Open"], actionCallback: () => NavigateToPlaylistCommand.Execute(playlist));
     }
 
     private async Task AddTrackToPlaylistAsync(Track? track)
@@ -215,8 +263,8 @@ public partial class MainViewModel
         if (choice == null) return;
         Nav.MovePlaylistToFolder(playlist.Id, choice.FolderId);
         ToastService.Instance.Show(choice.FolderId == null
-            ? $"'{playlist.Name}' moved to top level."
-            : $"'{playlist.Name}' moved to '{choice.Name}'.", ToastType.Success, scope: "playlist");
+            ? string.Format(LocalizationService.Instance["Playlist_Toast_MovedOut"], playlist.Name)
+            : string.Format(LocalizationService.Instance["Playlist_Toast_Moved"], playlist.Name, choice.Name), ToastType.Success, scope: "playlist");
     }
 
     private static void LogNav(string destination) => NullActionLogger.User("Navigate", destination, nameof(MainViewModel));

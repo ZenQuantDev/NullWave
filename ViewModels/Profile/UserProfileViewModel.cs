@@ -34,7 +34,10 @@ public partial class UserProfileViewModel : ViewModelBase, IDisposable
     /// <summary>A badge not earned yet, with how close the user is. Progress is 0-100.</summary>
     public sealed record LockedBadge(string Id, MaterialIconKind Icon, string Name, string Description, double Progress, string ProgressText);
     public sealed record TrackTag(string Tag, int Count);
-    public sealed record ArtistStat(string Name, int PlayCount);
+    public sealed record ArtistStat(string Name, int PlayCount)
+    {
+        public string PlaysText => string.Format(LocalizationService.Instance["Dup_Plays"], PlayCount);
+    }
 
     private readonly LibraryService? _library;
     private readonly PreferencesService _prefs;
@@ -228,7 +231,7 @@ public partial class UserProfileViewModel : ViewModelBase, IDisposable
     public string? MostPlayedTrackArtPath => _mostPlayedTrackArtPath;
     public bool HasMostPlayedTrackArt => !string.IsNullOrEmpty(MostPlayedTrackArtPath);
     public string MostPlayedArtist => _mostPlayedArtist;
-    public string MemberSince => _createdAt == default ? DateTime.UtcNow.ToLocalTime().ToString("MMMM yyyy") : _createdAt.ToString("MMMM yyyy");
+    public string MemberSince => LocalizationService.MonthAndYear(_createdAt == default ? DateTime.UtcNow.ToLocalTime() : _createdAt);
     public int YouTubeCount => _youtubeCount;
     public int SoundCloudCount => _soundCloudCount;
     public int LocalCount => _localCount;
@@ -243,7 +246,7 @@ public partial class UserProfileViewModel : ViewModelBase, IDisposable
     public string ShareString => ProfileShareService.Encode(BuildSharePayload(), _identity);
     public ProfileSharePayload? LastGuest { get; private set; }
     public double GuestOverlap { get; private set; }
-    public string GuestOverlapText => LastGuest == null ? "" : $"You share {(int)(GuestOverlap * 100)}% taste with {LastGuest.Name}"
+    public string GuestOverlapText => LastGuest == null ? "" : string.Format(LocalizationService.Instance["Profile_Guest_Overlap"], (int)(GuestOverlap * 100), LastGuest.Name)
         + " - " + LocalizationService.Instance[LastGuest.IsVerified ? "Profile_Guest_Verified" : "Profile_Guest_Unverified"];
 
     public ICommand PickAvatarCommand { get; private set; } = null!;

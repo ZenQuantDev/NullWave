@@ -271,11 +271,6 @@ public partial class MainViewModel
         });
     }
 
-    /// <summary>
-    /// Different tasks run side by side (the database serializes its own writes); the same task never
-    /// runs twice at once. The task is always released, success or failure, so one crash can no longer
-    /// lock every Maintenance button until restart.
-    /// </summary>
     /// <summary>Once a week, a minute after start, quietly: a toast only appears when something is wrong.</summary>
     private void ScheduleWeeklyIntegrityCheck()
     {
@@ -320,6 +315,11 @@ public partial class MainViewModel
         if (vm.Removed > 0) { Library.Refresh(); }
     }
 
+    /// <summary>
+    /// Different tasks run side by side (the database serializes its own writes); the same task never
+    /// runs twice at once. The task is always released, success or failure, so one crash can no longer
+    /// lock every Maintenance button until restart.
+    /// </summary>
     private void RunMaintenanceTask(string taskName, bool dryRun, Func<Task<Action>> taskFactory)
         => RunMaintenanceTask(taskName, dryRun, _ => taskFactory(), cancellable: false);
 

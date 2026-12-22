@@ -33,7 +33,7 @@ public partial class MainViewModel
             var moved = preview.Count(item => item.Status == RadioHealStatus.Moved);
             var dead = preview.Count(item => item.Status == RadioHealStatus.Dead);
             ToastService.Instance.CompleteLiveActivity(
-                activity, $"{healthy} healthy · {moved} moved · {dead} gone");
+                activity, string.Format(LocalizationService.Instance["RadioHeal_CheckedFormat"], healthy, moved, dead));
             foreach (var item in preview.Where(item =>
                          item.Status is RadioHealStatus.Moved or RadioHealStatus.Dead))
             {

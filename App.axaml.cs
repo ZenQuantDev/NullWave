@@ -94,6 +94,7 @@ public partial class App : Application
             // on every single launch.
             var currentVersion = GetAppVersion();
             bool showWhatsNew = prefs.Current.LastSeenVersion != currentVersion;
+            bool firstRun = !prefs.Current.HasCompletedOnboarding;
 
             if (showWhatsNew)
             {
@@ -150,7 +151,7 @@ public partial class App : Application
             // "What's New" screen: shown as an owned modal dialog AFTER the main window
             // is visible. An ownerless window shown at startup breaks activation/z-order,
             // misbehaves with Win+D / Alt+Tab, and glitches MainWindow during drags.
-            if (showWhatsNew)
+            if (showWhatsNew && !firstRun) // a new user gets the setup window, not both on top of each other
             {
                 mainWindow.OnFirstOpened(() =>
                 {
@@ -182,7 +183,7 @@ public partial class App : Application
         // NEW: Catch UI thread exceptions (e.g. from [RelayCommand] toolkit attributes)
         Avalonia.Threading.Dispatcher.UIThread.UnhandledException += (sender, e) =>
         {
-            ErrorReporter.Report(e.Exception, "Something went wrong, but NullWave kept running.", "ui");
+            ErrorReporter.Report(e.Exception, LocalizationService.Instance["Error_KeptRunning"], "ui");
             e.Handled = true;
         };
         TaskScheduler.UnobservedTaskException += (sender, e) =>

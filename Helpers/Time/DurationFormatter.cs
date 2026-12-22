@@ -4,15 +4,9 @@ namespace NullWave.Helpers;
 
 public static class DurationFormatter
 {
-    /// <summary>A track length as mm:ss (h:mm:ss from one hour); "-" for zero or negative.</summary>
-    public static string Format(TimeSpan duration)
-    {
-        if (duration <= TimeSpan.Zero) return "-";
-        int totalHours = (int)duration.TotalHours;
-        return totalHours >= 1
-            ? $"{totalHours}:{duration:mm\\:ss}"
-            : duration.ToString(@"mm\:ss");
-    }
+    /// <summary>A track length as m:ss, or h:mm:ss from one hour.</summary>
+    public static string Format(TimeSpan duration) =>
+        duration.TotalHours >= 1 ? $"{(int)duration.TotalHours}:{duration:mm\\:ss}" : duration.ToString(@"m\:ss");
 
     /// <summary>Total listening time as "Xh Ym", "Ym" or "<1m".</summary>
     public static string FormatListeningTime(TimeSpan total)

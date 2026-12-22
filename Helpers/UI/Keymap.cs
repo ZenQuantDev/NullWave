@@ -23,7 +23,7 @@ public enum KeyAction
     FocusSearch, ClearSearch, ToggleSidebar, ToggleMenuBar, Fullscreen, PerfOverlay, CommandPalette,
     OpenSettings, ShowShortcuts, ToggleQueue,
     ShowLibrary, ShowPlaylists, ShowRadio, ShowAudiobooks, ShowFileBrowser,
-    QueueMoveUp, QueueMoveDown, QueueRemove,
+    QueueMoveUp, QueueMoveDown, QueueRemove, QueueSave,
     SettingsNextTab, SettingsPrevTab,
 }
 
@@ -66,6 +66,7 @@ public sealed class Keymap
         new(KeyAction.QueueMoveUp, KeyScope.Queue, false, ["Alt+Up"]),
         new(KeyAction.QueueMoveDown, KeyScope.Queue, false, ["Alt+Down"]),
         new(KeyAction.QueueRemove, KeyScope.Queue, false, ["Delete"]),
+        new(KeyAction.QueueSave, KeyScope.Queue, false, ["Ctrl+S"]),
         new(KeyAction.SettingsNextTab, KeyScope.Settings, true, ["Ctrl+Tab"]),
         new(KeyAction.SettingsPrevTab, KeyScope.Settings, true, ["Ctrl+Shift+Tab"]),
     ];

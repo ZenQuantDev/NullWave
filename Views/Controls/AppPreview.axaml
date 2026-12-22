@@ -1,0 +1,64 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:NullWave.Views.Controls"
+             xmlns:material="using:Material.Icons.Avalonia"
+             x:Class="NullWave.Views.Controls.AppPreview"
+             IsHitTestVisible="False" AutomationProperties.AccessibilityView="Raw">
+    <!-- A small picture of NullWave in the theme's own brushes, so it follows theme, accent and logo by itself. -->
+    <UserControl.Styles>
+        <Style Selector="Border.line">
+            <Setter Property="Height" Value="4"/>
+            <Setter Property="CornerRadius" Value="2"/>
+            <Setter Property="HorizontalAlignment" Value="Left"/>
+        </Style>
+    </UserControl.Styles>
+    <Border Height="128" CornerRadius="{StaticResource RadiusMd}" ClipToBounds="True" Background="{DynamicResource BrushBase}"
+            BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1">
+        <Grid RowDefinitions="*,28" ColumnDefinitions="52,*">
+            <Border Background="{DynamicResource BrushSurface}" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="0,0,1,0" Padding="6,8">
+                <StackPanel Spacing="7">
+                    <controls:LogoMark Width="16" Height="16" HorizontalAlignment="Left"/>
+                    <Border CornerRadius="3" Padding="4" Background="{DynamicResource BrushAccentDim}">
+                        <Border Classes="line" Width="22" Background="{DynamicResource BrushAccent}"/>
+                    </Border>
+                    <Border Classes="line" Width="26" Margin="4,0" Background="{DynamicResource BrushTextMuted}" Opacity="0.6"/>
+                    <Border Classes="line" Width="18" Margin="4,0" Background="{DynamicResource BrushTextMuted}" Opacity="0.6"/>
+                </StackPanel>
+            </Border>
+            <StackPanel Grid.Column="1" Margin="10,12" Spacing="10">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <Border Width="16" Height="16" CornerRadius="3" Background="{DynamicResource BrushAccentGradient}"/>
+                        <StackPanel Spacing="3" VerticalAlignment="Center">
+                            <Border Classes="line" Width="64" Background="{DynamicResource BrushAccent}"/>
+                            <Border Classes="line" Width="40" Background="{DynamicResource BrushTextMuted}" Opacity="0.6"/>
+                        </StackPanel>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <Border Width="16" Height="16" CornerRadius="3" Background="{DynamicResource BrushBorder}"/>
+                        <StackPanel Spacing="3" VerticalAlignment="Center">
+                            <Border Classes="line" Width="78" Background="{DynamicResource BrushTextPrimary}"/>
+                            <Border Classes="line" Width="32" Background="{DynamicResource BrushTextMuted}" Opacity="0.6"/>
+                        </StackPanel>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <Border Width="16" Height="16" CornerRadius="3" Background="{DynamicResource BrushBorder}"/>
+                        <StackPanel Spacing="3" VerticalAlignment="Center">
+                            <Border Classes="line" Width="52" Background="{DynamicResource BrushTextPrimary}"/>
+                            <Border Classes="line" Width="46" Background="{DynamicResource BrushTextMuted}" Opacity="0.6"/>
+                        </StackPanel>
+                    </StackPanel>
+            </StackPanel>
+            <Border Grid.Row="1" Grid.ColumnSpan="2" Background="{DynamicResource BrushSurface}" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="0,1,0,0" Padding="8,0">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                    <Border Width="16" Height="16" CornerRadius="8" Background="{DynamicResource BrushAccent}" VerticalAlignment="Center">
+                        <material:MaterialIcon Kind="Play" Width="10" Height="10" Foreground="{DynamicResource BrushTextOnAccent}"/>
+                    </Border>
+                    <Panel Grid.Column="1" VerticalAlignment="Center">
+                        <Border Height="4" CornerRadius="2" Background="{DynamicResource BrushBorder}"/>
+                        <Border Classes="line" Width="56" Background="{DynamicResource BrushAccent}"/>
+                    </Panel>
+                </Grid>
+            </Border>
+        </Grid>
+    </Border>
+</UserControl>

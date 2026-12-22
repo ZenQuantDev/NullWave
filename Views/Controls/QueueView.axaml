@@ -51,12 +51,18 @@
     <Grid RowDefinitions="Auto,*">
         <!-- Header -->
         <StackPanel Grid.Row="0" Classes="panel-header">
-            <Grid ColumnDefinitions="*,Auto,Auto">
+            <Grid ColumnDefinitions="*,Auto,Auto,Auto">
                 <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                     <TextBlock Classes="panel-title" Text="{loc:Loc Queue_Title}" Margin="0"/>
                     <TextBlock Classes="panel-title" Text="{Binding Queue.Tracks.Count, StringFormat='({0})'}" Foreground="{StaticResource BrushTextMuted}" FontWeight="Normal" Margin="0"/>
                 </StackPanel>
-                <Button Grid.Column="1"
+                <Button Grid.Column="1" Classes="icon-btn" Margin="0,0,4,0"
+                        Command="{Binding SaveQueueCommand}"
+                        ToolTip.Tip="{loc:Loc Queue_Save}" AutomationProperties.Name="{loc:Loc Queue_Save}"
+                        IsVisible="{Binding Queue.HasTracks}">
+                    <material:MaterialIcon Kind="PlaylistPlus" Width="18" Height="18"/>
+                </Button>
+                <Button Grid.Column="2"
                         Classes="ghost"
                         BorderThickness="0"
                         Content="{loc:Loc Queue_Button_Clear}"
@@ -64,7 +70,7 @@
                         Padding="10,4"
                         Margin="0,0,8,0"
                         IsVisible="{Binding Queue.HasTracks}"/>
-                <Button AutomationProperties.Name="{loc:Loc Accessible_CloseQueue}" Grid.Column="2"
+                <Button AutomationProperties.Name="{loc:Loc Accessible_CloseQueue}" Grid.Column="3"
                         Classes="icon-btn"
                         Command="{Binding Queue.CloseCommand}">
                     <material:MaterialIcon Kind="Close" Width="18" Height="18"/>

@@ -23,11 +23,18 @@
         </StackPanel>
     </Border>
     <Panel>
-        <TextBlock Classes="setting-note" HorizontalAlignment="Center" VerticalAlignment="Center"
-                   IsVisible="{Binding IsEmpty}" Text="{Binding EmptyText}"/>
+        <!-- Empty state (same look as TrackListView) -->
+        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" Margin="24"
+                    IsHitTestVisible="False" IsVisible="{Binding IsEmpty}">
+            <material:MaterialIcon Kind="{Binding EmptyIcon}" Width="48" Height="48" Foreground="{StaticResource BrushTextMuted}" HorizontalAlignment="Center"/>
+            <TextBlock Text="{Binding EmptyText}" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeMd}"
+                       FontWeight="SemiBold" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="360"/>
+            <TextBlock Text="{Binding EmptyHint}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"
+                       HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="360"/>
+        </StackPanel>
         <!-- Cards are grouped into rows by the window width and the rows are virtual: only the rows on screen are built, so opening the page (and the fade into it) stays smooth. -->
         <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-            <ItemsControl x:Name="CardRows" Margin="8">
+            <ItemsControl x:Name="CardRows" Margin="10,8">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
                         <VirtualizingStackPanel/>

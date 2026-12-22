@@ -36,6 +36,8 @@
         <Style Selector="Border.pill.on TextBlock"><Setter Property="Foreground" Value="{StaticResource BrushTextOnAccent}"/></Style>
         <Style Selector="Border#Rail"><Setter Property="Width" Value="216"/></Style>
         <Style Selector="Window.compact Border#Rail"><Setter Property="Width" Value="68"/><Setter Property="Padding" Value="8,16"/></Style>
+        <Style Selector="controls|AppPreview"><Setter Property="IsVisible" Value="{Binding #Root.CurrentStep, Converter={x:Static converters:IntEqualsConverter.Instance}, ConverterParameter=2}"/></Style>
+        <Style Selector="Window.compact controls|AppPreview"><Setter Property="IsVisible" Value="False"/></Style>
         <Style Selector="Window.compact TextBlock.rail-label"><Setter Property="IsVisible" Value="False"/></Style>
         <Style Selector="Window.compact TextBlock.rail-brand"><Setter Property="IsVisible" Value="False"/></Style>
         <Style Selector="Window.compact Border.rail-item"><Setter Property="Padding" Value="6,9"/></Style>
@@ -94,6 +96,7 @@
                         ToolTip.Tip="{loc:Loc OnboardingV2_Skip_Tooltip}">
                     <TextBlock Text="{loc:Loc Onboarding_Skip}"/>
                 </Button>
+                <controls:AppPreview x:Name="Preview" DockPanel.Dock="Bottom" Margin="0,0,0,12"/>
                 <StackPanel Spacing="28">
                     <StackPanel Orientation="Horizontal" Spacing="10" Margin="6,0,0,0">
                         <controls:LogoMark Width="32" Height="32"/>
@@ -325,7 +328,14 @@
                               </attached:PseudoClass.Active>
                               <StackPanel Orientation="Horizontal" Spacing="8">
                                 <Border Width="22" Height="22" CornerRadius="{StaticResource RadiusFull}" Background="{Binding PrimaryBrush}"/>
-                                <TextBlock Text="{Binding Name}" VerticalAlignment="Center"/>
+                                <TextBlock VerticalAlignment="Center">
+                                  <TextBlock.Text>
+                                    <MultiBinding Converter="{x:Static converters:AccentNameConverter.Instance}">
+                                      <Binding Path="Name"/>
+                                      <Binding Source="{x:Static services:LocalizationService.Instance}" Path="Version"/>
+                                    </MultiBinding>
+                                  </TextBlock.Text>
+                                </TextBlock>
                               </StackPanel>
                             </Button>
                           </DataTemplate>
@@ -356,7 +366,14 @@
                               </attached:PseudoClass.Active>
                               <StackPanel Orientation="Horizontal" Spacing="8">
                                 <Border Width="22" Height="22" CornerRadius="{StaticResource RadiusFull}" Background="{Binding SplitGradient}"/>
-                                <TextBlock Text="{Binding Name}" VerticalAlignment="Center"/>
+                                <TextBlock VerticalAlignment="Center">
+                                  <TextBlock.Text>
+                                    <MultiBinding Converter="{x:Static converters:AccentNameConverter.Instance}">
+                                      <Binding Path="Name"/>
+                                      <Binding Source="{x:Static services:LocalizationService.Instance}" Path="Version"/>
+                                    </MultiBinding>
+                                  </TextBlock.Text>
+                                </TextBlock>
                               </StackPanel>
                             </Button>
                           </DataTemplate>
@@ -441,7 +458,7 @@
                                             <Border Classes="pill" IsVisible="{Binding ShowYtdlpMissing}" VerticalAlignment="Center" Margin="8,0,0,0"><TextBlock Text="{loc:Loc OnboardingV4_Dep_Absent}"/></Border>
                                         </WrapPanel>
                                         <TextBlock Text="{loc:Loc OnboardingV4_Dep_YtDlp_Desc}" TextWrapping="Wrap" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
-                                        <TextBlock Text="{Binding YtDlpStatus}" TextTrimming="CharacterEllipsis" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeXs}"/>
+                                        <TextBlock Text="{Binding YtDlpStatusText}" TextTrimming="CharacterEllipsis" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeXs}"/>
                                     </StackPanel>
                                     <Button Grid.Column="2" Classes="icon-btn" Width="30" Height="30" VerticalAlignment="Center" Click="OnCopyInstallCmd" Tag="{Binding #Root.YtDlpInstallCmd}" ToolTip.Tip="{loc:Loc Accessible_CopyCommand}" AutomationProperties.Name="{loc:Loc Accessible_CopyCommand}">
                                         <material:MaterialIcon Kind="ContentCopy" Width="15" Height="15"/>
@@ -460,7 +477,7 @@
                                             <Border Classes="pill" IsVisible="{Binding ShowVlcMissing}" VerticalAlignment="Center" Margin="8,0,0,0"><TextBlock Text="{loc:Loc OnboardingV4_Dep_Absent}"/></Border>
                                         </WrapPanel>
                                         <TextBlock Text="{loc:Loc OnboardingV4_Dep_Vlc_Desc}" TextWrapping="Wrap" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
-                                        <TextBlock Text="{Binding VlcStatus}" TextTrimming="CharacterEllipsis" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeXs}"/>
+                                        <TextBlock Text="{Binding VlcStatusText}" TextTrimming="CharacterEllipsis" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeXs}"/>
                                     </StackPanel>
                                     <Button Grid.Column="2" Classes="icon-btn" Width="30" Height="30" VerticalAlignment="Center" Click="OnCopyInstallCmd" Tag="{Binding #Root.VlcInstallCmd}" ToolTip.Tip="{loc:Loc Accessible_CopyCommand}" AutomationProperties.Name="{loc:Loc Accessible_CopyCommand}">
                                         <material:MaterialIcon Kind="ContentCopy" Width="15" Height="15"/>
@@ -479,7 +496,7 @@
                                             <Border Classes="pill" IsVisible="{Binding ShowFfmpegMissing}" VerticalAlignment="Center" Margin="8,0,0,0"><TextBlock Text="{loc:Loc OnboardingV4_Dep_Absent}"/></Border>
                                         </WrapPanel>
                                         <TextBlock Text="{loc:Loc OnboardingV4_Dep_Ffmpeg_Desc}" TextWrapping="Wrap" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
-                                        <TextBlock Text="{Binding FfmpegStatus}" TextTrimming="CharacterEllipsis" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeXs}"/>
+                                        <TextBlock Text="{Binding FfmpegStatusText}" TextTrimming="CharacterEllipsis" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeXs}"/>
                                     </StackPanel>
                                     <Button Grid.Column="2" Classes="icon-btn" Width="30" Height="30" VerticalAlignment="Center" Click="OnCopyInstallCmd" Tag="{Binding #Root.FfmpegInstallCmd}" ToolTip.Tip="{loc:Loc Accessible_CopyCommand}" AutomationProperties.Name="{loc:Loc Accessible_CopyCommand}">
                                         <material:MaterialIcon Kind="ContentCopy" Width="15" Height="15"/>
@@ -498,7 +515,7 @@
                                             <Border Classes="pill" IsVisible="{Binding ShowJsRuntimeMissing}" VerticalAlignment="Center" Margin="8,0,0,0"><TextBlock Text="{loc:Loc OnboardingV4_Dep_Absent}"/></Border>
                                         </WrapPanel>
                                         <TextBlock Text="{loc:Loc OnboardingV2_Runtime_Desc}" TextWrapping="Wrap" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
-                                        <TextBlock Text="{Binding JsRuntimeStatus}" TextTrimming="CharacterEllipsis" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeXs}"/>
+                                        <TextBlock Text="{Binding JsRuntimeStatusText}" TextTrimming="CharacterEllipsis" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeXs}"/>
                                     </StackPanel>
                                     <Button Grid.Column="2" Classes="icon-btn" Width="30" Height="30" VerticalAlignment="Center" Click="OnCopyInstallCmd" Tag="{Binding #Root.JsRuntimeInstallCmd}" ToolTip.Tip="{loc:Loc Accessible_CopyCommand}" AutomationProperties.Name="{loc:Loc Accessible_CopyCommand}">
                                         <material:MaterialIcon Kind="ContentCopy" Width="15" Height="15"/>
@@ -520,7 +537,7 @@
                                             <Border Classes="pill" IsVisible="{Binding ShowOllamaMissing}" VerticalAlignment="Center" Margin="8,0,0,0"><TextBlock Text="{loc:Loc OnboardingV4_Dep_Absent}"/></Border>
                                         </WrapPanel>
                                         <TextBlock Text="{loc:Loc OnboardingV4_Dep_Ollama_Desc}" TextWrapping="Wrap" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
-                                        <TextBlock Text="{Binding OllamaInstallStatus}" TextTrimming="CharacterEllipsis" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeXs}"/>
+                                        <TextBlock Text="{Binding OllamaInstallStatusText}" TextTrimming="CharacterEllipsis" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeXs}"/>
                                     </StackPanel>
                                     <Button Grid.Column="2" Classes="icon-btn" Width="30" Height="30" VerticalAlignment="Center" Click="OnCopyInstallCmd" Tag="{Binding #Root.OllamaInstallCmd}" ToolTip.Tip="{loc:Loc Accessible_CopyCommand}" AutomationProperties.Name="{loc:Loc Accessible_CopyCommand}">
                                         <material:MaterialIcon Kind="ContentCopy" Width="15" Height="15"/>
@@ -539,9 +556,9 @@
                                             <Border Classes="pill" IsVisible="{Binding ShowModelMissing}" VerticalAlignment="Center" Margin="8,0,0,0"><TextBlock Text="{loc:Loc OnboardingV4_Dep_Absent}"/></Border>
                                         </WrapPanel>
                                         <TextBlock Text="{loc:Loc OnboardingV2_Model_Desc}" TextWrapping="Wrap" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
-                                        <TextBlock Text="{Binding ModelStatus}" TextTrimming="CharacterEllipsis" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeXs}"/>
+                                        <TextBlock Text="{Binding ModelStatusText}" TextTrimming="CharacterEllipsis" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeXs}"/>
                                     </StackPanel>
-                                    <Button Grid.Column="2" Classes="icon-btn" Width="30" Height="30" VerticalAlignment="Center" Click="OnCopyInstallCmd" Tag="{Binding PerformanceModel, StringFormat='ollama pull {0}'}" ToolTip.Tip="{loc:Loc Accessible_CopyCommand}" AutomationProperties.Name="{loc:Loc Accessible_CopyCommand}">
+                                    <Button Grid.Column="2" Classes="icon-btn" Width="30" Height="30" VerticalAlignment="Center" Click="OnCopyInstallCmd" Tag="{Binding SelectedModel, StringFormat='ollama pull {0}'}" ToolTip.Tip="{loc:Loc Accessible_CopyCommand}" AutomationProperties.Name="{loc:Loc Accessible_CopyCommand}">
                                         <material:MaterialIcon Kind="ContentCopy" Width="15" Height="15"/>
                                     </Button>
                                 </Grid>

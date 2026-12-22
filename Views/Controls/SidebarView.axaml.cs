@@ -45,6 +45,7 @@ public partial class SidebarView : Border
         _sidebarTransitions = Transitions;
         DataContextChanged += (_, _) => AttachToViewModel();
         AttachedToVisualTree += (_, _) => ScheduleBead();
+        ResourcesChanged += (_, _) => ScheduleBead();   // a density change moves the rows
         // handledEventsToo: inner Buttons swallow PointerPressed; we must still see it.
         this.AddHandler(InputElement.PointerPressedEvent, OnRowDragPointerPressed,
             RoutingStrategies.Bubble, handledEventsToo: true);

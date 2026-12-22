@@ -65,7 +65,14 @@
                   </attached:PseudoClass.Active>
                   <StackPanel Orientation="Horizontal" Spacing="8">
                     <Border Width="22" Height="22" CornerRadius="{StaticResource RadiusFull}" Background="{Binding PrimaryBrush}"/>
-                    <TextBlock Text="{Binding Name}" VerticalAlignment="Center"/>
+                    <TextBlock VerticalAlignment="Center">
+                      <TextBlock.Text>
+                        <MultiBinding Converter="{x:Static converters:AccentNameConverter.Instance}">
+                          <Binding Path="Name"/>
+                          <Binding Source="{x:Static services:LocalizationService.Instance}" Path="Version"/>
+                        </MultiBinding>
+                      </TextBlock.Text>
+                    </TextBlock>
                   </StackPanel>
                 </Button>
               </DataTemplate>
@@ -96,7 +103,14 @@
                   </attached:PseudoClass.Active>
                   <StackPanel Orientation="Horizontal" Spacing="8">
                     <Border Width="22" Height="22" CornerRadius="{StaticResource RadiusFull}" Background="{Binding SplitGradient}"/>
-                    <TextBlock Text="{Binding Name}" VerticalAlignment="Center"/>
+                    <TextBlock VerticalAlignment="Center">
+                      <TextBlock.Text>
+                        <MultiBinding Converter="{x:Static converters:AccentNameConverter.Instance}">
+                          <Binding Path="Name"/>
+                          <Binding Source="{x:Static services:LocalizationService.Instance}" Path="Version"/>
+                        </MultiBinding>
+                      </TextBlock.Text>
+                    </TextBlock>
                   </StackPanel>
                 </Button>
               </DataTemplate>

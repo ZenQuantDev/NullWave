@@ -192,6 +192,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         RadioLibrary?.Refresh();
         AudiobookLibrary?.Refresh();
         Playlist?.Refresh();
+        ActiveCollections?.Refresh();
     }
     public bool IsOnLibraryPage => CurrentPage == "Library";
     public bool IsOnRadioPage => CurrentPage == "Radio";
@@ -200,8 +201,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     public CollectionsViewModel Albums { get; private set; } = null!;
     public CollectionsViewModel Artists { get; private set; } = null!;
     public CollectionsViewModel? ActiveCollections => CurrentPage switch { "Albums" => Albums, "Artists" => Artists, _ => null };
-    /// <summary>The toolbar's sort applies to track lists only.</summary>
-    public bool HasTrackSort => !IsFileBrowserPage && ActiveCollections == null
+    /// <summary>The toolbar's sort applies to track lists and to the album and artist cards.</summary>
+    public bool HasTrackSort => !IsFileBrowserPage
         && !(CurrentPage == "Library" && Library?.CurrentView == LibraryViewModel.LibraryView.Album);
 
     private static async System.Threading.Tasks.Task<bool> ConfirmAlbumsAsync(string message)
@@ -235,27 +236,35 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     };
 
     public int ActiveTrackCount => ActiveLibraryVM.Tracks.Count;
-    public Array ToolbarSortOptions => CurrentPage == "Playlists" ? Playlist.SortOptions : ActiveLibraryVM.SortOptions;
+    public Array ToolbarSortOptions => SortFieldCatalog.ForPage(CurrentPage);
 
     public SortField ToolbarCurrentSort
     {
-        get => CurrentPage == "Playlists" ? Playlist.CurrentSort : ActiveLibraryVM.CurrentSort;
+        get => ActiveCollections?.CurrentSort ?? (CurrentPage == "Playlists" ? Playlist.CurrentSort : ActiveLibraryVM.CurrentSort);
         set
         {
             if (_isChangingPage) return; // Protect against ComboBox reset hijacking the sort
             
             var clamped = SortFieldCatalog.Clamp(CurrentPage, value);
-            if (CurrentPage == "Playlists") Playlist.CurrentSort = clamped;
+            if (ActiveCollections is { } cards) cards.CurrentSort = clamped;
+            else if (CurrentPage == "Playlists") Playlist.CurrentSort = clamped;
             else ActiveLibraryVM.CurrentSort = clamped;
 
             if (clamped != value) OnPropertyChanged(nameof(ToolbarCurrentSort));
         }
     }
 
-    public bool ToolbarSortAscending => CurrentPage == "Playlists" ? Playlist.SortAscending : ActiveLibraryVM.SortAscending;
+    // Column headers and the arrow change the page's own sort; the toolbar shows it.
+    private void OnPageSortChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(LibraryViewModel.CurrentSort)) OnPropertyChanged(nameof(ToolbarCurrentSort));
+        else if (e.PropertyName == nameof(LibraryViewModel.SortAscending)) OnPropertyChanged(nameof(ToolbarSortAscending));
+    }
+
+    public bool ToolbarSortAscending => ActiveCollections?.SortAscending ?? (CurrentPage == "Playlists" ? Playlist.SortAscending : ActiveLibraryVM.SortAscending);
 
     public ICommand ToolbarToggleSortDirectionCommand =>
-        CurrentPage == "Playlists" ? Playlist.ToggleSortDirectionCommand : ActiveLibraryVM.ToggleSortDirectionCommand;
+        ActiveCollections?.ToggleSortDirectionCommand ?? (CurrentPage == "Playlists" ? Playlist.ToggleSortDirectionCommand : ActiveLibraryVM.ToggleSortDirectionCommand);
 
     public EffectsTier CurrentEffectsTier => _effectsTier.Current;
     public bool CanAnimateSeekWave => true; // Always animate, but at different frame rates
@@ -307,10 +316,12 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     public ICommand NavigateAudiobooksCommand { get; private set; } = null!;
     public ICommand NavigateToFileBrowserCommand { get; private set; } = null!;
     public ICommand NavigateToPlaylistCommand { get; private set; } = null!;
+    public ICommand ImportM3uCommand { get; private set; } = null!;
     public ICommand ToggleQueueCommand { get; private set; } = null!;
     public ICommand ToggleLyricsCommand { get; private set; } = null!;
     public ICommand OpenLyricsSourcesCommand { get; private set; } = null!;
     public ICommand AddTrackToPlaylistCommand { get; private set; } = null!;
+    public ICommand SaveQueueCommand { get; private set; } = null!;
     public ICommand MovePlaylistToFolderCommand { get; private set; } = null!;
 
     // --- Constructor ---
@@ -406,6 +417,14 @@ public partial class MainViewModel : ViewModelBase, IDisposable
 
         WirePlaybackEventsForPlugins();
 
+        var awake = new KeepAwake();
+        void UpdateAwake() => awake.Update(_prefsService.Current.KeepAwakeWhilePlaying, Player.State);
+        Player.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(PlayerViewModel.State)) UpdateAwake(); };
+        _prefsService.Changed += changed =>
+        {
+            if (changed.Contains(nameof(Preferences.KeepAwakeWhilePlaying))) Dispatcher.UIThread.Post(UpdateAwake);
+        };
+
         Player.UpdateSkipPenaltyCap(Settings.SkipPenaltyCap);
         _playbackService.PlaybackFailed += OnRadioPlaybackFailed;
     }
@@ -467,8 +486,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     /// <summary>On exit, asks the local AI app to unload the model it is holding. A failure is only logged.</summary>
     public async Task UnloadAIModelAsync()
     {
-        if (string.IsNullOrWhiteSpace(_localAI.CurrentModel)) return;
-        try { await _localAI.UnloadModelAsync(_localAI.CurrentModel); }
+        try { await _localAI.UnloadCurrentModelAsync(); }
         catch (Exception ex) { Log.Warning(ex, "[MainViewModel] Failed to unload AI model on exit"); }
     }
 

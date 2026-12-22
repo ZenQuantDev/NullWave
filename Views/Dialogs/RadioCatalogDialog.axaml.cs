@@ -27,7 +27,7 @@ public partial class RadioCatalogDialog : Window
     public RadioCatalogDialog()
     {
         InitializeComponent();
-        Closed += (_, _) => DisposeStationRows();
+        Closed += (_, _) => { _searchCts?.Cancel(); DisposeStationRows(); };
     }
 
     public RadioCatalogDialog(
@@ -41,7 +41,8 @@ public partial class RadioCatalogDialog : Window
         _tryAdd = tryAdd;
         _isAlreadyAdded = isAlreadyAdded;
 
-        _ = LoadStationsAsync(null);
+        _searchCts = new CancellationTokenSource(); // typing a search cancels this first load too
+        _ = LoadStationsAsync(null, _searchCts.Token);
     }
 
     private async void OnSearchTextChanged(object? sender, TextChangedEventArgs e)
@@ -83,13 +84,12 @@ public partial class RadioCatalogDialog : Window
                     : await provider.SearchStationsAsync(query, 50, t), ct: ct);
             }
             catch (OperationCanceledException) { return; }
+            if (ct.IsCancellationRequested) return;
 
             if (live == null)
                 ToastService.Instance.Show(string.Format(LocalizationService.Instance["Toast_Radio_SearchFailed"], provider.Name), ToastType.Error);
             stations = live == null ? featured : featured.Concat(live).ToList();
         }
-
-        if (ct.IsCancellationRequested) return;
 
         SetStationRows(Rows(stations));
     }
@@ -178,7 +178,7 @@ public partial class RadioCatalogDialog : Window
             // Either we just added it, or it was already there. Both mean "in library".
             row.IsAdded = true;
             ToastService.Instance.Show(
-                added ? $"Added '{row.Name}' to Radio library." : $"'{row.Name}' is already in your library.",
+                string.Format(LocalizationService.Instance[added ? "Toast_Radio_Added" : "Toast_Radio_AlreadyAdded"], row.Name),
                 added ? ToastType.Success : ToastType.Info,
                 scope: "radio-add");
         }

@@ -58,7 +58,7 @@ public partial class ProfileWindow : Window
     {
         if (e.Key == Key.E && e.KeyModifiers == KeyModifiers.Control)
         {
-            ExportProfileCard(ProfileCard, "Export Profile Card", "NullWave");
+            ExportProfileCard(ProfileCard, "Picker_ExportProfileCard", "NullWave");
             e.Handled = true;
         }
         else if (e.Key == Key.F3)
@@ -75,13 +75,13 @@ public partial class ProfileWindow : Window
         }
     }
 
-    private void OnExportProfileClicked(object? sender, RoutedEventArgs e) => ExportProfileCard(ProfileCard, "Export Profile Card", "NullWave");
+    private void OnExportProfileClicked(object? sender, RoutedEventArgs e) => ExportProfileCard(ProfileCard, "Picker_ExportProfileCard", "NullWave");
 
-    private void OnSavePassClicked(object? sender, RoutedEventArgs e) => ExportProfileCard(PassTile, "Save NullWave pass", "NullWave-pass");
+    private void OnSavePassClicked(object? sender, RoutedEventArgs e) => ExportProfileCard(PassTile, "Picker_SavePass", "NullWave-pass");
 
 
     // Renders a part of the window (the profile card, or the pass) to a JPEG or PNG the user picks.
-    private async void ExportProfileCard(Control target, string title, string suffix)
+    private async void ExportProfileCard(Control target, string titleKey, string suffix)
     {
         if (DataContext is not UserProfileViewModel vm) return;
         vm.EnsureShareAssets();
@@ -89,13 +89,13 @@ public partial class ProfileWindow : Window
         if (topLevel == null) return;
         var file = await topLevel.StorageProvider.SaveFileAsync(new FilePickerSaveOptions
         {
-            Title = title,
+            Title = LocalizationService.Instance[titleKey],
             SuggestedFileName = $"{vm.Username}_{suffix}.jpg",
             DefaultExtension = "jpg",
             FileTypeChoices = new[]
             {
-                new FilePickerFileType("JPEG Image (recommended, ~200 KB)") { Patterns = new[] { "*.jpg", "*.jpeg" } },
-                new FilePickerFileType("PNG Image (lossless, larger)") { Patterns = new[] { "*.png" } }
+                new FilePickerFileType(LocalizationService.Instance["Picker_Type_Jpeg"]) { Patterns = new[] { "*.jpg", "*.jpeg" } },
+                new FilePickerFileType(LocalizationService.Instance["Picker_Type_Png"]) { Patterns = new[] { "*.png" } }
             }
         });
 
@@ -143,6 +143,7 @@ public partial class ProfileWindow : Window
         catch (Exception ex)
         {
             Log.Error(ex, "Failed to export profile card.");
+            ToastService.Instance.Show(LocalizationService.Instance["Toast_Export_Failed"], ToastType.Error);
         }
     }
 
@@ -172,7 +173,7 @@ public partial class ProfileWindow : Window
                 LocalizationService.Instance["Toast_TrackLink_Unsupported"],
                 type: ToastType.Info,
                 durationMs: 6000,
-                title: "Track Sharing");
+                title: LocalizationService.Instance["Toast_TrackLink_Title"]);
             return;
         }
 

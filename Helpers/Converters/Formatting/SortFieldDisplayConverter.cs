@@ -25,6 +25,9 @@ public class SortFieldDisplayConverter : IValueConverter, IMultiValueConverter
             SortField.Title      => L["Sort_Title"],
             SortField.Artist     => L["Sort_Artist"],
             SortField.Source     => L["Sort_Source"],
+            SortField.Name       => L["Sort_Name"],
+            SortField.TrackCount => L["Sort_TrackCount"],
+            SortField.Custom     => L["Sort_Custom"],
             _ => field.ToString()
         };
     }

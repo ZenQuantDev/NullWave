@@ -465,7 +465,7 @@
                                                                 <material:MaterialIcon Kind="AccountMusic" Width="24" Height="24" Foreground="{StaticResource BrushAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                                             </Border>
                                                             <TextBlock Text="{Binding Name}" FontSize="{DynamicResource FontSizeSm}" FontWeight="Medium" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                                                            <TextBlock Text="{Binding PlayCount, StringFormat='{}{0} plays'}" FontSize="{DynamicResource FontSizeXs}" Foreground="{StaticResource BrushTextMuted}" HorizontalAlignment="Center"/>
+                                                            <TextBlock Text="{Binding PlaysText}" FontSize="{DynamicResource FontSizeXs}" Foreground="{StaticResource BrushTextMuted}" HorizontalAlignment="Center"/>
                                                         </StackPanel>
                                                     </DataTemplate>
                                                 </ItemsControl.ItemTemplate>

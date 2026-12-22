@@ -26,6 +26,30 @@ namespace NullWave.ViewModels;
 
 public partial class MainViewModel
 {
+    private readonly object _libraryChangesLock = new();
+    private List<(Guid Id, Track? Kept)> _libraryChanges = new();
+
+    // Merges and removals share one queue, so a merge always runs before the removal of the merged song. Changes that
+    // arrive while the UI thread is busy are handled together, so removing many songs does not save a playlist per song.
+    private void QueueLibraryChange(Guid id, Track? kept)
+    {
+        lock (_libraryChangesLock)
+        {
+            _libraryChanges.Add((id, kept));
+            if (_libraryChanges.Count > 1) return; // already posted
+        }
+        Dispatcher.UIThread.Post(() =>
+        {
+            List<(Guid Id, Track? Kept)> changes;
+            lock (_libraryChangesLock) { changes = _libraryChanges; _libraryChanges = new(); }
+
+            var removed = changes.Where(c => c.Kept == null).Select(c => c.Id).ToList();
+            foreach (var gone in removed) Player?.ForgetTrack(gone);
+            if (_playlists.ApplyLibraryChanges(changes)) Playlist.Refresh();
+            foreach (var gone in removed) Detail?.CloseIfShowing(gone);
+        });
+    }
+
     private void InitializeCriticalServices()
     {
         _identity = new IdentityService(_keyStore);
@@ -165,6 +189,7 @@ public partial class MainViewModel
                     AudiobookLibrary?.Refresh();
                     ActiveCollections?.Refresh(); // here, so an import regroups once and not per track
                     OnPropertyChanged(nameof(ActiveTrackCount));
+                    Settings.SetHasSongs(_library.GetAll().Count > 0);
                 };
             }
             timer.Stop();
@@ -213,13 +238,12 @@ public partial class MainViewModel
         
         RadioLibrary = new LibraryViewModel(_library, _localAI, _prefsService, _identity) { MediaTypeFilter = MediaType.Radio };
         AudiobookLibrary = new LibraryViewModel(_library, _localAI, _prefsService, _identity) { MediaTypeFilter = MediaType.Audiobook };
+        foreach (var page in new System.ComponentModel.INotifyPropertyChanged[] { Library, RadioLibrary, AudiobookLibrary, Albums, Artists })
+            page.PropertyChanged += OnPageSortChanged;
         
         Library.BulkAddToPlaylistRequested += tracks => _ = AddTracksToPlaylistAsync(tracks);
         RadioLibrary.BulkAddToPlaylistRequested += tracks => _ = AddTracksToPlaylistAsync(tracks);
         AudiobookLibrary.BulkAddToPlaylistRequested += tracks => _ = AddTracksToPlaylistAsync(tracks);
-        Library.AddToPlaylistRequested += track => _ = AddTracksToPlaylistAsync(new[] { track }.ToList());
-        RadioLibrary.AddToPlaylistRequested += track => _ = AddTracksToPlaylistAsync(new[] { track }.ToList());
-        AudiobookLibrary.AddToPlaylistRequested += track => _ = AddTracksToPlaylistAsync(new[] { track }.ToList());
 
         _aiPlaylistsFolder = _playlists.GetAllFolders().FirstOrDefault(f => f.Name == "AI Playlists") ?? _playlists.CreateFolder("AI Playlists");
         Library.AiPlaylistRequested += OnAiPlaylistRequested;
@@ -228,6 +252,7 @@ public partial class MainViewModel
         var smartPlaylistService = new SmartPlaylistService(_library, TimeProvider.System);
 
         Playlist = new PlaylistViewModel(_playlists, smartPlaylistService);
+        Playlist.PropertyChanged += OnPageSortChanged;
         Playlist.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(PlaylistViewModel.ActivePlaylistId))
@@ -241,17 +266,11 @@ public partial class MainViewModel
         foreach (var libraryVm in new[] { Library, RadioLibrary, AudiobookLibrary })
         {
             libraryVm.GetPlaylistMemberships = _playlists.GetPlaylistIdsContaining;
-            libraryVm.RestorePlaylistMemberships = (track, ids) => { _playlists.AddTrackToPlaylists(track, ids); Playlist.Refresh(); };
+            libraryVm.RestorePlaylistMemberships = items => { _playlists.RestoreTracks(items); Playlist.Refresh(); };
         }
-        // Posted like the removal below, so it runs first.
-        _library.TrackMerged += (oldId, kept) => Dispatcher.UIThread.Post(() => _playlists.ReplaceTrack(oldId, kept));
+        _library.TrackMerged += (oldId, kept) => QueueLibraryChange(oldId, kept);
         _library.TrackRemovedFromLibrary += (_, id) => _downloadService.CancelTrack(id.ToString());
-        _library.TrackRemovedFromLibrary += (_, id) => Dispatcher.UIThread.Post(() =>
-        {
-            Player?.ForgetTrack(id);
-            if (_playlists.RemoveTrackFromAllPlaylists(id)) Playlist.Refresh();
-            Detail?.CloseIfShowing(id);
-        });
+        _library.TrackRemovedFromLibrary += (_, id) => QueueLibraryChange(id, null);
         Playlist.RequestCreatePlaylistName = async () =>
         {
             var dialog = new Views.Dialogs.CreatePlaylistDialog();
@@ -267,6 +286,7 @@ public partial class MainViewModel
         Detail = new TrackDetailViewModel(_library, _metadataLookup, _identity, _prefsService);
         Import = new ImportViewModel(_library, _metadata, _prefsService);
         Settings.ImportExistingLibraryRequested += () => Import.ImportFolderCommand.Execute(null);
+        Settings.OpenPageRequested += page => { Settings.CurrentSettingsPage = page; OpenSettings(); };
         
         Player = new PlayerViewModel(_playbackService, _downloadService, _library, Settings, _metadata);
 
@@ -510,8 +530,6 @@ public partial class MainViewModel
             if (t != null && Player != null) Player.PlayTrack(t);
         };
 
-        RadioLibrary.TrackDetailRequested += t => Detail.OpenFor(t);
-        AudiobookLibrary.TrackDetailRequested += t => Detail.OpenFor(t);
         Playlist.TrackDetailRequested += track => Detail.OpenFor(track);
 
         // The right side shows one panel at a time: opening Details, Queue or Lyrics closes the other two.
@@ -551,7 +569,6 @@ public partial class MainViewModel
                 ToastType.Info, durationMs: 2500, scope: "queue-add");
         };
 
-        Library.TrackDetailRequested += track => Detail.OpenFor(track);
         Import.ImportCompleted += () => Library.Refresh();
         Input.TrackMetadataUpdated += Library.Refresh;
 
@@ -591,10 +608,8 @@ public partial class MainViewModel
             ToastService.Instance.Show(LocalizationService.Instance["Main_PluginImport_Started"], ToastType.Info);
             var result = await pluginImport.ImportAsync(url);
             Dispatcher.UIThread.Post(() => Library.Refresh());
-            ToastService.Instance.Show(result == null
-                ? LocalizationService.Instance["Main_PluginImport_Failed"]
-                : string.Format(LocalizationService.Instance["Main_PluginImport_Done"], result.PlaylistName, result.Added + result.AlreadyHad),
-                result == null ? ToastType.Warning : ToastType.Success);
+            if (result == null) ToastService.Instance.Show(LocalizationService.Instance["Main_PluginImport_Failed"], ToastType.Warning);
+            else ImportTally.Show(result.PlaylistName, result.Added, result.AlreadyHad, result.Missing);
         };
         Input.PlaylistImportRequested += async (playlistUrl, mixCount) => await ImportPlaylistAsync(playlistUrl, mixCount);
 
@@ -705,9 +720,9 @@ public partial class MainViewModel
 
         Settings.LastFmConnectRequested += async () =>
         {
-            if (LastFmScrobbler is not { } scrobbler) { Settings.ReportLastFmAuthFailed("Set API key first."); return; }
+            if (LastFmScrobbler is not { } scrobbler) { Settings.ReportLastFmAuthFailed(LocalizationService.Instance["Settings_LastFm_NeedKey"]); return; }
             var start = await ProviderCaller.CallAsync(scrobbler, scrobbler.BeginConnectAsync);
-            if (start == null) { Settings.ReportLastFmAuthFailed("Token request failed."); return; }
+            if (start == null) { Settings.ReportLastFmAuthFailed(LocalizationService.Instance["Settings_LastFm_NoAnswer"]); return; }
 
             ShellHelper.OpenUrl(start.AuthorizeUrl);
             Settings.ReportLastFmAwaitingAuth();
@@ -716,11 +731,11 @@ public partial class MainViewModel
 
         Settings.LastFmConfirmAuthRequested += async () =>
         {
-            if (LastFmScrobbler is not { } scrobbler || string.IsNullOrEmpty(_pendingScrobbleState)) { Settings.ReportLastFmAuthFailed("Click Connect first."); return; }
+            if (LastFmScrobbler is not { } scrobbler || string.IsNullOrEmpty(_pendingScrobbleState)) { Settings.ReportLastFmAuthFailed(LocalizationService.Instance["Settings_LastFm_ConnectFirst"]); return; }
             var state = _pendingScrobbleState;
             var result = await ProviderCaller.CallAsync(scrobbler, t => scrobbler.CompleteConnectAsync(state, t),
                 fallback: new ScrobbleConnectResult(false, Error: "Last.fm is temporarily unavailable"));
-            if (!result.Success) { Settings.ReportLastFmAuthFailed(result.Error ?? "Approve in browser first."); return; }
+            if (!result.Success) { Settings.ReportLastFmAuthFailed(result.Error ?? LocalizationService.Instance["Settings_LastFm_ApproveFirst"]); return; }
 
             _pendingScrobbleState = null;
             Settings.ReportLastFmConnected(result.AccountName ?? "");
@@ -753,7 +768,7 @@ public partial class MainViewModel
         Settings.ImportAiTagsRequested += async () =>
         {
             var path = await DialogService.Instance.PickFileAsync(
-                "Import AI Tag JSON",
+                LocalizationService.Instance["Picker_AiTags"],
                 "*.json", "*.txt", "*.md"
             );
             if (string.IsNullOrEmpty(path)) { Settings.ReportImportComplete(0, 0); return null; }
@@ -762,7 +777,7 @@ public partial class MainViewModel
             using (var reader = new System.IO.StreamReader(stream))
                 jsonContent = await reader.ReadToEndAsync();
             var results = new ExternalAITagService().ParseImportedJson(jsonContent);
-            if (results.Count == 0) { Settings.ReportImportFailed("No valid entries."); return null; }
+            if (results.Count == 0) { Settings.ReportImportFailed(LocalizationService.Instance["Settings_Import_NoEntries"]); return null; }
             int applied = 0;
             var byId = _library.GetAll().ToDictionary(t => t.Id);
             foreach (var result in results)
@@ -896,7 +911,7 @@ public partial class MainViewModel
 
     private void OnPlaylistBatchStarted(int totalTracks)
     {
-        var activity = ToastService.Instance.StartLiveActivity("Downloading Playlist", totalTracks > 0 ? $"0/{totalTracks}" : "Fetching metadata...", isIndeterminate: totalTracks == 0);
+        var activity = ToastService.Instance.StartLiveActivity(LocalizationService.Instance["Toast_Batch_Title"], totalTracks > 0 ? $"0/{totalTracks}" : LocalizationService.Instance["Toast_Batch_Reading"], isIndeterminate: totalTracks == 0);
         lock (_playlistBatches) { _playlistBatches.Add((activity, totalTracks)); }
     }
 
@@ -909,7 +924,7 @@ public partial class MainViewModel
             activity = match != default ? match.Activity : _playlistBatches.LastOrDefault().Activity;
         }
         if (activity == null) return;
-        ToastService.Instance.UpdateLiveActivity(activity, $"Downloading: {completed}/{total} (Skipped: {skipped})", total > 0 ? (completed + skipped) * 100.0 / total : 0, false);
+        ToastService.Instance.UpdateLiveActivity(activity, string.Format(LocalizationService.Instance["Toast_Batch_Progress"], completed, total, skipped), total > 0 ? (completed + skipped) * 100.0 / total : 0, false);
     }
 
     private void OnPlaylistBatchCompleted(int completed, int failed, int skipped)
@@ -917,10 +932,12 @@ public partial class MainViewModel
         LiveNotification? activity;
         lock (_playlistBatches)
         {
-            activity = _playlistBatches.Count > 0 ? _playlistBatches[0].Activity : null;
-            if (_playlistBatches.Count > 0) _playlistBatches.RemoveAt(0);
+            // Two lists can run at once: close the one whose song count fits, else (a cancelled list) the oldest.
+            var index = Math.Max(0, _playlistBatches.FindIndex(b => b.Total == completed + failed + skipped));
+            activity = _playlistBatches.Count > 0 ? _playlistBatches[index].Activity : null;
+            if (_playlistBatches.Count > 0) _playlistBatches.RemoveAt(index);
         }
-        ToastService.Instance.CompleteLiveActivity(activity, $"Bulk complete: {completed} downloaded, {failed} failed, {skipped} skipped.");
+        ToastService.Instance.CompleteLiveActivity(activity, ImportTally.Counts(completed, skipped, failed, "Import_Tally_Failed"));
         Dispatcher.UIThread.Post(() => Library.Refresh());
     }
 
@@ -933,7 +950,7 @@ public partial class MainViewModel
             if (!enabled) { Settings.StopHealthCheck(); ToastService.Instance.Show(LocalizationService.Instance["Toast_AI_Offline"], ToastType.Info, scope: "ai"); }
             else
             {
-                var activity = ToastService.Instance.StartLiveActivity("Local AI", "Pinging...", isIndeterminate: true, scope: "ai");
+                var activity = ToastService.Instance.StartLiveActivity(LocalizationService.Instance["Toast_Ai_LocalTitle"], LocalizationService.Instance["Toast_Ai_Checking"], isIndeterminate: true, scope: "ai");
                 _ = Task.Run(async () =>
                 {
                     bool running = await _localAI.PingAsync();
@@ -941,9 +958,9 @@ public partial class MainViewModel
                     bool pluginOff = !_providerRegistry.List(ProviderKind.Mood).Any(p => p.IsEnabled);
                     Dispatcher.UIThread.Post(() =>
                     {
-                        var message = running ? "AI connected!"
+                        var message = running ? LocalizationService.Instance["Toast_Ai_Connected"]
                             : pluginOff ? LocalizationService.Instance["Toast_AI_PluginOff"]
-                            : "AI unreachable.";
+                            : LocalizationService.Instance["Toast_Ai_Unreachable"];
                         ToastService.Instance.Show(message, running ? ToastType.Success : ToastType.Warning, scope: "ai");
                         Settings.SetAIServiceState(running ? AIServiceState.Running : AIServiceState.Stopped);
                         Settings.StartAIHealthCheck();
@@ -954,8 +971,10 @@ public partial class MainViewModel
 
         _powerState.PowerStateChanged += OnPowerStateChanged;
         ApplyBatteryEffectsTier(_powerState.Current);
-        Settings.PowerModelsChanged += (b, p, a) => _localAI.ConfigurePowerModels(b, p, a);
-        _localAI.ConfigurePowerModels(Settings.BatteryModel, Settings.PerformanceModel, Settings.AutoPowerModelSwitch);
+        void ApplyModels() => _localAI.ConfigureModels(Settings.SelectedModel, Settings.BatteryModel, Settings.AutoPowerModelSwitch);
+        Settings.ModelChoiceChanged += ApplyModels;
+        ApplyModels();
+        _localAI.OnPowerStateChanged(_powerState.Current); // later calls only come on a change
         _powerState.StartPolling();
 
         Settings.MaxConcurrentDownloadsChanged += limit => _downloadService.UpdateConcurrencyLimit(limit);
@@ -969,6 +988,8 @@ public partial class MainViewModel
     private void StartPluginDependentWork()
     {
         _ = Settings.ProbeOllamaOnStartupAsync();
+        Settings.SetHasSongs(_library.GetAll().Count > 0);
+        _ = Settings.CheckSetupListAsync();
         StartLoudnessScan(AudioSettings.Effective(_prefsService.Current).LoudnessLeveling);
         StartStreakReminder();
 
@@ -991,7 +1012,7 @@ public partial class MainViewModel
     private void OnPowerStateChanged(PowerState state)
     {
         _localAI.OnPowerStateChanged(state);
-        Dispatcher.UIThread.Post(() => Settings.PowerStateLabel = state == PowerState.AC ? "Plugged In" : "On Battery");
+        Dispatcher.UIThread.Post(() => Settings.OnPowerStateChanged());
         ApplyBatteryEffectsTier(state);
     }
 
@@ -1002,7 +1023,7 @@ public partial class MainViewModel
         if (_prefsService.Current.AutoGenerateMoodPlaylist) _ = RunMoodPlaylistAsync(forceRefresh: false);
     }
 
-        private void ApplyBatteryEffectsTier(PowerState state)
+    private void ApplyBatteryEffectsTier(PowerState state)
     {
         if (state == PowerState.Battery && _prefsService.Current.AutoEffectsTier)
             _effectsTier.SetBatteryOverride(EffectsTier.Minimal);
@@ -1045,32 +1066,39 @@ public partial class MainViewModel
 
     private async Task RunMoodPlaylistAsync(bool forceRefresh, bool forceTags = false)
     {
-        var activity = ToastService.Instance.StartLiveActivity("Mood Playlist", "Fetching weather...", isIndeterminate: true, scope: "mood-gen");
+        var activity = ToastService.Instance.StartLiveActivity(LocalizationService.Instance["Toast_Mood_Title"], LocalizationService.Instance["Toast_Mood_Weather"], isIndeterminate: true, scope: "mood-gen");
+        void Fail(string reason, ToastType type = ToastType.Error)
+        {
+            Settings.ReportMoodPlaylistFailed(reason); // else the page says "Generating..." forever
+            ToastService.Instance.CompleteLiveActivity(activity, reason, finalType: type);
+        }
         try
         {
-            if (_plugins.Get<IWeatherProvider>() is not { }) { ToastService.Instance.CompleteLiveActivity(activity, "Weather unavailable.", finalType: ToastType.Warning); return; }
+            if (_plugins.Get<IWeatherProvider>() is not { }) { Fail(LocalizationService.Instance["Toast_Mood_NoService"], ToastType.Warning); return; }
             var lat = Settings.Latitude; var lon = Settings.Longitude;
-            if (lat == 0 && lon == 0) { ToastService.Instance.CompleteLiveActivity(activity, "No location set.", finalType: ToastType.Warning); return; }
+            if (lat == 0 && lon == 0) { Fail(LocalizationService.Instance["Toast_Mood_NoLocation"], ToastType.Warning); return; }
 
-            _localAI.CurrentModel = Settings.SelectedModel;
             bool useAi = !forceTags && Settings.AIFeaturesEnabled && Settings.UseLocalAI;
             var result = await _moodPlaylist.GenerateAsync(lat, lon, useAi, forceRefresh);
 
-            if (!result.Success) { ToastService.Instance.CompleteLiveActivity(activity, $"Failed: {result.FailureReason}", finalType: ToastType.Error); return; }
+            if (!result.Success) { Fail(result.FailureReason!); return; }
 
             var oldMoodPlaylists = _playlists.GetAll().Where(IsGeneratedMoodMix).ToList();
             bool wasPinned = oldMoodPlaylists.Any(p => Nav.IsPlaylistPinned(p.Id));
             foreach (var old in oldMoodPlaylists) _playlists.Remove(old.Id);
 
-            var playlist = _playlists.Create("Mood Mix", $"{result.Mood} · {result.WeatherCondition}, {result.TemperatureC:F0}°C · auto-generated");
-            foreach (var track in result.Tracks) _playlists.AddTrack(playlist.Id, track);
+            var playlist = _playlists.CreateFrom("Mood Mix", result.Tracks, $"{result.Mood} · {result.WeatherCondition}, {result.TemperatureC:F0}°C · auto-generated");
             if (wasPinned) Nav.PinPlaylist(playlist.Id, playlist.Name, replacesPin: true);
 
             Playlist.Refresh(); Nav.RefreshPlaylistLists();
             Settings.ReportMoodPlaylistGenerated(result.Tracks.Count, result.Mood);
-            ToastService.Instance.CompleteLiveActivity(activity, $"Generated 'Mood Mix' ({result.Tracks.Count} tracks).");
+            ToastService.Instance.CompleteLiveActivity(activity, string.Format(LocalizationService.Instance["Toast_Mood_Done"], LocalizationService.Instance.TrackCount(result.Tracks.Count)));
         }
-        catch (Exception) { ToastService.Instance.CompleteLiveActivity(activity, "Mood generation failed.", finalType: ToastType.Error); }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "[MainViewModel] Mood mix failed");
+            Fail(LocalizationService.Instance["Toast_Mood_Failed"]);
+        }
     }
 
     private void OnAiPlaylistRequested(string query, List<Track> tracks)
@@ -1080,8 +1108,7 @@ public partial class MainViewModel
         var humanName = GenerateHumanPlaylistName(query);
         var playlistName = _playlists.NameExists(humanName) ? $"{humanName} ({DateTime.UtcNow.ToLocalTime():HH:mm})" : humanName;
         
-        var playlist = _playlists.Create(playlistName, $"Generated by AI prompt: {query}", _aiPlaylistsFolder?.Id);
-        foreach (var track in tracks) _playlists.AddTrack(playlist.Id, track);
+        var playlist = _playlists.CreateFrom(playlistName, tracks, $"Generated by AI prompt: {query}", _aiPlaylistsFolder?.Id);
         
         Playlist.Refresh(); Playlist.SelectById(playlist.Id); Nav.RefreshPlaylistLists(); CurrentPage = "Playlists";
         Dispatcher.UIThread.Post(() => GlobalSearchQuery = string.Empty);
@@ -1130,6 +1157,6 @@ public partial class MainViewModel
 
         // Truncate long titles to prevent UI overflow
         var displayTitle = title.Length > 50 ? title[..47] + "..." : title;
-        ToastService.Instance.UpdateLiveActivity(activity, $"Downloading {current}/{total}: {displayTitle}");
+        ToastService.Instance.UpdateLiveActivity(activity, string.Format(LocalizationService.Instance["Toast_Batch_Track"], current, total, displayTitle));
     }
 }

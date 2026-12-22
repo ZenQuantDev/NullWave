@@ -193,6 +193,7 @@ public class LocalizationCoverageTests
         "Dialog_Confirm_Title",
         "Settings_Audio_Rg_Title", // "ReplayGain" is a name
         "InstallSource_AppImage", "InstallSource_Flatpak", // package format names
+        "Accent_OxeyeDaisy", // a release name, never translated
         "OnboardingV2_Directory_Placeholder",
         "OnboardingV2_Vlc_Label",
         "OnboardingV2_YouTube_Placeholder",
