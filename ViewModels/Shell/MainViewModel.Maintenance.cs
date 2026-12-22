@@ -179,6 +179,16 @@ public partial class MainViewModel
             return () => { Settings.ReportSyncFilesComplete(r, dryRun); Library.Refresh(); };
         });
 
+        Settings.SortArtistFoldersRequested += () => RunMaintenanceTask("SortArtistFolders", false, async ct =>
+        {
+            var plan = await Task.Run(() => _library.PlanArtistFolders(), ct);
+            if (plan.Count == 0) return () => Settings.ReportArtistFolders(new ArtistFolderResult(0, 0, 0));
+            if (!await ConfirmArtistFoldersAsync(plan)) return () => Settings.ReportArtistFolders(null);
+            var result = await SortAsync(plan, ct); // what is playing is read now, not when the preview was made
+            return () => { Library.Refresh(); Settings.ReportArtistFolders(result); };
+        });
+        WireArtistFoldersForNewDownloads();
+
         Settings.BackfillDurationsRequested += () => RunMaintenanceTask("BackfillDurations", false, async () =>
         {
             int updated = await Task.Run(() => _library.BackfillDurations());
@@ -405,6 +415,62 @@ public partial class MainViewModel
         var message = string.Format(strings["Settings_Maintenance_Cleanup_Confirm"], plan.Changes.Count, Math.Min(shown, plan.Changes.Count), string.Join("\n", lines));
         return await DialogService.Instance.ShowDialogAsync<bool>(
             () => new Views.ConfirmDialog(strings["Settings_Maintenance_Cleanup_Confirm_Title"], message));
+    }
+
+    private async Task<ArtistFolderResult> SortAsync(System.Collections.Generic.List<ArtistFolderMove> plan, CancellationToken ct = default)
+    {
+        string? playing = null;
+        // A stopped player keeps its last song but no longer holds the file.
+        await Dispatcher.UIThread.InvokeAsync(() => playing = Player.State == PlaybackState.Stopped ? null : Player.CurrentTrack?.FilePath);
+        return await Task.Run(() => _library.ApplyArtistFolders(plan, playing, ct), ct);
+    }
+
+    // shortcut: the list of new downloads is kept in memory only; what is still waiting when NullWave closes is sorted
+    // by the button in Maintenance.
+    private void WireArtistFoldersForNewDownloads()
+    {
+        var waiting = new System.Collections.Concurrent.ConcurrentDictionary<Guid, byte>();
+        // Only what arrives while the switch is on: turning it on later must not move songs without the preview.
+        _downloadService.DownloadCompleted += (id, _, _) =>
+        {
+            if (_prefsService.Current.SortDownloadsByArtist && Guid.TryParse(id, out var g)) waiting[g] = 0;
+        };
+        var scheduled = 0;
+        void SortSoon() => _ = Task.Run(async () =>
+        {
+            if (waiting.IsEmpty || !_prefsService.Current.SortDownloadsByArtist || Interlocked.Exchange(ref scheduled, 1) == 1) return;
+            try
+            {
+                // The tags, cover and name of the last song are still being written when the queue turns idle.
+                await Task.Delay(TimeSpan.FromSeconds(15));
+                if (_downloadService.IsBusy || !_prefsService.Current.SortDownloadsByArtist) return;
+                var ids = waiting.Keys.ToArray();
+                var plan = _library.PlanArtistFolders(ids);
+                var result = await SortAsync(plan);
+                var left = plan.Where(m => File.Exists(m.From)).Select(m => m.Track.Id).ToHashSet();
+                foreach (var id in ids.Where(i => !left.Contains(i))) waiting.TryRemove(id, out _);
+                if (result.Moved > 0) Dispatcher.UIThread.Post(() => Library.Refresh());
+            }
+            catch (Exception ex) { Log.Warning(ex, "[Library] Sorting new downloads into artist folders failed"); }
+            finally { Interlocked.Exchange(ref scheduled, 0); }
+        });
+        _downloadService.BecameIdle += SortSoon;
+        // A single new song plays as soon as it arrives, so it can only move once the player has gone on or stopped.
+        Player.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(Player.CurrentTrack) or nameof(Player.State)) SortSoon();
+        };
+    }
+
+    private async Task<bool> ConfirmArtistFoldersAsync(System.Collections.Generic.List<ArtistFolderMove> plan)
+    {
+        var strings = LocalizationService.Instance;
+        const int shown = 12;
+        var lines = plan.Take(shown).Select(m => $"{m.Track.Title}\n   → {Path.GetFileName(Path.GetDirectoryName(m.To))}").ToList();
+        if (plan.Count > shown) lines.Add(string.Format(strings["Settings_Maintenance_Cleanup_More"], plan.Count - shown));
+        var message = string.Format(strings["Settings_Maintenance_Folders_Confirm"], plan.Count, string.Join("\n", lines));
+        return await DialogService.Instance.ShowDialogAsync<bool>(
+            () => new Views.ConfirmDialog(strings["Settings_Maintenance_Folders_Confirm_Title"], message));
     }
 
     private async Task<bool> ConfirmOrphanSweepAsync(int scanned, int orphaned)

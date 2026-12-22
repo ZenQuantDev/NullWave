@@ -51,8 +51,8 @@ public partial class ExportService
                     string? temp = null;
                     try
                     {
-                        var folder = Folder(artist);
-                        if (options.AlbumFolders && !string.IsNullOrWhiteSpace(t.Album)) folder += "/" + Folder(t.Album);
+                        var folder = FolderName(artist);
+                        if (options.AlbumFolders && !string.IsNullOrWhiteSpace(t.Album)) folder += "/" + FolderName(t.Album);
                         Directory.CreateDirectory(Path.Combine(destDir, folder));
 
                         var ext = Path.GetExtension(t.FilePath!);
@@ -106,7 +106,7 @@ public partial class ExportService
         }
     }, ct);
 
-    private static string Folder(string name) => Clip(FileNamer.Sanitize(name), 80);
+    internal static string FolderName(string name) => Clip(FileNamer.Sanitize(name), 80);
     // Short enough for the 260 characters of a Windows path; never cuts an emoji in half.
     private static string Clip(string s, int max) => s.Length <= max ? s : s[..(char.IsHighSurrogate(s[max - 1]) ? max - 1 : max)].Trim(' ', '.');
 

@@ -75,6 +75,8 @@ public class Preferences
     /// <summary>The yt-dlp version that was installed before the last update, kept so a broken update can be undone.</summary>
     public string? YtDlpRollbackVersion { get; set; }
     public bool SkipNonMusicParts { get; set; } = false;
+    /// <summary>New downloads move into a folder named after the artist once the download queue is empty.</summary>
+    public bool SortDownloadsByArtist { get; set; } = false;
     /// <summary>Saved covers: "original" (as downloaded), "jpeg" or "webp".</summary>
     public string ThumbnailFormat { get; set; } = "original";
     /// <summary>Longest side of a saved cover in pixels; 0 keeps the downloaded size.</summary>
