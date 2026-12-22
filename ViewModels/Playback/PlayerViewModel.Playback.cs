@@ -296,12 +296,16 @@ public partial class PlayerViewModel
         if (currentTicks > 0 && currentTicks != _currentTrack.PlaybackPositionTicks) { _currentTrack.PlaybackPositionTicks = currentTicks; _library.Update(_currentTrack); }
     }
 
+    /// <summary>"Auto-play next" is off: playback stops when the song ends, unless the user queued the next one by hand. Chapters of an audiobook always go on.</summary>
+    private bool StopsAtEnd => !_settings.AutoPlayNext && _currentTrack?.MediaType != MediaType.Audiobook && _library.GetQueue() is not [{ IsManual: true }, ..];
+
     private void OnTrackFinished()
     {
         if (_isCrossfading) return;
         if (_preview != null && ReferenceEquals(_currentTrack, _preview)) { var ended = _preview; _preview = null; PreviewFinished?.Invoke(ended); }
         FinishCurrentTrack();
-        if (_navigator.ShouldRepeatCurrent() && _currentTrack != null) PlayTrack(_currentTrack); else PlayNext();
+        if (_navigator.ShouldRepeatCurrent() && _currentTrack != null) PlayTrack(_currentTrack);
+        else if (!StopsAtEnd) PlayNext();
     }
 
     private void FinishCurrentTrack()
@@ -538,7 +542,7 @@ public partial class PlayerViewModel
         var fadeSeconds = AudioSettings.TransitionSeconds(_settings.CrossfadeEnabled, _settings.CrossfadeDurationSeconds, _settings.GaplessEnabled);
         var gapless = !_settings.CrossfadeEnabled; // fadeSeconds > 0 and no crossfade: the short overlap that hides the gap
         if (fadeSeconds <= 0 || _isCrossfading || _hasTriggeredCrossfade || _currentTrack == null) return;
-        if (_navigator.ShouldRepeatCurrent()) return;
+        if (_navigator.ShouldRepeatCurrent() || StopsAtEnd) return;
         
         // Patch A: use cached duration.
         var duration = TrackDuration.TotalSeconds;

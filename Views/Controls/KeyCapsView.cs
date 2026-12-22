@@ -4,6 +4,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using System.Text.RegularExpressions;
 
 namespace NullWave.Views.Controls;
 
@@ -22,14 +23,16 @@ public sealed class KeyCapsView : WrapPanel
     {
         var result = new List<List<string>>();
         if (string.IsNullOrWhiteSpace(text) || text.Trim() == "-") return result;
-        foreach (var combo in text.Split('/', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        foreach (var combo in Regex.Split(text.Trim(), @"\s+/\s+"))
         {
             var keys = new List<string>();
+            var plusKey = combo.EndsWith('+'); // "Ctrl++": the last plus is the key itself
             foreach (var part in combo.Split('+', StringSplitOptions.TrimEntries))
             {
                 if (part.Length == 0) continue;
                 keys.Add(part.Length > 2 && part[1] == ' ' && "←→↑↓".Contains(part[0]) ? part[0].ToString() : part);
             }
+            if (plusKey) keys.Add("+");
             if (keys.Count > 0) result.Add(keys);
         }
         return result;

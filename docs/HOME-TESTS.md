@@ -59,6 +59,7 @@ Use a scratch data folder for anything destructive: `NULLWAVE_HOME=<empty folder
 - [ ] Press Alt: the menu bar appears (it never did before). Try File, Library, Settings and Help, in light and dark and in Russian; Alt hides it again. The "+" menu in the sidebar has Import M3U too.
 - [ ] First start of this build with the real library: the backups folder has a new `before-...-schema13-...db`; all songs, playlists and play counts are there.
 - [ ] Settings > Downloads: turn "Download on Add" off and add a YouTube link: the song is listed without a download and is fetched when you play it. Turn it on again.
+- [ ] Settings > Audio: turn "Auto-play next track" off. Playback stops after the song, Play starts it again, Next still works, a song queued by hand still follows. Try it with crossfade on and off, then turn it on again.
 - [ ] Remove several songs that are in playlists, then Undo: they are back in the same playlists.
 - [ ] Import a folder with an audiobook (.m4b): it is under Audiobooks, not in the music list.
 

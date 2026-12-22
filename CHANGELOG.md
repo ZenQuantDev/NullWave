@@ -80,6 +80,10 @@ Work for 0.7.0 "Christmas Rose" so far.
 - Importing songs into a large library is faster, and NullWave loads fewer covers into memory at start.
 - "Download on Add" had no effect: songs were downloaded even when it was off. Now a song added by link or from Spotify is
   only listed, and is fetched when you play it. Playlist imports always download.
+- "Auto-play next track" had no effect: the next song always started. When it is off, playback now stops after the song;
+  songs you queued yourself and the chapters of an audiobook still follow.
+- Adding a link from a site whose name only ends like a known radio site no longer offers the channels of that radio.
+- Shortcuts with the + or / key show that key in the command palette and the shortcut list.
 - Mood Mix at start could fail when another message appeared or closed at the same moment.
 - Russian: slider units (мс, с) and the "Live" and "Audiobook" labels in the song details.
 - Importing a folder saved audiobooks (.m4b, or an audiobook genre) as music.
