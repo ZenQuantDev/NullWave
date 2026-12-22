@@ -1,0 +1,70 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="using:NullWave.Helpers.Localization"
+        xmlns:controls="using:NullWave.Views.Controls"
+        x:Class="NullWave.Views.Dialogs.CoverEditorDialog"
+        Title="{loc:Loc CoverEdit_Title}"
+        Width="840" Height="700" MinWidth="680" MinHeight="460"
+        WindowStartupLocation="CenterOwner"
+        Background="{StaticResource BrushBase}">
+    <Grid ColumnDefinitions="*,290" RowDefinitions="*,Auto" Margin="{DynamicResource DialogPadding}" ColumnSpacing="14" RowSpacing="10">
+        <Border Background="{StaticResource BrushSurface}" CornerRadius="{StaticResource RadiusMd}" Padding="10">
+            <controls:CropArea x:Name="Picture" AutomationProperties.Name="{loc:Loc CoverEdit_Picture}"/>
+        </Border>
+        <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel x:Name="Tools" Spacing="10" Margin="0,0,10,0">
+                <Button x:Name="BordersButton" Classes="primary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                        Content="{loc:Loc CoverEdit_RemoveBorders}" Click="OnRemoveBorders"/>
+                <StackPanel Spacing="2">
+                    <TextBlock Classes="setting-note" Text="{loc:Loc CoverEdit_Tolerance}"/>
+                    <Slider x:Name="ToleranceSlider" Minimum="4" Maximum="60" Value="14" AutomationProperties.Name="{loc:Loc CoverEdit_Tolerance}"/>
+                </StackPanel>
+                <StackPanel Spacing="4">
+                    <TextBlock Classes="setting-note" Text="{loc:Loc CoverEdit_Shape}"/>
+                    <WrapPanel>
+                        <Button x:Name="FreeChip" Classes="chip" Margin="0,0,6,6" Content="{loc:Loc CoverEdit_Free}" Click="OnFree"/>
+                        <Button x:Name="SquareChip" Classes="chip" Margin="0,0,6,6" Content="{loc:Loc CoverEdit_Square}" Click="OnSquare"/>
+                        <Button x:Name="OriginalChip" Classes="chip" Margin="0,0,6,6" Content="{loc:Loc CoverEdit_OriginalShape}" Click="OnOriginalShape"/>
+                    </WrapPanel>
+                </StackPanel>
+                <WrapPanel>
+                    <Button Classes="secondary" Margin="0,0,6,6" Content="{loc:Loc CoverEdit_TurnLeft}" Click="OnTurnLeft"/>
+                    <Button Classes="secondary" Margin="0,0,6,6" Content="{loc:Loc CoverEdit_TurnRight}" Click="OnTurnRight"/>
+                    <Button Classes="secondary" Margin="0,0,6,6" Content="{loc:Loc CoverEdit_MirrorH}" Click="OnMirrorH"/>
+                    <Button Classes="secondary" Margin="0,0,6,6" Content="{loc:Loc CoverEdit_MirrorV}" Click="OnMirrorV"/>
+                </WrapPanel>
+                <StackPanel Spacing="2">
+                    <TextBlock x:Name="StraightenLabel" Classes="setting-note"/>
+                    <Slider x:Name="StraightenSlider" Minimum="-15" Maximum="15" SmallChange="0.5" LargeChange="2"
+                            AutomationProperties.Name="{loc:Loc CoverEdit_Straighten}"/>
+                </StackPanel>
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                    <StackPanel Spacing="3">
+                        <TextBlock Classes="setting-note" Text="{loc:Loc CoverEdit_Size}"/>
+                        <ComboBox x:Name="SizeBox" HorizontalAlignment="Stretch" AutomationProperties.Name="{loc:Loc CoverEdit_Size}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="3">
+                        <TextBlock Classes="setting-note" Text="{loc:Loc CoverEdit_Format}"/>
+                        <ComboBox x:Name="FormatBox" HorizontalAlignment="Stretch" AutomationProperties.Name="{loc:Loc CoverEdit_Format}"/>
+                    </StackPanel>
+                </Grid>
+                <StackPanel Spacing="2">
+                    <TextBlock x:Name="QualityLabel" Classes="setting-note"/>
+                    <Slider x:Name="QualitySlider" Minimum="50" Maximum="100" AutomationProperties.Name="{loc:Loc CoverEdit_Quality}"/>
+                </StackPanel>
+                <TextBlock x:Name="ResultText" Classes="setting-desc" TextWrapping="Wrap"/>
+                <WrapPanel>
+                    <Button x:Name="UndoButton" Classes="secondary" Margin="0,0,6,6" Content="{loc:Loc CoverEdit_Undo}" Click="OnUndo"/>
+                    <Button x:Name="RedoButton" Classes="secondary" Margin="0,0,6,6" Content="{loc:Loc CoverEdit_Redo}" Click="OnRedo"/>
+                    <Button x:Name="ResetButton" Classes="secondary" Margin="0,0,6,6" Content="{loc:Loc CoverEdit_Reset}" Click="OnReset"/>
+                    <Button x:Name="CompareButton" Classes="secondary" Margin="0,0,6,6" Content="{loc:Loc CoverEdit_Compare}"/>
+                </WrapPanel>
+            </StackPanel>
+        </ScrollViewer>
+        <Grid Grid.Row="1" Grid.ColumnSpan="2" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+            <TextBlock x:Name="ErrorText" IsVisible="False" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{StaticResource BrushAmber}"/>
+            <Button Grid.Column="1" x:Name="CancelButton" Classes="secondary" Content="{loc:Loc Dialog_Cancel}" Click="OnCancel"/>
+            <Button Grid.Column="2" x:Name="SaveButton" Classes="primary" Content="{loc:Loc Dialog_Save}" Click="OnSave"/>
+        </Grid>
+    </Grid>
+</Window>

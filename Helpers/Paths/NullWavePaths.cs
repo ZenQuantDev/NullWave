@@ -93,13 +93,16 @@ public static class NullWavePaths
     public static string ArtCacheDir  => Path.Combine(DataDir, "art");
     public static string LyricsCacheDir => Path.Combine(DataDir, "lyrics");
 
-    /// <summary>Cover the user picked by hand ("custom_…"), or the automatic cover kept for Reset ("orig_…").
+    /// <summary>Cover the user picked by hand ("custom_…"), the automatic cover kept for Reset ("orig_…"),
+    /// or the cover editor's untouched picture and settings ("src_…", "edit_…").
     /// Automatic art refreshes never overwrite or delete these.</summary>
     public static bool IsUserArt(string? path)
     {
         var name = string.IsNullOrEmpty(path) ? "" : Path.GetFileName(path);
         return name.StartsWith("custom_", StringComparison.OrdinalIgnoreCase)
-            || name.StartsWith("orig_", StringComparison.OrdinalIgnoreCase);
+            || name.StartsWith("orig_", StringComparison.OrdinalIgnoreCase)
+            || name.StartsWith("src_", StringComparison.OrdinalIgnoreCase)
+            || name.StartsWith("edit_", StringComparison.OrdinalIgnoreCase);
     }
     /// <summary>True when the file name starts with "custom_", meaning the user picked this art.</summary>
     public static bool IsCustomArt(string? path) =>
