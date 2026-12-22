@@ -16,77 +16,137 @@ namespace NullWave.ViewModels;
 
 public partial class SettingsViewModel
 {
-    [ObservableProperty] private string _hardwareInfo = LocalizationService.Instance["Settings_Dynamic_HW_NotDetected"];
-    /// <summary>CPU, RAM and GPU as short chips; empty until detection succeeds.</summary>
-    [ObservableProperty] private System.Collections.Generic.IReadOnlyList<string> _hardwareChips = Array.Empty<string>();
-    private long _gpuVramGB; // from the last hardware detection; 0 = unknown
+    private HardwareInfo? _hardware; // from the last detection
+    private string? _hardwareError;
 
-    private string? _recommendedModel; // from the last hardware detection
+    /// <summary>This PC in one line: memory, processor, graphics card.</summary>
+    public string HardwareLine => _hardwareError != null ? string.Format(L("Settings_Dynamic_HW_Failed"), _hardwareError)
+        : _hardware is not { } hw ? L("Settings_Dynamic_HW_NotDetected")
+        : string.Join("  ·  ", new[]
+        {
+            string.Format(L("Settings_Dynamic_HW_Ram"), hw.RamGB),
+            string.Format(L("Settings_Dynamic_HW_Cores"), hw.CpuCores),
+            hw.GpuVramGB > 0 ? string.Format(L("Settings_Dynamic_HW_Gpu"), hw.GpuType, hw.GpuVramGB) : null,
+            hw.RecommendedModel == null ? L("Settings_Smart_NoAvx") : null,
+        }.Where(x => x != null));
 
-    /// <summary>A model size step as a card: how much of the GPU memory it fills, recommended, selected.</summary>
-    public sealed record ModelCard(string Id, string Name, bool HasFit, double FitPercent, bool Fits, string Note, bool IsRecommended, bool IsSelected);
-
-    public System.Collections.Generic.IReadOnlyList<ModelCard> ModelCards => AIModelCatalog.Ladder.Select(m =>
+    /// <summary>One model in the list: what it is, how it runs here, and the one thing you can do with it.</summary>
+    public sealed record ModelRow(string Id, string Name, string Detail, bool IsSlow, bool IsRecommended, bool IsDownloaded,
+        bool IsInUse, bool IsPicked, bool CanUse, bool CanDownload)
     {
-        var fit = AIModelCatalog.GpuFit(m.OllamaId, _gpuVramGB);
-        var note = fit is { } f
-            ? string.Format(L(f.Fits ? "Settings_Smart_Fit_Ok" : "Settings_Smart_Fit_TooBig"), m.WeightSizeGB, Math.Round(f.Fraction * 100), _gpuVramGB)
-            : string.Format(L("Settings_Smart_Fit_Size"), m.WeightSizeGB);
-        return new ModelCard(m.OllamaId, m.DisplayName, fit != null, Math.Min(100, (fit?.Fraction ?? 0) * 100), fit?.Fits != false,
-            note, m.OllamaId == _recommendedModel, m.OllamaId == SelectedModel);
-    }).ToList();
+        public bool IsOnlyPicked => IsPicked && !IsInUse && !CanDownload;
+    }
+
+    private System.Collections.Generic.IReadOnlyList<string>? _installedModels; // null = not known (the AI app has not answered)
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ModelRows), nameof(ShowAllModelsLabel))]
+    private bool _showAllModels;
+    public string ShowAllModelsLabel => L(ShowAllModels ? "Settings_Smart_ShowFewer" : "Settings_Smart_ShowAll");
+    [RelayCommand] private void ToggleAllModels() => ShowAllModels = !ShowAllModels;
+
+    private string WantedModel => AutoPowerModelSwitch && PowerStateService.ReadPowerState() == PowerState.Battery ? BatteryModel : SelectedModel;
+    private string? ModelInUse => AIFeaturesEnabled && AiServiceState == AIServiceState.Running && _installedModels != null
+        ? LocalAIService.PickInstalled(WantedModel, _installedModels) : null;
+
+    public System.Collections.Generic.IReadOnlyList<ModelRow> ModelRows =>
+        BuildModelRows(_installedModels, SelectedModel, ModelInUse, _hardware, CanDownloadModel, ShowAllModels, L);
+
+    internal static System.Collections.Generic.IReadOnlyList<ModelRow> BuildModelRows(System.Collections.Generic.IReadOnlyList<string>? installed,
+        string picked, string? inUse, HardwareInfo? hw, bool canDownload, bool all, Func<string, string> loc)
+    {
+        bool Has(string id) => installed?.Any(i => LocalAIService.IsSameModel(i, id)) == true;
+        var known = (all ? AIModelCatalog.All : AIModelCatalog.Ladder).Select(m => m.OllamaId)
+            .Concat(AIModelCatalog.All.Select(m => m.OllamaId).Where(id => Has(id) || id == picked))
+            .Where(id => installed == null || canDownload || Has(id) || id == picked); // an app that cannot download: only what it has
+        var others = (installed ?? []).Where(i => !AIModelCatalog.All.Any(m => LocalAIService.IsSameModel(i, m.OllamaId)));
+        return known.Concat(others).Append(picked).Where(id => !string.IsNullOrWhiteSpace(id)).Distinct(StringComparer.OrdinalIgnoreCase)
+            .Select(id => (Id: id, Model: AIModelCatalog.All.FirstOrDefault(m => m.OllamaId == id)))
+            .OrderBy(x => x.Model?.WeightSizeGB ?? double.MaxValue)
+            .Select(x =>
+            {
+                var fit = AIModelCatalog.FitOn(x.Model, hw);
+                var isPicked = string.Equals(x.Id, picked, StringComparison.OrdinalIgnoreCase);
+                var has = Has(x.Id);
+                var detail = string.Join("  ·  ", new[]
+                {
+                    x.Model == null ? null : string.Format(loc("Settings_Smart_Fit_Size"), x.Model.WeightSizeGB),
+                    fit == ModelFit.Unknown ? null : loc("Settings_Smart_Fit_" + fit),
+                    has ? loc("Settings_Smart_Downloaded") : null,
+                }.Where(t => t != null));
+                return new ModelRow(x.Id, x.Model?.DisplayName ?? x.Id, detail, fit is ModelFit.Slow or ModelFit.TooBig,
+                    x.Id == hw?.RecommendedModel, has, inUse != null && LocalAIService.IsSameModel(inUse, x.Id), isPicked,
+                    CanUse: !isPicked && (has || installed == null), CanDownload: installed != null && !has && canDownload);
+            }).ToList();
+    }
+
+    private static string ModelName(string id) => AIModelCatalog.All.FirstOrDefault(m => LocalAIService.IsSameModel(id, m.OllamaId))?.DisplayName ?? id;
 
     [RelayCommand] private void PickModel(string id) => SelectedModel = id;
 
-    /// <summary>The model in use is one the cards do not show (picked from the full list): say so instead of leaving every card unselected.</summary>
-    public bool ModelIsOffLadder => !AIModelCatalog.Ladder.Any(m => m.OllamaId == SelectedModel);
-    public string ModelOffLadderText => string.Format(L("Settings_Smart_ModelOffLadder"), SelectedModel);
+    /// <summary>Models to choose from for battery use: the downloaded ones, plus the saved choice.</summary>
+    public System.Collections.Generic.IReadOnlyList<string> BatteryModelOptions =>
+        (_installedModels ?? []).Append(BatteryModel).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+    public bool HasBattery { get; } = PowerStateService.HasBattery();
 
-    private void RaiseModelFit()
+    private void RaiseModels()
     {
-        OnPropertyChanged(nameof(ModelCards));
-        OnPropertyChanged(nameof(ModelIsOffLadder));
-        OnPropertyChanged(nameof(ModelOffLadderText));
+        foreach (var name in new[] { nameof(ModelRows), nameof(AIStatusText), nameof(AIStatusDotBrush), nameof(CanDownloadWanted), nameof(DownloadWantedLabel) })
+            OnPropertyChanged(name);
     }
+
+    /// <summary>On battery another model may be in use.</summary>
+    public void OnPowerStateChanged() => RaiseModels();
+
+    private async Task RefreshModelsAsync()
+    {
+        _installedModels = AiServiceState == AIServiceState.Running ? await _localAI.GetInstalledModelsAsync() : null;
+        OnPropertyChanged(nameof(BatteryModelOptions));
+        OnPropertyChanged(nameof(BatteryModel)); // the dropdown lost its choice with the old list
+        RaiseModels();
+    }
+
+    partial void OnAiServiceStateChanged(AIServiceState value)
+    {
+        _ = RefreshModelsAsync();
+        UpdateSetupList();
+    }
+
     [ObservableProperty] private bool _isDetectingHardware;
-    [ObservableProperty] private string _powerStateLabel = LocalizationService.Instance["Settings_Dynamic_Power_Detecting"];
     [ObservableProperty] private bool _isDownloadingModel;
     [ObservableProperty] private double _modelDownloadProgress;
     [ObservableProperty] private string _modelDownloadStatus = string.Empty;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(AIStatusLabel))]
-    [NotifyPropertyChangedFor(nameof(AIStatusDescription))]
-    [NotifyPropertyChangedFor(nameof(AIStatusDotBrush))]
     [NotifyPropertyChangedFor(nameof(CanDownloadModel))]
     private AIServiceState _aiServiceState = AIServiceState.Stopped;
 
-    /// <summary>Only a backend that can pull models (Ollama) shows Download Model. Re-read on every status change.</summary>
+    /// <summary>Only a backend that can pull models (Ollama) offers downloads. Re-read on every status change.</summary>
     public bool CanDownloadModel => _localAI.CanDownloadModels;
 
-    public string AIStatusLabel => AiServiceState switch
-    {
-        AIServiceState.Running => L("Settings_Dynamic_AI_Active"),
-        AIServiceState.Starting => L("Settings_Dynamic_AI_Starting"),
-        AIServiceState.Error => L("Settings_Dynamic_AI_Error"),
-        _ => L("Settings_Dynamic_AI_Stopped")
-    };
+    private bool IsWantedMissing => AiServiceState == AIServiceState.Running && _installedModels?.Any(i => LocalAIService.IsSameModel(i, WantedModel)) == false;
+    public bool CanDownloadWanted => IsWantedMissing && CanDownloadModel;
+    public string DownloadWantedLabel => AIModelCatalog.All.FirstOrDefault(m => m.OllamaId == WantedModel) is { } m
+        ? string.Format(L("Settings_Smart_DownloadSize"), m.WeightSizeGB) : L("Settings_Smart_Download");
 
-    public string AIStatusDescription => AiServiceState switch
+    /// <summary>What is going on, in one sentence.</summary>
+    public string AIStatusText => !AIFeaturesEnabled ? L("Settings_Dynamic_AI_Desc_Stopped") : AiServiceState switch
     {
-        AIServiceState.Running => string.Format(L("Settings_Dynamic_AI_Desc_Ready"), SelectedModel),
+        AIServiceState.Running when _installedModels == null => L("Settings_Dynamic_AI_Desc_Loading"),
+        AIServiceState.Running when ModelInUse is not { } used => L("Settings_Smart_Status_NoModel"),
+        AIServiceState.Running when IsWantedMissing => string.Format(L("Settings_Smart_Status_Instead"), ModelName(WantedModel), ModelName(ModelInUse!)),
+        AIServiceState.Running => string.Format(L("Settings_Smart_Status_InUse"), ModelName(WantedModel)),
         AIServiceState.Starting => L("Settings_Dynamic_AI_Desc_Loading"),
-        AIServiceState.Error => L("Settings_Dynamic_AI_Desc_Error"),
-        _ => L("Settings_Dynamic_AI_Desc_Stopped")
+        _ => L("Settings_Dynamic_AI_Desc_Error")
     };
 
     // Looked up for the current theme variant: the plain indexer misses colours that differ between light and dark, which left the dot invisible.
     private static IBrush ThemeBrush(string key) =>
         Application.Current is { } app && app.TryGetResource(key, app.ActualThemeVariant, out var v) && v is IBrush b ? b : Brushes.Gray;
 
-    public IBrush AIStatusDotBrush => ThemeBrush(AiServiceState switch
+    public IBrush AIStatusDotBrush => ThemeBrush((AIFeaturesEnabled ? AiServiceState : AIServiceState.Stopped) switch
     {
-        AIServiceState.Running => "BrushGreen",
+        AIServiceState.Running => IsWantedMissing ? "BrushAmber" : "BrushGreen",
         AIServiceState.Starting => "BrushAmber",
         AIServiceState.Error => "BrushRed",
         _ => "BrushTextMuted"
@@ -99,70 +159,54 @@ public partial class SettingsViewModel
         try
         {
             var info = await HardwareDetector.RefreshAsync();
-            var recommendedModel = info.RecommendedModel ?? "none";
-            _gpuVramGB = info.GpuVramGB;
-            _recommendedModel = info.RecommendedModel;
-            RaiseModelFit();
-            HardwareChips =
-            [
-                string.Format(L("Settings_Dynamic_HW_Cores"), info.CpuCores),
-                string.Format(L("Settings_Dynamic_HW_Ram"), info.RamGB),
-                string.Format(L("Settings_Dynamic_HW_Gpu"), info.GpuType, info.GpuVramGB),
-            ];
-            HardwareInfo = string.Format(L("Settings_Dynamic_HW_Recommended"), recommendedModel, info.RecommendationReason);
+            _hardware = info;
+            _hardwareError = null;
+            RaiseModels();
 
             var currentPrefs = _prefsService.Current;
             if (string.IsNullOrEmpty(currentPrefs.SelectedAIModel))
-                SelectedModel = info.RecommendedModel ?? "qwen2.5:0.5b";
+                SelectedModel = info.RecommendedModel ?? AIModelCatalog.Ladder[0].OllamaId;
             else
                 OnPropertyChanged(nameof(SelectedModel));
 
             var batteryModel = AIModelCatalog.SuggestBatteryModel(info.RamGB);
-            var performanceModel = AIModelCatalog.SuggestPerformanceModel(
-                info.RamGB,
-                info.GpuVramGB,
-                info.HasNvidia || info.HasAmd,
-                info.HasAvx,
-                info.HasAvx2,
-                info.IsArm64) ?? "qwen2.5:0.5b";
 
             if (string.IsNullOrEmpty(currentPrefs.BatteryModel)) BatteryModel = batteryModel;
             else OnPropertyChanged(nameof(BatteryModel));
-            if (string.IsNullOrEmpty(currentPrefs.PerformanceModel)) PerformanceModel = performanceModel;
-            else OnPropertyChanged(nameof(PerformanceModel));
-
-            UpdatePowerState();
         }
         catch (Exception ex)
         {
             Log.Warning(ex, "[Settings] Hardware detection failed");
-            HardwareChips = Array.Empty<string>();
-            HardwareInfo = string.Format(L("Settings_Dynamic_HW_Failed"), ex.Message);
+            _hardwareError = ex.Message;
         }
         finally
         {
             IsDetectingHardware = false;
+            OnPropertyChanged(nameof(HardwareLine));
         }
     }
 
+    /// <summary>Downloads a model from the list and uses it; without an id, the one that is wanted but missing.</summary>
     [RelayCommand]
-    private async Task DownloadModelAsync()
+    private async Task DownloadModelAsync(string? id)
     {
         if (IsDownloadingModel) return;
+        var model = id ?? WantedModel;
 
         IsDownloadingModel = true;
         ModelDownloadProgress = 0;
-        ModelDownloadStatus = string.Format(L("Settings_Dynamic_Model_Downloading"), SelectedModel);
+        ModelDownloadStatus = string.Format(L("Settings_Dynamic_Model_Downloading"), ModelName(model));
         try
         {
             var progress = new Progress<double>(percentage =>
             {
                 ModelDownloadProgress = percentage * 100;
                 ModelDownloadStatus = string.Format(
-                    L("Settings_Dynamic_Model_DownloadingPct"), SelectedModel, percentage);
+                    L("Settings_Dynamic_Model_DownloadingPct"), ModelName(model), percentage);
             });
-            await _localAI.DownloadModelAsync(SelectedModel, progress);
-            ModelDownloadStatus = string.Format(L("Settings_Dynamic_Model_Success"), SelectedModel);
+            await _localAI.DownloadModelAsync(model, progress);
+            ModelDownloadStatus = string.Format(L("Settings_Dynamic_Model_Success"), ModelName(model));
+            if (id != null) SelectedModel = id;
             await CheckAIConnectionAsync();
         }
         catch (Exception ex)
@@ -189,7 +233,6 @@ public partial class SettingsViewModel
         AiServiceState = AIServiceState.Starting;
         try
         {
-            _localAI.CurrentModel = SelectedModel;
             var reachable = await _localAI.PingAsync();
             AiServiceState = reachable ? AIServiceState.Running : AIServiceState.Error;
         }
@@ -244,22 +287,6 @@ public partial class SettingsViewModel
         {
             Log.Warning(ex, "[Settings] AI health check failed");
             Dispatcher.UIThread.Post(() => AiServiceState = AIServiceState.Error);
-        }
-    }
-
-    private void UpdatePowerState()
-    {
-        try
-        {
-            var state = PowerStateService.ReadPowerState();
-            PowerStateLabel = state == PowerState.Battery
-                ? L("Settings_Dynamic_Power_Battery")
-                : L("Settings_Dynamic_Power_AC_Connected");
-        }
-        catch (Exception ex)
-        {
-            Log.Debug(ex, "[Settings] Power state detection failed");
-            PowerStateLabel = L("Settings_Dynamic_Power_Unknown");
         }
     }
 

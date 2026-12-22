@@ -75,6 +75,7 @@ public class BundledPluginParsingTests
 
         Assert.Equal("json", body["format"]);
         Assert.Equal(false, body["stream"]);
+        Assert.Equal(false, body["think"]);
         Assert.Equal(256, options["num_predict"]);
         Assert.Equal(8192, options["num_ctx"]);
         Assert.Equal(0.2, options["temperature"]);

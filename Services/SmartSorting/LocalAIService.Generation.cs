@@ -52,7 +52,12 @@ public partial class LocalAIService
             {
                 var text = await GenerateAsync(request, ct);
                 if (text == null) return GetLocalFallbackRanking(mood, weather, candidateTracks, maxResults);
-                return ParseTrackIndicesFromResponse(text).Where(map.ContainsKey).Select(i => map[i]).ToArray();
+                if (ParseTrackIndicesFromResponse(text) is not { } picked)
+                {
+                    Log.Warning("[LocalAI] The ranking could not be read; using keyword ranking");
+                    return GetLocalFallbackRanking(mood, weather, candidateTracks, maxResults);
+                }
+                return picked.Where(map.ContainsKey).Select(i => map[i]).Take(maxResults).ToArray();
             }
             catch (OperationCanceledException) when (deadline.IsCancellationRequested)
             {
@@ -63,6 +68,49 @@ public partial class LocalAIService
         }
         finally { _aiEngineLock.Release(); }
     }
+
+    /// <summary>Turns a free request ("rainy evening drive") into genre and mood tags to look for; empty when the AI cannot answer.</summary>
+    public async Task<string[]> SuggestTagsForRequestAsync(string request, CancellationToken ct = default)
+    {
+        if (!_isReachable) return Array.Empty<string>();
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        deadline.CancelAfter(RankTimeout);
+        try { await _aiEngineLock.WaitAsync(deadline.Token); }
+        catch (OperationCanceledException) { return Array.Empty<string>(); }
+        try
+        {
+            var prompt = $$"""
+            You are a music search engine.
+            Listener's request: "{{CleanForPrompt(request)}}"
+            Which genre and mood tags would songs for this request have on Last.fm?
+
+            Respond ONLY with a valid JSON object of the form { "tags": [<tag>, <tag>, ...] }
+            Rules: 4-8 tags, lowercase English, common short tags, best fit first, no markdown, no extra keys.
+            """;
+            var answer = await GenerateAsync(new ModelRequest(await ResolveActiveModelAsync(), prompt) { Temperature = 0.2, MaxTokens = 256, ContextSize = 4096 }, deadline.Token);
+            if (string.IsNullOrWhiteSpace(answer)) return Array.Empty<string>();
+            using var doc = JsonDocument.Parse(CleanMarkdown(answer));
+            return ExtractTagArray(doc.RootElement);
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "[LocalAI] No tags for the request; searching by its words only");
+            return Array.Empty<string>();
+        }
+        finally { _aiEngineLock.Release(); }
+    }
+
+    // They say nothing about a song, but "the" is inside "The Weeknd" and "other".
+    private static readonly HashSet<string> FillerWords = new()
+    {
+        "the", "and", "for", "with", "from", "some", "that", "this", "song", "songs", "music", "track", "tracks", "playlist",
+        "и", "в", "на", "с", "для", "под", "или", "что", "песни", "песня", "музыка", "музыку", "треки", "плейлист"
+    };
+
+    /// <summary>The words of a request worth looking for: no filler words, and short ones only in scripts where they carry meaning.</summary>
+    internal static string[] SearchWords(string text) =>
+        text.ToLowerInvariant().Split(new[] { ' ', ',', ';', '-', '_', '/' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Where(w => (w.Length > 2 || w.Any(c => c > '\u02FF')) && !FillerWords.Contains(w)).Distinct().ToArray();
 
     /// <summary>Asks the local AI for tags for one track; empty when the AI is unreachable.</summary>
     public async Task<string[]> GenerateTagsForTrackAsync(string title, string artist, string filePath, CancellationToken ct = default)
@@ -105,14 +153,16 @@ public partial class LocalAIService
             var activeModel = await ResolveActiveModelAsync();
             var sb = new StringBuilder();
             foreach (var t in tracks) sb.AppendLine($"{t.Index}. {CleanForPrompt(t.Title)} - {CleanForPrompt(t.Artist)}");
+            // Every track number and no example tags: qwen2.5:7b copied a two-entry example and answered only two tracks.
+            var shape = string.Join(", ", tracks.Select(t => $"\"{t.Index}\": [<tag>, ...]"));
             
             var prompt = $$"""
             You are a deterministic music categorization engine.
             Analyze these tracks:
             {{sb}}
             Respond ONLY with a valid JSON object matching this EXACT schema:
-            { "results": [ { "id": 1, "tags": ["tag a", "tag b"] } ] }
-            Rules: 3-8 tags per track, lowercase genre/mood words, no markdown, no extra keys.
+            { {{shape}} }
+            Rules: the key is the track number, one entry for each of the {{tracks.Count}} tracks, 3-8 tags per track, lowercase genre/mood words, no markdown, no extra keys.
             """;
 
             var answer = await GenerateAsync(new ModelRequest(activeModel, prompt)
@@ -121,19 +171,23 @@ public partial class LocalAIService
             }, ct);
             if (answer == null) return Enumerable.Repeat(Array.Empty<string>(), tracks.Count).ToList();
 
-            var text = CleanMarkdown(answer);
-            using var jsonDoc = JsonDocument.Parse(text);
-            
-            var map = new Dictionary<int, string[]>();
-            if (jsonDoc.RootElement.TryGetProperty("results", out var res) && res.ValueKind == JsonValueKind.Array)
-            {
-                foreach (var item in res.EnumerateArray())
-                    if (item.TryGetProperty("id", out var id)) map[id.GetInt32()] = ExtractTagArray(item);
-            }
+            var map = ParseBulkTags(answer);
             return tracks.Select(t => map.TryGetValue(t.Index, out var tags) ? tags : Array.Empty<string>()).ToList();
         }
         catch { return Enumerable.Repeat(Array.Empty<string>(), tracks.Count).ToList(); }
         finally { _aiEngineLock.Release(); }
+    }
+
+    // Tracks are keys, not a list of objects: small models merged those objects into one, which lost every track but the last.
+    /// <summary>Reads the bulk answer: track number to tags. Entries that are not a list of tags are skipped.</summary>
+    internal static Dictionary<int, string[]> ParseBulkTags(string answer)
+    {
+        using var doc = JsonDocument.Parse(CleanMarkdown(answer));
+        var map = new Dictionary<int, string[]>();
+        foreach (var entry in doc.RootElement.EnumerateObject())
+            if (int.TryParse(entry.Name, out var id) && entry.Value.ValueKind == JsonValueKind.Array)
+                map[id] = CleanTags(entry.Value.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.String).Select(e => e.GetString()!));
+        return map;
     }
 
     private static string CleanMarkdown(string s)
@@ -153,23 +207,25 @@ public partial class LocalAIService
         foreach (var key in new[] { "tags", "genre", "genres", "mood", "moods", "style", "styles" })
         {
             if (!root.TryGetProperty(key, out var el)) continue;
-            if (el.ValueKind == JsonValueKind.Array) result.AddRange(el.EnumerateArray().Select(e => e.GetString() ?? "").Where(s => !string.IsNullOrEmpty(s)));
+            if (el.ValueKind == JsonValueKind.Array) result.AddRange(el.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.String).Select(e => e.GetString()!));
             else if (el.ValueKind == JsonValueKind.String) result.AddRange((el.GetString() ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
         }
-        // The prompt asks for 3-8 tags; models often return more, which would flood track tags.
-        return result.Select(t => t.Trim()).Where(t => t.Length > 1).Distinct(StringComparer.OrdinalIgnoreCase).Take(MaxTags).ToArray();
+        return CleanTags(result);
     }
+
+    // The prompt asks for 3-8 tags; models often return more, which would flood track tags.
+    private static string[] CleanTags(IEnumerable<string> tags) =>
+        tags.Select(t => t.Trim()).Where(t => t.Length > 1).Distinct(StringComparer.OrdinalIgnoreCase).Take(MaxTags).ToArray();
 
     private string[] GetLocalFallbackRanking(string mood, string weather, Track[] candidates, int max)
     {
-        var tokens = (mood + " " + weather).Split(new[] { ' ', ',', ';', '-', '_' }, StringSplitOptions.RemoveEmptyEntries).Select(t => t.Trim().ToLowerInvariant()).Distinct().ToArray();
-        if (tokens.Length == 0) return candidates.Take(max).Select(t => t.Id.ToString()).ToArray();
+        var tokens = SearchWords(mood + " " + weather);
         return candidates.Select(t => {
             int score = 0;
             foreach (var tag in t.Tags) if (tokens.Any(tok => tag.ToLowerInvariant().Contains(tok))) score += 3;
             foreach (var tok in tokens) { if (t.Title.ToLowerInvariant().Contains(tok)) score++; if (t.Artist.ToLowerInvariant().Contains(tok)) score++; }
             return new { t.Id, score };
-        }).Where(x => x.score > 0).OrderByDescending(x => x.score).Select(x => x.Id.ToString()).Concat(candidates.Select(t => t.Id.ToString())).Distinct().Take(max).ToArray();
+        }).Where(x => x.score > 0).OrderByDescending(x => x.score).Select(x => x.Id.ToString()).Take(max).ToArray(); // only real matches: the list may hold songs the AI was meant to judge
     }
 
     private static string CleanForPrompt(string? s) => string.IsNullOrEmpty(s) ? "" : s.Replace("\"", "'").Replace("{", "[").Replace("}", "]");
@@ -198,17 +254,18 @@ public partial class LocalAIService
     }
 
     // FIX (C5): Tolerant parser that accepts strings, floats, and skips bad data
-    private static int[] ParseTrackIndicesFromResponse(string response)
+    /// <summary>The picked numbers, or null when the answer cannot be read.</summary>
+    internal static int[]? ParseTrackIndicesFromResponse(string response)
     {
         var clean = CleanMarkdown(response);
-        if (string.IsNullOrEmpty(clean)) return Array.Empty<int>();
+        if (string.IsNullOrEmpty(clean)) return null;
         try
         {
             using var doc = JsonDocument.Parse(clean);
             JsonElement arr;
-            if (doc.RootElement.TryGetProperty("indices", out var p) && p.ValueKind == JsonValueKind.Array) arr = p;
-            else if (doc.RootElement.ValueKind == JsonValueKind.Array) arr = doc.RootElement;
-            else return Array.Empty<int>();
+            if (doc.RootElement.ValueKind == JsonValueKind.Array) arr = doc.RootElement;
+            else if (doc.RootElement.TryGetProperty("indices", out var p) && p.ValueKind == JsonValueKind.Array) arr = p;
+            else return null;
 
             return arr.EnumerateArray().Select(e => {
                 if (e.ValueKind == JsonValueKind.Number && e.TryGetInt32(out var n)) return (int?)n;
@@ -216,6 +273,6 @@ public partial class LocalAIService
                 return (int?)null;
             }).Where(n => n.HasValue).Select(n => n!.Value).Distinct().ToArray();
         }
-        catch { return Array.Empty<int>(); }
+        catch { return null; }
     }
 }

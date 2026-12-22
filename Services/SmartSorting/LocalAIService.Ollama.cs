@@ -22,7 +22,6 @@ public partial class LocalAIService
                  await ProviderCaller.CallAsync(provider, ct => provider.PingAsync(ct), fallback: false, timeout: QuickCall);
 
         _isReachable = up;
-        _reachabilityProbed = true;
         if (provider != null && provider.IsEnabled)
             provider.State = up ? PluginState.Available : PluginState.Unavailable;
         if (!up) Log.Debug("[LocalAIService] Local AI backend not reachable; AI features stay off until it is");
@@ -37,37 +36,38 @@ public partial class LocalAIService
                await ProviderCaller.CallAsync(provider, ct => provider.PingAsync(ct), fallback: false, timeout: QuickCall);
     }
 
-    private async Task<IReadOnlyList<string>> GetInstalledModelsAsync()
+    /// <summary>The models the backend has on disk, without embedding models (they cannot answer prompts).</summary>
+    public async Task<IReadOnlyList<string>> GetInstalledModelsAsync()
     {
-        var provider = _provider();
-        if (provider == null) return Array.Empty<string>();
-        return await ProviderCaller.CallAsync<IReadOnlyList<string>>(provider, async ct => await provider.ListModelsAsync(ct), timeout: QuickCall)
-               ?? Array.Empty<string>();
+        if (_provider() is not { } provider) return [];
+        var all = await ProviderCaller.CallAsync<IReadOnlyList<string>>(provider, async ct => await provider.ListModelsAsync(ct), timeout: QuickCall);
+        return all?.Where(m => !m.Contains("embed", StringComparison.OrdinalIgnoreCase)).ToList() ?? [];
     }
 
-    public async Task<bool> IsModelDownloadedAsync(string model)
-    {
-        var installed = await GetInstalledModelsAsync();
-        var targetModel = model.Contains(':') ? model : $"{model}:latest";
-        return installed.Any(i => string.Equals(i, targetModel, StringComparison.OrdinalIgnoreCase) || string.Equals(i, model, StringComparison.OrdinalIgnoreCase) || i.StartsWith(model + ":", StringComparison.OrdinalIgnoreCase));
-    }
+    /// <summary>True when <paramref name="installed"/> is the model <paramref name="model"/> names; no tag means any tag.</summary>
+    public static bool IsSameModel(string installed, string model) =>
+        string.Equals(installed, model, StringComparison.OrdinalIgnoreCase)
+        || (!model.Contains(':') && installed.StartsWith(model + ":", StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>The model a request will run on: the wanted one, else the known one that picks best, else any. Null when nothing is installed.</summary>
+    public static string? PickInstalled(string wanted, IReadOnlyList<string> installed) =>
+        installed.FirstOrDefault(i => IsSameModel(i, wanted))
+        ?? AIModelCatalog.All
+            .OrderByDescending(m => m.RightPicks).ThenByDescending(m => m.ParametersBillions)
+            .Select(m => installed.FirstOrDefault(i => IsSameModel(i, m.OllamaId)))
+            .FirstOrDefault(i => i != null)
+        ?? installed.FirstOrDefault();
 
     private async Task<string> ResolveActiveModelAsync()
     {
-        if (await IsModelDownloadedAsync(_currentModel)) return _currentModel;
-        var installed = await GetInstalledModelsAsync();
-        if (installed.Count == 0) { Log.Warning("[LocalAI] Configured model '{Model}' not found, no fallbacks.", _currentModel); return _currentModel; }
-
-        var catalogMatches = AIModelCatalog.All.Where(m => installed.Any(i => i.StartsWith(m.OllamaId, StringComparison.OrdinalIgnoreCase) || string.Equals(i, m.OllamaId, StringComparison.OrdinalIgnoreCase))).ToList();
-        if (catalogMatches.Count > 0)
-        {
-            var best = catalogMatches.OrderByDescending(m => m.ParametersBillions <= 8 ? 1 : 0).ThenByDescending(m => m.ParametersBillions).First();
-            var match = installed.First(i => i.StartsWith(best.OllamaId, StringComparison.OrdinalIgnoreCase) || string.Equals(i, best.OllamaId, StringComparison.OrdinalIgnoreCase));
-            Log.Information("[LocalAI] Auto-switching to safe installed model '{Fallback}' ({Params}B).", match, best.ParametersBillions);
-            _currentModel = match; return match;
-        }
-        _currentModel = installed[0]; return installed[0];
+        var wanted = _currentModel;
+        var pick = PickInstalled(wanted, await GetInstalledModelsAsync());
+        if (pick == null) Log.Warning("[LocalAI] Configured model '{Model}' not found, no fallbacks.", wanted);
+        else if (!IsSameModel(pick, wanted) && pick != _usedModel) Log.Information("[LocalAI] '{Wanted}' is not downloaded, using '{Fallback}'.", wanted, pick);
+        return _usedModel = pick ?? wanted;
     }
+
+    public Task UnloadCurrentModelAsync() => UnloadModelAsync(_usedModel ?? _currentModel);
 
     public async Task UnloadModelAsync(string modelName)
     {

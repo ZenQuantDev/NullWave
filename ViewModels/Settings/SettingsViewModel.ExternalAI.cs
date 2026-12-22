@@ -70,7 +70,7 @@ public partial class SettingsViewModel
         
         var sp = new FilePickerSaveOptions
         {
-            Title = chunks.Count > 1 ? $"Save AI Prompt - Part 1 of {chunks.Count}" : "Save AI Tagging Prompt",
+            Title = chunks.Count > 1 ? string.Format(L("Settings_Dynamic_Export_PickPart"), 1, chunks.Count) : L("Settings_Dynamic_Export_PickTitle"),
             SuggestedFileName = chunks[0].FileName,
             FileTypeChoices = new[] { new FilePickerFileType("Text") { Patterns = new[] { "*.txt" } }, new FilePickerFileType("Markdown") { Patterns = new[] { "*.md" } }, new FilePickerFileType("JSON") { Patterns = new[] { "*.json" } } }
         };
@@ -79,7 +79,7 @@ public partial class SettingsViewModel
         foreach (var (content, fileName) in chunks)
         {
             sp.SuggestedFileName = fileName;
-            if (savedCount > 0) sp.Title = $"Save AI Prompt - Part {savedCount + 1} of {chunks.Count}";
+            if (savedCount > 0) sp.Title = string.Format(L("Settings_Dynamic_Export_PickPart"), savedCount + 1, chunks.Count);
             var file = await parentWindow.StorageProvider.SaveFileAsync(sp);
             if (file == null) { ExternalAIStatus = savedCount == 0 ? L("Settings_Dynamic_Export_Cancelled") : string.Format(L("Settings_Dynamic_Export_Partial"), savedCount, chunks.Count); return; }
             try { await using var stream = await file.OpenWriteAsync(); await using var writer = new StreamWriter(stream); await writer.WriteAsync(content); savedCount++; }

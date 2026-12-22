@@ -18,7 +18,6 @@ public class MoodPlaylistResult
     public string Mood { get; init; } = string.Empty;
     public string WeatherCondition { get; init; } = string.Empty;
     public double TemperatureC { get; init; }
-    public bool UsedAI { get; init; }
 }
 
 public class MoodPlaylistService
@@ -48,7 +47,7 @@ public class MoodPlaylistService
             return new MoodPlaylistResult 
             { 
                 Success = false, 
-                FailureReason = "Generation already in progress." 
+                FailureReason = LocalizationService.Instance["Toast_Mood_Busy"]
             };
         }
 
@@ -60,7 +59,7 @@ public class MoodPlaylistService
                 return new MoodPlaylistResult
                 {
                     Success = false,
-                    FailureReason = "Could not fetch weather. Check your OpenWeather API key and location."
+                    FailureReason = LocalizationService.Instance["Toast_Mood_NoWeather"]
                 };
             }
 
@@ -75,7 +74,7 @@ public class MoodPlaylistService
             var libraryMusic = _library.GetAll().Where(t => t.MediaType == MediaType.Music).ToList();
 
             var candidates = libraryMusic
-                .Where(t => t.Tags.Any(tag => moodTags.Contains(tag, StringComparer.OrdinalIgnoreCase)))
+                .Where(t => AiCandidates.HasTag(t, moodTags))
                 .ToList();
 
             Log.Information("[MoodPlaylist] {Count} tracks matched mood tags", candidates.Count);
@@ -93,24 +92,20 @@ public class MoodPlaylistService
                 return new MoodPlaylistResult
                 {
                     Success = false,
-                    FailureReason = "Library is empty - add some tracks first.",
+                    FailureReason = LocalizationService.Instance["Toast_Mood_Empty"],
                     WeatherCondition = weather.Condition,
                     TemperatureC = weather.TemperatureC,
                     Mood = moodLabel
                 };
             }
 
-            if (useLocalAI && !usingFallbackPool)
+            if (useLocalAI)
             {
                 var ollamaUp = await _ai.IsBackendRunningAsync();
                 if (ollamaUp)
                 {
-                    // FIX (C5): Cap to 150 candidates for AI context window
-                    var aiPool = candidates
-                        .OrderByDescending(t => t.PlayCount)
-                        .ThenByDescending(t => t.IsFavorite)
-                        .Take(150)
-                        .ToArray();
+                    // Songs without tags are judged by title and artist, which the models know well.
+                    var aiPool = AiCandidates.ForMood(candidates, libraryMusic, maxResults);
 
                     var rankedIds = await _ai.RankTracksForMoodAsync(
                         moodLabel, weather.Condition, weather.TemperatureC,
@@ -128,7 +123,7 @@ public class MoodPlaylistService
                         if (ranked.Count > 0)
                         {
                             // FIX: Implement padding fallback if AI returns fewer tracks than target
-                            if (ranked.Count < maxResults)
+                            if (ranked.Count < maxResults && !usingFallbackPool) // only songs that match the mood
                             {
                                 var remainingCandidates = candidates
                                     .Where(t => !ranked.Contains(t))
@@ -146,8 +141,7 @@ public class MoodPlaylistService
                                 Tracks = ranked,
                                 Mood = moodLabel,
                                 WeatherCondition = weather.Condition,
-                                TemperatureC = weather.TemperatureC,
-                                UsedAI = true
+                                TemperatureC = weather.TemperatureC
                             };
                         }
                     }
@@ -172,8 +166,7 @@ public class MoodPlaylistService
                 Tracks = tagOnly,
                 Mood = moodLabel,
                 WeatherCondition = weather.Condition,
-                TemperatureC = weather.TemperatureC,
-                UsedAI = false
+                TemperatureC = weather.TemperatureC
             };
         }
         finally

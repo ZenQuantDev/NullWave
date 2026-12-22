@@ -175,10 +175,12 @@ public class ExternalAITagService
         }
 
         // Step 5: normalise tags against approved vocabulary
+        results.RemoveAll(r => r == null); // an AI can answer null for an entry or its tags
         foreach (var r in results)
-            r.Tags = r.Tags
+            r.Tags = (r.Tags ?? [])
                 .Select(NormaliseTag)
                 .Where(t => t != null && !TagDenylist.Contains(t))
+                .Distinct()
                 .Take(MaxTagsPerTrack)
                 .Select(t => t!)
                 .ToList();

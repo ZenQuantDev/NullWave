@@ -14,6 +14,8 @@ public class WeatherInfo
     public string Condition { get; set; } = "Unknown";
     public double TemperatureC { get; set; }
     public string Description { get; set; } = string.Empty;
+    public double Latitude { get; set; }
+    public double Longitude { get; set; }
     public DateTime FetchedAt { get; set; } = DateTime.UtcNow;
 }
 
@@ -80,6 +82,8 @@ public class WeatherService
     /// <summary>Returns the current weather: the cache if it is fresh, else a new request to the weather provider; falls back to the stale cache on failure and null if there is no provider.</summary>
     public async Task<WeatherInfo?> GetWeatherAsync(double latitude, double longitude, bool forceRefresh = false)
     {
+        // Weather of another place is no answer, not even an old one.
+        if (_cachedWeather is { } w && (w.Latitude != latitude || w.Longitude != longitude)) _cachedWeather = null;
         if (!forceRefresh && IsCacheValid)
         {
             return _cachedWeather;
@@ -103,6 +107,8 @@ public class WeatherService
             Condition = report.Condition,
             TemperatureC = report.TemperatureC,
             Description = report.Description,
+            Latitude = latitude,
+            Longitude = longitude,
             FetchedAt = DateTime.UtcNow
         };
 

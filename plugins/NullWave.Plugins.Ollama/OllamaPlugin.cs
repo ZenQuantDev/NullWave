@@ -59,8 +59,12 @@ public sealed class OllamaPlugin : IMoodProvider
     }
 
     // The address set in Settings wins; then OLLAMA_HOST; then the default local address.
-    private static string ResolveAddress(IPluginHost host) =>
-        OllamaEndpoint.Normalize(host.GetSetting<string>("address") ?? Environment.GetEnvironmentVariable("OLLAMA_HOST"));
+    private static string ResolveAddress(IPluginHost host) => OllamaEndpoint.Normalize(GivenAddress(host));
+
+    private static string? GivenAddress(IPluginHost? host) =>
+        host?.GetSetting<string>("address") ?? Environment.GetEnvironmentVariable("OLLAMA_HOST");
+
+    private bool IsAddressGiven => !string.IsNullOrWhiteSpace(GivenAddress(_host));
 
     public Task ShutdownAsync(CancellationToken ct = default)
     {
@@ -70,8 +74,9 @@ public sealed class OllamaPlugin : IMoodProvider
 
     public async Task<bool> PingAsync(CancellationToken ct = default)
     {
-        // Not installed at the default address: answer at once instead of waiting for a refused connection.
-        if (string.Equals(Url, OllamaEndpoint.Default, StringComparison.OrdinalIgnoreCase) && !IsInstalled())
+        // Not installed and no address given: answer at once instead of waiting for a refused connection.
+        // A given address is always tried: Ollama in Docker or WSL answers at the default one without being installed here.
+        if (!IsAddressGiven && !IsInstalled())
             return false;
 
         try
@@ -157,6 +162,7 @@ public sealed class OllamaPlugin : IMoodProvider
             ["model"] = r.Model,
             ["prompt"] = r.Prompt,
             ["stream"] = false,
+            ["think"] = false, // newer models think first and would use up MaxTokens before the answer; others ignore it
             ["keep_alive"] = r.KeepAlive,
             ["options"] = new Dictionary<string, object>
             {
