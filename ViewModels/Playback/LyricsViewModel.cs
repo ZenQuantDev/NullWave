@@ -180,13 +180,12 @@ public sealed class LyricsViewModel : ViewModelBase
         var cts = _load = new CancellationTokenSource();
         var track = _track;
         if (track == null) { Clear(LyricsPanelState.NoTrack); return; }
-        if (!_lyrics.IsAvailable) { Clear(LyricsPanelState.NoSource); return; }
 
         Clear(LyricsPanelState.Loading);
         Lyrics? found;
         try
         {
-            found = await _lyrics.GetAsync(track.ToInfo(), CacheKey(track), cts.Token);
+            found = await _lyrics.GetAsync(track.ToInfo(), CacheKey(track), track.FilePath, PreferencesService.Shared.Current.PreferFileLyrics, cts.Token);
         }
         catch (OperationCanceledException) { return; }
         if (cts.IsCancellationRequested) return;
@@ -197,7 +196,7 @@ public sealed class LyricsViewModel : ViewModelBase
         if (_position > TimeSpan.Zero) SetPosition(_position);
         State = found switch
         {
-            null => LyricsPanelState.NotFound,
+            null => _lyrics.IsAvailable ? LyricsPanelState.NotFound : LyricsPanelState.NoSource,
             { Kind: LyricsKind.Instrumental } => LyricsPanelState.Instrumental,
             _ => LyricsPanelState.Lines,
         };

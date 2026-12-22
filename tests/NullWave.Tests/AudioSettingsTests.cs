@@ -10,7 +10,7 @@ public class AudioSettingsTests
     [Fact]
     public void Default_options_use_track_gain_and_leave_untagged_files_alone()
     {
-        Assert.Equal(new[] { "--aout=directsound", "--no-video", "--quiet", "--audio-replay-gain-mode=track",
+        Assert.Equal(new[] { "--aout=directsound", "--file-caching=200", "--no-video", "--quiet", "--audio-replay-gain-mode=track",
             "--audio-replay-gain-default=0", "--audio-replay-gain-preamp=0" }, AudioSettings.EngineArgs(new Preferences(), windows: true));
         Assert.Equal(new[] { "--no-video", "--quiet" },
             AudioSettings.EngineArgs(new Preferences { ReplayGainMode = "Off" }, windows: false));

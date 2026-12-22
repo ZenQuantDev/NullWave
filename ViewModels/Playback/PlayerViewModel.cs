@@ -40,6 +40,7 @@ public partial class PlayerViewModel : ViewModelBase, IDisposable
     private bool _isCrossfading;
     private bool _isBuffering;
     private bool _hasTriggeredCrossfade;
+    private readonly EdgeSilence _edges = new();
     private bool _playRecorded;
     private bool _scrobbled;
     private Guid _playSessionId = Guid.NewGuid();

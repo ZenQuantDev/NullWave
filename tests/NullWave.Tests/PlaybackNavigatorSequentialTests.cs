@@ -33,6 +33,20 @@ public class PlaybackNavigatorSequentialTests
     }
 
     [Fact]
+    public void Peek_names_the_next_track_without_moving_on()
+    {
+        var lib = NavTest.Music(3);
+        var nav = NavTest.Navigator(lib);
+        nav.GetNextTrack(null);
+
+        Assert.Same(lib[1], nav.PeekNext(lib[0]));
+        Assert.Same(lib[0], nav.CurrentTrack);
+        Assert.Null(nav.PeekNext(lib[2]));
+        nav.IsShuffle = true;
+        Assert.Null(nav.PeekNext(lib[0]));
+    }
+
+    [Fact]
     public void Next_at_the_end_stops_when_repeat_is_off()
     {
         var lib = NavTest.Music(3);

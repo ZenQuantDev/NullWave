@@ -70,6 +70,7 @@ public sealed class LoudnessScanner
             {
                 ct.ThrowIfCancellationRequested();
                 var lufs = await _measure(path, ct);
+                // shortcut: a silent or unreadable file is not remembered and is tried again at the next scan; save a mark if that ever gets slow.
                 if (lufs is { } l && Stamp(path, out var size, out var ticks))
                     lock (_lock) Load()[path] = new Entry(Math.Round(GainDb(l), 1), size, ticks);
                 if (++done % 10 == 0) Save();

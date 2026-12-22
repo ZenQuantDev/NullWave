@@ -933,7 +933,7 @@ public class PlaybackService : IDisposable
     }
 
     /// <summary>Starts the next file on the standby player and fades between the two. Returns the crossfade generation so the caller can tell a stale one.</summary>
-    public async Task<int> CrossfadeToAsync(string nextPath, int durationMs, float targetVolume)
+    public async Task<int> CrossfadeToAsync(string nextPath, int durationMs, float targetVolume, double startSeconds = 0)
     {
         if (string.IsNullOrWhiteSpace(nextPath))
         {
@@ -963,6 +963,7 @@ public class PlaybackService : IDisposable
                 return generation;
             }
             incoming.Media = CreateMedia(nextPath);
+            if (startSeconds > 0) incoming.Media.AddOption(System.FormattableString.Invariant($":start-time={startSeconds:0.##}"));
         }
 
         var outgoing = _activePlayer;

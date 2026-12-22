@@ -27,6 +27,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Remove="plugins/**/*.cs" />
+    <Compile Include="plugins/NullWave.Plugins.Lrclib/LrcText.cs" /> <!-- one LRC parser for the plugin and for lyrics in song files -->
     <Compile Remove="tests/**" />
     <Compile Remove="tools/**" />
     <Compile Remove="templates/**" />

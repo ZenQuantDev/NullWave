@@ -11,7 +11,7 @@ using Serilog;
 
 namespace NullWave.Services.Plugins;
 
-/// <summary>Lyrics for the playing track: every enabled lyrics provider is asked at once, the best answer wins
+/// <summary>Lyrics for the playing track: from the song file, or from the providers. Every enabled lyrics provider is asked at once, the best answer wins
 /// (synced over plain over instrumental, then the one with more lines), and found lyrics are cached on disk.</summary>
 public sealed class LyricsService(ProviderRegistry registry, string cacheDir)
 {
@@ -21,7 +21,16 @@ public sealed class LyricsService(ProviderRegistry registry, string cacheDir)
     public bool IsAvailable => registry.GetAllActive(ProviderKind.Lyrics).OfType<ILyricsProvider>().Any();
 
     /// <param name="cacheKey">Stable id of the track, e.g. its file path.</param>
-    public async Task<Lyrics?> GetAsync(TrackInfo track, string cacheKey, CancellationToken ct = default)
+    /// <param name="filePath">The song file, for lyrics stored in it; null for a stream.</param>
+    /// <param name="preferFile">True: lyrics in the file win and nothing is sent. False: they are used only when no provider has any.</param>
+    public async Task<Lyrics?> GetAsync(TrackInfo track, string cacheKey, string? filePath = null, bool preferFile = true, CancellationToken ct = default)
+    {
+        if (preferFile && await Task.Run(() => FileLyrics.Read(filePath), ct) is { } own) return own;
+        return await AskProvidersAsync(track, cacheKey, ct)
+               ?? (preferFile ? null : await Task.Run(() => FileLyrics.Read(filePath), ct));
+    }
+
+    private async Task<Lyrics?> AskProvidersAsync(TrackInfo track, string cacheKey, CancellationToken ct)
     {
         var cachePath = Path.Combine(cacheDir, CacheName(cacheKey));
         if (ReadCache(cachePath) is { } cached) return cached;
