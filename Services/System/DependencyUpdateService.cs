@@ -29,10 +29,6 @@ public class DependencyUpdateService
     private static readonly TimeSpan QueryTimeout = TimeSpan.FromSeconds(8);
     private static readonly TimeSpan ActionTimeout = TimeSpan.FromMinutes(2);
 
-    // 0x8A15002B (APPINSTALLER_CLI_ERROR_UPDATE_NOT_APPLICABLE) as a signed int.
-    // This is what winget returns when it manages a package but there is no newer version.
-    private const int WingetNoUpdateExitCode = unchecked((int)0x8A15002B);
-
     private readonly HttpClient _http;
     private readonly Func<string, IList<string>, TimeSpan, Task<ProcessResult>> _packageProcessRunner;
 
@@ -319,9 +315,6 @@ public class DependencyUpdateService
     private static Task<string?> RunQueryAsync(string cmd, params string[] args)
         => RunWithTimeoutAsync(QueryTimeout, cmd, args);
 
-    private static Task<string?> RunCommandAsync(string cmd, params string[] args)
-        => RunWithTimeoutAsync(ActionTimeout, cmd, args);
-
     private static string FormatCommand(string executable, IList<string> arguments)
     {
         static string FormatArgument(string argument)
@@ -367,12 +360,6 @@ public class DependencyUpdateService
                     return combined;
             }
             
-            // winget exits with UPDATE_NOT_APPLICABLE when nothing newer exists: that's success.
-            // Any other non-zero code (like "no installed package found") is a real failure.
-            if (cmd == "winget" && args.Length > 0 && args[0] == "upgrade" 
-                && result.ExitCode == WingetNoUpdateExitCode)
-                return result.StandardOutput;
-
             if (!string.IsNullOrWhiteSpace(result.StandardError))
                 // -1 on a version question means the program is not installed, which is a normal answer.
                 Log.Write(result.ExitCode == -1 && args is ["--version" or "-version"] ? Serilog.Events.LogEventLevel.Debug : Serilog.Events.LogEventLevel.Warning,

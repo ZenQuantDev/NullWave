@@ -39,7 +39,7 @@ public static class Tailscale
                     p.TryGetProperty("Online", out var o) && o.ValueKind == JsonValueKind.True));
             }
         }
-        catch (JsonException) { peers.Clear(); }
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException) { peers.Clear(); } // the second: valid JSON of another shape
         return peers;
     }
 }

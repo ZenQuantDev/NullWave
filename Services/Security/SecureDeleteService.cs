@@ -132,8 +132,7 @@ public class SecureDeleteService
 
         if (!Directory.Exists(_nullwaveDir)) return songs;
 
-        // A song that could not go to the Recycle Bin must not be hard-deleted with its folder.
-        EmptyDataDir(_nullwaveDir, songs.Item2 > 0 ? [.. options.KeepNames, "downloads"] : options.KeepNames);
+        EmptyDataDir(_nullwaveDir, options.KeepNames);
 
         Log.Warning("NullWave data wiped: {Moved} songs to the Recycle Bin, {Failed} left in place", songs.Item1, songs.Item2);
         return songs;
@@ -182,7 +181,7 @@ public class SecureDeleteService
         RegexOptions.IgnoreCase);
 
     private static readonly Regex OwnedFolder = new(
-        @"^(logs|downloads|art|lyrics|backups|profile-assets|plugins|scenes|wallpaper-catalog|dev-screenshots|legacy-none|(backup|restore)-[0-9a-f]{32})\z",
+        @"^(logs|downloads|art|lyrics|backups|profile-assets|plugins|scenes|wallpaper-catalog|store-cache|dev-screenshots|legacy-none|(backup|restore)-[0-9a-f]{32})\z",
         RegexOptions.IgnoreCase);
 
     private static bool IsDefaultDataDir(string dir)
@@ -192,10 +191,15 @@ public class SecureDeleteService
         return NullWavePaths.DefaultDataDirs.Any(d => string.Equals(Norm(d), Norm(dir), comparison));
     }
 
-    private static void EmptyDataDir(string dataDir, params string[] keep) =>
+    private static void EmptyDataDir(string dataDir, params string[] keep)
+    {
+        // Songs still here could not go to the Recycle Bin, or lie in ".trash" on a drive without one: never hard-delete them.
+        var downloads = Path.Combine(dataDir, "downloads");
+        if (Directory.Exists(downloads) && MusicFiles([downloads]).Count > 0) keep = [.. keep, "downloads"];
         Empty(new DirectoryInfo(dataDir), IsDefaultDataDir(dataDir)
             ? null
             : e => (e is DirectoryInfo ? OwnedFolder : OwnedFile).IsMatch(e.Name), keep);
+    }
 
     // One level at a time: a folder link or junction is removed as a link, never walked into.
     private static void Empty(DirectoryInfo dir, Func<FileSystemInfo, bool>? wanted, string[] keep)

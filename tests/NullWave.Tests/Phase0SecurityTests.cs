@@ -159,6 +159,17 @@ public class Phase0SecurityTests : IDisposable
         Assert.Contains("--key-file", err.ToString());
     }
 
+    [Theory]
+    [InlineData("--days")]          // no number after it: would sign a badge that never expires
+    [InlineData("--dayz", "30")]
+    public void Badge_issuer_refuses_an_unknown_or_unfinished_argument(params string[] tail)
+    {
+        var err = new StringWriter();
+        string[] args = ["--keyid", "k", "--badge", "founder", "--key-hash", new string('a', 64), "--issuer", "Test", .. tail];
+        Assert.Equal(1, BadgeIssue.Run(args, _ => null, new StringWriter(), err));
+        Assert.Contains("Argument 9", err.ToString());
+    }
+
 #if DEBUG // TrustedKeys.RegisterForTest exists only in Debug builds
     // ---- P5 + P7: issuer output, full-hash binding ----
 

@@ -156,6 +156,7 @@ public class PluginDiscovery
                 catch (Exception ex)
                 {
                     Log.Error(ex, "[PluginDiscovery] Failed to load plugin from {Dir}", dirs[i]);
+                    Failed(dirs[i], null, "Start", ex.Message);
                 }
             }
         })));
@@ -272,17 +273,8 @@ public class PluginDiscovery
             return null;
         }
 
-        // Require a path-component boundary so sibling directories with a shared prefix do not pass.
         var fullDllPath = Path.GetFullPath(dllPath);
-        var fullPluginDir = Path.GetFullPath(pluginDir);
-        var dirPrefix = fullPluginDir.EndsWith(
-            Path.DirectorySeparatorChar.ToString(), StringComparison.Ordinal)
-            ? fullPluginDir
-            : fullPluginDir + Path.DirectorySeparatorChar;
-        var pathComparison = OperatingSystem.IsWindows()
-            ? StringComparison.OrdinalIgnoreCase
-            : StringComparison.Ordinal;
-        if (!fullDllPath.StartsWith(dirPrefix, pathComparison))
+        if (!PluginTrust.IsInside(fullDllPath, pluginDir))
         {
             Log.Warning("[PluginDiscovery] DLL path escapes plugin directory for {PluginId}", manifest.Id);
             Failed(pluginDir, manifest, "Manifest", "entryPoint");
@@ -389,21 +381,11 @@ public class PluginDiscovery
                 manifest.Name, manifest.Version);
             return (manifest, plugin);
         }
-        catch (TimeoutException)
+        catch (Exception ex) when (ex is TimeoutException || (ex is OperationCanceledException && !ct.IsCancellationRequested))
         {
             timeoutCts.Cancel();
             Log.Warning("[PluginDiscovery] Plugin {Name} initialization timed out after {Seconds}s",
                 manifest.Name, _initTimeout.TotalSeconds);
-            ObserveLateFailure(createTask);
-            ObserveLateFailure(initTask);
-            AbandonContext();
-            Failed(pluginDir, manifest, "TimedOut");
-            return null;
-        }
-        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
-        {
-            timeoutCts.Cancel();
-            Log.Warning("[PluginDiscovery] Plugin {Name} initialization timed out", manifest.Name);
             ObserveLateFailure(createTask);
             ObserveLateFailure(initTask);
             AbandonContext();

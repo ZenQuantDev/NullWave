@@ -256,21 +256,4 @@ public partial class SourcesTabViewModel : ObservableObject, IDisposable
 
     public bool HasRoutableGroups =>
         KindGroups.Any(g => g.Providers.Count > 1);
-
-    [RelayCommand]
-    private void SelectProvider(SourceRowViewModel? row)
-    {
-        if (row == null) return;
-        _registry.SetActive(row.Kind, row.Id);
-        Log.Information("[Sources] Activated provider {Id} for kind {Kind}", row.Id, row.Kind);
-        BuildGroups();
-    }
-
-    [RelayCommand]
-    private void ToggleProvider(SourceRowViewModel? row)
-    {
-        if (row == null) return;
-        Log.Information("[Sources] Toggled provider {Id} for kind {Kind}", row.Id, row.Kind);
-        BuildGroups();
-    }
 }

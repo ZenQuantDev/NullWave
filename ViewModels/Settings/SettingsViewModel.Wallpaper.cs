@@ -372,12 +372,8 @@ public partial class SettingsViewModel
         });
         if (_prefsService.Save())
             WallpaperService.PruneWallpaperCache([.. _prefsService.Current.RecentWallpapers]);
-        OnPropertyChanged(nameof(WallpaperPath));
-        OnPropertyChanged(nameof(WallpaperStyle));
-        OnPropertyChanged(nameof(WallpaperSelectionKey));
-        OnPropertyChanged(nameof(WallpaperStatusLabel));
         OnPropertyChanged(nameof(RecentWallpapers)); OnPropertyChanged(nameof(HasRecentWallpapers));
-        WallpaperService.Instance.ApplyFrom(_prefsService.Current);
+        SlideshowChanged();
     }
 
     /// <summary>The scene on screen: Auto's pick (not saved) or the chosen scene.</summary>

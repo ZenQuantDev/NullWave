@@ -43,6 +43,17 @@ public sealed class PluginProblemTests : IDisposable
     }
 
     [Fact]
+    public async Task A_plugin_whose_files_cannot_be_read_is_listed_too()
+    {
+        Make("locked", "{}");
+        var discovery = new PluginDiscovery(new[] { _root });
+        using (new FileStream(Path.Combine(_root, "locked", "plugin.json"), FileMode.Open, FileAccess.Read, FileShare.None))
+            await discovery.DiscoverAndLoadAsync(_ => throw new InvalidOperationException());
+
+        Assert.Equal("Start", Assert.Single(discovery.Failures).Reason);
+    }
+
+    [Fact]
     public async Task A_plugin_can_be_unloaded_and_loaded_again_while_running()
     {
         var dir = Path.Combine(_root, "shared");

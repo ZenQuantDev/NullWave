@@ -133,6 +133,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
             if (e.PropertyName is not (null or "Item[]")) return;
             Hub.Refresh(PluginRows, new StaticPluginCatalog()); // chips and group headers hold their text
             Store.RefreshLabels();
+            if (!HasLastCheck && !UpdateAvailable && !UpdateStaged) UpdateStatus = L("Settings_Updates_Status_NotChecked");
             OnPropertyChanged((string?)null);
         };
         LocalizationService.Instance.PropertyChanged += _localeHandler;
@@ -312,7 +313,6 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     public string CurrentSettingsPageTitle => LocalizationService.Instance[$"Settings_PageTitle_{CurrentSettingsPage}"];
     public string CurrentSettingsPageDescription => LocalizationService.Instance[$"Settings_PageDesc_{CurrentSettingsPage}"];
 
-    [ObservableProperty] private bool _isKeyRevealed;
     [ObservableProperty] private bool _isRepairing = false;
 
     [ObservableProperty] private string _selectedLanguage = "en-US";
@@ -350,15 +350,8 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     #region Dropdown Options
     public string[] BrowserCookieOptions { get; } = new[] { "", "firefox", "chrome", "chromium", "brave", "vivaldi", "edge" };
     public string[] ExportFormatOptions { get; } = new[] { "txt", "md", "json" };
-    public string[] TrackRowStyleOptions { get; } = new[] { "Comfortable", "Compact", "Cozy" };
-    public string[] FontScaleOptions { get; } = new[] { "Small", "Medium", "Large" };
-    public string[] SidebarWidthOptions { get; } = new[] { "Narrow", "Normal", "Wide" };
     public string[] AudioQualityOptions { get; } = new[] { "best", "320", "192", "128", "96" };
     public string[] AudioFormatOptions { get; } = new[] { "mp3", "flac", "ogg", "m4a", "wav" };
-    public string[] AIModelOptions { get; } = AIModelCatalog.AllIds;
-    public string[] AIModelDisplayOptions { get; } = AIModelCatalog.All.Select(m => m.OllamaId).ToArray();
-    public string[] MoodRefreshOptions { get; } = new[] { "Never", "Every hour", "Every 3 hours", "Daily" };
-    public string[] AIConfidenceOptions { get; } = new[] { "50%", "60%", "70%", "80%", "90%" };
     public int[] ConcurrentDownloadOptions { get; } = new[] { 1, 2, 3, 4, 5 };
     public int[] SkipWindowOptions { get; } = new[] { 5, 10, 15, 20, 30 };
     public int[] SkipPenaltyCapOptions { get; } = new[] { 2, 3, 5, 10 };
@@ -374,7 +367,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     public event Func<Task<string?>>? ImportAiTagsRequested;
     public event Action<int>? MaxConcurrentDownloadsChanged;
     public event Action<int>? MaxDownloadsPerSiteChanged;
-    public event Action<string, string, bool>? PowerModelsChanged;
+    public event Action? ModelChoiceChanged;
     public event Action<bool>? AIFeaturesEnabledChanged;
     public event Action<EffectsTier?>? DevEffectsTierOverrideChanged;
     public event Action? EffectsTierPreferencesChanged;
@@ -440,13 +433,12 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
 
     [RelayCommand] private void CompleteOnboarding()
     {
-        _prefsService.Update(p => p.HasCompletedOnboarding = true);
+        _prefsService.Update(p => { p.HasCompletedOnboarding = true; p.SetupListOpen = true; });
         OnPropertyChanged(nameof(HasCompletedOnboarding));
-
+        _ = CheckSetupListAsync();
     }
 
     [RelayCommand] private void ImportExistingLibrary() => ImportExistingLibraryRequested?.Invoke();
-    [RelayCommand] private void ToggleKeyRevealed() => IsKeyRevealed = !IsKeyRevealed;
     [RelayCommand] private void ToggleSettingsSidebar() => IsSettingsSidebarCollapsed = !IsSettingsSidebarCollapsed;
     [RelayCommand] private void NavigateSettings(string page) { if (!string.IsNullOrWhiteSpace(page)) CurrentSettingsPage = page; }
     

@@ -10,7 +10,7 @@ using Serilog;
 namespace NullWave.Services.Plugins;
 
 /// <summary>What a plugin import produced.</summary>
-public sealed record PluginImportResult(string PlaylistName, int Added, int AlreadyHad, int Skipped, string Provider);
+public sealed record PluginImportResult(string PlaylistName, int Added, int AlreadyHad, IReadOnlyList<string> Missing, string Provider);
 
 /// <summary>
 /// Lets a plugin add a link type: a pasted link goes to the first enabled <see cref="IPlaylistImportProvider"/> that takes it,
@@ -55,13 +55,15 @@ public sealed class PluginImportService(ProviderRegistry registry, LibraryServic
         if (list == null) return null;
 
         var wanted = new List<(ImportedTrack Entry, string Url)>();
-        var skipped = 0;
+        var missing = new List<string>();
+        void Miss(ImportedTrack e) => missing.Add(ImportTally.Line(Clean(e.Artist, null), Clean(e.Title, null), Clean(e.Url, null)));
         foreach (var entry in list.Tracks.Take(MaxTracks))
         {
-            if (string.IsNullOrWhiteSpace(entry.Title) || !IsWebUrl(entry.Url)) { skipped++; continue; }
+            if (string.IsNullOrWhiteSpace(entry.Title) || !IsWebUrl(entry.Url)) { Miss(entry); continue; }
             wanted.Add((entry, entry.Url!));
         }
         if (wanted.Count == 0) return null;
+        foreach (var entry in list.Tracks.Skip(MaxTracks)) Miss(entry); // over the limit
 
         var playlist = playlists.Create(Clean(list.Name, "Imported playlist")!);
         int added = 0, had = 0;
@@ -73,7 +75,7 @@ public sealed class PluginImportService(ProviderRegistry registry, LibraryServic
                 Url = trackUrl, Source = TrackSource.Unknown, MediaType = MediaType.Music, DateAdded = DateTime.UtcNow,
             };
             var inLibrary = library.Add(track) ? track : library.GetAll().FirstOrDefault(t => Same(t, track));
-            if (inLibrary == null) { skipped++; continue; }
+            if (inLibrary == null) { Miss(entry); continue; }
             if (ReferenceEquals(inLibrary, track)) added++; else had++;
             if (playlist.Tracks.Any(t => t.Id == inLibrary.Id)) continue;
             playlist.Tracks.Add(inLibrary);
@@ -81,7 +83,7 @@ public sealed class PluginImportService(ProviderRegistry registry, LibraryServic
         }
         playlists.UpdatePlaylist(playlist);   // one save, not one per track
         Log.Information("[PluginImport] {Provider} imported {Added} new and {Had} known tracks into '{Name}'", provider.Name, added, had, playlist.Name);
-        return new PluginImportResult(playlist.Name, added, had, skipped, provider.Name);
+        return new PluginImportResult(playlist.Name, added, had, missing, provider.Name);
     }
 
     private static bool IsWebUrl(string? url) =>

@@ -378,10 +378,8 @@ public partial class SettingsViewModel
 
     partial void OnDevSelectedComposeModeChanged(string value)
     {
-        Environment.SetEnvironmentVariable("NULLWAVE_COMPOSE", value);
-        _prefsService.Update(p => p.ComposeMode = value);
-
-        ToastService.Instance.Show($"Compose mode set to '{value}'. Restart app to apply.", ToastType.Info);
+        // Read once at start, from the environment only.
+        ToastService.Instance.Show($"Start the app with NULLWAVE_COMPOSE={value} to use this mode.", ToastType.Info);
     }
 
     partial void OnDevHoverTagEnabledChanged(bool value)

@@ -19,14 +19,13 @@ public partial class SettingsViewModel
     public bool IsLastFmOn => Row("lastfm")?.IsEnabled == true;
     public bool HasOpenWeather => Row("openweather") != null;
     public bool IsOpenWeatherOn => Row("openweather")?.IsEnabled == true;
-    public bool HasOllama => Row("ollama") != null;
-    public bool IsOllamaOn => Row("ollama")?.IsEnabled == true;
     public bool IsWeatherOn => AnyEnabled(ProviderKind.Weather);
     public bool IsMoodAiOn => AnyEnabled(ProviderKind.Mood);
+    public bool CanUseLocalAi => AIFeaturesEnabled && IsMoodAiOn;
 
     // The "switched off" hint only for something that is installed (never while plugins are still loading).
     public bool IsLastFmOff => HasLastFm && !IsLastFmOn;
-    public bool IsOllamaOff => HasOllama && !IsOllamaOn;
+    public bool IsMoodAiOff => PluginRows.Any(r => r.Manifest.Kinds.Contains(ProviderKind.Mood)) && !IsMoodAiOn;
     public bool IsWeatherOff => PluginRows.Any(r => r.Manifest.Kinds.Contains(ProviderKind.Weather)) && !IsWeatherOn;
 
     private void RaisePluginGates()
@@ -34,8 +33,8 @@ public partial class SettingsViewModel
         foreach (var name in new[]
         {
             nameof(HasLastFm), nameof(IsLastFmOn), nameof(HasOpenWeather), nameof(IsOpenWeatherOn),
-            nameof(HasOllama), nameof(IsOllamaOn), nameof(IsWeatherOn), nameof(IsMoodAiOn),
-            nameof(IsLastFmOff), nameof(IsOllamaOff), nameof(IsWeatherOff),
+            nameof(IsWeatherOn), nameof(IsMoodAiOn), nameof(CanUseLocalAi),
+            nameof(IsLastFmOff), nameof(IsMoodAiOff), nameof(IsWeatherOff),
         }) OnPropertyChanged(name);
         Sources?.Refresh();
     }

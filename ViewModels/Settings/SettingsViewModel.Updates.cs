@@ -36,6 +36,7 @@ public partial class SettingsViewModel
     [NotifyPropertyChangedFor(nameof(IsDepsChecking))]
     [NotifyPropertyChangedFor(nameof(IsDepsReady))]
     [NotifyPropertyChangedFor(nameof(ShowYtdlpMissing))]
+    [NotifyPropertyChangedFor(nameof(YtDlpStatusText))]
     private string _ytDlpStatus = string.Empty;
 
     [ObservableProperty]
@@ -44,14 +45,29 @@ public partial class SettingsViewModel
     [NotifyPropertyChangedFor(nameof(IsDepsChecking))]
     [NotifyPropertyChangedFor(nameof(IsDepsReady))]
     [NotifyPropertyChangedFor(nameof(ShowVlcMissing))]
+    [NotifyPropertyChangedFor(nameof(VlcStatusText))]
     private string _vlcStatus = string.Empty;
 
-    [ObservableProperty] private string _ffmpegStatus = string.Empty;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(FfmpegStatusText))] private string _ffmpegStatus = string.Empty;
     [ObservableProperty] private string _dotNetStatus = string.Empty;
     // Onboarding "Engine room" rows without a settings-tab twin. Empty until the first check finishes.
-    [ObservableProperty] private string _jsRuntimeStatus = string.Empty;
-    [ObservableProperty] private string _ollamaInstallStatus = string.Empty;
-    [ObservableProperty] private string _modelStatus = string.Empty;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(JsRuntimeStatusText))] private string _jsRuntimeStatus = string.Empty;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(OllamaInstallStatusText))] private string _ollamaInstallStatus = string.Empty;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(ModelStatusText))] private string _modelStatus = string.Empty;
+    // The states above are fixed words that the checks compare; these are what setup shows.
+    public string YtDlpStatusText => StatusText(YtDlpStatus);
+    public string VlcStatusText => StatusText(VlcStatus);
+    public string FfmpegStatusText => StatusText(FfmpegStatus);
+    public string JsRuntimeStatusText => StatusText(JsRuntimeStatus);
+    public string OllamaInstallStatusText => StatusText(OllamaInstallStatus);
+    public string ModelStatusText => StatusText(ModelStatus);
+    private static string StatusText(string s) => s switch
+    {
+        "Checking..." => L("Settings_Updates_Dep_Checking"),
+        "Not installed" => L("Settings_Updates_Dep_Missing"),
+        "Check failed" => L("Settings_Updates_Dep_Failed"),
+        _ => s // a version
+    };
     private static bool StatusOk(string s) => s.Length > 0 && !s.StartsWith("Not ", StringComparison.Ordinal) && s != "Checking..." && s != "Check failed";
     private bool Missing(string s) => !IsCheckingDeps && s.Length > 0 && !StatusOk(s) && s != "Checking...";
     public bool IsFfmpegReady => StatusOk(FfmpegStatus);
@@ -75,7 +91,7 @@ public partial class SettingsViewModel
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(CanSelfUpdate))] [NotifyPropertyChangedFor(nameof(ShowReleaseLink))] private bool _updateAvailable;
     [ObservableProperty] private string _latestVersion = string.Empty;
     [ObservableProperty] private string _releaseUrl = string.Empty;
-    [ObservableProperty] private string _updateStatus = "Not checked yet";
+    [ObservableProperty] private string _updateStatus = string.Empty;
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(CanCheckUpdate))] private bool _isStagingUpdate;
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(CanCheckUpdate))] private bool _updateStaged;
     [ObservableProperty] private int _downloadProgress;
@@ -231,7 +247,13 @@ public partial class SettingsViewModel
         }
     }
 
-    [RelayCommand] private void RestartToUpdate() => _updater.ApplyUpdatesAndRestart();
+    [RelayCommand] private void RestartToUpdate()
+    {
+        _prefsService.Save(); // the restart ends the process before the delayed save
+        _updater.ApplyUpdatesAndRestart();
+        // Only reached when the restart did not happen.
+        ToastService.Instance.Show(L("Settings_Updates_RestartFailed"), ToastType.Error, 10000);
+    }
     
     [RelayCommand] private void OpenReleasePage()
     {
@@ -345,7 +367,7 @@ public partial class SettingsViewModel
             var ffmpegTask = _deps.GetFfmpegInfoAsync();
             var dotNetTask = _deps.GetDotNetInfoAsync();
             var jsTask = _deps.GetJsRuntimeInfoAsync();
-            var ollamaTask = _deps.GetOllamaInfoAsync(PerformanceModel);
+            var ollamaTask = _deps.GetOllamaInfoAsync(SelectedModel);
 
             await Task.WhenAll(ytDlpTask, vlcTask, ffmpegTask, dotNetTask, jsTask, ollamaTask);
             
@@ -377,6 +399,7 @@ public partial class SettingsViewModel
         {
             IsCheckingDeps = false;
             RaiseExtraDepFlags();
+            UpdateSetupList();
         }
     }
 

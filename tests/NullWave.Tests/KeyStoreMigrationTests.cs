@@ -113,6 +113,19 @@ public class KeyStoreMigrationTests : IDisposable
         Assert.Equal("1", ks.GetKey("N"));
     }
 
+    [Fact]
+    public void Deleting_all_keys_unblocks_a_store_that_could_not_be_moved_aside()
+    {
+        File.WriteAllBytes(StorePath, V1Blob(Json, RandomNumberGenerator.GetBytes(32))); // another machine's key: unreadable
+        KeyStoreService ks;
+        using (new FileStream(StorePath, FileMode.Open, FileAccess.Read, FileShare.Read)) ks = Open(); // held open, so Windows cannot move it
+
+        ks.DeleteAllKeys();
+        ks.SaveKey("N", "1");
+
+        Assert.Equal("1", Open().GetKey("N"));
+    }
+
     // === NEW TESTS FOR K1-K4 FIXES ===
 
     [Fact] 

@@ -92,8 +92,7 @@ public sealed class PeerNode : IDisposable
     public static void EnsureTls13Supported()
     {
         if (OperatingSystem.IsMacOS() || (OperatingSystem.IsWindows() && !OperatingSystem.IsWindowsVersionAtLeast(10, 0, 20348)))
-            throw new PlatformNotSupportedException(
-                "This system has no TLS 1.3 (Windows 11 or Server 2022, or Linux with OpenSSL 1.1.1 or newer, is needed).");
+            throw new PlatformNotSupportedException(LocalizationService.Instance["Settings_Devices_NeedsTls13"]);
     }
 
     private X509Certificate2 Certificate => _certificate ??= _identity.CreateTlsCertificate();
@@ -177,23 +176,25 @@ public sealed class PeerNode : IDisposable
         return invite;
     }
 
-    // shortcut: first private IPv4 of an up interface (gateway first), add a picker if multi-homed users get the wrong one.
-    private static IPAddress LanAddress() =>
+    private static IEnumerable<IPInterfaceProperties> UpInterfaces() =>
         NetworkInterface.GetAllNetworkInterfaces()
             .Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback)
-            .Select(n => n.GetIPProperties())
+            .Select(n => n.GetIPProperties());
+
+    // shortcut: first private IPv4 of an up interface (gateway first), add a picker if multi-homed users get the wrong one.
+    private static IPAddress LanAddress() =>
+        UpInterfaces()
             .OrderByDescending(p => p.GatewayAddresses.Count)
             .SelectMany(p => p.UnicastAddresses.Select(a => a.Address))
             .FirstOrDefault(PairingInvite.IsLocalAddress)
-        ?? throw new InvalidOperationException("No local network address found.");
+        ?? throw new InvalidOperationException(LocalizationService.Instance["Settings_Devices_NoNetwork"]);
 
     private static IPAddress[] VpnAddresses(IPAddress primary)
     {
         try
         {
-            return NetworkInterface.GetAllNetworkInterfaces()
-                .Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback)
-                .SelectMany(n => n.GetIPProperties().UnicastAddresses.Select(a => a.Address))
+            return UpInterfaces()
+                .SelectMany(p => p.UnicastAddresses.Select(a => a.Address))
                 .Where(a => PairingInvite.IsVpnAddress(a) && !a.Equals(primary))
                 .Distinct().Take(2).ToArray();
         }
@@ -454,8 +455,8 @@ public sealed class PeerNode : IDisposable
     public async Task<(PairedDevice Device, ProfileSharePayload? Profile)> JoinAsync(PairingInvite invite,
         Action<string>? showCode = null, CancellationToken ct = default)
     {
-        if (_clock.GetUtcNow() >= invite.Expires) throw new PeerException("The invite has expired.");
-        if (invite.KeyHash == _identity.PublicKeyHash) throw new PeerException("This is your own invite.");
+        if (_clock.GetUtcNow() >= invite.Expires) throw new PeerException(LocalizationService.Instance["Settings_Devices_Expired"]);
+        if (invite.KeyHash == _identity.PublicKeyHash) throw new PeerException(LocalizationService.Instance["Settings_Devices_OwnInvite"]);
 
         await using var session = await ConnectToInviteAsync(invite, ct);
         showCode?.Invoke(PeerProtocol.PairingCode(invite.KeyHash, _identity.PublicKeyHash, invite.Token));
@@ -487,7 +488,7 @@ public sealed class PeerSession(TcpClient client, SslStream ssl, CancellationTok
         await PeerProtocol.WriteAsync(ssl, request, cts.Token);
         var reply = await PeerProtocol.ReadAsync(ssl, cts.Token);
         if (reply?.Type == PeerProtocol.Declined) throw new PeerException(LocalizationService.Instance["Settings_Devices_Declined"]);
-        if (reply?.Type != expectedType) throw new PeerException("The other device refused the request.");
+        if (reply?.Type != expectedType) throw new PeerException(LocalizationService.Instance["Settings_Devices_Refused"]);
         return reply;
     }
 
