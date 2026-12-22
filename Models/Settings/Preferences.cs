@@ -127,6 +127,7 @@ public class Preferences
     public bool EnableAutoBackups { get; set; } = true;
     /// <summary>When NullWave looks for a new version by itself: Never (default), Startup, Daily or Weekly.</summary>
     public string UpdateSchedule { get; set; } = "Never";
+    public bool? IncludePreReleases { get; set; }                // offer test versions; null = only when a test version is installed
     /// <summary>When the last update check (manual or scheduled) succeeded.</summary>
     public DateTime? LastUpdateCheckUtc { get; set; }
     public int BackupRetentionCount { get; set; } = 3;

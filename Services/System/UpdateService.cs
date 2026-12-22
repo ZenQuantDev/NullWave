@@ -40,31 +40,45 @@ public class UpdateService : IUpdateService
 {
     internal const string RepoUrl = "https://github.com/ZenQuantDev/NullWave";
     
-    private readonly UpdateManager _updateManager;
+    private readonly Func<bool?> _includePreReleases;
+    private UpdateManager? _manager;
+    private bool _managerPreReleases;
     private UpdateInfo? _pendingUpdate;
     private readonly string _displayVersion;
-    private readonly bool _isPreRelease;
-    public bool HasStagedUpdate => IsInstalled && _updateManager.UpdatePendingRestart != null;
-    public string? StagedVersion => _updateManager.UpdatePendingRestart?.Version?.ToString();
 
-    public UpdateService()
+    private bool IncludePreReleases => UpdateVersioning.IncludePreReleases(_includePreReleases(), _displayVersion);
+
+    // Which releases count is fixed when Velopack's manager is made, so a changed setting needs a new one.
+    private UpdateManager Manager
     {
+        get
+        {
+            var pre = IncludePreReleases;
+            if (_manager != null && _managerPreReleases == pre) return _manager;
+            _pendingUpdate = null; // found under the other choice
+            _managerPreReleases = pre;
+            return _manager = new UpdateManager(new GithubSource(RepoUrl, accessToken: null, prerelease: pre));
+        }
+    }
+    public bool HasStagedUpdate => IsInstalled && Manager.UpdatePendingRestart != null;
+    public string? StagedVersion => Manager.UpdatePendingRestart?.Version?.ToString();
+
+    /// <param name="includePreReleases">The user's choice; null follows the installed build. Asked on every check.</param>
+    public UpdateService(Func<bool?> includePreReleases)
+    {
+        _includePreReleases = includePreReleases;
         var infoVer = typeof(UpdateService).Assembly
             .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "0.0.0";
             
         _displayVersion = UpdateVersioning.Display(infoVer);
-        var isPreRelease = _isPreRelease = UpdateVersioning.IsPreRelease(infoVer);
-        
-        var source = new GithubSource(RepoUrl, accessToken: null, prerelease: isPreRelease);
-        _updateManager = new UpdateManager(source);
 
         Log.Information("[UpdateService] Initialized. IsInstalled={IsInstalled}, Source={Source}, Version={Version}, PreRelease={PreRelease}", 
-            _updateManager.IsInstalled, InstallSourceInfo.Current, _displayVersion, isPreRelease);
+            Manager.IsInstalled, InstallSourceInfo.Current, _displayVersion, IncludePreReleases);
     }
 
     // Self-update only for Velopack builds (installer, AppImage, portable zip); a Flatpak or distro package must not replace its own files.
-    public bool IsInstalled => _updateManager.IsInstalled && InstallSourceInfo.CanSelfUpdate(InstallSourceInfo.Current);
-    public string CurrentVersion => _updateManager.CurrentVersion?.ToString() ?? _displayVersion;
+    public bool IsInstalled => Manager.IsInstalled && InstallSourceInfo.CanSelfUpdate(InstallSourceInfo.Current);
+    public string CurrentVersion => Manager.CurrentVersion?.ToString() ?? _displayVersion;
 
     public async Task<UpdateCheckResult> CheckForUpdateAsync()
     {
@@ -73,7 +87,7 @@ public class UpdateService : IUpdateService
         try
         {
             Log.Information("[UpdateService] Checking for updates (Current: v{Version})...", CurrentVersion);
-            _pendingUpdate = await _updateManager.CheckForUpdatesAsync();
+            _pendingUpdate = await Manager.CheckForUpdatesAsync();
 
             if (_pendingUpdate == null)
             {
@@ -122,7 +136,7 @@ public class UpdateService : IUpdateService
             http.DefaultRequestHeaders.UserAgent.ParseAdd("NullWave-UpdateCheck");
             var json = await http.GetStringAsync("https://api.github.com/repos/ZenQuantDev/NullWave/releases?per_page=30");
             using var doc = JsonDocument.Parse(json);
-            var latest = UpdateVersioning.PickLatestRelease(doc.RootElement, _isPreRelease);
+            var latest = UpdateVersioning.PickLatestRelease(doc.RootElement, IncludePreReleases);
             var newer = latest is { } l && UpdateVersioning.IsNewer(l.Version, _displayVersion);
             Log.Information("[UpdateService] No updater in this build; GitHub latest is v{Latest} (current v{Current}).",
                 latest?.Version ?? "none", _displayVersion);
@@ -147,11 +161,11 @@ public class UpdateService : IUpdateService
         if (!IsInstalled) return new(StageOutcome.NotInstalled);
         try
         {
-            _pendingUpdate ??= await _updateManager.CheckForUpdatesAsync();
+            _pendingUpdate ??= await Manager.CheckForUpdatesAsync();
             if (_pendingUpdate == null) return new(StageOutcome.NoUpdate);
 
             Log.Information("[UpdateService] Downloading update v{Version}...", _pendingUpdate.TargetFullRelease.Version);
-            await _updateManager.DownloadUpdatesAsync(_pendingUpdate, progress);
+            await Manager.DownloadUpdatesAsync(_pendingUpdate, progress);
             Log.Information("[UpdateService] Update staged successfully.");
             return new(StageOutcome.Staged);
         }
@@ -170,7 +184,7 @@ public class UpdateService : IUpdateService
             return;
         }
 
-        var asset = _pendingUpdate?.TargetFullRelease ?? _updateManager.UpdatePendingRestart;
+        var asset = _pendingUpdate?.TargetFullRelease ?? Manager.UpdatePendingRestart;
         if (asset == null)
         {
             Log.Warning("[UpdateService] ApplyUpdatesAndRestart called but no update is staged.");
@@ -180,7 +194,7 @@ public class UpdateService : IUpdateService
         try
         {
             Log.Information("[UpdateService] Applying update v{Version} and restarting...", asset.Version);
-            _updateManager.ApplyUpdatesAndRestart(asset);
+            Manager.ApplyUpdatesAndRestart(asset);
         }
         catch (Exception ex)
         {

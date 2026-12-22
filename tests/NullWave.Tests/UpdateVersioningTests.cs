@@ -53,4 +53,12 @@ public class UpdateVersioningTests
         Assert.Contains("0.6.6", UpdateVersioning.StatusText(new UpdateCheckResult { IsUpdateAvailable = true, LatestVersion = "0.6.6" }, English));
 
     private static string English(string key) => NullWave.Helpers.Localization.Locales.English[key];
+
+    [Theory]
+    [InlineData(null, "0.7.0", false)]        // no choice made: as before
+    [InlineData(null, "0.7.0-beta.1", true)]
+    [InlineData(true, "0.7.0", true)]
+    [InlineData(false, "0.7.0-beta.1", false)]
+    public void Test_versions_follow_the_choice_or_else_the_installed_build(bool? choice, string installed, bool expected) =>
+        Assert.Equal(expected, UpdateVersioning.IncludePreReleases(choice, installed));
 }
