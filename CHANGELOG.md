@@ -16,6 +16,9 @@ Work for 0.7.0 "Christmas Rose" so far.
 - **Failed downloads list** in the download window: every song that did not download, with the reason and a retry
   button. It is kept after a restart.
 - **Tray icon** (off by default): Settings > General > Closing the window. Closing then hides NullWave and the music goes on.
+  Its menu shows the song and the downloads, with play or pause, next, previous and favorite. On Windows it is the normal Windows menu, light or dark.
+- **City search for the weather**: Settings > Smart features finds your city by name instead of asking for coordinates.
+  The name goes to Open-Meteo only when you press Search, and the location is kept to about 1 km.
 - **Send to phone** (File menu): copies your songs into one folder per artist, with tags, covers and playlists, ready
   to copy to a phone by USB. The next export only copies what is new.
 - **Find duplicates by sound** (Settings > Maintenance): finds the same recording under another name or in another
@@ -30,6 +33,7 @@ Work for 0.7.0 "Christmas Rose" so far.
   borders" in the menu does it for several songs at once.
 - Christmas Rose theme, sidebar sections you can move and hide (at most 6 pinned searches), and a few hidden badges.
 - **Run setup again** in Settings > Help: the setup window from the first start, with your current choices.
+- Sidebar sections and folders slide open and closed.
 - Sidebar sections also move with Alt+Up and Alt+Down in Settings > Appearance.
 - **Save queue as playlist**: button in the queue, its right-click menu, or Ctrl+S. Keeps the order; radio is left out.
 - **Lyrics from the song file** (with `--dev` until tested): plain or timed lyrics in MP3, FLAC, OGG and M4A files are shown
@@ -78,6 +82,7 @@ Work for 0.7.0 "Christmas Rose" so far.
 - Linux: USB drives and CDs show in the file browser.
 - Messages about adding songs to a playlist, moving a playlist and checking radio stations are translated.
 - Importing songs into a large library is faster, and NullWave loads fewer covers into memory at start.
+- A song that finished downloading could fail to play because its tags were still being written.
 - "Download on Add" had no effect: songs were downloaded even when it was off. Now a song added by link or from Spotify is
   only listed, and is fetched when you play it. Playlist imports always download.
 - "Auto-play next track" had no effect: the next song always started. When it is off, playback now stops after the song;

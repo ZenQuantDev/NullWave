@@ -39,6 +39,17 @@ before the first start (`backups/before-<version>-schema13-...db`).
   no connect-time guard in `UrlGuard` (reason in the file); `LoudnessScanner` measures files without a result again on each scan (`shortcut:` comment in the code).
 - **Not checked by anyone yet:** the newest fixes in the running app, a real USB stick or network drive, a real phone, a screen reader, Linux since 21-Dec.
 
+**Owner's first test, 22-Dec-2026 evening (real dev library):** library and playlists complete, song ends, menu bar, continuing downloads and Russian are fine.
+Found and fixed: the tray icon never appeared (since Avalonia 12 an icon must be in `TrayIcon.Icons` of the application; `TrayService`), so a hidden NullWave could not be
+reached or closed; a song that arrived while finishing in the background was started (`PlayerViewModel.PlaysFinishedDownloads`); a fresh download could be locked for a moment.
+Sidebar sections and folders fold with an animation (`FoldPanel`). Tray checked in a scratch copy on Windows: icon, click, menu, Quit. Not checked: the tray on Linux
+(GNOME shows no tray icons without an extension; starting NullWave again brings the window back).
+The owner confirmed the tray and these fixes. Then, at the owner's request:
+- The tray menu is a native Windows menu (`WindowsTrayMenu`: takes the right click from Avalonia's message window, message `WM_USER + 1024`; check it after each Avalonia update,
+  Avalonia's own menu shows if it changed). A WinUI menu would need the Windows App SDK, so it was not used. Linux uses the same entries (`TrayService.Entries`) in the system's menu.
+- The weather location is found by city name (`CitySearch`, `SettingsViewModel.Location.cs`, Open-Meteo geocoding). Coordinates typed in earlier keep working. Seen in English and Russian.
+- More AI models: skipped by the owner for 0.7.0 (idea in `ROADMAP.md`).
+
 Everything below is detail and history.
 
 ## Code review of the leftovers, 22-Dec-2026
