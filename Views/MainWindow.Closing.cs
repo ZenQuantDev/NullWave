@@ -40,7 +40,9 @@ public partial class MainWindow
         if (!IsVisible) Show();
         if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
         Activate();
-        if (_tray != null && DataContext is MainViewModel vm) _tray.IsVisible = vm.Settings.CloseToTray;
+        if (DataContext is not MainViewModel vm) return;
+        vm.Player.PlaysFinishedDownloads = true;
+        if (_tray != null) _tray.IsVisible = vm.Settings.CloseToTray;
     }
 
     private void HideToTray()
@@ -84,6 +86,7 @@ public partial class MainWindow
             {
                 case CloseChoice.Background:
                     if (vm.Player.IsPlaying) vm.Player.PlayPauseCommand.Execute(null); // closing means quiet
+                    vm.Player.PlaysFinishedDownloads = false;
                     _quitWhenIdle = true;
                     HideToTray();
                     await CloseIfIdleAsync();

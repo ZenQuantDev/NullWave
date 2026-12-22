@@ -637,6 +637,8 @@ public class PlaybackService : IDisposable
     {
         try
         {
+            // A song that has just been downloaded can be locked for a moment while its tags are written.
+            for (var i = 0; i < 10 && File.Exists(path) && !CanOpenLocal(path); i++) Thread.Sleep(50);
             lock (_playLock)
             {
                 bool Stale() => _disposed || playRequest != Volatile.Read(ref _playRequestGeneration);
