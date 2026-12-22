@@ -100,7 +100,7 @@ public partial class LibraryService
     {
         // A missing folder usually means an unplugged drive: then only a file carrying this track's own id or video id may
         // replace the path (that still repairs a moved folder), never a look-alike name.
-        var folderThere = Directory.Exists(Path.GetDirectoryName(track.FilePath));
+        var folderThere = FolderReachable(track.FilePath!);
         var urlId = ExtractYouTubeId(track.Url);
         var id8 = track.Id.ToString("N")[..8];
         var wanted = folderThere ? TrackNormalizer.NormalizeForCompare($"{track.Artist} - {track.Title}") : string.Empty;
@@ -373,7 +373,7 @@ public partial class LibraryService
             if (File.Exists(t.FilePath)) continue;
             missing++;
             // A missing folder usually means an unplugged or offline drive: keep the path for when it is back.
-            if (removeDeadEntries && Directory.Exists(Path.GetDirectoryName(t.FilePath))) { t.FilePath = null; _db.Update(t); removed++; }
+            if (removeDeadEntries && FolderReachable(t.FilePath!)) { t.FilePath = null; _db.Update(t); removed++; }
         }
         if (removed > 0) StateVersion++;
         return (withPath.Count, missing, removed);
@@ -389,7 +389,7 @@ public partial class LibraryService
             .Where(f => !linked.Contains(f)).ToList(); // a file belongs to one track
         // A missing folder usually means an unplugged drive: that path is right, leave it.
         var candidates = all.Where(t => string.IsNullOrEmpty(t.FilePath)
-            || (!File.Exists(t.FilePath) && Directory.Exists(Path.GetDirectoryName(t.FilePath)))).ToList();
+            || (!File.Exists(t.FilePath) && FolderReachable(t.FilePath!))).ToList();
 
         var matchedIds = new HashSet<Guid>(); var matchedFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase); var toUpdate = new List<Track>();
         foreach (var f in files)
@@ -611,6 +611,13 @@ public partial class LibraryService
             .Where(f => !onlyMarkedFiles || Path.GetFileName(f).Contains(TagWritePolicy.RecoveryMarker, StringComparison.OrdinalIgnoreCase))
             .ToList();
 
+        // One level down: artist folders. There only marked files count, so anything else kept in a subfolder is safe.
+        var activeDir = Path.GetFullPath(NullWavePaths.ResolveDownloadsDir(_prefs?.Current.DownloadDirectory));
+        files.AddRange(Directory.GetDirectories(downloadsDir)
+            .Where(d => Path.GetFileName(d) != OrphansFolder && !string.Equals(Path.GetFullPath(d), activeDir, StringComparison.OrdinalIgnoreCase))
+            .SelectMany(d => Directory.EnumerateFiles(d, "*.*", new EnumerationOptions { IgnoreInaccessible = true }))
+            .Where(f => AudioFiles.IsAudio(f) && Path.GetFileName(f).Contains(TagWritePolicy.RecoveryMarker, StringComparison.OrdinalIgnoreCase)));
+
         // SWEEP GUARD: Abort if DB paths are stale and it looks like everything is orphaned
         var orphanCount = files.Count(f => !known.Contains(Path.GetFullPath(f)));
         if (files.Count >= 10 && orphanCount * 2 > files.Count)
@@ -621,7 +628,7 @@ public partial class LibraryService
 
         int orphaned = 0, moved = 0, failed = 0;
 
-        var orphansDir = Path.Combine(downloadsDir, "_orphans");
+        var orphansDir = Path.Combine(downloadsDir, OrphansFolder);
 
         foreach (var f in files)
         {

@@ -78,6 +78,14 @@
                     <Border Height="1" Background="{StaticResource BrushBorder}" Margin="{StaticResource MarginSm}"/>
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
+                            <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Downloads_ArtistFolders_Title}"/>
+                            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Downloads_ArtistFolders_Desc}" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <ToggleSwitch Grid.Column="1" IsChecked="{Binding SortDownloadsByArtist}" VerticalAlignment="Center"/>
+                    </Grid>
+                    <Border Height="1" Background="{StaticResource BrushBorder}" Margin="{StaticResource MarginSm}"/>
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
                             <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Audio_Quality_Title}"/>
                             <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Audio_Quality_Desc}"/>
                         </StackPanel>

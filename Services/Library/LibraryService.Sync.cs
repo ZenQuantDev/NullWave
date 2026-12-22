@@ -151,7 +151,7 @@ public partial class LibraryService
         List<Track> candidates;
         lock (_tracksLock) candidates = _tracks.Where(t => t.SourceHash != null && !string.IsNullOrEmpty(t.FilePath)).ToList();
         // Disk checks stay outside the lock. A missing folder is an unplugged drive, not lost files (same rule as RepairPaths).
-        candidates = candidates.Where(t => System.IO.File.Exists(t.FilePath) || Directory.Exists(Path.GetDirectoryName(t.FilePath))).ToList();
+        candidates = candidates.Where(t => System.IO.File.Exists(t.FilePath) || FolderReachable(t.FilePath!)).ToList();
         var missing = new List<Track>();
         var changed = new List<Track>();
         foreach (var t in candidates)

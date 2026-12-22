@@ -173,10 +173,13 @@ public partial class DatabaseService : IDisposable
     }
 
     /// <summary>Saves changes to an existing track. Never inserts, so a late background save cannot bring back a deleted track.</summary>
-    public void Update(Track track)
+    public void Update(Track track) => TryUpdate(track);
+
+    /// <summary>Saves the track now and says whether that worked, for callers that must undo something when it did not.</summary>
+    public bool TryUpdate(Track track)
     {
-        try { UpdateTrackRecord(TrackRecord.FromTrack(track)); }
-        catch (Exception ex) { Log.Error(ex, "[DatabaseService] Update failed for {Title}", track.Title); }
+        try { UpdateTrackRecord(TrackRecord.FromTrack(track)); return true; }
+        catch (Exception ex) { Log.Error(ex, "[DatabaseService] Update failed for {Title}", track.Title); return false; }
     }
 
     // Update never inserts: a background job saving a track the user already deleted must not bring it back.

@@ -61,6 +61,21 @@ public partial class SettingsViewModel
     [RelayCommand] private void ReviewDuplicates() => ReviewDuplicatesRequested?.Invoke();
     public event Action? CompareBySoundRequested;
     [RelayCommand] private void CompareBySound() => CompareBySoundRequested?.Invoke();
+    public event Action? SortArtistFoldersRequested;
+    private string _artistFoldersStatus = "";
+    public string ArtistFoldersStatus { get => _artistFoldersStatus; set { _artistFoldersStatus = value; OnPropertyChanged(); } }
+    [RelayCommand] private void SortArtistFolders() { ArtistFoldersStatus = L("Settings_Maintenance_Status_ScanningFiles"); SortArtistFoldersRequested?.Invoke(); }
+    /// <summary>Null means the preview was turned down; all zeros that there was nothing to move.</summary>
+    public void ReportArtistFolders(ArtistFolderResult? result)
+    {
+        ArtistFoldersStatus = result switch
+        {
+            null => L("Settings_Maintenance_Folders_Cancelled"),
+            { Moved: 0, Skipped: 0, Failed: 0 } => L("Settings_Maintenance_Folders_Nothing"),
+            _ => string.Format(L("Settings_Maintenance_Folders_Done"), result.Moved, result.Skipped, result.Failed)
+        };
+        ToastService.Instance.Show(ArtistFoldersStatus, result is { Failed: > 0 } ? ToastType.Warning : ToastType.Info, scope: "maintenance");
+    }
     [RelayCommand] private void PreviewSyncFiles() { SyncFilesStatus = L("Settings_Maintenance_Status_ScanningFiles"); SyncFilesRequested?.Invoke(true); }
     [RelayCommand] private void SyncFiles() { SyncFilesStatus = L("Settings_Maintenance_Status_SyncingFiles"); SyncFilesRequested?.Invoke(false); }
     [RelayCommand] private void RequestBackfillDurations() => BackfillDurationsRequested?.Invoke();
@@ -82,6 +97,7 @@ public partial class SettingsViewModel
             case "ForceCleanTitles": ForceCleanStatus = message; break;
             case "RemoveDuplicates": DedupeStatus = message; break;
             case "SyncFiles": SyncFilesStatus = message; break;
+            case "SortArtistFolders": ArtistFoldersStatus = message; break;
             case "ClearThumbnails": ThumbnailStatus = message; break;
             case "RepairPaths" or "ReimportAssets" or "ForceMetaResync" or "RebuildFromFiles": RepairStatus = message; break;
         }
