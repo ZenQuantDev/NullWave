@@ -1,5 +1,5 @@
 # Maintainer: ZenQuant <set before the first AUR push>
-# Draft for the AUR package nullwave-bin (docs/FUTURE-DESIGN.md 12d). Not published yet; not built with makepkg yet.
+# Draft for the AUR package nullwave-bin (docs/FUTURE-DESIGN.md 12d). Not published yet; builds and installs on Arch (23-Dec-2026).
 pkgname=nullwave-bin
 pkgver=0.6.6
 pkgrel=1
@@ -30,7 +30,7 @@ sha256sums_aarch64=('810da8543bcd31af9df820c40c133866d75503b2615d598bb23048d85ee
 
 package() {
     install -d "$pkgdir/opt/nullwave" "$pkgdir/usr/bin"
-    bsdtar -xf "$srcdir/NullWave-$pkgver-$CARCH.tar.gz" -C "$pkgdir/opt/nullwave"
+    bsdtar --no-same-owner -xf "$srcdir/NullWave-$pkgver-$CARCH.tar.gz" -C "$pkgdir/opt/nullwave"
     chmod 755 "$pkgdir/opt/nullwave/NullWave"
     # Tells the app it came from a package: it shows "System package" and does not update itself (12a).
     echo aur > "$pkgdir/opt/nullwave/install-source"
