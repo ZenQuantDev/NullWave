@@ -19,6 +19,8 @@ internal static class TestEnvironment
         var dir = Path.Combine(Path.GetTempPath(), "nullwave-tests-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(dir);
         Environment.SetEnvironmentVariable("NULLWAVE_HOME", dir);
+        // Linux: every KeyStoreService of a test would leave a key in the developer's own keyring. GitHub has none either.
+        if (OperatingSystem.IsLinux()) Environment.SetEnvironmentVariable("DBUS_SESSION_BUS_ADDRESS", "disabled:");
 
         // Folders holding a test DLL stay locked until that run exits, so a later run removes them.
         foreach (var pattern in new[] { "nw-roots-*", "nw-problems-*" })
@@ -37,6 +39,10 @@ internal static class TestEnvironment
 
 public class TestEnvironmentGuardTests
 {
+    [Fact]
+    public void The_real_keyring_is_out_of_reach_during_tests()
+        => Assert.False(new NullWave.Services.Security.SecretServiceProtector().IsAvailable);
+
     [Fact]
     public void Data_folder_is_a_temp_folder_during_tests()
         => Assert.StartsWith(Path.GetTempPath(), NullWavePaths.DataDir, StringComparison.OrdinalIgnoreCase);
