@@ -125,7 +125,7 @@ public class PlaybackServiceLazyInitTests
     public async Task Crossfade_with_a_failing_engine_returns_without_throwing()
     {
         using var h = new Harness();
-        var generation = await h.Service.CrossfadeToAsync("next.mp3", 1000, 0.8f);
+        var generation = await h.Service.CrossfadeToAsync("next.mp3", 1000);
         Assert.Equal(h.Service.CrossfadeGeneration, generation);
         Assert.False(h.Service.IsCrossfading);
     }
