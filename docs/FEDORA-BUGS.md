@@ -96,7 +96,7 @@ Ctrl+K palette. All of those were otherwise fine (nothing clipped, plurals right
 - **Expected:** the Added column in Russian ("18 дек. 2026") and a Russian source name.
 - **Actual:** "18 Dec 2026" and "Local". Cause: `TrackViewModel.cs:18` and `TrackDetailViewModel.cs:234`, `235`, `255` format
   dates with `"dd MMM yyyy"` and no culture, so the app's language is not used. `RelativeTimeConverter.cs:29` does pass a culture.
-- **Status:** dates fixed 22-Dec-2026 (month names follow the app language); the "Local" chip is still open, "Unknown" too (seen 23-Dec-2026).
+- **Status:** dates fixed 22-Dec-2026 (month names follow the app language); the source name and "Unknown" fixed 23-Dec-2026 (`LibraryTextConverter`), seen on Windows.
 
 **7c. Slider units.**
 - **Steps:** language Russian, Settings > Audio.
@@ -154,14 +154,16 @@ shows an empty box where the volume and buttons go; it fills in when the app has
   normal folder can no longer be opened, and the keys have to be typed in again. A normal user with one folder is not affected.
 - **Cause:** `SecretServiceProtector` stores the key as `application=dev.nullwave.keystore, purpose=keystore-master`, without the folder;
   `KeyStoreService` clears it when keys are deleted.
-- **Status:** **open**, not fixed: a key per folder needs a move of the existing key. Until then do not try a wipe with `--home` on Linux.
+- **Status:** **fixed 23-Dec-2026.** The normal folder keeps its key. Every other folder gets one of its own; the key's id is part of the encrypted file, so a moved folder
+  still opens. A folder written with the shared key gets its own at the next start. Seen on Ubuntu with the real GNOME keyring: keys deleted in one folder, the normal one still
+  opened; a moved folder too. Limits: a copied folder shares the key with its original, and 0.6.6 cannot read the keys of a folder that is not the normal one any more.
 
 ## 12. Added column: months of rows on screen, and the column is cut beside a side panel
 
 - **Steps:** switch the language and look at songs that are on screen. Open the queue or lyrics at the normal window size.
 - **Actual:** (a) after item 10's fix, rows already on screen still show the old month name until they are drawn anew (restart).
   (b) with the panel open the date is cut ("23 Dec 2("), in Russian the heading "Добавлено" too. Noto Sans is wider than the Windows font.
-- **Status:** **open**, cosmetic. Not fixed during the feature freeze.
+- **Status:** **fixed 23-Dec-2026**: rows follow the language at once, and all columns fit beside the queue at 1280 x 780 (seen on Windows, in Russian). Not seen with Noto Sans.
 
 ## 13. Tests: language tests fail when only part of the suite is run
 
@@ -169,7 +171,7 @@ shows an empty box where the volume and buttons go; it fills in when the app has
 - **Expected:** all pass, as in the full run and when `LanguageSwitch` runs alone.
 - **Actual:** 8 or 9 fail with "The calling thread cannot access this object because a different thread owns it". Commit `bf234f3` does the same.
 - **Cause (from the stack, not proven further):** controls left from earlier UI tests still follow the language, and these tests switch it from a test thread.
-- **Status:** **open**, tests only. Run the suite whole.
+- **Status:** **fixed 23-Dec-2026**: these tests now switch the language on the UI thread. The run above passes (163 of 163).
 
 ## 14. A fresh pairing invite counts as expired when the joining computer's clock is fast
 
@@ -188,7 +190,7 @@ shows an empty box where the volume and buttons go; it fills in when the app has
 - **Expected:** the picture looks like the window.
 - **Actual:** the pass picture shows only the upper left part of the QR code, twice as large, so it cannot be scanned. On the card the avatar circle is empty.
   After saving, the pass also jumped to the top left in the window and covered its title.
-  Small and still open: a JPG of the pass has black corners (JPG has no transparency), and the card shows its "..." menu button.
+  Also: a JPG of the pass had black corners (JPG has no transparency), and the card showed its "..." menu button. Both fixed later that day, seen on Windows.
 - **Cause:** `ProfileWindow.ExportProfileCard` draws at scale 2 with `RenderTargetBitmap` (192 dpi). The contents of a box with a `BoxShadow` are then
   scaled twice. The same window drawn at 1 is right, at 1.5 the QR is moved and enlarged, at 2 it is out of the picture (Avalonia 12.2.2).
 - **Fix:** the picture is painted with a `VisualBrush` at normal DPI, and the parent lays the element out again afterwards.
@@ -200,13 +202,13 @@ shows an empty box where the volume and buttons go; it fills in when the app has
 - **Steps:** add `https://kexp.streamguys1.com/kexp160.aac` (done through the dev channel's `import_url`, not typed by hand).
 - **Expected:** a radio station. **Actual:** a song titled "kexp.streamguys1.com/kexp160.aac" by the artist "https:", which did not play. As `.pls` or `.m3u` it works.
 - **Cause:** `TrackInputViewModel.DetectMediaType` knows a stream only by `.m3u8`, `.m3u`, `.pls`, "icecast", "/stream" or a host with "radio" in it.
-- **Status:** **open**, not fixed during the feature freeze.
+- **Status:** **fixed 23-Dec-2026**: for a direct link of an unknown site NullWave asks the server for its headers. "icy-" headers, or sound without a length, mean radio. Seen with the KEXP address (added as radio; not listened to).
 
 ## 17. File sizes on the Files page stay English in Russian
 
 - **Steps:** language Russian, open Files. **Expected:** "5,1 МБ". **Actual:** "MB".
 - **Cause:** `FileSizeConverter` (`FileSystemConverters.cs:32`) has fixed units; some texts in `Locales.cs` with a unit were not checked.
-- **Status:** **open**, cosmetic.
+- **Status:** **fixed 23-Dec-2026** (tested, not seen on the Files page). The decimal sign follows the system, as everywhere in the app.
 
 ## 18. Linux: an expired invite says "refused" instead of "expired" (one test fails)
 
@@ -236,11 +238,33 @@ shows an empty box where the volume and buttons go; it fills in when the app has
 - **Status:** fixed in the code on 23-Dec-2026, except the open points; 15 new tests. The jump itself was only tested with a made-up clock, not by changing the clock of a running app.
   Seen in the running app on Fedora: Next, Previous, pause and resume, one skip counted per song, and a song file dated 4 hours ahead is imported from the inbox at once.
 
+## 20. NullWave opens about 10 seconds late while the keyring is closed or was never set up
+
+- **Seen on** a fresh Arch with KDE Plasma, 23-Dec-2026 (0.6.6 and 0.7.1): window after 12 s instead of 2 s, at every start until a wallet exists. The same on Ubuntu with automatic login.
+- **Steps:** new user account, never open KWallet, start NullWave. KDE asks to set up a wallet; NullWave shows nothing meanwhile.
+- **Cause:** `IdentityService` made the identity key during start and waited up to 10 s for `secret-tool` on the UI thread.
+- **Status:** **fixed 23-Dec-2026**: the key is made when Profile or pairing first needs it, saved in the background, and reading keys no longer waits for a write.
+  Seen on Arch and Ubuntu with Profile opened at start: window after about 2 s while the keyring did not answer. If it never answers, the key lasts until NullWave closes, as before.
+
+## 21. GNOME shows a gear instead of the NullWave logo in the dock
+
+- **Seen on** Ubuntu 26.04 (GNOME 50), 23-Dec-2026. KDE shows the logo.
+- **Cause:** GNOME finds the menu entry of a running window only by `StartupWMClass`, and ours had none.
+- **Status:** **fixed 23-Dec-2026** in the entry the AppImage writes and in the AUR package; tried with a hand-made entry of the same content, not with a new AppImage.
+  Without a menu entry (`tar.gz`, `dotnet run`) GNOME still shows the gear.
+
+## 22. "Member since" always shows the current month
+
+- **Found** in the code, 23-Dec-2026, all systems. The date of the first start was no longer stored since 0.6, so the month moved on and the Veteran badge could not be earned.
+- **Status:** **fixed 23-Dec-2026**. A profile without a date gets the age of its data folder.
+
 ## Seen on 23-Dec-2026, but not NullWave bugs
 
 - **The laptop's clock is 4 hours ahead after sleep.** Windows is on the same laptop and keeps the hardware clock in local time; Fedora read it as UTC. Lasting fix: hardware clock
   in UTC for both. Fedora: `sudo timedatectl set-local-rtc 0`. Windows (as administrator):
   `reg add "HKLM\SYSTEM\CurrentControlSet\Control\TimeZoneInformation" /v RealTimeIsUniversal /t REG_DWORD /d 1 /f`.
+  After `set-local-rtc 0`, run `sudo hwclock --systohc --utc && systemctl reboot`: until the restart Fedora kept writing local time to the hardware clock.
+  Checked 23-Dec-2026: right after the restart and 15 minutes later. The Windows half is not done yet.
 - **After such a jump `dotnet build` and `dotnet test` can use old files without saying so:** the built files are dated in the future and count as newer than your changes. Delete `bin` and `obj`, or `touch` them.
 - Playback pauses when the chosen output device disappears: WirePlumber's own setting `linking.pause-playback`. Play and Next then work on the normal output.
 - Switching Mono during a song cuts the sound for about 0.9 s (known VLC 3 limit). A radio stream took about 6 s to start on a slow network.
