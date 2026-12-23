@@ -491,9 +491,10 @@ public sealed class PeerSession(TcpClient client, SslStream ssl, CancellationTok
     public async Task<PeerMessage> RequestAsync(PeerMessage request, string expectedType)
     {
         await PeerProtocol.WriteAsync(ssl, request, cts.Token);
-        var reply = await PeerProtocol.ReadAsync(ssl, cts.Token);
-        if (reply?.Type == PeerProtocol.Declined) throw new PeerException(LocalizationService.Instance["Settings_Devices_Declined"]);
-        if (reply?.Type != expectedType) throw new PeerException(LocalizationService.Instance["Settings_Devices_Refused"]);
+        // A device that hangs up shows as an error on Windows but as a normal end on Linux: one kind of error for both.
+        var reply = await PeerProtocol.ReadAsync(ssl, cts.Token) ?? throw new EndOfStreamException();
+        if (reply.Type == PeerProtocol.Declined) throw new PeerException(LocalizationService.Instance["Settings_Devices_Declined"]);
+        if (reply.Type != expectedType) throw new PeerException(LocalizationService.Instance["Settings_Devices_Refused"]);
         return reply;
     }
 
