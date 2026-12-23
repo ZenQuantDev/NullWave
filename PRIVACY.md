@@ -45,7 +45,7 @@ Weather requests send your approximate coordinates (the city you chose, rounded 
 
 ### Radio & Streaming
 
-- **radio-browser.info** (and its volunteer-run mirror servers): Community radio station directory. Searches and station lookups are sent to one of these servers. Resolving a station's stream URL for playback registers one "play" with the directory. Radio streams themselves connect directly to each station's own server.
+- **radio-browser.info** (and its volunteer-run mirror servers): Community radio station directory. Searches and station lookups are sent to one of these servers. Resolving a station's stream URL for playback registers one "play" with the directory. Radio streams themselves connect directly to each station's own server. When you add a direct link of a site NullWave does not know, that server is asked once whether the address is a live stream.
 - **somafm.com**: SomaFM internet radio streams. With the SomaFM plugin from the plugin store, also its channel list (api.somafm.com)
 - **laut.fm**: only if you install the laut.fm plugin from the plugin store: station searches (api.laut.fm) and streams
 

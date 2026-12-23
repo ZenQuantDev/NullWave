@@ -407,6 +407,19 @@ public class TrackInputViewModel : ViewModelBase
             return;
         }
 
+        // Many stations use a plain address ("/kexp160.aac"). Only the server can tell such a stream from a song.
+        var mediaType = DetectMediaType(url);
+        if (mediaType == MediaType.Music && SelectedSource == TrackSource.Unknown)
+        {
+            using var http = UrlGuard.CreateImageClient();
+            if (await UrlGuard.IsLiveStreamAsync(http, url))
+            {
+                mediaType = MediaType.Radio;
+                if (providedTitle == _autoTitle) providedTitle = string.Empty; // "Unknown Title", filled in while it still counted as a song
+                if (InputArtist == _autoArtist) InputArtist = string.Empty;
+            }
+        }
+
         var usedFallbackTitle = string.IsNullOrWhiteSpace(providedTitle);
         var fallbackTitle = SelectedSource switch
         {
@@ -417,7 +430,7 @@ public class TrackInputViewModel : ViewModelBase
             TrackSource.Audiomack  => "Audiomack track",
             TrackSource.ArchiveOrg => "Archive.org track",
             TrackSource.Mixcloud   => "Mixcloud set",
-            _                      => DetectMediaType(url) == MediaType.Radio
+            _                      => mediaType == MediaType.Radio
                 ? FriendlyRadioName(url)
                 : StripQueryStringForDisplay(url)
         };
@@ -430,7 +443,7 @@ public class TrackInputViewModel : ViewModelBase
             Artist       = InputArtist.Trim(),
             Url          = url,
             Source       = source,
-            MediaType    = DetectMediaType(url),
+            MediaType    = mediaType,
             AlbumArtPath = _lastFetchedThumbnail
         };
         _lastFetchedThumbnail = null;
