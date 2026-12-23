@@ -13,6 +13,8 @@ Search inside them; the longer ones start with a table of contents.
 | [TESTING.md](TESTING.md) | Manual tests still to run before a release, test links |
 | [HOME-TESTS.md](HOME-TESTS.md) | Short list of what the maintainer tests by hand on Windows and Fedora before release |
 | [PLUGINS.md](PLUGINS.md) | Writing plugins, bundled providers, the store, the plugin plan |
+| [PAIRING.md](PAIRING.md) | Pairing own devices and friends: what works, steps, all ideas (0.7.1 and later) |
+| [FEDORA-CHECKLIST-0.7.0.md](FEDORA-CHECKLIST-0.7.0.md) | What to test on the Fedora laptop before 0.7.0 |
 | [PLANS.md](PLANS.md) | Audio, wallpaper, scenes, settings cleanup, P2P |
 | [LINUX.md](LINUX.md) | Fedora and Linux work and checklist |
 | [RESEARCH.md](RESEARCH.md) | Background studies behind the plans |

@@ -1,0 +1,177 @@
+# Pairing: plan and ideas (23-Dec-2026)
+
+The main topic of the 0.7.x releases, for everyone who uses NullWave: your own devices **and** friends. Work happens on `dev/v0.7.1`.
+Owner, 23-Dec-2026: all steps below should be built; each part ships when it is ready, in 0.7.1, 0.7.2 or 0.7.3. The owner's own ideas about sync are still to come.
+Unfinished parts stay behind `DevMode.ShowV07Features`.
+
+Older research: [PLANS.md](PLANS.md) ("P2P research", "Paired devices: access levels and Tailscale"). Listen Together and shared playlists: [FUTURE-DESIGN.md](FUTURE-DESIGN.md) section 15.
+Decisions D5 and D15: [PROJECT.md](PROJECT.md).
+
+## Where we are
+
+Works: a one-time invite (QR or text, 5 minutes), the same 6-digit code on both screens, Allow or Deny, TLS 1.3 with the other side's key pinned, Remove. It is in Profile > Sharing.
+Tested 23-Dec-2026 between a PC and Windows Sandbox: same code on both, Deny, used invite refused. Tailscale between two PCs is ticked in TESTING.md.
+
+**Once paired, the devices cannot do anything together.** What is missing in the code:
+
+| Gap | Where |
+|---|---|
+| The other device's address is not saved, so there is no reconnect | `PairedDevice` (name, key hash, date, access) |
+| Listening is off at every start, so nobody can be reached later | `DevicesViewModel.IsPairingAllowed` |
+| Another protocol version is refused outright. A friend on 0.7.1 and one on 0.7.2 could not talk | `PeerProtocol.ReadAsync` |
+| A connection ends after 8 messages or 15 seconds; a message is at most 64 KB | `PeerNode`, `PeerProtocol` |
+| Remote commands have no buttons on the sending side | `RemoteControl` (not wired) |
+| Tailscale devices can be read but are not offered | `Tailscale.ParsePeers` (not wired) |
+| After a used invite the guest reads "did not answer. Check the network", which is misleading | `DevicesViewModel.Explain` |
+| Songs have no key that is the same on two devices (`ContentHash` and `Fingerprint` exist but are never filled) | `TrackKey` |
+
+## Steps
+
+Each step is useful alone and can be released alone. S, M, L = small, medium, large.
+
+| # | Step | Size | Needs |
+|---|---|---|---|
+| 1 | **Stay connected.** Save addresses, reconnect, show online or offline, "keep reachable" switch (off by default). Protocol 3: both sides say what they can do, so different versions work together | M | - |
+| 2 | **Mine or a friend's.** Asked when pairing; sets the permissions below | S | 1 |
+| 3 | **Find devices** on the network and in Tailscale, then compare the code. The invite stays for everything else | M | 1 |
+| 4 | **Remote.** Now playing, play, pause, next, previous, volume, queue | M | 1, 2 |
+| 5a | **Send a list** (own devices and friends): names, links, song details and small covers (see "What a list contains"). The receiver sees what they have and what is missing, and imports by hand | S | 1, 2 |
+| 5b | **Send music files** (own devices only). The receiver accepts and gets only what is missing | M | 5a |
+| 6 | **Continue on this device.** Same song, same second, same queue | S | 4, 5b |
+| 7 | **Compare libraries.** What each side lacks; copy with one click (own devices) | M | 5b |
+| 8 | **Sync** favorites, playlists, play counts. Needs a database change (change stamps and deletions). Preview and backup before the first run | L | 7 |
+| 9 | **Listen together.** Same song at the same time, guests add songs | L | 4, 5a |
+
+D15 said "library sync over the internet first". Changed 23-Dec-2026: sync is step 8, on parts that are tested by then.
+
+### Permissions
+
+| | My device | Friend |
+|---|---|---|
+| Profile card | yes | yes |
+| See what is playing | yes | off, can be turned on |
+| Remote control | yes | off; "ask every time" can be turned on |
+| Send a list (details, links, small covers; no music) | yes | yes, the receiver accepts each one |
+| Send music files | yes | never (owner, 23-Dec-2026) |
+| Compare and sync the library | yes | never |
+
+### What a list contains
+
+Owner, 23-Dec-2026: send all the information, not only names.
+
+- Per song: title, artist, album, track number, length, year, genre and tags, web link, and the MusicBrainz id or fingerprint when known (finds the same song under another name).
+- Per playlist: name, description, order, cover.
+- Covers as small pictures (proposal: 256 px, about 15 KB each), after the text and only for songs the receiver does not have. A message is at most 64 KB today, so covers need sending in parts (part of protocol 3).
+- Never: file paths, play counts, ratings, listening times, API keys, private notes. The sender sees what will be sent.
+- Everything received is untrusted: length limits on texts, links only through `UrlGuard`, pictures are decoded and saved again, never stored as they came.
+- The M3U file stays for sharing without a connection; it carries less (name, artist, length, link).
+
+### Rules for every step
+
+- Off by default. No account, no NullWave server. The pinned key decides trust, never a name or an address.
+- Friends never get music files. The code that sends files refuses every device that is not marked as "mine", whatever the other side asks for.
+- The receiver accepts before a file is written. File names are cleaned, files go into one folder, size limit, checksum, only audio types.
+- Nothing is deleted on another device without a preview. A backup comes first.
+- Being visible on the network shows a name to everyone there: only while the Sharing page is open, or with "keep reachable" on.
+- `PRIVACY.md` and the text on the Sharing page change **in the same commit** as the feature ("No files are transferred" is true today and stops being true with step 5b).
+- Every message type gets a test for a stranger, a friend and an own device.
+
+### Friends who are not on the same network
+
+Owner, 23-Dec-2026: **Tailscale is enough for the first version**; more can come later.
+
+What Tailscale's documentation says (read 23-Dec-2026, not tried with two accounts):
+
+- A friend can stay in their own Tailscale network. You share **one machine** with them by a link; free on every plan. They see only that machine.
+- **A shared machine can answer but cannot start a connection**, unless both sides share ("mutually share").
+  So the friend must be the one who joins and reconnects. NullWave must use that one open connection in both directions and must not depend on calling back.
+- The shared machine can have **another address** in the friend's network. Save several addresses, and trust the pinned key, not the address.
+- The other way is to invite the friend into your own network (6 users on the free plan). Then both can connect, but they may see your other devices.
+
+NullWave should explain this in three steps on the Sharing page, with a link.
+
+- **Without any connection:** a playlist as a file through any chat. The app can already write one without paths from this PC (`M3uWriter`, option `Share`) and import it. Step 5a sends more than this file can hold, but uses the same import window.
+- **Later, to be researched:** iroh (connects two PCs directly, falls back to a relay). 1.0 is out (June 2026) with Python, Node.js, Swift and Kotlin; for .NET only a C library that has to be built by hand (checked 23-Dec-2026). A relay sees addresses, not content, and somebody has to run it.
+- SIPSorcery stays excluded (D5).
+
+## Recommended order for the first release
+
+1. Step 1 (stay connected, protocol 3). Everything else stands on it, and it is the only step that is hard to change later.
+2. Step 2 (mine or a friend's), together with step 1: the permission is then in the saved data from the start.
+3. Step 5a (send a list). Small, useful for friends at once, no copyright question, most of the code exists.
+4. Step 4 (remote).
+
+These four make a good first pairing release. 5b, 6 and 7 follow for own devices; sync (8) waits for the owner's ideas.
+
+Ideas that fit "friends get lists only": mixtape, our mix, chain playlist, song of the day (all send names and links). Party ideas and listen together need the song on both sides; who lacks it, skips it.
+
+## More ideas
+
+Nothing here is decided. Sorted by how well it fits, best first in each group. "After" = the step it needs.
+
+### Useful
+
+| Idea | After |
+|---|---|
+| **Rescue:** a song file is missing or damaged here, but fine on the other device: "Get it back" | 7 |
+| **Better copy:** the other device has the song in higher quality, or with cover, lyrics or tags: offer it | 7 |
+| **Borrow the strong PC:** the laptop uses the desktop's local AI, converts songs or scans loudness there | 1 |
+| **Backup buddy:** the encrypted backup is also kept on the other device | 5b |
+| **Second screen:** the other device shows big lyrics, cover or a scene | 4 |
+| **Fetch once:** covers, lyrics and artist photos come from the other device before the internet | 7 |
+| **Sync by USB stick:** an encrypted file instead of a network | 8 |
+| **Guest pass:** a QR code, valid 2 hours, may only add songs to the queue. From a phone browser, no app | 4 |
+| **Alarm in the other room:** wake up with music on another device; sleep timer for all devices | 4 |
+
+### With friends
+
+| Idea | After |
+|---|---|
+| **Mixtape:** songs in a fixed order with a cover and a note for each one, signed by you. The next song shows only when it starts | 5a |
+| **Our mix:** a playlist both will like, worked out from the two profile cards. No library is sent | 2 |
+| **Time capsule:** a song or mixtape that opens on a chosen day. (Honest limit: a clever friend can open it early) | 5a |
+| **Chain playlist:** it goes from friend to friend, each adds one song and sees only the last one. At the end everyone sees it all | 5a |
+| **Song of the day:** send one song a day to each other; a shared streak grows | 5a |
+| **Listening now:** see what a friend plays and join in; a small wave or heart flies over their player | 4 |
+| **Bridge:** a playlist that walks from your taste to theirs in ten songs | 2 |
+| **Secret Santa mixtape** in December: everyone gets one friend to make a mixtape for | 5a |
+| **Pairing badges:** first device, first friend, ten mixtapes | 1 |
+
+### Party
+
+| Idea | After |
+|---|---|
+| **Vote queue:** guests vote, the most wanted song comes next; the host can always overrule | 9 |
+| **Guess the song:** NullWave plays a few seconds from your own library, everyone answers on their device | 9 |
+| **Song duel:** two songs, the group votes, the winner stays | 9 |
+| **Karaoke for two:** lyric lines alternate between the devices | 9 |
+| **Silent disco:** everyone hears the same song on their own headphones, or picks one of two DJs | 9 |
+
+### Crazy
+
+| Idea | Catch |
+|---|---|
+| **House sound:** all PCs at home play in time | Different sound cards drift; needs constant correction. LibVLC may be too coarse |
+| **Two laptops as a stereo pair:** one plays left, one right | Needs about 1 ms accuracy, much harder than the above |
+| **My radio station:** friends tune in to your queue, you talk between songs | Sends sound to others: copyright, and only for invited friends |
+| **Pair by sound:** one PC plays a short chirp, the other hears it | Needs a microphone; the 6-digit code must stay |
+| **The music follows you:** it moves to the PC you use last | Needs a rule against jumping around |
+| **Family tree of a song:** who gave whom which song, over all friends | Tells others who your friends are: only with everyone's consent |
+| **Two libraries, one brain:** the local AI makes a playlist from both libraries and explains why | Own devices only |
+
+**Best value for the work:** rescue, better copy, guest pass, mixtape, our mix, chain playlist.
+
+## Testing
+
+1. Unit tests, and two copies on one PC with separate `--home` folders.
+2. PC and Windows Sandbox: `tools/sandbox/Test-Sandbox.ps1` (own address, clean each time). Only "PC joins the Sandbox" was tried.
+3. Fedora in Hyper-V (allowed; installed 23-Dec-2026, needs a restart, the machine is not created yet). Not for judging sound.
+4. The Fedora laptop: real Wi-Fi, Tailscale, firewall, media keys.
+
+Always also: an older NullWave on the other side, the connection cut in the middle, a full disk, Deny, a removed device.
+
+## Open questions for the owner
+
+1. The owner's ideas about sync.
+
+Answered 23-Dec-2026: friends get only lists to import by hand, with all song details, links and small covers; Tailscale is enough at first; Hyper-V yes.

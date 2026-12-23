@@ -30,7 +30,7 @@
 | **v0.6.5**  | Hardening & File Safety | Stable tag is pending deletion/recreation; current main contains post-tag close-out. Landed work includes the motion pass (timing tokens, structural convergence, sidebar promotion, filter dip-dissolve, ControlStyles tokenization), smart-playlist fixes, Ubuntu overlay fix, README badges, Phase 28 docs, the release matrix scaffold, license compliance, library quality-of-life (drag-and-drop import, M3U export, Delete key), and the track-deletion/queue audit fixes. |
 | **v0.6.6**  | Launch Readiness        | Plugins, wallpaper system, expanded audio, keyboard, gamepad, media keys, pairing, streaks and lyrics, then docs, release smoke test, clean-machine check and feature freeze. Shipped 20-Dec-2026. |
 | **v0.7.0**  | "Christmas Rose" (target 2-3 Jan 2027) | Feature freeze since 22-Dec-2026, fixes only. Dependency updates (done), density modes, Christmas Rose theme, sidebar sections + pin limit 6, Easter eggs with hidden badges, better metadata, website + plugin index/store, release banners, fingerprint schema, unhide lyrics / command palette / audio / plugin system, SignPath prototype. Everything tested by hand first. |
-| **v0.7.1**  | painting name (minor release), target about 18 Jan 2027 | Finish and show what is still hidden behind `--dev`, improve what exists, convert songs and covers. Pairing system: trusted devices and friends, one-click track-link sharing (docs/PLANS.md section 4). |
+| **v0.7.1**  | painting name (minor release), target about 18 Jan 2027 (pairing parts may move to 0.7.2 or 0.7.3) | Finish and show what is still hidden behind `--dev`, improve what exists, convert songs and covers. **Pairing** is the main topic: own devices and friends, steps and ideas in [docs/PAIRING.md](docs/PAIRING.md). |
 | **v0.7.2**  | painting name (minor release) | Fingerprint job and opt-in file recognition (AcoustID), hybrid "Install in NullWave" links, quality-of-life items. |
 | **v0.8.0**  | flower name (major release) | Subsonic server without accounts (docs/FUTURE-DESIGN.md section 3); then portable mode and microphone recognition if still wanted. |
 
@@ -91,7 +91,7 @@ Rows that say "built" are done and wait only for what follows "Left". The others
 | Server | Subsonic server (opt-in, LAN only, no accounts; design in docs/FUTURE-DESIGN.md) | 30 | 0.8.0 |
 | Platform | macOS build: decided against (no hardware, no budget) | 30 | not planned |
 | Library | Track editor (split, crop, merge, chapters), duplicate resolver, visual keymap editor, internet and phone library sync, wallpaper catalog, TV mode, community translations | 30 | 0.7.0+ |
-| Library | Batch export and archiving, P2P sharing, tag sync | 29 | later |
+| Library | Batch export and archiving, tag sync (sharing between devices: docs/PAIRING.md) | 29 | later |
 | Badges | Locked badges with progress bars and unlock toasts | 29 | later |
 | Sidebar | Sections reorderable and hideable (`TODO(customize-sidebar)`) | 29 | later |
 | Files | Files Browser v2: write-ahead backup, volume-serial identity, read-only and cloud-placeholder warnings, tag-edit revert | 32 | later |

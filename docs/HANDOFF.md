@@ -6,7 +6,7 @@ Shortened at the end of 22-Dec-2026: finished work is in `CHANGELOG.md`, the det
 ## Start here
 
 **State.** 0.7.0 is feature-complete and in **feature freeze** (owner, 22-Dec-2026): only fixes, texts and docs, plus item 1 below. New ideas go to `ROADMAP.md` for 0.7.1 or later.
-There is no 0.6.7. Schema 13 is in: no more database changes in 0.7.0. Debug and Release build with 0 warnings, 2478 tests pass (23-Dec-2026).
+There is no 0.6.7. Schema 13 is in: no more database changes in 0.7.0. Debug and Release build with 0 warnings, 2480 tests pass (23-Dec-2026).
 
 **Done 23-Dec-2026** (details in `CHANGELOG.md`):
 - Stop button for a running playlist download. Tried with the fake downloader; owner: try it once with a real playlist.
@@ -23,16 +23,17 @@ There is no 0.6.7. Schema 13 is in: no more database changes in 0.7.0. Debug and
 **Next, in this order:**
 1. **Better tags (genre, year).** Many smart playlists come out nearly the same because songs have few tags. First the owner presses the library health button
    (Settings > Maintenance) on the real library and sends the numbers. Then decide: skip, a small part, or all of FUTURE-DESIGN 19. No database changes.
-2. Owner: the boxes still open in `docs/HOME-TESTS.md` (upgrade from 0.6.5, wipe, pairing two devices, support bundle, laptop battery, Fedora).
-3. Fedora: pull, build, the Linux boxes, and 5, 6 and 7 in `docs/FEDORA-BUGS.md`.
+2. Owner: the boxes still open in `docs/HOME-TESTS.md` (support bundle, laptop battery, audio by ear; upgrade and wipe were confirmed 23-Dec-2026).
+3. Fedora: [FEDORA-CHECKLIST-0.7.0.md](FEDORA-CHECKLIST-0.7.0.md), for a Claude session on the laptop. The biggest untested part.
 4. The release banner (the README screenshots are new since 23-Dec-2026); publish the website and the plugin list (below).
-5. Release rehearsal: run `release.yml` by hand (publishes nothing), start the portable build on a clean data folder.
+5. Release rehearsal: done 23-Dec-2026 (run 51318159762, all green, nothing published). Again only if packaging changes.
 6. Release, 02-Jan-2027 (version, CHANGELOG date and `docs/RELEASE-NOTES-0.7.0.md` are ready; change the date in CHANGELOG if the day moves): banner, PR to `main` ("Rebase and merge"), tag `v0.7.0` on `main`.
    The tag builds a draft and then waits: GitHub asks the owner to approve (Actions > the run > Review deployments, within 30 days). Look at the draft first. Approve publishes it and starts the WinGet workflow; Reject leaves the draft.
    The approval comes from the environment `release` (Settings > Environments, reviewer ZenQuantDev, only `v*` tags). `verify` stops the run if the reviewer is missing.
+   A failed smoke walk now stops the release too (since 23-Dec-2026; it was only a warning before). If the runner was at fault, run the job again.
 
 **0.7.1 (branch `dev/v0.7.1`, target about 18-Jan-2027; owner, 23-Dec-2026):** finish and show the features still hidden (cover editor, splitting long mixes, cutting non-music parts, "Finish setting up" card, access levels),
-improve what exists, convert songs and covers, "Add this link?" from the clipboard, "Other model" box for Ollama, sharing songs between paired devices. Fixes for 0.7.0 go to `dev/v0.7.0` first and are then taken over into `dev/v0.7.1`.
+improve what exists, convert songs and covers, "Add this link?" from the clipboard, "Other model" box for Ollama, and as the main topic **pairing**, for own devices and friends: plan, steps and ideas in [PAIRING.md](PAIRING.md) (parts may ship in 0.7.2 or 0.7.3). Fixes for 0.7.0 go to `dev/v0.7.0` first and are then taken over into `dev/v0.7.1`.
 `main` allows no merge commits: use "Rebase and merge" for 0.7.0, then move the new branch: `git rebase --onto origin/main dev/v0.7.0 dev/v0.7.1`. The owner approves the release by hand.
 
 **Waiting for the owner:**
@@ -63,13 +64,19 @@ improve what exists, convert songs and covers, "Add this link?" from the clipboa
 `System.Security.Cryptography.ProtectedData`, `Microsoft.Extensions.TimeProvider.Testing`); they wait until NullWave moves from .NET 10.
 
 ## Already checked: do not do it again
+- **Owner, 23-Dec-2026:** update from 0.6.5 to 0.6.6 in the app, equalizer, Wipe everything.
+- **Claude, 23-Dec-2026, packages of the release rehearsal** (this PC and Windows Sandbox without .NET and VLC; `tools/sandbox/Test-Sandbox.ps1`): install 0.6.6 and update to 0.7.0 (songs, settings,
+  language kept; backup made; schema 13), delta package gives the same 400 files as the full one, clean install, all 77 smoke steps, Framework installer fetches .NET, uninstall (app, shortcuts and
+  link handler gone, music data stays), `nullwave://` link with the app closed and open, pairing PC and Sandbox (same code, Deny, used invite refused).
+  Not tried: the download of the update from GitHub inside the app, the approve step, arm64, Linux, the Sandbox joining the PC.
 - **Owner, 22-Dec-2026, real library:** schema 13 with its backup, songs to the last second, gapless, network drive, menu bar, close question and continuing downloads,
   failed downloads list, tray and its menu, Send to phone on the S25, duplicates by sound, artist folders, Albums and Artists, save queue, lyrics from the file,
   AI models, `ai:` search, mood mix, city search, setup again, test versions switch, cover editor, keep awake, Import M3U and YouTube messages, Download on Add,
   Auto-play next, undo of removed songs, audiobook import, Russian.
 - **Code read by two sessions, 22-Dec-2026:** nearly everything in Services, ViewModels, Helpers, windows, dialogs, controls, bundled plugins and tools.
   Not read: some window layouts. Read again only what changes from here.
-- **Test run that aborts now and then** (seen once in about 8 runs, 23-Dec-2026): the change timer in `LibraryService.OnLibraryChanged` fires while the headless tests swap the Avalonia dispatcher. Only in tests; run them again.
+- **Test run that aborted now and then, with a crash report on the desktop:** fixed 23-Dec-2026. The timer in `LibraryService.OnLibraryChanged` ran while the headless tests swapped the app. It now stops when there is no app, and
+  tests no longer install the crash handler (`App.RegisterAntiCrashSystem`), checked with a test that crashed on purpose. A report on the desktop now always comes from the real app: take it seriously.
 - **False alarms:** the support bundle does redact private data (`SettingsViewModel.BuildDiagnosticsText`); a playlist that "closed halfway" was only waiting for the close question.
 - **Reviewed and left as is:** commands without a button in `LibraryViewModel` (FocusSearch, SortByLastPlayed, FilterBySource) and `FileBrowserViewModel` (ShowThisPc);
   no connect-time guard in `UrlGuard` (reason in the file); `LoudnessScanner` measures files without a result again on each scan (`shortcut:` comment in the code).

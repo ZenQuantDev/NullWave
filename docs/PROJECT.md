@@ -79,7 +79,7 @@ The plugin store has no tab yet, so there is nothing to hide for it.
    - unverified *store* installs (D13): decide together with the store. Folder and zip installs already leave the
      choice to the user, behind the permission warning
    - the two `Release` runs for the v0.6.5 tag failed on 6-Dec (that tag did not compile); since 12-Dec `release.yml` first runs the tests and checks that the tag matches the project version, but that job has not run on a real tag yet
-   - keep the CI smoke step non-blocking until it has passed a few times
+   - keep the CI smoke step non-blocking until it has passed a few times (done: blocking in CI, and since 23-Dec-2026 in `release.yml`)
 4. Release checks: gamepad on a real pad, Fedora run, pairing between two PCs, clean-machine install,
    `release.yml` smoke run, release name.
 
@@ -145,7 +145,7 @@ Wiping a custom data folder removes NullWave-named folders whole, `downloads` in
 - Opening Profile or Settings the first time takes 0.3 to 0.5 s in a dev build (XAML load and JIT); the second open takes about 0.1 s and Linux release builds are ReadyToRun, so this is not a bug.
 - "Roses" stays at 0:00 after an import: not reproduced, no log of it. Needs a fresh log from a failing import.
 - Album-art background width (it seemed to stop short of the right edge): checked 14-Dec on a scratch app with a 6-colour test cover. The picture covers the full width (the last colour band is just very pale in the light theme); the details panel on the right is opaque on purpose. Not reproduced; if it shows again, keep the screenshot and the window size.
-- Pairing is not tested between two real machines yet: LAN first, then Tailscale.
+- Pairing is not tested between two real machines yet: LAN first, then Tailscale. (Update 23-Dec-2026: LAN works between a PC and Windows Sandbox; Tailscale is ticked in TESTING.md.)
 - Artist biography without Last.fm Pro and the app icon: see "Ideas for later". The release gate has not run on a real tag yet.
 
 ---
@@ -650,7 +650,7 @@ Source studies: [01](RESEARCH.md#keyboard-only-navigation-and-shortcuts-research
 | D12 | Space key | Space always plays/pauses, except while typing in a text box. | D17 |
 | D13 | Plugins for everyone | Any user may install unverified plugins after a warning and a no-liability agreement; verified plugins are reviewed (up to 1 week) by the maintainer or approved moderators. Bundled plugins stay in process. | I37-40 |
 | D14 | Diagnostics | Crash reports and usage logs are always on and **local**. Anything sent to the developer stays opt-in. | M51 |
-| D15 | P2P order | First: library sync between two NullWave apps, across the internet (not only LAN). Phone library sync later, without a NullWave phone app. | F26-27 |
+| D15 | P2P order | First: library sync between two NullWave apps, across the internet (not only LAN). Phone library sync later, without a NullWave phone app. **Changed 23-Dec-2026:** reconnect, remote and sending first, sync later ([PAIRING.md](PAIRING.md)). | F26-27 |
 | D16 | Media keys | OS media controls on by default, no setting: Windows SMTC over raw COM (`RoGetActivationFactory` + `ISystemMediaTransportControlsInterop.GetForWindow`, no package, TFM stays `net10.0`), Linux MPRIS2 via `Tmds.DBus.Protocol` (already shipped by Avalonia.FreeDesktop), no-op elsewhere. Any failure logs one warning. Status: implemented v0.6.6 (`Services/System/MediaControlsService.cs`); Windows verified live (flyout session, title, cover, play/pause, seek); Linux: a non-dev build on Fedora reported MPRIS fine (12-Dec, LINUX-HANDOFF §6), buttons not driven. | [10](RESEARCH.md#media-keys-youtube-mixes-sdl-licence-texts-wallpaper-sources-2026-12-07) §1, D18 |
 
 ### Priority fixes (before any feature work)
