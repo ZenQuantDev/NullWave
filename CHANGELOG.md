@@ -16,7 +16,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   Settings > Integrations).
 - **Track editor**: right-click a song > "Cut or split..." keeps a part or splits it at the times you choose on a waveform, or
   at the chapters in the file. Select several songs of one format > "Join into one track". New files are saved next to
-  the original without re-encoding; the original is never changed. Needs FFmpeg.
+  the original without losing quality; the original is never changed. Needs FFmpeg.
 - **Sound** (Settings > Audio): equalizer with presets, ReplayGain, "Level loud tracks", mono, choice of output device, and
   albums without gaps.
 - **Plugin store** (Settings > Integrations): signed plugins, checked before every install, and store plugins run in a
@@ -148,6 +148,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Pairing devices: a computer whose clock is 5 minutes fast or more could not use any invite ("expired").
 - A plugin whose files cannot be read is listed with the reason.
 - A wallpaper slideshow goes on when the image on screen was deleted. The True Black warning also covers paintings, album art and Auto.
+- Track editor: a part cut from a FLAC file showed the length of the whole song in other players, and joining FLAC files could leave out a song without a message.
+- Profile: "Save as image" cut off the QR code of the NullWave pass, so it could not be scanned, and the exported profile card had no picture in the avatar circle.
+- Month names (Added column, "Member since") kept the old language after a language change until the next start.
+- Russian: "Recently added" in the sidebar was cut off on Linux.
 - A stopped playlist download named an internal code such as "BotCheck"; it now says what to do.
 - Russian: messages for AI search, mood mix, playlist downloads, export, import and errors, and the tool states in setup, are translated.
 - The match column in the M3U import window was cut off; it now shows a tick or a cross.

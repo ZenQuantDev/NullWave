@@ -85,7 +85,7 @@ on Windows**.
 
 ### 4. Checklist for the Windows session
 
-1. `git pull`, then `dotnet build` and `dotnet test tests/NullWave.Tests` (expect 2068 green on Fedora, 18-Dec).
+1. `git pull`, then `dotnet build` and `dotnet test tests/NullWave.Tests` (expect 2485 green on Fedora, 23-Dec).
 2. Output device: see row 12 above.
 3. Equalizer: toggle on and off while playing, no silence; flat equalizer is at the same level as off; Mono plus the
    equalizer; move the preamp slider (cap +8 dB).
@@ -204,7 +204,7 @@ purpose; the detail is in [LINUX-HANDOFF.md](#linux--fedora-handoff-for-the-wind
 | Drop a file from the file manager onto the window | Needs a person; an X11 test harness was inconclusive. |
 | Queue drag handle, tooltip corners | Need a real pointer. |
 | High contrast | Windows setting. |
-| Pairing between two machines, offline scrobbling | Need a second machine or an account. |
+| Offline scrobbling | Needs an account. (Pairing between two machines passed 23-Dec-2026: [FEDORA-BUGS.md](FEDORA-BUGS.md).) |
 | Playlist import with "prevent duplicates" off, slow artist photo source | Not run. |
 | arm64 build | Built, never run (no ARM machine). |
 | Release workflow, update through the real GitHub feed | Not run. |
@@ -221,7 +221,7 @@ purpose; the detail is in [LINUX-HANDOFF.md](#linux--fedora-handoff-for-the-wind
 - Switching Mono while a track plays cuts about 0.55 s twice (VLC 3 restarts its output).
 - The Mono start fix calls `config_PutInt` in libvlccore, which is part of VLC's plugin interface rather than libvlc.
 - One unexplained 1 s stall during app start.
-- The dev channel's `screenshot` can miss icons on Linux; the real window draws them.
+- The dev channel's `screenshot` leaves out what is inside a box with a shadow on a scaled screen; the real window draws it (FEDORA-BUGS 8 and 15).
 
 ---
 

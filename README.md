@@ -75,7 +75,7 @@ Needs the tools listed under [Requirements](#requirements) (libVLC, yt-dlp, a Ja
 - Multi-select with a floating action bar; Delete removes with Undo.
 - A Files page to browse and play local audio without importing it.
 - Command palette (Ctrl+K): run commands, play songs, or search YouTube and SoundCloud.
-- Track editor: cut, split and join songs without re-encoding; the original is never changed (needs FFmpeg).
+- Track editor: cut, split and join songs without losing quality; the original is never changed (needs FFmpeg).
 - Unfinished downloads continue at the next start; failed ones are listed with the reason.
 - Send to phone: copy songs with tags, covers and playlists to a folder for a USB copy.
 

@@ -3,6 +3,9 @@
 For the Claude session on the Fedora laptop. Goal: find what is broken on Linux before the release on 02-Jan-2027.
 Background: [LINUX.md](LINUX.md) (sections 5, 7, 8, 9) and [FEDORA-BUGS.md](FEDORA-BUGS.md). Skip what passed there on 18-Dec unless it is listed here.
 
+**Run on 23-Dec-2026.** Results of part A, the pairing test and what was not tested: [FEDORA-BUGS.md](FEDORA-BUGS.md), "Tested on Fedora, 23-Dec-2026".
+The boxes stay open for the owner. Do not run the wipe in A7 on a laptop with saved keys (FEDORA-BUGS 11).
+
 ## Rules
 
 - Read `CLAUDE.md` first. Do not commit or push unless the owner says so. Do not tick boxes here or in other files: the owner does.
@@ -56,7 +59,7 @@ Running the AppImage writes `~/.local/share/applications/nullwave-url.desktop` a
 - [ ] Starting NullWave a second time brings the first window back.
 - [ ] Exit during a download asks first; `kill -TERM` closes cleanly and no `yt-dlp` is left (after `kill -9` one may stay: known).
 - [ ] Unplugged / idle: playing music keeps the PC awake (`systemd-inhibit --list` or the desktop's own list), stopping lets go.
-- [ ] Russian: "Недавно добавленные" fits in the sidebar (7a), slider units are "мс" and "с" (7c), the sort box follows a language change (7d).
+- [ ] Russian: "Недавно добавлено" fits in the sidebar (7a), slider units are "мс" and "с" (7c), the sort box follows a language change (7d).
 
 ### A6. New in 0.7.0
 - [ ] Lyrics: a synced song scrolls; "Reload" works. (Asks LRCLIB online.)
@@ -81,7 +84,7 @@ Running the AppImage writes `~/.local/share/applications/nullwave-url.desktop` a
 - [ ] Gamepad.
 - [ ] Laptop battery: Settings > Smart features > "Smaller model on battery" switches when you unplug.
 - [ ] Saved keys: the keyring asks once and keys are still there after a restart.
-- [ ] Pair with the Windows PC, both directions. Fedora lets the port in with `sudo firewall-cmd --add-port=53318/tcp` (until the next restart). Same code on both screens; Deny refuses; a used invite fails.
+- [ ] Pair with the Windows PC, both directions. Fedora Workstation lets the port in by itself; elsewhere `sudo firewall-cmd --add-port=53318/tcp` (until the next restart). Same code on both screens; Deny refuses; a used invite fails.
 - [ ] `nullwave://` link: click a pairing link in the browser, NullWave opens (AppImage).
 
 ## C. Cannot be tested there
