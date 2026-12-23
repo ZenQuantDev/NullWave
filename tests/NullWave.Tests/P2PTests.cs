@@ -78,6 +78,20 @@ public sealed class P2PTests : IDisposable
 
     // ---- Handshake and pairing ----
 
+    // Later versions keep the version number and add fields ("Can": what they are able to do). This one must still read them.
+    [Fact]
+    public async Task A_message_with_fields_from_a_later_version_is_still_read()
+    {
+        var body = Encoding.UTF8.GetBytes("{\"Type\":\"hello\",\"Name\":\"New PC\",\"V\":2,\"Can\":[\"link\",\"list\"],\"Id\":7,\"Port\":53318}");
+        var frame = new byte[4 + body.Length];
+        BinaryPrimitives.WriteInt32BigEndian(frame, body.Length);
+        body.CopyTo(frame, 4);
+
+        var message = await PeerProtocol.ReadAsync(new MemoryStream(frame), CancellationToken.None);
+
+        Assert.Equal(("hello", "New PC"), (message!.Type, message.Name));
+    }
+
     [Fact]
     public void A_pairing_that_times_out_says_so_in_plain_words()
     {
