@@ -229,6 +229,7 @@ if (-not $PluginsJson) {
     Invoke-WebRequest $list -OutFile $PluginsJson
 }
 $index = Get-Content $PluginsJson -Raw | ConvertFrom-Json
+$bundled = Get-ChildItem (Join-Path $root 'plugins') -Directory -Filter 'NullWave.Plugins.*' | ForEach-Object { Join-Path $_ 'plugin.json' } | Where-Object { Test-Path $_ } | ForEach-Object { Get-Content $_ -Raw | ConvertFrom-Json }
 $appLink = 'nullwave://plugin/install\?id=[a-z0-9][a-z0-9._-]{0,63}'   # the same shape the app accepts (ShareLink.TryParsePluginInstall)
 if ($index.plugins) {
     # The page has install buttons, so the list must pass the app's own checks, and the packages must be there. A list given with -PluginsJson is a local preview.
@@ -237,7 +238,8 @@ if ($index.plugins) {
         dotnet run --project (Join-Path $root 'tools/NullWave.StoreSign') -- verify-index $PluginsJson --download
         if ($LASTEXITCODE) { throw 'The plugin list did not pass its check, so the site was not built.' }
     }
-    $newest = $index.plugins | Group-Object id | ForEach-Object { $_.Group | Sort-Object { [version]($_.version -replace '[-+].*') } | Select-Object -Last 1 }
+    # Plugins that come with NullWave are in their own table below; the store only has updates for them.
+    $newest = $index.plugins | Where-Object id -NotIn $bundled.id | Group-Object id | ForEach-Object { $_.Group | Sort-Object { [version]($_.version -replace '[-+].*') } | Select-Object -Last 1 }
     $rows = $newest | Sort-Object name | ForEach-Object { "<tr><td><strong>$($enc::HtmlEncode($_.name))</strong><br>$($enc::HtmlEncode($_.version)), by $($enc::HtmlEncode($_.author))</td><td>$($enc::HtmlEncode($_.description))<br><span class=`"reach`">Contacts: $(Get-Reach $_.allowedDomains)</span></td><td><a class=`"button`" href=`"nullwave://plugin/install?id=$($enc::HtmlEncode($_.id))`" aria-label=`"Install in NullWave: $($enc::HtmlEncode($_.name))`">Install<span class=`"wide`">&nbsp;in NullWave</span></a></td></tr>" }
     $store = (Write-Table 'Plugin', 'What it does', 'Install' $rows).Replace('class="table stack"', 'class="table stack actions store"') +
         '<p class="note">The button opens NullWave 0.7.0 or newer on this PC. NullWave gets the plugin from the signed list, shows what it may do and asks you before anything is installed. If nothing opens (the portable version does not take links), follow the steps below.</p>'
@@ -250,7 +252,6 @@ if ($index.plugins) {
 }
 if ($temp) { Remove-Item $temp -Recurse -Force }
 $kindNames = [ordered]@{ Radio = 'Radio'; Lyrics = 'Lyrics'; Metadata = 'Music info'; Scrobble = 'Scrobbling'; Weather = 'Weather'; Mood = 'Local AI' }
-$bundled = Get-ChildItem (Join-Path $root 'plugins') -Directory -Filter 'NullWave.Plugins.*' | ForEach-Object { Join-Path $_ 'plugin.json' } | Where-Object { Test-Path $_ } | ForEach-Object { Get-Content $_ -Raw | ConvertFrom-Json }
 $rows = foreach ($kind in $kindNames.Keys) {
     foreach ($p in $bundled | Where-Object { $_.kinds[0] -eq $kind } | Sort-Object name) {
         "<tr><td><strong>$($enc::HtmlEncode($p.name))</strong><br>$($kindNames[$kind])</td><td>$($enc::HtmlEncode($p.description))</td><td>$(Get-Reach $p.permissions.allowedDomains)</td></tr>"
