@@ -209,6 +209,21 @@ public partial class LibraryService : IDisposable
         return true;
     }
 
+    /// <summary>Puts a removed track back exactly as it was (Undo). The rules for new songs do not count here: its drive may be unplugged, or a second song may have the same name.</summary>
+    public void Restore(Track track)
+    {
+        lock (_tracksLock)
+        {
+            if (_tracks.Any(t => t.Id == track.Id)) return;
+            _tracks.Add(track);
+            StateVersion++;
+            _identityIndexVersion = -1;
+        }
+        _db.Insert(track);
+        RememberRemoved(track.FilePath, removed: false);
+        OnLibraryChanged();
+    }
+
     /// <summary>Count tracks per source for sidebar filtering.</summary>
     public Dictionary<TrackSource, int> GetSourceCounts()
     {
@@ -260,6 +275,7 @@ public partial class LibraryService : IDisposable
             {
                 Log.Warning("[LibraryService] Refused to recycle unmanaged user file: {Path}", track.FilePath);
             }
+            if (File.Exists(track.FilePath)) RememberRemoved(track.FilePath, removed: true); // still there, so the inbox would add it again
         }
     }
 
@@ -384,7 +400,7 @@ public partial class LibraryService : IDisposable
     // so every access holds this lock. GetQueue hands out a copy. Events fire after the lock is released.
     /// <summary>A copy of the play queue, in order.</summary>
     public IReadOnlyList<QueueEntry> GetQueue() { lock (_queue) return _queue.ToList(); }
-    /// <summary>Appends a library track to the queue as a manual entry. A track already queued is not added twice.</summary>
+    /// <summary>Puts a library track in the queue as a manual entry. One already queued by hand is not added twice; one the app had lined up moves to the manual part.</summary>
     public void AddToQueue(Guid id)
     {
         Track? track;
@@ -392,7 +408,8 @@ public partial class LibraryService : IDisposable
         if (track == null) return;
         lock (_queue)
         {
-            if (_queue.Any(e => e.Track.Id == track.Id)) return;
+            if (_queue.Any(e => e.IsManual && e.Track.Id == track.Id)) return;
+            _queue.RemoveAll(e => e.Track.Id == track.Id);
             int insertIndex = _prefs?.Current.QueueManualInsertAtBlockEnd == true ? _queue.FindIndex(e => !e.IsManual) : 0;
             if (insertIndex < 0) insertIndex = _queue.Count;
             _queue.Insert(insertIndex, new QueueEntry(track, IsManual: true));

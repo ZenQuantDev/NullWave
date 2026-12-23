@@ -52,8 +52,8 @@ public partial class PlayerViewModel
             };
             _navigator.IsShuffle = IsShuffle;
             _navigator.IsSmartShuffle = _shuffleMode == ShuffleMode.Smart && aiEnabled;
-            _library.ClearAutoQueue();
-            RefillAutoQueue();
+            if (!IsShuffle) { _playlistDeck.Clear(); _playlistDeckPos = 0; } // switched on again, a new round starts
+            RebuildAutoQueue();
         });
 
         CycleRepeatCommand = new RelayCommand(() =>
@@ -61,8 +61,7 @@ public partial class PlayerViewModel
             _navigator.CycleRepeat();
             OnPropertyChanged(nameof(RepeatMode)); OnPropertyChanged(nameof(RepeatIconKind)); OnPropertyChanged(nameof(RepeatTooltip));
             OnPropertyChanged(nameof(IsRepeat)); OnPropertyChanged(nameof(RepeatForeground));
-            _library.ClearAutoQueue();
-            RefillAutoQueue();
+            RebuildAutoQueue();
         });
 
         ToggleMuteCommand = new RelayCommand(() =>
