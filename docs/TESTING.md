@@ -140,7 +140,9 @@ Lyrics, equalizer, ReplayGain, output device and mono are shown to everyone sinc
 ### 4. Release gates
 
 - [ ] Clean-machine install: Setup.exe on a PC or VM with no .NET and no VLC; the app starts and plays.
+  (Claude, 23-Dec: passed in Windows Sandbox, both installers; no sound device there, so not heard.)
 - [ ] `release.yml` dispatch on the branch: the `verify` job, the Windows, Linux x64 and arm64 builds, the checksums.
+  (Claude, 23-Dec: run 51318159762 green, Windows x64 checksums match.)
 - [x] Compare the two hand-written SDL and SDL3-CS licence texts in `LICENSES/components` with upstream (identical, 17-Dec).
 - [ ] Linux: tray and drag and drop on a real file manager.
 
