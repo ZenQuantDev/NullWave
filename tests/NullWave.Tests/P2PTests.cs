@@ -62,12 +62,12 @@ public sealed class P2PTests : IDisposable
         return await session.SendCommandAsync(command);
     }
 
-    private Peer NewPeer(string name, bool listen = false, TimeSpan? confirmTimeout = null)
+    private Peer NewPeer(string name, bool listen = false, TimeSpan? confirmTimeout = null, TimeProvider? clock = null)
     {
         var id = Identity();
         var prefs = new PreferencesService(Path.Combine(_dir, name + Guid.NewGuid().ToString("N") + ".json"));
         var node = new PeerNode(id, prefs,
-            () => Task.FromResult(ProfileShareService.Encode(new ProfileSharePayload { Name = name }, id)), _clock, name)
+            () => Task.FromResult(ProfileShareService.Encode(new ProfileSharePayload { Name = name }, id)), clock ?? _clock, name)
         { Timeout = TimeSpan.FromSeconds(5), ConfirmTimeout = confirmTimeout ?? TimeSpan.FromSeconds(5), ConfirmPair = r => _confirm(r),
             RunCommand = c => { _ran.Add(c); return Task.FromResult(true); }, ConfirmCommand = (_, c, ct) => _askCommand(c, ct) };
         _owned.Add(prefs);
@@ -316,6 +316,34 @@ public sealed class P2PTests : IDisposable
         await Assert.ThrowsAsync<PeerException>(() => guest.Node.JoinAsync(invite));
         await Assert.ThrowsAnyAsync<Exception>(() => guest.Node.JoinAsync(invite with { Expires = invite.Expires.AddHours(1) }));
         Assert.Empty(host.Prefs.Current.PairedDevices);
+    }
+
+    // The end time in the invite comes from the host's clock. Only the host decides: a PC with a wrong clock must still be able to join.
+    [Fact]
+    public async Task A_guest_whose_clock_is_fast_can_still_use_a_new_invite()
+    {
+        var host = NewPeer("host", listen: true);
+        var guest = NewPeer("guest", clock: new FakeClock { Offset = TimeSpan.FromMinutes(10) });
+
+        await guest.Node.JoinAsync(host.Node.CreateInvite());
+        Assert.Single(host.Prefs.Current.PairedDevices);
+
+        var late = host.Node.CreateInvite();
+        _clock.Offset = PeerNode.InviteLifetime + TimeSpan.FromSeconds(1);
+        var ex = await Assert.ThrowsAsync<PeerException>(() => NewPeer("other").Node.JoinAsync(late));
+        Assert.Equal(LocalizationService.Instance["Settings_Devices_Expired"], ex.Message); // really too old: still says so
+    }
+
+    [Fact]
+    public async Task A_used_invite_is_named_as_the_reason()
+    {
+        var host = NewPeer("host", listen: true);
+        var invite = host.Node.CreateInvite();
+        await NewPeer("first").Node.JoinAsync(invite);
+
+        var ex = await Assert.ThrowsAsync<PeerException>(() => NewPeer("second").Node.JoinAsync(invite));
+
+        Assert.Equal(LocalizationService.Instance["Settings_Devices_Refused"], ex.Message);
     }
 
     [Fact]

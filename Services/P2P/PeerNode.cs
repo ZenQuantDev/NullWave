@@ -455,13 +455,18 @@ public sealed class PeerNode : IDisposable
     public async Task<(PairedDevice Device, ProfileSharePayload? Profile)> JoinAsync(PairingInvite invite,
         Action<string>? showCode = null, CancellationToken ct = default)
     {
-        if (_clock.GetUtcNow() >= invite.Expires) throw new PeerException(LocalizationService.Instance["Settings_Devices_Expired"]);
         if (invite.KeyHash == _identity.PublicKeyHash) throw new PeerException(LocalizationService.Instance["Settings_Devices_OwnInvite"]);
 
         await using var session = await ConnectToInviteAsync(invite, ct);
         showCode?.Invoke(PeerProtocol.PairingCode(invite.KeyHash, _identity.PublicKeyHash, invite.Token));
         session.ExtendTimeout(ConfirmTimeout + Timeout + Timeout); // outlasts the host's wait, so its answer arrives
-        var paired = await session.RequestAsync(new(PeerProtocol.Pair, Name: _name, Token: invite.Token), PeerProtocol.Paired);
+        PeerMessage paired;
+        try { paired = await session.RequestAsync(new(PeerProtocol.Pair, Name: _name, Token: invite.Token), PeerProtocol.Paired); }
+        catch (IOException) // the device is there but hangs up: that is how it treats strangers once the invite is used or expired
+        {
+            // Our clock may be wrong, so it only picks the explanation; whether the invite is still valid is up to the host.
+            throw new PeerException(LocalizationService.Instance[_clock.GetUtcNow() >= invite.Expires ? "Settings_Devices_Expired" : "Settings_Devices_Refused"]);
+        }
         session.ExtendTimeout(Timeout);
         var device = Remember(paired.Name, invite.KeyHash);
         try { return (device, await session.GetProfileAsync()); }
