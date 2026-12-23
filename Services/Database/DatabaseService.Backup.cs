@@ -101,6 +101,7 @@ public partial class DatabaseService
         {
             File.Delete(temp);
             File.Delete(temp + "-wal");
+            File.Delete(temp + "-shm");
         }
     }
 
