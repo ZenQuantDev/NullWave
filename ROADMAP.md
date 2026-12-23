@@ -67,7 +67,7 @@ Rows that say "built" are done and wait only for what follows "Left". The others
 | UI | **Sidebar upgrade** (no redesign; dynamic sections with reorder/hide, collapse memory, keyboard reorder, pin limit 6) | 28 | 0.7.0, built 22-Dec-2026, with Alt+Up / Alt+Down in Settings > Appearance (no drag of sections) |
 | UI | **Light-theme accents** darker than intended (needs the user to name the control) | 33 | 0.6.6 fix if named |
 | UI | Press feedback, staggered row entry (`StaggerStep`), shared cover transition | 29, 33 | 0.7.0+ |
-| UI | Empty states for pages other than the track list (Albums and Artists have one since 22-Dec-2026); larger text mode | 33, 34 | 0.7.1+ |
+| UI | Empty states: Albums and Artists since 22-Dec-2026, Radio, Audiobooks, Favorites and searches since 24-Dec-2026. Left: larger text mode | 33, 34 | 0.7.1+ |
 | UI | README screenshots on demo data: built 23-Dec-2026 (Library, Lyrics, Palette, Track editor, Audio, Appearance; CC0 music and covers). Left, if wanted: Profile with badges, Radio, pairing | 33 | 0.7.0 |
 | Updates | **Stable or test versions** built 22-Dec-2026 (docs/FUTURE-DESIGN.md section 23): one switch in Settings > Updates. Left: check with a real published beta | 28 | 0.7.0 |
 | Storage | `ILibraryStore` interface plus contract tests (today `DatabaseService` is concrete, 11 users; only an architecture test guards `using SQLite;`) | PLANS.md | 0.7.1+ |

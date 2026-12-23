@@ -162,6 +162,25 @@ public partial class LibraryViewModel : ObservableObject
 
     public bool HasSearchQuery => !string.IsNullOrEmpty(SearchQuery);
 
+    /// <summary>What to do when the list is empty; depends on the page.</summary>
+    public string EmptyHint => LocalizationService.Instance[this switch
+    {
+        { HasSearchQuery: true } or { ActiveSourceFilter: not null } => "Library_Empty_NoMatch",
+        { IsFavoritesView: true } => "Library_Empty_Favorites",
+        { MediaTypeFilter: MediaType.Radio } => "Library_Empty_Radio",
+        { MediaTypeFilter: MediaType.Audiobook } => "Library_Empty_Audiobooks",
+        _ => "Library_Empty_Desc",
+    }];
+
+    public Material.Icons.MaterialIconKind EmptyIcon => this switch
+    {
+        { HasSearchQuery: true } or { ActiveSourceFilter: not null } => Material.Icons.MaterialIconKind.Magnify,
+        { IsFavoritesView: true } => Material.Icons.MaterialIconKind.StarOutline,
+        { MediaTypeFilter: MediaType.Radio } => Material.Icons.MaterialIconKind.Radio,
+        { MediaTypeFilter: MediaType.Audiobook } => Material.Icons.MaterialIconKind.BookOpenPageVariantOutline,
+        _ => Material.Icons.MaterialIconKind.MusicNote,
+    };
+
     public bool IsSortedByTitle => CurrentSort == SortField.Title;
     public bool IsSortedByArtist => CurrentSort == SortField.Artist;
     public bool IsSortedBySource => CurrentSort == SortField.Source;
@@ -367,6 +386,8 @@ public partial class LibraryViewModel : ObservableObject
             filter != _lastSourceFilter ||
             mediaTypeFilter != _lastMediaTypeFilter;
 
+        OnPropertyChanged(nameof(EmptyHint));
+        OnPropertyChanged(nameof(EmptyIcon));
         _lastQuery = query;
         _lastView = view;
         _lastSourceFilter = filter;

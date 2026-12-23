@@ -36,4 +36,16 @@ public sealed class LibrarySearchTests : IDisposable
     [InlineData("-is:favorite", "Re:Zero Opening|Other")]
     public void A_search_finds_what_it_names(string query, string titles)
         => Assert.Equal(titles.Split('|'), _page.ApplySmartSearch(_tracks, query).Select(t => t.Title));
+
+    [Fact]
+    public void An_empty_page_says_how_to_fill_it()
+    {
+        var start = _page.EmptyHint;
+        _page.MediaTypeFilter = MediaType.Radio;
+        var radio = _page.EmptyHint;
+        _page.MediaTypeFilter = MediaType.Audiobook;
+        var books = _page.EmptyHint;
+        _page.SearchQuery = "nothing like this";
+        Assert.Equal(4, new[] { start, radio, books, _page.EmptyHint }.Distinct().Count());
+    }
 }
