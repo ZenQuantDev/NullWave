@@ -85,20 +85,23 @@ public sealed class TrackDeletionTests : IDisposable
         var b = _playlists.Create("B");
         var c = _playlists.Create("C");
         _playlists.AddTrack(a.Id, track);
+        _playlists.AddTrack(a.Id, other);
         _playlists.AddTrack(b.Id, track);
         _playlists.AddTrack(c.Id, other);
+        var added = a.GetDateAdded(track.Id);
 
-        var memberships = _playlists.GetPlaylistIdsContaining(track.Id);
-        Assert.Equal(new[] { a.Id, b.Id }.OrderBy(x => x), memberships.OrderBy(x => x));
+        var places = _playlists.GetPlaces(track.Id);
+        Assert.Equal(new[] { a.Id, b.Id }.OrderBy(x => x), places.Select(p => p.PlaylistId).OrderBy(x => x));
 
         _library.Remove(track.Id);
-        Assert.Empty(_playlists.GetPlaylistIdsContaining(track.Id));
+        Assert.Empty(_playlists.GetPlaces(track.Id));
         Assert.Single(c.Tracks);
 
         // Undo
-        Assert.True(_library.Add(track));
-        _playlists.RestoreTracks([(track, memberships)]);
-        Assert.Contains(track, a.Tracks);
+        _library.Restore(track);
+        _playlists.RestoreTracks([(track, places)]);
+        Assert.Equal([track, other], a.Tracks); // where it was, not at the end
+        Assert.Equal(added, a.GetDateAdded(track.Id));
         Assert.Contains(track, b.Tracks);
         Assert.DoesNotContain(track, c.Tracks);
     }

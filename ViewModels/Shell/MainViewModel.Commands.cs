@@ -212,9 +212,7 @@ public partial class MainViewModel
         if (tracks.Count == 0) return;
         var playlist = await DialogService.Instance.ShowDialogAsync<Playlist?>(new Views.Dialogs.AddToPlaylistDialog(_playlists));
         if (playlist == null) return;
-        int added = 0;
-        foreach (var t in tracks)
-            if (_playlists.AddTrack(playlist.Id, t)) added++;
+        var added = _playlists.AddTracks(playlist.Id, tracks);
         ToastService.Instance.Show(
             added > 0 ? string.Format(LocalizationService.Instance["Playlist_Toast_AddedMany"], playlist.Name, LocalizationService.Instance.TrackCount(added))
                 : string.Format(LocalizationService.Instance["Playlist_Toast_AllAlreadyIn"], playlist.Name),

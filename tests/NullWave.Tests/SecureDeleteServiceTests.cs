@@ -107,6 +107,12 @@ public class SecureDeleteServiceTests : IDisposable
             Assert.Equal(Path.Combine(root, "NullWave-before-wipe-20261214-183000"), target);
             Assert.Equal(["library.db", "library.db-wal", "library.settings.zip", "prefs.json"], Directory.GetFiles(target!).Select(f => Path.GetFileName(f)!).OrderBy(n => n).ToArray());
             Assert.Null(SecureDeleteService.BackupBeforeWipe(Path.Combine(data, "nothing-here"), root));   // nothing to copy: no empty folder
+
+            // A copy that fails must be heard of, and leaves no half copy: the caller stops the wipe.
+            var copies = Directory.GetDirectories(root).Length;
+            using (new FileStream(Path.Combine(data, "prefs.json"), FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+                Assert.ThrowsAny<IOException>(() => SecureDeleteService.BackupBeforeWipe(data, root, new DateTime(2026, 12, 14, 18, 31, 0)));
+            Assert.Equal(copies, Directory.GetDirectories(root).Length);
         }
         finally
         {

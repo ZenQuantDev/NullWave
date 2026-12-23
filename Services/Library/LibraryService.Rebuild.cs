@@ -167,7 +167,8 @@ public partial class LibraryService
         var wanted = TrackNormalizer.NormalizeForCompare($"{candidate.Artist} - {candidate.Title}");
         // The disk check comes last: it is the slow one, and this runs once per new file.
         return GetAll().FirstOrDefault(t => ((!string.IsNullOrEmpty(candidate.Url) && string.Equals(t.Url, candidate.Url, StringComparison.OrdinalIgnoreCase))
-                || TrackNormalizer.NormalizeForCompare($"{t.Artist} - {t.Title}") == wanted)
+                // By name only when its file is really gone, not on an unplugged drive.
+                || (TrackNormalizer.NormalizeForCompare($"{t.Artist} - {t.Title}") == wanted && (string.IsNullOrEmpty(t.FilePath) || FolderReachable(t.FilePath))))
             && (string.IsNullOrEmpty(t.FilePath) || !File.Exists(t.FilePath)));
     }
 }

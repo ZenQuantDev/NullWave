@@ -99,13 +99,27 @@ public partial class SettingsViewModel
     #endregion
 
     #region Commands
+    private readonly HashSet<string> _shownKeys = new(); // the keys whose boxes held a value
+
+    private string ShowKey(string name)
+    {
+        var value = _keyStore.GetKey(name) ?? string.Empty;
+        if (value.Length > 0) _shownKeys.Add(name);
+        return value;
+    }
+
     [RelayCommand] private void SaveKeys()
     {
         var saved = new List<string>();
         void Save(string name, string value)
         {
-            if (string.IsNullOrWhiteSpace(value)) return;
-            _keyStore.SaveKey(name, value);
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                // Emptied by the person. A box that was empty from the start says nothing: the keyring may have been locked.
+                if (value.Length > 0 || !_shownKeys.Remove(name)) return;
+                _keyStore.DeleteKey(name);
+            }
+            else { _keyStore.SaveKey(name, value); _shownKeys.Add(name); }
             saved.Add(name);
         }
 
@@ -160,16 +174,22 @@ public partial class SettingsViewModel
         if (!await DialogService.Instance.ShowDialogAsync<bool>(dialog)) return;
         var saveCopy = dialog.IsOptionChecked(0);
         var options = new WipeOptions(KeepMusic: dialog.IsOptionChecked(1));
-        var backup = saveCopy ? _secureDelete.BackupBeforeWipe() : null;
+        string? backup = null;
+        try { if (saveCopy) backup = await Task.Run(_secureDelete.BackupBeforeWipe); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Log.Error(ex, "[Settings] No copy could be saved, so nothing was wiped");
+            ToastService.Instance.Show(L("Settings_Advanced_Wipe_CopyFailed"), ToastType.Error, 10000);
+            return;
+        }
         var (moved, failed) = await Task.Run(() => _secureDelete.DeleteEverything(options, [musicDir]));
         _secureDelete.ScheduleLeftoverWipe(failed > 0 ? options with { KeepMusic = true } : options);   // what the running app still holds open goes at the next start
         YouTubeApiKey = SpotifyClientId = SpotifyClientSecret = SoundCloudClientId = LastFmApiKey = LastFmApiSecret = OpenWeatherApiKey = string.Empty;
         RefreshKeyStorageNotice();
         ReinitializeKeyedPlugins();
-        var text = !saveCopy ? L("Settings_Advanced_Wipe_Done")
-            : backup == null ? L("Settings_Advanced_Wipe_NoBackup") : string.Format(L("Settings_Advanced_Wipe_BackedUp"), backup);
+        var text = backup == null ? L("Settings_Advanced_Wipe_Done") : string.Format(L("Settings_Advanced_Wipe_BackedUp"), backup);
         if (failed > 0) text += " " + string.Format(L("Settings_Advanced_Wipe_SongsLeft"), failed);
-        ToastService.Instance.Show(text, backup == null && saveCopy || failed > 0 ? ToastType.Warning : ToastType.Info);
+        ToastService.Instance.Show(text, failed > 0 ? ToastType.Warning : ToastType.Info);
     }
 
     // Plugins read their keys when they initialize, so a key change takes effect by initializing them again.

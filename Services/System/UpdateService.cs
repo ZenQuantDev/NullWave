@@ -33,7 +33,7 @@ public interface IUpdateService
     string CurrentVersion { get; }
     Task<UpdateCheckResult> CheckForUpdateAsync();
     Task<StageResult> StageUpdateAsync(Action<int>? progress = null);
-    void ApplyUpdatesAndRestart();
+    bool ApplyUpdatesAfterExit();
 }
 
 public class UpdateService : IUpdateService
@@ -157,7 +157,7 @@ public class UpdateService : IUpdateService
         }
     }
 
-    /// <summary>Downloads the update. It is installed later by <see cref="ApplyUpdatesAndRestart"/>.</summary>
+    /// <summary>Downloads the update. It is installed later by <see cref="ApplyUpdatesAfterExit"/>.</summary>
     public async Task<StageResult> StageUpdateAsync(Action<int>? progress = null)
     {
         if (!IsInstalled) return new(StageOutcome.NotInstalled);
@@ -178,30 +178,33 @@ public class UpdateService : IUpdateService
         }
     }
 
-    /// <summary>Closes NullWave, installs the downloaded update and starts it again.</summary>
-    public void ApplyUpdatesAndRestart()
+    /// <summary>Starts the updater, which waits up to a minute for NullWave to close, then installs the downloaded update and
+    /// starts NullWave again. Close the app right after this. False when there is nothing to install.</summary>
+    public bool ApplyUpdatesAfterExit()
     {
         if (!IsInstalled)
         {
             Log.Warning("[UpdateService] Cannot apply updates: app is not installed via Velopack.");
-            return;
+            return false;
         }
 
         var asset = _pendingUpdate?.TargetFullRelease ?? Manager.UpdatePendingRestart;
         if (asset == null)
         {
-            Log.Warning("[UpdateService] ApplyUpdatesAndRestart called but no update is staged.");
-            return;
+            Log.Warning("[UpdateService] No update is staged.");
+            return false;
         }
         
         try
         {
             Log.Information("[UpdateService] Applying update v{Version} and restarting...", asset.Version);
-            Manager.ApplyUpdatesAndRestart(asset);
+            Manager.WaitExitThenApplyUpdates(asset, silent: false, restart: true);
+            return true;
         }
         catch (Exception ex)
         {
             Log.Error(ex, "[UpdateService] Failed to apply update and restart");
+            return false;
         }
     }
 }

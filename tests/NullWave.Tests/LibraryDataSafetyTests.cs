@@ -42,6 +42,40 @@ public sealed class LibraryDataSafetyTests : IDisposable
         return path;
     }
 
+    [Fact]
+    public void Undo_brings_back_a_song_the_import_rules_would_refuse()
+    {
+        var file = Audio("a.mp3");
+        var track = Add("Song", file);
+        _library.Remove(track.Id);
+        File.Delete(file); // its drive was unplugged
+        Add("Song", artist: "Artist"); // and another one with the same name came in
+
+        _library.Restore(track);
+
+        Assert.Contains(_library.GetAll(), t => t.Id == track.Id);
+        Assert.Contains(_db.LoadAll(), t => t.Id == track.Id);
+    }
+
+    [Fact]
+    public void Playlists_never_share_a_name_and_take_many_songs_at_once()
+    {
+        var first = _playlists.Create("Road trip");
+        Assert.Equal("Other", _playlists.FreeName("Other"));
+        Assert.NotEqual("road trip", _playlists.FreeName("road trip"), StringComparer.OrdinalIgnoreCase);
+
+        _playlists.Remove(first.Id);
+        _playlists.Create("Road trip");
+        _playlists.Restore(first); // Undo, after a new one took the name
+        Assert.NotEqual("Road trip", first.Name);
+
+        var songs = Enumerable.Range(0, 5).Select(i => Add("Song " + i)).ToList();
+        Assert.Equal(5, _playlists.AddTracks(first.Id, songs));
+        Assert.Equal(0, _playlists.AddTracks(first.Id, songs));
+        _playlists.RemoveTracks(first.Id, songs.Take(3).Select(t => t.Id));
+        Assert.Equal(songs.Skip(3), first.Tracks);
+    }
+
     private Track Add(string title, string? file = null, string artist = "Artist", int seconds = 100, string? url = null)
     {
         var track = new Track { Title = title, Artist = artist, FilePath = file, Url = url ?? $"https://example.com/{Guid.NewGuid():N}", Duration = TimeSpan.FromSeconds(seconds) };

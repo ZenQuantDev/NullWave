@@ -612,8 +612,9 @@ public class DownloadService
         }
         var trackHash = trackId.Length >= 8 ? trackId[..8] : trackId;
         // FIX: Inject a unique NullWave hash so we can ALWAYS find the file, even on Bandcamp/SoundCloud
+        // B counts bytes, as Linux does (255 for a name): 180 Japanese letters are 540.
         // Format: {title} [nw-{id8}-{videoId}].{ext}; the [nw-{id8} part allows TryRelink to find files even if renamed
-        var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180s [nw-{trackHash}-%(id)s].%(ext)s");
+        var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180B [nw-{trackHash}-%(id)s].%(ext)s");
         
         var qualityValue = audioQuality switch
         {
@@ -642,7 +643,7 @@ public class DownloadService
             
             if (!string.Equals(audioFormat, "best", StringComparison.OrdinalIgnoreCase))
             {
-                args.Add("--embed-thumbnail");
+                if (!string.Equals(audioFormat, "wav", StringComparison.OrdinalIgnoreCase)) args.Add("--embed-thumbnail"); // yt-dlp fails on WAV, which holds no cover
                 args.Add("--extract-audio");
                 // FIX: yt-dlp doesn't accept "ogg", it expects "vorbis" or "opus"
                 var ytDlpFormat = audioFormat.Equals("ogg", StringComparison.OrdinalIgnoreCase) ? "vorbis" : audioFormat;
@@ -972,7 +973,7 @@ public class DownloadService
             {
                 "-f", ChooseFormatSelector(true, audioFormat, OperatingSystem.IsWindows()),
                 "--paths", temp, "--output", "mix.%(ext)s",
-                "--output", "chapter:chapters/%(section_number)03d %(section_title).150s.%(ext)s",
+                "--output", "chapter:chapters/%(section_number)03d %(section_title).150B.%(ext)s",
                 "--split-chapters", "--embed-metadata", "--ignore-errors", "--no-playlist"
             };
             if (!string.Equals(audioFormat, "best", StringComparison.OrdinalIgnoreCase))

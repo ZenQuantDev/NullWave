@@ -65,30 +65,35 @@ public class SecureDeleteService
     /// <summary>
     /// Copies the library database (with its write-ahead files) and the settings out of the data folder, into a new folder under
     /// <paramref name="root"/>, so a wipe done by mistake can be undone. API keys are not copied. Returns the folder, or null when there
-    /// was nothing to copy or the copy failed (the caller then tells the user and may still go on).
+    /// was nothing to copy. Throws when the copy failed, and leaves no half copy: the wipe must not go on then.
     /// </summary>
     public static string? BackupBeforeWipe(string dataDir, string root, DateTime? now = null)
     {
+        var files = new[] { "library.db", "library.db-wal", "library.db-shm", "prefs.json" }
+            .Select(n => Path.Combine(dataDir, n)).Where(File.Exists).ToList();
+        if (files.Count == 0) return null;
+        var target = Path.Combine(root, "NullWave-before-wipe-" + (now ?? TimeProvider.System.GetLocalNow().DateTime).ToString("yyyyMMdd-HHmmss"));
+        Directory.CreateDirectory(target);
         try
         {
-            var files = new[] { "library.db", "library.db-wal", "library.db-shm", "prefs.json" }
-                .Select(n => Path.Combine(dataDir, n)).Where(File.Exists).ToList();
-            if (files.Count == 0) return null;
-            var target = Path.Combine(root, "NullWave-before-wipe-" + (now ?? TimeProvider.System.GetLocalNow().DateTime).ToString("yyyyMMdd-HHmmss"));
-            Directory.CreateDirectory(target);
             foreach (var file in files) File.Copy(file, Path.Combine(target, Path.GetFileName(file)), overwrite: true);
-            SettingsSnapshot.Write(dataDir, SettingsSnapshot.PathFor(Path.Combine(target, "library.db")));
+            if (!SettingsSnapshot.Write(dataDir, SettingsSnapshot.PathFor(Path.Combine(target, "library.db"))))
+                throw new IOException("The settings could not be copied to " + target);
             return target;
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch
         {
-            Log.Warning(ex, "[SecureDeleteService] Could not back up before the wipe");
-            return null;
+            try { Directory.Delete(target, true); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log.Debug(ex, "[SecureDeleteService] Could not remove the half copy"); }
+            throw;
         }
     }
 
-    /// <summary>The backup made just before a wipe goes to the Documents folder, which the wipe never touches.</summary>
-    public string? BackupBeforeWipe() => BackupBeforeWipe(_nullwaveDir, Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
+    /// <summary>The backup made just before a wipe goes to the Documents folder (the home folder on a system without one), which the wipe never touches.</summary>
+    public string? BackupBeforeWipe()
+    {
+        var documents = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+        return BackupBeforeWipe(_nullwaveDir, documents.Length > 0 ? documents : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
+    }
 
     private const string PendingMarker = "wipe.pending";
     private const string LockFile = "single.instance.lock";
@@ -133,6 +138,11 @@ public class SecureDeleteService
         if (!Directory.Exists(_nullwaveDir)) return songs;
 
         EmptyDataDir(_nullwaveDir, options.KeepNames);
+
+        // A library from before 0.5.0 in the old folder would be taken over again at the next start.
+        var old = NullWavePaths.LegacyDatabasePath;
+        if (IsDefaultDataDir(_nullwaveDir) && File.Exists(old))
+            foreach (var part in new[] { "", "-wal", "-shm" }) DeleteFile(old + part);
 
         Log.Warning("NullWave data wiped: {Moved} songs to the Recycle Bin, {Failed} left in place", songs.Item1, songs.Item2);
         return songs;

@@ -12,9 +12,9 @@ namespace NullWave.Services.Metadata;
 public partial class YouTubeMetadataFetcher
 {
     private readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(8) };
-    private readonly string _apiKey;
+    private readonly Func<string> _getApiKey; // asked each time: the key can be saved while NullWave runs
 
-    public YouTubeMetadataFetcher(string apiKey) { _apiKey = apiKey; }
+    public YouTubeMetadataFetcher(Func<string> getApiKey) { _getApiKey = getApiKey; }
 
     /// <summary>Title, channel, cover and length of one YouTube video. A playlist link gives empty values.</summary>
     public async Task<(string Title, string Artist, string? ThumbnailPath, TimeSpan Duration)> FetchAsync(string url)
@@ -41,7 +41,8 @@ public partial class YouTubeMetadataFetcher
 
         string? thumbnailPath = await FetchThumbnailAsync(id);
 
-        if (string.IsNullOrEmpty(_apiKey))
+        var apiKey = _getApiKey();
+        if (string.IsNullOrEmpty(apiKey))
         {
             Log.Warning("YouTube API key not configured");
             return ($"YouTube track ({id})", "Unknown", thumbnailPath, TimeSpan.Zero);
@@ -49,7 +50,7 @@ public partial class YouTubeMetadataFetcher
 
         try
         {
-            var requestUrl = $"https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails&id={id}&key={_apiKey}";
+            var requestUrl = $"https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails&id={id}&key={apiKey}";
             using var response = await CircuitBreakerRegistry.Get("YouTube Data API").ExecuteHttpAsync(() => _http.GetAsync(requestUrl));
             if (response == null)
                 return ("Unknown Title", "Unknown Artist", thumbnailPath, TimeSpan.Zero);

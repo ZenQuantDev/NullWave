@@ -69,7 +69,7 @@ public partial class LibraryViewModel
             recycleFile = await DialogService.Instance.ShowDialogAsync<bool>(new Views.ConfirmDialog(LocalizationService.Instance["Dialog_RemoveTrack_Title"], msg, holdToConfirm: true));
         }
 
-        var memberships = GetPlaylistMemberships?.Invoke(targetId) ?? new List<Guid>();
+        var memberships = GetPlaylistMemberships?.Invoke(targetId) ?? [];
 
         bool shouldRecycle = recycleFile;
         await Task.Run(() => _library.Remove(targetId, shouldRecycle));
@@ -79,12 +79,13 @@ public partial class LibraryViewModel
         ToastService.Instance.Show(message: string.Format(LocalizationService.Instance["Toast_Library_Removed"], undoTrack.Title), type: ToastType.Warning, durationMs: 6000, actionText: LocalizationService.Instance["Common_Undo"],
             actionCallback: () => 
             { 
-                // Add fails when the file went to the Recycle Bin; then the playlists must not get it back either.
-                if (!_library.Add(undoTrack))
+                // Its file went to the Recycle Bin: the playlists must not get the song back either.
+                if (shouldRecycle && !File.Exists(undoTrack.FilePath))
                 {
                     ToastService.Instance.Show(LocalizationService.Instance["Library_Undo_RestoreFailed"], ToastType.Warning, durationMs: 4000, scope: "library-delete");
                     return;
                 }
+                _library.Restore(undoTrack);
                 RestorePlaylistMemberships?.Invoke([(undoTrack, memberships)]);
                 TriggerRefresh(debounce: false);
                 ToastService.Instance.Show(LocalizationService.Instance["Toast_Library_Restored"], ToastType.Success, durationMs: 2000, scope: "library-delete");
@@ -107,7 +108,7 @@ public partial class LibraryViewModel
         }
 
         // 2.5 FIX: Capture memberships for all targets BEFORE removing
-        var membershipsMap = targets.ToDictionary(t => t.Id, t => GetPlaylistMemberships?.Invoke(t.Id) ?? new List<Guid>());
+        var membershipsMap = targets.ToDictionary(t => t.Id, t => GetPlaylistMemberships?.Invoke(t.Id) ?? []);
 
         await Task.Run(() => { foreach (var t in targets) _library.Remove(t.Id); });
         NullActionLogger.User("BulkRemove", $"count={targets.Count}", "LibraryViewModel");
@@ -116,7 +117,8 @@ public partial class LibraryViewModel
         ToastService.Instance.Show(message: string.Format(LocalizationService.Instance["Toast_Library_RemovedMany"], targets.Count), type: ToastType.Warning, durationMs: 6000, actionText: LocalizationService.Instance["Common_Undo"],
             actionCallback: () => 
             { 
-                RestorePlaylistMemberships?.Invoke(targets.Where(t => _library.Add(t)).Select(t => (t, membershipsMap[t.Id])).ToList());
+                foreach (var t in targets) _library.Restore(t);
+                RestorePlaylistMemberships?.Invoke(targets.Select(t => (t, membershipsMap[t.Id])).ToList());
                 TriggerRefresh(debounce: false); 
                 ToastService.Instance.Show(LocalizationService.Instance["Toast_Library_RestoredMany"], ToastType.Success, durationMs: 2000, scope: "library-delete"); 
             },

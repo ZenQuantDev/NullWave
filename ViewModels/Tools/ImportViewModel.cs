@@ -136,13 +136,16 @@ public class ImportViewModel : ViewModelBase
             if (files.Count > 1) await Task.Delay(1); // Yield to UI
         }
 
+        var failedText = failed > 0 ? string.Format(LocalizationService.Instance["Import_FailedCount"], failed) : null;
+        if (activity == null && failedText != null) ToastService.Instance.Show(failedText, ToastType.Warning);
         if (activity != null)
         {
             var modeText = copyToLibrary
                 ? LocalizationService.Instance["Import_ModeCopied"]
                 : LocalizationService.Instance["Import_ModeKept"];
             ToastService.Instance.CompleteLiveActivity(
-                activity, string.Format(LocalizationService.Instance["Import_CompleteFormat"], modeText, added, skipped));
+                activity, string.Format(LocalizationService.Instance["Import_CompleteFormat"], modeText, added, skipped) + (failedText == null ? "" : " " + failedText),
+                finalType: failed > 0 ? ToastType.Warning : ToastType.Success);
         }
 
         return new ImportResult(added, skipped, failed);
@@ -257,7 +260,10 @@ public class ImportViewModel : ViewModelBase
             var safeName = FileNamer.Generate(track.Artist, track.Title, track.Id.ToString(), ext);
             var targetPath = FileNamer.FreePath(destDir, safeName);
 
-            File.Copy(originalPath, targetPath, overwrite: false);
+            // Under another name until it is complete: on a full disk half a song would stay that looks whole.
+            var part = targetPath + ".tmp";
+            try { File.Copy(originalPath, part, overwrite: true); File.Move(part, targetPath); }
+            catch { File.Delete(part); throw; }
             FileOperationJournal.Instance.Record(FileOpType.Copy, originalPath, targetPath, track.Id);
             copiedPath = track.FilePath = targetPath;
         }

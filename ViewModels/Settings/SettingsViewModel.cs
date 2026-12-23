@@ -89,13 +89,13 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         
         
         // API Keys Init
-        _youtubeApiKey = _keyStore.GetKey("YouTube") ?? string.Empty;
-        _spotifyClientId = _keyStore.GetKey("Spotify:ClientId") ?? string.Empty;
-        _spotifyClientSecret = _keyStore.GetKey("Spotify:ClientSecret") ?? string.Empty;
-        _soundCloudClientId = _keyStore.GetKey("SoundCloud") ?? string.Empty;
-        _lastFmApiKey = _keyStore.GetKey("LastFm") ?? string.Empty;
-        _lastFmApiSecret = _keyStore.GetKey("LastFm:Secret") ?? string.Empty;
-        _openWeatherApiKey = _keyStore.GetKey("OpenWeather") ?? string.Empty;
+        _youtubeApiKey = ShowKey("YouTube");
+        _spotifyClientId = ShowKey("Spotify:ClientId");
+        _spotifyClientSecret = ShowKey("Spotify:ClientSecret");
+        _soundCloudClientId = ShowKey("SoundCloud");
+        _lastFmApiKey = ShowKey("LastFm");
+        _lastFmApiSecret = ShowKey("LastFm:Secret");
+        _openWeatherApiKey = ShowKey("OpenWeather");
         
         var existingUsername = _keyStore.GetKey("LastFm:Username");
         if (!string.IsNullOrEmpty(existingUsername) && !string.IsNullOrEmpty(_keyStore.GetKey("LastFm:SessionKey")))

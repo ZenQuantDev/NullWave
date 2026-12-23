@@ -131,6 +131,6 @@ public static class SettingsSnapshot
         if (parts.Length != 2 || parts[1].Length == 0 || parts[1] is "." or ".." || parts[1].Contains('\\') || parts[1].Contains(':'))
             return false;
         // art/ also holds downloaded thumbnails, which can be fetched again.
-        return parts[0] == "profile-assets" || (parts[0] == "art" && NullWavePaths.IsUserArt(parts[1]));
+        return parts[0] == "profile-assets" || (parts[0] == "art" && !LibraryService.IsTrackArtCache(parts[1]));
     }
 }

@@ -87,8 +87,19 @@ public partial class LastFmEnrichmentService
         }, ct);
     }
 
-    /// <summary>Starts a background lookup for the library's tracks. Automatic runs are skipped when the setting is off or there is no network; a manual run always starts.</summary>
-    public void BackfillAsync(CancellationToken externalToken = default, bool manual = false)
+    /// <summary>Asks again for the tags of every song, also those that have some: new tags are added, none are taken away
+    /// (NullWave does not know which ones the person typed). Returns how many songs are looked up, or -1 when it cannot
+    /// start: offline, no metadata plugin on, or a run is already going.</summary>
+    public int ResyncTags()
+    {
+        if (IsBackfilling || !_metadata.IsAvailable || !System.Net.NetworkInformation.NetworkInterface.GetIsNetworkAvailable()) return -1;
+        return Backfill(default, manual: true, resync: true);
+    }
+
+    /// <summary>Starts a background lookup for the library's songs without tags. Automatic runs are skipped when the setting is off or there is no network; a manual run always starts.</summary>
+    public void BackfillAsync(CancellationToken externalToken = default, bool manual = false) => Backfill(externalToken, manual, resync: false);
+
+    private int Backfill(CancellationToken externalToken, bool manual, bool resync)
     {
         if (!manual && (!_prefsService.Current.AutoFetchMetadata || !System.Net.NetworkInformation.NetworkInterface.GetIsNetworkAvailable()))
         {
@@ -96,29 +107,29 @@ public partial class LastFmEnrichmentService
             // Raise completion without touching _isBackfilling (a manual run may own it);
             // MainViewModel.OnBackfillCompleted starts the first Mood Mix run from this.
             _ = Dispatcher.UIThread.InvokeAsync(() => BackfillCompleted?.Invoke());
-            return;
+            return -1;
         }
 
         if (Interlocked.Exchange(ref _isBackfilling, 1) == 1)
         {
             Log.Warning("[LastFmEnrichment] Batch backfill execution blocked; process is already running.");
-            return;
+            return -1;
         }
 
         var tried = manual ? new() : LoadTried();
         var untagged = _library.GetAll()
-            .Where(t => t.Tags.Count == 0 && !string.IsNullOrWhiteSpace(t.Title) && t.Title != t.Url
+            .Where(t => t.MediaType == MediaType.Music && (resync || t.Tags.Count == 0) && !string.IsNullOrWhiteSpace(t.Title) && t.Title != t.Url
                 && !(tried.TryGetValue(t.Id, out var at) && UtcTime.IsRecent(at, RetryAfter)))
             .ToList();
 
         if (untagged.Count == 0)
         {
             ResetBackfillAndNotify();
-            return;
+            return 0;
         }
 
         int totalTracks = untagged.Count;
-        Log.Information("[LastFmEnrichment] Starting batch backfill for {Count} untagged tracks", totalTracks);
+        Log.Information("[LastFmEnrichment] Starting batch backfill for {Count} tracks (re-sync: {Resync})", totalTracks, resync);
 
         var cts = CancellationTokenSource.CreateLinkedTokenSource(externalToken);
         ToastService.Instance.Show(string.Format(LocalizationService.Instance["Toast_Enrich_Start"], totalTracks), ToastType.Info, 4000);
@@ -140,12 +151,12 @@ public partial class LastFmEnrichmentService
                 await Parallel.ForEachAsync(untagged, options, async (track, ct) =>
                 {
                     ct.ThrowIfCancellationRequested();
-                    bool success = await EnrichTrackLastFmAsync(track, failedTracks, ct);
+                    bool success = await EnrichTrackLastFmAsync(track, failedTracks, resync, ct);
                     if (success) Interlocked.Increment(ref enrichedCount);
                     await Task.Delay(50, ct);
                 });
 
-                var failedList = failedTracks.ToList();
+                var failedList = failedTracks.Where(t => t.Tags.Count == 0).ToList(); // the AI only guesses, so not for songs that have tags
 
                 // Gate: bulk AI fallback requires Ollama to actually be running.
                 // Without this, a dead Ollama burns ~60s discovering it's dead on
@@ -176,11 +187,8 @@ public partial class LastFmEnrichmentService
                             if (aiResults != null && i < aiResults.Count)
                             {
                                 var tags = aiResults[i];
-                                if (tags != null && tags.Length > 0)
-                                {
-                                    await ApplyTrackTagsAsync(track, tags);
+                                if (tags != null && tags.Length > 0 && await ApplyTrackTagsAsync(track, tags))
                                     Interlocked.Increment(ref enrichedCount);
-                                }
                             }
                         }
                     }
@@ -210,9 +218,10 @@ public partial class LastFmEnrichmentService
                 await Dispatcher.UIThread.InvokeAsync(() => BackfillCompleted?.Invoke());
             }
         }, externalToken);
+        return totalTracks;
     }
 
-    private async Task<bool> EnrichTrackLastFmAsync(Track track, ConcurrentBag<Track> failedTracks, CancellationToken ct)
+    private async Task<bool> EnrichTrackLastFmAsync(Track track, ConcurrentBag<Track> failedTracks, bool resync, CancellationToken ct)
     {
         try
         {
@@ -237,8 +246,7 @@ public partial class LastFmEnrichmentService
             var stagedTags = FilterJunkTags(info.Tags);
             if (stagedTags.Count > 0)
             {
-                await ApplyTrackTagsAsync(track, stagedTags);
-                return true;
+                return await ApplyTrackTagsAsync(track, stagedTags, resync);
             }
 
             failedTracks.Add(track);
@@ -297,7 +305,7 @@ public partial class LastFmEnrichmentService
             if (stagedTags != null && stagedTags.Count > 0)
             {
                 ct.ThrowIfCancellationRequested();
-                await ApplyTrackTagsAsync(track, stagedTags);
+                if (!await ApplyTrackTagsAsync(track, stagedTags)) return false;
                 Log.Verbose("[LastFmEnrichment] Enriched: {Title} - tags: [{Tags}]", track.Title, string.Join(", ", track.Tags));
                 return true;
             }
@@ -316,14 +324,23 @@ public partial class LastFmEnrichmentService
         }
     }
 
-    private async Task ApplyTrackTagsAsync(Track track, IEnumerable<string> tags)
+    /// <returns>False when nothing was written: the song is gone, it got tags while the lookup ran, or it has all of these already.</returns>
+    private async Task<bool> ApplyTrackTagsAsync(Track track, IEnumerable<string> tags, bool addToExisting = false)
     {
-        await Dispatcher.UIThread.InvokeAsync(() =>
-        {
-            track.Tags.Clear();
-            foreach (var tag in tags) track.Tags.Add(tag);
-        });
-        await _library.UpdateTrackMetadataAsync(track);
+        // The lookup took a while: the library may hold a newer copy of the song by now, or none.
+        if (_library.GetAll().FirstOrDefault(t => t.Id == track.Id) is not { } current) return false;
+        if (!await Dispatcher.UIThread.InvokeAsync(() => AddTags(current, tags, addToExisting))) return false;
+        await _library.UpdateTrackMetadataAsync(current);
+        return true;
+    }
+
+    /// <summary>Adds the tags a song does not have yet. A song with tags is left alone unless <paramref name="addToExisting"/>. True when something was added.</summary>
+    internal static bool AddTags(Track track, IEnumerable<string> tags, bool addToExisting)
+    {
+        if (track.Tags.Count > 0 && !addToExisting) return false;
+        var added = tags.Where(tag => !track.Tags.Contains(tag, StringComparer.OrdinalIgnoreCase)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        track.Tags.AddRange(added);
+        return added.Count > 0;
     }
 
     private async Task<TrackDetails?> FetchLastFmInfoWithFallbackAsync(string title, string artist, CancellationToken ct)
