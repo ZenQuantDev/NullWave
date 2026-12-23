@@ -31,7 +31,7 @@ Each step is useful alone and can be released alone. S, M, L = small, medium, la
 
 | # | Step | Size | Needs |
 |---|---|---|---|
-| 1 | **Stay connected.** Save addresses, reconnect, show online or offline, "keep reachable" switch (off by default). Protocol 3: both sides say what they can do, so different versions work together | M | - |
+| 1 | **Stay connected.** Save addresses, reconnect, show online or offline, "keep reachable" switch (off by default). Both sides say what they can do, so different versions work together. Design below | M | - |
 | 2 | **Mine or a friend's.** Asked when pairing; sets the permissions below | S | 1 |
 | 3 | **Find devices** on the network and in Tailscale, then compare the code. The invite stays for everything else | M | 1 |
 | 4 | **Remote.** Now playing, play, pause, next, previous, volume, queue | M | 1, 2 |
@@ -61,8 +61,9 @@ Owner, 23-Dec-2026: send all the information, not only names.
 
 - Per song: title, artist, album, track number, length, year, genre and tags, web link, and the MusicBrainz id or fingerprint when known (finds the same song under another name).
 - Per playlist: name, description, order, cover.
-- Covers as small pictures (proposal: 256 px, about 15 KB each), after the text and only for songs the receiver does not have. A message is at most 64 KB today, so covers need sending in parts (part of protocol 3).
-- Never: file paths, play counts, ratings, listening times, API keys, private notes. The sender sees what will be sent.
+- Covers as small pictures (proposal: 256 px, about 15 KB each), after the text and only for songs the receiver does not have. A message is at most 64 KB today, so covers need sending in parts (part of the lasting connection, step 1).
+- The sender's own notes and favorite marks (owner, 23-Dec-2026). They are shown as the sender's and never change the receiver's own notes or favorites.
+- Never: file paths, play counts, ratings, listening times, API keys. The sender sees everything that will be sent, notes too, before it goes out.
 - Everything received is untrusted: length limits on texts, links only through `UrlGuard`, pictures are decoded and saved again, never stored as they came.
 - The M3U file stays for sharing without a connection; it carries less (name, artist, length, link).
 
@@ -94,9 +95,47 @@ NullWave should explain this in three steps on the Sharing page, with a link.
 - **Later, to be researched:** iroh (connects two PCs directly, falls back to a relay). 1.0 is out (June 2026) with Python, Node.js, Swift and Kotlin; for .NET only a C library that has to be built by hand (checked 23-Dec-2026). A relay sees addresses, not content, and somebody has to run it.
 - SIPSorcery stays excluded (D5).
 
+## Design of steps 1 and 2 (proposal, waits for the owner's yes)
+
+**Goal.** Two paired devices find each other again without a new invite, show who is online, and keep one connection open that later steps (remote, lists) use.
+**Not in it:** sending anything new. After this step you see "Online" and can mark a device as yours or a friend's.
+
+### Ways to build it
+
+| | How | Good | Bad |
+|---|---|---|---|
+| **A (recommended)** | One lasting connection per device, used in both directions | Works when only one side can connect (Tailscale sharing); "now playing" arrives at once | A little more code: numbered messages, a sign of life, reconnect |
+| B | A short connection for each request, as today | Least new code | Both sides must be reachable; no live updates |
+| C | A ready-made server library (SignalR) | Reconnect is built in | New large dependency; our pinned keys would have to be fitted into it |
+
+### How A works
+
+1. **The version number stays 2.** 0.7.0 refuses every other number, but ignores fields it does not know (test `A_message_with_fields_from_a_later_version_is_still_read`).
+   So new versions add `Can`, a list such as `link`, `remote`, `list`. Each side only uses what the other one names. No `Can` means 0.7.0: pairing and profile card only.
+   The texts that go into the 6-digit code do not change either.
+2. **Saved per device** (preferences file, no database change): up to 4 addresses with port, last seen, "mine" or "friend". Entries from 0.7.0 have none of it: they count as friend until changed, and join again with one new invite.
+3. **Connecting.** At start, after a network change and when the Sharing page opens, only with "Keep reachable" on. Tries the saved addresses, then waits 5 s, 15 s, 1 min, 5 min. An address proves nothing: the pinned key is checked every time.
+   If both connect at once, the connection opened by the device with the smaller key hash stays.
+4. **The connection.** Each message has a number, each answer names it, so both sides can ask at the same time. A sign of life every 30 s; after 75 s of silence it counts as offline.
+   Limits instead of today's "8 messages": 64 KB per message, a cap per second, one connection per device. Strangers keep the present strict limits.
+5. **Remove** closes the connection at once. The other side sees "no longer paired", not "offline".
+
+### What you see
+
+- Sharing page: switch **Keep reachable** ("Paired devices can find this PC while NullWave runs. Off: only while this page allows pairing.").
+- Each device: a dot with "Online" or "Last seen 2 hours ago", and **My device / A friend's**.
+- When pairing, each side chooses "My device" or "A friend's" for the other one. "A friend's" is preselected, because it allows less.
+- A used invite says so, instead of "did not answer".
+
+### Order of work (each part with tests, hidden behind `DevMode.ShowV07Features` until all are done)
+
+1. Saved data, `Can`, mine or friend. 2. The lasting connection. 3. Finding each other again. 4. Page, Russian texts, `PRIVACY.md` (port open while "Keep reachable" is on, online state visible to paired devices).
+
+**Tests:** old version on either side, both connect at once, cable pulled, PC asleep, address changed, removed while connected, flood of messages, stranger, one-way reachability (Windows firewall closed on one side).
+
 ## Recommended order for the first release
 
-1. Step 1 (stay connected, protocol 3). Everything else stands on it, and it is the only step that is hard to change later.
+1. Step 1 (stay connected). Everything else stands on it, and it is the only step that is hard to change later.
 2. Step 2 (mine or a friend's), together with step 1: the permission is then in the saved data from the start.
 3. Step 5a (send a list). Small, useful for friends at once, no copyright question, most of the code exists.
 4. Step 4 (remote).
@@ -165,7 +204,7 @@ Nothing here is decided. Sorted by how well it fits, best first in each group. "
 
 1. Unit tests, and two copies on one PC with separate `--home` folders.
 2. PC and Windows Sandbox: `tools/sandbox/Test-Sandbox.ps1` (own address, clean each time). Only "PC joins the Sandbox" was tried.
-3. Fedora in Hyper-V (allowed; installed 23-Dec-2026, needs a restart, the machine is not created yet). Not for judging sound.
+3. Ubuntu (GNOME) and Arch (KDE) in Hyper-V on the PC. No Fedora there: the laptop has it (owner, 23-Dec-2026). Not for judging sound.
 4. The Fedora laptop: real Wi-Fi, Tailscale, firewall, media keys.
 
 Always also: an older NullWave on the other side, the connection cut in the middle, a full disk, Deny, a removed device.
