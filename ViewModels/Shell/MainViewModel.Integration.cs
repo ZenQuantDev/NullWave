@@ -915,35 +915,25 @@ public partial class MainViewModel
         });
     }
 
-    private void OnPlaylistBatchStarted(int totalTracks)
+    private void OnPlaylistBatchStarted(PlaylistImport import, int totalTracks)
     {
-        var activity = ToastService.Instance.StartLiveActivity(LocalizationService.Instance["Toast_Batch_Title"], totalTracks > 0 ? $"0/{totalTracks}" : LocalizationService.Instance["Toast_Batch_Reading"], isIndeterminate: totalTracks == 0);
-        lock (_playlistBatches) { _playlistBatches.Add((activity, totalTracks)); }
+        _playlistBatches[import] = ToastService.Instance.StartLiveActivity(LocalizationService.Instance["Toast_Batch_Title"], totalTracks > 0 ? $"0/{totalTracks}" : LocalizationService.Instance["Toast_Batch_Reading"], isIndeterminate: totalTracks == 0);
     }
 
-    private void OnPlaylistBatchProgress(int completed, int total, int skipped)
+    private void OnPlaylistBatchProgress(PlaylistImport import, int completed, int total, int skipped)
     {
-        LiveNotification? activity;
-        lock (_playlistBatches)
-        {
-            var match = _playlistBatches.FirstOrDefault(b => b.Total == total && b.Total > 0);
-            activity = match != default ? match.Activity : _playlistBatches.LastOrDefault().Activity;
-        }
-        if (activity == null) return;
+        if (!_playlistBatches.TryGetValue(import, out var activity)) return;
         ToastService.Instance.UpdateLiveActivity(activity, string.Format(LocalizationService.Instance["Toast_Batch_Progress"], completed, total, skipped), total > 0 ? (completed + skipped) * 100.0 / total : 0, false);
     }
 
-    private void OnPlaylistBatchCompleted(int completed, int failed, int skipped)
+    private void OnPlaylistBatchCompleted(PlaylistImport import, int completed, int failed, int skipped)
     {
-        LiveNotification? activity;
-        lock (_playlistBatches)
-        {
-            // Two lists can run at once: close the one whose song count fits, else (a cancelled list) the oldest.
-            var index = Math.Max(0, _playlistBatches.FindIndex(b => b.Total == completed + failed + skipped));
-            activity = _playlistBatches.Count > 0 ? _playlistBatches[index].Activity : null;
-            if (_playlistBatches.Count > 0) _playlistBatches.RemoveAt(index);
-        }
-        ToastService.Instance.CompleteLiveActivity(activity, ImportTally.Counts(completed, skipped, failed, "Import_Tally_Failed"));
+        _playlistBatches.TryRemove(import, out var activity);
+        var counts = ImportTally.Counts(completed, skipped, failed, "Import_Tally_Failed");
+        if (import.IsStopped)
+            ToastService.Instance.CompleteLiveActivity(activity, string.Format(LocalizationService.Instance["Toast_Batch_Stopped"], counts), finalType: ToastType.Info);
+        else
+            ToastService.Instance.CompleteLiveActivity(activity, counts);
         Dispatcher.UIThread.Post(() => Library.Refresh());
     }
 
@@ -1151,15 +1141,9 @@ public partial class MainViewModel
         }
     }
 
-    private void OnPlaylistTrackStarted(string title, int current, int total)
+    private void OnPlaylistTrackStarted(PlaylistImport import, string title, int current, int total)
     {
-        LiveNotification? activity;
-        lock (_playlistBatches)
-        {
-            var match = _playlistBatches.FirstOrDefault(b => b.Total == total && b.Total > 0);
-            activity = match != default ? match.Activity : _playlistBatches.LastOrDefault().Activity;
-        }
-        if (activity == null) return;
+        if (!_playlistBatches.TryGetValue(import, out var activity)) return;
 
         // Truncate long titles to prevent UI overflow
         var displayTitle = title.Length > 50 ? title[..47] + "..." : title;

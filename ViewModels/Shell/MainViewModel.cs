@@ -62,7 +62,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
 
     private PlaylistFolder? _aiPlaylistsFolder;
     private string? _pendingScrobbleState;
-    private readonly List<(LiveNotification Activity, int Total)> _playlistBatches = new();
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<PlaylistImport, LiveNotification> _playlistBatches = new();
     private bool _initialMoodPlaylistRun;
     private bool _deferredInitializationStarted;
     private DispatcherTimer? _libRefreshTimer;

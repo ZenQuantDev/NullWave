@@ -79,10 +79,10 @@ public class DownloadService
     public event Action<string, float>? ProgressChanged;
     public event Action<string, string, bool>? DownloadCompleted;
     public event Action<string, string, bool>? DownloadFailed;
-    public event Action<int>? PlaylistBatchStarted;
-    public event Action<int, int, int>? PlaylistBatchProgress;
-    public event Action<int, int, int>? PlaylistBatchCompleted;
-    public event Action<string, int, int>? PlaylistTrackStarted;
+    public event Action<PlaylistImport, int>? PlaylistBatchStarted;
+    public event Action<PlaylistImport, int, int, int>? PlaylistBatchProgress;
+    public event Action<PlaylistImport, int, int, int>? PlaylistBatchCompleted;
+    public event Action<PlaylistImport, string, int, int>? PlaylistTrackStarted;
 
     private static readonly Regex ProgressRegex = new(
         @"\[download\]\s+([\d.]+)%", RegexOptions.Compiled);
@@ -95,7 +95,8 @@ public class DownloadService
     private static readonly string[] AudioExts = { ".mp3", ".m4a", ".ogg", ".opus", ".wav", ".flac" };
 
     private readonly HashSet<string> _activeDownloads = new();
-    private readonly HashSet<string> _activePlaylists = new(); 
+    /// <summary>The playlists being imported now. Changes only under its own lock, from any thread.</summary>
+    public ObservableCollection<PlaylistImport> ActivePlaylists { get; } = new();
     private static readonly Regex ListIdRegex = new(@"[?&]list=([^&]+)", RegexOptions.Compiled);
     private int _activeDownloadCount; 
     public int ActiveDownloads => Volatile.Read(ref _activeDownloadCount);
@@ -232,7 +233,7 @@ public class DownloadService
     {
         get
         {
-            lock (_activePlaylists) if (_activePlaylists.Count > 0) return true;
+            lock (ActivePlaylists) if (ActivePlaylists.Count > 0) return true;
             lock (_activeDownloads) return _activeDownloads.Count > 0 || ActiveDownloads > 0;
         }
     }
@@ -654,7 +655,7 @@ public class DownloadService
             Log.Warning("[DownloadService] ffmpeg missing: skipping metadata/thumbnail embedding and audio transcoding.");
         }
 
-        args.AddRange(SponsorBlockArgs(_prefsService.Current.SkipNonMusicParts && DevMode.ShowV07Features, src, useFfmpeg)); // held back until v0.7.0
+        args.AddRange(SponsorBlockArgs(_prefsService.Current.SkipNonMusicParts && DevMode.ShowV07Features, src, useFfmpeg)); // held back
 
         var useAria2c = _prefsService.Current.UseAria2c && await IsAria2cAvailableAsync();
         var proxyEnv = await AppendSpeedAndAuthArgsAsync(args, useAria2c);
@@ -1022,21 +1023,23 @@ public class DownloadService
         var m = ListIdRegex.Match(playlistUrl);
         var key = m.Success ? m.Groups[1].Value : playlistUrl;
         
-        lock (_activePlaylists)
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, _stop.Token);
+        var import = new PlaylistImport(key, linked) { Status = LocalizationService.Instance["Toast_Batch_Reading"] };
+        lock (ActivePlaylists)
         {
-            if (!_activePlaylists.Add(key))
+            if (ActivePlaylists.Any(p => p.Key == key))
             {
                 Log.Information("[DownloadService] Playlist {Key} is already importing; ignoring", key);
                 ToastService.Instance.Show(LocalizationService.Instance["Toast_Download_PlaylistBusy"], ToastType.Info, scope: "download");
                 return;
             }
+            ActivePlaylists.Add(import);
         }
-        
-        using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, _stop.Token);
+
         _queue?.AddPlaylist(new QueuedPlaylist(playlistUrl, mixLimit));
         try
         {
-            var problem = await DownloadPlaylistCoreAsync(playlistUrl, mixLimit, onTrackReady, onTrackStarted,
+            var problem = await DownloadPlaylistCoreAsync(import, playlistUrl, mixLimit, onTrackReady, onTrackStarted,
                 onTrackCompleted, onTrackFailed, linked.Token);
             if (Stopping) return; // stays in the queue
             if (problem == null) _queue?.RemoveFailure(playlistUrl);
@@ -1045,7 +1048,7 @@ public class DownloadService
         finally
         {
             if (!Stopping) _queue?.RemovePlaylist(playlistUrl);
-            lock (_activePlaylists) _activePlaylists.Remove(key);
+            lock (ActivePlaylists) ActivePlaylists.Remove(import);
             RaiseIfIdle();
         }
     }
@@ -1074,6 +1077,7 @@ public class DownloadService
 
     /// <returns>Null when the list was worked through (single tracks may have failed), else why it stopped.</returns>
     private async Task<string?> DownloadPlaylistCoreAsync(
+        PlaylistImport import,
         string playlistUrl,
         int mixLimit,
         Action<Track>? onTrackReady = null,
@@ -1208,7 +1212,7 @@ public class DownloadService
             }
 
             Log.Information("Playlist has {Count} tracks", tracks.Count);
-            PlaylistBatchStarted?.Invoke(tracks.Count);
+            PlaylistBatchStarted?.Invoke(import, tracks.Count);
 
             int completedCount = 0;
             int failedCount = 0;
@@ -1222,7 +1226,8 @@ public class DownloadService
 
                 var (title, artist, cleanUrl, trackSource, thumbnail) = tracks[i];
                 onTrackStarted?.Invoke(title, i + 1, tracks.Count);
-                PlaylistTrackStarted?.Invoke(title, i + 1, tracks.Count);
+                PlaylistTrackStarted?.Invoke(import, title, i + 1, tracks.Count);
+                import.Status = string.Format(LocalizationService.Instance["Toast_Batch_Track"], i + 1, tracks.Count, title);
 
                 var trackId = Guid.NewGuid();
                 string? finalFilePath = null;
@@ -1246,7 +1251,7 @@ public class DownloadService
                 {
                     Log.Debug("[DownloadService] Skipped duplicate: {Artist} - {Title}", newTrack.Artist, newTrack.Title);
                     skippedCount++;
-                    PlaylistBatchProgress?.Invoke(completedCount, tracks.Count, skippedCount);
+                    PlaylistBatchProgress?.Invoke(import, completedCount, tracks.Count, skippedCount);
                     continue;
                 }
 
@@ -1254,7 +1259,7 @@ public class DownloadService
                 if (!_libraryService.Add(newTrack))
                 {
                     skippedCount++;
-                    PlaylistBatchProgress?.Invoke(completedCount, tracks.Count, skippedCount);
+                    PlaylistBatchProgress?.Invoke(import, completedCount, tracks.Count, skippedCount);
                     continue;
                 }
                 var tcs = new TaskCompletionSource<bool>();
@@ -1308,6 +1313,11 @@ public class DownloadService
                     if (!success)
                     {
                         _failureKinds.TryRemove(trackId.ToString(), out var kind);
+                        if (ct.IsCancellationRequested) // stopped, not failed
+                        {
+                            _libraryService.Remove(trackId);
+                            break;
+                        }
                         var environmental = kind is DownloadFailureKind.BotCheck 
                             or DownloadFailureKind.RateLimited
                             or DownloadFailureKind.JsRuntimeMissing 
@@ -1381,7 +1391,7 @@ public class DownloadService
                         }
                     }
 
-                    PlaylistBatchProgress?.Invoke(completedCount, tracks.Count, skippedCount);
+                    PlaylistBatchProgress?.Invoke(import, completedCount, tracks.Count, skippedCount);
 
                     if (i < tracks.Count - 1)
                     {
@@ -1407,7 +1417,7 @@ public class DownloadService
                         _libraryService.Remove(trackId);
                         failedCount++;
                     }
-                    PlaylistBatchProgress?.Invoke(completedCount, tracks.Count, skippedCount);
+                    PlaylistBatchProgress?.Invoke(import, completedCount, tracks.Count, skippedCount);
                 }
                 finally
                 {
@@ -1417,7 +1427,7 @@ public class DownloadService
             }
 
             Log.Information("Playlist download complete");
-            PlaylistBatchCompleted?.Invoke(completedCount, failedCount, skippedCount);
+            PlaylistBatchCompleted?.Invoke(import, completedCount, failedCount, skippedCount);
             return problem;
         }
         catch (OperationCanceledException)

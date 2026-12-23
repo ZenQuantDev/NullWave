@@ -19,6 +19,7 @@ public partial class DownloadManagerViewModel : ObservableObject
     private bool _retrying;
 
     public ObservableCollection<DownloadJob> Jobs { get; } = new();
+    public ObservableCollection<PlaylistImport> Playlists { get; } = new();
 
     /// <summary>The newest failed downloads. They stay here after a restart until they work or are cleared.</summary>
     [ObservableProperty] private IReadOnlyList<FailedDownload> _failures = [];
@@ -26,9 +27,9 @@ public partial class DownloadManagerViewModel : ObservableObject
 
     public bool HasFailures => Failures.Count > 0;
     // A failed job is listed under the failures, not among the running ones.
-    public bool HasJobs => HasFailures || Jobs.Any(j => !j.IsFailed);
-    public bool CanFindOther => DevMode.ShowV07Features; // the online search is held back until v0.7.0
+    public bool HasJobs => HasFailures || Playlists.Count > 0 || Jobs.Any(j => !j.IsFailed);
 
+    public ICommand StopPlaylistCommand { get; }
     public ICommand RetryCommand { get; }
     public ICommand RetryAllCommand { get; }
     public ICommand ClearFailuresCommand { get; }
@@ -41,6 +42,7 @@ public partial class DownloadManagerViewModel : ObservableObject
 
     public DownloadManagerViewModel()
     {
+        StopPlaylistCommand = new RelayCommand<PlaylistImport>(p => p?.Stop());
         RetryCommand = new RelayCommand<FailedDownload>(f => _ = RetryAsync(f));
         RetryAllCommand = new RelayCommand(() => _ = RetryAllAsync());
         ClearFailuresCommand = new RelayCommand(() => _queue?.ClearFailures());
@@ -57,6 +59,11 @@ public partial class DownloadManagerViewModel : ObservableObject
             if (Dispatcher.UIThread.CheckAccess()) ApplyChange(e);
             else Dispatcher.UIThread.Post(() => ApplyChange(e));
         };
+        service.ActivePlaylists.CollectionChanged += (_, e) =>
+        {
+            if (Dispatcher.UIThread.CheckAccess()) ApplyPlaylists(e);
+            else Dispatcher.UIThread.Post(() => ApplyPlaylists(e));
+        };
 
         _queue = queue;
         if (queue == null) return;
@@ -71,6 +78,13 @@ public partial class DownloadManagerViewModel : ObservableObject
     {
         if (e.NewItems != null) foreach (DownloadJob j in e.NewItems) Add(j);
         if (e.OldItems != null) foreach (DownloadJob j in e.OldItems) { j.PropertyChanged -= OnJobChanged; Jobs.Remove(j); }
+        OnPropertyChanged(nameof(HasJobs));
+    }
+
+    private void ApplyPlaylists(System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
+    {
+        if (e.NewItems != null) foreach (PlaylistImport p in e.NewItems) Playlists.Add(p);
+        if (e.OldItems != null) foreach (PlaylistImport p in e.OldItems) Playlists.Remove(p);
         OnPropertyChanged(nameof(HasJobs));
     }
 

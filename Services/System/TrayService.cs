@@ -1,9 +1,12 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using NullWave.Helpers.Imaging;
+using NullWave.Models;
 using NullWave.ViewModels;
 
 namespace NullWave.Services;
@@ -15,7 +18,7 @@ public sealed class TrayService : IDisposable
     private readonly Action _show, _quit;
     private readonly TrayIcon _icon;
     private readonly IDisposable? _windowsMenu;
-    private (int Done, int Total)? _list;
+    private readonly ConcurrentDictionary<PlaylistImport, (int Done, int Total)> _lists = new(); // several can run at once
 
     public TrayService(MainViewModel vm, Action show, Action quit)
     {
@@ -91,13 +94,14 @@ public sealed class TrayService : IDisposable
     {
         if (!_vm.Downloads.IsBusy) return null;
         var l = LocalizationService.Instance;
-        return _list is { } p ? string.Format(l["Tray_DownloadingCount"], p.Done, p.Total) : l["Tray_Downloading"];
+        var lists = _lists.Values;
+        return lists.Count > 0 ? string.Format(l["Tray_DownloadingCount"], lists.Sum(p => p.Done), lists.Sum(p => p.Total)) : l["Tray_Downloading"];
     }
 
     private static string Shorten(string text, int length) => text.Length > length ? text[..(length - 1)] + "…" : text;
 
-    private void OnListProgress(int done, int total, int skipped) { _list = (done + skipped, total); UpdateSoon(); }
-    private void OnListDone(int done, int failed, int skipped) { _list = null; UpdateSoon(); }
+    private void OnListProgress(PlaylistImport import, int done, int total, int skipped) { _lists[import] = (done + skipped, total); UpdateSoon(); }
+    private void OnListDone(PlaylistImport import, int done, int failed, int skipped) { _lists.TryRemove(import, out _); UpdateSoon(); }
     private void OnChanged(string id, string path, bool interactive) => UpdateSoon();
     private void OnPlayerChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {

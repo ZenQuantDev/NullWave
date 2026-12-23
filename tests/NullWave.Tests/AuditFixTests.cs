@@ -98,7 +98,7 @@ public sealed class AuditFixTests : IDisposable
             Assert.True(_library.Add(new Track { Title = "Listed Song", Artist = "Artist", Url = "https://www.youtube.com/watch?v=abcdefghijk" }));
             var service = new DownloadService(_library, _prefs, null!);
             (int Completed, int Failed, int Skipped) result = default;
-            service.PlaylistBatchCompleted += (c, f, s) => result = (c, f, s);
+            service.PlaylistBatchCompleted += (_, c, f, s) => result = (c, f, s);
 
             await service.DownloadPlaylistAsync("https://www.youtube.com/playlist?list=PLtest");
 

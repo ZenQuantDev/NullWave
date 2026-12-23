@@ -48,6 +48,25 @@
                  does not inherit the app palette reliably in Dark mode -->
             <TextBlock Classes="section-label" Text="{loc:Loc DownloadManager_Title}" Margin="4,4,0,4" Foreground="{DynamicResource BrushTextMuted}"/>
             
+            <ItemsControl ItemsSource="{Binding Playlists}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="models:PlaylistImport">
+                        <Border Classes="job-row">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="{loc:Loc Toast_Batch_Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                               Foreground="{StaticResource BrushTextPrimary}"/>
+                                    <TextBlock Text="{Binding Status}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}" TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
+                                <Button Grid.Column="1" Classes="secondary" VerticalAlignment="Center" Content="{loc:Loc DownloadManager_Stop}"
+                                        IsEnabled="{Binding !IsStopped}" ToolTip.Tip="{loc:Loc DownloadManager_Stop_Tip}"
+                                        Command="{Binding $parent[ItemsControl].((vm:DownloadManagerViewModel)DataContext).StopPlaylistCommand}" CommandParameter="{Binding}"/>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
             <ItemsControl ItemsSource="{Binding Jobs}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="models:DownloadJob">
@@ -92,7 +111,7 @@
                                                Foreground="{StaticResource BrushRed}" FontSize="{DynamicResource FontSizeXs}"/>
                                 </StackPanel>
                                 <Panel Grid.Column="1" IsVisible="{Binding !IsPlaylist}" VerticalAlignment="Center">
-                                    <Button Classes="icon-btn sm" IsVisible="{Binding $parent[ItemsControl].((vm:DownloadManagerViewModel)DataContext).CanFindOther}"
+                                    <Button Classes="icon-btn sm"
                                             Command="{Binding $parent[ItemsControl].((vm:DownloadManagerViewModel)DataContext).FindOtherCommand}" CommandParameter="{Binding}"
                                             ToolTip.Tip="{loc:Loc DownloadManager_FindOther}" AutomationProperties.Name="{loc:Loc DownloadManager_FindOther}">
                                         <material:MaterialIcon Kind="Magnify" Width="14" Height="14"/>
