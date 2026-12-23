@@ -117,5 +117,6 @@ public class PluginTrustTests : IDisposable
         Assert.Contains("Plugin_Trust_ApiKeys", text);
         Assert.Contains("Plugin_Trust_Warning", text);
         Assert.DoesNotContain("Plugin_Trust_Processes", text);
+        Assert.EndsWith("Plugin_Trust_WarningStore", PluginTrust.DescribePermissions(manifest, key => key, fromStore: true)); // not "runs inside NullWave"
     }
 }

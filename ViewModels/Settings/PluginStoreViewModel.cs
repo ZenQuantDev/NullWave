@@ -28,6 +28,10 @@ public sealed class StoreRowViewModel(StoreEntry entry, StoreRowState state, str
     public string Author => Entry.Author;
     public string Version => Entry.Version;
     public string Description => Entry.Description;
+    /// <summary>The websites the plugin may contact. The installer refuses a package that asks for others.</summary>
+    public string Contacts => Entry.AllowedDomains is { Length: > 0 } domains
+        ? string.Format(CultureInfo.CurrentCulture, LocalizationService.Instance["Settings_Store_Contacts"], string.Join(", ", domains))
+        : string.Empty;
     public StoreRowState State { get; } = state;
     public string? InstalledVersion { get; } = installedVersion;
     public bool CanInstall => State != StoreRowState.Installed;
@@ -45,7 +49,7 @@ public sealed class StoreRowViewModel(StoreEntry entry, StoreRowState state, str
         : AppVersionInfo.Satisfies(installed, entryVersion) ? StoreRowState.Installed : StoreRowState.UpdateAvailable;
 }
 
-/// <summary>The "Plugin store" card (FUTURE-DESIGN 20): browse the signed list, install, update. Nothing is fetched until the user presses Refresh.</summary>
+/// <summary>The "Plugin store" card (FUTURE-DESIGN 20): browse the signed list, install, update. Nothing is fetched until the user presses Refresh or opens an install link from the website.</summary>
 public partial class PluginStoreViewModel : ObservableObject
 {
     private static readonly Lazy<HttpClient> Http = new(() =>
@@ -71,9 +75,6 @@ public partial class PluginStoreViewModel : ObservableObject
     [ObservableProperty] private string _status = string.Empty;
     [ObservableProperty] private bool _isBusy;
 
-    /// <summary>Held back until checked by hand (FUTURE-DESIGN 20).</summary>
-    public bool IsAvailable => DevMode.ShowV07Features;
-
     public bool UpdateHints
     {
         get => _prefs.Current.StoreUpdateHints;
@@ -83,9 +84,12 @@ public partial class PluginStoreViewModel : ObservableObject
     private static string L(string key) => LocalizationService.Instance[key];
 
     [RelayCommand]
-    private async Task Refresh()
+    private Task Refresh() => LoadAsync();
+
+    /// <summary>False when no usable list was loaded; <see cref="Status"/> then says why.</summary>
+    private async Task<bool> LoadAsync()
     {
-        if (IsBusy) return;
+        if (IsBusy) return false;
         IsBusy = true;
         Status = L("Settings_Store_Loading");
         try
@@ -95,10 +99,12 @@ public partial class PluginStoreViewModel : ObservableObject
             Fill();
             Status = Rows.Count == 0 ? L("Settings_Store_Empty")
                 : result.FromCache ? L("Settings_Store_Offline") : string.Empty;
+            return true;
         }
         catch (Exception ex) when (ex is StoreException or HttpRequestException or IOException)
         {
             Status = Explain(ex);
+            return false;
         }
         finally { IsBusy = false; }
     }
@@ -147,11 +153,21 @@ public partial class PluginStoreViewModel : ObservableObject
         finally { IsBusy = false; }
     }
 
+    /// <summary>"Install in NullWave" on the website: loads the signed list and does what the Install button of that row does, so it asks first.</summary>
+    public async Task InstallByIdAsync(string id)
+    {
+        if (!await LoadAsync()) return;
+        var row = Rows.FirstOrDefault(r => string.Equals(r.Entry.Id, id, StringComparison.OrdinalIgnoreCase));
+        if (row == null) Status = string.Format(CultureInfo.CurrentCulture, L("Settings_Store_NotListed"), id);
+        else if (row.CanInstall) await Install(row);
+        else Status = $"{row.Name}: {row.StateText}";
+    }
+
     /// <summary>At start, only when the user switched "update hints" on and a day has passed: one toast if something can be updated.</summary>
     public async Task CheckUpdatesIfDueAsync()
     {
         var p = _prefs.Current;
-        if (!IsAvailable || !p.StoreUpdateHints || (p.LastStoreCheckUtc is { } last && DateTime.UtcNow - last < TimeSpan.FromHours(24))) return;
+        if (!p.StoreUpdateHints || (p.LastStoreCheckUtc is { } last && DateTime.UtcNow - last < TimeSpan.FromHours(24))) return;
         try
         {
             var index = (await _client.FetchIndexAsync()).Index;

@@ -3,7 +3,7 @@ using System.Security.Cryptography;
 
 namespace NullWave.Services.Plugins;
 
-/// <summary>Foundations for the plugin store (v0.7.0, not wired in yet): two small checks the store flow will call.</summary>
+/// <summary>Two small checks for the plugin store. <see cref="ConsentKey"/> waits for unverified plugins and is not used yet.</summary>
 public static class StoreSafety
 {
     /// <summary>

@@ -98,10 +98,10 @@ public sealed class SomaFmStorePluginTests : IDisposable
             description = "Listener-supported, commercial-free internet radio.", kinds = new[] { "Radio" },
             downloadUrl = "https://github.com/ZenQuantDev/NullWave-plugins/releases/download/somafm-1.0.0/somafm-1.0.0.zip",
             sha256 = Convert.ToHexString(hash).ToLowerInvariant(), signature = StoreSignature.Sign(hash, _key.Private),
-            apiVersion = "1.2", minHostVersion = "0.6.6", license = "MIT",
+            apiVersion = "1.2", minHostVersion = "0.6.6", license = "MIT", allowedDomains = new[] { "somafm.com" },
         };
         var index = Path.Combine(_root, "plugins.json");
-        File.WriteAllText(index, JsonSerializer.Serialize(new { formatVersion = 1, plugins = new[] { entry } }));
+        File.WriteAllText(index, JsonSerializer.Serialize(new { formatVersion = 1, serial = 1, plugins = new[] { entry } }));
         File.WriteAllText(index + ".sig", StoreSignature.Sign(File.ReadAllBytes(index), _key.Private));
 
         var error = new StringWriter();

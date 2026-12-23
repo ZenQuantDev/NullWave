@@ -1,4 +1,5 @@
 using System;
+using System.Text.RegularExpressions;
 
 namespace NullWave.Helpers;
 
@@ -85,6 +86,15 @@ public static class ShareLink
         }
 
         return false;
+    }
+
+    /// <summary>The website's "Install in NullWave" link: nullwave://plugin/install?id=&lt;plugin id&gt;, nothing else after it. The id is
+    /// only looked up in the signed plugin list, so a web page cannot point the app at a file or address of its own.</summary>
+    public static bool TryParsePluginInstall(string? uri, out string pluginId)
+    {
+        var match = Regex.Match(uri ?? "", @"^nullwave://plugin/install/?\?id=([a-z0-9][a-z0-9._-]{0,63})\z", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        pluginId = match.Groups[1].Value.ToLowerInvariant();
+        return match.Success;
     }
 
     /// <summary>Any nullwave: link. A web page can open one, so it is never treated as an address to fetch.</summary>

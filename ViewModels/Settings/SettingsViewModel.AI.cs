@@ -141,7 +141,7 @@ public partial class SettingsViewModel
     };
 
     // Looked up for the current theme variant: the plain indexer misses colours that differ between light and dark, which left the dot invisible.
-    private static IBrush ThemeBrush(string key) =>
+    internal static IBrush ThemeBrush(string key) =>
         Application.Current is { } app && app.TryGetResource(key, app.ActualThemeVariant, out var v) && v is IBrush b ? b : Brushes.Gray;
 
     public IBrush AIStatusDotBrush => ThemeBrush((AIFeaturesEnabled ? AiServiceState : AIServiceState.Stopped) switch

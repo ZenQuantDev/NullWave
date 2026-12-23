@@ -84,8 +84,8 @@ public static class PluginTrust
         return cfg;
     }
 
-    /// <summary>The text shown before a plugin is allowed to run: who made it and what it declares.</summary>
-    public static string DescribePermissions(PluginManifest m, Func<string, string> loc)
+    /// <summary>The text shown before a plugin is allowed to run: who made it, what it declares and how it runs (store plugins get their own process).</summary>
+    public static string DescribePermissions(PluginManifest m, Func<string, string> loc, bool fromStore = false)
     {
         string F(string key, params object[] args) => string.Format(System.Globalization.CultureInfo.CurrentCulture, loc(key), args);
         var p = m.Permissions;
@@ -97,7 +97,7 @@ public static class PluginTrust
         if (p.WriteLibrary) lines.Add(loc("Plugin_Trust_WriteLibrary"));
         if (lines.Count == 0) lines.Add(loc("Plugin_Trust_NoPermissions"));
         return F("Plugin_Trust_By", m.Name, m.Version, m.Author) + "\n\n" +
-               string.Join("\n", lines.Select(l => "• " + l)) + "\n\n" + loc("Plugin_Trust_Warning");
+               string.Join("\n", lines.Select(l => "• " + l)) + "\n\n" + loc(fromStore ? "Plugin_Trust_WarningStore" : "Plugin_Trust_Warning");
     }
 
     /// <summary>Reads and validates plugin.json in <paramref name="dir"/>; null plus an error when it is not a loadable plugin.</summary>

@@ -611,6 +611,12 @@ public partial class MainViewModel
             if (result == null) ToastService.Instance.Show(LocalizationService.Instance["Main_PluginImport_Failed"], ToastType.Warning);
             else ImportTally.Show(result.PlaylistName, result.Added, result.AlreadyHad, result.Missing);
         };
+        Input.PluginInstallRequested += async id =>
+        {
+            Settings.CurrentSettingsPage = "Integrations";
+            OpenSettings();
+            await Settings.Store.InstallByIdAsync(id);
+        };
         Input.PlaylistImportRequested += async (playlistUrl, mixCount) => await ImportPlaylistAsync(playlistUrl, mixCount);
 
         Input.RadioSiteRequested += async (stationName, channels) =>

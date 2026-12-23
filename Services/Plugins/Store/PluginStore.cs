@@ -30,6 +30,8 @@ public sealed record StoreEntry(
     public string? License { get; init; }
     public string? RepoUrl { get; init; }
     public string? SourceCommit { get; init; }
+    /// <summary>The same websites as in the package's plugin.json, shown before Install is pressed.</summary>
+    public string[]? AllowedDomains { get; init; }
 }
 
 /// <summary>A refusal with a message that can be shown to the user.</summary>
@@ -141,6 +143,8 @@ public sealed class PluginStore(string userRoot, string bundledRoot, string publ
             var p = manifest.Permissions;
             if (p.ReadLibrary || p.WriteLibrary || p.ExecuteProcesses || p.AccessApiKeys)
                 throw new StoreException("Store plugins may only ask for network access for now.");
+            if (!new HashSet<string>(p.AllowedDomains, StringComparer.OrdinalIgnoreCase).SetEquals(entry.AllowedDomains ?? []))
+                throw new StoreException("The websites in the package's plugin.json are not the ones in the store entry.");
 
             if (!await consent(manifest)) return null;
 

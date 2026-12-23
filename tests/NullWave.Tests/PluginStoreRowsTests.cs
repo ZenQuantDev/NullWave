@@ -42,6 +42,13 @@ public class PluginStoreRowsTests
         Assert.Equal(expected, StoreRowViewModel.StateFor("1.1.0", installed));
 
     [Fact]
+    public void A_row_names_the_websites_the_plugin_contacts()
+    {
+        Assert.Contains("a.example, b.example", Assert.Single(Rows([E("a", "1.0.0") with { AllowedDomains = ["a.example", "b.example"] }])).Contacts);
+        Assert.Empty(Assert.Single(Rows([E("a", "1.0.0")])).Contacts);
+    }
+
+    [Fact]
     public void Entries_without_an_id_name_or_version_are_left_out() =>
         Assert.Empty(Rows([E(null!, "1.0.0", "x"), E("a", null!), E("b", "1.0.0", " ")]));
 

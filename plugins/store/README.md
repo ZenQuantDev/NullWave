@@ -11,14 +11,18 @@ Plugins here are **not** bundled with NullWave. They are packed, signed by the m
 
 ## Release steps (maintainer)
 
-1. `pwsh plugins/store/Pack-StorePlugin.ps1 -Project plugins/store/NullWave.Store.SomaFm` builds and writes
-   `artifacts/store/somafm-1.0.0.zip` and prints its SHA-256.
-2. On the maintainer PC: `dotnet run --project tools/NullWave.StoreSign -- sign-package artifacts/store/somafm-1.0.0.zip --key-file "$HOME\nullwave-store.key"`
-   prints the `sha256` and `signature` lines.
-3. In NullWave-plugins: create a release `somafm-1.0.0` and upload the zip.
-4. Open a pull request there adding the entry (fields in `docs/INDEX-FORMAT.md`; `sourceCommit` = the NullWave commit
-   you packed from), then run `sign-index plugins.json --key-file ...` and commit `plugins.json.sig` in the same pull request.
-5. The `verify` job then runs strict on `main` (index signature, entry signature, downloads the zip and compares the hash).
+Run in the NullWave folder. `<list>` is `plugins.json` in a clone of NullWave-plugins.
+
+1. `pwsh plugins/store/Pack-StorePlugin.ps1 -Project plugins/store/NullWave.Store.SomaFm` writes
+   `artifacts/store/somafm-1.0.0.zip` and prints its SHA-256. Pack once: packing again changes the hash.
+2. In `<list>`: add the entry (fields in `docs/INDEX-FORMAT.md` there) with that `sha256`, `"signature": "TBD"` right after it, the `allowedDomains` from its `plugin.json`, and
+   `sourceCommit` = the pushed NullWave commit you packed from. Raise the top-level `serial` by one (the first list has 1).
+3. On the maintainer PC: `pwsh plugins/store/Sign-StoreList.ps1 -List <list> -KeyFile "$HOME\nullwave-store.key"`.
+   It signs every `TBD` entry and the list, then checks the result. If anything is wrong it stops and leaves the list as it was.
+4. In NullWave-plugins: create a release `somafm-1.0.0` and upload the zip that was signed. Do this before step 5, or the app offers a download that does not exist.
+5. Open a pull request there with `plugins.json` and `plugins.json.sig`, and merge it. The `verify` job then runs strict on
+   `main` (list signature, entry signatures, downloads the zips and compares the hashes).
+6. Run the Website workflow with "publish": the Plugins page reads the list only when the site is built.
 
 `StoreChainTests` also runs two plugins in one signed list, an update (1.0.0 to 1.0.1, no downgrade, no package swapping) and packages the app must refuse (API keys, running programs, non-radio kind, id mismatch).
 
