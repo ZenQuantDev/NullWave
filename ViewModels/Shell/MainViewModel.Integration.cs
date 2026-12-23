@@ -661,24 +661,24 @@ public partial class MainViewModel
 
         Input.RadioCatalogRequested += async () =>
         {
-            var activeProvider = _providerRegistry.GetActive(ProviderKind.Radio);
-            var radioProvider = activeProvider as IRadioProvider;
+            // Every radio plugin that is on. The large Radio Browser directory comes last, so stations of a plugin the user installed are not buried under it.
+            var radioProviders = _providerRegistry.GetAllActive(ProviderKind.Radio).OfType<IRadioProvider>()
+                .OrderBy(p => p.Descriptor.Id == RadioStreamHealer.DirectoryId).ThenBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
 
-            // Live check against the library: match by radiobrowser UUID tag OR by stream URL.
+            // Live check against the library: match by the station tag OR by stream URL.
             // URL matching also covers stations added before tags existed, and curated stations.
-            bool IsAlreadyAdded(RadioStationInfo info)
+            bool IsAlreadyAdded(RadioStationInfo info, IRadioProvider? provider)
             {
-                var tag = "radiobrowser:" + info.Id;
+                var tag = RadioStreamHealer.StationTag(provider, info.Id);
                 var url = info.StreamUrl?.Trim();
                 return _library.GetAll().Any(t =>
                     t.MediaType == MediaType.Radio &&
-                    ((!info.Id.StartsWith("curated:", StringComparison.Ordinal) &&
-                      (t.Tags?.Contains(tag) ?? false)) ||
+                    ((tag != null && (t.Tags?.Contains(tag) ?? false)) ||
                      (!string.IsNullOrWhiteSpace(url) &&
                       string.Equals(t.Url?.Trim(), url, StringComparison.OrdinalIgnoreCase))));
             }
 
-            var dialog = new Views.Dialogs.RadioCatalogDialog(radioProvider, stationInfo =>
+            var dialog = new Views.Dialogs.RadioCatalogDialog(radioProviders, (stationInfo, provider) =>
             {
                 var track = new Track
                 {
@@ -687,9 +687,7 @@ public partial class MainViewModel
                     Url = stationInfo.StreamUrl,
                     Source = TrackSource.Unknown,
                     MediaType = MediaType.Radio,
-                    Tags = stationInfo.Id.StartsWith("curated:", StringComparison.Ordinal)
-                        ? new List<string>()
-                        : new List<string> { $"radiobrowser:{stationInfo.Id}" }
+                    Tags = RadioStreamHealer.StationTag(provider, stationInfo.Id) is { } stationTag ? [stationTag] : []
                 };
 
                 if (_library.IsDuplicate(track)) return false;

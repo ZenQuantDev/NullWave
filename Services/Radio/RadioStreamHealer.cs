@@ -21,7 +21,9 @@ public sealed record RadioHealPreview(Track Track, string? NewUrl, RadioHealStat
 /// </summary>
 public sealed class RadioStreamHealer
 {
-    public const string TagPrefix = "radiobrowser:";
+    /// <summary>The Radio Browser plugin: the only directory whose stations are repaired.</summary>
+    public const string DirectoryId = "radiobrowser";
+    public const string TagPrefix = DirectoryId + ":";
     public const string DeadTag = "radio:dead";
 
     private static readonly TimeSpan Cooldown = TimeSpan.FromMinutes(10);
@@ -38,8 +40,14 @@ public sealed class RadioStreamHealer
         _prefs = prefs;
     }
 
+    /// <summary>The tag that remembers where a station came from, or null for a built-in one. Each plugin has its own prefix: asking
+    /// Radio Browser for another plugin's station would find nothing and mark a working station as dead.</summary>
+    public static string? StationTag(IRadioProvider? provider, string stationId) =>
+        provider == null ? null : $"{provider.Descriptor.Id}:{stationId}";
+
+    // Not the active provider: that may be another plugin, which does not know these ids.
     private IRadioProvider? Provider =>
-        _registry.GetActive(ProviderKind.Radio) as IRadioProvider is { State: PluginState.Available } provider
+        _registry.Get(DirectoryId) as IRadioProvider is { IsEnabled: true, State: PluginState.Available } provider
             ? provider
             : null;
 

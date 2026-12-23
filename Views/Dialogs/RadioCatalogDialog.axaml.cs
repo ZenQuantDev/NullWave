@@ -16,9 +16,9 @@ namespace NullWave.Views.Dialogs;
 
 public partial class RadioCatalogDialog : Window
 {
-    private readonly IRadioProvider? _radioProvider;
-    private readonly Func<RadioStationInfo, bool>? _tryAdd;
-    private readonly Func<RadioStationInfo, bool>? _isAlreadyAdded;
+    private readonly IReadOnlyList<IRadioProvider> _providers = [];
+    private readonly Func<RadioStationInfo, IRadioProvider?, bool>? _tryAdd;
+    private readonly Func<RadioStationInfo, IRadioProvider?, bool>? _isAlreadyAdded;
     private readonly Action<RadioStationInfo>? _preview;
     private CancellationTokenSource? _searchCts;
     private List<RadioStationRowViewModel> _allRows = new();
@@ -31,15 +31,17 @@ public partial class RadioCatalogDialog : Window
     }
 
     public RadioCatalogDialog(
-        IRadioProvider? radioProvider,
-        Func<RadioStationInfo, bool> tryAdd,
-        Func<RadioStationInfo, bool> isAlreadyAdded,
+        IReadOnlyList<IRadioProvider> providers,
+        Func<RadioStationInfo, IRadioProvider?, bool> tryAdd,
+        Func<RadioStationInfo, IRadioProvider?, bool> isAlreadyAdded,
         Action<RadioStationInfo>? preview = null) : this()
     {
         _preview = preview;
-        _radioProvider = radioProvider;
+        _providers = providers;
         _tryAdd = tryAdd;
         _isAlreadyAdded = isAlreadyAdded;
+        SourcesText.Text = string.Format(LocalizationService.Instance["Radio_Catalog_Sources"], string.Join(", ", providers.Select(p => p.Name)));
+        SourcesText.IsVisible = providers.Count > 0;
 
         _searchCts = new CancellationTokenSource(); // typing a search cancels this first load too
         _ = LoadStationsAsync(null, _searchCts.Token);
@@ -61,41 +63,36 @@ public partial class RadioCatalogDialog : Window
     {
         var featured = string.IsNullOrWhiteSpace(query)
             ? RadioStationCatalog.GetCuratedStations()
-                .Select(s => new RadioStationInfo("curated:" + s.Name, s.Name, s.Genre, null, null, s.StreamUrl, null))
+                .Select(s => Row(new RadioStationInfo("curated:" + s.Name, s.Name, s.Genre, null, null, s.StreamUrl, null), null))
                 .ToList()
-            : new List<RadioStationInfo>();
+            : new List<RadioStationRowViewModel>();
 
         // The built-in stations need no network: show them while the directory is still answering.
-        if (featured.Count > 0 && _allRows.Count == 0) SetStationRows(Rows(featured));
+        if (featured.Count > 0 && _allRows.Count == 0) SetStationRows(featured);
 
-        List<RadioStationInfo> stations;
-        if (_radioProvider == null)
+        List<RadioStationInfo>?[] answers;
+        try
         {
-            stations = featured;
+            answers = await Task.WhenAll(_providers.Select(p => ProviderCaller.CallAsync<List<RadioStationInfo>>(p, async t => string.IsNullOrWhiteSpace(query)
+                ? await p.GetTopStationsAsync(50, t)
+                : await p.SearchStationsAsync(query, 50, t), ct: ct)));
         }
-        else
-        {
-            var provider = _radioProvider;
-            List<RadioStationInfo>? live;
-            try
-            {
-                live = await ProviderCaller.CallAsync<List<RadioStationInfo>>(provider, async t => string.IsNullOrWhiteSpace(query)
-                    ? await provider.GetTopStationsAsync(50, t)
-                    : await provider.SearchStationsAsync(query, 50, t), ct: ct);
-            }
-            catch (OperationCanceledException) { return; }
-            if (ct.IsCancellationRequested) return;
+        catch (OperationCanceledException) { DisposeRows(featured); return; }
+        if (ct.IsCancellationRequested) { DisposeRows(featured); return; }
 
+        var rows = featured;
+        foreach (var (provider, live) in _providers.Zip(answers))
+        {
             if (live == null)
                 ToastService.Instance.Show(string.Format(LocalizationService.Instance["Toast_Radio_SearchFailed"], provider.Name), ToastType.Error);
-            stations = live == null ? featured : featured.Concat(live).ToList();
+            else
+                rows.AddRange(live.Select(s => Row(s, provider)));
         }
-
-        SetStationRows(Rows(stations));
+        SetStationRows(rows);
     }
 
-    private List<RadioStationRowViewModel> Rows(List<RadioStationInfo> stations) =>
-        stations.Select(s => new RadioStationRowViewModel(s, _isAlreadyAdded?.Invoke(s) ?? false)).ToList();
+    private RadioStationRowViewModel Row(RadioStationInfo station, IRadioProvider? provider) =>
+        new(station, _isAlreadyAdded?.Invoke(station, provider) ?? false, provider) { ShowSource = _providers.Count > 1 };
 
     private void SetStationRows(List<RadioStationRowViewModel> rows)
     {
@@ -152,8 +149,12 @@ public partial class RadioCatalogDialog : Window
 
     private void DisposeStationRows()
     {
-        foreach (var row in _allRows) // every row, not only the filtered ones on screen
-            row.Dispose();
+        DisposeRows(_allRows); // every row, not only the filtered ones on screen
+    }
+
+    private static void DisposeRows(List<RadioStationRowViewModel> rows)
+    {
+        foreach (var row in rows) row.Dispose();
     }
 
     private async void OnAddStationClicked(object? sender, RoutedEventArgs e)
@@ -164,7 +165,7 @@ public partial class RadioCatalogDialog : Window
         try
         {
             var streamUrl = row.StreamUrl;
-            if (string.IsNullOrWhiteSpace(streamUrl) && _radioProvider is { } provider)
+            if (string.IsNullOrWhiteSpace(streamUrl) && row.Provider is { } provider)
                 streamUrl = await ProviderCaller.CallAsync(provider, t => provider.ResolveStreamUrlAsync(row.Id, t));
 
             if (string.IsNullOrWhiteSpace(streamUrl))
@@ -173,7 +174,7 @@ public partial class RadioCatalogDialog : Window
                 return;
             }
 
-            var added = _tryAdd(row.Station with { StreamUrl = streamUrl });
+            var added = _tryAdd(row.Station with { StreamUrl = streamUrl }, row.Provider);
 
             // Either we just added it, or it was already there. Both mean "in library".
             row.IsAdded = true;
@@ -193,7 +194,7 @@ public partial class RadioCatalogDialog : Window
     {
         if (sender is not Button { Tag: RadioStationRowViewModel row } || _preview == null) return;
         var streamUrl = row.StreamUrl;
-        if (string.IsNullOrWhiteSpace(streamUrl) && _radioProvider is { } provider)
+        if (string.IsNullOrWhiteSpace(streamUrl) && row.Provider is { } provider)
             streamUrl = await ProviderCaller.CallAsync(provider, t => provider.ResolveStreamUrlAsync(row.Id, t));
         if (string.IsNullOrWhiteSpace(streamUrl))
         {
