@@ -1370,7 +1370,7 @@ public static partial class Locales
         ["Sidebar_Tooltip_DeleteFolder"] = "Удалить папку",
         ["Sidebar_Section_Filters"] = "Фильтры",
         ["Sidebar_Filter_Favorites"] = "Избранное",
-        ["Sidebar_Filter_Recent"] = "Недавно добавленные",
+        ["Sidebar_Filter_Recent"] = "Недавно добавлено",
         ["Sidebar_Section_Sources"] = "Источники",
         ["Sidebar_Section_Folders"] = "Папки",
         ["Sidebar_Section_Playlists"] = "Плейлисты",
