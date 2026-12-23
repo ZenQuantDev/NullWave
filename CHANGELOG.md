@@ -3,6 +3,22 @@
 All notable changes to NullWave will be documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.7.1] - 18-Jan-2027
+
+### Added
+
+- **More plugins in the store**: besides radio, the store can now carry plugins for lyrics, music info, weather, scrobbling, local AI,
+  playlist import and suggestions. The plugins that come with NullWave can get newer versions there without a new NullWave. The new version is
+  used after the next start; uninstalling it goes back to the one that came with NullWave, and your keys and settings stay.
+
+### Changed
+
+- Local AI plugins (Ollama, LM Studio, llama.cpp, Jan, KoboldCpp) reach the address you typed through NullWave, like every other plugin.
+
+### Security
+
+- The separate process of a store plugin gets only a short list of harmless environment variables. Before, it got everything except NullWave's own.
+
 ## [0.7.0] - 02-Jan-2027
 
 "Christmas Rose".

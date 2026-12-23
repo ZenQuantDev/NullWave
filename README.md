@@ -189,7 +189,7 @@ dotnet run
 ### Release packaging
 
 ```powershell
-.\build-release.ps1                         # win-x64, v0.7.0, full + fx
+.\build-release.ps1                         # win-x64, v0.7.1, full + fx
 .\build-release.ps1 -Rid win-arm64          # Windows on ARM: full-arm64 + fx-arm64
 ./build-release.ps1 -Rid linux-x64          # on Linux (pwsh): AppImage + portable tar.gz; also linux-arm64
 .\measure-startup.ps1 -ExePath .\publish\full\NullWave.exe -Runs 7
