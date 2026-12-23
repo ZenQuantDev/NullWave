@@ -383,7 +383,7 @@ public partial class MainWindow : Window
             case KeyAction.VolumeDown: player.Volume = Math.Clamp(player.Volume - 0.05f, 0f, 1f); break;
             case KeyAction.Mute: player.ToggleMuteCommand.Execute(null); break;
             case KeyAction.FocusSearch: GlobalSearchBox.Focus(); GlobalSearchBox.SelectAll(); break;
-            case KeyAction.CommandPalette: if (!DevMode.ShowV07Features) return false; OpenCommandPalette(vm); break; // held back until v0.7.0
+            case KeyAction.CommandPalette: OpenCommandPalette(vm); break;
             case KeyAction.ClearSearch:
                 if (!GlobalSearchBox.IsFocused) return false;
                 vm.GlobalSearchQuery = string.Empty;
@@ -432,7 +432,7 @@ public partial class MainWindow : Window
         _ => "Palette_Group_App",
     };
 
-    /// <summary>Ctrl+K: the same actions the keys run, plus the library tracks that match what is typed.</summary>
+    /// <summary>Ctrl+K: the same actions the keys run, the library tracks that match what is typed, and a search on YouTube and SoundCloud for it.</summary>
     private async void OpenCommandPalette(MainViewModel vm)
     {
         var loc = LocalizationService.Instance;
@@ -454,9 +454,10 @@ public partial class MainWindow : Window
                 yield return new NullWave.ViewModels.Dialogs.PaletteItem(s, "", () => { vm.NavigateLibraryCommand.Execute(null); vm.ApplySavedSearchCommand.Execute(s); }, Group: loc["Palette_Group_Searches"]);
             foreach (var t in vm.LibraryService.Search(q).Take(15))
                 yield return new NullWave.ViewModels.Dialogs.PaletteItem($"{t.Title} - {t.Artist}", "", () => vm.Player.PlayTrack(t), IsTrack: true, Group: loc["Palette_Group_Songs"]);
+            // Last, so Enter on a match in the library never goes online by accident.
+            yield return new NullWave.ViewModels.Dialogs.PaletteItem(string.Format(loc["Palette_SearchOnline"], q), "", () => OpenOnlineSearch(vm, q), Group: loc["Palette_Group_Online"]);
         }
-        if (DevMode.ShowV07Features) // held back until v0.7.0
-            commands.Add(new NullWave.ViewModels.Dialogs.PaletteItem(loc["OnlineSearch_Title"], "", () => OpenOnlineSearch(vm), Group: loc["Palette_Group_App"]));
+        commands.Add(new NullWave.ViewModels.Dialogs.PaletteItem(loc["OnlineSearch_Title"], "", () => OpenOnlineSearch(vm), Group: loc["Palette_Group_App"]));
         var dialog = new NullWave.Views.Dialogs.CommandPaletteDialog { DataContext = new NullWave.ViewModels.Dialogs.CommandPaletteViewModel(commands, Tracks) };
         await dialog.ShowDialog(this);
     }
@@ -514,6 +515,8 @@ public partial class MainWindow : Window
         WindowState = WindowState.FullScreen;
         Log.Information("[MainWindow] Fullscreen entered");
     }
+
+    private void OnPaletteButtonClick(object? sender, RoutedEventArgs e) => RunShortcut(KeyAction.CommandPalette);
 
     private async void OnAddFlyoutOpening(object? sender, EventArgs e)
     {

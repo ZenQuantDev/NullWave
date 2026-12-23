@@ -557,7 +557,7 @@ public partial class PlayerViewModel
             : !IsShuffle && PlaylistPosition() is var i && i >= 0 && i < pl.Tracks.Count - 1 ? pl.Tracks[i + 1]
             : null;
         var sameAlbum = peek != null && AudioSettings.ContinuesAlbum(_currentTrack.Album, _currentTrack.TrackNumber, peek.Album, peek.TrackNumber);
-        var trim = NullWave.Helpers.DevMode.ShowV07Features && !sameAlbum; // a pause inside an album is meant to be there
+        var trim = !sameAlbum; // a pause inside an album is meant to be there
         if (trim)
         {
             _edges.Prepare(_currentTrack.FilePath);

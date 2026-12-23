@@ -117,16 +117,12 @@ public class PlaybackService : IDisposable
 
     // Live sound settings: kept here so they reach both players, and a player that starts later.
     private (bool Enabled, float Preamp, float[] Bands) _equalizer = (false, 0, new float[AudioSettings.BandCount]);
-    private bool _leaveFilters;
     private string _outputDevice = string.Empty;
-    private bool _equalizerSet;
 
-    /// <summary>Sets the equalizer on both players, so a crossfade keeps the sound. Off makes it neutral (see below).
-    /// <paramref name="leaveFilters"/>: while the sound features are held back no equalizer is installed unless asked for.</summary>
-    public void ApplyEqualizer(bool enabled, float preamp, float[] bands, bool leaveFilters = false)
+    /// <summary>Sets the equalizer on both players, so a crossfade keeps the sound. Off makes it neutral (see below).</summary>
+    public void ApplyEqualizer(bool enabled, float preamp, float[] bands)
     {
         _equalizer = (enabled, preamp, bands);
-        _leaveFilters = leaveFilters;
         if (!_ready) return;
         // A slider drag sends many values a second and each one reaches the native equalizer; at most one per
         // EqualizerMinGapMs goes through, and the last value always does.
@@ -165,8 +161,6 @@ public class PlaybackService : IDisposable
             // that list restarts the audio output (on Linux about 0.5 s of silence, and the music in it is lost).
             // New bands or preamp on an equalizer that is already there do not restart it. So the equalizer is
             // installed once and "off" means flat at VLC's neutral preamp, never removed.
-            if (!enabled && _leaveFilters && !_equalizerSet && _gainA == 0 && _gainB == 0) return;
-            _equalizerSet = true;
             Volatile.Write(ref _equalizerAppliedAt, Environment.TickCount64);
             foreach (var (player, gain) in new[] { (_playerA, _gainA), (_playerB, _gainB) })
             {

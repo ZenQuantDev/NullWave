@@ -34,8 +34,6 @@ public partial class SettingsViewModel
     /// <summary>Set by MainViewModel: the audio outputs the engine sees.</summary>
     public Func<IReadOnlyList<(string Id, string Name)>> ListAudioOutputs { get; set; } = () => Array.Empty<(string, string)>();
 
-    public bool ShowNewAudio => NullWave.Helpers.DevMode.ShowV07Features;
-
     public bool EqualizerEnabled
     {
         get => _prefsService.Current.EqualizerEnabled;

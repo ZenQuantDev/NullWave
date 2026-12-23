@@ -14,15 +14,10 @@ public static class DevMode
     /// <summary>A nullwave: link can smuggle extra arguments, so the flag does not count next to one.</summary>
     public static bool HasDevFlag(string[] args) => UriSchemeRegistrar.SanitizeArgs(args).Contains("--dev");
 
-    /// <summary>Held back until v0.7.0 and visible in dev mode only: the lyrics view and lyrics plugin, equalizer,
-    /// ReplayGain, output device and mono. Settable for tests.</summary>
-    public static bool ShowV07Features { get; set; } = IsEnabled;
-
-    /// <summary>True for a plugin that only serves a held-back feature, so it gets no row.</summary>
-    public static bool IsHidden(NullWave.Plugins.Contracts.PluginManifest? manifest) =>
-        !ShowV07Features && manifest is { Kinds.Length: > 0 }
-        && NullWave.Services.Plugins.PluginTrust.BuiltInIds.Contains(manifest.Id) // a user's plugin stays removable
-        && manifest.Kinds.All(k => k == NullWave.Plugins.Contracts.ProviderKind.Lyrics);
+    /// <summary>Features still held back, visible in dev mode only: cover editor, splitting long mixes,
+    /// cutting non-music parts, the "Finish setting up" card and access levels for paired devices.
+    /// "--release-view" next to "--dev" hides them too, to test what users see. Settable for tests.</summary>
+    public static bool ShowV07Features { get; set; } = IsEnabled && !Environment.GetCommandLineArgs().Contains("--release-view");
 
     /// <summary>True when NULLWAVE_HOME points at a folder that is not one of the real data folders.</summary>
     public static bool IsScratchHome => IsScratchHomePath(Environment.GetEnvironmentVariable("NULLWAVE_HOME"));

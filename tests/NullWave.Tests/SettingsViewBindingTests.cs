@@ -241,18 +241,27 @@ public sealed class SettingsViewBindingTests
     public void Last_fm_scrobbling_is_off_until_the_user_turns_it_on() => Assert.False(new NullWave.Models.Preferences().ScrobbleToLastFm);
 
     [Fact]
-    public Task Held_back_audio_sections_are_hidden() => CollectBindingErrors(
-        vm =>
+    public async Task Audio_sections_are_shown_and_mix_splitting_stays_hidden()
+    {
+        var before = DevMode.ShowV07Features;
+        DevMode.ShowV07Features = false; // also when the shell sets NULLWAVE_DEV
+        try
         {
-            NullWave.Helpers.DevMode.ShowV07Features = false; // also when the shell sets NULLWAVE_DEV
-            return new Window { Width = 900, Height = 700, Content = new NullWave.Views.Settings.AudioTab { DataContext = vm } };
-        },
-        (_, window) =>
-        {
-            var tab = (NullWave.Views.Settings.AudioTab)window.Content!;
-            Assert.False(tab.FindControl<ToggleSwitch>("EqualizerSwitch")!.IsEffectivelyVisible);
-            Assert.False(tab.FindControl<ComboBox>("AudioOutputBox")!.IsEffectivelyVisible);
-        });
+            await CollectBindingErrors(
+                vm => new Window { Width = 900, Height = 700, Content = new NullWave.Views.Settings.AudioTab { DataContext = vm } },
+                (_, window) =>
+                {
+                    var tab = (NullWave.Views.Settings.AudioTab)window.Content!;
+                    Assert.True(tab.FindControl<ToggleSwitch>("EqualizerSwitch")!.IsEffectivelyVisible);
+                    Assert.True(tab.FindControl<ComboBox>("AudioOutputBox")!.IsEffectivelyVisible);
+                });
+            await CollectBindingErrors(
+                vm => new Window { Width = 900, Height = 700, Content = new NullWave.Views.Settings.DownloadsTab { DataContext = vm } },
+                (_, window) => Assert.False(((NullWave.Views.Settings.DownloadsTab)window.Content!)
+                    .FindControl<ToggleSwitch>("SplitMixSwitch")!.IsEffectivelyVisible));
+        }
+        finally { DevMode.ShowV07Features = before; }
+    }
 
     // Guards the guard: if the sink stopped capturing, every test above would pass vacuously.
     [Fact]

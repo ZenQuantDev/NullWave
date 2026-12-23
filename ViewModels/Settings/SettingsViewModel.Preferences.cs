@@ -85,6 +85,8 @@ public partial class SettingsViewModel
     /// <summary>Index into original size / 640 px / 1280 px.</summary>
     public int ThumbnailSizeIndex { get => Math.Max(0, Array.IndexOf(ThumbSizes, _prefsService.Current.ThumbnailMaxSide)); set { if (value < 0) return; _prefsService.Update(p => p.ThumbnailMaxSide = ThumbSizes[value]); OnPropertyChanged(); } }
 
+    /// <summary>Splitting long mixes and cutting non-music parts are still held back.</summary>
+    public bool ShowHeldBackDownloads => DevMode.ShowV07Features;
     public bool OfferMixSplit { get => DevMode.ShowV07Features && _prefsService.Current.OfferMixSplit; set { _prefsService.Update(p => p.OfferMixSplit = value); OnPropertyChanged(); } }
     public bool PreferFileLyrics { get => _prefsService.Current.PreferFileLyrics; set { _prefsService.Update(p => p.PreferFileLyrics = value); OnPropertyChanged(); } }
     public bool SkipNonMusicParts { get => _prefsService.Current.SkipNonMusicParts; set { _prefsService.Update(p => p.SkipNonMusicParts = value); OnPropertyChanged(); } }
