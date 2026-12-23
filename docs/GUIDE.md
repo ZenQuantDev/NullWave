@@ -14,25 +14,25 @@
 ## Installation
 
 NullWave ships as a Windows installer (Velopack) plus cross-platform builds from the release matrix.
-It needs **VLC** for playback and **yt-dlp** for downloads; both are auto-probed at first run.
+It needs **yt-dlp** for downloads and, on Linux, **VLC** for playback (the Windows installers include it); both are auto-probed at first run.
 
 ### Requirements
 
-- **.NET 10 Desktop Runtime** — required only for the `fx` (framework-dependent) installer; the
+- **.NET 10 Desktop Runtime**: required only for the `fx` (framework-dependent) installer; the
   `full` installer bundles it.
-- **VLC** — `PlaybackService` initializes LibVLC from the registry location (Windows) or
+- **VLC**: `PlaybackService` initializes LibVLC from the registry location (Windows) or
   the system's `libvlc.so.5` (Linux; no symlinks or development package needed). Without it, local playback and radio are unavailable.
-- **yt-dlp** — downloads from YouTube/SoundCloud/Bandcamp/Audiomack/Archive.org/Mixcloud. The app
+- **yt-dlp**: downloads from YouTube/SoundCloud/Bandcamp/Audiomack/Archive.org/Mixcloud. The app
   probes the version and can stage an update; on Windows it will not silently fall back to winget.
-- **ffmpeg** — optional; improves transcode/demux coverage.
-- **OS** — Windows 10/11 (x64 + ARM64), Linux (x64 + ARM64). There is no macOS build.
+- **ffmpeg**: optional; improves transcode/demux coverage.
+- **OS**: Windows 10/11 (x64 + ARM64), Linux (x64 + ARM64). There is no macOS build.
 
 ### Windows
 
 Run the installer:
 
-- **`full`** — self-contained, bundles the .NET runtime. Largest, zero prerequisites.
-- **`fx`** — framework-dependent, fetches the .NET 10 Desktop Runtime. Smaller.
+- **`full`**: self-contained, bundles the .NET runtime. Largest, zero prerequisites.
+- **`fx`**: framework-dependent, fetches the .NET 10 Desktop Runtime. Smaller.
 
 ARM64 PCs (Snapdragon / Surface Pro X) use the `-arm64` files of the same two installers; they run
 natively and follow their own update channels (`full-arm64`, `fx-arm64`). Every build comes from
@@ -41,7 +41,7 @@ lists `SHA256SUMS-<target>.txt` to verify a download. Bundled LibVLC is
 pruned to an audio-only plugin set, so **local `.webm`/`.mka` files are not supported in release
 builds** (use the dev `dotnet run` build, which keeps the full plugin set).
 
-First run shows an onboarding wizard (data directory, API keys, theme). API keys are **optional** —
+First run shows an onboarding wizard (data directory, API keys, theme). API keys are **optional**:
 a missing key disables that provider (e.g. OpenWeather mood hints) without affecting the library.
 
 ### Linux
@@ -94,7 +94,7 @@ auto-next cascade). Radio streams self-heal on failure via their `radiobrowser:<
 ## Sources & API keys
 
 NullWave downloads from many sites through a single **yt-dlp** provider and enriches/scrobbles
-through **Last.fm**. External radio comes from the bundled **Radio Browser** plugin. The source
+through **Last.fm**. External radio comes from the bundled **Radio Browser** plugin and any radio plugin from the store. The source
 chips in the sidebar are driven by `SupportedSites`, so what you see reflects what's registered.
 
 ### What needs a key, and what happens without one
@@ -121,7 +121,7 @@ Ships as a separate assembly referenced only against `NullWave.Plugins.Contracts
 stations carry a `radiobrowser:<uuid>` tag. On playback failure the current URL is re-resolved
 **click-free** and playback retries; a **Maintenance** action previews and repairs all stations in
 bulk. Stations missing from the directory are tagged `radio:dead` and **never deleted**. Auto-repair
-is a persisted preference.
+is a persisted preference. Stations from another radio plugin carry that plugin's id (`somafm:<id>`) and are not repaired.
 
 ### How plugins load (and why they appear late)
 
@@ -131,7 +131,7 @@ per-plugin timeout, and a `minHostVersion` gate. They appear in Settings → Int
 real version/author/kind once loading finishes, and your on/off choice persists. A plugin you add
 yourself waits for your approval (its declared permissions are shown first) and is asked about
 again if its files change. (Isolation is an
-`AssemblyLoadContext`, **not** an OS process sandbox — see the Architecture section below.)
+`AssemblyLoadContext`, **not** an OS process sandbox; see the Architecture section below.)
 
 ---
 *Sources: startup logs (`Registered provider: yt-dlp (…)`, `OpenWeather … state=Unavailable`),
@@ -172,9 +172,9 @@ AI Playlists persist as real playlists in the library under the `AI Playlists` f
 
 The smart-playlist definitions are:
 
-- **Recently Added** — tracks in the last 30 days.
-- **Most Played** — tracks ordered by play activity.
-- **Forgotten Favorites** — favorites that have not received recent plays.
+- **Recently Added**: tracks in the last 30 days.
+- **Most Played**: tracks ordered by play activity.
+- **Forgotten Favorites**: favorites that have not received recent plays.
 
 ### Troubleshooting
 
@@ -219,7 +219,7 @@ ideal one; every claim cites the file it comes from.
 | `Models/` | Data shapes: `Library` (Track, Playlist, …), `FileSystem` (FileSystemNode), enums (`TrackSource`, `MediaType`, `SortField`). |
 | `Helpers/` | Cross-cutting: `Localization` (Locales.cs/.ru.cs, LocExtension), `Diagnostics` (DiagnosticsRedactor, CrashHandler), `Converters`, `Attached` (AsyncImage, PixelShift, SmoothScroll, PseudoClass), `Logging` (NullActionLogger), `Imaging`. |
 | `Themes/` | Design system: `Colors`, `Typography`, `Shapes`, `ControlStyles`, `Motion` (timing tokens). |
-| `plugins/NullWave.Plugins.Contracts/` | The public plugin API (`IPlugin`, `IPluginHost`, `PluginManifest`, `ProviderKind`, `PluginState`) — packageable, no host dependency. |
+| `plugins/NullWave.Plugins.Contracts/` | The public plugin API (`IPlugin`, `IPluginHost`, `PluginManifest`, `ProviderKind`, `PluginState`); packageable, no host dependency. |
 | `plugins/NullWave.Plugins.{RadioBrowser,OpenWeather}/` | Bundled external plugins, referenced only against Contracts. |
 | `tests/` | `NullWave.Tests` (xUnit) + `FakeYtDlp` harness. |
 | `tools/BadgeIssuer/` | Offline badge-signing utility (KeyId rotation). Key from `--key-file` or `NULLWAVE_BADGE_KEY`, never argv; new badges bind to the full public-key hash (`v3`). |
@@ -287,7 +287,7 @@ v2-signed with KeyId rotation. See `PRIVACY.md` / `SECURITY.md` at the repo root
 ### A file won't play / shows a lock badge
 
 Encrypted (EFS) or locked audio files show a **lock badge with a clear reason**, and playback
-**refuses unreadable local files up front** — one toast, no auto-next cascade. Crossfade no longer
+**refuses unreadable local files up front**: one toast, no auto-next cascade. Crossfade no longer
 consumes a queued track whose file is unreadable. In the logs this surfaces as
 `[FileBrowser] Tag read failed for <path>` with `System.UnauthorizedAccessException: Access to the
 path '…' is denied` (common on secondary drives, phone-mounts, and network paths with non-ASCII
@@ -370,7 +370,7 @@ or "Pro Required"). Fix the key in Settings and save it again, or pick another m
 **Settings → DevTools** exports a support bundle (preferences + recent logs). Run with `--dev` (or
 `NULLWAVE_DEV=1`) to enable dev overlays and the full log detail.
 
-#### About redaction — read this before trusting "paths are redacted"
+#### About redaction: read this before trusting "paths are redacted"
 
 Crash reports, copied diagnostics, clipboard diagnostics, and exported support-bundle
 `prefs.json` are run through `DiagnosticsRedactor`. Redaction covers Windows absolute paths,
@@ -477,7 +477,7 @@ Request:
 | `click` | `automationId` or `name` | `{clicked, type}`. Takes `button?`: `left`, `right` (context menu) or `double`. Finds a visible control in any open window or menu by `AutomationProperties.AutomationId`, then `x:Name`, then `AutomationProperties.Name`, then its visible text; invokes it through its automation peer (invoke, toggle, then select, so a `TabItem` or list item can be picked), else runs its `Command`. |
 | `scroll` | `automationId` or `name`, `delta` (px, + = down) | `{offsetY, maxY}`. Uses the control if it is a `ScrollViewer`, else the first one inside it, else the nearest one around it. |
 | `key` | `gesture`, `window?`, `focus?` | `{gesture, window, target, targetName, handled}`. Raises `KeyDown` then `KeyUp` on the focused element of the main window (or the named window, as for `screenshot`; or the window itself if nothing there has focus). They are routed events with tunnel + bubble routing, so window tunnel handlers, the focused control and the window handler see them in real-input order. `gesture` is Avalonia `KeyGesture` text (`Space`, `N`, `Ctrl+L`, `Alt+Up`, `Ctrl+Shift+Tab`). `focus` (AutomationId or x:Name, as for `click`) is focused first. Modifier keys are not sent on their own, and nothing reaches the OS (no text input). |
-| `screenshot` | `path?`, `window?` | `{path, width, height, window}`. Renders the main window (or an open window by type name, e.g. `SettingsWindow`, or title) to PNG at its current size and DPI. On Linux the image can miss icons the real window shows (seen: the sidebar). Waits for the UI queue and fades to settle first. Default path `<data dir>/dev-screenshots/<utc timestamp>.png`. `path` must end in `.png` and lie under the data dir or the system temp dir. |
+| `screenshot` | `path?`, `window?`, `scale?` | `{path, width, height, window}`. Renders the main window (or an open window by type name, e.g. `SettingsWindow`, or title) to PNG at its current size and DPI (`scale` 1 to 3 gives more pixels, but at a scale other than the screen's own the sidebar icons are missing). On Linux the image can miss icons the real window shows (seen: the sidebar). Waits for the UI queue and fades to settle first. Default path `<data dir>/dev-screenshots/<utc timestamp>.png`. `path` must end in `.png` and lie under the data dir or the system temp dir. |
 | `logs` | `lines?` (100, max 2000), `level?` | `{lines[], buffered}`. Last lines of the in-app log buffer (`InAppLogSink`, holds the last 500), optionally only at or above `level` (`Verbose`, `Debug`, `Information`, `Warning`, `Error`, `Fatal`). Lines are already key-redacted by the logger. |
 | `controls` | `kind?` (`interactive`, `text`, `image`, `all`), `filter?`, `window?`, `limit?` | `{total, controls:[{type, name, automation, text, tooltip, enabled, isChecked, window, bounds, hasSource}]}`, open menus included. Text of password and key boxes is `<hidden>`. |
 | `set_text` | `automationId` or `name`, `text` | `{target, text}`. Refused for boxes that may hold a secret. |
@@ -514,6 +514,8 @@ Request:
 | `--seed <N>` | yes | seeds N fake tracks after start-up; refused (logged warning) without a scratch home |
 | `--screenshot <png>` | yes | after start-up settles (`wait_idle`, 1 s, `wait_idle`), saves a PNG. Renders the Settings/Profile window if `--page` opened one, else the main window. Any path is allowed here (you typed it). |
 | `--exit` | yes | exits cleanly after the above (alone: after start-up work settles) |
+
+`--release-view` next to `--dev` hides the features that are still held back, to test what users see.
 
 Unknown flags are ignored. Without dev mode `--page/--seed/--screenshot/--exit` are ignored with a log warning.
 

@@ -12,7 +12,7 @@
 
 ## NullWave Project State
 
-- Updated: 22-Dec-2026. Branch: `dev/v0.7.0`. Version 0.6.6 is published; 0.7.0 is planned for 2-3 Jan 2027 and is in feature freeze
+- Updated: 23-Dec-2026. Branch: `dev/v0.7.0`. Version 0.6.6 is published; 0.7.0 is planned for 2-3 Jan 2027 and is in feature freeze
   (fixes, texts and docs only).
 - **Current state and next steps: [HANDOFF.md](HANDOFF.md).** Decisions for 0.7.0: the block "Update, 21-Dec-2026" further down in this file.
 - **Everything else in this file is history from 0.6.6 and older.** Do not take tasks from it: "Next actions", "Left to build", "not committed"

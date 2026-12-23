@@ -41,7 +41,7 @@ author(s) of NullWave have no affiliation with these services.
 
 ## Third-Party Plugins
 
-NullWave loads bundled plugins (Radio Browser, OpenWeather) and user-installed plugins from `<data directory>/plugins/`. Plugins run in-process with NullWave's own privileges; `AssemblyLoadContext` isolation is not a security sandbox. By installing plugins you accept that:
+NullWave loads bundled plugins (Radio Browser, OpenWeather and others) and user-installed plugins from `<data directory>/plugins/`. Except for store plugins, which run in a separate process, plugins run in-process with NullWave's own privileges; `AssemblyLoadContext` isolation is not a security sandbox. By installing plugins you accept that:
 
 1. **Plugins are not developed or maintained by ZenQuant** unless explicitly marked as "Official" or "Verified"
 2. **You will install plugins at your own risk** - ZenQuant is not liable for damages, data loss, or security breaches caused by third-party plugins
@@ -49,7 +49,7 @@ NullWave loads bundled plugins (Radio Browser, OpenWeather) and user-installed p
 4. **You are responsible for ensuring plugin licenses are compatible** with your intended use (commercial, educational, personal)
 5. **Malicious plugins will be removed** from the official registry when reported
 
-The Integrations tab lists bundled and installed plugins; there is no plugin store yet (it is planned for v0.7.0). Only install plugins you trust.
+The Integrations tab lists bundled and installed plugins and, from v0.7.0, a store with a signed plugin list. A signature shows that a package is the one the maintainer checked; it is not a guarantee. Only install plugins you trust.
 
 ZenQuant reserves the right to disable or remove any plugin that violates our terms of service, contains malware, or infringes on intellectual property rights.
 

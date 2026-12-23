@@ -8,6 +8,7 @@ Search inside them; the longer ones start with a table of contents.
 | [HANDOFF.md](HANDOFF.md) | **Start here:** current state, next steps, what waits for the maintainer, what was already checked |
 | [FUTURE-DESIGN.md](FUTURE-DESIGN.md) | Written designs for 0.7.0 and later, with the maintainer's answers |
 | [PROJECT.md](PROJECT.md) | Maintainer decisions and history |
+| [PUBLISHING.md](PUBLISHING.md) | Stores and package managers: their rules, what is ready, steps, sources |
 | [FEDORA-BUGS.md](FEDORA-BUGS.md) | Findings from the Fedora laptop and their status |
 | [TESTING.md](TESTING.md) | Manual tests still to run before a release, test links |
 | [HOME-TESTS.md](HOME-TESTS.md) | Short list of what the maintainer tests by hand on Windows and Fedora before release |
@@ -17,6 +18,7 @@ Search inside them; the longer ones start with a table of contents.
 | [RESEARCH.md](RESEARCH.md) | Background studies behind the plans |
 | [RELEASE-FEATURES.md](RELEASE-FEATURES.md) | Which feature ships in which release |
 | [IMPROVEMENT-RESEARCH.md](IMPROVEMENT-RESEARCH.md) | Research on improving existing features and on free hosting (19-Dec) |
+| [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md) | Colours, type, layout, motion and picture rules for the app and the website |
 | [UX-REVIEW.md](UX-REVIEW.md) | Look and usability review, what is done and what is next |
 
 Outside docs: [README](../README.md), [ROADMAP](../ROADMAP.md), [CHANGELOG](../CHANGELOG.md), [CONTRIBUTING](../CONTRIBUTING.md),

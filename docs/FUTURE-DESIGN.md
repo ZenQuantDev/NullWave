@@ -1,6 +1,6 @@
-# Future design notes (written 21-Dec-2026, nothing here is built yet)
+# Design notes for 0.7.0 and later (started 21-Dec-2026)
 
-> Purpose: keep the 21-Dec-2026 discussion so the work is easy to start later. Every item has a goal, a design, risks and open questions. Items marked **UNVERIFIED** were not tested. Status: planning only. Owner decisions are in docs/PROJECT.md.
+> Purpose: keep the 21-Dec-2026 discussion so the work is easy to start later. Every item has a goal, a design, risks and open questions. Items marked **UNVERIFIED** were not tested. Parts are built since then; the section headings and `ROADMAP.md` say which. Owner decisions are in docs/PROJECT.md.
 
 Contents: 1 Track identity and fingerprinting - 2 Song recognition - 3 Subsonic server (v0.8.0) - 4 Portable mode - 5 Website and plugin hosting - 6 Sidebar upgrade - 7 Badges - 8 Easter eggs - 8b Languages and tools - 9 Order of work - 10 Sonara ideas - 11 Sonora ideas - 12 Install channels and signing (SignPath, WinGet, AUR, nightly, Flatpak) - 13 Icon packs - 14 Settings file - 15 Sonara ideas developed - 16 Other recommendations - 17 Density modes - 18 Christmas Rose - 19 Better metadata - 20 Plugin store and index - 21 Website v1 - 22 Fingerprint schema
 
@@ -217,6 +217,8 @@ Developed: items 1-3 in section 12, item 4 in section 16, item 5 in section 13, 
 
 ## 12. Install channels and signing (designed 21-Dec-2026; 12a built, 12c submitted, 12d drafted, the rest not built)
 
+Rules, state and steps per store: [PUBLISHING.md](PUBLISHING.md).
+
 One shared piece first, then each channel. Order by cost: install source (small) → SignPath prototype → WinGet → AUR → nightly → Flatpak (largest).
 
 ### 12a. Install source: the app knows how it was installed (build first)
@@ -274,6 +276,9 @@ Planned workflow for `release.yml`, Windows jobs only:
 - Permissions: `--share=network`, `--socket=wayland`, `--socket=fallback-x11`, `--socket=pulseaudio`, `--filesystem=xdg-music` (other folders through the file portal), `--own-name=org.mpris.MediaPlayer2.NullWave` (media keys), `--talk-name=org.freedesktop.secrets` (API keys), `--device=all` only if gamepads need it (SDL; check `--device=input` on newer Flatpak).
 - Data lives in `~/.var/app/<id>/`; first run offers to import from the old `~/.local/share` data folder (one copy, never move).
 - App id needs a domain we control: `io.github.zenquantdev.NullWave` fits the free github.io site. Flathub also needs AppStream metadata with screenshots and release notes (reuse README screenshots and RELEASE-NOTES).
+- **Flathub and AI (read 23-Dec-2026, https://docs.flathub.org/docs/for-app-authors/requirements):** the manifest must not contain AI-generated or AI-assisted content, and AI must not open the pull request or write its text or replies.
+  AI-written code in the app must be disclosed (which parts, roughly how much); reviewers may refuse. So the owner writes the manifest and the pull request; a session may explain and research, but must not draft them.
+- **Other channels** (Scoop, Copr, Chocolatey): [PUBLISHING.md](PUBLISHING.md).
 - Self-update off (12a). Update PROJECT.md 4.6 "Flatpak not planned" when this starts.
 
 ## 13. Icon packs (designed, low priority: 0.8.x or later)
@@ -626,14 +631,19 @@ MusicBrainz genres are sparse for new or obscure music (expect gaps); crowd tags
 Client against a local fake server: good index, bad index signature, truncated body, oversize body, older serial, timeout, offline (uses the cache); allowlist refusal; update detection (equal, newer, older); Store tab view model (list, install, update, remove, errors shown as toasts); `PRIVACY.md` contains the index host (`DocsTruthTests` reads `PRIVACY.md`: extend it so the index host must appear there).
 
 ### 20e. Risks and open points
-Rollback attack (an old signed index served again): needs a serial or date inside the signed bytes; `docs/INDEX-FORMAT.md` in the index repo was read on 22-Dec-2026 and has neither. Built in the app (20g), the format document still to be changed: an optional top-level `serial` number that rises with every signed list; the app refuses a lower one than it has seen. The app and `validate.mjs` ignore unknown fields, and the list is still empty and unsigned, so it breaks nothing now. Store plugins are limited to radio with network access today; opening other kinds is a separate decision. Out-of-process hosting is already the default for store installs; keep it.
+Rollback attack (an old signed index served again): needs a serial or date inside the signed bytes; `docs/INDEX-FORMAT.md` in the index repo was read on 22-Dec-2026 and has neither. Built in the app (20g): an optional top-level `serial` number that rises with every signed list; the app refuses a lower one than it has seen. The app and `validate.mjs` ignore unknown fields, and the list is still empty and unsigned, so it breaks nothing now. Store plugins are limited to radio with network access today; opening other kinds is a separate decision. Out-of-process hosting is already the default for store installs; keep it.
 
-### 20g. Built 22-Dec-2026 (behind `DevMode.ShowV07Features`)
+### 20g. Built 22-Dec-2026 (shown to everyone since 23-Dec-2026)
 - `PluginStoreClient`: fetches `plugins.json` and `.sig` from raw.githubusercontent.com on Refresh only, checks the signature first, keeps the last good copy, 1 MB and 30 s limits, packages only from this index repository's releases. `StoreListException` tells apart: unreachable, not signed, bad signature, older list; each has its own text.
-- **`serial`:** the app reads an optional top-level number and refuses a lower one (or none after one). `INDEX-FORMAT.md` in the index repository was not changed; add the field there before signing the first list. Decided while the owner was asleep; easy to drop while no list is signed.
+- **`serial`:** the app reads an optional top-level number and refuses a lower one (or none after one). Owner, 23-Dec-2026: use it, starting at 1. `verify-index` asks for it on a signed list, and it is described in `INDEX-FORMAT.md` (local copy of the index repository, not pushed yet).
+- **Radio directory:** asks every radio plugin that is on, not only the active one; the user's plugins come before Radio Browser. Stations are tagged `<plugin id>:<station id>`; only Radio Browser stations are repaired.
 - `PluginStoreViewModel`: one row per plugin with its newest version that this NullWave can run, Install / Update, installed state. Removing stays in the installed list. Update hints once a day are off by default and run at start.
-- Checked: against the real list (says "not signed yet"), Settings in light theme. Not checked: a real install from GitHub (no signed list exists), dark theme, Russian.
-- Not built: `nullwave://plugin/install` links, the agreement text for unverified plugins, the package hash in the confirmation dialog.
+- Checked: against the real list (says "not signed yet"); the whole path in a scratch build with a throwaway key and a local server (23-Dec-2026). Not checked: a real install from GitHub (no signed list exists), Linux.
+- **Website button (built 23-Dec-2026):** `nullwave://plugin/install?id=<id>` opens Settings > Integrations, loads the signed list and does what the row's Install button does, so it always asks.
+  The link carries only an id (`ShareLink.TryParsePluginInstall`); any page can open one, but it can only name a plugin from the signed list. `site/build.ps1` runs `verify-index --download` before it writes buttons.
+  No zip download as a fallback (section 5 planned one): a zip installed by hand runs inside NullWave with full rights, a store install does not. The page shows the steps in the app instead.
+- **Websites before Install (23-Dec-2026):** every entry has `allowedDomains`; the row and the website show it, and the app refuses a package whose `plugin.json` lists others. `verify-index` checks it too.
+- Not built: the agreement text for unverified plugins, the package hash in the confirmation dialog.
 
 ### 20f. Owner answers (22-Dec-2026)
 1. The index is the raw file in the index repository only. No jsDelivr copy.
@@ -679,7 +689,13 @@ Release names and file names change each release (the build reads them, nothing 
 - `docs/LINUX.md` is not on the site: it is a working log, not a guide.
 - The script stops on broken links or sections, missing images or alt text, scripts, and anything loaded from another site.
 - `.github/workflows/site.yml` builds a preview on every change. **To publish (owner):** merge to `main`, Settings > Pages > Source: GitHub Actions, then run the Website workflow on `main` with "publish" ticked.
-- Looked at in Firefox: Home light and dark, Download dark at 420 and 1200 px. Not checked: keyboard, screen reader, the other pages by eye.
+- **Redesigned 23-Dec-2026:** new front page (Anton headlines, self-hosted in `site/fonts`; a waveform that fills while the page scrolls, CSS only; download buttons that point to
+  the newest files), "On this page" list on the text pages, a page for missing addresses, link previews. Pictures are WebP in `site/img`, taken from the app in the Christmas Rose look;
+  the site went from 5.8 MB to 0.4 MB. To renew one, for each look: `ffmpeg -i shot.png -quality 90 site/img/library-dark.webp`.
+- The front page describes 0.7.0, so a publish run stops while the newest GitHub release is not the version in `NullWave.csproj`.
+- **Second pass 23-Dec-2026** (`docs/DESIGN-SYSTEM.md`): looks Auto, Light, Dark and True black (`theme.js`, the only script; the build refuses any other), page and band colours, layout from 320 to
+  5120 px, pages Plugins (replaces answer 21g 2; reads the signed list when the site is built), Legal, Disclaimer, Security and Third-party notices, content security policy, CC0 pictures.
+- Not checked: screen reader, a real phone, Safari and Chrome.
 
 ### 21g. Owner answers (22-Dec-2026)
 1. `github.io` project page, built from `site/` in this repository.

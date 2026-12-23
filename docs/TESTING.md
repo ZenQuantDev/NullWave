@@ -31,7 +31,7 @@ For logic with edges (limits, parsers, planners, state), tests are derived, not 
 Use a build from the current branch. Check each screen maximized and at normal size, and once in Russian.
 Playback, screens, languages and window sizes are also covered by the automated smoke run (see
 [dev control channel and start up flags](GUIDE.md#dev-control-channel-and-start-up-flags)); the boxes below need hands.
-Lyrics, equalizer, ReplayGain, output device and mono items need a `--dev` start (held back until v0.7.0).
+Lyrics, equalizer, ReplayGain, output device and mono are shown to everyone since 23-Dec-2026 (no `--dev` needed).
 
 ### 0a. New on 19-Dec
 
@@ -59,6 +59,7 @@ Lyrics, equalizer, ReplayGain, output device and mono items need a `--dev` start
 - [ ] Light theme: the focus outline is easy to see while tabbing.
 - [ ] Narrator (Ctrl+Win+Enter): settings switches, sliders and new pop-up messages are read out.
 - [ ] Restore that backup: it asks for the password; a wrong one changes nothing; the right one applies after a restart.
+- [ ] Command palette for everyone (without `--dev`): Ctrl+K and the button in the search box; type a song, then the last row "Search online".
 - [ ] Online search at the smallest window size; the download consent question shows in front of it.
 - [ ] Long crossfade: the song still counts as played. Jumping to the end does not count.
 - [ ] Quit in the middle of an audiobook: it resumes there.
@@ -101,6 +102,8 @@ Lyrics, equalizer, ReplayGain, output device and mono items need a `--dev` start
 - [ ] **Playlist import with "prevent duplicates" off:** import a playlist with a song you already have: counted as skipped.
 - [x] **Album-art background:** with a cover that has lettering, the track list stays readable. Not reproduced on a test cover (full width); if the right edge looks cut, keep a screenshot.
 - [ ] **Taskbar progress:** start a download: the green bar fills and disappears at the end; a failed download leaves a red bar until the next one starts. (fixed 16-Dec, retest)
+- [ ] **Plugin store (after the first signed list):** Refresh shows SomaFM and laut.fm with the websites they contact; install both; the radio directory names them as sources; play and add one station of each; uninstall one and install it again.
+- [ ] **Install from the website (installed version, after the first signed list):** "Install in NullWave" on the Plugins page: the browser asks, NullWave opens and asks; once with NullWave closed, once with it open.
 - [ ] **Plugin process limits:** with a store plugin (or the fixture) running a radio search, Task Manager shows its host process, and it ends when NullWave exits or is killed; a proxy password never reaches the plugin; on an installed build the log says "Plugins run in an AppContainer" (if "Job Object only", send the line above it); Integrations rows say "Runs inside NullWave" (folder plugins) or "Confined process" (store plugins), none for bundled.
 - [ ] **Plugin API 1.2:** with a test plugin implementing `IPlaylistImportProvider`, paste a link it takes: "Reading the list" toast, new playlist, no duplicates on a second paste; YouTube and Bandcamp links still go the old way.
 - [ ] **Per-site limit:** Settings > Downloads > "At most from one site": total 4, this 1, queue four tracks from one playlist: one runs at a time while a Bandcamp or SoundCloud link beside it still starts. Set back to 5.

@@ -1,34 +1,52 @@
-# Handoff (22-Dec-2026)
+# Handoff (23-Dec-2026)
 
 Read this, then `docs/PROJECT.md` (block "Update, 21-Dec-2026"), then `ROADMAP.md`. Branch `dev/v0.7.0` (target 2-3 Jan 2027).
 Shortened at the end of 22-Dec-2026: finished work is in `CHANGELOG.md`, the details of each step in the git history of this file.
 
 ## Start here
 
-**State.** 0.7.0 is feature-complete and in **feature freeze** (owner, 22-Dec-2026): only fixes, texts and docs. New ideas go to `ROADMAP.md` for 0.7.1 or later.
-There is no 0.6.7. Schema 13 is in: no more database changes in 0.7.0. Everything is committed and pushed, CI is green, Debug and Release build with 0 warnings,
-2446 tests pass.
+**State.** 0.7.0 is feature-complete and in **feature freeze** (owner, 22-Dec-2026): only fixes, texts and docs, plus item 1 below. New ideas go to `ROADMAP.md` for 0.7.1 or later.
+There is no 0.6.7. Schema 13 is in: no more database changes in 0.7.0. Debug and Release build with 0 warnings, 2478 tests pass (23-Dec-2026).
+
+**Done 23-Dec-2026** (details in `CHANGELOG.md`):
+- Stop button for a running playlist download. Tried with the fake downloader; owner: try it once with a real playlist.
+- Shown to everyone: lyrics, plugin store, all audio features, track editor, command palette with online search. Tried on a copy of the real library with `--dev --release-view`
+  (shows what users see). Not judged by ear: equalizer, mono, ReplayGain, level loud tracks, output device.
+  Still hidden: cover editor, splitting long mixes, cutting non-music parts, "Finish setting up" card, access levels for paired devices.
+- Radio directory with the stations of every radio plugin; .pls and .m3u stations play.
+- Settings > Integrations: buttons on the right, "More" menu, cards of equal size, Russian texts, websites of a store plugin shown before Install.
+- Website with its design system (`docs/DESIGN-SYSTEM.md`), store guide (`docs/PUBLISHING.md`).
 
 **Next, in this order:**
-1. Owner decides which hidden features everyone gets (`DevMode.ShowV07Features`). Tested by the owner with `--dev`: lyrics from the file, cover editor, silence
-   skipping, setup again and the "Finish setting up" card. Not confirmed yet: command palette, plugins, plugin store card.
-   Then take "with `--dev` until tested" out of `CHANGELOG.md` for the ones that are shown.
+1. **Better tags (genre, year).** Many smart playlists come out nearly the same because songs have few tags. First the owner presses the library health button
+   (Settings > Maintenance) on the real library and sends the numbers. Then decide: skip, a small part, or all of FUTURE-DESIGN 19. No database changes.
 2. Owner: the boxes still open in `docs/HOME-TESTS.md` (upgrade from 0.6.5, wipe, pairing two devices, support bundle, laptop battery, Fedora).
 3. Fedora: pull, build, the Linux boxes, and 5, 6 and 7 in `docs/FEDORA-BUGS.md`.
-4. Release rehearsal: run `release.yml`, start the portable build on a clean data folder.
-5. Release: CHANGELOG date, version number, banner, PR to `main`, tag `v0.7.0`, title `NullWave v0.7.0 - "Christmas Rose"`.
+4. New README screenshots and the release banner; publish the website and the plugin list (below).
+5. Release rehearsal: run `release.yml`, start the portable build on a clean data folder.
+6. Release: CHANGELOG date, version number, banner, PR to `main`, tag `v0.7.0`, title `NullWave v0.7.0 - "Christmas Rose"`.
+
+**Wait for 0.7.1:** "Add this link?" from the clipboard, "Other model" box for Ollama, sharing songs between paired devices.
 
 **Waiting for the owner:**
 - **Clipboard question.** Reading the clipboard has not worked since Avalonia 12 (`ClipboardHelper.GetTextAsync` looks for methods that no longer exist). The fix is
   one line (`await clipboard.TryGetTextAsync()`), but it was **not** made: opening the Add box would then look up a copied link online without a click, and
   opening Profile would load a copied profile code by itself. `PRIVACY.md` says nothing about it. Proposal: 0.7.1, with a small "Add this link?" message first.
-- Website: `pwsh site/build.ps1 -Out site-out`, look at it, merge to `main`, Settings > Pages > GitHub Actions, run the Website workflow with "publish".
-- Plugin list: decide on the optional `serial` (FUTURE-DESIGN 20g; if yes, add it to `docs/INDEX-FORMAT.md` in the index repository first), then sign and publish.
+- Website (rebuilt 23-Dec-2026 with the design system: light, dark and true black, Plugins and Legal pages, CC0 pictures): `pwsh site/build.ps1 -Out site-out`, look at it,
+  best also on the S25. The changed legal texts (`PRIVACY.md`, `DISCLAIMER.md`, `SECURITY.md`, `site/legal.body.html`) need the owner's eye. **After** the 0.7.0 release: Settings > Pages > GitHub Actions, run the Website workflow on `main`
+  with "publish". It refuses while the newest release is older than the source.
+- Plugin list: `serial` decided 23-Dec-2026 (yes, starts at 1). Everything is prepared, but nothing in the list repository is committed or pushed: SomaFM and laut.fm 1.0.0 packed (`artifacts/store/`), and the first list with
+  `INDEX-FORMAT.md`, `validate.mjs` and `README.md` changed in `artifacts/NullWave-plugins` (a clone; `artifacts/` is not in git, so it exists only on this PC). Do not pack again: the hashes are in the list.
+  Owner, at home: `pwsh plugins/store/Sign-StoreList.ps1 -List artifacts/NullWave-plugins/plugins.json -KeyFile "$HOME\nullwave-store.key"`. Then steps 4 to 6 in `plugins/store/README.md`;
+  the texts are in `artifacts/store/PUBLISH.md`.
+  The website's Plugins page has "Install in NullWave" buttons as soon as the list is signed (FUTURE-DESIGN 20g). Tried with links given to a test build, not with a click in a browser.
+  Tried 23-Dec-2026 with a throwaway key: list, install, play (both plugins), update, uninstall, old list and swapped package refused. Not tried: the real GitHub addresses, Linux.
+  Added later that day: `allowedDomains` in both entries (the websites a plugin contacts, shown before Install). The zips did not change.
+- **Other stores** (Scoop, Copr, Chocolatey, AUR, Flathub): rules and steps are in `docs/PUBLISHING.md`. For Flathub the owner writes the manifest and the pull request, not an AI session.
 - Dependabot PRs #19, #20, #21: close them. They target `main`, which still has the old versions; `dev/v0.7.0` has the same updates (`7c55733`).
 - WinGet PR https://github.com/microsoft/winget-pkgs/pull/513610: validation passed, waits for a moderator. After the merge: install line in README, then the
   `WINGET_TOKEN` secret (classic token, `public_repo`) so `winget.yml` can send later versions.
 - Three playlists added 21-Dec 23:16-23:17 have to be added again.
-- Library health button on the real library: the tag numbers decide the rest of FUTURE-DESIGN 19 (metadata).
 - SignPath: apply or not (FUTURE-DESIGN 12b). AUR (12d) needs an account and a makepkg test on Arch.
 - Banner credit line; a pinned Discussions post; ZenQuantCode must accept the write invitations on both repos.
 
@@ -42,11 +60,13 @@ There is no 0.6.7. Schema 13 is in: no more database changes in 0.7.0. Everythin
   Auto-play next, undo of removed songs, audiobook import, Russian.
 - **Code read by two sessions, 22-Dec-2026:** nearly everything in Services, ViewModels, Helpers, windows, dialogs, controls, bundled plugins and tools.
   Not read: some window layouts. Read again only what changes from here.
+- **Test run that aborts now and then** (seen once in about 8 runs, 23-Dec-2026): the change timer in `LibraryService.OnLibraryChanged` fires while the headless tests swap the Avalonia dispatcher. Only in tests; run them again.
 - **False alarms:** the support bundle does redact private data (`SettingsViewModel.BuildDiagnosticsText`); a playlist that "closed halfway" was only waiting for the close question.
 - **Reviewed and left as is:** commands without a button in `LibraryViewModel` (FocusSearch, SortByLastPlayed, FilterBySource) and `FileBrowserViewModel` (ShowThisPc);
   no connect-time guard in `UrlGuard` (reason in the file); `LoudnessScanner` measures files without a result again on each scan (`shortcut:` comment in the code).
 
 ## Not checked by anyone yet
+- Settings > Integrations in true black, and the "Contacts" line and an outside author on a card in the running app (need the signed list or an outside plugin).
 - Linux since 21-Dec: tray and its menu (GNOME shows no tray icons without an extension; starting NullWave again brings the window back), and everything new that day.
 - The tray menu while Windows is in light mode; a real USB stick; a screen reader; Ollama in Docker; LM Studio.
 - Updating: a beta offered to an installed copy; Portable.zip, AppImage, Flatpak and AUR copies naming their install source; Velopack with SignPath.
