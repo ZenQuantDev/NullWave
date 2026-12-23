@@ -180,7 +180,7 @@ Sections 2 to 4 above already sorted most of these lists for the app; this secti
 | **11 animations, part 2**: theme switching, progress indicators, skeleton transition, input feedback, elastic overscroll, swipe actions, hold to confirm, floating toolbar, particle feedback, multi-selection stacking, empty-state transition | yes: progress (the waveform fills with the page). No: the rest, there is nothing to load, type or delete | theme fade, hold to confirm and floating bar exist; the rest is in section 2 |
 | **Mobbin and a UX audit by roles** (first-time user, design pro, copy editor) | use the method: read each page once in each role before publishing | same for new pages |
 | **20 "vibecoded" signs** | none of the 20 on the front page; the Guide text has em dashes | section 3 |
-| **20 legal items** | open: the privacy page does not mention the website itself, the disclaimer is not linked, and screenshots show real album covers (item 19, licensed images). No cookies, forms, payments or mails, so no banner, consent, refund or unsubscribe is needed | section 4 |
+| **20 legal items** | done 23-Dec-2026: the privacy text covers the website, the disclaimer is linked, and the pictures use CC0 covers. No cookies, forms, payments or mails, so no banner, consent, refund or unsubscribe is needed | section 4 |
 | **Security checks 19 to 36, and 20 things before launch** | almost all need a server or login, which the site does not have. Useful: a content security policy in the page. HTTPS comes from GitHub; GitHub Pages does not let a site set its own headers | section 4 |
 
 The lists contradict each other: "mouse spotlight" and "magnetic buttons" are praised in one, "cursor-following beam" and "fade-in on scroll" are

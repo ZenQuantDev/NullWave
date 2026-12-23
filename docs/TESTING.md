@@ -118,6 +118,8 @@ Lyrics, equalizer, ReplayGain, output device and mono are shown to everyone sinc
 - [x] **Slow scene motion / music reaction:** motion on: Night sky stars drift; stops on Minimal effects, with Windows animations off, and when minimized. Reaction on with a normal scene: no ffmpeg process starts. Reaction on with Night sky/Embers and a local file: they brighten with loud parts, streams do not react. Check GPU use.
 - [ ] **Winter wallpapers:** Settings > Appearance: the four winter pictures and "Snowy night", in Dark and Light: text stays readable; "Next painting" walks through them.
 - [ ] **Winter website:** on a phone and a PC: the snow falls smoothly, "Turn snow off" stops it and is kept after a reload.
+- [ ] **Website front page:** on a phone and a PC: the download for your system comes first; the palette demo works by touch and keyboard; the lyric line lights up while scrolling; the questions open.
+- [ ] **Website after publishing:** send the link in a chat (picture and text appear); the two commands in "Check your download" give the SHA-256 on the page.
 - [ ] **Wallpaper names:** Settings > Appearance, English and Russian: long names use two lines, the full name shows when you point at them.
 - [ ] **Playlist cover as wallpaper:** on, open a playlist with a cover: it becomes the wallpaper with a cross-fade; Library brings yours back; playlists without a cover and smart playlists keep yours; Minimal effects: no cross-fade.
 - [-] **Share as a file:** right-click a playlist > "Share as a file…": an `.m3u8` with every track and no `C:\` paths. Import it on a second copy: tracks you have match, the dialog counts the ones you lack and adds none. 

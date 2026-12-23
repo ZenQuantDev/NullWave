@@ -20,10 +20,10 @@ The website repeats the values in `site/style.css`. Change the app first, then t
 | Links | | `#7F4D5C` | `#E3ADBD` | `#E3ADBD` |
 | Lines | | `#C5D0D5` | `#34515A` | `#2E2E2E` |
 
-- Text on rose is always black (7.41). Source badges keep the app's own colours (`BadgeColors`).
+- Text on rose is always black (7.41). Source badges keep the app's own colours (`BadgeColors`), except SoundCloud on light: `#A84200` on the site, because the app's `#B34700` is too weak on the light band (4.44).
 - The shares are a guide. Readable text wins: at least 4.5:1 on page **and** band. `DocsTruthTests` checks text, muted text and links in all three looks.
 - Measured on the whole front page: page 50-52%, band 38%, rose 1.3%, text and pictures the rest. Rose stays small on purpose, so the buttons stand out.
-- Lowest measured contrast: SoundCloud badge on the light band 4.52, links on the light band 5.53.
+- Lowest measured contrast: links on the light band 5.53. Badges pass in axe (4.5 or more).
 
 ## 3. Type
 | Use | Font | Size |
@@ -58,11 +58,13 @@ Motion answers an action or shows progress. Everything else stays still. With "r
 | Page change, crossfade; the menu marker slides | 0.2 s | app and site (browsers without support change pages normally) |
 | Waveform opens once when the front page loads | 0.8 s | site, the one big moment |
 | Waveform fills, selection in "Cut, split and join" grows | follows scrolling | site |
+| The lyric line in the middle of the screen lights up | follows scrolling | site (without support one line stays lit) |
 
 Not used: fade-in per section, parallax, cursor effects, magnetic buttons, counters, particles (one exception: 6b).
 
 ## 6. Looks
 Auto (follows the device), Light, Dark, True black. On the site the menu needs `theme.js`, the only script; it saves the choice in the browser and nowhere else.
+The script also marks the visitor's system (their download button comes first) and runs the palette demo. It sends nothing.
 Without scripts the menu is hidden and the site follows the device. Every app picture exists in all three looks.
 
 ## 6b. Winter (1 December to 31 January, website only)
@@ -73,6 +75,15 @@ The top of the front page gets falling snow, hills with spruces, a soft glow and
 - Flakes are behind text and never take clicks. No library: two SVG layers moved with CSS (`$winter` in `site/build.ps1`).
 - The app has no snow that moves, so old PCs lose nothing: winter there is the Christmas Rose theme, the scenes "Frost" and "Snowy night" and four winter pictures.
 - Not used: Santa hats, red and green everywhere, music, countdowns.
+
+## 6c. Front page and search engines
+- Order: hero with downloads, palette demo, sources, track editor, lyrics, listening, plugins, your library, questions, take part. Only real command names in the demo; without scripts a picture stands there.
+- Lyrics on the page must be in the public domain. Today: "Auld Lang Syne" (Robert Burns).
+- Every page has its own title and a description of 20 to 170 characters (the build checks it), a canonical address and a link preview. The front page also describes the app as data
+  (`SoftwareApplication`, price 0). No ratings: we have none, and made-up ones break Google's rules.
+- `sitemap.xml` is written by the build. No `robots.txt`: it only counts at the root of `github.io`, which is not ours.
+- `site/img/share.jpg` (1200x630) is the picture for shared links: made once from a page in the site's own style. Make it again when the slogan or the look changes.
+- For everyone: more contrast, Windows contrast themes, printing, browsers without `light-dark()`, and use without scripts each have their own rules in `style.css`.
 
 ## 7. Pictures
 - Only music and covers that anyone may use. Today: Open Goldberg Variations and the Musopen Chopin Collection (both CC0), covers from The Met Open Access (CC0). Credits: `site/legal.body.html`.
@@ -99,4 +110,5 @@ page. The full texts are the repository files, so they cannot drift apart.
 | 60-30-10 | see 2 |
 | Motion | see 5 |
 | Logo, voice, colours match the app | yes |
-| Not checked | real phones and tablets, Chrome, Safari, screen reader, printing |
+| Accessibility | axe finds nothing on the front page and the guide, light and dark; text over the snow is left to the eye |
+| Not checked | real phones and tablets, Chrome, Safari, screen reader, printing, contrast themes, old browsers |
