@@ -47,6 +47,8 @@ Work for 0.7.0 "Christmas Rose" so far.
   crop (free, square, original shape), turn, mirror, straighten, largest size, JPEG/PNG/WebP and quality, undo/redo,
   reset, and hold to see the original. The untouched picture is kept, so editing again loses nothing. "Remove cover
   borders" in the menu does it for several songs at once.
+- **Winter wallpapers** (Settings > Appearance): Hiroshige's Evening Snow at Kambara, Winter Night in a Dutch Town by Jacob Cats, A Winter Sky by
+  George Inness, a winter photograph by William B. Post (all CC0, Cleveland Museum of Art), and the drawn scene "Snowy night", which does not move.
 - Christmas Rose theme, sidebar sections you can move and hide (at most 6 pinned searches), and a few hidden badges.
 - **Run setup again** in Settings > Help: the setup window from the first start, with your current choices.
 - Sidebar sections and folders slide open and closed.

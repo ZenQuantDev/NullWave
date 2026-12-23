@@ -130,6 +130,18 @@ The Material.Icons and Material.Icons.Avalonia wrapper code is MIT; see
 - **Earthrise** (1968), William Anders / NASA (Apollo 8), public domain as a NASA work. Source:
   [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:NASA-Apollo8-Dec24-Earthrise.jpg).
   Bundled as a downscaled 1600px JPEG (`Assets/Art/earthrise.jpg`); no modifications beyond rescaling.
+- **Evening Snow at Kambara** (1833), Utagawa Hiroshige, CC0. Source:
+  [Cleveland Museum of Art, Open Access](https://clevelandart.org/art/1985.317).
+  Bundled as a downscaled 1600px JPEG (`Assets/Art/evening-snow-kambara.jpg`); the paper border is cut off.
+- **Winter Night in a Dutch Town** (1797), Jacob Cats, CC0. Source:
+  [Cleveland Museum of Art, Open Access](https://clevelandart.org/art/1965.76).
+  Bundled as a downscaled 1600px JPEG (`Assets/Art/winter-night-dutch-town.jpg`); the paper border is cut off.
+- **A Winter Sky** (1866), George Inness, CC0. Source:
+  [Cleveland Museum of Art, Open Access](https://clevelandart.org/art/1927.388).
+  Bundled as a downscaled 1600px JPEG (`Assets/Art/a-winter-sky.jpg`); the edges are trimmed.
+- **Untitled (Winter Landscape)** (c. 1900), William B. Post, CC0. Source:
+  [Cleveland Museum of Art, Open Access](https://clevelandart.org/art/1993.28).
+  Bundled as a downscaled 1600px JPEG (`Assets/Art/winter-landscape-post.jpg`); the edges are trimmed.
 
 ## Verification pending
 

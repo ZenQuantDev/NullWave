@@ -26,7 +26,7 @@ public class WallpaperManifestTests
     {
         var images = WallpaperManifest.Bundled.Images;
         Assert.Equal(WallpaperBuiltIns.All.Select(b => b.Id).Order(), images.Select(i => i.Id).Order());
-        Assert.True(images.Count <= 6);
+        Assert.True(images.Count <= 10);
         long total = 0;
         foreach (var image in images)
         {
@@ -48,9 +48,9 @@ public class WallpaperRotationTests
     public void Rotation_follows_gallery_order_and_skips_the_locked_exclusive()
     {
         var id = "greatwave";
-        var seen = Enumerable.Range(0, 5).Select(_ => id = WallpaperRotation.NextId(id, Array.Empty<string>())).ToArray();
-        Assert.Equal(new[] { "impression", "starryrhone", "temeraire", "earthrise", "greatwave" }, seen);
-        Assert.Equal("starrynight", WallpaperRotation.NextId("earthrise", new[] { "starrynight" }));
+        var seen = Enumerable.Range(0, 9).Select(_ => id = WallpaperRotation.NextId(id, Array.Empty<string>())).ToArray();
+        Assert.Equal(new[] { "impression", "starryrhone", "temeraire", "earthrise", "kambara", "dutchwinter", "wintersky", "winterfield", "greatwave" }, seen);
+        Assert.Equal("starrynight", WallpaperRotation.NextId("winterfield", new[] { "starrynight" }));
         Assert.Equal("greatwave", WallpaperRotation.NextId("starrynight", new[] { "starrynight" }));
         Assert.Equal("greatwave", WallpaperRotation.NextId("unknown", Array.Empty<string>()));
     }
