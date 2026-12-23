@@ -186,6 +186,21 @@ public sealed class TrackEditServiceTests : IDisposable
     }
 
     [FfmpegFact]
+    public async Task A_cut_or_joined_flac_states_its_own_length()
+    {
+        var source = await MakeTrack("lossless", 6, ".flac");
+        var cut = Path.Combine(_work, "cut.flac");
+        var made = await ProcessRunner.RunAsync("ffmpeg", [.. TrackEditor.CutArgs(source.FilePath!, cut, TimeSpan.FromSeconds(0.65), TimeSpan.FromSeconds(2.65))]);   // starts a few samples before the end of a FLAC block
+        Assert.Equal(0, made.ExitCode);
+        using (var file = TagLib.File.Create(cut)) Assert.Equal(2, file.Properties.Duration.TotalSeconds, 1);
+
+        // The cut has larger blocks than the source, which a concat list drops without an error.
+        var joined = await new TrackEditService(_library).MergeAsync([source, new Track { Title = "cut", Artist = "Tester", FilePath = cut, Duration = TimeSpan.FromSeconds(2), Source = TrackSource.Local }]);
+        Assert.NotNull(joined);
+        Assert.Equal(8, Length(joined.FilePath!), 1);
+    }
+
+    [FfmpegFact]
     public async Task Chapters_in_a_real_file_are_found()
     {
         var source = await MakeTrack("chaptered", 6, ".m4a");
