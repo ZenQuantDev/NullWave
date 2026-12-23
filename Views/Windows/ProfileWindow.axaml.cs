@@ -6,8 +6,11 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Layout;
+using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
+using Avalonia.VisualTree;
 using NullWave.Helpers;
 using NullWave.Helpers.Diagnostics;
 using NullWave.Models;
@@ -114,12 +117,14 @@ public partial class ProfileWindow : Window
                 Math.Max(1, (int)(target.DesiredSize.Width * scale)),
                 Math.Max(1, (int)(target.DesiredSize.Height * scale)));
 
-            using var bitmap = new RenderTargetBitmap(pixelSize, new Vector(96 * scale, 96 * scale));
-            bitmap.Render(target);
+            // Enlarged by a brush, not by the bitmap's DPI: with a DPI, Avalonia scales what is inside a box with a shadow twice.
+            using var bitmap = new RenderTargetBitmap(pixelSize);
+            using (var context = bitmap.CreateDrawingContext())
+                context.FillRectangle(new VisualBrush(target) { Stretch = Stretch.Fill }, new Rect(pixelSize.ToSize(1)));
 
-            target.Measure(liveSize);
-            target.Arrange(new Rect(liveSize));
-            target.InvalidateVisual();
+            // Back to its own place: the parent lays it out again.
+            target.InvalidateMeasure();
+            (target.GetVisualParent() as Layoutable)?.InvalidateArrange();
 
             var ext = Path.GetExtension(file.Path.LocalPath).ToLowerInvariant();
             await using var outStream = await file.OpenWriteAsync();
