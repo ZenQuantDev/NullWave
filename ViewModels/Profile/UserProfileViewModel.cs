@@ -177,7 +177,8 @@ public partial class UserProfileViewModel : ViewModelBase, IDisposable
     /// <summary>Device pairing, owned by Settings; shown in the Sharing area.</summary>
     public NullWave.ViewModels.Settings.DevicesViewModel? Devices { get; set; }
     public bool TrackSharingEnabled { get => _prefs.Current.EnableTrackSharing; set { _prefs.Update(p => p.EnableTrackSharing = value); OnPropertyChanged(); DebouncedSave(); } }
-    public string InstallId => _installId;
+    /// <summary>Asked for only when it is shown: a new identity key can wait for the system keyring.</summary>
+    public string InstallId => string.IsNullOrEmpty(_installId) ? _installId = _identity.Fingerprint : _installId;
     public string DataDirDisplay => NullWavePaths.DataDir;
     [RelayCommand] private void OpenDataFolder() => ShellHelper.OpenFolder(NullWavePaths.DataDir);
     public string ToastMessage
@@ -293,7 +294,12 @@ public partial class UserProfileViewModel : ViewModelBase, IDisposable
             }
             try { if (File.Exists(_badgesPath)) _grantedBadges = JsonSerializer.Deserialize<List<SignedBadge>>(File.ReadAllText(_badgesPath)) ?? new(); }
             catch (Exception ex) { Log.Warning(ex, "Failed to load granted badges."); }
-            if (string.IsNullOrEmpty(_installId)) { _installId = _identity.Fingerprint; _ = SaveInternalAsync(showToast: false); }
+            if (_createdAt == default)
+            {
+                // Profiles saved before 0.7 can lack the date; the data folder is as old as the first start.
+                _createdAt = File.Exists(filePath) ? Directory.GetCreationTimeUtc(dir) : DateTime.UtcNow;
+                _ = SaveInternalAsync(showToast: false);
+            }
             if (!string.IsNullOrEmpty(_avatarPath) && File.Exists(_avatarPath))
             {
                 using var fileStream = File.OpenRead(_avatarPath);

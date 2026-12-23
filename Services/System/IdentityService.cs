@@ -11,57 +11,59 @@ namespace NullWave.Services.Security;
 public class IdentityService
 {
     private readonly KeyStoreService _keyStore;
-    private ECDsa? _key;
+    // Made on first use, not at start: a new key goes to the system keyring, which on a fresh KDE takes 10 s to answer.
+    private readonly Lazy<(ECDsa Key, byte[] PublicKey)?> _identity;
+    private ECDsa Key => _identity.Value?.Key ?? throw new InvalidOperationException("No identity key is available.");
 
     /// <summary>Short NW-XXXX-XXXX-XXXX (48 bits). Display only: never use it for a trust decision.</summary>
-    public string Fingerprint { get; private set; } = string.Empty;
+    public string Fingerprint => _identity.Value is { } id ? ComputeFingerprint(id.PublicKey) : string.Empty;
     /// <summary>Full SHA-256 of the public key (SubjectPublicKeyInfo DER), lowercase hex. The trust value (P7).</summary>
-    public string PublicKeyHash { get; private set; } = string.Empty;
-    public string PublicKeyBase64 => _key == null ? string.Empty : Convert.ToBase64String(_key.ExportSubjectPublicKeyInfo());
+    public string PublicKeyHash => _identity.Value is { } id ? ComputePublicKeyHash(id.PublicKey) : string.Empty;
+    public string PublicKeyBase64 => _identity.Value is { } id ? Convert.ToBase64String(id.PublicKey) : string.Empty;
     
     /// <summary>True if the keystore was unreadable and a new identity had to be generated.</summary>
-    public bool IdentityWasRegenerated { get; private set; }
+    public bool IdentityWasRegenerated { get { _ = _identity.Value; return _wasRegenerated; } }
+    private bool _wasRegenerated;
 
     public IdentityService(KeyStoreService keyStore)
     {
         _keyStore = keyStore;
-        LoadOrCreate();
+        _identity = new(LoadOrCreate);
     }
 
-    private void LoadOrCreate()
+    private (ECDsa, byte[])? LoadOrCreate()
     {
         try
         {
+            ECDsa key;
             var privateKeyBase64 = _keyStore.GetKey("Identity:PrivateKey");
             
             if (!string.IsNullOrEmpty(privateKeyBase64))
             {
-                _key = ECDsa.Create();
-                _key.ImportPkcs8PrivateKey(Convert.FromBase64String(privateKeyBase64), out _);
+                key = ECDsa.Create();
+                key.ImportPkcs8PrivateKey(Convert.FromBase64String(privateKeyBase64), out _);
                 Log.Information("[IdentityService] Loaded cryptographic identity.");
             }
             else
             {
                 // FIX: Detect if the keystore was recovered (quarantined) so we can warn the user
-                IdentityWasRegenerated = _keyStore.WasRecovered;
-                if (IdentityWasRegenerated)
+                _wasRegenerated = _keyStore.WasRecovered;
+                if (_wasRegenerated)
                     Log.Warning("[IdentityService] Keystore was recovered - generating a NEW identity. The old data is in the keys.enc.bad-* file.");
 
-                _key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-                var pkcs8 = _key.ExportPkcs8PrivateKey();
-                _keyStore.SaveKey("Identity:PrivateKey", Convert.ToBase64String(pkcs8));
+                key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+                _ = _keyStore.SaveKeyWithoutWaiting("Identity:PrivateKey", Convert.ToBase64String(key.ExportPkcs8PrivateKey()));
                 Log.Information("[IdentityService] Generated new local cryptographic identity.");
                 if (!_keyStore.PersistsSecurely)
                     Log.Warning("[IdentityService] No OS secret store: this identity lasts only until NullWave closes.");
             }
 
-            var spki = _key.ExportSubjectPublicKeyInfo();
-            Fingerprint = ComputeFingerprint(spki);
-            PublicKeyHash = ComputePublicKeyHash(spki);
+            return (key, key.ExportSubjectPublicKeyInfo());
         }
         catch (Exception ex) 
         { 
             Log.Error(ex, "[IdentityService] Failed to initialize IdentityService"); 
+            return null;
         }
     }
 
@@ -79,9 +81,9 @@ public class IdentityService
     }
 
     /// <summary>Signs data with the identity key (ECDSA, SHA-256).</summary>
-    public byte[] Sign(byte[] data) => _key!.SignData(data, HashAlgorithmName.SHA256);
+    public byte[] Sign(byte[] data) => Key.SignData(data, HashAlgorithmName.SHA256);
     /// <summary>Returns the public half of the identity key.</summary>
-    public byte[] ExportPublicKey() => _key!.ExportSubjectPublicKeyInfo();
+    public byte[] ExportPublicKey() => Key.ExportSubjectPublicKeyInfo();
 
     /// <summary>
     /// Self-signed TLS certificate over the identity key, for pinned P2P connections. Nothing is written by us.
@@ -90,8 +92,7 @@ public class IdentityService
     /// </summary>
     public X509Certificate2 CreateTlsCertificate()
     {
-        if (_key == null) throw new InvalidOperationException("No identity key is available.");
-        var request = new CertificateRequest("CN=NullWave", _key, HashAlgorithmName.SHA256);
+        var request = new CertificateRequest("CN=NullWave", Key, HashAlgorithmName.SHA256);
         using var ephemeral = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddYears(10));
         return X509CertificateLoader.LoadPkcs12(ephemeral.Export(X509ContentType.Pfx), null);
     }

@@ -7,6 +7,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Threading;
+using System.Threading.Tasks;
 using NullWave.Helpers;
 using Serilog;
 
@@ -26,7 +27,7 @@ public class KeyStoreService
     public bool UsesWeakerFallback => UsedFallback || _storedWithFallbackProtection || _activeProtector?.Id == 1;
     public bool SecretServiceClearFailed { get; private set; }
     /// <summary>True when the keys on disk belong to a key store that isn't available now; the file is left as it is.</summary>
-    public bool IsProtectorMissing { get { lock (_lock) { LoadLocked(); return _protectorMissing; } } }
+    public bool IsProtectorMissing { get { Current(); return _protectorMissing; } }
     private bool _protectorMissing;
     /// <summary>True when new secrets reach disk under an OS secret store (DPAPI, Secret Service).</summary>
     public bool PersistsSecurely => _activeProtector is { Id: not LegacyProtectorId } && !UsedFallback;
@@ -54,7 +55,7 @@ public class KeyStoreService
         }
         else if (OperatingSystem.IsLinux())
         {
-            var secretService = new SecretServiceProtector();
+            var secretService = new SecretServiceProtector(storePath: storePath);
             _secretServiceProtector = secretService;
             _activeProtector = secretService.IsAvailable ? secretService : new LegacyDerivedProtector();
         }
@@ -114,21 +115,23 @@ public class KeyStoreService
         }
     }
 
-    // Keys written with the machine-derived fallback move into the OS store as soon as one is available.
+    // Keys written with the machine-derived fallback move into the OS store as soon as one is available. The same for a folder
+    // whose file still uses the keyring key of the normal data folder.
     private void ReencryptLegacyIfPossible()
     {
-        if (!_storedWithFallbackProtection || !PersistsSecurely || _readOnlyReason != null ||
+        var needsOwnKey = _activeProtector is SecretServiceProtector { NeedsOwnKey: true };
+        if (!(_storedWithFallbackProtection || needsOwnKey) || !PersistsSecurely || _readOnlyReason != null ||
             _quarantineFailed || _cache is not { Count: > 0 }) return;
         try
         {
             WriteBlob(_cache, _activeProtector!, verify: true);
             _storedWithFallbackProtection = false;
-            Log.Information("[KeyStoreService] Re-encrypted {Count} keys from the fallback key into {P}",
+            Log.Information("[KeyStoreService] Re-encrypted {Count} keys with this folder's own key in {P}",
                 _cache.Count, _activeProtector!.Name);
         }
         catch (Exception ex)
         {
-            Log.Warning(ex, "[KeyStoreService] Could not re-encrypt fallback keys into {P}; they stay readable as before",
+            Log.Warning(ex, "[KeyStoreService] Could not re-encrypt the keys with {P}; they stay readable as before",
                 _activeProtector!.Name);
         }
     }
@@ -216,7 +219,15 @@ public class KeyStoreService
     /// <summary>A copy of all stored keys (name to value). Changing the copy changes nothing on disk.</summary>
     public Dictionary<string, string> LoadKeys()
     {
-        lock (_lock) return new Dictionary<string, string>(LoadLocked());
+        return new Dictionary<string, string>(Current());
+    }
+
+    // For reading. The dictionary is replaced, never changed in place, so once it is there no lock is needed: a write that waits
+    // for the keyring (SaveKeyWithoutWaiting) must not hold up the window, which reads keys often.
+    private Dictionary<string, string> Current()
+    {
+        if (Volatile.Read(ref _cache) is { } keys) return keys;
+        lock (_lock) return LoadLocked();
     }
 
     private Dictionary<string, string> LoadLocked()
@@ -313,6 +324,33 @@ public class KeyStoreService
         }
     }
 
+    /// <summary>
+    /// Like <see cref="SaveKey"/>, but a Linux keyring is written in the background: it can wait 10 s and more for a password
+    /// or a first set-up (KWallet), and the window must not hang for that. The key can be read back at once.
+    /// </summary>
+    internal Task SaveKeyWithoutWaiting(string name, string value)
+    {
+        if (_activeProtector is not SecretServiceProtector)
+        {
+            SaveKey(name, value);
+            return Task.CompletedTask;
+        }
+
+        lock (_lock) _cache = new Dictionary<string, string>(LoadLocked()) { [name] = value };
+        return Task.Run(() =>
+        {
+            try
+            {
+                lock (_lock)
+                {
+                    var keys = new Dictionary<string, string>(LoadLocked());
+                    if (keys.GetValueOrDefault(name) == value) Persist(keys); // else deleted or replaced meanwhile
+                }
+            }
+            catch (Exception ex) { Log.Error(ex, "[KeyStoreService] {Name} could not be stored and lasts only until NullWave closes", name); }
+        });
+    }
+
     /// <summary>Removes one key. Does nothing if it is not there.</summary>
     public void DeleteKey(string name)
     {
@@ -339,13 +377,13 @@ public class KeyStoreService
     /// <summary>True when a key or password the user entered is stored (the app makes its pairing key itself).</summary>
     public bool HasUserKeys
     {
-        get { lock (_lock) return LoadLocked().Keys.Any(k => !k.StartsWith("Identity:", StringComparison.Ordinal)); }
+        get { return Current().Keys.Any(k => !k.StartsWith("Identity:", StringComparison.Ordinal)); }
     }
 
     /// <summary>The stored value, or null if there is none.</summary>
     public string? GetKey(string name)
     {
-        lock (_lock) return LoadLocked().TryGetValue(name, out var value) ? value : null;
+        return Current().TryGetValue(name, out var value) ? value : null;
     }
 
     /// <summary>Deletes the encrypted key file itself (and with it every key).</summary>
