@@ -17,10 +17,10 @@ $address = 'https://zenquantdev.github.io/NullWave/'
 
 if (Test-Path $Out) { Remove-Item $Out -Recurse -Force }
 $img = New-Item -ItemType Directory -Force (Join-Path $Out 'img')
-Copy-Item (Join-Path $PSScriptRoot 'style.css'), (Join-Path $PSScriptRoot 'theme.js') $Out
+Copy-Item (Join-Path $PSScriptRoot 'style.css'), (Join-Path $PSScriptRoot 'theme.js'), (Join-Path $PSScriptRoot 'front.js'), (Join-Path $PSScriptRoot 'decor.js') $Out
 Copy-Item (Join-Path $root 'Assets/Logo/nullwave.svg') $img
 Copy-Item (Join-Path $PSScriptRoot 'img/*.webp'), (Join-Path $PSScriptRoot 'img/share.jpg') $img
-Copy-Item (Join-Path $PSScriptRoot 'fonts') $Out -Recurse
+Copy-Item (Join-Path $PSScriptRoot 'fonts'), (Join-Path $PSScriptRoot 'clips') $Out -Recurse
 
 # The newest stable release: names, sizes and SHA-256 come from GitHub, nothing is typed by hand.
 $release = if ($ReleaseJson) { Get-Content $ReleaseJson -Raw | ConvertFrom-Json } else {
@@ -93,7 +93,8 @@ foreach ($source in $pages.Keys) {
     $html = [regex]::Replace($html, 'href="([^"]*)"', { param($m) 'href="' + (Convert-Link $m.Groups[1].Value $source) + '"' })
     $html = [regex]::Replace($html, '(<t[hd]) style="[^"]*"', '$1')   # column alignment: the page's security policy blocks inline styles
     $html = $html.Replace('<pre>', '<pre tabindex="0">')   # long lines scroll sideways, also with the keyboard
-    $html = $html.Replace('<table>', '<div class="table"><table>').Replace('</table>', '</table></div>')
+    $html = $html.Replace('<table>', '<div class="table" tabindex="0" role="group" aria-label="Table"><table>').Replace('</table>', '</table></div>')
+    $html = $html.Replace('type="checkbox"', 'type="checkbox" aria-label="Done"')
     $html = [regex]::Replace($html, '(?s)<blockquote>(?:(?!</blockquote>).)*Contents:\s*</p>\s*</blockquote>\s*<ul>.*?</ul>\s*<hr />', '')   # the list beside the page replaces it
     $sections = [regex]::Matches($html, '(?s)<h2 id="([^"]+)">(.*?)</h2>') | ForEach-Object {
         "<li><a href=`"#$($_.Groups[1].Value)`">$([regex]::Replace($_.Groups[2].Value, '<[^>]+>', ''))</a></li>"
@@ -151,36 +152,52 @@ $bars = foreach ($i in 0..639) {
     "M$($i * 8 + 2) $(60 - $h / 2)h4v$($h)h-4z"
 }
 $svg = '<svg viewBox="0 0 5120 120" preserveAspectRatio="none" aria-hidden="true"><use href="#bars"/></svg>'
-# Snow on top of every bar, shown in winter (theme.js).
+# Snow on top of every bar, shown in winter. The live waveform (front.js) draws its own; this one is for visitors who want less motion.
 $caps = (0..639 | ForEach-Object { if ($bars[$_] -match '^M(\d+) ([\d.]+)') { "M$([int]$Matches[1] - 1) $($Matches[2])v2h6v-2q-3 -6 -6 0z" } }) -join ''
 $bars = ($bars -join '').Replace(',', '.')
 $wave = "<svg width=`"0`" height=`"0`" hidden><defs><path id=`"bars`" d=`"$bars`"/></defs></svg><div class=`"wave`">$svg<div class=`"played`">$svg</div><svg class=`"caps`" viewBox=`"0 0 5120 120`" preserveAspectRatio=`"none`" aria-hidden=`"true`"><path d=`"$caps`"/></svg></div>"
 $cut = "<div class=`"cut`">$svg<div class=`"kept`">$svg</div></div>"
 
-# The winter picture behind the top of the front page: hills with spruces, and one tile of snowflakes used twice. Fixed formulas, like the bars.
+# The scenery: hills with spruces behind the top of the front page, and above the footer of every other page. Fixed formulas, like the bars.
+# Cabin, snowman and tree stand near the middle, so phones show them too; style.css shows them only in their season.
 function Get-Hill([int] $y, [double] $length, [double] $shift, [double] $x) { [int]($y + 26 * [math]::Sin($x / $length + $shift) + 12 * [math]::Sin($x / $length * 2.7 + $shift * 2)) }
-function Get-HillPath([int] $y, [double] $length, [double] $shift) { "M0 300$((0..160 | ForEach-Object { "L$($_ * 32) $(Get-Hill $y $length $shift ($_ * 32))" }) -join '')V300z" }
-$spruces = foreach ($i in 0..127) {
-    if ([math]::Sin($i * 0.5) + [math]::Sin($i * 0.23 + 1) -lt 0.1) { continue }   # groups with open snow between them
-    $x = [int]($i * 40 + 14 * [math]::Sin($i * 2.3)); $h = [int](44 + 22 * [math]::Sin($i * 1.7)); $w = [int]($h / 4)
-    "M$x $((Get-Hill 130 430 0.5 $x) + 6 - $h)l$w $([int]($h * 0.45))h-$([int]($w / 3))l$w $([int]($h * 0.55))h-$(2 * (2 * $w - [int]($w / 3)))l$w -$([int]($h * 0.55))h-$([int]($w / 3))z"
+function Get-HillPath([int] $y, [double] $length, [double] $shift, [int] $bottom) { "M0 $bottom$((0..160 | ForEach-Object { "L$($_ * 32) $(Get-Hill $y $length $shift ($_ * 32))" }) -join '')V$($bottom)z" }
+function Get-Spruces([int] $y, [scriptblock] $free) {
+    (0..127 | ForEach-Object {
+        if ([math]::Sin($_ * 0.5) + [math]::Sin($_ * 0.23 + 1) -lt 0.1) { return }   # groups with open land between them
+        $x = [int]($_ * 40 + 14 * [math]::Sin($_ * 2.3)); $h = [int](44 + 22 * [math]::Sin($_ * 1.7)); $w = [int]($h / 4)
+        if (& $free $x) { "M$x $((Get-Hill $y 430 0.5 $x) + 6 - $h)l$w $([int]($h * 0.45))h-$([int]($w / 3))l$w $([int]($h * 0.55))h-$(2 * (2 * $w - [int]($w / 3)))l$w -$([int]($h * 0.55))h-$([int]($w / 3))z" }
+    }) -join ''
 }
-$flakes = foreach ($i in 1..90) { "<circle cx=`"$([int]($i * 0.7548777 % 1 * 780 + 10))`" cy=`"$([int]($i * 0.5698403 % 1 * 780 + 10))`" r=`"$(1 + $i * 7 % 5 / 2)`"/>" }
-$sky = '<rect width="100%" height="100%" fill="url(#flakes)"/></svg>'
-$winter = "<svg class=`"winter snow far`" aria-hidden=`"true`"><defs><pattern id=`"flakes`" width=`"800`" height=`"800`" patternUnits=`"userSpaceOnUse`">$($flakes -join '')</pattern></defs>$sky" +
-    "<svg class=`"winter hills`" viewBox=`"0 0 5120 300`" aria-hidden=`"true`"><path class=`"back`" d=`"$(Get-HillPath 130 430 0.5)$($spruces -join '')`"/><path d=`"$(Get-HillPath 205 610 2)`"/></svg>" +
-    "<svg class=`"winter snow near`" aria-hidden=`"true`">$sky"
+function Get-Place([int] $x) { "translate($x $((Get-Hill 250 430 0.5 $x) + 3))" }
+$cabin = "<g class=`"cabin`" transform=`"$(Get-Place 2690)`"><path class=`"wall chimney`" d=`"M11-58h9v22h-9z`"/><path class=`"wall`" d=`"M-27 2v-28h54v28z`"/><path class=`"lit`" d=`"M-17-19h11v11h-11z`"/><path class=`"door`" d=`"M4 2v-20h11v20z`"/><path class=`"white`" d=`"M-37-23q-3-3 1-6l33-24q3-2 6 0l33 24q4 3 1 6-3 2-6-1l-28-19q-3-2-6 0l-28 19q-3 3-6 1zM9-58q0-4 6-4t7 4z`"/></g>"
+$snowman = "<g class=`"snowman`" transform=`"$(Get-Place 2398)`"><circle class=`"white one`" cy=`"-12`" r=`"15`"/><circle class=`"white two`" cy=`"-34`" r=`"11`"/><g class=`"three`"><circle class=`"white`" cy=`"-51`" r=`"8.5`"/><circle class=`"coal`" cx=`"-1`" cy=`"-53`" r=`"1.2`"/><circle class=`"coal`" cx=`"5`" cy=`"-53`" r=`"1.2`"/><path class=`"lit`" d=`"M2-51l9 2-9 1.5z`"/><path class=`"band`" d=`"M-8.5-51a9.5 9.5 0 0 1 17 0`"/><path class=`"ears`" d=`"M-11.5-54h4v8h-4zM8-54h4v8h-4z`"/></g></g>"
+$lamps = (@(-6, -72), @(7, -62), @(-10, -50), @(4, -44), @(16, -36), @(-19, -28), @(-3, -26), @(11, -19), @(24, -11), @(-14, -10)) | ForEach-Object -Begin { $n = 0 } -Process { "<circle class=`"lamp k$($n++ % 3)`" cx=`"$($_[0])`" cy=`"$($_[1])`" r=`"2.4`"/>" }
+$tree = "<g class=`"tree`" transform=`"$(Get-Place 2482)`"><path class=`"wall`" d=`"M-4 4v-9h8v9z`"/><path class=`"needles`" d=`"M0-90l15 27h-7l15 27h-8l17 31h-64l17-31h-8l15-27h-7z`"/>$($lamps -join '')<circle class=`"disc`" cy=`"-94`" r=`"9`"/><circle class=`"groove`" cy=`"-94`" r=`"6`"/><circle class=`"label`" cy=`"-94`" r=`"3`"/></g>"
+$free = { param($x) [math]::Abs($x - 2690) -gt 52 -and [math]::Abs($x - 2398) -gt 34 -and [math]::Abs($x - 2482) -gt 48 }
+$mist = -join (1..2 | ForEach-Object { '<linearGradient id="mist{0}" x2="0" y2="1"><stop class="m{0}"/><stop offset=".55" class="mist"/></linearGradient>' -f $_ })   # rows far away fade into mist
+$hills = "<svg class=`"hills`" viewBox=`"0 0 5120 420`" aria-hidden=`"true`"><defs>$mist</defs>" +
+    "<path fill=`"url(#mist1)`" d=`"$(Get-HillPath 160 700 3.1 420)`"/><path fill=`"url(#mist2)`" d=`"$(Get-HillPath 208 520 1.2 420)`"/><path class=`"back`" d=`"$(Get-HillPath 250 430 0.5 420)$(Get-Spruces 250 $free)`"/>$cabin$snowman$tree<path d=`"$(Get-HillPath 325 610 2 420)`"/></svg>"
+# For the other pages: shapes only, style.css gives them the colour of the look.
+foreach ($row in @{ name = 'hill-back'; d = (Get-HillPath 100 430 0.5 200) + (Get-Spruces 100 { $true }) }, @{ name = 'hill-near'; d = Get-HillPath 155 610 2 200 }) {
+    [IO.File]::WriteAllText((Join-Path (Resolve-Path $img) "$($row.name).svg"), "<svg xmlns=`"http://www.w3.org/2000/svg`" width=`"5120`" height=`"200`" viewBox=`"0 0 5120 200`"><path d=`"$($row.d)`"/></svg>")
+}
 
-# {{shot:name|width|height|alt|phone}}: one picture per look (light, dark, true black), the CSS shows the right one. "phone" adds a readable crop for small screens.
+# {{shot:name|width|height|alt|phone|clip}}: one picture per look (light, dark, true black), the CSS shows the right one. "phone" adds a readable crop for small screens,
+# "clip" a short silent video of the same window (clips/<name>-<look>.webm), which front.js plays over the picture.
 function Expand-Shots([string] $html) {
-    [regex]::Replace($html, '\{\{shot:([a-z]+)\|(\d+)\|(\d+)\|([^|}]+)(\|phone)?\}\}', {
+    [regex]::Replace($html, '\{\{shot:([a-z]+)\|(\d+)\|(\d+)\|([^|}]+)(\|phone)?(\|clip)?\}\}', {
         param($m)
         $name = $m.Groups[1].Value
         $pictures = foreach ($look in 'light', 'dark', 'black') {
             $small = if ($m.Groups[5].Success) { "<source media=`"(max-width: 40rem)`" srcset=`"img/$name-phone-$look.webp`" width=`"760`" height=`"900`">" } else { '' }
             "<picture class=`"$look`">$small<img src=`"img/$name-$look.webp`" width=`"$($m.Groups[2].Value)`" height=`"$($m.Groups[3].Value)`" alt=`"$($m.Groups[4].Value)`" loading=`"lazy`"></picture>"
         }
-        "<figure class=`"shot`">$($pictures -join '')</figure>"
+        $clip = if ($m.Groups[6].Success) {
+            foreach ($look in 'light', 'dark', 'black') { if (-not (Test-Path (Join-Path $PSScriptRoot "clips/$name-$look.webm"))) { throw "The clip $name-$look.webm is missing." } }
+            " data-clip=`"$name`""
+        } else { '' }
+        "<figure class=`"shot`"$clip>$($pictures -join '')</figure>"
     })
 }
 # Facts about the app for search engines. No rating: there are no real ones to show.
@@ -193,7 +210,7 @@ $facts = [ordered]@{
 }
 $data = "<script type=`"application/ld+json`">$($facts | ConvertTo-Json -Compress -EscapeHandling EscapeHtml)</script>`n"
 Write-Page 'index.html' '' 'Free music player and organizer for Windows and Linux: local files, YouTube, SoundCloud and Bandcamp in one library. No accounts, no tracking.' `
-    (Expand-Shots (Get-Content (Join-Path $PSScriptRoot 'index.body.html') -Raw).Replace('{{cut}}', $cut).Replace('{{version}}', $enc::HtmlEncode($version)).Replace('{{date}}', $date).Replace('{{windows}}', $first.Windows).Replace('{{linux}}', $first.Linux).Replace('{{wave}}', $wave).Replace('{{winter}}', $winter)) 'home' $data
+    (Expand-Shots (Get-Content (Join-Path $PSScriptRoot 'index.body.html') -Raw).Replace('{{cut}}', $cut).Replace('{{version}}', $enc::HtmlEncode($version)).Replace('{{date}}', $date).Replace('{{windows}}', $first.Windows).Replace('{{linux}}', $first.Linux).Replace('{{wave}}', $wave).Replace('{{hills}}', $hills)) 'home' $data
 
 Write-Page 'legal.html' 'Legal and safety' 'Terms, privacy, security, licences and safety notices of NullWave in one place.' `
     ((Get-Content (Join-Path $PSScriptRoot 'legal.body.html') -Raw).Replace('{{license}}', $enc::HtmlEncode((Get-Content (Join-Path $root 'LICENSE') -Raw))))
