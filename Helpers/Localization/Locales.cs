@@ -1881,6 +1881,12 @@ public static partial class Locales
         ["Scene_bloom_Desc"] = "Three petal glows like an open flower.",
         ["Scene_frost"] = "Frost",
         ["Scene_frost_Desc"] = "A spruce wash with a frost glow and one candle light.",
+        ["Scene_nightsky"] = "Night sky",
+        ["Scene_nightsky_Desc"] = "Quiet stars over a low glow, safe for OLED.",
+        ["Scene_embers"] = "Embers",
+        ["Scene_embers_Desc"] = "Warm lights that drift slowly.",
+        ["Scene_snowynight"] = "Snowy night",
+        ["Scene_snowynight_Desc"] = "Still snow over pale hills, under a moon.",
         ["Scene_abstract"] = "Abstract",
         ["Scene_abstract_Desc"] = "A diagonal duo wash with a soft center field.",
 

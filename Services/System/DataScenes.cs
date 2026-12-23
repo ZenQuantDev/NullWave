@@ -87,6 +87,7 @@ public static class DataScenes
         Add(NightSky, "built-in nightsky");
         Add(Embers, "built-in embers");
         Add(SnowyNight, "built-in snowynight");
+        var builtIn = found.Keys.ToHashSet(StringComparer.OrdinalIgnoreCase);
         try
         {
             if (Directory.Exists(folder))
@@ -99,6 +100,9 @@ public static class DataScenes
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log.Warning(ex, "[Scenes] Could not read {Folder}", folder); }
 
         _data = found.ToDictionary(p => p.Key.ToLowerInvariant(), p => p.Value);
-        _all = found.Values.Select(d => new SceneDef(d.Id, (d.Name, d.Name), d.OledSafe)).ToList();
+        // The built-in ones have translated texts; a user's file brings its own name.
+        _all = found.Values.Select(d => builtIn.Contains(d.Id)
+            ? new SceneDef(d.Id, (d.Name, d.Name), d.OledSafe) { NameKey = $"Scene_{d.Id}", DescriptionKey = $"Scene_{d.Id}_Desc", LiteralName = null, LiteralDescription = null }
+            : new SceneDef(d.Id, (d.Name, d.Name), d.OledSafe)).ToList();
     }
 }

@@ -160,7 +160,7 @@ public partial class SettingsViewModel
             foreach (var scene in WallpaperScenes.All)
                 items.Add(new WallpaperGalleryItem(scene.Id, loc[scene.NameKey], loc[scene.DescriptionKey], null, scene.OledSafe));
             foreach (var scene in DataScenes.All)
-                items.Add(new WallpaperGalleryItem(scene.Id, scene.Name, loc["Scene_Data_Desc"], null, scene.OledSafe));
+                items.Add(new WallpaperGalleryItem(scene.Id, scene.Name, scene.LiteralName == null ? scene.Description : loc["Scene_Data_Desc"], null, scene.OledSafe));
         }
         if (WallpaperGalleryFilter != "Scenes")
         foreach (var builtIn in WallpaperBuiltIns.Visible(_prefsService.Current.UnlockedExclusiveWallpapers))

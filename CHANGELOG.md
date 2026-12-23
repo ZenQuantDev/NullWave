@@ -89,6 +89,7 @@ Work for 0.7.0 "Christmas Rose" so far.
 
 ### Fixed
 
+- Settings > Appearance: long wallpaper names were cut off, and "Night sky" and "Embers" had no description and no Russian name.
 - Settings > Integrations: the coloured dot next to "Needs setup" was missing, and plugin descriptions were English in the Russian app.
 - Radio stations with a playlist address (.pls or .m3u) did not play and gave no message. They play now.
 - Stations added from a radio plugin other than Radio Browser were labelled as Radio Browser stations, so "repair radio streams" could mark a working station as dead.

@@ -1886,6 +1886,12 @@ public static partial class Locales
         ["Scene_bloom_Desc"] = "Три лепестка-свечения, словно цветок.",
         ["Scene_frost"] = "Иней",
         ["Scene_frost_Desc"] = "Хвойная дымка, морозное свечение и огонёк свечи.",
+        ["Scene_nightsky"] = "Ночное небо",
+        ["Scene_nightsky_Desc"] = "Тихие звёзды над слабым свечением, безопасно для OLED.",
+        ["Scene_embers"] = "Угольки",
+        ["Scene_embers_Desc"] = "Тёплые огни, которые медленно плывут.",
+        ["Scene_snowynight"] = "Снежная ночь",
+        ["Scene_snowynight_Desc"] = "Неподвижный снег над светлыми холмами, под луной.",
         ["Scene_abstract"] = "Абстракция",
         ["Scene_abstract_Desc"] = "Диагональная заливка дуэта с мягким центром.",
 

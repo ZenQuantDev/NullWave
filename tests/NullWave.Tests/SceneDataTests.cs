@@ -1,3 +1,4 @@
+using NullWave.Helpers.Localization;
 using NullWave.Services;
 
 namespace NullWave.Tests.Wallpaper;
@@ -68,6 +69,9 @@ public class SceneDataTests
             Assert.Contains("mine", ids);
             Assert.DoesNotContain("aurora", ids);
             Assert.Equal("Mine", WallpaperScenes.Find("mine")!.Name);
+            foreach (var scene in DataScenes.All.Where(s => s.Id != "mine"))
+                foreach (var locale in new[] { Locales.English, Locales.Russian })
+                    Assert.True(locale.ContainsKey(scene.NameKey) && locale.ContainsKey(scene.DescriptionKey), scene.Id);
         }
         finally { DataScenes.Load(Path.Combine(dir, "gone")); Directory.Delete(dir, true); }
     }
