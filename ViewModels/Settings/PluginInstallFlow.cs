@@ -42,7 +42,9 @@ internal static class PluginInstallFlow
 
     private static async Task StartAsync(PluginRuntime runtime, PluginManifest manifest, string dir)
     {
-        if (await runtime.ReplaceAsync(manifest.Id, dir))
+        if (runtime.RunsInApp(manifest.Id))
+            ToastService.Instance.Show(F("Plugin_AfterRestart", manifest.Name, manifest.Version), ToastType.Success);
+        else if (await runtime.ReplaceAsync(manifest.Id, dir))
             ToastService.Instance.Show(F("Plugin_Started", manifest.Name), ToastType.Success);
         else
             ToastService.Instance.Show(F("Plugin_NotStarted", manifest.Name), ToastType.Warning);
@@ -156,15 +158,16 @@ internal static class PluginInstallFlow
         }
     }
 
-    /// <summary>Removes a plugin after asking. Built-in plugins cannot be removed. True when it is gone.</summary>
+    /// <summary>Removes a plugin after asking. Of a built-in plugin only the store copy can go: the one in NullWave takes over and keeps the keys. True when it is gone.</summary>
     public static async Task<bool> UninstallAsync(PreferencesService prefs, KeyStoreService keyStore, PluginRuntime runtime, PluginManifest manifest)
     {
-        if (PluginTrust.BuiltInIds.Contains(manifest.Id)) return false;
+        if (runtime.RunsInApp(manifest.Id)) return false;
+        var builtIn = PluginTrust.BuiltInIds.Contains(manifest.Id);
         var dirs = PluginTrust.UserPluginDirs(manifest.Id, NullWavePaths.PluginsDir);
         if (dirs.Count == 0 || DialogService.Instance.MainWindow == null) return false;
 
         var confirmed = await DialogService.Instance.ShowDialogAsync<bool>(() => new Views.ConfirmDialog(
-            F("Settings_Plugins_UninstallTitle", manifest.Name), L("Settings_Plugins_UninstallMessage")));
+            F("Settings_Plugins_UninstallTitle", manifest.Name), L(builtIn ? "Settings_Plugins_UninstallStoreCopy" : "Settings_Plugins_UninstallMessage")));
         if (!confirmed) return false;
 
         try
@@ -172,6 +175,14 @@ internal static class PluginInstallFlow
             await runtime.UnloadAsync(manifest.Id); // before its keys go, so it cannot save them again
             foreach (var dir in dirs) PluginTrust.MarkForUninstall(dir);
             PluginTrust.Revoke(prefs, manifest.Id);
+            if (builtIn)
+            {
+                var bundled = PluginDiscovery.EnumeratePluginDirectories([NullWavePaths.BundledPluginsDir])
+                    .FirstOrDefault(d => string.Equals(PluginTrust.ReadManifest(d, out _)?.Id, manifest.Id, StringComparison.OrdinalIgnoreCase));
+                if (bundled != null) await runtime.LoadAsync(bundled);
+                ToastService.Instance.Show(F("Settings_Plugins_Uninstalled", manifest.Name), ToastType.Success);
+                return true;
+            }
             try { keyStore.DeleteKeys($"Plugin:{manifest.Id}:"); } // its secret settings and its own API keys
             catch (IOException ex)
             {

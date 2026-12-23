@@ -103,7 +103,7 @@ public sealed class PluginStore(string userRoot, string bundledRoot, string publ
         RequireKey();
         if (entry.Id == null || !ValidId.IsMatch(entry.Id) || entry.Id.EndsWith('.'))
             throw new StoreException("The plugin id is not valid.");
-        RequireRadioOnly(entry.Kinds);
+        RequireSupportedKinds(entry.Kinds);
         RequireCompatible(entry.ApiVersion, entry.MinHostVersion);
 
         if (package.Length > MaxPackageBytes) throw new StoreException("The package is too large.");
@@ -113,8 +113,12 @@ public sealed class PluginStore(string userRoot, string bundledRoot, string publ
         if (!StoreSignature.Verify(hash, entry.Signature, publicKey))
             throw new StoreException("The package signature does not match.");
 
-        if (ManifestsUnder(bundledRoot).Any(p => SameId(p.Manifest.Id, entry.Id)))
+        var builtIn = PluginTrust.IsBuiltInStorePlugin(entry.Id);
+        var bundled = BundledVersion(entry.Id);
+        if (!builtIn && (PluginTrust.BuiltInIds.Contains(entry.Id) || bundled != null))
             throw new StoreException($"'{entry.Id}' ships with NullWave; the store cannot replace it.");
+        if (bundled != null && AppVersionInfo.Satisfies(bundled, entry.Version))
+            throw new StoreException($"NullWave already has '{entry.Id}' {bundled}.");
         var installed = ManifestsUnder(userRoot)
             .Where(p => SameId(p.Manifest.Id, entry.Id) && !File.Exists(Path.Combine(p.Dir, PluginTrust.UninstallMarker)))
             .ToList();
@@ -134,14 +138,13 @@ public sealed class PluginStore(string userRoot, string bundledRoot, string publ
             Extract(package, staging);
             var manifest = PluginTrust.ReadManifest(staging, out var error)
                            ?? throw new StoreException($"The package is not a plugin: {error}");
-            if (manifest.Id != entry.Id || manifest.Version != entry.Version)
+            if (manifest.Id != entry.Id || manifest.Version != entry.Version || !manifest.Kinds.ToHashSet().SetEquals(entry.Kinds))
                 throw new StoreException("The package's plugin.json does not match the store entry.");
-            RequireRadioOnly(manifest.Kinds);
-            if (PluginTrust.BuiltInIds.Contains(manifest.Id))
-                throw new StoreException($"'{manifest.Id}' is the name of a built-in plugin.");
+            RequireSupportedKinds(manifest.Kinds);
             RequireCompatible(manifest.ApiVersion, manifest.MinHostVersion);
             var p = manifest.Permissions;
-            if (p.ReadLibrary || p.WriteLibrary || p.ExecuteProcesses || p.AccessApiKeys)
+            // NullWave's own plugins keep the keys they had inside the app; the names are shown in the question.
+            if (p.ReadLibrary || p.WriteLibrary || p.ExecuteProcesses || (p.AccessApiKeys && !builtIn))
                 throw new StoreException("Store plugins may only ask for network access for now.");
             if (!new HashSet<string>(p.AllowedDomains, StringComparer.OrdinalIgnoreCase).SetEquals(entry.AllowedDomains ?? []))
                 throw new StoreException("The websites in the package's plugin.json are not the ones in the store entry.");
@@ -149,7 +152,7 @@ public sealed class PluginStore(string userRoot, string bundledRoot, string publ
             if (!await consent(manifest)) return null;
 
             File.WriteAllText(Path.Combine(staging, Marker), entry.Sha256);
-            var dest = PluginTrust.Install(staging, manifest, userRoot);
+            var dest = PluginTrust.Install(staging, manifest, userRoot, fromStore: true);
             Log.Information("[PluginStore] Installed {Id} {Version}", manifest.Id, manifest.Version);
             return dest;
         }
@@ -170,6 +173,9 @@ public sealed class PluginStore(string userRoot, string bundledRoot, string publ
             .GroupBy(p => p.Manifest.Id, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.First().Manifest.Version, StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>The version of a plugin that ships with this NullWave, or null.</summary>
+    public string? BundledVersion(string id) => ManifestsUnder(bundledRoot).FirstOrDefault(p => SameId(p.Manifest.Id, id)).Manifest?.Version;
+
     /// <summary>Removes a store-installed plugin at the next start. False when there is none (bundled plugins never match).</summary>
     public bool Uninstall(string id)
     {
@@ -185,10 +191,10 @@ public sealed class PluginStore(string userRoot, string bundledRoot, string publ
         if (!StoreSignature.IsPublicKey(publicKey)) throw new StoreException(NotConfigured);
     }
 
-    private static void RequireRadioOnly(ProviderKind[]? kinds)
+    private static void RequireSupportedKinds(ProviderKind[]? kinds)
     {
-        if (kinds is not { Length: > 0 } || kinds.Any(k => k != ProviderKind.Radio))
-            throw new StoreException("Only radio plugins can be installed from the store for now.");
+        if (!OutOfProcessProvider.Supports(kinds))
+            throw new StoreException($"Plugins of this kind cannot be installed from the store yet: {string.Join(", ", kinds ?? [])}.");
     }
 
     /// <summary>Throws unless the plugin's API version and minimum app version fit this NullWave.</summary>

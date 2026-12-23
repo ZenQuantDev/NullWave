@@ -18,12 +18,11 @@ public enum JsonMode { None, JsonObject, JsonSchema }
 /// <summary>
 /// A local AI app that speaks the OpenAI chat API (LM Studio, llama.cpp, Jan, KoboldCpp). Linked as source into
 /// each of those plugins, which only give their name, default port and JSON mode. Settings: "address" and "apiKey".
-/// The address is the user's (possibly a LAN IP), so this keeps its own HttpClient like the Ollama plugin.
+/// The address is the user's own (possibly another PC at home): the "allowsHost" flag on that setting lets host.Http reach it.
 /// </summary>
 public abstract class OpenAICompatPlugin : IMoodProvider
 {
-    private static readonly HttpClient Quick = new() { Timeout = TimeSpan.FromSeconds(5) };
-    private static readonly HttpClient Long = new() { Timeout = Timeout.InfiniteTimeSpan };
+    private static readonly TimeSpan Quick = TimeSpan.FromSeconds(5); // everything but an answer from the model
     private IPluginHost? _host;
     private ProviderDescriptor? _descriptor;
     // Read on every call, not cached: a probe right after an address change must already use the new address.
@@ -74,7 +73,8 @@ public abstract class OpenAICompatPlugin : IMoodProvider
     {
         try
         {
-            using var response = await Quick.SendAsync(Request(HttpMethod.Get, "/v1/models"), ct);
+            using var limit = Limit(ct);
+            using var response = await Http.SendAsync(Request(HttpMethod.Get, "/v1/models"), limit.Token);
             if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
                 _host?.Log(LogLevel.Warning, $"{Name} refused the API key");
             return response.IsSuccessStatusCode;
@@ -89,7 +89,8 @@ public abstract class OpenAICompatPlugin : IMoodProvider
     {
         try
         {
-            using var response = await Quick.SendAsync(Request(HttpMethod.Get, "/v1/models"), ct);
+            using var limit = Limit(ct);
+            using var response = await Http.SendAsync(Request(HttpMethod.Get, "/v1/models"), limit.Token);
             if (!response.IsSuccessStatusCode) return Array.Empty<string>();
             await using var stream = await response.Content.ReadAsStreamAsync(ct);
             using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: ct);
@@ -136,7 +137,16 @@ public abstract class OpenAICompatPlugin : IMoodProvider
     {
         var message = Request(HttpMethod.Post, "/v1/chat/completions");
         message.Content = JsonContent.Create(body);
-        return Long.SendAsync(message, ct);
+        return Http.SendAsync(message, ct);
+    }
+
+    private HttpClient Http => _host?.Http ?? throw new HttpRequestException($"{Name} has not started yet.");
+
+    private static CancellationTokenSource Limit(CancellationToken ct)
+    {
+        var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        limit.CancelAfter(Quick);
+        return limit;
     }
 
     private async Task<string?> ReadAnswer(HttpResponseMessage response, CancellationToken ct)

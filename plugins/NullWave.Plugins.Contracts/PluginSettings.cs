@@ -33,4 +33,9 @@ public sealed record PluginSettingField(string Key, PluginSettingKind Kind, stri
     /// <summary>Select only: the allowed values.</summary>
     [JsonPropertyName("options")]
     public IReadOnlyList<string> Options { get; init; } = Array.Empty<string>();
+
+    /// <summary>Text or Url only: the user types the address of their own server here ("192.168.1.5:11434" or a URL), and the
+    /// plugin may contact that host besides "allowedDomains". Shown to the user before the plugin is installed. Since 1.3.</summary>
+    [JsonPropertyName("allowsHost")]
+    public bool AllowsHost { get; init; }
 }

@@ -20,8 +20,9 @@ public interface IPluginHost
 
     /// <summary>
     /// HTTP for the plugin. Requires the "network" permission; only hosts in "allowedDomains" (or their sub-domains)
-    /// are reachable, over http/https. Sends a NullWave User-Agent, times out after 15 s by default, and stops calling
-    /// a host for a while after repeated failures. A refused request throws <see cref="HttpRequestException"/>.
+    /// and a server the user typed into a setting with "allowsHost" are reachable, over http/https. Sends a NullWave
+    /// User-Agent, times out after 15 s (never for the kind Mood), and stops calling a remote host for a while after
+    /// repeated failures. A refused request throws <see cref="HttpRequestException"/>.
     /// </summary>
     HttpClient Http { get; }
 

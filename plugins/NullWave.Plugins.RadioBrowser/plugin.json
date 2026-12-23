@@ -13,6 +13,6 @@
     "accessApiKeys": false,
     "allowedDomains": ["radio-browser.info"]
   },
-  "minHostVersion": "0.6.5",
+  "minHostVersion": "0.7.1",
   "license": "MIT"
 }

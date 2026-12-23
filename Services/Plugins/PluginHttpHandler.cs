@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
 using System.Threading;
@@ -22,18 +23,33 @@ public sealed class PluginHttpHandler : DelegatingHandler
 
     private readonly PluginManifest _manifest;
     private readonly string _userAgent;
+    private readonly Func<IEnumerable<string>>? _ownServers;
 
-    public PluginHttpHandler(PluginManifest manifest, string hostVersion, HttpMessageHandler? inner = null)
+    /// <param name="ownServers">The hosts the user typed into the plugin's "allowsHost" settings; read for every request.</param>
+    public PluginHttpHandler(PluginManifest manifest, string hostVersion, HttpMessageHandler? inner = null, Func<IEnumerable<string>>? ownServers = null)
         : base(inner ?? Shared)
     {
         _manifest = manifest;
+        _ownServers = ownServers;
         _userAgent = $"NullWave/{hostVersion} ({manifest.Id}; +https://github.com/ZenQuantDev/NullWave)";
     }
 
     /// <summary>One HttpClient per plugin over the shared connection pool. Disposing it must not dispose the pool
     /// (DelegatingHandler disposes its inner handler), or one plugin would break every plugin's requests.</summary>
-    public static HttpClient CreateClient(PluginManifest manifest, string hostVersion, HttpMessageHandler? inner = null) =>
-        new(new PluginHttpHandler(manifest, hostVersion, inner), disposeHandler: false) { Timeout = TimeSpan.FromSeconds(15) };
+    public static HttpClient CreateClient(PluginManifest manifest, string hostVersion, HttpMessageHandler? inner = null, Func<IEnumerable<string>>? ownServers = null) =>
+        new(new PluginHttpHandler(manifest, hostVersion, inner, ownServers), disposeHandler: false) { Timeout = TimeoutFor(manifest) };
+
+    /// <summary>How long one request may take. A local model can need minutes for an answer, so there only the caller's own limit counts.</summary>
+    public static TimeSpan TimeoutFor(PluginManifest manifest) =>
+        manifest.Kinds.Contains(ProviderKind.Mood) ? Timeout.InfiniteTimeSpan : TimeSpan.FromSeconds(15);
+
+    /// <summary>The host in what the user typed as an address ("192.168.1.5:11434", "http://ai.lan/x"), or null.</summary>
+    internal static string? HostOf(string? address)
+    {
+        if (string.IsNullOrWhiteSpace(address)) return null;
+        var text = address.Trim();
+        return Uri.TryCreate(text.Contains("://") ? text : "http://" + text, UriKind.Absolute, out var uri) && uri.Host.Length > 0 ? uri.Host : null;
+    }
 
     /// <summary>True when the host is one of the allowed domains or a sub-domain of one.</summary>
     public static bool IsAllowed(PluginManifest manifest, Uri uri) =>
@@ -100,7 +116,10 @@ public sealed class PluginHttpHandler : DelegatingHandler
     private async Task<HttpResponseMessage> SendCheckedAsync(HttpRequestMessage request, CancellationToken ct)
     {
         var uri = request.RequestUri ?? throw new HttpRequestException("The request has no URL.");
-        if (!IsAllowed(_manifest, uri))
+        // The exact host only: a server at home says nothing about its neighbours.
+        var own = _manifest.Permissions.Network && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp)
+            && _ownServers?.Invoke().Contains(uri.Host, StringComparer.OrdinalIgnoreCase) == true;
+        if (!own && !IsAllowed(_manifest, uri))
         {
             // Host only: the full URL can carry API keys.
             Log.Warning("[PluginHost] Plugin {PluginId} was refused a request to {Host} (not in its allowedDomains or no network permission)",
@@ -109,6 +128,9 @@ public sealed class PluginHttpHandler : DelegatingHandler
         }
 
         if (!request.Headers.UserAgent.Any()) request.Headers.TryAddWithoutValidation("User-Agent", _userAgent);
+
+        // The user's own machine needs no protection from repeated tries, and a pause would hide that it is back.
+        if (own || uri.IsLoopback) return await SendWithShortRetryAsync(request, ct);
 
         var breaker = CircuitBreakerRegistry.Get($"plugin:{_manifest.Id}:{uri.Host}");
         return await breaker.ExecuteHttpAsync(() => SendWithShortRetryAsync(request, ct), ct)

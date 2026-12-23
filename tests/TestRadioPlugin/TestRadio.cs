@@ -35,6 +35,8 @@ public sealed class TestRadio : IRadioProvider
             case "file": return [new RadioStationInfo("1", "n", null, null, null, "file:///etc/passwd", null)];
             case "blocked": await _host.Http.GetAsync("https://not-allowed.invalid/", ct); break;
             case var q when q.StartsWith("fetch:"): return [Station(await _host.Http.GetStringAsync(q[6..], ct))];
+            case var q when q.StartsWith("length:"): return [Station((await _host.Http.GetStringAsync(q[7..], ct)).Length.ToString())];
+            case "secret-env": return [Station(Environment.GetEnvironmentVariable("SOME_SERVICE_TOKEN") ?? "none")];
             case "env": return [Station(Environment.GetEnvironmentVariable("NULLWAVE_LASTFM_KEY") ?? "none")];
             case var q when q.StartsWith("read:"):
                 try { return [Station("read " + System.IO.File.ReadAllText(q[5..]).Length)]; } catch (Exception) { return [Station("denied")]; }

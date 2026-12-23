@@ -18,7 +18,7 @@ using Serilog;
 
 namespace NullWave.ViewModels.Settings;
 
-public enum StoreRowState { Available, Installed, UpdateAvailable }
+public enum StoreRowState { Available, Installed, UpdateAvailable, Included }
 
 /// <summary>One plugin in the signed store list, with what the button does.</summary>
 public sealed class StoreRowViewModel(StoreEntry entry, StoreRowState state, string? installedVersion)
@@ -34,11 +34,12 @@ public sealed class StoreRowViewModel(StoreEntry entry, StoreRowState state, str
         : string.Empty;
     public StoreRowState State { get; } = state;
     public string? InstalledVersion { get; } = installedVersion;
-    public bool CanInstall => State != StoreRowState.Installed;
+    public bool CanInstall => State is StoreRowState.Available or StoreRowState.UpdateAvailable;
     public string ActionLabel => LocalizationService.Instance[State == StoreRowState.UpdateAvailable ? "Settings_Store_Update" : "Settings_Store_Install"];
     public string StateText => State switch
     {
         StoreRowState.Installed => string.Format(CultureInfo.CurrentCulture, LocalizationService.Instance["Settings_Store_Installed"], InstalledVersion),
+        StoreRowState.Included => LocalizationService.Instance["Settings_Store_Included"],
         StoreRowState.UpdateAvailable => string.Format(CultureInfo.CurrentCulture, LocalizationService.Instance["Settings_Store_UpdateFrom"], InstalledVersion),
         _ => string.Empty
     };
@@ -123,11 +124,11 @@ public partial class PluginStoreViewModel : ObservableObject
     {
         if (_index == null) return;
         Rows.Clear();
-        foreach (var row in RowsFor(_index, _store.InstalledVersions(), AppVersionInfo.Current)) Rows.Add(row);
+        foreach (var row in RowsFor(_index, _store.InstalledVersions(), AppVersionInfo.Current, _store.BundledVersion)) Rows.Add(row);
     }
 
     /// <summary>One row per plugin. The list keeps every published version as its own entry, so the newest one this NullWave can run is shown; incomplete entries are left out.</summary>
-    internal static List<StoreRowViewModel> RowsFor(StoreIndex index, IReadOnlyDictionary<string, string> installed, string appVersion) =>
+    internal static List<StoreRowViewModel> RowsFor(StoreIndex index, IReadOnlyDictionary<string, string> installed, string appVersion, Func<string, string?>? bundled = null) =>
         index.Plugins
             .Where(e => !string.IsNullOrWhiteSpace(e.Id) && !string.IsNullOrWhiteSpace(e.Name) && !string.IsNullOrWhiteSpace(e.Version)
                 && ContractsInfo.IsCompatible(e.ApiVersion)
@@ -138,6 +139,12 @@ public partial class PluginStoreViewModel : ObservableObject
             .Select(e =>
             {
                 installed.TryGetValue(e.Id, out var version);
+                // Without a store copy, what counts is the one inside NullWave.
+                if (version == null && bundled?.Invoke(e.Id) is { } inApp)
+                {
+                    var state = StoreRowViewModel.StateFor(e.Version, inApp);
+                    return new StoreRowViewModel(e, state == StoreRowState.Installed ? StoreRowState.Included : state, inApp);
+                }
                 return new StoreRowViewModel(e, StoreRowViewModel.StateFor(e.Version, version), version);
             }).ToList();
 
@@ -173,7 +180,7 @@ public partial class PluginStoreViewModel : ObservableObject
         {
             var index = (await _client.FetchIndexAsync()).Index;
             _prefs.Update(x => x.LastStoreCheckUtc = DateTime.UtcNow);
-            var updates = RowsFor(index, _store.InstalledVersions(), AppVersionInfo.Current).Count(r => r.State == StoreRowState.UpdateAvailable);
+            var updates = RowsFor(index, _store.InstalledVersions(), AppVersionInfo.Current, _store.BundledVersion).Count(r => r.State == StoreRowState.UpdateAvailable);
             if (updates > 0)
                 ToastService.Instance.Show(string.Format(CultureInfo.CurrentCulture, L("Toast_StoreUpdates"), updates), ToastType.Info);
         }

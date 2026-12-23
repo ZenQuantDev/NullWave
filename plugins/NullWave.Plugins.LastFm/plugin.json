@@ -15,6 +15,6 @@
     "apiKeys": ["LastFm", "LastFm:Secret", "LastFm:SessionKey", "LastFm:Username"],
     "allowedDomains": ["ws.audioscrobbler.com", "www.last.fm"]
   },
-  "minHostVersion": "0.6.5",
+  "minHostVersion": "0.7.1",
   "license": "MIT"
 }

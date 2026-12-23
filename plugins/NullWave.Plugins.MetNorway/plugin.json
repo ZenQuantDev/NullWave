@@ -14,6 +14,6 @@
     "accessApiKeys": false,
     "allowedDomains": ["api.met.no"]
   },
-  "minHostVersion": "0.6.5",
+  "minHostVersion": "0.7.1",
   "license": "MIT"
 }

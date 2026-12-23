@@ -13,12 +13,12 @@ namespace NullWave.Plugins.Ollama;
 
 /// <summary>
 /// Runs NullWave's AI prompts on a local Ollama daemon (OLLAMA_HOST, default 127.0.0.1:11434).
-/// It talks only to that user-chosen local address, so it keeps its own HttpClient instead of host.Http.
+/// It talks only to that address: the "allowsHost" flag on the setting lets host.Http reach one the user typed.
 /// </summary>
 public sealed class OllamaPlugin : IMoodProvider
 {
-    private static readonly HttpClient Quick = new() { Timeout = TimeSpan.FromSeconds(5) };
-    private static readonly HttpClient Long = new() { Timeout = Timeout.InfiniteTimeSpan };
+    private static readonly TimeSpan Quick = TimeSpan.FromSeconds(5); // everything but an answer from the model and a download
+    private HttpClient Http => _host?.Http ?? throw new HttpRequestException("The Ollama plugin has not started yet.");
     private IPluginHost? _host;
     // Read on every call: a probe right after the address setting changes must already use the new address.
     private string Url => _host == null ? OllamaEndpoint.Default : ResolveAddress(_host);
@@ -48,15 +48,8 @@ public sealed class OllamaPlugin : IMoodProvider
 
     // A running local server answers in milliseconds, but Windows takes 2 s to report a refused connection,
     // and plugin start-up waits for the slowest plugin.
-    private async Task<bool> PingAtStartAsync(CancellationToken ct)
-    {
-        if (!Uri.TryCreate(Url, UriKind.Absolute, out var uri) || !uri.IsLoopback) return await PingAsync(ct);
-
-        using var quick = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        quick.CancelAfter(TimeSpan.FromMilliseconds(500));
-        try { return await PingAsync(quick.Token); }
-        catch (OperationCanceledException) when (!ct.IsCancellationRequested) { return false; }
-    }
+    private Task<bool> PingAtStartAsync(CancellationToken ct) =>
+        PingAsync(Uri.TryCreate(Url, UriKind.Absolute, out var uri) && uri.IsLoopback ? TimeSpan.FromMilliseconds(500) : Quick, ct);
 
     // The address set in Settings wins; then OLLAMA_HOST; then the default local address.
     private static string ResolveAddress(IPluginHost host) => OllamaEndpoint.Normalize(GivenAddress(host));
@@ -72,16 +65,15 @@ public sealed class OllamaPlugin : IMoodProvider
         return Task.CompletedTask;
     }
 
-    public async Task<bool> PingAsync(CancellationToken ct = default)
-    {
-        // Not installed and no address given: answer at once instead of waiting for a refused connection.
-        // A given address is always tried: Ollama in Docker or WSL answers at the default one without being installed here.
-        if (!IsAddressGiven && !IsInstalled())
-            return false;
+    // Most people who never gave an address do not have Ollama: then the refused connection is not waited for.
+    public Task<bool> PingAsync(CancellationToken ct = default) => PingAsync(IsAddressGiven ? Quick : TimeSpan.FromSeconds(1), ct);
 
+    private async Task<bool> PingAsync(TimeSpan limit, CancellationToken ct)
+    {
         try
         {
-            using var response = await Quick.GetAsync($"{Url}/", ct);
+            using var stop = Limit(limit, ct);
+            using var response = await Http.GetAsync($"{Url}/", stop.Token);
             return response.IsSuccessStatusCode;
         }
         catch (Exception ex) when (ex is HttpRequestException or System.Net.Sockets.SocketException or TaskCanceledException
@@ -95,7 +87,8 @@ public sealed class OllamaPlugin : IMoodProvider
     {
         try
         {
-            using var response = await Quick.GetAsync($"{Url}/api/tags", ct);
+            using var limit = Limit(Quick, ct);
+            using var response = await Http.GetAsync($"{Url}/api/tags", limit.Token);
             if (!response.IsSuccessStatusCode) return Array.Empty<string>();
             await using var stream = await response.Content.ReadAsStreamAsync(ct);
             using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: ct);
@@ -110,7 +103,7 @@ public sealed class OllamaPlugin : IMoodProvider
         {
             Content = JsonContent.Create(new { name = model, stream = true })
         };
-        using var response = await Long.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
+        using var response = await Http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
         if (!response.IsSuccessStatusCode) return false;
 
         await using var stream = await response.Content.ReadAsStreamAsync(ct);
@@ -134,7 +127,8 @@ public sealed class OllamaPlugin : IMoodProvider
 
     public async Task UnloadModelAsync(string model, CancellationToken ct = default)
     {
-        using var response = await Quick.PostAsJsonAsync($"{Url}/api/generate", new { model, prompt = "", keep_alive = 0 }, ct);
+        using var limit = Limit(Quick, ct);
+        using var response = await Http.PostAsJsonAsync($"{Url}/api/generate", new { model, prompt = "", keep_alive = 0 }, limit.Token);
         if (response.IsSuccessStatusCode) _host?.Log(LogLevel.Info, $"Evicted '{model}'");
     }
 
@@ -142,7 +136,7 @@ public sealed class OllamaPlugin : IMoodProvider
     {
         try
         {
-            using var response = await Long.PostAsJsonAsync($"{Url}/api/generate", BuildBody(request), ct);
+            using var response = await Http.PostAsJsonAsync($"{Url}/api/generate", BuildBody(request), ct);
             if (!response.IsSuccessStatusCode) return null;
             await using var stream = await response.Content.ReadAsStreamAsync(ct);
             using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: ct);
@@ -184,21 +178,10 @@ public sealed class OllamaPlugin : IMoodProvider
                 .ToList()
             : Array.Empty<string>();
 
-    private static bool IsInstalled()
+    private static CancellationTokenSource Limit(TimeSpan after, CancellationToken ct)
     {
-        var exe = OperatingSystem.IsWindows() ? "ollama.exe" : "ollama";
-        var path = Environment.GetEnvironmentVariable("PATH");
-        if (!string.IsNullOrWhiteSpace(path) &&
-            path.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                .Any(dir => File.Exists(Path.Combine(dir.Trim('"'), exe))))
-            return true;
-
-        if (OperatingSystem.IsWindows())
-        {
-            var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-            return !string.IsNullOrWhiteSpace(local) && File.Exists(Path.Combine(local, "Programs", "Ollama", "ollama.exe"));
-        }
-
-        return OperatingSystem.IsMacOS() && File.Exists("/Applications/Ollama.app/Contents/Resources/ollama");
+        var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        limit.CancelAfter(after);
+        return limit;
     }
 }

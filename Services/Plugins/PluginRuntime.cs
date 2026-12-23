@@ -2,6 +2,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using NullWave.Plugins.Contracts;
+using NullWave.Services.Plugins.Store;
 
 namespace NullWave.Services.Plugins;
 
@@ -43,7 +44,11 @@ public sealed class PluginRuntime(PluginManager manager, ProviderRegistry regist
         return true;
     }
 
-    /// <summary>Shuts a user plugin down and lets go of its code. Built-in plugins are left alone.</summary>
+    /// <summary>True when a plugin's running copy is the one inside NullWave: another copy takes over at the next start.</summary>
+    public bool RunsInApp(string id) =>
+        PluginTrust.BuiltInIds.Contains(id) && manager.GetById(id) is { } plugin and not OutOfProcessProvider;
+
+    /// <summary>Shuts a user plugin down and lets go of its code. The plugins inside NullWave are left alone.</summary>
     public async Task UnloadAsync(string id)
     {
         await _gate.WaitAsync();
@@ -53,7 +58,7 @@ public sealed class PluginRuntime(PluginManager manager, ProviderRegistry regist
 
     private async Task UnloadCoreAsync(string id)
     {
-        if (PluginTrust.BuiltInIds.Contains(id)) return;
+        if (RunsInApp(id)) return;
         if (manager.GetById(id) is { } plugin)
         {
             if (plugin is IProvider provider) registry.Unregister(provider.Descriptor.Id);

@@ -41,6 +41,16 @@ public class PluginStoreRowsTests
     public void State_follows_the_installed_version(string? installed, StoreRowState expected) =>
         Assert.Equal(expected, StoreRowViewModel.StateFor("1.1.0", installed));
 
+    [Theory]
+    [InlineData("1.1.0", StoreRowState.Included)]
+    [InlineData("1.0.0", StoreRowState.UpdateAvailable)]
+    [InlineData(null, StoreRowState.Available)]
+    public void A_plugin_that_ships_with_NullWave_is_offered_only_when_the_store_has_a_newer_one(string? inApp, StoreRowState expected)
+    {
+        var row = Assert.Single(PluginStoreViewModel.RowsFor(new StoreIndex(1, [E("lastfm", "1.1.0")]), new Dictionary<string, string>(), "0.7.1", _ => inApp));
+        Assert.Equal((expected, expected != StoreRowState.Included), (row.State, row.CanInstall));
+    }
+
     [Fact]
     public void A_row_names_the_websites_the_plugin_contacts()
     {

@@ -39,8 +39,19 @@ public class PluginHost : IPluginHost
         _manifest = manifest;
         _library = library;
         _builtIn = PluginTrust.BuiltInIds.Contains(manifest.Id);
-        _http = new Lazy<HttpClient>(() => PluginHttpHandler.CreateClient(manifest, HostVersion, httpInner));
+        _http = new Lazy<HttpClient>(() => PluginHttpHandler.CreateClient(manifest, HostVersion, httpInner, OwnServers));
     }
+
+    /// <summary>The servers of the user this plugin may contact: what they typed into its "allowsHost" settings.</summary>
+    private IEnumerable<string> OwnServers() =>
+        _manifest.Settings.Where(f => f.AllowsHost && f.Kind != PluginSettingKind.Secret).Select(f => GetSettingText(f.Key))
+            .Concat(EnvironmentFor(_manifest.Id).Values).Select(PluginHttpHandler.HostOf).OfType<string>();
+
+    /// <summary>Environment variables a plugin is known to read. A plugin process gets no others from the user's environment.</summary>
+    internal static IReadOnlyDictionary<string, string> EnvironmentFor(string id) =>
+        string.Equals(id, "ollama", StringComparison.OrdinalIgnoreCase) && Environment.GetEnvironmentVariable("OLLAMA_HOST") is { Length: > 0 } address
+            ? new Dictionary<string, string> { ["OLLAMA_HOST"] = address }
+            : new Dictionary<string, string>();
 
     // --- Settings ---
 

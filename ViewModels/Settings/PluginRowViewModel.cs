@@ -80,7 +80,7 @@ public partial class PluginRowViewModel : ObservableObject, IDisposable
     public string IsolationTip => IsolationKey is { } key ? LocalizationService.Instance[key + "_Tip"] : "";
     public bool HasIsolationText => IsolationKey != null;
 
-    private string? IsolationKey => _plugin is OutOfProcessRadioProvider p
+    private string? IsolationKey => _plugin is OutOfProcessProvider p
         ? p.Tier switch
         {
             ConfinementTier.AppContainer => "Plugin_Isolation_Confined",
@@ -93,7 +93,7 @@ public partial class PluginRowViewModel : ObservableObject, IDisposable
 
     // Only plugins in the user plugins folder can be uninstalled; built-in and bundled ones ship with the app.
     private bool? _canUninstall;
-    public bool CanUninstall => _canUninstall ??= !PluginTrust.BuiltInIds.Contains(Manifest.Id)
+    public bool CanUninstall => _canUninstall ??= (_plugin is OutOfProcessProvider || !PluginTrust.BuiltInIds.Contains(Manifest.Id))
         && PluginTrust.FindUserPluginDir(Manifest.Id, NullWavePaths.PluginsDir) != null;
 
     /// <summary>The settings declared in plugin.json, shown when the row is expanded.</summary>
@@ -110,7 +110,7 @@ public partial class PluginRowViewModel : ObservableObject, IDisposable
 
     private void OnSettingChanged(string key)
     {
-        if (_initializing.Value) return; // a plugin saving while it starts must not start again
+        if (_initializing.Value || OutOfProcessProvider.IsSavingOwnSetting) return; // a plugin that saves a value itself knows it already
         if (_plugin.IsEnabled) Dispatcher.UIThread.Post(Reinitialize);
     }
 
