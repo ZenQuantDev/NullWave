@@ -17,6 +17,7 @@
                     IsEnabled="{Binding CanImport}"/>
         </StackPanel>
         
+        <CheckBox DockPanel.Dock="Bottom" x:Name="AddMissingBox" Content="{Binding AddMissingText}" IsChecked="{Binding AddMissing, Mode=TwoWay}" IsVisible="{Binding HasAddable}"/>
         <Grid ColumnDefinitions="*,Auto,*" RowDefinitions="Auto,*,Auto">
             <TextBlock Grid.Column="0" Grid.Row="0" Text="{Binding SummaryText}" 
                        FontSize="{DynamicResource FontSizeBody}" FontWeight="SemiBold" Margin="0,0,0,8"/>
@@ -41,6 +42,8 @@
                                     <TextBlock Text="{Binding Entry.Artist}" 
                                                Foreground="{DynamicResource BrushTextSecondary}"
                                                FontSize="{DynamicResource FontSizeSm}" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Text="{Binding Entry.Note}" IsVisible="{Binding Entry.Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                               FontStyle="Italic" FontSize="{DynamicResource FontSizeSm}" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis"/>
                                 </StackPanel>
                                 <TextBlock Grid.Column="2" 
                                            Text="{Binding MatchedTrack?.Title}"

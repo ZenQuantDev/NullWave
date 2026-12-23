@@ -41,6 +41,9 @@ public class Playlist : NotifyBase
     // First track WITH a cover: the newest track is often still downloading its art.
     public string? ArtPath => IsSmart ? null : CustomArtPath ?? (IsNullCover ? null : Tracks.FirstOrDefault(t => !string.IsNullOrEmpty(t.AlbumArtPath))?.AlbumArtPath);
 
+    /// <summary>Call after a song in it got its cover later: <see cref="ArtPath"/> is worked out from the songs, so nothing else announces the change.</summary>
+    public void CoverChanged() => OnPropertyChanged(nameof(ArtPath));
+
     public bool IsPinned
     {
         get => _isPinned;

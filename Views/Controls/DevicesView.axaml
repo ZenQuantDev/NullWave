@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pvm="using:NullWave.ViewModels.Settings"
              xmlns:models="using:NullWave.Models"
+             xmlns:p2p="using:NullWave.Services.P2P"
              xmlns:loc="using:NullWave.Helpers.Localization"
              x:Class="NullWave.Views.Controls.DevicesView"
              x:DataType="pvm:DevicesViewModel">
@@ -63,6 +64,25 @@
 
                 <TextBlock Classes="setting-desc" Text="{Binding Status}" IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" TextWrapping="Wrap"/>
 
+                <ItemsControl ItemsSource="{Binding Offers}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="p2p:ListOffer">
+                            <Border BorderBrush="{StaticResource BrushBorder}" BorderThickness="1" CornerRadius="{StaticResource RadiusMd}" Padding="12" Margin="0,0,0,8">
+                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                                    <StackPanel Spacing="2">
+                                        <TextBlock Classes="setting-title" Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Classes="setting-note" Text="{Binding DeviceName}"/>
+                                    </StackPanel>
+                                    <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc Share_Look}" VerticalAlignment="Center"
+                                            Command="{Binding $parent[ItemsControl].((pvm:DevicesViewModel)DataContext).LookCommand}" CommandParameter="{Binding}"/>
+                                    <Button Grid.Column="2" Classes="ghost" Content="{loc:Loc Share_NoThanks}" VerticalAlignment="Center"
+                                            Command="{Binding $parent[ItemsControl].((pvm:DevicesViewModel)DataContext).DeclineOfferCommand}" CommandParameter="{Binding}"/>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
                 <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Devices_None}" IsVisible="{Binding HasNoDevices}"/>
                 <ItemsControl ItemsSource="{Binding Devices}">
                     <ItemsControl.ItemTemplate>
@@ -85,16 +105,19 @@
                                     </ComboBox>
                                     <ComboBox MinWidth="200" HorizontalAlignment="Left" Margin="0,4,0,0"
                                               IsVisible="{Binding $parent[ItemsControl].((pvm:DevicesViewModel)DataContext).ShowAccess}"
-                                              AutomationProperties.Name="{loc:Loc Settings_Devices_Access}"
+                                              AutomationProperties.Name="{loc:Loc Settings_Devices_Access}" ToolTip.Tip="{loc:Loc Settings_Devices_Access_Tip}"
                                               Loaded="OnAccessLoaded" SelectionChanged="OnAccessChanged">
                                         <ComboBoxItem Content="{loc:Loc Settings_Devices_Access_ReadOnly}"/>
                                         <ComboBoxItem Content="{loc:Loc Settings_Devices_Access_Ask}"/>
                                         <ComboBoxItem Content="{loc:Loc Settings_Devices_Access_Full}"/>
                                     </ComboBox>
                                 </StackPanel>
-                                <Button Grid.Column="1" Classes="ghost" Content="{loc:Loc Settings_Devices_Remove}" VerticalAlignment="Center"
+                                <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Center">
+                                <Button Classes="secondary" Content="{loc:Loc Remote_Open}" IsVisible="{Binding CanRemote}" HorizontalAlignment="Stretch" Click="OnRemote"/>
+                                <Button Classes="ghost" Content="{loc:Loc Settings_Devices_Remove}" HorizontalAlignment="Stretch"
                                         Command="{Binding $parent[ItemsControl].((pvm:DevicesViewModel)DataContext).RemoveCommand}"
                                         CommandParameter="{Binding Device}"/>
+                                </StackPanel>
                             </Grid>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>

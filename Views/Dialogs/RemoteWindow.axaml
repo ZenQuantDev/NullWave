@@ -1,0 +1,47 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:material="using:Material.Icons.Avalonia"
+        xmlns:loc="using:NullWave.Helpers.Localization"
+        x:Class="NullWave.Views.Dialogs.RemoteWindow"
+        Width="380" SizeToContent="Height" MinWidth="320"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False"
+        Background="{StaticResource BrushBase}">
+    <StackPanel Margin="{DynamicResource DialogPadding}" Spacing="12">
+        <StackPanel Spacing="2">
+            <TextBlock x:Name="SongTitle" Classes="setting-title" TextTrimming="CharacterEllipsis"/>
+            <TextBlock x:Name="SongArtist" Classes="setting-desc" TextTrimming="CharacterEllipsis"/>
+        </StackPanel>
+        <Grid x:Name="TimeRow" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+            <TextBlock x:Name="Elapsed" Classes="setting-note" VerticalAlignment="Center"/>
+            <ProgressBar Grid.Column="1" x:Name="Progress" Height="4" MinWidth="0" AutomationProperties.Name="{loc:Loc Remote_Position}"/>
+            <TextBlock Grid.Column="2" x:Name="Total" Classes="setting-note" VerticalAlignment="Center"/>
+        </Grid>
+        <StackPanel x:Name="Buttons" Orientation="Horizontal" HorizontalAlignment="Center" Spacing="12">
+            <Button Classes="icon-btn" Tag="previous" Click="OnCommand" ToolTip.Tip="{loc:Loc Remote_Previous}" AutomationProperties.Name="{loc:Loc Remote_Previous}">
+                <material:MaterialIcon Kind="SkipPrevious" Width="24" Height="24"/>
+            </Button>
+            <Button x:Name="PlayButton" Classes="icon-btn" Tag="play" Click="OnCommand">
+                <material:MaterialIcon x:Name="PlayIcon" Kind="Play" Width="32" Height="32"/>
+            </Button>
+            <Button Classes="icon-btn" Tag="next" Click="OnCommand" ToolTip.Tip="{loc:Loc Remote_Next}" AutomationProperties.Name="{loc:Loc Remote_Next}">
+                <material:MaterialIcon Kind="SkipNext" Width="24" Height="24"/>
+            </Button>
+        </StackPanel>
+        <Grid x:Name="VolumeRow" ColumnDefinitions="Auto,*" ColumnSpacing="8">
+            <material:MaterialIcon Kind="VolumeHigh" Width="20" Height="20" VerticalAlignment="Center"/>
+            <Slider Grid.Column="1" x:Name="VolumeSlider" Minimum="0" Maximum="100" AutomationProperties.Name="{loc:Loc Remote_Volume}"/>
+        </Grid>
+        <StackPanel x:Name="NextPanel" Spacing="2">
+            <TextBlock Classes="setting-note" Text="{loc:Loc Remote_UpNext}"/>
+            <ItemsControl x:Name="NextList">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="x:String">
+                        <TextBlock Classes="setting-desc" Text="{Binding}" TextTrimming="CharacterEllipsis"/>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+        <TextBlock x:Name="StatusText" Classes="setting-note" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+    </StackPanel>
+</Window>

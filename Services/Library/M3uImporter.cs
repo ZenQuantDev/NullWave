@@ -50,13 +50,16 @@ public class M3uImporter
         if (!parsed.Ok)
             return new M3uImportPreview(Array.Empty<M3uImportMatch>(), 0, 0, 0, null);
 
+        return Match(parsed.Entries, parsed.PlaylistName);
+    }
+
+    /// <summary>The same for songs that do not come from a file.</summary>
+    public M3uImportPreview Match(IReadOnlyList<M3uEntry> entries, string? playlistName)
+    {
         var index = new LibraryIndex(_library.GetAll());
-        var matches = parsed.Entries.Select(index.FindMatch).ToList();
-
+        var matches = entries.Select(index.FindMatch).ToList();
         var matchedCount = matches.Count(m => m.MatchType != M3uMatchType.NotFound);
-        var missingCount = matches.Count(m => m.MatchType == M3uMatchType.NotFound);
-
-        return new M3uImportPreview(matches, parsed.Entries.Count, matchedCount, missingCount, parsed.PlaylistName);
+        return new M3uImportPreview(matches, entries.Count, matchedCount, entries.Count - matchedCount, playlistName);
     }
 
     /// <summary>

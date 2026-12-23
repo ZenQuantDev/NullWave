@@ -98,6 +98,8 @@ A paired device receives your computer name and your signed profile card (name, 
 
 "Keep reachable" (in development, shown only with `--dev`; off by default) keeps the listener on while NullWave runs, also after a restart, so that paired devices can connect again. A device without an open invite that is not paired is refused. With it on, NullWave tries the saved local addresses of your paired devices at start, after a network change and then at most every 5 minutes, and keeps one encrypted connection open to each. Paired devices see that you are online and learn this computer's local and VPN addresses and port. Each side also saves the other's addresses, when it was last seen, and whether you marked it as yours or a friend's (this mark is not sent). "Remove" tells the other device if it is online.
 
+Two more parts are in development and shown only with `--dev`. **Send a list:** you pick songs or a playlist and one paired device, and see every line before it goes out. It contains titles, artists, albums, track numbers, lengths, tags, public web links and the MusicBrainz id, and only if ticked your notes, favorite marks and small covers. It never contains music files, file paths, play counts or keys. The other person decides whether to open it. **Remote:** a device you allow under "What this device may do" (or marked as yours) sees the current song, position, volume and the next five songs, and can ask to play, pause, skip or, with full control, change the volume. Both use the same encrypted connection; no server is involved.
+
 Profile share strings you copy yourself (`NW2.`) contain the same profile card plus your public key and a signature.
 
 ## AI Features

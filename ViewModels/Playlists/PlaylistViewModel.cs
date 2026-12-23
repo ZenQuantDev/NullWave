@@ -68,10 +68,10 @@ public class PlaylistViewModel : ViewModelBase
     public string HeaderMeta => TrackCollections.Summary(FilteredTracks, LocalizationService.Instance.TrackCount(FilteredTracks.Count));
 
     /// <summary>Creates a playlist from an M3U preview and adds every matched track. Unmatched entries are skipped. Selects the new playlist and toasts the count.</summary>
-    public async Task ImportM3uPlaylistAsync(M3uImportPreview preview, string playlistName)
+    public async Task ImportM3uPlaylistAsync(M3uImportPreview preview, string playlistName, string? description = null, int added = 0)
     {
         playlistName = _playlists.FreeName(playlistName);
-        var playlist = _playlists.CreateFrom(playlistName, preview.Matches.Select(m => m.MatchedTrack).OfType<Track>());
+        var playlist = _playlists.CreateFrom(playlistName, preview.Matches.Select(m => m.MatchedTrack).OfType<Track>(), description);
         NullActionLogger.PlaylistCreated(playlist.Id.ToString(), playlist.Name, nameof(PlaylistViewModel));
         foreach (var track in playlist.Tracks)
             NullActionLogger.PlaylistTrackAdded(playlist.Id.ToString(), track.Id.ToString(), nameof(PlaylistViewModel));
@@ -80,7 +80,7 @@ public class PlaylistViewModel : ViewModelBase
         SelectedPlaylist = playlist;
         PlaylistsChanged?.Invoke();
         
-        ImportTally.Show(playlistName, 0, preview.MatchedCount, preview.Matches.Where(m => m.MatchedTrack == null)
+        ImportTally.Show(playlistName, added, preview.MatchedCount - added, preview.Matches.Where(m => m.MatchedTrack == null)
             .Select(m => ImportTally.Line(m.Entry.Artist, m.Entry.Title, m.Entry.Target)).ToList());
     }
 

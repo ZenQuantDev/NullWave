@@ -369,22 +369,28 @@ public sealed partial class PeerNode : IDisposable
     private async Task<PeerMessage?> AnswerAsync(string peer, PeerMessage request, CancellationTokenSource connection) => request.Type switch
     {
         PeerProtocol.Hello => Hello(),
-        PeerProtocol.Control => new(await HandleControlAsync(peer, request.Command, connection)),
+        PeerProtocol.Control => new(await HandleControlAsync(peer, request, connection)),
         PeerProtocol.GetProfile => new(PeerProtocol.Profile, Profile: await _profile()),
+        PeerProtocol.ListOffer when IsOnline(peer) => TakeOffer(peer, request),
+        PeerProtocol.ListGet => GivePart(peer, request),
+        PeerProtocol.ListCover => await GiveCoverAsync(peer, request),
+        PeerProtocol.GetNow => await TellNowAsync(peer),
         _ => null,
     };
 
-    private async Task<string> HandleControlAsync(string peer, string? command, CancellationTokenSource connection)
+    private async Task<string> HandleControlAsync(string peer, PeerMessage request, CancellationTokenSource connection)
     {
-        var device = Find(peer);
+        var (device, command) = (Find(peer), request.Command);
         if (device == null || command == null || !PeerProtocol.Commands.Contains(command) || RunCommand == null) return PeerProtocol.Denied;
         var allowed = device.Access switch
         {
             DeviceAccess.Full => true,
-            DeviceAccess.Ask => await AskCommandAsync(device.Name, command, connection),
+            DeviceAccess.Ask when command != PeerProtocol.Volume => await AskCommandAsync(device.Name, command, connection),
             _ => false,
         };
         Log.Information("[P2P] Remote command {Command}: {Result}", command, allowed ? "allowed" : "denied");
+        if (command == PeerProtocol.Volume)
+            return allowed && SetVolume != null && request.Count is >= 0 and <= 100 && await SetVolume(request.Count.Value) ? PeerProtocol.Ok : PeerProtocol.Denied;
         return allowed && await RunCommand(command) ? PeerProtocol.Ok : PeerProtocol.Denied;
     }
 

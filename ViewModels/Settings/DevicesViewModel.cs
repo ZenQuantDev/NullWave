@@ -1,6 +1,9 @@
 using System;
 using System.Collections.ObjectModel;
+using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Media.Imaging;
@@ -18,7 +21,7 @@ using Serilog;
 namespace NullWave.ViewModels.Settings;
 
 /// <summary>A paired device in the list, with its state in words ("Online", "Last seen: 2 hours ago").</summary>
-public sealed record DeviceRow(PairedDevice Device, bool IsOnline, string State)
+public sealed record DeviceRow(PairedDevice Device, bool IsOnline, string State, bool CanRemote = false)
 {
     /// <summary>Same form as the code on that device's own profile. Only to look at: trust uses the full key.</summary>
     public string ShortKey { get; } = IdentityService.ShortForm(Device.KeyHash);
@@ -38,7 +41,15 @@ public partial class DevicesViewModel : ObservableObject, IDisposable
     /// <summary>Set by MainViewModel; runs a whitelisted remote command (play, pause, next, previous).</summary>
     public Func<string, Task<bool>>? RunCommand { get; set; }
 
-    /// <summary>Per-device access levels need a guest-side remote, which is not built yet; shown in dev mode only.</summary>
+    /// <summary>Set by MainViewModel: what is playing here, the volume, and the window for a list that arrived.</summary>
+    public Func<Task<PeerNow?>>? NowPlaying { get; set; }
+    public Func<int, Task<bool>>? SetVolume { get; set; }
+    public Func<ListOffer, SharedList, Task>? ReceiveList { get; set; }
+
+    /// <summary>Lists that paired devices offer and nobody has looked at yet.</summary>
+    public ObservableCollection<ListOffer> Offers { get; } = new();
+
+    /// <summary>What a paired device may do with the player here; in dev mode only until pairing is finished.</summary>
     public bool ShowAccess => DevMode.ShowV07Features;
     /// <summary>Lasting connections, "Keep reachable" and "My device / A friend's"; in dev mode only until they are finished.</summary>
     public bool ShowLinks => DevMode.ShowV07Features;
@@ -80,7 +91,10 @@ public partial class DevicesViewModel : ObservableObject, IDisposable
                 ConfirmPair = AskToPairAsync,
                 ConfirmCommand = AskCommandAsync,
                 RunCommand = c => RunCommand?.Invoke(c) ?? Task.FromResult(false),
+                NowPlaying = () => NowPlaying?.Invoke() ?? Task.FromResult<PeerNow?>(null),
+                SetVolume = v => SetVolume?.Invoke(v) ?? Task.FromResult(false),
             };
+            _node.ListOffered += offer => Dispatcher.UIThread.Post(() => ShowOffer(offer));
             _node.DevicePaired += device => Dispatcher.UIThread.Post(() =>
             {
                 ApplyKind(device);
@@ -147,6 +161,51 @@ public partial class DevicesViewModel : ObservableObject, IDisposable
             Status = L("Settings_Devices_StartFailed", ex.Message);
         }
         Refresh();
+    }
+
+    // ---- Lists and remote ----
+
+    /// <summary>Devices that are online and take lists; empty while links are hidden.</summary>
+    public IReadOnlyList<PairedDevice> ListTargets =>
+        ShowLinks && _node is { } node ? _prefs.Current.PairedDevices.Where(d => node.Can(d.KeyHash, PeerProtocol.CanList)).ToList() : [];
+
+    public Task<bool> OfferListAsync(PairedDevice device, SharedList list, IReadOnlyList<string?> covers) => Node.OfferListAsync(device.KeyHash, list, covers);
+    public Task<byte[]?> FetchCoverAsync(ListOffer offer, int song) => Node.FetchCoverAsync(offer, song);
+    public Task<PeerNow?> GetNowAsync(PairedDevice device) => Node.GetNowAsync(device.KeyHash);
+    public Task<RemoteResult> SendCommandAsync(PairedDevice device, string command, int? volume = null) => Node.SendCommandAsync(device.KeyHash, command, volume);
+
+    private void ShowOffer(ListOffer offer)
+    {
+        foreach (var old in Offers.Where(o => o.KeyHash == offer.KeyHash).ToList()) Offers.Remove(old); // that one ended with its connection
+        Offers.Add(offer);
+        ToastService.Instance.Show(L("Share_Arrived", offer.DeviceName, offer.Name, offer.Count), ToastType.Info, 12000,
+            actionText: L("Share_Look"), actionCallback: () => LookCommand.Execute(offer), scope: "share-" + offer.KeyHash, priority: ToastPriority.High);
+    }
+
+    /// <summary>Fetches an offered list and opens it.</summary>
+    [RelayCommand]
+    private async Task LookAsync(ListOffer? offer)
+    {
+        if (offer == null || !Offers.Remove(offer)) return;
+        try
+        {
+            var list = await Node.FetchListAsync(offer);
+            if (ReceiveList != null) await ReceiveList(offer, list);
+        }
+        catch (Exception ex) when (ex is IOException or TimeoutException or InvalidDataException or OperationCanceledException)
+        {
+            Log.Information("[Share] The list could not be fetched: {Error}", ex.GetType().Name);
+            ToastService.Instance.Show(L("Share_Gone", offer.DeviceName), ToastType.Warning, scope: "share-" + offer.KeyHash);
+        }
+        catch (Exception ex) { Log.Warning(ex, "[Share] The list could not be imported"); }
+    }
+
+    [RelayCommand]
+    private void DeclineOffer(ListOffer? offer)
+    {
+        if (offer == null) return;
+        Offers.Remove(offer);
+        _node?.DeclineList(offer);
     }
 
     private async Task<bool> AskToPairAsync(PairRequest request)
@@ -336,7 +395,8 @@ public partial class DevicesViewModel : ObservableObject, IDisposable
         foreach (var device in _prefs.Current.PairedDevices)
         {
             var online = _node?.IsOnline(device.KeyHash) == true;
-            Devices.Add(new DeviceRow(device, online, ShowLinks ? StateOf(device, online) : string.Empty));
+            Devices.Add(new DeviceRow(device, online, ShowLinks ? StateOf(device, online) : string.Empty,
+                ShowLinks && _node?.Can(device.KeyHash, PeerProtocol.CanRemote) == true));
         }
         OnPropertyChanged(nameof(HasNoDevices));
     }
