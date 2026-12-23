@@ -53,7 +53,7 @@ When you open the radio directory or search in it, every radio plugin that is sw
 
 ### External Plugins
 
-Plugins from the plugin store run in a separate process and make their web requests through NullWave, to the addresses shown before you install them. On Linux that process is not confined. Plugins you add from a folder or zip file run in-process with NullWave's own privileges and may make their own network calls. NullWave asks for your approval, showing the plugin's declared permissions, before a user-installed plugin runs for the first time and again whenever its files change. The statement that NullWave does not transmit your data applies to NullWave itself, not to third-party plugins.
+Plugins from the plugin store run in a separate process and make their web requests through NullWave, to the addresses shown before you install them and, for local AI plugins, the server address you type in their settings. On Linux that process is not confined. Plugins you add from a folder or zip file run in-process with NullWave's own privileges and may make their own network calls. NullWave asks for your approval, showing the plugin's declared permissions, before a user-installed plugin runs for the first time and again whenever its files change. The statement that NullWave does not transmit your data applies to NullWave itself, not to third-party plugins.
 
 ### Downloads (via yt-dlp)
 

@@ -271,14 +271,11 @@ if ($index.plugins) {
         dotnet run --project (Join-Path $root 'tools/NullWave.StoreSign') -- verify-index $PluginsJson --download
         if ($LASTEXITCODE) { throw 'The plugin list did not pass its check, so the site was not built.' }
     }
-    $newest = $index.plugins | Group-Object id | ForEach-Object { $_.Group | Sort-Object { [version]($_.version -replace '[-+].*') } | Select-Object -Last 1 }
-    if ($newest | Where-Object { -not $kindNames.Contains($_.kinds[0]) }) { throw 'A plugin in the store has a kind that the plugins page does not know.' }
-    $row = { "<tr><td><strong>$($enc::HtmlEncode($_.name))</strong><br>$($enc::HtmlEncode($_.version)), by $($enc::HtmlEncode($_.author))</td><td>$($enc::HtmlEncode($_.description))<br><span class=`"reach`">Contacts: $(Get-Reach $_.allowedDomains)</span></td><td><a class=`"button`" href=`"nullwave://plugin/install?id=$($enc::HtmlEncode($_.id))`" aria-label=`"Install in NullWave: $($enc::HtmlEncode($_.name))`">Install<span class=`"wide`">&nbsp;in NullWave</span></a></td></tr>" }
-    $needs = ($newest | ForEach-Object { [version]($_.minHostVersion -replace '[-+].*') } | Measure-Object -Maximum).Maximum
-    $store = -join $(foreach ($kind in $kindNames.Keys) {
-        $rows = $newest | Where-Object { $_.kinds[0] -eq $kind } | Sort-Object { switch ($_.id) { 'ollama' { 0 } 'lmstudio' { 1 } default { 2 } } }, name | ForEach-Object $row
-        if ($rows) { "<h3>$($kindNames[$kind])</h3>" + (Write-Table 'Plugin', 'What it does', 'Install' $rows).Replace('class="table stack"', 'class="table stack actions store"') }
-    }) + "<p class=`"note`">The button opens NullWave on this PC; you need version $(if ($needs -gt [version]'0.7.0') { $needs } else { '0.7.0' }) or newer." + ' NullWave gets the plugin from the signed list, shows what it may do and asks you before anything is installed. If nothing opens (the portable version does not take links), follow the steps below.</p>'
+    # Plugins that come with NullWave are in their own table below; the store only has updates for them.
+    $newest = $index.plugins | Where-Object id -NotIn $bundled.id | Group-Object id | ForEach-Object { $_.Group | Sort-Object { [version]($_.version -replace '[-+].*') } | Select-Object -Last 1 }
+    $rows = $newest | Sort-Object name | ForEach-Object { "<tr><td><strong>$($enc::HtmlEncode($_.name))</strong><br>$($enc::HtmlEncode($_.version)), by $($enc::HtmlEncode($_.author))</td><td>$($enc::HtmlEncode($_.description))<br><span class=`"reach`">Contacts: $(Get-Reach $_.allowedDomains)</span></td><td><a class=`"button`" href=`"nullwave://plugin/install?id=$($enc::HtmlEncode($_.id))`" aria-label=`"Install in NullWave: $($enc::HtmlEncode($_.name))`">Install<span class=`"wide`">&nbsp;in NullWave</span></a></td></tr>" }
+    $store = (Write-Table 'Plugin', 'What it does', 'Install' $rows).Replace('class="table stack"', 'class="table stack actions store"') +
+        '<p class="note">The button opens NullWave 0.7.0 or newer on this PC. NullWave gets the plugin from the signed list, shows what it may do and asks you before anything is installed. If nothing opens (the portable version does not take links), follow the steps below.</p>'
 } else {
     $rows = Get-ChildItem (Join-Path $root 'plugins/store') -Directory | ForEach-Object {
         $p = Get-Content (Join-Path $_ 'plugin.json') -Raw | ConvertFrom-Json
@@ -287,8 +284,7 @@ if ($index.plugins) {
     $store = '<p>The store is new and its list is still empty. These plugins are ready and come first:</p>' + (Write-Table 'Plugin', 'What it does', 'Contacts' $rows)
 }
 if ($temp) { Remove-Item $temp -Recurse -Force }
-# What the store does not have yet still comes with the app. The section goes away with the last of them.
-$bundled = $bundled | Where-Object id -NotIn $index.plugins.id
+$kindNames = [ordered]@{ Radio = 'Radio'; Lyrics = 'Lyrics'; Metadata = 'Music info'; Scrobble = 'Scrobbling'; Weather = 'Weather'; Mood = 'Local AI' }
 $rows = foreach ($kind in $kindNames.Keys) {
     foreach ($p in $bundled | Where-Object { $_.kinds[0] -eq $kind } | Sort-Object name) {
         "<tr><td><strong>$($enc::HtmlEncode($p.name))</strong><br>$($kindNames[$kind])</td><td>$($enc::HtmlEncode($p.description))</td><td>$(Get-Reach $p.permissions.allowedDomains)</td></tr>"
