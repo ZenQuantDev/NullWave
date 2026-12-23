@@ -19,7 +19,7 @@ if (Test-Path $Out) { Remove-Item $Out -Recurse -Force }
 $img = New-Item -ItemType Directory -Force (Join-Path $Out 'img')
 Copy-Item (Join-Path $PSScriptRoot 'style.css'), (Join-Path $PSScriptRoot 'theme.js') $Out
 Copy-Item (Join-Path $root 'Assets/Logo/nullwave.svg') $img
-Copy-Item (Join-Path $PSScriptRoot 'img/*.webp') $img
+Copy-Item (Join-Path $PSScriptRoot 'img/*.webp'), (Join-Path $PSScriptRoot 'img/share.jpg') $img
 Copy-Item (Join-Path $PSScriptRoot 'fonts') $Out -Recurse
 
 # The newest stable release: names, sizes and SHA-256 come from GitHub, nothing is typed by hand.
@@ -34,18 +34,18 @@ if ($Publish -and $version -ne $source) { throw "The newest release is $version,
 
 # Markdown file -> page. Links between these files become links between pages; other repository files link to GitHub.
 $pages = [ordered]@{
-    'docs/GUIDE.md'               = @{ page = 'guide.html';     title = 'Guide' }
-    'CHANGELOG.md'                = @{ page = 'changelog.html'; title = 'Changelog' }
-    'PRIVACY.md'                  = @{ page = 'privacy.html';   title = 'Privacy' }
-    'docs/CODE-SIGNING-POLICY.md' = @{ page = 'signing.html';   title = 'Code signing policy' }
-    'DISCLAIMER.md'               = @{ page = 'disclaimer.html'; title = 'Disclaimer and terms of use' }
-    'SECURITY.md'                 = @{ page = 'security.html';  title = 'Security' }
-    'THIRD-PARTY-NOTICES.md'      = @{ page = 'notices.html';   title = 'Third-party notices' }
+    'docs/GUIDE.md'               = @{ page = 'guide.html';     title = 'Guide'; about = 'How to install NullWave on Windows and Linux, which services need a key, how mood playlists work, and what to do when something fails.' }
+    'CHANGELOG.md'                = @{ page = 'changelog.html'; title = 'Changelog'; about = 'What is new in each version of the NullWave music player: added features, changes and fixes.' }
+    'PRIVACY.md'                  = @{ page = 'privacy.html';   title = 'Privacy'; about = 'What NullWave stores on your PC and every address it can contact, with the reason. No accounts, no tracking.' }
+    'docs/CODE-SIGNING-POLICY.md' = @{ page = 'signing.html';   title = 'Code signing policy'; about = 'How NullWave releases are built and checked, and the state of code signing for the Windows installers.' }
+    'DISCLAIMER.md'               = @{ page = 'disclaimer.html'; title = 'Disclaimer and terms of use'; about = 'Terms of use for NullWave: no warranty, what you may download, plugins and acceptable use.' }
+    'SECURITY.md'                 = @{ page = 'security.html';  title = 'Security'; about = 'How to report a security problem in NullWave privately, and which versions get fixes.' }
+    'THIRD-PARTY-NOTICES.md'      = @{ page = 'notices.html';   title = 'Third-party notices'; about = 'Licences and credits of the libraries, fonts and pictures that come with NullWave.' }
 }
 $menu = [ordered]@{ 'download.html' = 'Download'; 'plugins.html' = 'Plugins'; 'guide.html' = 'Guide'; 'changelog.html' = 'Changelog'; 'legal.html' = 'Legal' }
 $template = Get-Content (Join-Path $PSScriptRoot 'template.html') -Raw
 
-function Write-Page([string] $file, [string] $title, [string] $description, [string] $body, [string] $kind = 'text') {
+function Write-Page([string] $file, [string] $title, [string] $description, [string] $body, [string] $kind = 'text', [string] $data = '') {
     $nav = ($menu.GetEnumerator() | ForEach-Object {
         $here = if ($_.Key -eq $file) { ' aria-current="page"' } else { '' }
         "<li><a href=`"$($_.Key)`"$here>$($_.Value)</a></li>"
@@ -54,7 +54,9 @@ function Write-Page([string] $file, [string] $title, [string] $description, [str
     # GitHub shows 404.html for any missing address, however deep, so its links need a fixed start.
     $base = if ($file -eq '404.html') { '<base href="/NullWave/">' } else { '' }
     $mainClass = if ($kind -eq 'home') { '' } else { ' class="wrap"' }   # the front page has bands from edge to edge
-    $html = $template.Replace('{{base}}', $base).Replace('{{mainclass}}', $mainClass).Replace('{{address}}', $address).Replace('{{kind}}', $kind).Replace('{{file}}', $file).Replace('{{title}}', $enc::HtmlEncode($full)).Replace('{{description}}', $enc::HtmlEncode($description)).Replace('{{nav}}', $nav).Replace('{{body}}', $body)
+    $here = $address + $(if ($file -ne 'index.html') { $file })   # one address per page for search engines
+    $canonical = if ($file -eq '404.html') { "<meta name=`"robots`" content=`"noindex`">`n" } else { "<link rel=`"canonical`" href=`"$here`">`n<meta property=`"og:url`" content=`"$here`">`n" }
+    $html = $template.Replace('{{base}}', $base).Replace('{{address}}', $canonical).Replace('{{data}}', $data).Replace('{{mainclass}}', $mainClass).Replace('{{site}}', $address).Replace('{{kind}}', $kind).Replace('{{file}}', $(if ($base) { $file })).Replace('{{title}}', $enc::HtmlEncode($full)).Replace('{{description}}', $enc::HtmlEncode($description)).Replace('{{nav}}', $nav).Replace('{{body}}', $body)
     [IO.File]::WriteAllText((Join-Path (Resolve-Path $Out) $file), $html)
 }
 
@@ -90,12 +92,13 @@ foreach ($source in $pages.Keys) {
     $html = Set-GitHubIds (ConvertFrom-Markdown -Path (Join-Path $root $source)).Html
     $html = [regex]::Replace($html, 'href="([^"]*)"', { param($m) 'href="' + (Convert-Link $m.Groups[1].Value $source) + '"' })
     $html = [regex]::Replace($html, '(<t[hd]) style="[^"]*"', '$1')   # column alignment: the page's security policy blocks inline styles
+    $html = $html.Replace('<pre>', '<pre tabindex="0">')   # long lines scroll sideways, also with the keyboard
     $html = $html.Replace('<table>', '<div class="table"><table>').Replace('</table>', '</table></div>')
     $html = [regex]::Replace($html, '(?s)<blockquote>(?:(?!</blockquote>).)*Contents:\s*</p>\s*</blockquote>\s*<ul>.*?</ul>\s*<hr />', '')   # the list beside the page replaces it
     $sections = [regex]::Matches($html, '(?s)<h2 id="([^"]+)">(.*?)</h2>') | ForEach-Object {
         "<li><a href=`"#$($_.Groups[1].Value)`">$([regex]::Replace($_.Groups[2].Value, '<[^>]+>', ''))</a></li>"
     }
-    Write-Page $pages[$source].page $pages[$source].title "NullWave: $($pages[$source].title)" `
+    Write-Page $pages[$source].page $pages[$source].title $pages[$source].about `
         "<details class=`"toc`" open><summary>On this page</summary><ul>$($sections -join '')</ul></details>`n<article>$html</article>" 'text has-toc'
 }
 
@@ -111,8 +114,13 @@ $kinds = @(
     @{ os = 'Linux';   match = '^NullWave-[\d.]+-linux-arm64\.AppImage$';           text = 'AppImage for ARM' }
     @{ os = 'Linux';   match = '^NullWave-[\d.]+-linux-arm64-Portable\.tar\.gz$';   text = 'Archive for ARM' }
 )
+$date = ([datetime]$release.published_at).ToString('d MMMM yyyy', [cultureinfo]::InvariantCulture)
+$needs = @{
+    Windows = 'For Windows 10 and 11.'
+    Linux   = 'Install VLC first: <code>sudo dnf install vlc-libs</code> on Fedora, <code>sudo apt install vlc</code> on Debian and Ubuntu. An AppImage also needs FUSE 2; the <a href="guide.html#linux">guide</a> says how to get it, or how to do without.'
+}
 $first = @{}   # the most common file for each system: the buttons on the front page
-$body = "<h1>Download NullWave $($enc::HtmlEncode($version))</h1>`n<p>To save songs from links, NullWave needs <strong>yt-dlp</strong>. On Linux it also needs <strong>VLC</strong> to play music; the Windows files include what they need. The setup window on the first start shows what is missing. The installers are not signed yet, so Windows may show a warning.</p>`n"
+$body = "<h1>Download NullWave $($enc::HtmlEncode($version))</h1>`n<p class=`"lead`">From $date. Free, for PCs with Windows or Linux.</p>`n<p class=`"other-os`">NullWave runs on Windows and Linux PCs. There is no version for this device, but you can open this page on your PC.</p>`n<p>To save songs from links, NullWave needs <strong>yt-dlp</strong>. On Linux it also needs <strong>VLC</strong> to play music; the Windows files include what they need. The setup window on the first start shows what is missing. The installers are not signed yet, so Windows may show a warning.</p>`n"
 foreach ($os in 'Windows', 'Linux') {
     $rows = foreach ($k in $kinds | Where-Object os -EQ $os) {
         $a = $release.assets | Where-Object name -Match $k.match | Select-Object -First 1
@@ -124,10 +132,18 @@ foreach ($os in 'Windows', 'Linux') {
         "<tr><td><strong>$($k.text)</strong><br>$($enc::HtmlEncode($a.name)), $([math]::Round($a.size / 1MB))&nbsp;MB</td><td>$sha</td><td><a class=`"button$quiet`" href=`"$($enc::HtmlEncode($a.browser_download_url))`" aria-label=`"Download $($enc::HtmlEncode($a.name))`">Download</a></td></tr>"
     }
     if (-not $rows) { throw "The release $version has no files for $os." }
-    $body += "<h2>$os</h2>`n$((Write-Table 'File', 'SHA-256', 'Download' $rows).Replace('table stack', 'table stack actions'))`n"
+    $body += "<h2 id=`"$($os.ToLowerInvariant())`">$os</h2>`n<p>$($needs[$os])</p>`n$((Write-Table 'File', 'SHA-256', 'Download' $rows).Replace('table stack', 'table stack actions'))`n"
 }
+$body += @"
+<h2 id="check">Check your download</h2>
+<p>The SHA-256 is a fingerprint of the file. If yours is the same as in the table, the file is complete and unchanged.</p>
+<dl class="sources">
+<div><dt>Windows</dt><dd>In PowerShell: <code>Get-FileHash .\NullWave-*-Setup.exe</code></dd></div>
+<div><dt>Linux</dt><dd>In a terminal: <code>sha256sum NullWave-*.AppImage</code></dd></div>
+</dl>
+"@
 $body += "<p>All files and notes: <a href=`"$($enc::HtmlEncode($release.html_url))`">release page on GitHub</a>. More about installing: <a href=`"guide.html#installation`">guide</a>.</p>"
-Write-Page 'download.html' 'Download' "Download NullWave $version for Windows and Linux" "<div>$body</div>"
+Write-Page 'download.html' 'Download' "Download NullWave $version for Windows 10 and 11 or Linux: installer, portable version and AppImage, with sizes and SHA-256. Free and open source." "<div>$body</div>"
 
 # Waveform bars from a fixed formula, so every build draws the same ones. 640 bars of 8 px reach across the widest screens; style.css shows the middle part.
 $bars = foreach ($i in 0..639) {
@@ -167,8 +183,17 @@ function Expand-Shots([string] $html) {
         "<figure class=`"shot`">$($pictures -join '')</figure>"
     })
 }
+# Facts about the app for search engines. No rating: there are no real ones to show.
+$facts = [ordered]@{
+    '@context' = 'https://schema.org'; '@type' = 'SoftwareApplication'; name = 'NullWave'; url = $address; image = "${address}img/share.jpg"
+    description = 'Free music player and organizer for Windows and Linux.'
+    applicationCategory = 'MultimediaApplication'; operatingSystem = 'Windows 10, Windows 11, Linux'
+    softwareVersion = $version.TrimStart('v'); datePublished = ([datetime]$release.published_at).ToString('yyyy-MM-dd'); downloadUrl = "${address}download.html"
+    license = "$repo/blob/main/LICENSE"; sameAs = $repo; offers = [ordered]@{ '@type' = 'Offer'; price = '0'; priceCurrency = 'USD' }
+}
+$data = "<script type=`"application/ld+json`">$($facts | ConvertTo-Json -Compress -EscapeHandling EscapeHtml)</script>`n"
 Write-Page 'index.html' '' 'Free music player and organizer for Windows and Linux: local files, YouTube, SoundCloud and Bandcamp in one library. No accounts, no tracking.' `
-    (Expand-Shots (Get-Content (Join-Path $PSScriptRoot 'index.body.html') -Raw).Replace('{{cut}}', $cut).Replace('{{version}}', $enc::HtmlEncode($version)).Replace('{{windows}}', $first.Windows).Replace('{{linux}}', $first.Linux).Replace('{{wave}}', $wave).Replace('{{winter}}', $winter)) 'home'
+    (Expand-Shots (Get-Content (Join-Path $PSScriptRoot 'index.body.html') -Raw).Replace('{{cut}}', $cut).Replace('{{version}}', $enc::HtmlEncode($version)).Replace('{{date}}', $date).Replace('{{windows}}', $first.Windows).Replace('{{linux}}', $first.Linux).Replace('{{wave}}', $wave).Replace('{{winter}}', $winter)) 'home' $data
 
 Write-Page 'legal.html' 'Legal and safety' 'Terms, privacy, security, licences and safety notices of NullWave in one place.' `
     ((Get-Content (Join-Path $PSScriptRoot 'legal.body.html') -Raw).Replace('{{license}}', $enc::HtmlEncode((Get-Content (Join-Path $root 'LICENSE') -Raw))))
@@ -220,6 +245,10 @@ Write-Page 'plugins.html' 'Plugins' 'Plugins for NullWave: radio, lyrics, music 
 
 Write-Page '404.html' 'Page not found' 'This page does not exist.' '<h1>This page does not exist</h1><p>The address may be old or mistyped. Go to the <a href="index.html">front page</a>, the <a href="download.html">downloads</a> or the <a href="guide.html">guide</a>.</p>'
 
+# The list of pages for search engines. The owner gives its address to Google and Bing once; a robots.txt would not be read in a folder of github.io.
+$urls = Get-ChildItem $Out -Filter *.html | Where-Object Name -NE '404.html' | Sort-Object Name | ForEach-Object { "<url><loc>$address$(if ($_.Name -ne 'index.html') { $_.Name })</loc></url>" }
+[IO.File]::WriteAllText((Join-Path (Resolve-Path $Out) 'sitemap.xml'), "<?xml version=`"1.0`" encoding=`"UTF-8`"?>`n<urlset xmlns=`"http://www.sitemaps.org/schemas/sitemap/0.9`">`n$($urls -join "`n")`n</urlset>`n")
+
 # Checks: links inside the site resolve, images exist and have alt text, nothing is loaded from another site.
 $problems = @()
 $ids = @{}
@@ -227,6 +256,7 @@ foreach ($f in Get-ChildItem $Out -Filter *.html) { $ids[$f.Name] = [regex]::Mat
 foreach ($f in Get-ChildItem $Out -Filter *.html) {
     $text = Get-Content $f -Raw
     if ($text -match '<[^>]+\sstyle="') { $problems += "$($f.Name): an inline style, which the security policy blocks" }
+    if ($text -notmatch '<meta name="description" content="[^"]{20,170}">') { $problems += "$($f.Name): the description for search engines is missing, too short or too long" }
     if ($text.Contains('{{')) { $problems += "$($f.Name): a placeholder was not filled in" }
     foreach ($m in [regex]::Matches($text, '<a\b[^>]*\bhref="([^"]*)"')) {
         $href = $m.Groups[1].Value
@@ -239,8 +269,8 @@ foreach ($f in Get-ChildItem $Out -Filter *.html) {
     }
     foreach ($m in [regex]::Matches($text, '<(img|script|iframe|link|source)\b[^>]*>')) {
         $tag = $m.Value
-        if ($tag -match '\b(src|href|srcset)="(https?:)?//') { $problems += "$($f.Name): loads from another site: $tag" }
-        if ($tag -match '^<iframe' -or ($tag -match '^<script' -and $tag -ne '<script src="theme.js">')) { $problems += "$($f.Name): not allowed: $tag" }
+        if ($tag -match '\b(src|href|srcset)="(https?:)?//' -and -not $tag.StartsWith("<link rel=`"canonical`" href=`"$address")) { $problems += "$($f.Name): loads from another site: $tag" }
+        if ($tag -match '^<iframe' -or ($tag -match '^<script' -and $tag -notin '<script src="theme.js">', '<script type="application/ld+json">')) { $problems += "$($f.Name): not allowed: $tag" }
         if ($tag -match '^<img' -and $tag -notmatch '\balt="') { $problems += "$($f.Name): image without alt text: $tag" }
         if ($tag -match '^<(?:img|source)[^>]*\bsrc(?:set)?="([^"]+)"' -and -not (Test-Path (Join-Path $Out $Matches[1]))) { $problems += "$($f.Name): missing image $($Matches[1])" }
     }

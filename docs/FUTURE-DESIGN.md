@@ -695,6 +695,7 @@ Release names and file names change each release (the build reads them, nothing 
 - The front page describes 0.7.0, so a publish run stops while the newest GitHub release is not the version in `NullWave.csproj`.
 - **Second pass 23-Dec-2026** (`docs/DESIGN-SYSTEM.md`): looks Auto, Light, Dark and True black (`theme.js`, the only script; the build refuses any other), page and band colours, layout from 320 to
   5120 px, pages Plugins (replaces answer 21g 2; reads the signed list when the site is built), Legal, Disclaimer, Security and Third-party notices, content security policy, CC0 pictures.
+- **Third pass 23-Dec-2026:** search engine data, sitemap, link preview, questions, palette demo, lyrics, download help (`docs/DESIGN-SYSTEM.md` 6c).
 - Not checked: screen reader, a real phone, Safari and Chrome.
 
 ### 21g. Owner answers (22-Dec-2026)

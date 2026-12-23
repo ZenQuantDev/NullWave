@@ -2,8 +2,9 @@
 <div>
 <h1>Your music, from everywhere, in one library</h1>
 <p class="lead">NullWave is a free music player and organizer for Windows and Linux. Local files and songs saved from links live side by side, with radio and audiobooks.</p>
-<p class="get"><a class="button" href="{{windows}}">Download for Windows</a> <a class="button" href="{{linux}}">Download for Linux</a></p>
-<p class="note">Version {{version}}. ARM, portable and other files are on the <a href="download.html">download page</a>.</p>
+<p class="other-os">NullWave runs on Windows and Linux PCs. There is no version for this device, but you can look around.</p>
+<p class="get"><a class="button for-windows" href="{{windows}}">Download for Windows</a> <a class="button for-linux" href="{{linux}}">Download for Linux</a></p>
+<p class="note">Version {{version}}, {{date}}. For Windows 10 and 11, or Linux with VLC. ARM, portable and other files are on the <a href="download.html">download page</a>.</p>
 <button type="button" class="winter" id="snow">Turn snow off</button>
 </div>
 {{shot:library|1920|1170|The NullWave library: a list of songs with covers, sources, play counts and lengths, and the player below|phone}}
@@ -18,7 +19,28 @@
 <p>Not in your library? The last row searches YouTube and SoundCloud for the same words. Listen first, then add the song or download it.</p>
 <p class="keys"><kbd>Ctrl</kbd> <kbd>K</kbd> <span>opens it from anywhere in NullWave</span></p>
 </div>
-{{shot:palette|1160|680|The command palette with the word nocturne typed: two songs from the library, and a row that searches online for it}}
+<div class="stage">
+<div class="still">{{shot:palette|1160|680|The command palette with the word nocturne typed: two songs from the library, and a row that searches online for it}}</div>
+<div class="demo">
+<div class="ask"><label for="query">Try it here</label><input id="query" type="text" role="combobox" aria-expanded="true" aria-controls="rows" aria-autocomplete="list" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="nocturne, radio, queue"></div>
+<div id="rows" role="listbox" aria-label="Results">
+<div role="group" aria-labelledby="g-songs"><span class="group" id="g-songs">Songs in your library</span>
+<div role="option" id="r1" data-run="plays this song">Nocturne Op. 9 No. 2 in E-flat major - Frédéric Chopin</div>
+<div role="option" id="r2" data-run="plays this song">Nocturne Op. 48 No. 1 in C minor - Frédéric Chopin</div>
+<div role="option" id="r3" data-run="plays this song">Goldberg Variations: Aria - Kimiko Ishizaka</div>
+<div role="option" id="r4" data-run="plays this song">Prelude Op. 28 No. 15 - Frédéric Chopin</div></div>
+<div role="group" aria-labelledby="g-go"><span class="group" id="g-go">Go to</span>
+<div role="option" id="r5" data-run="opens this page">Radio</div>
+<div role="option" id="r6" data-run="opens this page">Audiobooks</div></div>
+<div role="group" aria-labelledby="g-app"><span class="group" id="g-app">App</span>
+<div role="option" id="r7" data-run="shows what plays next">Show or hide the queue</div>
+<div role="option" id="r8" data-run="opens the settings window">Open settings</div></div>
+<div role="group" aria-labelledby="g-online"><span class="group" id="g-online">Online (YouTube and SoundCloud)</span>
+<div role="option" id="online" data-run="shows what it finds, and you can listen before you add a song"></div></div>
+</div>
+<p id="ran" role="status">A small sample. What you type stays on this page.</p>
+</div>
+</div>
 </div></section>
 
 <section><div class="wrap split">
@@ -42,7 +64,16 @@
 {{shot:editor|1040|922|The track editor: a waveform with the part from 1:14 to 2:29 selected, start and end times, and buttons to listen and create}}
 </div></section>
 
-<section><div class="wrap pair">
+<section><div class="wrap split">
+<div>
+<h2>Lyrics that follow the song</h2>
+<p>The line that is being sung stands out, and the panel scrolls along. Press a line to jump to it.</p>
+<p>Lyrics come from the song file, or from the free LRCLIB service once you switch it on.</p>
+</div>
+<p class="lyrics" lang="sco"><span>Should auld acquaintance be forgot,</span> <span>And never brought to mind?</span> <span>Should auld acquaintance be forgot,</span> <span>And auld lang syne!</span> <span>For auld lang syne, my jo,</span> <span>For auld lang syne,</span> <span>We'll tak a cup o' kindness yet,</span> <span>For auld lang syne.</span></p>
+</div></section>
+
+<section class="band"><div class="wrap pair">
 <div>
 <h2>Made for listening</h2>
 <p>Albums can play without gaps, and songs can fade into each other. An equalizer, ReplayGain and loudness leveling keep the sound the way you like it. Synced lyrics follow the song.</p>
@@ -55,7 +86,7 @@
 </div>
 </div></section>
 
-<section class="band"><div class="wrap split">
+<section><div class="wrap split">
 <div>
 <h2>Add what you need with plugins</h2>
 <p>Lyrics, weather, radio, scrobbling and local AI are plugins you can switch on and off. The plugin store in the app adds more.</p>
@@ -68,7 +99,7 @@
 </ul>
 </div></section>
 
-<section><div class="wrap pair">
+<section class="band"><div class="wrap pair">
 <div>
 <h2>Your library stays yours</h2>
 <p>No accounts, no cloud library, no tracking. Backups run by themselves, and removed songs go to the Recycle Bin.</p>
@@ -77,6 +108,32 @@
 <div>
 <h2>Free and open source</h2>
 <p>NullWave is made by one person and published under the MIT license, in English and Russian.</p>
-<p>Read the <a href="https://github.com/ZenQuantDev/NullWave">code</a>, <a href="https://github.com/ZenQuantDev/NullWave/issues">report a problem</a> or <a href="https://github.com/ZenQuantDev/NullWave/discussions">ask a question</a> on GitHub.</p>
+<p>Anyone can read the <a href="https://github.com/ZenQuantDev/NullWave">code</a>, check what it does and build it themselves.</p>
 </div>
+</div></section>
+
+<section id="questions"><div class="wrap split">
+<h2>Questions</h2>
+<div class="faq">
+<details><summary>Is it really free?</summary><p>Yes. There is no paid version, no ads and no account. The source code is public under the MIT license.</p></details>
+<details><summary>Why does Windows warn me about the installer?</summary><p>The installers are not signed yet, so Windows does not know who made them. Download only from this site or its GitHub releases, and <a href="download.html#check">compare the SHA-256</a>. If it is the same, choose More info, then Run anyway.</p></details>
+<details><summary>Do I need the internet?</summary><p>Not for music that is on your PC, including songs you saved from links. Radio, online search, new downloads, and covers or lyrics from the web need a connection.</p></details>
+<details><summary>What may I download?</summary><p>Only music you own or have the right to download. The rules of your country and of each service apply. The <a href="disclaimer.html">disclaimer</a> has the full text.</p></details>
+<details><summary>What is different on Linux?</summary><p>You install VLC yourself, and NullWave plays through it. Store plugins run in their own process but are not confined as on Windows, and there are no taskbar buttons. There are files for x64 and ARM64.</p></details>
+<details><summary>Is there a version for Mac or phones?</summary><p>No. You can copy your songs with covers and playlists to a phone by USB, with "Send to phone" in the File menu.</p></details>
+<details><summary>Can I leave again?</summary><p>Yes. Your songs stay normal files in normal folders, and playlists can be exported as M3U, which other players read.</p></details>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap split">
+<div>
+<h2>Take part</h2>
+<p>NullWave gets better with every report, and you do not have to write code.</p>
+</div>
+<ul class="facts">
+<li><a href="https://github.com/ZenQuantDev/NullWave/issues/new/choose">Report a problem</a><br>Say what happened, with your version and system.</li>
+<li><a href="https://github.com/ZenQuantDev/NullWave/discussions">Ask a question or suggest something</a><br>Ideas start as a discussion.</li>
+<li><a href="plugins.html#develop">Write a plugin</a><br>The guide has a working radio example.</li>
+<li><a href="https://github.com/ZenQuantDev/NullWave/blob/main/CONTRIBUTING.md">Change the code or a translation</a><br>How to send a pull request.</li>
+</ul>
 </div></section>

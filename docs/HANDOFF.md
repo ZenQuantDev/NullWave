@@ -18,6 +18,7 @@ There is no 0.6.7. Schema 13 is in: no more database changes in 0.7.0. Debug and
 - Website with its design system (`docs/DESIGN-SYSTEM.md`), store guide (`docs/PUBLISHING.md`).
 - Winter (asked for by the owner): snow on the website's front page from 1 December to 31 January (`docs/DESIGN-SYSTEM.md` 6b), four CC0 winter wallpapers and the scene "Snowy night".
   Seen in headless Firefox from 320 to 5120 px and in the app on Windows. Not checked: Chrome, Safari, real phones (also how smooth the snow is), Linux.
+- Website, second part: search engine data, `sitemap.xml`, link preview picture, clearer downloads with "Check your download", palette demo, lyrics, questions, "Take part" (`docs/DESIGN-SYSTEM.md` 6c).
 
 **Next, in this order:**
 1. **Better tags (genre, year).** Many smart playlists come out nearly the same because songs have few tags. First the owner presses the library health button
@@ -37,6 +38,8 @@ There is no 0.6.7. Schema 13 is in: no more database changes in 0.7.0. Debug and
 - Website (rebuilt 23-Dec-2026 with the design system: light, dark and true black, Plugins and Legal pages, CC0 pictures): `pwsh site/build.ps1 -Out site-out`, look at it,
   best also on the S25. The changed legal texts (`PRIVACY.md`, `DISCLAIMER.md`, `SECURITY.md`, `site/legal.body.html`) need the owner's eye. **After** the 0.7.0 release: Settings > Pages > GitHub Actions, run the Website workflow on `main`
   with "publish". It refuses while the newest release is older than the source.
+  Then: put the address into the repository's "Website" field, give `sitemap.xml` to Google Search Console and Bing Webmaster Tools, share a link once to see the preview,
+  and add the `winget` command to the download page when the WinGet PR is merged.
 - Plugin list: `serial` decided 23-Dec-2026 (yes, starts at 1). Everything is prepared, but nothing in the list repository is committed or pushed: SomaFM and laut.fm 1.0.0 packed (`artifacts/store/`), and the first list with
   `INDEX-FORMAT.md`, `validate.mjs` and `README.md` changed in `artifacts/NullWave-plugins` (a clone; `artifacts/` is not in git, so it exists only on this PC). Do not pack again: the hashes are in the list.
   Owner, at home: `pwsh plugins/store/Sign-StoreList.ps1 -List artifacts/NullWave-plugins/plugins.json -KeyFile "$HOME\nullwave-store.key"`. Then steps 4 to 6 in `plugins/store/README.md`;
@@ -46,7 +49,7 @@ There is no 0.6.7. Schema 13 is in: no more database changes in 0.7.0. Debug and
   Added later that day: `allowedDomains` in both entries (the websites a plugin contacts, shown before Install). The zips did not change.
 - **Other stores** (Scoop, Copr, Chocolatey, AUR, Flathub): rules and steps are in `docs/PUBLISHING.md`. For Flathub the owner writes the manifest and the pull request, not an AI session.
 - Dependabot PRs #19, #20, #21: close them. They target `main`, which still has the old versions; `dev/v0.7.0` has the same updates (`7c55733`).
-- WinGet PR https://github.com/microsoft/winget-pkgs/pull/513610: validation passed, waits for a moderator. After the merge: install line in README, then the
+- WinGet PR https://github.com/microsoft/winget-pkgs/pull/513610: validation passed, waits for a moderator (still open 23-Dec-2026). After the merge: install line in README, then the
   `WINGET_TOKEN` secret (classic token, `public_repo`) so `winget.yml` can send later versions.
 - Three playlists added 21-Dec 23:16-23:17 have to be added again.
 - SignPath: apply or not (FUTURE-DESIGN 12b). AUR (12d) needs an account and a makepkg test on Arch.
@@ -75,7 +78,7 @@ There is no 0.6.7. Schema 13 is in: no more database changes in 0.7.0. Debug and
 - Plugin store: `verify-index --download` with a real signed zip; SomaFM and laut.fm streams played in the app.
 - WinGet: arm64, updating from an older version, `winget.yml` itself.
 - On screen: the logo egg in December, the `Null` playlist cover, the pin-limit message, density modes in the dark theme.
-- Known and left: after a language change with Settings open, "Check all dependencies" stays cut off until Settings is opened again.
+- Known and left: after a language change with Settings open, "Check all dependencies" stays cut off until Settings is opened again; the colour names in Appearance too (right after a restart).
 
 ## Good to know when changing code
 - **Tray:** since Avalonia 12 an icon must be in `TrayIcon.Icons` of the application (`TrayService`). `WindowsTrayMenu` takes the right click from Avalonia's message

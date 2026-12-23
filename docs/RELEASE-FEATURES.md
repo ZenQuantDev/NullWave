@@ -1,5 +1,7 @@
 # What goes into v0.6.6 and what waits for v0.7.0
 
+> Decided, kept as a record. Since 23-Dec-2026 everything marked **hidden** is shown to everyone in 0.7.0, except row 20 (split long mixes, cut non-music parts).
+
 Everything built since v0.6.5, from the changelog. The number is my suggestion; change it where you disagree.
 **Hidden** means only dev mode shows it today. Bug, security and offline fixes are not listed: they all ship in v0.6.6.
 
