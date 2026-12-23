@@ -15,31 +15,35 @@
   --local: light-dark(#1a5276, #8bb8ff); --youtube: light-dark(#b30000, #ff8a8a); --soundcloud: light-dark(#a84200, #ffb380);
   --bandcamp: light-dark(#0a5a7a, #62a4c7); --radio: light-dark(#374151, #a8b4cc); /* badges: BadgeColors in the app */
   --flake: light-dark(#8fa9b5, #ffffff); /* white snow cannot be seen on a white page */
+  --pile: light-dark(#ffffff, #f6fafb); --pile-low: light-dark(#c3d3db, #c9d8de); /* snow that lies: top and bottom */
+  --ice: light-dark(#a3c2d1, #bcdcea);
+  --lit: light-dark(#b9770e, #ffd27a); /* windows and lights */
+  --sun: light-dark(#f3e3d3, transparent); --moon: light-dark(#f3e3d3, #5d747b); --star: light-dark(transparent, #a9bec6);
   --sung: light-dark(#7f4d5c, #d4819a);
   --radius: 8px; --radius-lg: 10px;
-  --press: .12s; --page-change: .2s; --signature: .8s;
+  --press: .12s; --page-change: .2s; --open: .25s; --look-change: .3s; --signature: .8s;
   font-size: clamp(100%, 60% + .33vw, 125%); /* grows on wide monitors, then stops */
 }
 [data-theme="light"] { color-scheme: light; }
 [data-theme="dark"], [data-theme="black"] { color-scheme: dark; }
-[data-theme="black"] { --page: #000000; --band: #141414; --raised: #1f1f1f; --border: #2e2e2e; --text: #f0f0f0; --muted: #9ba3af; --groove: #333333; }
+[data-theme="black"] { --page: #000000; --band: #141414; --raised: #1f1f1f; --border: #2e2e2e; --text: #f0f0f0; --muted: #9ba3af; --groove: #333333; --moon: #4c4f55; --star: #8d9299; }
 
 /* Browsers from before 2024 do not know light-dark(): they get the light look and no menu. */
 @supports not (color: light-dark(#000000, #ffffff)) {
-  :root { --page: #fcf9f9; --band: #e3eaed; --raised: #ffffff; --border: #c5d0d5; --text: #14261f; --muted: #3c525c; --link: #7f4d5c; --groove: #c5d0d5; --flake: #8fa9b5; --sung: #7f4d5c;
+  :root { --page: #fcf9f9; --band: #e3eaed; --raised: #ffffff; --border: #c5d0d5; --text: #14261f; --muted: #3c525c; --link: #7f4d5c; --groove: #c5d0d5; --flake: #8fa9b5; --pile: #ffffff; --pile-low: #c3d3db; --ice: #a3c2d1; --lit: #b9770e; --sun: #f3e3d3; --moon: #f3e3d3; --star: transparent; --sung: #7f4d5c;
     --local: #1a5276; --youtube: #b30000; --soundcloud: #a84200; --bandcamp: #0a5a7a; --radio: #374151; }
   .look { display: none; }
 }
 /* "More contrast" in the system settings */
-@media (prefers-contrast: more) { :root, [data-theme="black"] { --muted: var(--text); --border: var(--text); } .snow { display: none !important; } }
+@media (prefers-contrast: more) { :root, [data-theme="black"] { --muted: var(--text); --border: var(--text); } body::before, body::after, footer.site::before, footer.site::after, .hills { display: none !important; } }
 /* Windows contrast themes replace all colours, so things known only by their colour get an outline */
 @media (forced-colors: active) {
   .button { border: 1px solid; }
-  [role="option"][aria-selected="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
+  [role="option"][aria-selected="true"], .look label:has(:checked) { outline: 2px solid Highlight; outline-offset: -2px; }
   header nav a[aria-current]::after { background: Highlight; }
-  .winter:is(svg), .caps { display: none !important; }
+  body::before, body::after, footer.site::before, footer.site::after, .hills { display: none !important; }
 }
-@media print { header.site nav, .look, .toc, .wave, .cut, .winter, .demo { display: none !important; } }
+@media print { header.site nav, .look, .toc, .wave, .cut, .hills, .caps, .air, .pile, .rime, .icicles, .frost, .lights, .demo, .shot video, .plain { display: none !important; } body::before, body::after, footer.site::before, footer.site::after { display: none !important; } }
 
 * { box-sizing: border-box; }
 html { scroll-padding-top: 1rem; }
@@ -47,7 +51,7 @@ body { margin: 0; background: var(--page); color: var(--text); font: 1.0625rem/1
 .wrap { width: min(100% - 2.5rem, 80rem); margin-inline: auto; }
 a { color: var(--link); text-underline-offset: .2em; }
 :focus-visible { outline: 3px solid var(--link); outline-offset: 3px; border-radius: 4px; }
-main:focus { outline: none; }
+main:focus, h1:focus { outline: none; }
 [hidden] { display: none !important; }
 .skip { position: absolute; left: -999px; }
 .skip:focus { left: 1rem; top: 1rem; background: var(--page); padding: .5rem 1rem; z-index: 1; }
@@ -67,8 +71,20 @@ nav ul { display: flex; flex-wrap: wrap; gap: 0 1.25rem; list-style: none; margi
 header nav a { position: relative; display: flex; align-items: center; min-height: 44px; min-width: 44px; }
 header nav a[aria-current] { color: var(--text); font-weight: 600; text-decoration: none; }
 header nav a[aria-current]::after { content: ""; position: absolute; inset: auto 0 4px; height: 3px; border-radius: 2px; background: var(--rose); view-transition-name: marker; }
-.look { display: flex; align-items: center; gap: .5rem; color: var(--muted); }
-.look select { min-height: 44px; font: inherit; color: var(--text); background: var(--page); border: 1px solid var(--border); border-radius: var(--radius); padding: 0 .5rem; }
+/* Four looks side by side, one press each. The marked field slides to the chosen one; its place comes from the checked radio button. */
+.look { --at: 0; position: relative; display: grid; grid: 44px / repeat(4, minmax(0, 1fr)); width: 11rem; color: var(--muted); background: var(--page); border-radius: var(--radius); }
+.look:has([value="light"]:checked) { --at: 1; }
+.look:has([value="dark"]:checked) { --at: 2; }
+.look:has([value="black"]:checked) { --at: 3; }
+.look::before { content: ""; position: absolute; inset: 0 75% 0 0; translate: calc(var(--at) * 100%); background: color-mix(in srgb, var(--rose) 28%, var(--page)); border: 2px solid var(--rose); border-radius: var(--radius); }
+.look label { position: relative; display: flex; align-items: center; justify-content: center; gap: .4rem; border-radius: var(--radius); font-size: .95rem; cursor: pointer; }
+.look label:has(:checked), .look label:hover { color: var(--text); }
+.look label:has(:focus-visible) { outline: 3px solid var(--link); outline-offset: 3px; }
+.look input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.look svg { width: 1.3rem; height: 1.3rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.look .solid { fill: currentColor; stroke: none; }
+.look .ink { fill: #000000; }
+.look span { position: absolute; clip-path: inset(50%); }
 .button { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; background: var(--rose); color: var(--button-text); font-weight: 600; text-decoration: none; padding: .5rem 1.4rem; border-radius: var(--radius); }
 .button:hover { text-decoration: underline; }
 .quiet { background: none; color: var(--text); border: 1px solid var(--muted); }
@@ -76,7 +92,7 @@ header nav a[aria-current]::after { content: ""; position: absolute; inset: auto
 /* Front page: page and band colours take turns (60-30), rose is only for actions, links and the played wave (10) */
 .home section { padding-block: clamp(3rem, 7vw, 6rem); }
 .band { background: var(--band); }
-.hero.hero { padding-block: clamp(1.5rem, 5vh, 4rem) 0; overflow-x: clip; }
+.hero.hero { padding-block: clamp(1.5rem, 5vh, 4rem) 0; }
 .hero > .wrap { display: grid; gap: 2rem 3rem; align-items: center; }
 .home h1 { font-size: clamp(2.5rem, min(12vw, 15vh), 5.5rem); line-height: 1.08; margin: 0 0 1.25rem; }
 .lead { font-size: 1.2rem; color: var(--muted); max-width: 36rem; margin: 0 0 1.5rem; }
@@ -94,6 +110,11 @@ header nav a[aria-current]::after { content: ""; position: absolute; inset: auto
 }
 [data-theme="dark"] .shot .light, [data-theme="black"] .shot .light { display: none; }
 [data-theme="dark"] .shot .dark, [data-theme="black"] .shot .black { display: block; }
+/* Clips of the app lie over the picture (front.js); on phones they show the right side, with the lyrics */
+.shot { position: relative; }
+.shot video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 100% 0; border: 1px solid var(--border); border-radius: var(--radius-lg); opacity: 0; transition: opacity var(--open); }
+.shot video.on { opacity: 1; }
+.plain.clip { display: block; position: absolute; right: 0; top: 100%; margin: 0; }
 .sources { margin: 0; }
 .sources div { display: grid; grid-template-columns: 8rem 1fr; gap: 1rem; padding: .9rem 0; border-bottom: 1px solid var(--border); }
 .sources div:first-child { padding-top: .2rem; }
@@ -116,9 +137,9 @@ kbd { display: inline-block; min-width: 2.2rem; text-align: center; font: 600 .9
 [data-os="other"] .other-os { display: block; font-weight: 600; margin: 0 0 1rem; }
 [data-os="windows"] .for-linux, [data-os="linux"] .for-windows { background: none; color: var(--text); border: 1px solid var(--muted); }
 
-/* Command palette to try out. It needs theme.js; without it the picture stays. */
-.demo, [data-js] .still { display: none; }
-[data-js] .demo { display: block; background: var(--page); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+/* Command palette to try out. It needs front.js; without it the picture stays. */
+.demo, [data-front] .still { display: none; }
+[data-front] .demo { display: block; background: var(--page); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
 .ask { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1rem; padding: .75rem 1rem; border-bottom: 1px solid var(--border); }
 .ask label { font-weight: 600; }
 .ask input { flex: 1 1 12rem; min-width: 0; min-height: 44px; font: inherit; color: var(--text); background: var(--raised); border: 2px solid var(--rose); border-radius: var(--radius); padding: 0 .75rem; }
@@ -135,13 +156,21 @@ kbd { display: inline-block; min-width: 2.2rem; text-align: center; font: 600 .9
 .lyrics span { display: block; max-width: 90%; transform-origin: 0 50%; } /* room to grow */
 .lyrics span:nth-child(4) { color: var(--sung); scale: 1.1; }
 
+/* Whatever opens and closes: the row grows from 0 to the height of the text. Browsers without ::details-content open it at once. */
+details::details-content { display: grid; grid-template-rows: 0fr; }
+details[open]::details-content { grid-template-rows: 1fr; }
+details > :not(summary) { min-height: 0; overflow-y: clip; }
+summary { list-style: none; justify-content: space-between; gap: 1rem; }
+summary::-webkit-details-marker { display: none; }
+/* A plus made of two lines; the upright one shrinks when it opens. */
+summary::after { content: ""; flex: none; width: .9rem; height: .9rem; color: var(--link); background: linear-gradient(currentColor 0 0) center / 100% 2px no-repeat, linear-gradient(currentColor 0 0) center / 2px 100% no-repeat; }
+[open] > summary::after { background-size: 100% 2px, 2px 0; }
+
 /* Questions */
 .faq details { border-bottom: 1px solid var(--border); }
-.faq summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 52px; font-weight: 600; cursor: pointer; }
-.faq summary::-webkit-details-marker { display: none; }
-.faq summary::after { content: "+"; font-size: 1.5rem; font-weight: 400; color: var(--link); }
-.faq [open] summary::after { content: "\2212"; }
-.faq details p { margin: 0 0 1.1rem; }
+.faq summary { display: flex; align-items: center; min-height: 52px; font-weight: 600; cursor: pointer; }
+.faq details p { margin: 0; }
+.faq details p::after { content: ""; display: block; height: 1.1rem; } /* space that closes with the text */
 
 /* Waveforms: bars keep their width at every screen size, wider screens show more of them. Without scroll timelines the wave is part-way. */
 .wave, .cut { position: relative; height: clamp(5rem, 16vh, 10rem); overflow: hidden; }
@@ -150,11 +179,22 @@ kbd { display: inline-block; min-width: 2.2rem; text-align: center; font: 600 .9
 .wave .played, .cut .kept { position: absolute; inset: 0; }
 .wave .played svg, .cut .kept svg { fill: var(--rose); }
 .wave .played { clip-path: inset(0 62% 0 0); }
+/* The live waveform (front.js) takes the place of the drawn one */
+.live, .plain:not(.clip) { display: none; }
+[data-live] .live { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
+[data-live] .wave > :not(.live) { display: none !important; }
+.plain { min-height: 44px; margin-right: 1.25rem; padding: 0; border: 0; background: none; color: var(--link); font: inherit; text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
+[data-live] #play, .plain.decorations { display: inline-block; }
 .cut { height: 6rem; margin-top: 2rem; border-radius: var(--radius); background: var(--page); }
 .cut .kept { clip-path: inset(0 30% 0 25%); background: color-mix(in srgb, var(--rose) 18%, transparent); }
 @media (prefers-reduced-motion: no-preference) {
-  @view-transition { navigation: auto; }
-  ::view-transition-group(*) { animation-duration: var(--page-change); }
+  /* No "@view-transition { navigation: auto }": theme.js changes pages without a reload and animates that itself. */
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: var(--page-change); }
+  /* Only fade here: the graphics card does that. A wipe (clip-path) repaints the whole page in every step and froze it. */
+  [data-change="look"]::view-transition-group(*), [data-change="look"]::view-transition-old(*), [data-change="look"]::view-transition-new(*) { animation-duration: var(--look-change); }
+  .look::before { transition: translate var(--open) cubic-bezier(.2, .8, .2, 1); }
+  details::details-content { transition: grid-template-rows var(--open) ease-out, content-visibility var(--open) allow-discrete; }
+  summary::after { transition: background-size var(--open) ease-out; }
   .button { transition: scale var(--press) ease-out; }
   .button:active { scale: .97; }
   .wave { animation: open var(--signature) cubic-bezier(.2, .8, .2, 1) both; }
@@ -170,35 +210,64 @@ kbd { display: inline-block; min-width: 2.2rem; text-align: center; font: 600 .9
 @keyframes play { from { clip-path: inset(0 88% 0 0); } to { clip-path: inset(0); } }
 @keyframes select { from { clip-path: inset(0 74% 0 25%); } }
 
-/* Winter, 1 December to 31 January (theme.js sets data-winter): snow falls behind the top of the front page and lies on the waveform.
-   The near hill has the colour of the next band, so the hero runs into it. With "reduce motion" the flakes stay still. */
-.winter, .caps { display: none; }
-[data-winter] :is(svg.winter, .caps) { display: block; }
-[data-winter] .hero { position: relative; isolation: isolate; overflow: clip; background: radial-gradient(70rem 32rem at 75% -10%, var(--band), transparent); }
-svg.winter { position: absolute; z-index: -1; pointer-events: none; }
-.snow { left: -20px; top: -800px; width: calc(100% + 40px); height: calc(100% + 800px); fill: var(--flake); opacity: .5; }
-.far { scale: .6; transform-origin: 50% 100%; opacity: .35; }
-.hills { left: 50%; bottom: 0; width: 5120px; height: 300px; margin-left: -2560px; fill: var(--band); }
+/* Scenery on every page and every day: a sky behind the top, and hills (site/build.ps1 draws them). Stars and a moon in the dark looks, a pale sun in Light.
+   On the front page the near hill has the colour of the next band, so the hero runs into it. On other pages the hills stand on the footer. */
+body::before { content: ""; position: absolute; z-index: -1; inset: 0 0 auto; height: 46rem; pointer-events: none;
+  background: radial-gradient(1.1px 1.1px at 12% 22%, var(--star) 60%, transparent), radial-gradient(1.5px 1.5px at 67% 9%, var(--star) 60%, transparent), radial-gradient(1px 1px at 84% 61%, var(--star) 60%, transparent),
+    radial-gradient(1px 1px at 31% 74%, var(--star) 60%, transparent), radial-gradient(1.4px 1.4px at 55% 43%, var(--star) 60%, transparent), radial-gradient(1px 1px at 91% 88%, var(--star) 60%, transparent), radial-gradient(70rem 32rem at 75% -10%, var(--band), transparent);
+  background-size: 311px 277px, 433px 359px, 311px 277px, 541px 419px, 433px 359px, 541px 419px, auto;
+  mask: linear-gradient(#000000 45%, transparent); }
+body::after { content: ""; position: absolute; z-index: -1; top: 5.2rem; left: 45%; width: 3.6rem; aspect-ratio: 1; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle at 30% 32%, var(--sun) 49%, var(--moon) 52%); }
+.text::before { height: 24rem; opacity: .6; }
+.text::after { display: none; }
+.hero { position: relative; overflow: clip; }
+.hills { position: absolute; z-index: 0; left: 50%; bottom: 0; width: 5120px; height: 420px; margin-left: -2560px; fill: var(--band); pointer-events: none; }
 .back { fill: color-mix(in srgb, var(--band) 70%, var(--page)); }
-.wave .caps { fill: color-mix(in srgb, var(--flake) 60%, #ffffff); }
-[data-snow="off"] .snow { display: none !important; }
-#snow { min-height: 44px; padding: 0; border: 0; background: none; color: var(--link); font: inherit; text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
-[data-winter] #snow { display: inline-block; }
+.m1 { stop-color: color-mix(in srgb, var(--band) 38%, var(--page)); } .m2 { stop-color: color-mix(in srgb, var(--band) 58%, var(--page)); } .mist { stop-color: var(--page); stop-opacity: .55; }
+.text footer.site { position: relative; }
+.text footer.site::before, .text footer.site::after { content: ""; position: absolute; z-index: -1; inset: auto 0 calc(100% - 1px); height: 200px; pointer-events: none; background: var(--band); mask: url("img/hill-near.svg") 50% 100% / 5120px 200px repeat-x; }
+.text footer.site::before { z-index: -2; background: color-mix(in srgb, var(--band) 60%, var(--page)); mask-image: url("img/hill-back.svg"); }
+
+/* Decorations. theme.js sets data-scene by its calendar: "", "winter", "winter lights" and so on; decor.js draws what moves.
+   Order from back to front: colours of the sections, hills, what flies, texts and pictures. On text pages all of it is behind the page. */
+.cabin, .snowman, .tree, .caps { display: none; }
+[data-scene~="winter"] :is(.cabin, .snowman, .caps), [data-scene~="lights"] .tree { display: block; }
+[data-scene=""] :is(.air, .pile, .rime, .icicles, .frost, .lights) { display: none; }
+.air { position: fixed; z-index: -1; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.home .air { z-index: 1; }
+.home :is(section, header, footer) > .wrap, .home .wave { position: relative; z-index: 2; }
+.ledge { position: relative; }
+.pile, .icicles, .rime, .lights { position: absolute; pointer-events: none; }
+.lights, header.site .icicles { z-index: -1; }
+.home :is(.lights, header.site .icicles) { z-index: 1; }
+.rime { border-radius: var(--radius-lg); }
+.frost { position: fixed; z-index: 3; top: 0; height: 100%; opacity: 0; pointer-events: none; background: linear-gradient(to right, color-mix(in srgb, var(--ice) 22%, transparent), transparent 70%); }
+.frost.right { right: 0; background: linear-gradient(to left, color-mix(in srgb, var(--ice) 22%, transparent), transparent 70%); }
+.frost.on { opacity: 1; }
+.white { fill: var(--pile); stroke: var(--pile-low); }
+.wall { fill: color-mix(in srgb, var(--groove) 80%, var(--text)); } .door { fill: var(--page); } .lit { fill: var(--lit); } .coal { fill: #14261f; }
+.band.band:is(path) { fill: none; stroke: var(--rose); stroke-width: 2.5; } .ears { fill: var(--rose); }
+.needles { fill: color-mix(in srgb, var(--local) 30%, var(--groove)); }
+.disc { fill: var(--lit); } .groove { fill: none; stroke: var(--page); stroke-opacity: .5; } .label { fill: var(--rose); }
+.lamp { fill: var(--rose); } .k1 { fill: var(--lit); } .k2 { fill: var(--local); }
+.snowman > * { scale: 0; } /* one ball after the other in the first half minute (decor.js) */
+.snowman:is([data-step="1"], [data-step="2"], [data-step="3"]) .one, .snowman:is([data-step="2"], [data-step="3"]) .two, .snowman[data-step="3"] .three { scale: 1; }
 @media (prefers-reduced-motion: no-preference) {
-  .snow { animation: fall 26s linear infinite, sway 7s ease-in-out infinite alternate; }
-  .far { animation-duration: 44s, 11s; }
+  .frost { transition: opacity .8s; }
+  .frost.on { transition: opacity 5s; }
+  .snowman > * { transition: scale 1.2s cubic-bezier(.2, .8, .2, 1); }
 }
-@keyframes fall { to { transform: translateY(800px); } }
-@keyframes sway { from { translate: -16px; } to { translate: 16px; } }
+.wave .caps { fill: var(--pile); }
 
 /* Text pages */
-.text main { padding-block: 2.5rem 5rem; }
+.text main { padding-block: 2.5rem 16rem; } /* room for the hills */
 .text article { max-width: 42rem; min-width: 0; }
 .text article > :first-child { margin-top: 0; }
 .toc { background: var(--band); border-radius: var(--radius); padding: .5rem 1rem; margin-bottom: 2rem; max-height: 45vh; overflow-y: auto; }
 .toc summary { display: flex; align-items: center; min-height: 44px; font-weight: 600; cursor: pointer; }
 .toc ul { list-style: none; margin: 0; padding: 0; }
-.toc a { display: flex; align-items: center; min-height: 44px; line-height: 1.3; }
+.toc a { outline-offset: -3px; display: flex; align-items: center; min-height: 44px; line-height: 1.3; }
 .notices { display: grid; gap: 1rem; }
 .notices section { background: var(--band); border-radius: var(--radius-lg); padding: 1.25rem 1.5rem; }
 .notices h2 { margin: 0 0 .5rem; }
@@ -229,7 +298,6 @@ footer p { margin: 0 0 .5rem; max-width: 60rem; }
 
 /* Logo and look menu on the first line, the page menu below it, until all of it fits on one line */
 @media (max-width: 50rem) {
-  .look span { position: absolute; clip-path: inset(50%); }
   header.site .wrap { gap: 0 1rem; }
   header nav { order: 3; flex-basis: 100%; }
 }
@@ -264,6 +332,8 @@ footer p { margin: 0 0 .5rem; max-width: 60rem; }
   .has-toc main { display: grid; grid-template-columns: 16rem minmax(0, 1fr); gap: 3rem; align-items: start; }
   .toc { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); margin: 0; }
 }
+@media (min-width: 76rem) { .look { width: 23rem; } .look span { position: static; clip-path: none; } }
+@media (max-width: 22rem) { .look { width: 9rem; } header.site nav ul { gap: 0 .1rem; } }
 @media (min-width: 112rem) { .wrap { width: min(100% - 6rem, 96rem); } }
 /* A phone held sideways: headline, text and buttons on the first screen */
 @media (max-height: 30rem) and (min-width: 40rem) {
