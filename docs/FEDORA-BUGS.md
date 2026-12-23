@@ -69,7 +69,8 @@ session). Item 4 is fixed on this branch. The Windows session gets them with a n
 - **Actual:** `[UiHangDetector] UI thread was busy for 307 ms` right after start, before the first frame (a 1 s stall was
   seen on an earlier run). It happens while the main window is built (XAML load and JIT in a dev build); `PROJECT.md`
   records the same for the first Profile and Settings opens. Not reproduced in playback or later.
-- **Status:** **open**, minor; probably not a bug (release builds are ReadyToRun). Check a release build.
+- **Status:** **open**, minor; probably not a bug (release builds are ReadyToRun).
+  Packed build checked 23-Dec-2026: the line is still there, but shorter (253 ms; the dev build 491 ms the same day).
 
 ## 6. Open: Orca does not read Avalonia apps
 
@@ -86,33 +87,181 @@ Ctrl+K palette. All of those were otherwise fine (nothing clipped, plurals right
 - **Steps:** language Russian, default sidebar width (Normal), look at the Filters block.
 - **Expected:** "Недавно добавленные" fits.
 - **Actual:** the last letter is cut off at the sidebar's right edge. Every time.
-- **Status:** fits on Windows since the sidebar work (seen 22-Dec-2026). Look once more on Fedora.
+- **Status:** fits on Windows since the sidebar work (seen 22-Dec-2026). Still cut off on Fedora (23-Dec-2026, about half a letter):
+  Fedora has no Inter or Segoe UI, so the text is drawn in Noto Sans, which is wider. **Fixed 23-Dec-2026** with a shorter text,
+  "Недавно добавлено"; seen on Fedora.
 
 **7b. Dates and the "Local" chip stay English.**
 - **Steps:** language Russian, open the library list.
 - **Expected:** the Added column in Russian ("18 дек. 2026") and a Russian source name.
 - **Actual:** "18 Dec 2026" and "Local". Cause: `TrackViewModel.cs:18` and `TrackDetailViewModel.cs:234`, `235`, `255` format
   dates with `"dd MMM yyyy"` and no culture, so the app's language is not used. `RelativeTimeConverter.cs:29` does pass a culture.
-- **Status:** dates fixed 22-Dec-2026 (month names follow the app language); the "Local" chip is still open.
+- **Status:** dates fixed 22-Dec-2026 (month names follow the app language); the "Local" chip is still open, "Unknown" too (seen 23-Dec-2026).
 
 **7c. Slider units.**
 - **Steps:** language Russian, Settings > Audio.
 - **Expected:** "300 мс", "5 с".
 - **Actual:** "300 ms", "5 s".
-- **Status:** fixed in the code 22-Dec-2026, not yet seen on screen.
+- **Status:** fixed in the code 22-Dec-2026; seen on Fedora 23-Dec-2026 ("мс", "с").
 
 **7d. Switching language while the app runs leaves the sort box stale.**
 - **Steps:** with the app open, change the language (Russian to English or back), look at the sort box above the list.
 - **Expected:** it changes with everything else.
 - **Actual:** it keeps the old language ("Date Added" after switching to Russian, "Дата добавления" after switching back)
   until the next start. Everything else updates.
-- **Status:** fixed 22-Dec-2026 (sort names follow the language).
+- **Status:** fixed 22-Dec-2026 (sort names follow the language); seen on Fedora 23-Dec-2026.
 
 ## 8. Tooling note (not a bug in the app)
 
 The dev channel's `screenshot` leaves out the sidebar icons on Linux; the real window draws them. It can also catch a
-page half switched (new header, old body): wait a second and take it again. In the first frame after start the player bar
+page half switched (new header, old body): wait a second and take it again. It also draws boxes with a shadow empty on a scaled screen (the avatar,
+the pass QR; the cause is in item 15): `"scale": 1` draws them. To see the real window, capture its pixels: `import -window <id>`. In the first frame after start the player bar
 shows an empty box where the volume and buttons go; it fills in when the app has loaded.
+
+## 9. A FLAC made by the track editor states the length of the original
+
+- **Found on:** Fedora, 23-Dec-2026, FFmpeg 9.0.3. The code is shared; not tried on Windows.
+- **Steps:** right-click a 60 s FLAC > "Cut or split..." > from 0:10 to 0:25 > Run. Then `ffprobe -show_entries format=duration` on the new file.
+- **Expected:** 15 s.
+- **Actual:** the file holds 15 s of sound, but its header says 60 s and it starts at 9.98 s. NullWave shows 15 s (it writes the length itself);
+  other players, and NullWave after the file is read again, see 60 s. MP3 parts are right. "Join into one track" uses the same copy.
+- **Cause:** `TrackEditor.CutArgs` and `MergeArgs` use `-c copy`. FFmpeg then keeps the FLAC header (number of samples) and the frame numbers of the source.
+- **Fix:** FLAC is written anew with FFmpeg's FLAC encoder, which is lossless (80 cuts at random points compared: identical sound, 16 and 24 bit).
+  A fixed block size is needed: without it the encoder refuses some start points. Other formats are still copied. Test added.
+- **Also found, 23-Dec-2026: joining FLAC files could lose a whole song.** Join two FLAC files where the second has larger blocks than the
+  first (for example 6 s + 2 s). **Expected:** 8 s. **Actual:** 6 s, no error, and the library still says 8 s. The originals are not touched.
+  **Cause:** FFmpeg's concat list keeps the first file's header, and every later block larger than it states is thrown away. Not Fedora-only by
+  its cause; not tried on Windows. **Fix:** FLAC files are joined through FFmpeg's `concat` filter (`MergeFlacArgs`). Test added.
+  Files that differ in sample rate, bit depth or channels are joined in the format of the first one, so that case is not lossless.
+- **Status:** **fixed**. The cut was also tried in the running app; the join only by the test (real service, real FFmpeg).
+
+## 10. Month names keep the old language after a language switch
+
+- **Steps:** open the app in English, switch to Russian in Settings, look at the Added column and at Profile.
+- **Expected:** "23 дек. 2026" and "Участник с декабря 2026".
+- **Actual:** "23 Dec 2026" and "Участник с December 2026" until the next start (the same the other way round). After a restart both are right.
+- **Cause:** `LocalizationService.UseMonthNamesOf` sets only `DefaultThreadCurrentCulture`. Avalonia gives the UI thread a culture of its own
+  as soon as it runs, and then the default no longer counts. Profile also was not told that `MemberSince` changed. Not Linux-only by the code; seen on Fedora.
+- **Fix:** the culture of the calling (UI) thread is set too, and Profile announces the month again. Test added.
+- **Status:** **fixed**, seen on Fedora for Profile. Rows already on screen: see 12a.
+
+## 11. Wipe or "Delete API keys" in one data folder breaks the saved keys of every other one (Linux)
+
+- **Found by reading the code**, 23-Dec-2026. Not run on purpose: it would delete the real master key.
+- **Steps:** save an API key in the normal NullWave. Start NullWave with another folder (`--home /tmp/x`), use "Delete API keys" or "Wipe everything" there.
+- **Expected:** only the folder `/tmp/x` is touched.
+- **Actual (by the code):** the master key in the keyring is deleted. It is the same for all data folders, so the `keys.enc` of the
+  normal folder can no longer be opened, and the keys have to be typed in again. A normal user with one folder is not affected.
+- **Cause:** `SecretServiceProtector` stores the key as `application=dev.nullwave.keystore, purpose=keystore-master`, without the folder;
+  `KeyStoreService` clears it when keys are deleted.
+- **Status:** **open**, not fixed: a key per folder needs a move of the existing key. Until then do not try a wipe with `--home` on Linux.
+
+## 12. Added column: months of rows on screen, and the column is cut beside a side panel
+
+- **Steps:** switch the language and look at songs that are on screen. Open the queue or lyrics at the normal window size.
+- **Actual:** (a) after item 10's fix, rows already on screen still show the old month name until they are drawn anew (restart).
+  (b) with the panel open the date is cut ("23 Dec 2("), in Russian the heading "Добавлено" too. Noto Sans is wider than the Windows font.
+- **Status:** **open**, cosmetic. Not fixed during the feature freeze.
+
+## 13. Tests: language tests fail when only part of the suite is run
+
+- **Steps:** `dotnet test tests/NullWave.Tests --filter "FullyQualifiedName~View|FullyQualifiedName~Dialog|FullyQualifiedName~Window|FullyQualifiedName~Settings|FullyQualifiedName~Language"`
+- **Expected:** all pass, as in the full run and when `LanguageSwitch` runs alone.
+- **Actual:** 8 or 9 fail with "The calling thread cannot access this object because a different thread owns it". Commit `bf234f3` does the same.
+- **Cause (from the stack, not proven further):** controls left from earlier UI tests still follow the language, and these tests switch it from a test thread.
+- **Status:** **open**, tests only. Run the suite whole.
+
+## 14. A fresh pairing invite counts as expired when the joining computer's clock is fast
+
+- **Found:** 23-Dec-2026, pairing with the Windows PC. The PC's clock was more than 3 minutes ahead of the laptop's (the laptop is synced); it still worked.
+- **Steps:** set the guest's clock 5 minutes or more ahead, make an invite on the host, join at once.
+- **Expected:** it pairs. **Actual (from the code, not tried):** "The invite has expired. Create a new one on the other device.", for every new invite too.
+- **Cause:** `PeerNode.JoinAsync` compared the invite's end time, made with the host's clock, with the guest's clock.
+  The host checks the time itself (`TryConsumeToken`), so the guest's check added no safety.
+- **Status:** **fixed 23-Dec-2026** in `59d258a` (by the Windows session, with a test for a guest 10 minutes ahead): only the host decides whether an
+  invite is still valid. Not repeated between the two machines. The PC's clock was 229 seconds fast.
+
+## 15. "Save as image" cuts the QR code of the NullWave pass, and the exported profile card has no avatar
+
+- **Found:** 23-Dec-2026. The code is shared; not tried on Windows.
+- **Steps:** Profile > Sharing > "Save as image". Profile > "Export profile card" (without an avatar picture of your own).
+- **Expected:** the picture looks like the window.
+- **Actual:** the pass picture shows only the upper left part of the QR code, twice as large, so it cannot be scanned. On the card the avatar circle is empty.
+  After saving, the pass also jumped to the top left in the window and covered its title.
+  Small and still open: a JPG of the pass has black corners (JPG has no transparency), and the card shows its "..." menu button.
+- **Cause:** `ProfileWindow.ExportProfileCard` draws at scale 2 with `RenderTargetBitmap` (192 dpi). The contents of a box with a `BoxShadow` are then
+  scaled twice. The same window drawn at 1 is right, at 1.5 the QR is moved and enlarged, at 2 it is out of the picture (Avalonia 12.2.2).
+- **Fix:** the picture is painted with a `VisualBrush` at normal DPI, and the parent lays the element out again afterwards.
+- **Status:** **fixed**, seen on Fedora as PNG and JPG; the saved QR is the same as in the window (similarity 0.999996). It was not scanned with a phone,
+  and there is no automatic test (the headless tests do not draw).
+
+## 16. A radio stream address without a known ending is added as a song
+
+- **Steps:** add `https://kexp.streamguys1.com/kexp160.aac` (done through the dev channel's `import_url`, not typed by hand).
+- **Expected:** a radio station. **Actual:** a song titled "kexp.streamguys1.com/kexp160.aac" by the artist "https:", which did not play. As `.pls` or `.m3u` it works.
+- **Cause:** `TrackInputViewModel.DetectMediaType` knows a stream only by `.m3u8`, `.m3u`, `.pls`, "icecast", "/stream" or a host with "radio" in it.
+- **Status:** **open**, not fixed during the feature freeze.
+
+## 17. File sizes on the Files page stay English in Russian
+
+- **Steps:** language Russian, open Files. **Expected:** "5,1 МБ". **Actual:** "MB".
+- **Cause:** `FileSizeConverter` (`FileSystemConverters.cs:32`) has fixed units; some texts in `Locales.cs` with a unit were not checked.
+- **Status:** **open**, cosmetic.
+
+## 18. Linux: an expired invite says "refused" instead of "expired" (one test fails)
+
+- **Found:** 23-Dec-2026, commit `59d258a`. Every time on Fedora, and in the Ubuntu check on GitHub.
+- **Steps:** `dotnet test tests/NullWave.Tests --filter "FullyQualifiedName~A_guest_whose_clock"`, or join with an invite older than 5 minutes.
+- **Expected:** "The invite has expired. Create a new one on the other device." **Actual:** "The other device refused the request." Pairing itself works.
+- **Cause:** the host hangs up. The new code in `PeerNode.JoinAsync` expects an `IOException` then. On Linux the read ends normally instead (an empty answer),
+  and `PeerSession.RequestAsync` turns that into "refused".
+- **Fix:** treat an empty answer (`reply == null`) in `RequestAsync` like a dropped connection (`EndOfStreamException` is an `IOException`).
+- **Status:** **fixed 23-Dec-2026** in `6a8b6b7` (by the Windows session, as proposed); the test passes on Fedora and Arch.
+
+## Seen on 23-Dec-2026, but not NullWave bugs
+
+- Playback pauses when the chosen output device disappears: WirePlumber's own setting `linking.pause-playback`. Play and Next then work on the normal output.
+- Switching Mono during a song cuts the sound for about 0.9 s (known VLC 3 limit). A radio stream took about 6 s to start on a slow network.
+- One toast was empty in a Settings screenshot: probably the screenshot fault from item 8, not checked.
+
+## Tested on Fedora, 23-Dec-2026 (0.7.0)
+
+Fedora 45 Workstation, GNOME on Wayland, .NET SDK 10.0.115, VLC 3.0.24, PipeWire 1.6.12, WirePlumber 0.5.19, FFmpeg 9.0.3, yt-dlp 2026.12.12,
+node as JS runtime (no deno). Source: `bf234f3` plus the fixes above (all but item 14). Packages: CI run 51318159762, built from `c3b47c3`, so **not** the
+newest commit. Every run used an empty scratch folder. The letters are those of [FEDORA-CHECKLIST-0.7.0.md](FEDORA-CHECKLIST-0.7.0.md).
+
+| Part | Tested | Result |
+|---|---|---|
+| A1 | Debug and Release build | 0 warnings, 0 errors |
+| A1 | `dotnet test`, whole suite | 2480 of 2480 before the changes, 2482 of 2482 after them, none skipped. Only part of it: item 13 |
+| A1 | Smoke walk, 54 pictures looked through in English and Russian | 77 steps, 0 failed; items 7, 12 |
+| A2 | Checksums; tar.gz and AppImage start, play mp3, flac, m4a, exit | passed, exit code 0, no problems logged |
+| A2 | Smoke walk on the packed program | 77 steps, 0 failed |
+| A2 | Start-up hang line | still there: 253 ms packed, 491 ms Debug (item 5) |
+| A3 | 0.6.6 AppImage with 50 songs, then 0.7.0 AppImage on the same folder | 50 songs, language, theme and crossfade kept, backup made, schema 13, integrity ok, no `.tmp-shm` or `.tmp-wal` |
+| A4 | Radio: https stream, `.pls`, `.m3u` | plays; item 16 for a plain `.aac` address |
+| A4 | Stream volume after a restart | follows the slider |
+| A4 | Equalizer on/off and preamp, ReplayGain switch, "Level loud tracks", near-gapless, crossfade then Next at once | no gap, freeze or error (measured, not heard). An equalizer preset was not measured |
+| A4 | Output device: switch, and remove the one in use | switch works; removing it pauses (see above) |
+| A5 | MPRIS over D-Bus: metadata, play/pause, seek, position, volume | passed. Next only inside the app: no queue was loaded for the MPRIS call |
+| A5 | Second start | ends with "already running", code 0. That the first window comes to the front was not proven |
+| A5 | Exit during a download; `kill -TERM` | asks first; ends with 0, no yt-dlp left |
+| A5 | Keep-awake | on while playing, off on pause |
+| A5 | Russian: 7a, 7c, 7d | seen right (7a after the fix) |
+| A6 | Synced lyrics scroll, Reload | passed (LRCLIB) |
+| A6 | Ctrl+K: songs, commands, online search | passed, 15 + 15 online results |
+| A6 | Track editor: cut and split MP3, cut FLAC | originals unchanged (same checksums); items found and fixed: 9. FLAC join only by a test |
+| A6 | Four winter pictures and Snowy night, Dark and Light | drawn, text readable |
+| A6 | Downloads: one video, Stop on a playlist, restart with waiting ones | passed, no `.part` files left |
+| A6 | Plugin store Refresh | clear message (list not signed), no crash |
+| A7 | Rights | data folder 700, `keys.enc` 600 |
+| B | Pairing over Wi-Fi: laptop 0.7.0 as host, Windows 0.7.1 (in development) as guest | same code (796 578) on both, paired, "Read only", no log errors, no firewall change needed. Windows reports it reached the laptop again after its own restart |
+| B | Pairing of two copies on the laptop (loopback) | same code on both, paired |
+| - | Profile: "Save as image", "Export profile card" | wrong, fixed: item 15 |
+
+**Not tested:** wipe (on purpose, item 11); the environment of a plugin process (no plugin could be installed); pairing with Windows as host, Deny, a used
+invite; the rest of section B (listening by ear, media keys and widget, tray, drag and drop, gamepad, battery, real keys in the keyring,
+`nullwave://` from the browser); section C; the fixes on Windows; packages of the newest commit.
 
 ## Passed on Fedora, 2026-12-18 (for the record)
 
@@ -128,6 +277,8 @@ and comes back with Rebuild (when the folder is a download folder; Rebuild does 
 for the pages listed in item 7.
 
 ## Not tested (needs a person or hardware)
+
+As of 18-Dec-2026; the section for 23-Dec-2026 above covers some of these since.
 
 Drag and drop from the file manager, listening by ear, output device switch (one sink here), keyring on real keys,
 password backup and restore (file picker; the dev channel refuses password fields), Wipe everything (hold to confirm), pairing, the real AppImage, tar.gz, arm64

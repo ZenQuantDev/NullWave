@@ -145,7 +145,7 @@ Wiping a custom data folder removes NullWave-named folders whole, `downloads` in
 - Opening Profile or Settings the first time takes 0.3 to 0.5 s in a dev build (XAML load and JIT); the second open takes about 0.1 s and Linux release builds are ReadyToRun, so this is not a bug.
 - "Roses" stays at 0:00 after an import: not reproduced, no log of it. Needs a fresh log from a failing import.
 - Album-art background width (it seemed to stop short of the right edge): checked 14-Dec on a scratch app with a 6-colour test cover. The picture covers the full width (the last colour band is just very pale in the light theme); the details panel on the right is opaque on purpose. Not reproduced; if it shows again, keep the screenshot and the window size.
-- Pairing is not tested between two real machines yet: LAN first, then Tailscale. (Update 23-Dec-2026: LAN works between a PC and Windows Sandbox; Tailscale is ticked in TESTING.md.)
+- Pairing is not tested between two real machines yet: LAN first, then Tailscale. (Update 23-Dec-2026: LAN works between a PC and Windows Sandbox, and over Wi-Fi between the Fedora laptop and the PC; Tailscale is ticked in TESTING.md.)
 - Artist biography without Last.fm Pro and the app icon: see "Ideas for later". The release gate has not run on a real tag yet.
 
 ---

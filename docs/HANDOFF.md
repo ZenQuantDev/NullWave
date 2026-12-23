@@ -6,7 +6,7 @@ Shortened at the end of 22-Dec-2026: finished work is in `CHANGELOG.md`, the det
 ## Start here
 
 **State.** 0.7.0 is feature-complete and in **feature freeze** (owner, 22-Dec-2026): only fixes, texts and docs, plus item 1 below. New ideas go to `ROADMAP.md` for 0.7.1 or later.
-There is no 0.6.7. Schema 13 is in: no more database changes in 0.7.0. Debug and Release build with 0 warnings, 2480 tests pass (23-Dec-2026).
+There is no 0.6.7. Schema 13 is in: no more database changes in 0.7.0. Debug and Release build with 0 warnings, 2485 tests pass (23-Dec-2026, Fedora).
 
 **Done 23-Dec-2026** (details in `CHANGELOG.md`):
 - Stop button for a running playlist download. Tried with the fake downloader; owner: try it once with a real playlist.
@@ -24,9 +24,11 @@ There is no 0.6.7. Schema 13 is in: no more database changes in 0.7.0. Debug and
 1. **Better tags (genre, year).** Many smart playlists come out nearly the same because songs have few tags. First the owner presses the library health button
    (Settings > Maintenance) on the real library and sends the numbers. Then decide: skip, a small part, or all of FUTURE-DESIGN 19. No database changes.
 2. Owner: the boxes still open in `docs/HOME-TESTS.md` (support bundle, laptop battery, audio by ear; upgrade and wipe were confirmed 23-Dec-2026).
-3. Fedora: [FEDORA-CHECKLIST-0.7.0.md](FEDORA-CHECKLIST-0.7.0.md), for a Claude session on the laptop. The biggest untested part.
+3. Fedora: Claude's part of [FEDORA-CHECKLIST-0.7.0.md](FEDORA-CHECKLIST-0.7.0.md) was run on 23-Dec-2026; results and bugs are in [FEDORA-BUGS.md](FEDORA-BUGS.md) (items 9 to 18 and the table
+   "Tested on Fedora"). Nothing found there has to stop the release. Left: section B (owner), and a look at the FLAC and "Save as image" fixes on Windows (shared code, tried only on Fedora).
 4. The release banner (the README screenshots are new since 23-Dec-2026); publish the website and the plugin list (below).
-5. Release rehearsal: done 23-Dec-2026 (run 51318159762, all green, nothing published). Again only if packaging changes.
+5. Release rehearsal: done 23-Dec-2026 (run 51318159762, all green, nothing published). Those packages were built from `c3b47c3`, before the fixes of the
+   Fedora run: build them once more and start them on both systems before the release.
 6. Release, 02-Jan-2027 (version, CHANGELOG date and `docs/RELEASE-NOTES-0.7.0.md` are ready; change the date in CHANGELOG if the day moves): banner, PR to `main` ("Rebase and merge"), tag `v0.7.0` on `main`.
    The tag builds a draft and then waits: GitHub asks the owner to approve (Actions > the run > Review deployments, within 30 days). Look at the draft first. Approve publishes it and starts the WinGet workflow; Reject leaves the draft.
    The approval comes from the environment `release` (Settings > Environments, reviewer ZenQuantDev, only `v*` tags). `verify` stops the run if the reviewer is missing.
@@ -37,6 +39,8 @@ improve what exists, convert songs and covers, "Add this link?" from the clipboa
 `main` allows no merge commits: use "Rebase and merge" for 0.7.0, then move the new branch: `git rebase --onto origin/main dev/v0.7.0 dev/v0.7.1`. The owner approves the release by hand.
 
 **Waiting for the owner:**
+- **Linux keyring** (FEDORA-BUGS 11). All data folders of one user share one master key, so "Wipe everything" or "Delete API keys" in a test folder makes the saved keys of the
+  real folder unreadable. Decide: one key per folder (the present key has to be moved) or leave it. Until then: no wipe with `--home` on Linux.
 - **Clipboard question.** Reading the clipboard has not worked since Avalonia 12 (`ClipboardHelper.GetTextAsync` looks for methods that no longer exist). The fix is
   one line (`await clipboard.TryGetTextAsync()`), but it was **not** made: opening the Add box would then look up a copied link online without a click, and
   opening Profile would load a copied profile code by itself. `PRIVACY.md` says nothing about it. Proposal: 0.7.1, with a small "Add this link?" message first.
@@ -64,6 +68,8 @@ improve what exists, convert songs and covers, "Add this link?" from the clipboa
 `System.Security.Cryptography.ProtectedData`, `Microsoft.Extensions.TimeProvider.Testing`); they wait until NullWave moves from .NET 10.
 
 ## Already checked: do not do it again
+- **Claude, 23-Dec-2026, Fedora 45 laptop:** tar.gz and AppImage, update from 0.6.6, radio, sound settings (measured, not heard), MPRIS, downloads, lyrics, palette, track editor, winter pictures, file rights.
+  Pairing over Wi-Fi with the laptop as host and the PC as guest (same code on both, no firewall change needed). Details and what was not tried: [FEDORA-BUGS.md](FEDORA-BUGS.md).
 - **Owner, 23-Dec-2026:** update from 0.6.5 to 0.6.6 in the app, equalizer, Wipe everything.
 - **Claude, 23-Dec-2026, packages of the release rehearsal** (this PC and Windows Sandbox without .NET and VLC; `tools/sandbox/Test-Sandbox.ps1`): install 0.6.6 and update to 0.7.0 (songs, settings,
   language kept; backup made; schema 13), delta package gives the same 400 files as the full one, clean install, all 77 smoke steps, Framework installer fetches .NET, uninstall (app, shortcuts and

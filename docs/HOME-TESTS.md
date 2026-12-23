@@ -15,6 +15,7 @@ Use a scratch data folder for anything destructive: `NULLWAVE_HOME=<empty folder
 - [ ] After a wipe, look for leftovers: `%APPDATA%\NullWave`, the keyring entry (Credential Manager), `nullwave://` link in the registry. Write down what is left.
 - [ ] Devices: pair two instances (or two machines) over LAN and over Tailscale. The code matches on both screens; Deny works; a used invite fails.
   (Claude, 23-Dec: passed between this PC and Windows Sandbox over the network. Tailscale not repeated.)
+  (Claude, 23-Dec: also between the Fedora laptop as host and this PC as guest, over Wi-Fi: same code. Deny and a used invite not tried there.)
 - [ ] Devices with `--dev`: the picker shows Read only / Ask me every time / Full control. (No remote buttons exist yet, so only the picker and saving can be checked. Command behaviour is covered by automated tests.)
 - [ ] Roadmap leftovers (Phase 27): drag files into the library; Storm Detector and Refresh weather (Settings > Integrations); page-change "dip" feels smooth; Help > Export support bundle: open the zip and check that no path, key or paired-device name is in it (the redaction is unit-tested, the zip itself is not).
 - [ ] Screenshots: send me the changes you noticed in the README pictures (I do not know which ones yet; you wanted to discuss them later), then run the command in PLANS.md "README screenshots" on your dev data.
@@ -31,11 +32,16 @@ Use a scratch data folder for anything destructive: `NULLWAVE_HOME=<empty folder
 The full list, split into what Claude can do and what needs you: [FEDORA-CHECKLIST-0.7.0.md](FEDORA-CHECKLIST-0.7.0.md).
 
 - [ ] Build and run; play a local mp3, flac and m4a, and an https radio stream.
-- [ ] MPRIS: media keys and the desktop media widget show NullWave and respond (never run yet).
+  (Claude, 23-Dec: passed, measured, not judged by ear.)
+- [ ] MPRIS: media keys and the desktop media widget show NullWave and respond.
+  (Claude, 23-Dec: play, pause, seek, position and volume work over D-Bus. The keys and the widget were not tried.)
 - [ ] Gamepad detected; keymap editor works; tray (menu shows the song and the check mark) and window controls behave on your desktop (GNOME or KDE).
 - [ ] Wipe everything on a scratch folder: songs go to the trash (not deleted), data folder empty after restart.
+  **Not yet on the laptop with saved keys:** it would make the keys of the real folder unreadable ([FEDORA-BUGS.md](FEDORA-BUGS.md) 11).
 - [ ] Pair with the Windows machine; check the firewall (`firewall-cmd`) lets the pairing port in.
+  (Claude, 23-Dec: passed with the laptop as host; Fedora Workstation lets the port in without a change. The other direction is open.)
 - [ ] AppImage and tar.gz from the release rehearsal both start.
+  (Claude, 23-Dec: both start, play and close cleanly. Built before the fixes of that day.)
 
 ## Open questions only you can answer
 
