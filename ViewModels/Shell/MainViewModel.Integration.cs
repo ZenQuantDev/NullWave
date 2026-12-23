@@ -43,10 +43,10 @@ public partial class MainViewModel
             List<(Guid Id, Track? Kept)> changes;
             lock (_libraryChangesLock) { changes = _libraryChanges; _libraryChanges = new(); }
 
-            var removed = changes.Where(c => c.Kept == null).Select(c => c.Id).ToList();
-            foreach (var gone in removed) Player?.ForgetTrack(gone);
+            // The playlists first: the player may be playing one of them, and a song gone from it can no longer be replaced.
             if (_playlists.ApplyLibraryChanges(changes)) Playlist.Refresh();
-            foreach (var gone in removed) Detail?.CloseIfShowing(gone);
+            foreach (var (id, kept) in changes) Player?.ForgetTrack(id, kept);
+            foreach (var (id, kept) in changes) if (kept == null) Detail?.CloseIfShowing(id);
         });
     }
 
@@ -265,7 +265,7 @@ public partial class MainViewModel
         // A track removed from the library leaves every playlist too; Undo puts it back.
         foreach (var libraryVm in new[] { Library, RadioLibrary, AudiobookLibrary })
         {
-            libraryVm.GetPlaylistMemberships = _playlists.GetPlaylistIdsContaining;
+            libraryVm.GetPlaylistMemberships = _playlists.GetPlaces;
             libraryVm.RestorePlaylistMemberships = items => { _playlists.RestoreTracks(items); Playlist.Refresh(); };
         }
         _library.TrackMerged += (oldId, kept) => QueueLibraryChange(oldId, kept);
@@ -661,8 +661,8 @@ public partial class MainViewModel
 
         Input.RadioCatalogRequested += async () =>
         {
-            // Every radio plugin that is on. The large Radio Browser directory comes last, so stations of a plugin the user installed are not buried under it.
-            var radioProviders = _providerRegistry.GetAllActive(ProviderKind.Radio).OfType<IRadioProvider>()
+            // Every radio plugin that is on, also one that could not reach its server when NullWave started. The large Radio Browser directory comes last, so stations of a plugin the user installed are not buried under it.
+            var radioProviders = _providerRegistry.List(ProviderKind.Radio).Where(p => p.IsEnabled).OfType<IRadioProvider>()
                 .OrderBy(p => p.Descriptor.Id == RadioStreamHealer.DirectoryId).ThenBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
 
             // Live check against the library: match by the station tag OR by stream URL.
@@ -996,7 +996,7 @@ public partial class MainViewModel
         {
             // With lookups off BackfillAsync completes at once, so OnBackfillCompleted still starts Mood Mix.
             if (PowerStateService.ReadPowerState() != PowerState.Battery) _enrichment.BackfillAsync();
-            else if (_prefsService.Current.AutoGenerateMoodPlaylist) { _initialMoodPlaylistRun = true; _ = RunMoodPlaylistAsync(forceRefresh: false); }
+            else if (_prefsService.Current.AutoGenerateMoodPlaylist) Dispatcher.UIThread.Post(() => { _initialMoodPlaylistRun = true; _ = RunMoodPlaylistAsync(forceRefresh: false); }); // it changes the sidebar's list
         });
     }
 

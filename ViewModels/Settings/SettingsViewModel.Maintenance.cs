@@ -238,11 +238,11 @@ public partial class SettingsViewModel
             : string.Format(L("Settings_Maintenance_Status_ReimportComplete"), relinked);
         ToastService.Instance.Show(RepairStatus, relinked > 0 ? ToastType.Success : ToastType.Info, scope: "maintenance");
     }
-    /// <summary>Shows how many tracks had their tags cleared so they re-sync from the files.</summary>
-    public void ReportMetaResyncComplete(int cleared)
+    /// <summary>Shows for how many songs the tags are being fetched again, or (-1) that it could not start.</summary>
+    public void ReportMetaResync(int songs)
     {
-        RepairStatus = string.Format(L("Settings_Maintenance_Status_ResyncComplete"), cleared);
-        ToastService.Instance.Show(RepairStatus, ToastType.Success, scope: "maintenance");
+        RepairStatus = songs < 0 ? L("Settings_Maintenance_Status_ResyncBlocked") : string.Format(L("Settings_Maintenance_Status_ResyncComplete"), songs);
+        ToastService.Instance.Show(RepairStatus, songs < 0 ? ToastType.Warning : ToastType.Success, scope: "maintenance");
     }
     /// <summary>Toasts that the backup file was written.</summary>
     public void ReportBackupComplete(string fileName)

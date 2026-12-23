@@ -109,7 +109,9 @@ public partial class ExportService
     /// <summary>An artist or album name that every file system accepts, at most 80 characters.</summary>
     internal static string FolderName(string name) => Clip(FileNamer.Sanitize(name), 80);
     // Short enough for the 260 characters of a Windows path; never cuts an emoji in half.
-    private static string Clip(string s, int max) => s.Length <= max ? s : s[..(char.IsHighSurrogate(s[max - 1]) ? max - 1 : max)].Trim(' ', '.');
+    // Linux and phones count bytes (255 for a name), so 120 Japanese letters are too many: room stays for " (2).flac".
+    private static string Clip(string s, int max) => FileNamer.TruncateToByteLimit(
+        s.Length <= max ? s : s[..(char.IsHighSurrogate(s[max - 1]) ? max - 1 : max)].Trim(' ', '.'), 240);
 
     private static void TagForPhone(string path, Track t, string artist)
     {

@@ -193,10 +193,10 @@ public partial class LibraryViewModel : ObservableObject
     public bool IsAiPromptEnabled { get; set; }
 
     /// <summary>2.5: Callback to capture which playlists a track belongs to before deletion.</summary>
-    public Func<Guid, List<Guid>>? GetPlaylistMemberships { get; set; }
+    public Func<Guid, List<PlaylistService.Place>>? GetPlaylistMemberships { get; set; }
     
     /// <summary>2.5: Callback to restore a track to its playlists after an Undo.</summary>
-    public Action<List<(Track Track, List<Guid> PlaylistIds)>>? RestorePlaylistMemberships { get; set; }
+    public Action<List<(Track Track, List<PlaylistService.Place> Places)>>? RestorePlaylistMemberships { get; set; }
 
 
     public event Action<Track>? PlayTrackRequested;
@@ -391,6 +391,7 @@ public partial class LibraryViewModel : ObservableObject
                         same = ReferenceEquals(Tracks[i], list[i]);
                     if (same)
                     {
+                        AbortInFlightFadeIfNeeded(); // back again before the other list was shown: it must not come any more
                         OnPropertyChanged(nameof(ResultCountLabel));
                         return;
                     }

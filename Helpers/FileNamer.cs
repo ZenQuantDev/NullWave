@@ -100,7 +100,7 @@ public static class FileNamer
         return string.IsNullOrWhiteSpace(sanitized) ? "Unknown" : sanitized;
     }
 
-    private static string TruncateToByteLimit(string input, int maxBytes)
+    internal static string TruncateToByteLimit(string input, int maxBytes)
     {
         if (string.IsNullOrEmpty(input)) return input;
 

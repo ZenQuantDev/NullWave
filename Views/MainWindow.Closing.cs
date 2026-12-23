@@ -18,6 +18,7 @@ public partial class MainWindow
     private bool _closeForReal;      // everything has been asked, let the window close
     private bool _quitWhenIdle;      // hidden until the last download ends
     private bool _asking;
+    private bool _updateOnClose;     // "Restart to update": the updater takes over after the close
 
     private void AttachTray(MainViewModel vm)
     {
@@ -30,13 +31,14 @@ public partial class MainWindow
         LocalizationService.Instance.PropertyChanged += (_, _) => { if (_tray.IsVisible) _tray.IsVisible = true; };
         vm.Downloads.BecameIdle += () => Dispatcher.UIThread.Post(() => _ = CloseIfIdleAsync());
         vm.QuitRequested += Quit;
+        vm.Settings.RestartToUpdateRequested += () => { _updateOnClose = true; Quit(); };
         Closed += (_, _) => _tray.Dispose();
     }
 
     /// <summary>Brings the window back from the tray, or to the front.</summary>
     public void ShowFromTray()
     {
-        _quitWhenIdle = false;
+        _quitWhenIdle = _updateOnClose = false;
         if (!IsVisible) Show();
         if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
         Activate();
@@ -97,6 +99,9 @@ public partial class MainWindow
                         Log.Warning("[MainWindow] A download was still ending when the app closed");
                     CloseNow();
                     break;
+                default:
+                    _updateOnClose = false; // stays open
+                    break;
             }
         }
         catch (Exception ex) { Log.Error(ex, "[MainWindow] Closing with running downloads failed"); }
@@ -114,6 +119,7 @@ public partial class MainWindow
 
     private void CloseNow()
     {
+        if (_updateOnClose && DataContext is MainViewModel vm && !vm.Settings.ApplyUpdateAfterExit()) { ShowFromTray(); return; }
         _closeForReal = true;
         if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop) desktop.Shutdown();
         else Close();

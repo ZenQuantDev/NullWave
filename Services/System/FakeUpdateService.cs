@@ -72,8 +72,9 @@ public class FakeUpdateService : IUpdateService
     }
 
     /// <summary>Only writes to the log; nothing is installed.</summary>
-    public void ApplyUpdatesAndRestart()
+    public bool ApplyUpdatesAfterExit()
     {
         Log.Information("[FakeUpdateService] Would apply staged update and restart");
+        return false;
     }
 }

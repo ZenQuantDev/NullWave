@@ -280,11 +280,12 @@ public partial class SettingsViewModel
     {
         try
         {
-            if (!AIFeaturesEnabled || AiServiceState == AIServiceState.Stopped) return;
+            if (!AIFeaturesEnabled) return;
 
             var reachable = await _localAI.PingAsync();
-            var newState = reachable ? AIServiceState.Running : AIServiceState.Error;
-            Dispatcher.UIThread.Post(() => AiServiceState = newState);
+            // One that was never there is still just "stopped"; it may have been started since.
+            Dispatcher.UIThread.Post(() => AiServiceState = reachable ? AIServiceState.Running
+                : AiServiceState == AIServiceState.Stopped ? AIServiceState.Stopped : AIServiceState.Error);
         }
         catch (Exception ex)
         {

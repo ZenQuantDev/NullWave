@@ -70,6 +70,7 @@ public class PlaylistViewModel : ViewModelBase
     /// <summary>Creates a playlist from an M3U preview and adds every matched track. Unmatched entries are skipped. Selects the new playlist and toasts the count.</summary>
     public async Task ImportM3uPlaylistAsync(M3uImportPreview preview, string playlistName)
     {
+        playlistName = _playlists.FreeName(playlistName);
         var playlist = _playlists.CreateFrom(playlistName, preview.Matches.Select(m => m.MatchedTrack).OfType<Track>());
         NullActionLogger.PlaylistCreated(playlist.Id.ToString(), playlist.Name, nameof(PlaylistViewModel));
         foreach (var track in playlist.Tracks)
@@ -255,16 +256,8 @@ public class PlaylistViewModel : ViewModelBase
         {
             if (SelectedPlaylist == null || SelectedTracks.Count == 0) return;
             var tracksToRemove = SelectedTracks.ToList();
-            foreach (var track in tracksToRemove)
-            {
-                if (_playlists.RemoveTrack(SelectedPlaylist.Id, track.Id))
-                {
-                    NullActionLogger.User(
-                        "PlaylistTrackRemoved",
-                        $"playlist={SelectedPlaylist.Id} track={track.Id}",
-                        nameof(PlaylistViewModel));
-                }
-            }
+            _playlists.RemoveTracks(SelectedPlaylist.Id, tracksToRemove.Select(t => t.Id));
+            NullActionLogger.User("PlaylistTracksRemoved", $"playlist={SelectedPlaylist.Id} count={tracksToRemove.Count}", nameof(PlaylistViewModel));
             RefreshFilteredTracks();
             SelectedTracks.Clear();
             await Task.CompletedTask;
@@ -300,7 +293,7 @@ public class PlaylistViewModel : ViewModelBase
         if (RequestCreatePlaylistName == null) return;
         var name = await RequestCreatePlaylistName();
         if (string.IsNullOrWhiteSpace(name)) return;
-        if (_playlists.NameExists(name)) name = $"{name} ({Guid.NewGuid().ToString()[..4]})";
+        name = _playlists.FreeName(name);
         var playlist = _playlists.Create(name);
         NullActionLogger.PlaylistCreated(playlist.Id.ToString(), playlist.Name, nameof(PlaylistViewModel));
         Playlists.Add(playlist);

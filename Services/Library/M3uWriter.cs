@@ -40,7 +40,7 @@ public static class M3uWriter
                 target = FormatPath(t.FilePath, baseDir, options.RelativePaths);
             else { skipped++; continue; }
 
-            if (options.Share && target.StartsWith('#')) target = "./" + target;   // a line starting with # reads as a comment
+            if (target.StartsWith('#')) target = "./" + target;   // a line starting with # reads as a comment
 
             var seconds = t.Duration.TotalSeconds > 0 ? (int)Math.Round(t.Duration.TotalSeconds) : -1;
             

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using NullWave.Helpers;
 using NullWave.Models;
 using NullWave.Plugins.Contracts;
 using Serilog;
@@ -65,7 +66,7 @@ public sealed class PluginImportService(ProviderRegistry registry, LibraryServic
         if (wanted.Count == 0) return null;
         foreach (var entry in list.Tracks.Skip(MaxTracks)) Miss(entry); // over the limit
 
-        var playlist = playlists.Create(Clean(list.Name, "Imported playlist")!);
+        var playlist = playlists.Create(playlists.FreeName(Clean(list.Name, "Imported playlist")!));
         int added = 0, had = 0;
         foreach (var (entry, trackUrl) in wanted)
         {
@@ -89,8 +90,10 @@ public sealed class PluginImportService(ProviderRegistry registry, LibraryServic
     private static bool IsWebUrl(string? url) =>
         Uri.TryCreate(url, UriKind.Absolute, out var u) && (u.Scheme == Uri.UriSchemeHttp || u.Scheme == Uri.UriSchemeHttps);
 
-    private static bool Same(Track a, Track b) =>
-        string.Equals(a.Title, b.Title, StringComparison.OrdinalIgnoreCase) && string.Equals(a.Artist, b.Artist, StringComparison.OrdinalIgnoreCase);
+    // The same rules by which LibraryService.Add refused it as known.
+    private static bool Same(Track a, Track b) => string.Equals(a.Url, b.Url, StringComparison.OrdinalIgnoreCase)
+        || (TrackNormalizer.NormalizeForCompare(a.Title) == TrackNormalizer.NormalizeForCompare(b.Title)
+            && TrackNormalizer.NormalizeForCompare(a.Artist) == TrackNormalizer.NormalizeForCompare(b.Artist));
 
     private static string? Clean(string? text, string? fallback)
     {

@@ -61,6 +61,16 @@ public sealed class EnrichmentRetryTests : IDisposable
         await WaitUntilAsync(() => _source.Asked("Obscure Demo") == 1);
     }
 
+    [Fact]
+    public void New_tags_never_replace_the_ones_a_song_has()
+    {
+        var own = new Track { Title = "A", Tags = ["mine", "Rock"] };
+        Assert.False(LastFmEnrichmentService.AddTags(own, ["pop"], addToExisting: false)); // tagged by hand while the lookup ran
+        Assert.True(LastFmEnrichmentService.AddTags(own, ["rock", "pop"], addToExisting: true)); // re-sync
+        Assert.Equal(["mine", "Rock", "pop"], own.Tags);
+        Assert.False(LastFmEnrichmentService.AddTags(own, ["ROCK"], addToExisting: true));
+    }
+
     private sealed class Source : IMetadataProvider
     {
         private readonly Dictionary<string, int> _asked = new();
