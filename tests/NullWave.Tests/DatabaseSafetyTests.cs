@@ -65,6 +65,18 @@ public class DatabaseSafetyTests : IDisposable
     }
 
     [Fact]
+    public void A_backup_of_a_WAL_library_leaves_no_journal_files()
+    {
+        var source = Path.Combine(_tempDir, "source.db");
+        var target = Path.Combine(_tempDir, "backup.db");
+        CreateDbWithTrack(source, "Good");
+        using (var conn = new SQLiteConnection(source)) conn.ExecuteScalar<string>("PRAGMA journal_mode=WAL;");
+
+        Assert.True(DatabaseService.CopyIfValid(source, target));
+        Assert.Equal([target], Directory.GetFiles(_tempDir, "backup.db*"));
+    }
+
+    [Fact]
     public void An_invalid_restore_file_is_rejected_and_the_current_database_is_kept()
     {
         CreateDbWithTrack(_dbPath, "Current");
