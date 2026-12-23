@@ -56,12 +56,12 @@
         <Grid Margin="8,8,8,2">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="2.6*"  MinWidth="260"/>
-                <ColumnDefinition Width="0.9*"  MinWidth="120"/>
-                <ColumnDefinition Width="0.5*"  MinWidth="64"/>
-                <ColumnDefinition Width="0.5*"  MinWidth="70"/>
-                <ColumnDefinition Width="0.5*"  MinWidth="80"/>
-                <ColumnDefinition Width="0.8*"  MinWidth="110"/>
+                <ColumnDefinition Width="2.6*"  MinWidth="170"/>
+                <ColumnDefinition Width="0.9*"  MinWidth="108"/>
+                <ColumnDefinition Width="0.5*"  MinWidth="52"/>
+                <ColumnDefinition Width="0.5*"  MinWidth="58"/>
+                <ColumnDefinition Width="0.5*"  MinWidth="60"/>
+                <ColumnDefinition Width="0.8*"  MinWidth="104"/>
                 <ColumnDefinition Width="0.35*" MinWidth="36"/>
                 <ColumnDefinition Width="0.35*" MinWidth="36"/>
             </Grid.ColumnDefinitions>
@@ -178,12 +178,12 @@
                         
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="2.6*"  MinWidth="260"/>
-                            <ColumnDefinition Width="0.9*"  MinWidth="120"/>
-                            <ColumnDefinition Width="0.5*"  MinWidth="64"/>
-                            <ColumnDefinition Width="0.5*"  MinWidth="70"/>
-                            <ColumnDefinition Width="0.5*"  MinWidth="80"/>
-                            <ColumnDefinition Width="0.8*"  MinWidth="110"/>
+                            <ColumnDefinition Width="2.6*"  MinWidth="170"/>
+                            <ColumnDefinition Width="0.9*"  MinWidth="108"/>
+                            <ColumnDefinition Width="0.5*"  MinWidth="52"/>
+                            <ColumnDefinition Width="0.5*"  MinWidth="58"/>
+                            <ColumnDefinition Width="0.5*"  MinWidth="60"/>
+                            <ColumnDefinition Width="0.8*"  MinWidth="104"/>
                             <ColumnDefinition Width="0.35*" MinWidth="36"/>
                             <ColumnDefinition Width="0.35*" MinWidth="36"/>
                         </Grid.ColumnDefinitions>
@@ -232,10 +232,16 @@
                                        FontSize="{DynamicResource RowTitleSize}"
                                        FontWeight="Medium"
                                        TextTrimming="CharacterEllipsis"/>
-                            <TextBlock Text="{Binding Artist}"
-                                       Foreground="{StaticResource BrushTextSecondary}"
+                            <TextBlock Foreground="{StaticResource BrushTextSecondary}"
                                        FontSize="{DynamicResource RowSubSize}"
-                                       TextTrimming="CharacterEllipsis"/>
+                                       TextTrimming="CharacterEllipsis">
+                                <TextBlock.Text>
+                                    <MultiBinding Converter="{x:Static converters:LibraryTextConverter.Instance}">
+                                        <Binding Path="Artist"/>
+                                        <Binding Source="{x:Static services:LocalizationService.Instance}" Path="Version"/>
+                                    </MultiBinding>
+                                </TextBlock.Text>
+                            </TextBlock>
                             <TextBlock Text="{Binding $parent[Window].((vm:MainViewModel)DataContext).Player.NowPlayingDisplay}"
                                        Foreground="{StaticResource BrushAccentText}"
                                        FontSize="{DynamicResource RowSubSize}"
@@ -260,7 +266,13 @@
                                         <Binding Source="{x:Static services:ThemeService.Instance}" Path="IsLightTheme"/>
                                     </MultiBinding>
                                 </Border.Background>
-                                <TextBlock Text="{Binding Source}" FontSize="{DynamicResource FontSizeXs}" FontWeight="SemiBold">
+                                <TextBlock FontSize="{DynamicResource FontSizeXs}" FontWeight="SemiBold">
+                                    <TextBlock.Text>
+                                        <MultiBinding Converter="{x:Static converters:LibraryTextConverter.Instance}">
+                                            <Binding Path="Source"/>
+                                            <Binding Source="{x:Static services:LocalizationService.Instance}" Path="Version"/>
+                                        </MultiBinding>
+                                    </TextBlock.Text>
                                     <TextBlock.Foreground>
                                         <MultiBinding Converter="{x:Static converters:SourceBadgeBrushConverter.Instance}" ConverterParameter="Fg">
                                             <Binding Path="Source"/>
@@ -313,10 +325,16 @@
                         </StackPanel>
                         
                         <TextBlock Grid.Column="6"
-                                   Text="{Binding DateAdded, Converter={x:Static converters:LocalTimeConverter.Instance}, StringFormat='{}{0:dd MMM yyyy}'}"
                                    Foreground="{StaticResource BrushTextMuted}"
                                    FontSize="{DynamicResource FontSizeSm}"
-                                   VerticalAlignment="Center"/>
+                                   VerticalAlignment="Center">
+                            <TextBlock.Text>
+                                <MultiBinding Converter="{x:Static converters:LibraryTextConverter.Instance}">
+                                    <Binding Path="DateAdded"/>
+                                    <Binding Source="{x:Static services:LocalizationService.Instance}" Path="Version"/>
+                                </MultiBinding>
+                            </TextBlock.Text>
+                        </TextBlock>
                                    
                         <Button Grid.Column="7"
                                 Classes="icon-btn"

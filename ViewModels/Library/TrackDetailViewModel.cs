@@ -13,6 +13,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Input.Platform;
 using Avalonia.Threading;
+using NullWave.Helpers.Converters;
 using NullWave.Helpers;
 using NullWave.Helpers.Logging;
 using NullWave.Models;
@@ -229,7 +230,7 @@ public class TrackDetailViewModel : ViewModelBase
     {
         MediaType.Radio     => LocalizationService.Instance["Detail_Source_Live"],
         MediaType.Audiobook => LocalizationService.Instance["Detail_Source_Audiobook"],
-        _ => _currentTrack?.Source.ToString() ?? "-"
+        _ => LibraryTextConverter.Text(_currentTrack?.Source) ?? "-"
     };
     public string? DisplayAlbum => string.IsNullOrWhiteSpace(_currentTrack?.Album) ? null : _currentTrack.Album;
     public string DisplayDateAdded => _currentTrack?.DateAdded.ToLocalTime().ToString("dd MMM yyyy") ?? "-";

@@ -5,6 +5,7 @@
              xmlns:services="using:NullWave.Services"
              xmlns:material="using:Material.Icons.Avalonia"
              xmlns:loc="using:NullWave.Helpers.Localization"
+             xmlns:converters="using:NullWave.Helpers.Converters"
              x:Class="NullWave.Views.Controls.DownloadManagerView"
              x:DataType="vm:DownloadManagerViewModel">
     <UserControl.Styles>
@@ -75,7 +76,7 @@
                                 <StackPanel>
                                     <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
                                                Foreground="{StaticResource BrushTextPrimary}"/>
-                                    <TextBlock Text="{Binding Artist}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Text="{Binding Artist, Converter={x:Static converters:LibraryTextConverter.Instance}}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}" TextTrimming="CharacterEllipsis"/>
                                 </StackPanel>
                                 
                                 <ProgressBar AutomationProperties.Name="{loc:Loc A11y_DownloadProgress}" Value="{Binding Progress}" Maximum="100" IsIndeterminate="{Binding IsIndeterminate}" Height="4"/>
@@ -105,7 +106,7 @@
                             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4" Margin="4,0,0,8">
                                 <StackPanel>
                                     <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Foreground="{StaticResource BrushTextPrimary}"/>
-                                    <TextBlock Text="{Binding Artist}" IsVisible="{Binding !IsPlaylist}" TextTrimming="CharacterEllipsis"
+                                    <TextBlock Text="{Binding Artist, Converter={x:Static converters:LibraryTextConverter.Instance}}" IsVisible="{Binding !IsPlaylist}" TextTrimming="CharacterEllipsis"
                                                Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"/>
                                     <TextBlock Text="{Binding Error}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
                                                Foreground="{StaticResource BrushRed}" FontSize="{DynamicResource FontSizeXs}"/>

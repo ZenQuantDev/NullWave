@@ -85,7 +85,7 @@
             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4">
                 <StackPanel Spacing="2" VerticalAlignment="Center">
                     <TextBlock Text="{Binding Detail.EditTitle}" Foreground="{StaticResource BrushTextPrimary}" FontWeight="SemiBold" FontSize="{DynamicResource FontSizeLg}" TextTrimming="CharacterEllipsis"/>
-                    <TextBlock Text="{Binding Detail.EditArtist}" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeBody}" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Text="{Binding Detail.EditArtist, Converter={x:Static converters:LibraryTextConverter.Instance}}" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeBody}" TextTrimming="CharacterEllipsis"/>
                 </StackPanel>
                 <Button Grid.Column="1"
                             Classes="icon-btn"
