@@ -50,7 +50,7 @@ public class WallpaperSceneRegistryTests
         => Assert.NotNull(WallpaperScenes.Find(WallpaperScenes.DefaultId));
 
     [Fact]
-    public void Scene_labels_notify_when_language_changes()
+    public System.Threading.Tasks.Task Scene_labels_notify_when_language_changes() => SettingsViewBindingTests.Session.Dispatch(() =>
     {
         var scene = WallpaperScenes.All[0];
         var originalLanguage = LocalizationService.Instance.CurrentLanguage;
@@ -73,7 +73,7 @@ public class WallpaperSceneRegistryTests
         {
             LocalizationService.Instance.SetLanguage(originalLanguage);
         }
-    }
+    }, System.Threading.CancellationToken.None);
 
     [Fact]
     public void New_preferences_default_to_the_registry_default_scene()

@@ -42,12 +42,12 @@ public sealed class LanguageSwitchTests
     [InlineData("en-US", 1, "track")]
     [InlineData("en-US", 4, "tracks")]
     [InlineData("en-US", "0 of 1", "tracks")]
-    public void The_word_tracks_fits_the_count(string language, object count, string expected)
+    public Task The_word_tracks_fits_the_count(string language, object count, string expected) => SettingsViewBindingTests.Session.Dispatch(() =>
     {
         LocalizationService.Instance.SetLanguage(language);
         try { Assert.Equal(expected, NullWave.Helpers.Converters.TrackWordConverter.Instance.Convert(new[] { count, 0 }, typeof(string), null, System.Globalization.CultureInfo.InvariantCulture)); }
         finally { LocalizationService.Instance.SetLanguage("en-US"); }
-    }
+    }, CancellationToken.None);
 
     // The value (a sort field) does not change with the language, so the text needs a second reason to be made again.
     [Fact]
@@ -80,7 +80,7 @@ public sealed class LanguageSwitchTests
     [InlineData("ru-RU", "05 дек. 2026", "декабря 2026")]
     [InlineData("en-US", "05 Dec 2026", "December 2026")]
     [InlineData("not a language", "05 Dec 2026", "December 2026")]
-    public void Month_names_follow_the_app_language(string language, string day, string month)
+    public Task Month_names_follow_the_app_language(string language, string day, string month) => SettingsViewBindingTests.Session.Dispatch(() =>
     {
         var date = new DateTime(2026, 12, 5);
         string shownDay = "", shownMonth = "";
@@ -98,7 +98,40 @@ public sealed class LanguageSwitchTests
         }
         finally { LocalizationService.Instance.SetLanguage("en-US"); }
         Assert.Equal((day, month), (shownDay, shownMonth));
-    }
+    }, CancellationToken.None);
+
+    [Fact]
+    public Task Texts_of_a_song_row_follow_a_language_change() => SettingsViewBindingTests.Session.Dispatch(() =>
+    {
+        TextBlock Row(object value)
+        {
+            var text = new TextBlock { DataContext = value };
+            text.Bind(TextBlock.TextProperty, new MultiBinding
+            {
+                Converter = NullWave.Helpers.Converters.LibraryTextConverter.Instance,
+                Bindings = { new Binding(), new Binding("Version") { Source = LocalizationService.Instance } },
+            });
+            return text;
+        }
+
+        TextBlock local = Row(NullWave.Models.TrackSource.Local), site = Row(NullWave.Models.TrackSource.LastFm),
+            unknown = Row("Unknown"), artist = Row("Моби"), date = Row(new DateTime(2026, 12, 5, 12, 0, 0, DateTimeKind.Utc));
+        var window = new Window { Content = new StackPanel { Children = { local, site, unknown, artist, date } } };
+        window.Show();
+        try
+        {
+            LocalizationService.Instance.SetLanguage("en-US");
+            Assert.Equal(("Local", "Last.fm", "Unknown", "Моби", "05 Dec 2026"), (local.Text, site.Text, unknown.Text, artist.Text, date.Text));
+            LocalizationService.Instance.SetLanguage("ru-RU");
+            Assert.Equal(("Локально", "Last.fm", "Неизвестно", "Моби", "05 дек. 2026"), (local.Text, site.Text, unknown.Text, artist.Text, date.Text));
+            Assert.Equal("5.1 МБ", NullWave.Helpers.Converters.FileSizeConverter.Format(5_347_737).Replace(',', '.')); // the decimal sign follows the system
+        }
+        finally
+        {
+            LocalizationService.Instance.SetLanguage("en-US");
+            window.Close();
+        }
+    }, CancellationToken.None);
 
     // Avalonia sets a culture on the UI thread, so the default for new threads is not enough there.
     [Fact]

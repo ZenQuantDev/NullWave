@@ -153,7 +153,7 @@ public partial class SettingsViewModel
         // Say what will happen before asking: songs go to the Recycle Bin, the rest is deleted for good.
         var (count, bytes) = await Task.Run(() => _secureDelete.CountMusic([musicDir]));
         var message = L("Settings_Advanced_Wipe_Desc")
-            + (count > 0 ? "\n\n" + string.Format(L("Settings_Advanced_Wipe_Songs"), count, $"{bytes / 1073741824.0:0.#} GB") : "");
+            + (count > 0 ? "\n\n" + string.Format(L("Settings_Advanced_Wipe_Songs"), count, Helpers.Converters.FileSizeConverter.Format(bytes)) : "");
         var dialog = new Views.ConfirmDialog(L("Settings_Advanced_Wipe_Title"), message, holdToConfirm: true)
             .AddOption(L("Settings_Advanced_Wipe_OptCopy"), true)
             .AddOption(L("Settings_Advanced_Wipe_OptMusic"), false);

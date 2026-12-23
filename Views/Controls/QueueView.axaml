@@ -5,6 +5,7 @@
              xmlns:attached="using:NullWave.Helpers.Attached"
              xmlns:material="using:Material.Icons.Avalonia"
              xmlns:loc="using:NullWave.Helpers.Localization"
+             xmlns:converters="using:NullWave.Helpers.Converters"
              x:Class="NullWave.Views.Controls.QueueView"
              x:DataType="vm:MainViewModel"
              BorderBrush="{StaticResource BrushBorder}"
@@ -184,7 +185,7 @@
                                                FontSize="{DynamicResource FontSizeSm}"
                                                FontWeight="Medium"
                                                TextTrimming="CharacterEllipsis"/>
-                                    <TextBlock Text="{Binding Track.Artist}"
+                                    <TextBlock Text="{Binding Track.Artist, Converter={x:Static converters:LibraryTextConverter.Instance}}"
                                                Foreground="{StaticResource BrushTextSecondary}"
                                                FontSize="{DynamicResource FontSizeXs}"
                                                TextTrimming="CharacterEllipsis"/>

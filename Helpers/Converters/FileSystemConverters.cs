@@ -3,6 +3,7 @@ using System.Globalization;
 using Avalonia.Data.Converters;
 using Material.Icons;
 using NullWave.Models.FileSystem;
+using NullWave.Services;
 
 namespace NullWave.Helpers.Converters;
 
@@ -25,11 +26,13 @@ public class NodeTypeToIconConverter : IValueConverter
 /// <summary>Formats a byte count as a human-readable file size.</summary>
 public class FileSizeConverter : IValueConverter
 {
-    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is long bytes ? Format(bytes) : string.Empty;
+
+    /// <summary>"5.1 MB", in the app's language.</summary>
+    public static string Format(long bytes)
     {
-        if (value is not long bytes) return string.Empty;
-        
-        string[] units = { "B", "KB", "MB", "GB", "TB" };
+        var units = LocalizationService.Instance["Common_SizeUnits"].Split(' ');
         double size = bytes;
         int unit = 0;
         

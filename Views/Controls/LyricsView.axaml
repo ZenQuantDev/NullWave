@@ -3,6 +3,7 @@
              xmlns:vm="using:NullWave.ViewModels"
              xmlns:material="using:Material.Icons.Avalonia"
              xmlns:loc="using:NullWave.Helpers.Localization"
+             xmlns:converters="using:NullWave.Helpers.Converters"
              xmlns:attached="using:NullWave.Helpers.Attached"
              x:Class="NullWave.Views.Controls.LyricsView"
              x:DataType="vm:MainViewModel"
@@ -91,7 +92,7 @@
             </Border>
             <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
                 <TextBlock Text="{Binding Lyrics.Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                <TextBlock Text="{Binding Lyrics.Artist}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Text="{Binding Lyrics.Artist, Converter={x:Static converters:LibraryTextConverter.Instance}}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" TextTrimming="CharacterEllipsis"/>
             </StackPanel>
         </Grid>
 

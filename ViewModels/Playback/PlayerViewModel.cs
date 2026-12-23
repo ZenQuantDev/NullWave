@@ -12,6 +12,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Material.Icons;
 using Serilog;
+using NullWave.Helpers.Converters;
 using NullWave.Models;
 using NullWave.Services;
 using NullWave.Helpers;
@@ -358,7 +359,7 @@ public partial class PlayerViewModel : ViewModelBase, IDisposable
     public MaterialIconKind ArtPlaceholderKind => _currentTrack?.MediaType switch { MediaType.Radio => MaterialIconKind.Radio, MediaType.Audiobook => MaterialIconKind.BookOpen, MediaType.Podcast => MaterialIconKind.Podcast, _ => MaterialIconKind.MusicNote };
     public IBrush PlaybackRateForeground => Math.Abs(_playbackRate - 1.0f) > 0.001f ? (IBrush)Application.Current!.Resources["BrushAccent"]! : (IBrush)Application.Current!.Resources["BrushTextSecondary"]!;
     public string CurrentTrackDisplay => _currentTrack == null ? L("Player_Status_NoTrack") : _currentTrack.Title;
-    public string CurrentArtistDisplay => _currentTrack?.Artist ?? string.Empty;
+    public string CurrentArtistDisplay => LibraryTextConverter.Text(_currentTrack?.Artist) ?? string.Empty;
     
     public string NowPlayingTitle { get => _nowPlayingTitle; private set { _nowPlayingTitle = value; OnPropertyChanged(); OnPropertyChanged(nameof(NowPlayingDisplay)); OnPropertyChanged(nameof(CurrentArtistOrNowPlayingDisplay)); OnPropertyChanged(nameof(HasNowPlaying)); } }
     public string NowPlayingArtist { get => _nowPlayingArtist; private set { _nowPlayingArtist = value; OnPropertyChanged(); OnPropertyChanged(nameof(NowPlayingDisplay)); OnPropertyChanged(nameof(CurrentArtistOrNowPlayingDisplay)); OnPropertyChanged(nameof(HasNowPlaying)); } }

@@ -181,6 +181,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     /// <summary>Re-announces the page flags and refreshes the library views so every label follows the new language.</summary>
     public void OnLanguageChanged()
     {
+        foreach (var filter in Library?.SourceFilters ?? []) filter.RefreshName();
         // Trigger refresh of all localized UI elements
         OnPropertyChanged(nameof(CurrentPage));
         OnPropertyChanged(nameof(IsOnLibraryPage));

@@ -236,7 +236,7 @@
                                          IsVisible="{Binding MetadataFailed}"
                                          ToolTip.Tip="{loc:Loc Files_MetadataUnavailable}"/>
                 </StackPanel>
-                <TextBlock Text="{Binding Artist}" Foreground="{StaticResource BrushTextMuted}"
+                <TextBlock Text="{Binding Artist, Converter={x:Static converters:LibraryTextConverter.Instance}}" Foreground="{StaticResource BrushTextMuted}"
                            FontSize="{DynamicResource FontSizeXs}" TextTrimming="CharacterEllipsis"
                            IsVisible="{Binding IsAudio}"/>
               </StackPanel>

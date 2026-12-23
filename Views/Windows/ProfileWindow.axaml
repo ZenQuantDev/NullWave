@@ -588,7 +588,7 @@
                                                             </Border>
                                                             <StackPanel Grid.Column="1" Margin="10,0" VerticalAlignment="Center">
                                                                 <TextBlock Text="{Binding Title}" FontSize="{DynamicResource FontSizeSm}" TextTrimming="CharacterEllipsis"/>
-                                                                <TextBlock Text="{Binding Artist}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
+                                                                <TextBlock Text="{Binding Artist, Converter={x:Static converters:LibraryTextConverter.Instance}}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
                                                             </StackPanel>
                                                             <TextBlock Grid.Column="2" Text="{Binding LastPlayed, Converter={StaticResource RelTime}}"
                                                                        Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"

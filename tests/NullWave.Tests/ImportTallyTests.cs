@@ -9,9 +9,9 @@ namespace NullWave.Tests;
 public class ImportTallyTests
 {
     [Fact]
-    public void Zero_counts_are_left_out_and_only_missing_songs_offer_the_copy_button()
+    public async System.Threading.Tasks.Task Zero_counts_are_left_out_and_only_missing_songs_offer_the_copy_button()
     {
-        LocalizationService.Instance.SetLanguage("en-US");
+        await SettingsViewBindingTests.Session.Dispatch(() => LocalizationService.Instance.SetLanguage("en-US"), System.Threading.CancellationToken.None);
         ToastService.Instance.IsTypeEnabled = _ => true;
         ToastService.Instance.ActiveToasts.Clear();
 
