@@ -1,7 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Runtime.Versioning;
+using System.Threading;
+using System.Threading.Tasks;
 using NullWave.Helpers;
 using NullWave.Services.Security;
 using Xunit;
@@ -65,6 +68,117 @@ public sealed class SecretServiceProtectorTests
 
         Assert.Contains("lookup failed", error.Message, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("locked", error.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    // A keyring in memory that answers like secret-tool.
+    private sealed class Keyring
+    {
+        public Dictionary<string, string> Items { get; } = new();
+        public ManualResetEventSlim StoreMayFinish { get; } = new(true);
+
+        public ProcessResult Run(IReadOnlyList<string> args, string? input, TimeSpan timeout)
+        {
+            var purpose = args[^1];
+            switch (args[0])
+            {
+                case "store": StoreMayFinish.Wait(); Items[purpose] = input!; return Result(0);
+                case "clear": return Result(Items.Remove(purpose) ? 0 : 1);
+                default: return Items.TryGetValue(purpose, out var v) ? Result(0, v) : Result(1);
+            }
+        }
+
+        private static ProcessResult Result(int exit, string output = "") => new(exit, output, string.Empty, false, false);
+    }
+
+    private static readonly string NormalFolder =
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".nullwave");
+
+    private static KeyStoreService Open(Keyring keyring, string folder, string? keyringFolder = null)
+    {
+        var protector = new SecretServiceProtector(keyring.Run, Path.Combine(keyringFolder ?? folder, "keys.enc"));
+        return new KeyStoreService(Path.Combine(folder, "keys.enc"), new byte[32], protector, protector);
+    }
+
+    [Fact]
+    public void Deleting_all_keys_in_a_test_folder_leaves_the_normal_folder_readable()
+    {
+        var root = Directory.CreateTempSubdirectory("nw-keyring-").FullName;
+        try
+        {
+            var keyring = new Keyring();
+            string normal = Path.Combine(root, "normal"), test = Path.Combine(root, "test");
+            Open(keyring, normal, NormalFolder).SaveKey("A", "real");
+            var testStore = Open(keyring, test);
+            testStore.SaveKey("A", "test");
+            Assert.Equal(2, keyring.Items.Count);
+            Assert.Contains("keystore-master", keyring.Items.Keys); // the normal folder keeps its key: older versions can read it
+
+            testStore.DeleteAllKeys();
+
+            Assert.False(testStore.SecretServiceClearFailed);
+            Assert.Equal("real", Open(keyring, normal, NormalFolder).GetKey("A"));
+            Assert.Single(keyring.Items);
+        }
+        finally { Directory.Delete(root, recursive: true); }
+    }
+
+    [Fact]
+    public void A_test_folder_written_with_the_shared_key_gets_its_own_and_can_be_moved()
+    {
+        var root = Directory.CreateTempSubdirectory("nw-keyring-").FullName;
+        try
+        {
+            var keyring = new Keyring();
+            string old = Path.Combine(root, "old"), moved = Path.Combine(root, "moved");
+            Open(keyring, old, NormalFolder).SaveKey("A", "secret"); // as an older version wrote it
+
+            Assert.Equal("secret", Open(keyring, old).GetKey("A"));
+            keyring.Items.Remove("keystore-master");
+            Directory.Move(old, moved);
+
+            Assert.Equal("secret", Open(keyring, moved).GetKey("A"));
+        }
+        finally { Directory.Delete(root, recursive: true); }
+    }
+
+    [Fact]
+    public void Deleting_when_the_keyring_holds_nothing_is_not_a_failure()
+    {
+        var root = Directory.CreateTempSubdirectory("nw-keyring-").FullName;
+        try
+        {
+            var store = Open(new Keyring(), root, NormalFolder);
+            store.DeleteAllKeys();
+            Assert.False(store.SecretServiceClearFailed);
+        }
+        finally { Directory.Delete(root, recursive: true); }
+    }
+
+    [Fact]
+    public async Task A_slow_keyring_does_not_hold_up_a_new_identity()
+    {
+        var root = Directory.CreateTempSubdirectory("nw-keyring-").FullName;
+        try
+        {
+            var keyring = new Keyring();
+            var store = Open(keyring, root);
+            var identity = new IdentityService(store);
+            Assert.Empty(keyring.Items); // nothing is made at start
+            Assert.Null(store.GetKey("Identity:PrivateKey"));
+
+            keyring.StoreMayFinish.Reset();
+            var saving = store.SaveKeyWithoutWaiting("A", "secret");
+            Assert.False(saving.IsCompleted);
+            Assert.Equal("secret", await Task.Run(() => store.GetKey("A")).WaitAsync(TimeSpan.FromSeconds(5))); // reading does not wait either
+            keyring.StoreMayFinish.Set();
+            await saving;
+
+            var hash = identity.PublicKeyHash;
+            Assert.Equal(64, hash.Length);
+            Assert.Equal(hash, new IdentityService(store).PublicKeyHash); // a second reader gets the same key at once
+            Assert.Equal("secret", Open(keyring, root).GetKey("A"));
+        }
+        finally { Directory.Delete(root, recursive: true); }
     }
 
     [Fact]
