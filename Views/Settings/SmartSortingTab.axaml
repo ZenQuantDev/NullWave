@@ -110,6 +110,15 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                         <Button Classes="ghost" HorizontalAlignment="Left" Content="{Binding ShowAllModelsLabel}" Command="{Binding ToggleAllModelsCommand}"/>
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" IsVisible="{Binding CanDownloadModel}">
+                            <TextBox x:Name="OtherModelBox" Text="{Binding OtherModel}" PlaceholderText="{loc:Loc Settings_Smart_Other_Hint}" AutomationProperties.Name="{loc:Loc Settings_Smart_Other}">
+                                <TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding UseOtherModelCommand}"/></TextBox.KeyBindings>
+                            </TextBox>
+                            <Button Grid.Column="1" Classes="secondary" MinWidth="96" HorizontalContentAlignment="Center" Content="{loc:Loc Settings_Smart_Download}"
+                                    Command="{Binding UseOtherModelCommand}" IsEnabled="{Binding !IsDownloadingModel}" AutomationProperties.HelpText="{loc:Loc Settings_Smart_Other}"/>
+                        </Grid>
+                        <TextBlock Classes="setting-note" Text="{Binding OtherModelNote}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
+                                   IsVisible="{Binding OtherModelNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                     </StackPanel>
                 </Border>
 

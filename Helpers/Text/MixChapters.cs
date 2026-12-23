@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace NullWave.Helpers;
 
@@ -38,8 +39,15 @@ public static class MixChapters
     /// <summary>The artist and title of one chapter: "Artist - Title" is split, a bare title keeps the uploader as artist.</summary>
     public static (string Artist, string Title) TrackInfo(MixChapter chapter, string uploader, IReadOnlySet<string>? libraryArtists = null)
     {
-        var title = string.IsNullOrWhiteSpace(chapter.Title) ? $"Track {chapter.Number:00}" : chapter.Title;
+        var title = string.IsNullOrWhiteSpace(chapter.Title) ? $"Track {chapter.Number:00}" : WithoutNumber(chapter);
         return TrackNormalizer.ResolveArtistTitle(title, uploader, libraryArtists);
+    }
+
+    // "3. Song" as the third chapter is a list number, not part of the title. "7 Rings" has no dot or bracket and stays.
+    private static string WithoutNumber(MixChapter chapter)
+    {
+        var rest = Regex.Replace(chapter.Title, $@"^[#(\[]?0*{chapter.Number}\s*[.):\]\-–—]\s*(?=\D)", "");
+        return rest.Length > 0 ? rest : chapter.Title;
     }
 
     /// <summary>yt-dlp names chapter files "001 title.ext" (our template); the number picks the chapter.</summary>

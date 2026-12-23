@@ -194,6 +194,16 @@
                                                 <TextBox Text="{Binding Input.InputUrl, Mode=TwoWay}" x:Name="AddUrlBox" AutomationProperties.Name="{loc:Loc MainWindow_AddFromUrl_Title}"
                                                          PlaceholderText="{loc:Loc MainWindow_AddFromUrl_Placeholder}"
                                                          PlaceholderForeground="{DynamicResource BrushTextMuted}"/>
+                                                <Button Classes="ghost" Command="{Binding Input.UseCopiedLinkCommand}" IsVisible="{Binding Input.CopiedLink, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="10,6" ToolTip.Tip="{Binding Input.CopiedLink}">
+                                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                                                        <materialIcons:MaterialIcon Kind="ContentPaste" Width="16" Height="16" VerticalAlignment="Center"/>
+                                                        <StackPanel Grid.Column="1">
+                                                            <TextBlock Text="{loc:Loc MainWindow_UseCopiedLink}"/>
+                                                            <TextBlock Text="{Binding Input.CopiedLink}" TextTrimming="CharacterEllipsis" FontSize="{DynamicResource FontSizeXs}" Foreground="{DynamicResource BrushTextMuted}"/>
+                                                        </StackPanel>
+                                                    </Grid>
+                                                </Button>
                                                 <Button Classes="primary" Content="{loc:Loc MainWindow_AddFromUrl_AddButton}" Command="{Binding Input.AddTrackCommand}"
                                                         HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
                                                 <!-- Other ways in: one row, so they do not read as more input fields -->

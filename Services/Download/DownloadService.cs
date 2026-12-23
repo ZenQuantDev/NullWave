@@ -658,7 +658,7 @@ public class DownloadService
             Log.Warning("[DownloadService] ffmpeg missing: skipping metadata/thumbnail embedding and audio transcoding.");
         }
 
-        args.AddRange(SponsorBlockArgs(_prefsService.Current.SkipNonMusicParts && DevMode.ShowV07Features, src, useFfmpeg)); // held back
+        args.AddRange(SponsorBlockArgs(_prefsService.Current.SkipNonMusicParts, src, useFfmpeg));
 
         var useAria2c = _prefsService.Current.UseAria2c && await IsAria2cAvailableAsync();
         var proxyEnv = await AppendSpeedAndAuthArgsAsync(args, useAria2c);

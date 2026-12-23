@@ -62,7 +62,12 @@ Plugins from the plugin store run in a separate process and make their web reque
 - **audiomack.com**: Audiomack audio downloads and metadata
 - **archive.org**: Internet Archive audio downloads
 - **mixcloud.com**: Mixcloud audio downloads
+- **sponsor.ajay.app** (SponsorBlock): only when "Cut non-music parts of YouTube videos" is on (off by default). yt-dlp asks it which parts of a video are not music, with the first 4 characters of a hash of the video id, so the site does not learn the exact video
 - **github.com**: yt-dlp version checks and updates
+
+### Clipboard
+
+When you open the "Add track" box or your profile, NullWave looks at the text you copied last, on your PC only. If it is a web link or a profile code, NullWave offers to use it. Nothing is looked up or sent before you press that button.
 
 ### Online search (command palette, Ctrl+K)
 

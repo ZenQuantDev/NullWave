@@ -80,6 +80,11 @@ public class TrackInputViewModel : ViewModelBase
         set { _isUrlInputVisible = value; OnPropertyChanged(); }
     }
 
+    private string? _copiedLink;
+    /// <summary>A web link found in the clipboard when the Add box opened; shown as a button, used only when pressed.</summary>
+    public string? CopiedLink { get => _copiedLink; set { _copiedLink = value; OnPropertyChanged(); } }
+    public ICommand UseCopiedLinkCommand => field ??= new RelayCommand(() => { if (CopiedLink is { } link) { CopiedLink = null; InputUrl = link; } });
+
     public string InputUrl
     {
         get => _inputUrl;

@@ -24,7 +24,7 @@ public partial class SettingsViewModel
     public string SetupToolsText => string.Format(L("Setup_Tools"), SetupMissingTools);
     public bool SetupNeedsAi => AIFeaturesEnabled && AiServiceState is AIServiceState.Stopped or AIServiceState.Error;
 
-    public bool ShowSetupList => DevMode.ShowV07Features && _prefsService.Current.SetupListOpen && _setupListChecked
+    public bool ShowSetupList => _prefsService.Current.SetupListOpen && _setupListChecked
         && (SetupNeedsMusic || SetupNeedsTools || SetupNeedsAi);
 
     /// <summary>Ticks "add music" in the setup list once the library has a song.</summary>
@@ -38,7 +38,7 @@ public partial class SettingsViewModel
     /// <summary>Looks at the tools and the AI app once; does nothing when the card was closed or everything was solved.</summary>
     public async Task CheckSetupListAsync()
     {
-        if (!DevMode.ShowV07Features || !_prefsService.Current.SetupListOpen) return;
+        if (!_prefsService.Current.SetupListOpen) return;
         if (string.IsNullOrEmpty(YtDlpStatus)) await CheckDependenciesCommand.ExecuteAsync(null);
         await ProbeOllamaOnStartupAsync();
         _setupListChecked = true;

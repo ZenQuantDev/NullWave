@@ -52,7 +52,7 @@ public static class TrackMenu
         entries.Add(AppMenu.Item(L["ContextMenu_ChangeCover"], MaterialIconKind.ImageEditOutline, lib.ChangeCoverCommand, targets));
         if (targets.Any(t => NullWavePaths.IsCustomArt(t.AlbumArtPath)))
             entries.Add(AppMenu.Item(L["ContextMenu_ResetCover"], MaterialIconKind.ImageRefresh, lib.ResetCoverCommand, targets));
-        if (DevMode.ShowV07Features && targets.Any(t => File.Exists(t.AlbumArtPath)))
+        if (targets.Any(t => File.Exists(t.AlbumArtPath)))
         {
             if (!many) entries.Add(AppMenu.Item(L["ContextMenu_EditCover"], MaterialIconKind.Crop, lib.EditCoverCommand, targets));
             entries.Add(AppMenu.Item(L["ContextMenu_RemoveBorders"], MaterialIconKind.BorderNoneVariant, lib.RemoveCoverBordersCommand, targets));

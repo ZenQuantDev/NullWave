@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
@@ -54,47 +55,21 @@ public static class ClipboardHelper
 
         try
         {
-            var type = clipboard.GetType();
-            
-            // Probe 1: GetTextAsync() (Standard Avalonia 11)
-            var getTextAsync = type.GetMethod("GetTextAsync", Type.EmptyTypes);
-            if (getTextAsync != null)
-            {
-                if (getTextAsync.Invoke(clipboard, null) is Task task)
-                {
-                    await task.ConfigureAwait(false);
-                    return task.GetType().GetProperty("Result")?.GetValue(task) as string;
-                }
-            }
-
-            // Probe 2: TryGetDataAsync() -> TryGetTextAsync() (Avalonia 12)
-            var getDataAsync = type.GetMethod("TryGetDataAsync", Type.EmptyTypes);
-            if (getDataAsync != null)
-            {
-                if (getDataAsync.Invoke(clipboard, null) is Task dataTask)
-                {
-                    await dataTask.ConfigureAwait(false);
-                    var data = dataTask.GetType().GetProperty("Result")?.GetValue(dataTask);
-                    if (data != null)
-                    {
-                        var tryGetText = data.GetType().GetMethod("TryGetTextAsync", Type.EmptyTypes);
-                        if (tryGetText != null)
-                        {
-                            if (tryGetText.Invoke(data, null) is Task textTask)
-                            {
-                                await textTask.ConfigureAwait(false);
-                                return textTask.GetType().GetProperty("Result")?.GetValue(textTask) as string;
-                            }
-                        }
-                    }
-                }
-            }
+            return await clipboard.TryGetTextAsync();
         }
         catch (Exception ex)
         {
             Log.Debug(ex, "[ClipboardHelper] Failed to read text from clipboard.");
         }
         return null;
+    }
+
+    /// <summary>The copied text when it is one web link, otherwise null. Nothing is sent anywhere.</summary>
+    public static string? WebLink(string? text)
+    {
+        text = text?.Trim();
+        return text is { Length: > 0 and <= 2048 } && !text.Any(char.IsWhiteSpace) && Uri.TryCreate(text, UriKind.Absolute, out var uri)
+            && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps) ? text : null;
     }
 
     private static IClipboard? GetClipboard()
