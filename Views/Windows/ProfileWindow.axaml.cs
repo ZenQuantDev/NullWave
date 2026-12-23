@@ -118,18 +118,26 @@ public partial class ProfileWindow : Window
                 Math.Max(1, (int)(target.DesiredSize.Height * scale)));
 
             // Enlarged by a brush, not by the bitmap's DPI: with a DPI, Avalonia scales what is inside a box with a shadow twice.
+            var ext = Path.GetExtension(file.Path.LocalPath).ToLowerInvariant();
+            var isJpeg = ext is ".jpg" or ".jpeg";
+            var area = new Rect(pixelSize.ToSize(1));
             using var bitmap = new RenderTargetBitmap(pixelSize);
-            using (var context = bitmap.CreateDrawingContext())
-                context.FillRectangle(new VisualBrush(target) { Stretch = Stretch.Fill }, new Rect(pixelSize.ToSize(1)));
+            CardMenuButton.IsVisible = false; // a button makes no sense in a picture (its opacity is animated, so that would come too late)
+            try
+            {
+                using var context = bitmap.CreateDrawingContext();
+                if (isJpeg && Background is { } background) context.FillRectangle(background, area); // JPEG has no transparency: round corners would be black
+                context.FillRectangle(new VisualBrush(target) { Stretch = Stretch.Fill }, area);
+            }
+            finally { CardMenuButton.IsVisible = true; }
 
             // Back to its own place: the parent lays it out again.
             target.InvalidateMeasure();
             (target.GetVisualParent() as Layoutable)?.InvalidateArrange();
 
-            var ext = Path.GetExtension(file.Path.LocalPath).ToLowerInvariant();
             await using var outStream = await file.OpenWriteAsync();
 
-            if (ext is ".jpg" or ".jpeg")
+            if (isJpeg)
             {
                 using var pngMs = new MemoryStream();
                 bitmap.Save(pngMs, PngBitmapEncoderOptions.Default);
