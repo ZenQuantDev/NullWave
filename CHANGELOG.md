@@ -7,6 +7,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
+- **Cover editor**: right-click a song > "Edit cover..." crops, turns, mirrors and straightens the picture, removes borders, and sets size, format
+  and quality. The original picture is kept, so you can go back at any time. "Remove cover borders" works on several songs at once.
+- **Long mixes become albums**: adding a YouTube video over 20 minutes with at least 3 chapters asks whether to save each chapter as its own
+  track. Switch the question off in Settings > Downloads.
+- **Cut non-music parts of YouTube videos** (Settings > Downloads, off by default): leaves out intros, outros and talking that SponsorBlock users
+  marked. Needs FFmpeg.
+- **Copied links**: the "Add track" box offers the link you copied, and Profile offers to compare with a copied profile code. Nothing happens until you press the button.
+- **Other model** (Settings > Smart features): type the name of any Ollama model that is not in the list to download and use it.
+- **"Finish setting up"** at the top of the library after setup: what is still missing, with one button for each point.
 - **More plugins in the store**: besides radio, the store can now carry plugins for lyrics, music info, weather, scrobbling, local AI,
   playlist import and suggestions. The plugins that come with NullWave can get newer versions there without a new NullWave. The new version is
   used after the next start; uninstalling it goes back to the one that came with NullWave, and your keys and settings stay.

@@ -67,8 +67,6 @@ Note: hiding a feature that is visible today needs a small switch in code and a 
 
 Moved out of the v0.6.6 notes on 18-Dec so the release notes only describe what users can see. The lines for lyrics, the track editor, audio and the plugin store went into `CHANGELOG.md` on 23-Dec-2026, when the owner unlocked them. The rest is still hidden; put a line back when its feature is shown.
 
-- Pasting a long YouTube video (over 20 minutes, at least 3 chapters) asks whether to split it into one album, one track per chapter. Switch the question off in Settings > Downloads.
-- Settings > Downloads: "Cut non-music parts of YouTube videos" (SponsorBlock, needs FFmpeg), for new downloads.
 - Ctrl+K also finds playlists and saved searches.
 - Command palette (`Ctrl+K` or `Ctrl+Shift+P`): type to run an action (play, navigate, settings...) or find and play a song. The last row searches YouTube and SoundCloud for the typed words. `Ctrl+L` and `Ctrl+F` still focus the search box.
 

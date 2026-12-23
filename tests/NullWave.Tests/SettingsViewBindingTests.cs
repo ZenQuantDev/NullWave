@@ -130,7 +130,7 @@ public sealed class SettingsViewBindingTests
     public async Task Setup_card_lists_open_points_and_closes_itself_when_all_are_solved()
     {
         var before = DevMode.ShowV07Features;
-        DevMode.ShowV07Features = true;
+        DevMode.ShowV07Features = false; // shown to everyone
         try
         {
             SettingsViewModel? seen = null;
@@ -241,7 +241,7 @@ public sealed class SettingsViewBindingTests
     public void Last_fm_scrobbling_is_off_until_the_user_turns_it_on() => Assert.False(new NullWave.Models.Preferences().ScrobbleToLastFm);
 
     [Fact]
-    public async Task Audio_sections_are_shown_and_mix_splitting_stays_hidden()
+    public async Task Audio_sections_and_mix_splitting_are_shown_to_everyone()
     {
         var before = DevMode.ShowV07Features;
         DevMode.ShowV07Features = false; // also when the shell sets NULLWAVE_DEV
@@ -257,7 +257,7 @@ public sealed class SettingsViewBindingTests
                 });
             await CollectBindingErrors(
                 vm => new Window { Width = 900, Height = 700, Content = new NullWave.Views.Settings.DownloadsTab { DataContext = vm } },
-                (_, window) => Assert.False(((NullWave.Views.Settings.DownloadsTab)window.Content!)
+                (_, window) => Assert.True(((NullWave.Views.Settings.DownloadsTab)window.Content!)
                     .FindControl<ToggleSwitch>("SplitMixSwitch")!.IsEffectivelyVisible));
         }
         finally { DevMode.ShowV07Features = before; }

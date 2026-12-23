@@ -223,7 +223,7 @@ public class TrackDetailViewModel : ViewModelBase
 
     public string? CurrentTrackArtPath => _currentTrack?.AlbumArtPath;
     public bool HasCustomArt => NullWavePaths.IsCustomArt(_currentTrack?.AlbumArtPath);
-    public bool CanEditCover => DevMode.ShowV07Features && File.Exists(_currentTrack?.AlbumArtPath);
+    public bool CanEditCover => File.Exists(_currentTrack?.AlbumArtPath);
     public string DisplayUrl => _currentTrack?.Url ?? _currentTrack?.FilePath ?? "-";
     
     public string DisplaySource => _currentTrack?.MediaType switch

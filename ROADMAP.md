@@ -84,7 +84,7 @@ Rows that say "built" are done and wait only for what follows "Left". The others
 | Playback | Lyrics from the song file, save queue as playlist, keep PC awake, import summary and skipping silence between songs: built 22-Dec-2026 (15), shown to everyone since 23-Dec-2026, left: hand checks | 30 | 0.7.0-0.7.2 |
 | Docs | Translation coverage table: built 22-Dec-2026 (README, checked by `DocsTruthTests`) | 34 | 0.7.0 |
 | Plugins | `IMusicSearchProvider` plugin interface, search ranking | 30 | 0.7.1+ |
-| AI | "Other model" box: type the name of any Ollama model that is not in the list | owner, 22-Dec-2026 | 0.7.1 |
+| AI | "Other model" box: type the name of any Ollama model that is not in the list. Built 24-Dec-2026 | owner, 22-Dec-2026 | 0.7.1 |
 | Library | **Convert songs and covers** to another format (MP3, M4A, OGG, Opus, FLAC; JPEG, PNG, WebP), one or several at once, with FFmpeg. Today only new downloads can choose a format, and the cover editor saves one cover at a time. Rules to keep: the original stays, tags, cover and lyrics are carried over, and the window says that lossy to lossy loses quality and that MP3 to FLAC gains none. Needs a short spec first | owner, 23-Dec-2026 | 0.7.1 |
 | Downloads | Stop button for a running playlist download: built 23-Dec-2026, left: hand check | 28 | 0.7.0 |
 | Sources | Discord Rich Presence, portable mode (analysis in docs/FUTURE-DESIGN.md; dropped from 0.7.0 on 21-Dec-2026; not planned now) | 30 | later |

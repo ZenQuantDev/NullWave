@@ -230,7 +230,9 @@ public partial class CoverEditorDialog : Window
     private void Turn(Func<CoverEdit, CoverEdit> turn)
     {
         Apply(turn);
-        SetShape(null); // a turned crop keeps its place; the fixed shape would no longer describe it
+        if (_shape != 1) { SetShape(null); return; } // a turned crop keeps its place; another fixed shape would no longer describe it
+        var (w, h) = Oriented();
+        Picture.Ratio = (double)h / w;
     }
 
     private void OnTurnLeft(object? sender, RoutedEventArgs e) => Turn(x => x.TurnLeft());

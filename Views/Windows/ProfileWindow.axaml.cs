@@ -48,8 +48,9 @@ public partial class ProfileWindow : Window
 
             if (string.Equals(payload.Code, vm.ShareCode, StringComparison.OrdinalIgnoreCase)) return;
 
-            vm.ImportShareString(encoded);
-            ToastService.Instance.Show(string.Format(LocalizationService.Instance["Toast_Profile_FoundInClipboard"], payload.Name), ToastType.Info);
+            var loc = LocalizationService.Instance;
+            ToastService.Instance.Show(string.Format(loc["Toast_Profile_FoundInClipboard"], payload.Name), ToastType.Info, durationMs: 10000,
+                actionText: loc["Toast_Profile_Compare"], actionCallback: () => vm.ImportShareString(encoded), scope: "clipboard-profile");
         }
         catch (Exception ex)
         {

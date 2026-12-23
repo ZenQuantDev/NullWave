@@ -85,6 +85,27 @@ public partial class SettingsViewModel
 
     [RelayCommand] private void PickModel(string id) => SelectedModel = id;
 
+    [ObservableProperty] private string _otherModel = string.Empty;
+    [ObservableProperty] private string _otherModelNote = string.Empty; // under the box: the download line is at the top of the page
+
+    /// <summary>Uses the typed model; downloads it first when it is not on this PC.</summary>
+    [RelayCommand]
+    private async Task UseOtherModelAsync()
+    {
+        var name = OtherModel.Trim();
+        if (name.Length == 0 || IsDownloadingModel) return;
+        OtherModelNote = IsModelName(name) ? string.Empty : L("Settings_Smart_Other_Bad");
+        if (OtherModelNote.Length > 0) return;
+        if (_installedModels?.FirstOrDefault(i => LocalAIService.IsSameModel(i, name)) is { } here) PickModel(here);
+        else await DownloadModelAsync(name);
+        if (LocalAIService.IsSameModel(SelectedModel, name)) OtherModel = string.Empty;
+        else OtherModelNote = L("Settings_Smart_Other_Failed");
+    }
+
+    /// <summary>"gemma3", "gemma3:12b", "someone/model:tag" or "hf.co/someone/model:tag".</summary>
+    internal static bool IsModelName(string name) =>
+        name.Length <= 200 && System.Text.RegularExpressions.Regex.IsMatch(name, @"^[A-Za-z0-9][\w.-]*(/[\w.-]+){0,3}(:[\w.-]+)?$");
+
     /// <summary>Models to choose from for battery use: the downloaded ones, plus the saved choice.</summary>
     public System.Collections.Generic.IReadOnlyList<string> BatteryModelOptions =>
         (_installedModels ?? []).Append(BatteryModel).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
