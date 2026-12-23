@@ -7,3 +7,4 @@ Icon=nullwave
 Terminal=false
 Categories=AudioVideo;Audio;Player;Music;
 MimeType=x-scheme-handler/nullwave;
+StartupWMClass=NullWave
