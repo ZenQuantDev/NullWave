@@ -29,7 +29,7 @@ public sealed record PairRequest(string Name, string Code, CancellationToken Exp
 /// LAN pairing over TLS 1.3 with mutual authentication. No CA is involved: each side is identified only by the
 /// SHA-256 of its public key. Nothing listens until <see cref="Start"/> is called. Never log invites or tokens.
 /// </summary>
-public sealed class PeerNode : IDisposable
+public sealed partial class PeerNode : IDisposable
 {
     public const int DefaultPort = 53318;
     public static readonly TimeSpan InviteLifetime = TimeSpan.FromMinutes(5);
@@ -103,32 +103,37 @@ public sealed class PeerNode : IDisposable
     public bool IsPaired(string keyHash) => _prefs.Current.PairedDevices.Any(d => d.KeyHash == keyHash);
 
     // The list is replaced, never edited in place: the listener reads it from other threads.
-    private PairedDevice Remember(string? name, string keyHash)
+    private PairedDevice Remember(string? name, string keyHash, IEnumerable<IPEndPoint> addresses)
     {
-        var old = _prefs.Current.PairedDevices.FirstOrDefault(d => d.KeyHash == keyHash);
-        var device = new PairedDevice(PeerProtocol.CleanName(name), keyHash, _clock.GetUtcNow().UtcDateTime, old?.Access ?? DeviceAccess.ReadOnly);
+        var old = Find(keyHash);
+        var now = _clock.GetUtcNow().UtcDateTime;
+        var device = new PairedDevice(PeerProtocol.CleanName(name), keyHash, now, old?.Access ?? DeviceAccess.ReadOnly)
+        {
+            IsMine = old?.IsMine ?? false,
+            LastSeenUtc = now,
+            Addresses = [.. addresses.Select(a => a.ToString()).Concat(old?.Addresses ?? []).Distinct().Take(MaxAddresses)],
+        };
         _prefs.Update(p => p.PairedDevices = [.. p.PairedDevices.Where(d => d.KeyHash != keyHash), device]);
         _prefs.Save();
+        FindDevices();
+        TryNow();
         return device;
     }
 
     /// <summary>Changes what a paired device may do (read only, ask, full). Saved at once.</summary>
-    public void SetAccess(string keyHash, DeviceAccess access)
-    {
-        _prefs.Update(p => p.PairedDevices = [.. p.PairedDevices.Select(d => d.KeyHash == keyHash ? d with { Access = access } : d)]);
-        _prefs.Save();
-    }
+    public void SetAccess(string keyHash, DeviceAccess access) => UpdateDevice(keyHash, d => d with { Access = access });
 
-    /// <summary>Forgets a paired device; its next connection is refused.</summary>
+    /// <summary>Forgets a paired device; its next connection is refused. If it is online, it is told and disconnected.</summary>
     public void Unpair(string keyHash)
     {
         _prefs.Update(p => p.PairedDevices = [.. p.PairedDevices.Where(d => d.KeyHash != keyHash)]);
         _prefs.Save();
+        _ = LinkOf(keyHash)?.SayByeAsync();
     }
 
     // ---- Listener ----
 
-    /// <summary>Starts listening for connections. Off at every app start; the person turns it on.</summary>
+    /// <summary>Starts listening for connections. Strangers get in only with an open invite, paired devices always.</summary>
     public void Start(IPAddress address, int port = DefaultPort)
     {
         EnsureTls13Supported();
@@ -158,6 +163,12 @@ public sealed class PeerNode : IDisposable
         _listener = null;
         lock (_gate) _invite = null;
         Log.Information("[P2P] Listener stopped");
+    }
+
+    /// <summary>Makes the open invite useless. Paired devices can still connect while the listener is on.</summary>
+    public void CancelInvite()
+    {
+        lock (_gate) _invite = null;
     }
 
     /// <summary>A new single-use invite; it replaces any earlier one.</summary>
@@ -272,6 +283,7 @@ public sealed class PeerNode : IDisposable
     private async Task ServeAsync(TcpClient client, IPAddress ip, CancellationToken stop)
     {
         using var owned = client;
+        var slotFree = false; // a lasting connection does not use up one of the few places for new ones
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(stop);
         cts.CancelAfter(Timeout);
         try
@@ -316,16 +328,25 @@ public sealed class PeerNode : IDisposable
                         await PeerProtocol.WriteAsync(ssl, new(PeerProtocol.Declined), cts.Token);
                         return;
                     }
-                    var device = Remember(request.Name, peer);
+                    var device = Remember(request.Name, peer, request.Port is >= 1 and <= 65535 ? [new IPEndPoint(ip, request.Port.Value)] : []);
                     DevicePaired?.Invoke(device);
                     reply = new(PeerProtocol.Paired, Name: _name);
                 }
-                else if (request.Type == PeerProtocol.Hello && IsPaired(peer))
-                    reply = new(PeerProtocol.Hello, Name: _name);
-                else if (request.Type == PeerProtocol.Control && IsPaired(peer))
-                    reply = new(await HandleControlAsync(peer, request.Command, cts));
-                else if (request.Type == PeerProtocol.GetProfile && IsPaired(peer))
-                    reply = new(PeerProtocol.Profile, Profile: await _profile());
+                else if (request.Type == PeerProtocol.Link && IsPaired(peer) && KeepsLinks)
+                {
+                    await PeerProtocol.WriteAsync(ssl, new(PeerProtocol.Ok), cts.Token);
+                    cts.CancelAfter(System.Threading.Timeout.InfiniteTimeSpan);
+                    _slots.Release();
+                    slotFree = true;
+                    await RunLinkAsync(ssl, peer, openedHere: false, stop);
+                    return;
+                }
+                else if (IsPaired(peer) && await AnswerAsync(peer, request, cts) is { } answer)
+                {
+                    if (request.Type == PeerProtocol.Hello)
+                        Seen(peer, request, request.Port is >= 1 and <= 65535 ? new IPEndPoint(ip, request.Port.Value) : null);
+                    reply = answer;
+                }
                 else
                 {
                     RecordFailure(ip);
@@ -341,12 +362,21 @@ public sealed class PeerNode : IDisposable
             if (!stop.IsCancellationRequested) RecordFailure(ip);
             Log.Debug("[P2P] Connection dropped: {Error}", ex.GetType().Name);
         }
-        finally { _slots.Release(); }
+        finally { if (!slotFree) _slots.Release(); }
     }
+
+    // What any paired device may ask, on a short or a lasting connection. Null: not a known request.
+    private async Task<PeerMessage?> AnswerAsync(string peer, PeerMessage request, CancellationTokenSource connection) => request.Type switch
+    {
+        PeerProtocol.Hello => Hello(),
+        PeerProtocol.Control => new(await HandleControlAsync(peer, request.Command, connection)),
+        PeerProtocol.GetProfile => new(PeerProtocol.Profile, Profile: await _profile()),
+        _ => null,
+    };
 
     private async Task<string> HandleControlAsync(string peer, string? command, CancellationTokenSource connection)
     {
-        var device = _prefs.Current.PairedDevices.FirstOrDefault(d => d.KeyHash == peer);
+        var device = Find(peer);
         if (device == null || command == null || !PeerProtocol.Commands.Contains(command) || RunCommand == null) return PeerProtocol.Denied;
         var allowed = device.Access switch
         {
@@ -461,14 +491,14 @@ public sealed class PeerNode : IDisposable
         showCode?.Invoke(PeerProtocol.PairingCode(invite.KeyHash, _identity.PublicKeyHash, invite.Token));
         session.ExtendTimeout(ConfirmTimeout + Timeout + Timeout); // outlasts the host's wait, so its answer arrives
         PeerMessage paired;
-        try { paired = await session.RequestAsync(new(PeerProtocol.Pair, Name: _name, Token: invite.Token), PeerProtocol.Paired); }
+        try { paired = await session.RequestAsync(new(PeerProtocol.Pair, Name: _name, Token: invite.Token) { Port = LocalEndpoint?.Port }, PeerProtocol.Paired); }
         catch (IOException) // the device is there but hangs up: that is how it treats strangers once the invite is used or expired
         {
             // Our clock may be wrong, so it only picks the explanation; whether the invite is still valid is up to the host.
             throw new PeerException(LocalizationService.Instance[_clock.GetUtcNow() >= invite.Expires ? "Settings_Devices_Expired" : "Settings_Devices_Refused"]);
         }
         session.ExtendTimeout(Timeout);
-        var device = Remember(paired.Name, invite.KeyHash);
+        var device = Remember(paired.Name, invite.KeyHash, invite.AllHosts.Select(h => new IPEndPoint(h, invite.Port)));
         try { return (device, await session.GetProfileAsync()); }
         catch (Exception ex) when (ex is IOException or PeerException or OperationCanceledException or FormatException or InvalidDataException)
         {
@@ -478,6 +508,7 @@ public sealed class PeerNode : IDisposable
 
     public void Dispose()
     {
+        StopLinks();
         Stop();
         _certificate?.Dispose(); // also removes the temporary Windows key container
         _certificate = null;
@@ -508,6 +539,10 @@ public sealed class PeerSession(TcpClient client, SslStream ssl, CancellationTok
 
     /// <summary>Gives the session more time, for a step where a person must answer.</summary>
     public void ExtendTimeout(TimeSpan fromNow) => cts.CancelAfter(fromNow);
+
+    /// <summary>No time limit from now on: the connection becomes a <see cref="PeerLink"/> on <see cref="Stream"/>.</summary>
+    internal void KeepOpen() => cts.CancelAfter(System.Threading.Timeout.InfiniteTimeSpan);
+    internal Stream Stream => ssl;
 
     /// <summary>Null unless the profile is signed by the same key this session is pinned to.</summary>
     public async Task<ProfileSharePayload?> GetProfileAsync()

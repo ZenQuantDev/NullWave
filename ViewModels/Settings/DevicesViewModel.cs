@@ -8,6 +8,7 @@ using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NullWave.Helpers;
+using NullWave.Helpers.Converters;
 using NullWave.Models;
 using NullWave.Services;
 using NullWave.Services.P2P;
@@ -16,7 +17,10 @@ using Serilog;
 
 namespace NullWave.ViewModels.Settings;
 
-/// <summary>The Devices card in Profile > Sharing. The listener is off at every start; only the device list is saved.</summary>
+/// <summary>A paired device in the list, with its state in words ("Online", "Last seen: 2 hours ago").</summary>
+public sealed record DeviceRow(PairedDevice Device, bool IsOnline, string State);
+
+/// <summary>The Devices card in Profile > Sharing. The listener is off at every start unless "Keep reachable" is on.</summary>
 public partial class DevicesViewModel : ObservableObject, IDisposable
 {
     private readonly PreferencesService _prefs;
@@ -32,6 +36,8 @@ public partial class DevicesViewModel : ObservableObject, IDisposable
 
     /// <summary>Per-device access levels need a guest-side remote, which is not built yet; shown in dev mode only.</summary>
     public bool ShowAccess => DevMode.ShowV07Features;
+    /// <summary>Lasting connections, "Keep reachable" and "My device / A friend's"; in dev mode only until they are finished.</summary>
+    public bool ShowLinks => DevMode.ShowV07Features;
     public DeviceAccess[] AccessLevels { get; } = [DeviceAccess.ReadOnly, DeviceAccess.Ask, DeviceAccess.Full];
 
     [ObservableProperty] private string _status = string.Empty;
@@ -40,9 +46,12 @@ public partial class DevicesViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string _joinText = string.Empty;
     [ObservableProperty] private string _pairPrompt = string.Empty; // the pairing code on either side
     [ObservableProperty] private bool _isAskingToPair; // host: Allow / Deny shown
+    [ObservableProperty] private bool _isChoosingKind; // the prompt is about a new device, so "My device / A friend's" is shown
+    [ObservableProperty] private int _newDeviceKind;    // 0 = a friend's (allows less), 1 = my device
+    private bool _pairingAllowed;
     private TaskCompletionSource<bool>? _pairAnswer;
 
-    public ObservableCollection<PairedDevice> Devices { get; } = new();
+    public ObservableCollection<DeviceRow> Devices { get; } = new();
     public bool HasNoDevices => Devices.Count == 0;
 
     public DevicesViewModel(PreferencesService prefs, Func<IdentityService> identity)
@@ -70,12 +79,70 @@ public partial class DevicesViewModel : ObservableObject, IDisposable
             };
             _node.DevicePaired += device => Dispatcher.UIThread.Post(() =>
             {
-                Refresh();
+                ApplyKind(device);
                 ClearInvite(); // single use
                 Status = L("Settings_Devices_PairedWith", device.Name);
             });
+            _node.LinksChanged += () => Dispatcher.UIThread.Post(Refresh);
             return _node;
         }
+    }
+
+    // "A friend's" changes nothing: new devices start as that, and a device that is paired again keeps what it was.
+    private void ApplyKind(PairedDevice device)
+    {
+        if (ShowLinks && NewDeviceKind == 1) Node.SetMine(device.KeyHash, true);
+        Refresh();
+    }
+
+    /// <summary>At start: makes this PC reachable for paired devices if the user has switched that on.</summary>
+    public void StartIfReachable()
+    {
+        if (ShowLinks && _prefs.Current.KeepDevicesReachable) ApplyReachable();
+    }
+
+    /// <summary>The page was opened: shows the current state and looks for offline devices at once.</summary>
+    public void PageOpened()
+    {
+        Refresh();
+        _node?.TryNow();
+    }
+
+    /// <summary>Paired devices can find this PC while NullWave runs, not only while this page allows pairing. Saved.</summary>
+    public bool KeepReachable
+    {
+        get => _prefs.Current.KeepDevicesReachable;
+        set
+        {
+            if (value == KeepReachable) return;
+            _prefs.Update(p => p.KeepDevicesReachable = value);
+            _prefs.Save();
+            ApplyReachable();
+            OnPropertyChanged();
+        }
+    }
+
+    private void ApplyReachable()
+    {
+        try
+        {
+            if (KeepReachable)
+            {
+                Node.Start(PeerNode.BindAddress());
+                Node.StartLinks();
+            }
+            else
+            {
+                _node?.StopLinks();
+                if (!IsPairingAllowed) _node?.Stop();
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "[Devices] Could not make this PC reachable");
+            Status = L("Settings_Devices_StartFailed", ex.Message);
+        }
+        Refresh();
     }
 
     private async Task<bool> AskToPairAsync(PairRequest request)
@@ -85,13 +152,15 @@ public partial class DevicesViewModel : ObservableObject, IDisposable
             var tcs = _pairAnswer = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             PairPrompt = L("Settings_Devices_Confirm", request.Name, request.Code);
             Status = string.Empty;
+            NewDeviceKind = 0;
+            IsChoosingKind = ShowLinks;
             IsAskingToPair = true;
             request.Expired.Register(() => Dispatcher.UIThread.Post(() =>
             {
                 if (_pairAnswer != tcs) return;
                 _pairAnswer = null;
                 PairPrompt = string.Empty;
-                IsAskingToPair = false;
+                IsAskingToPair = IsChoosingKind = false;
                 tcs.TrySetResult(false); // no answer is a deny; an answer already given is kept
                 if (!tcs.Task.Result) // the invite is used up
                 {
@@ -134,7 +203,7 @@ public partial class DevicesViewModel : ObservableObject, IDisposable
 
     public bool IsPairingAllowed
     {
-        get => _node?.IsListening == true;
+        get => _pairingAllowed;
         set
         {
             if (value == IsPairingAllowed) return;
@@ -143,11 +212,14 @@ public partial class DevicesViewModel : ObservableObject, IDisposable
                 if (value)
                 {
                     Node.Start(PeerNode.BindAddress());
+                    _pairingAllowed = true;
                     NewInvite();
                 }
                 else
                 {
-                    Node.Stop();
+                    _pairingAllowed = false;
+                    Node.CancelInvite();
+                    if (!Node.KeepsLinks) Node.Stop();
                     ClearInvite();
                     Status = string.Empty;
                 }
@@ -155,7 +227,9 @@ public partial class DevicesViewModel : ObservableObject, IDisposable
             catch (Exception ex)
             {
                 Log.Warning(ex, "[Devices] Could not change the listener");
-                _node?.Stop();
+                _pairingAllowed = false;
+                _node?.CancelInvite();
+                if (_node?.KeepsLinks != true) _node?.Stop();
                 ClearInvite();
                 Status = L("Settings_Devices_StartFailed", ex.Message);
             }
@@ -166,7 +240,7 @@ public partial class DevicesViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void NewInvite()
     {
-        if (_node?.IsListening != true) return;
+        if (_node == null || !IsPairingAllowed) return;
         InviteText = _node.CreateInvite().ToString();
         InviteQr = ProfileShareService.GenerateQrBitmap(InviteText, 4);
         Status = L("Settings_Devices_Waiting", (int)PeerNode.InviteLifetime.TotalMinutes);
@@ -193,10 +267,12 @@ public partial class DevicesViewModel : ObservableObject, IDisposable
             var (device, profile) = await Node.JoinAsync(invite!, code => Dispatcher.UIThread.Post(() =>
             {
                 PairPrompt = L("Settings_Devices_GuestCode", code);
+                NewDeviceKind = 0;
+                IsChoosingKind = ShowLinks;
                 Status = string.Empty;
             }));
             JoinText = string.Empty;
-            Refresh();
+            ApplyKind(device);
             Status = profile == null
                 ? L("Settings_Devices_PairedWith", device.Name)
                 : L("Settings_Devices_PairedWithProfile", $"{device.Name} ({PeerProtocol.CleanName(profile.Name)})");
@@ -212,7 +288,7 @@ public partial class DevicesViewModel : ObservableObject, IDisposable
             });
             Status = L("Settings_Devices_JoinFailed", Explain(ex));
         }
-        finally { PairPrompt = string.Empty; }
+        finally { PairPrompt = string.Empty; IsChoosingKind = false; }
     }
 
     // A timeout or dropped connection has only a technical text ("A task was canceled").
@@ -225,6 +301,14 @@ public partial class DevicesViewModel : ObservableObject, IDisposable
     {
         if (device.Access == access) return;
         Node.SetAccess(device.KeyHash, access);
+        Refresh();
+    }
+
+    /// <summary>Marks a device as the user's own or as a friend's.</summary>
+    public void SetMine(PairedDevice device, bool mine)
+    {
+        if (device.IsMine == mine) return;
+        Node.SetMine(device.KeyHash, mine);
         Refresh();
     }
 
@@ -245,9 +329,20 @@ public partial class DevicesViewModel : ObservableObject, IDisposable
     private void Refresh()
     {
         Devices.Clear();
-        foreach (var device in _prefs.Current.PairedDevices) Devices.Add(device);
+        foreach (var device in _prefs.Current.PairedDevices)
+        {
+            var online = _node?.IsOnline(device.KeyHash) == true;
+            Devices.Add(new DeviceRow(device, online, ShowLinks ? StateOf(device, online) : string.Empty));
+        }
         OnPropertyChanged(nameof(HasNoDevices));
     }
+
+    private static string StateOf(PairedDevice device, bool online) =>
+        online ? L("Settings_Devices_Online")
+        : device.EndedByPeer ? L("Settings_Devices_Ended")
+        : device.LastSeenUtc is { } seen
+            ? L("Settings_Devices_LastSeen", RelativeTimeConverter.Instance.Convert(seen, typeof(string), null, CultureInfo.CurrentCulture) ?? "")
+            : string.Empty;
 
     public void Dispose() => _node?.Dispose();
 }

@@ -95,7 +95,11 @@ NullWave should explain this in three steps on the Sharing page, with a link.
 - **Later, to be researched:** iroh (connects two PCs directly, falls back to a relay). 1.0 is out (June 2026) with Python, Node.js, Swift and Kotlin; for .NET only a C library that has to be built by hand (checked 23-Dec-2026). A relay sees addresses, not content, and somebody has to run it.
 - SIPSorcery stays excluded (D5).
 
-## Design of steps 1 and 2 (proposal, waits for the owner's yes)
+## Design of steps 1 and 2 (approved by the owner, 23-Dec-2026)
+
+**State, 23-Dec-2026:** built on `dev/v0.7.1`, hidden behind `DevMode.ShowV07Features` (`Services/P2P/PeerLink.cs`, `PeerNode.Links.cs`, `DevicesViewModel`).
+Tried between the Windows PC (0.7.1) and the Fedora laptop (0.7.0) over Wi-Fi: same code, paired, found again after a restart without an invite, no lasting connection because 0.7.0 cannot.
+Not tried yet: a lasting connection between two real machines, Tailscale, a PC that wakes from sleep, the Windows firewall question.
 
 **Goal.** Two paired devices find each other again without a new invite, show who is online, and keep one connection open that later steps (remote, lists) use.
 **Not in it:** sending anything new. After this step you see "Online" and can mark a device as yours or a friend's.

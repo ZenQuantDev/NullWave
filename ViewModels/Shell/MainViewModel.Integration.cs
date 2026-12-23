@@ -306,6 +306,7 @@ public partial class MainViewModel
             return true;
         }).GetTask();
         Profile.Devices = Settings.Devices;
+        Settings.Devices.StartIfReachable();
         Queue = new QueueViewModel(_library);
         Lyrics = new LyricsViewModel(new LyricsService(_providerRegistry, NullWavePaths.LyricsCacheDir));
 

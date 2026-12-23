@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia;
 using NullWave.Models;
 using NullWave.ViewModels.Settings;
 
@@ -8,14 +9,31 @@ public partial class DevicesView : UserControl
 {
     public DevicesView() => InitializeComponent();
 
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        (DataContext as DevicesViewModel)?.PageOpened();
+    }
+
+    private void OnKindLoaded(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (sender is ComboBox { DataContext: DeviceRow row } box) box.SelectedIndex = row.Device.IsMine ? 1 : 0;
+    }
+
+    private void OnKindChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (sender is ComboBox { DataContext: DeviceRow row, SelectedIndex: 0 or 1 } box && DataContext is DevicesViewModel vm)
+            vm.SetMine(row.Device, box.SelectedIndex == 1);
+    }
+
     private void OnAccessLoaded(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
-        if (sender is ComboBox { DataContext: PairedDevice d } box) box.SelectedIndex = (int)d.Access;
+        if (sender is ComboBox { DataContext: DeviceRow row } box) box.SelectedIndex = (int)row.Device.Access;
     }
 
     private void OnAccessChanged(object? sender, SelectionChangedEventArgs e)
     {
-        if (sender is ComboBox { DataContext: PairedDevice d, SelectedIndex: >= 0 and <= 2 } box && DataContext is DevicesViewModel vm)
-            vm.SetAccess(d, (DeviceAccess)box.SelectedIndex);
+        if (sender is ComboBox { DataContext: DeviceRow row, SelectedIndex: >= 0 and <= 2 } box && DataContext is DevicesViewModel vm)
+            vm.SetAccess(row.Device, (DeviceAccess)box.SelectedIndex);
     }
 }
