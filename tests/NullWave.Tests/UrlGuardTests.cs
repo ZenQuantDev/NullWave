@@ -62,6 +62,34 @@ public class UrlGuardTests
         Assert.Equal(6, server.Requested.Count);
     }
 
+    [Theory]
+    [InlineData("audio/aac", null, "icy-name", true)]      // a station says who it is
+    [InlineData("audio/mpeg", null, null, true)]           // sound without an end
+    [InlineData("audio/mpeg", 5_000_000L, null, false)]    // a song file
+    [InlineData("text/html", null, null, false)]           // a web page
+    public async Task A_running_stream_is_told_from_a_file(string type, long? length, string? header, bool live)
+    {
+        var http = new HttpClient(new Answer(() =>
+        {
+            var response = new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(new System.IO.MemoryStream()) };
+            response.Content.Headers.ContentType = new(type);
+            response.Content.Headers.ContentLength = length;
+            if (header != null) response.Headers.Add(header, "KEXP");
+            return response;
+        }));
+        Assert.Equal(live, await UrlGuard.IsLiveStreamAsync(http, "https://a.example/kexp160.aac"));
+        Assert.False(await UrlGuard.IsLiveStreamAsync(http, "http://192.168.0.5/live"));
+    }
+
+    [Fact]
+    public async Task A_server_that_cannot_be_reached_is_no_stream() =>
+        Assert.False(await UrlGuard.IsLiveStreamAsync(new HttpClient(new Answer(() => throw new HttpRequestException())), "https://a.example/x.aac"));
+
+    private sealed class Answer(Func<HttpResponseMessage> answer) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct) => Task.Run(answer, ct);
+    }
+
     private sealed class Redirects(Dictionary<string, string?> map) : HttpMessageHandler
     {
         public List<string> Requested { get; } = [];
