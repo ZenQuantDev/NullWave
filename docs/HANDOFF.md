@@ -48,11 +48,12 @@ improve what exists, convert songs and covers, "Add this link?" from the clipboa
   with "publish". It refuses while the newest release is older than the source.
   Then: put the address into the repository's "Website" field, give `sitemap.xml` to Google Search Console and Bing Webmaster Tools, share a link once to see the preview,
   and add the `winget` command to the download page when the WinGet PR is merged.
-- Plugin list: `serial` decided 23-Dec-2026 (yes, starts at 1). Everything is prepared, but nothing in the list repository is committed or pushed: SomaFM and laut.fm 1.0.0 packed (`artifacts/store/`), and the first list with
+- Plugin list: `serial` decided 23-Dec-2026 (yes, starts at 1). SomaFM and laut.fm 1.0.0 packed (`artifacts/store/`), and the first list with
   `INDEX-FORMAT.md`, `validate.mjs` and `README.md` changed in `artifacts/NullWave-plugins` (a clone; `artifacts/` is not in git, so it exists only on this PC). Do not pack again: the hashes are in the list.
-  **Signed by the owner on 23-Dec-2026** (`OK: 2 plugin(s)`). Left: steps 4 to 6 in `plugins/store/README.md` (public, ask the owner first); the texts are in `artifacts/store/PUBLISH.md`.
+  **Signed by the owner on 23-Dec-2026** and **published the same day**: releases `somafm-1.0.0` and `lautfm-1.0.0`, list merged with PR 4 in NullWave-plugins,
+  strict check on `main` green. Both were installed in the app from the real addresses (Windows). Left: step 6, building the website with the list.
   The website's Plugins page has "Install in NullWave" buttons as soon as the list is signed (FUTURE-DESIGN 20g). Tried with links given to a test build, not with a click in a browser.
-  Tried 23-Dec-2026 with a throwaway key: list, install, play (both plugins), update, uninstall, old list and swapped package refused. Not tried: the real GitHub addresses, Linux.
+  Tried 23-Dec-2026 with a throwaway key: list, install, play (both plugins), update, uninstall, old list and swapped package refused. Not tried: Linux.
   Added later that day: `allowedDomains` in both entries (the websites a plugin contacts, shown before Install). The zips did not change.
 - **Other stores** (Scoop, Copr, Chocolatey, AUR, Flathub): rules and steps are in `docs/PUBLISHING.md`. For Flathub the owner writes the manifest and the pull request, not an AI session.
 - Dependabot PRs #19, #20, #21: close them. They target `main`, which still has the old versions; `dev/v0.7.0` has the same updates (`7c55733`).
@@ -115,7 +116,7 @@ improve what exists, convert songs and covers, "Add this link?" from the clipboa
 ## Plugin index repo `ZenQuantDev/NullWave-plugins`
 - Public, SHA-256 object format (`actions/checkout` does not work; the workflows fetch by hand). `main` is protected: PR and the check `validate` required, owner bypass.
 - CI `verify` runs `verify-index` from `ZenQuantDev/NullWave` at `dev/v0.7.0`: switch it to `main` after the release, then make it required.
-- The published `plugins.json` is still empty; the signed one is only on the owner's PC (above). Steps to publish SomaFM and laut.fm (owner only, the key stays on the owner's PC): `plugins/store/README.md`.
+- `plugins.json` has SomaFM and laut.fm 1.0.0 since 23-Dec-2026. Steps for the next plugin or version (owner only, the key stays on the owner's PC): `plugins/store/README.md`.
 
 ## WinGet and AUR
 - Manifests and the Sandbox test command: `packaging/winget/README.md`; the x64 Sandbox test passed 21-Dec-2026. The `..\winget-pkgs\Tools` clone is kept for later tests.
