@@ -89,6 +89,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
+- When the computer's clock was set back, Play/Pause, Next and Previous could do nothing for hours. Dates saved while the clock was wrong no longer stop backups,
+  update checks and file checks, and no longer raise skip counts.
 - Settings > Appearance: long wallpaper names were cut off, and "Night sky" and "Embers" had no description and no Russian name.
 - Settings > Integrations: the coloured dot next to "Needs setup" was missing, and plugin descriptions were English in the Russian app.
 - Radio stations with a playlist address (.pls or .m3u) did not play and gave no message. They play now.

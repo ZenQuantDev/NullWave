@@ -63,6 +63,8 @@ public class InboxSettleTests
             Assert.False(LibraryService.IsBeingWritten(file)); // a manual import does not wait
             File.SetLastWriteTimeUtc(file, DateTime.UtcNow.AddMinutes(-1));
             Assert.False(LibraryService.IsBeingWritten(file, TimeSpan.FromSeconds(3)));
+            File.SetLastWriteTimeUtc(file, DateTime.UtcNow.AddHours(4)); // written while the clock was ahead
+            Assert.False(LibraryService.IsBeingWritten(file, TimeSpan.FromSeconds(3)));
         }
         finally { File.Delete(file); }
     }

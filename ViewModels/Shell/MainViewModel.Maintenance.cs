@@ -278,7 +278,7 @@ public partial class MainViewModel
         {
             await Task.Delay(TimeSpan.FromSeconds(60));
             var p = _prefsService.Current;
-            if (!p.WeeklyIntegrityCheck || (p.LastIntegrityCheckUtc is { } last && DateTime.UtcNow - last < TimeSpan.FromDays(7))) return;
+            if (!p.WeeklyIntegrityCheck || UtcTime.IsRecent(p.LastIntegrityCheckUtc, TimeSpan.FromDays(7))) return;
             try
             {
                 var report = _library.CheckFileIntegrity();

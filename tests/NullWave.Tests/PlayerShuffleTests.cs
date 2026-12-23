@@ -41,7 +41,7 @@ public sealed class PlayerShuffleTests
         CheckCrossfade(player);
         typeof(PlayerViewModel).GetMethod("OnTrackFinished", Private)!.Invoke(player, null);
         Assert.False(Get<bool>(player, "_hasTriggeredCrossfade"));
-        Assert.Equal(default, Get<DateTime>(player, "_lastNavigationTime")); // "next" was never asked for
+        Assert.Equal(0, Get<long>(player, "_lastNavigationAt")); // "next" was never asked for
         Assert.Same(playing, player.CurrentTrack);
 
         playing.MediaType = MediaType.Audiobook; // the chapters of a book go on
@@ -51,6 +51,21 @@ public sealed class PlayerShuffleTests
         Get<List<QueueEntry>>(library, "_queue").Insert(0, new QueueEntry(next, IsManual: true));
         CheckCrossfade(player);
         Assert.True(Get<bool>(player, "_hasTriggeredCrossfade"));
+    });
+
+    [Fact]
+    public Task A_clock_that_jumped_back_does_not_block_the_player() => WithPlayer(_ => { }, (player, _, playing, _) =>
+    {
+        // The song started 5 seconds ago; since then the computer's clock was set back by 4 hours.
+        Set(player, "_trackStartTime", DateTime.UtcNow.AddHours(4));
+        Set(player, "_trackStartedAt", Environment.TickCount64 - 5000);
+
+        typeof(PlayerViewModel).GetMethod("RecordSkipIfEarly", Private)!.Invoke(player, null);
+        Assert.Equal(1, playing.SkipCount);
+
+        var session = Get<Guid>(player, "_playSessionId");
+        player.PlayTrack(playing);
+        Assert.NotEqual(session, Get<Guid>(player, "_playSessionId")); // the click was not taken for a double click
     });
 
     private static void CheckCrossfade(PlayerViewModel player) =>

@@ -6,7 +6,7 @@ Shortened at the end of 22-Dec-2026: finished work is in `CHANGELOG.md`, the det
 ## Start here
 
 **State.** 0.7.0 is feature-complete and in **feature freeze** (owner, 22-Dec-2026): only fixes, texts and docs, plus item 1 below. New ideas go to `ROADMAP.md` for 0.7.1 or later.
-There is no 0.6.7. Schema 13 is in: no more database changes in 0.7.0. Debug and Release build with 0 warnings, 2485 tests pass (23-Dec-2026, Fedora).
+There is no 0.6.7. Schema 13 is in: no more database changes in 0.7.0. Debug and Release build with 0 warnings, 2500 tests pass (23-Dec-2026, Fedora).
 
 **Done 23-Dec-2026** (details in `CHANGELOG.md`):
 - Stop button for a running playlist download. Tried with the fake downloader; owner: try it once with a real playlist.
