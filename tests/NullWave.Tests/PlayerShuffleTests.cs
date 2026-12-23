@@ -141,7 +141,7 @@ public sealed class PlayerShuffleTests
     /// <summary>A player at the end of the first song of a two-song playlist, crossfade on, no audio engine.</summary>
     private static Task WithPlayer(Action<Preferences> setup, Action<PlayerViewModel, LibraryService, Track, Track> test) => SettingsViewBindingTests.Session.Dispatch(() =>
     {
-        using var prefs = new PreferencesService(Path.Combine(Path.GetTempPath(), $"nw-shuffle-{Guid.NewGuid():N}.json"));
+        using var prefs = new PreferencesService(Path.Combine(NullWavePaths.DataDir, $"nw-shuffle-{Guid.NewGuid():N}.json"));
         prefs.Update(p => { p.CrossfadeEnabled = true; p.CrossfadeDurationSeconds = 3; p.QueueAutoFillSize = 0; setup(p); });
         using var db = new DatabaseService(prefs);
         using var library = new LibraryService(db, null, prefs, startBackgroundWork: false);

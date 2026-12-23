@@ -22,8 +22,8 @@ internal static class TestEnvironment
         // Linux: every KeyStoreService of a test would leave a key in the developer's own keyring. GitHub has none either.
         if (OperatingSystem.IsLinux()) Environment.SetEnvironmentVariable("DBUS_SESSION_BUS_ADDRESS", "disabled:");
 
-        // Folders holding a test DLL stay locked until that run exits, so a later run removes them.
-        foreach (var pattern in new[] { "nw-roots-*", "nw-problems-*" })
+        // Folders holding a test DLL or an open picture stay locked until that run exits, so a later run removes them.
+        foreach (var pattern in new[] { "nw-roots-*", "nw-problems-*", "nw-kinds-*", "nw-show-*" })
             foreach (var old in Directory.GetDirectories(Path.GetTempPath(), pattern))
             {
                 if (Directory.GetCreationTimeUtc(old) > DateTime.UtcNow.AddHours(-1)) continue;
