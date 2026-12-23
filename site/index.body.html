@@ -1,25 +1,81 @@
-<div class="hero">
+<section class="hero"><div class="wrap">
 <div>
 <h1>Your music, from everywhere, in one library</h1>
-<p class="lead">NullWave is a music player and organizer for Windows and Linux. It keeps your local files and songs saved from YouTube, SoundCloud and Bandcamp together, with radio, audiobooks and plugins.</p>
-<p><a class="button" href="download.html">Download {{version}}</a></p>
+<p class="lead">NullWave is a free music player and organizer for Windows and Linux. Local files and songs saved from links live side by side, with radio and audiobooks.</p>
+<p class="get"><a class="button" href="{{windows}}">Download for Windows</a> <a class="button" href="{{linux}}">Download for Linux</a></p>
+<p class="note">Version {{version}}. ARM, portable and other files are on the <a href="download.html">download page</a>.</p>
 </div>
-<img src="img/nullwave-256.png" alt="NullWave logo" width="160" height="160">
+{{shot:library|1920|1170|The NullWave library: a list of songs with covers, sources, play counts and lengths, and the player below|phone}}
 </div>
-<h2>What it does</h2>
-<ul>
-<li>Plays and organizes local files, with albums, artists, playlists, search and covers.</li>
-<li>Saves songs from links into the same library, so they play without a connection.</li>
-<li>Builds mood playlists on your own PC. No cloud AI is needed.</li>
-<li>Internet radio, audiobooks with remembered positions, a sleep timer and media keys.</li>
-<li>English and Russian, light, dark and true black themes, full keyboard control.</li>
+{{wave}}
+</section>
+
+<section class="band"><div class="wrap split">
+<div>
+<h2>Press Ctrl+K and type</h2>
+<p>The command palette is one box for the whole app. Type a few letters to play a song, open a playlist, change page or run a command.</p>
+<p>Not in your library? The last row searches YouTube and SoundCloud for the same words. Listen first, then add the song or download it.</p>
+<p class="keys"><kbd>Ctrl</kbd> <kbd>K</kbd> <span>opens it from anywhere in NullWave</span></p>
+</div>
+{{shot:palette|1160|680|The command palette with the word nocturne typed: two songs from the library, and a row that searches online for it}}
+</div></section>
+
+<section><div class="wrap split">
+<h2>Where the music comes from</h2>
+<dl class="sources">
+<div><dt><span class="badge local">Local</span></dt><dd>Files and folders you drop onto the window. They stay where they are.</dd></div>
+<div><dt><span class="badge youtube">YouTube</span></dt><dd>Search for a song, or paste a link to a song or playlist. It is saved to your PC and plays without a connection.</dd></div>
+<div><dt><span class="badge soundcloud">SoundCloud</span></dt><dd>The same: search or paste, and the song joins the library with its cover.</dd></div>
+<div><dt><span class="badge bandcamp">Bandcamp</span></dt><dd>Links to songs and albums, next to everything else you have.</dd></div>
+<div><dt><span class="badge radio">Radio</span></dt><dd>Live stations from a searchable directory, with the name of the song that is playing.</dd></div>
+</dl>
+</div></section>
+
+<section class="band"><div class="wrap split">
+<div>
+<h2>Cut, split and join songs</h2>
+<p>Keep one part of a song, split it at the times you choose, or join several songs into one.</p>
+<p>New files are saved next to the original without losing quality, and the original stays as it is.</p>
+{{cut}}
+</div>
+{{shot:editor|1040|922|The track editor: a waveform with the part from 1:14 to 2:29 selected, start and end times, and buttons to listen and create}}
+</div></section>
+
+<section><div class="wrap pair">
+<div>
+<h2>Made for listening</h2>
+<p>Albums can play without gaps, and songs can fade into each other. An equalizer, ReplayGain and loudness leveling keep the sound the way you like it. Synced lyrics follow the song.</p>
+<p>Audiobooks remember where you stopped. There is a sleep timer, media keys and a gamepad work, and you can change the keyboard shortcuts.</p>
+</div>
+<div>
+<h2>Playlists for the moment</h2>
+<p>Mood Mix picks songs from your own library by weather and time of day. If you run an AI model on your PC, it can rank them and find songs from a description.</p>
+<p>The AI part is off until you set it up, and no cloud AI is needed.</p>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap split">
+<div>
+<h2>Add what you need with plugins</h2>
+<p>Lyrics, weather, radio, scrobbling and local AI are plugins you can switch on and off. The plugin store in the app adds more.</p>
+<p><a class="button" href="plugins.html">See the plugins</a></p>
+</div>
+<ul class="facts">
+<li><strong>Signed list.</strong> NullWave checks the signature of the list and of every package before it installs anything.</li>
+<li><strong>You are asked first.</strong> Every install shows what the plugin may do, such as which sites it contacts.</li>
+<li><strong>Kept apart.</strong> Store plugins run in their own process, not inside the player.</li>
 </ul>
-<h2>What it is not</h2>
-<p>There are no accounts, no cloud library and no tracking. Your library stays on your PC, and you may only download what you have the right to download. The <a href="privacy.html">privacy page</a> lists every address the app can contact.</p>
-<h2>Screenshots</h2>
-<div class="shots">
-<figure><img src="img/library-dark.png" width="1400" height="860" alt="The library page in the dark theme: a list of tracks with covers" loading="lazy"><figcaption>Library, dark theme</figcaption></figure>
-<figure><img src="img/library-light.png" width="1400" height="860" alt="The library page in the light theme" loading="lazy"><figcaption>Library, light theme</figcaption></figure>
-<figure><img src="img/now-playing.png" width="1400" height="860" alt="A song playing with the artist panel open" loading="lazy"><figcaption>Now playing with the artist panel</figcaption></figure>
-<figure><img src="img/playlist-dark.png" width="1400" height="860" alt="A playlist page with its cover and tracks" loading="lazy"><figcaption>A playlist</figcaption></figure>
+</div></section>
+
+<section><div class="wrap pair">
+<div>
+<h2>Your library stays yours</h2>
+<p>No accounts, no cloud library, no tracking. Backups run by themselves, and removed songs go to the Recycle Bin.</p>
+<p>The <a href="privacy.html">privacy page</a> lists every address the app can contact. <a href="legal.html">Legal and safety</a> has the rest: terms, licences and how to report a security problem.</p>
 </div>
+<div>
+<h2>Free and open source</h2>
+<p>NullWave is made by one person and published under the MIT license, in English and Russian.</p>
+<p>Read the <a href="https://github.com/ZenQuantDev/NullWave">code</a>, <a href="https://github.com/ZenQuantDev/NullWave/issues">report a problem</a> or <a href="https://github.com/ZenQuantDev/NullWave/discussions">ask a question</a> on GitHub.</p>
+</div>
+</div></section>

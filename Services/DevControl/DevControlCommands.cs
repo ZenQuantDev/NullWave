@@ -190,7 +190,7 @@ public sealed partial class DevControlCommands
             {
                 var path = ResolveScreenshotPath(Str(args, "path"), restrict: true);
                 var window = Str(args, "window");
-                return ScreenshotWhenSettledAsync(path, window, ct);
+                return ScreenshotWhenSettledAsync(path, window, Num(args, "scale"), ct);
             }
             case "logs":
             {
@@ -253,11 +253,11 @@ public sealed partial class DevControlCommands
     // ---- UI-thread helpers -------------------------------------------------------------
 
     /// <summary>Lets the UI queue drain and animations (theme and accent fades) finish first: a shot taken right after a change showed the old frame.</summary>
-    private static async Task<object?> ScreenshotWhenSettledAsync(string path, string? window, CancellationToken ct)
+    private static async Task<object?> ScreenshotWhenSettledAsync(string path, string? window, double? scale, CancellationToken ct)
     {
         await WaitIdleAsync(TimeSpan.FromSeconds(3), ct);
         await Task.Delay(450, ct);
-        return await Dispatcher.UIThread.InvokeAsync(() => Screenshot(path, window));
+        return await Dispatcher.UIThread.InvokeAsync(() => Screenshot(path, window, scale));
     }
 
     private static async Task<object?> Ui(Func<object?> work) => await Dispatcher.UIThread.InvokeAsync(work);
@@ -523,14 +523,15 @@ public sealed partial class DevControlCommands
         return Path.GetFullPath(path).StartsWith(root, StringComparison.OrdinalIgnoreCase);
     }
 
-    internal static object Screenshot(string path, string? windowName)
+    /// <param name="requestedScale">Pixels per layout unit, 1 to 3 (sharp pictures for the website); default the scale of the screen.</param>
+    internal static object Screenshot(string path, string? windowName, double? requestedScale = null)
     {
         // "Popup" is the newest open flyout, menu or dropdown: they are separate top levels that a window screenshot leaves out.
         TopLevel? window = string.Equals(windowName, "Popup", StringComparison.OrdinalIgnoreCase)
             ? OpenPopups().LastOrDefault()
             : windowName == null ? MainWindow() : FindWindow(windowName);
         if (window == null) throw new DevCommandException(windowName == null ? "no main window" : $"no open window '{windowName}' (type name or title, or \"Popup\" for the open flyout)");
-        var scale = window.RenderScaling;
+        var scale = requestedScale is { } s ? Math.Clamp(s, 1, 3) : window.RenderScaling;
         var size = new PixelSize(Math.Max(1, (int)(window.Bounds.Width * scale)), Math.Max(1, (int)(window.Bounds.Height * scale)));
         using var bitmap = new RenderTargetBitmap(size, new Vector(96 * scale, 96 * scale));
         bitmap.Render(window);

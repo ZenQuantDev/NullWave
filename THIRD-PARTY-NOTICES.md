@@ -82,10 +82,10 @@ Complete VLC source is available from the [upstream 3.0.24 source archive](https
 
 These tools are not distributed by NullWave and are invoked as separate processes:
 
-- **yt-dlp** — user-installed; Unlicense; [upstream repository](https://github.com/yt-dlp/yt-dlp).
-- **FFmpeg** — user-installed; licensing depends on the user's build and enabled codecs;
+- **yt-dlp**: user-installed; Unlicense; [upstream repository](https://github.com/yt-dlp/yt-dlp).
+- **FFmpeg**: user-installed; licensing depends on the user's build and enabled codecs;
   [upstream repository](https://git.ffmpeg.org/ffmpeg.git).
-- **Ollama** — user-installed; [upstream repository](https://github.com/ollama/ollama).
+- **Ollama**: user-installed; [upstream repository](https://github.com/ollama/ollama).
 
 ## Inter font
 
@@ -94,6 +94,12 @@ The Inter font notice identifies **Copyright 2020 The Inter Project Authors**
 [LICENSES/OFL-1.1.txt](LICENSES/OFL-1.1.txt) and the [upstream Inter OFL file](https://raw.githubusercontent.com/google/fonts/main/ofl/inter/OFL.txt).
 The Avalonia.Fonts.Inter 12.2.2 nuspec declares MIT for the package; verify the exact font
 revision and the relationship between the package-level declaration and embedded font license.
+
+## Anton font (website only)
+
+The headlines of the website use **Anton**, Copyright 2020 The Anton Project Authors
+(https://github.com/googlefonts/AntonFont), distributed under OFL-1.1. The font file and its license are in
+[site/fonts](site/fonts/OFL.txt). It is not part of the app.
 
 ## Material Design Icons
 

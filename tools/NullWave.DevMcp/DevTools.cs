@@ -177,9 +177,10 @@ public sealed class DevTools(PipeClient pipe)
     public async Task<IEnumerable<ContentBlock>> Screenshot(
         [Description("Window type name (e.g. SettingsWindow) or title; default the main window. 'Popup' is the newest open flyout, menu or dropdown (a window screenshot leaves those out).")] string? window = null,
         [Description("Output .png path; must lie under the app's data dir or the system temp dir.")] string? path = null,
+        [Description("Pixels per layout unit, 1 to 3, for sharp pictures; default the screen's own scale.")] double? scale = null,
         CancellationToken ct = default)
     {
-        var json = await Call("screenshot", ct, new() { ["window"] = window, ["path"] = path });
+        var json = await Call("screenshot", ct, new() { ["window"] = window, ["path"] = path, ["scale"] = scale });
         var blocks = new List<ContentBlock> { new TextContentBlock { Text = json } };
         var file = JsonDocument.Parse(json).RootElement.TryGetProperty("path", out var p) ? p.GetString() : null;
         if (file != null && File.Exists(file) && new FileInfo(file).Length <= MaxImageBytes)

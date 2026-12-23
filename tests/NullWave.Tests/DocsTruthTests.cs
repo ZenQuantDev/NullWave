@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -168,11 +169,47 @@ public class DocsTruthTests
     public void The_website_is_built_from_the_repository_files()
     {
         var build = File.ReadAllText(Path.Combine(RepoRoot, "site", "build.ps1"));
-        foreach (var file in new[] { "PRIVACY.md", "CHANGELOG.md", "docs/GUIDE.md", "docs/CODE-SIGNING-POLICY.md" })
+        foreach (var file in new[] { "PRIVACY.md", "CHANGELOG.md", "docs/GUIDE.md", "docs/CODE-SIGNING-POLICY.md", "DISCLAIMER.md", "SECURITY.md", "THIRD-PARTY-NOTICES.md" })
         {
             Assert.Contains($"'{file}'", build);
             Assert.True(File.Exists(Path.Combine(RepoRoot, file)));
         }
+    }
+
+    // docs/DESIGN-SYSTEM.md: text reaches 4.5:1 on every background it can sit on, in all three looks.
+    [Fact]
+    public void Website_text_is_readable_in_light_dark_and_true_black()
+    {
+        var css = File.ReadAllText(Path.Combine(RepoRoot, "site", "style.css"));
+        Dictionary<string, string> light = new(), dark = new();
+        foreach (Match m in Regex.Matches(css, @"--([\w-]+): light-dark\((#\w{6}), (#\w{6})\)"))
+            (light[m.Groups[1].Value], dark[m.Groups[1].Value]) = (m.Groups[2].Value, m.Groups[3].Value);
+        var black = new Dictionary<string, string>(dark);
+        foreach (Match m in Regex.Matches(Regex.Match(css, @"\[data-theme=""black""\] \{ (--.+) \}").Groups[1].Value, @"--([\w-]+): (#\w{6})"))
+            black[m.Groups[1].Value] = m.Groups[2].Value;
+
+        Assert.Equal("#000000", black["page"]);
+        // The browser bar on phones repeats the page colours.
+        Assert.Contains($"light: '{light["page"]}', dark: '{dark["page"]}', black: '{black["page"]}'", File.ReadAllText(Path.Combine(RepoRoot, "site", "theme.js")));
+        var template = File.ReadAllText(Path.Combine(RepoRoot, "site", "template.html"));
+        Assert.Contains($"content=\"{light["page"]}\" data-auto=\"{light["page"]}\"", template);
+        Assert.Contains($"content=\"{dark["page"]}\" data-auto=\"{dark["page"]}\"", template);
+        foreach (var look in new[] { light, dark, black })
+            foreach (var text in new[] { "text", "muted", "link" })
+                foreach (var back in new[] { "page", "band" })
+                    Assert.True(Contrast(look[text], look[back]) >= 4.5, $"{text} {look[text]} on {back} {look[back]}: {Contrast(look[text], look[back]):F2}");
+        Assert.True(Contrast("#000000", "#d4819a") >= 4.5); // text on buttons
+    }
+
+    private static double Contrast(string a, string b)
+    {
+        static double Luminance(string hex)
+        {
+            var c = Avalonia.Media.Color.Parse(hex);
+            static double Channel(byte v) => v / 255.0 is var s && s <= 0.04045 ? s / 12.92 : Math.Pow((s + 0.055) / 1.055, 2.4);
+            return 0.2126 * Channel(c.R) + 0.7152 * Channel(c.G) + 0.0722 * Channel(c.B);
+        }
+        return WallpaperRules.Contrast(Luminance(a), Luminance(b));
     }
 
     private static string FindRepoRoot()

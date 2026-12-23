@@ -4,7 +4,7 @@ name: Website
 on:
     push:
         branches: ["main", "dev/**"]
-        paths: ["site/**", ".github/workflows/site.yml", "PRIVACY.md", "CHANGELOG.md", "docs/GUIDE.md", "docs/CODE-SIGNING-POLICY.md", "docs/screenshots/**"]
+        paths: ["site/**", ".github/workflows/site.yml", "PRIVACY.md", "CHANGELOG.md", "docs/GUIDE.md", "docs/CODE-SIGNING-POLICY.md", "DISCLAIMER.md", "SECURITY.md", "THIRD-PARTY-NOTICES.md", "LICENSE", "plugins/**/plugin.json"]
     workflow_dispatch:
         inputs:
             publish: { description: "Publish to GitHub Pages", type: boolean, default: false }
@@ -18,10 +18,12 @@ jobs:
         timeout-minutes: 10
         steps:
             - uses: actions/checkout@v7
+            - uses: actions/setup-dotnet@v6   # NullWave.StoreSign checks the signed plugin list
+              with: { dotnet-version: "10.0.x" }
             - name: Build and check
               shell: pwsh
               env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
-              run: ./site/build.ps1 -Out site-out
+              run: ./site/build.ps1 -Out site-out -Publish:$${{ github.event_name == 'workflow_dispatch' && inputs.publish }}
             - uses: actions/upload-artifact@v7
               with: { name: site-preview, path: site-out, if-no-files-found: error }
             - name: Package for Pages
