@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
@@ -90,6 +91,9 @@ public class MetadataService
     public (string? Album, int TrackNumber) FetchAlbumAndTrackNumber(string filePath)
         => _local.FetchAlbumAndTrackNumber(filePath);
 
+    /// <summary>Genre and year of a file as tags.</summary>
+    public List<string> FetchTags(string filePath) => _local.FetchTags(filePath);
+
     /// <summary>Detects the media type of a local file.</summary>
     public MediaType DetectLocalMediaType(string filePath)
         => _local.DetectMediaType(filePath);
@@ -147,7 +151,7 @@ public class MetadataService
                 Log.Debug("Local file tags read: {Title} by {Artist}", title, artist);
                 // Album, track number and media type come from the same read, so an import opens the file once for its tags.
                 var (album, number) = LocalMetadataFetcher.AlbumOf(file.Tag);
-                LocalTagCache.Store(filePath, (title, artist, duration), (album, number, LocalMetadataFetcher.MediaTypeOf(filePath, file.Tag)));
+                LocalTagCache.Store(filePath, (title, artist, duration), (album, number, LocalMetadataFetcher.MediaTypeOf(filePath, file.Tag), LocalMetadataFetcher.TagsOf(filePath, file.Tag)));
                 return (title, artist, duration);
             }
         }

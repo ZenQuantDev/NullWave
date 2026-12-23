@@ -570,6 +570,9 @@ Every main tab (Library, Playlists, Collections, Now Playing, Search, Profile, S
 
 ## 19. Better metadata (0.7.0) (spec 22-Dec-2026; owner answers 22-Dec-2026 in 19g; step 0 built)
 
+**State, 24-Dec-2026 (0.7.1):** steps 1 and 2 are built (`TagNames`, `LibraryService.SetMissingTags`). The year is a tag, kept only together with a genre: a song with nothing but a year
+would count as tagged, and in a YouTube download it is the day of the upload. Years do not count as "similar" and are left out of the top tags. Steps 3 and 4 wait for the numbers from the owner's library.
+
 **Goal:** tracks carry enough genre, year and tags that mood playlists, "similar track" picks and search have something to work with. Nothing is written to a file or saved without the user seeing it first (the existing rule).
 
 ### 19a. What exists today (checked 22-Dec-2026)

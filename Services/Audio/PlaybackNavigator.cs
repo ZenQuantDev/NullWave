@@ -322,7 +322,7 @@ public partial class PlaybackNavigator : ObservableObject
     /// <summary>Same artist +5, each shared tag +2, favourite +1, each recent skip −1; ties in random order.</summary>
     private List<Track> RankSimilar(Track current, IReadOnlyList<Track> pool, HashSet<Guid> skip)
     {
-        var currentTags = current.Tags.ToHashSet();
+        var currentTags = current.Tags.Where(t => !Integration.TagNames.IsYear(t)).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         return pool
             .Where(t =>

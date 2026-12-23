@@ -757,6 +757,7 @@ public class TrackInputViewModel : ViewModelBase
             Artist = typedArtist.Length > 0 ? typedArtist : artist,
             Album = album,
             TrackNumber = number,
+            Tags = _metadata.FetchTags(filePath),
             FilePath = filePath,
             Source = TrackSource.Local,
             Duration = duration,

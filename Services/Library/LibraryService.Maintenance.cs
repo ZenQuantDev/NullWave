@@ -476,6 +476,15 @@ public partial class LibraryService
         return changed.Count;
     }
 
+    /// <summary>Gives songs without tags the genre and year in their own files. A song that has tags is left alone. Returns how many changed.</summary>
+    public int SetMissingTags(IReadOnlyList<(Track Track, List<string> Tags)> found)
+    {
+        var changed = found.Where(f => f.Track.Tags.Count == 0 && f.Tags.Count > 0).ToList();
+        foreach (var (track, tags) in changed) track.Tags = tags;
+        if (changed.Count > 0) { SaveAll(changed.ConvertAll(c => c.Track)); StateVersion++; }
+        return changed.Count;
+    }
+
     /// <summary>Repairs one mislabelled album: the old title is the album, the old artist is the song.</summary>
     public int FixMislabelledAlbum(MislabelledAlbum group, string artist)
     {

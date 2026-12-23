@@ -69,7 +69,7 @@ public sealed class MetadataLookup
         var details = await ProviderCaller.CallAsync(p, t => p.GetTrackInfoAsync(title, artist, t), ct: ct);
         return details == null ? null : details with
         {
-            Tags = details.Tags.Where(tag => !string.IsNullOrWhiteSpace(tag) && !TagDenylist.IsBlocked(tag)).Take(MaxTags).ToList()
+            Tags = TagNames.Clean(details.Tags)
         };
     }
 

@@ -93,7 +93,7 @@ public partial class UserProfileViewModel
         foreach (var t in allTracks.Where(t => t.LastPlayed.HasValue).OrderByDescending(t => t.LastPlayed).Take(5)) RecentlyPlayed.Add(t);
 
         TopTags.Clear();
-        foreach (var g in allTracks.Where(t => t.Tags != null && t.Tags.Count > 0).SelectMany(t => t.Tags!).Where(t => !string.IsNullOrWhiteSpace(t)).GroupBy(t => t, StringComparer.OrdinalIgnoreCase).OrderByDescending(g => g.Count()).Take(12))
+        foreach (var g in allTracks.Where(t => t.Tags != null && t.Tags.Count > 0).SelectMany(t => t.Tags!).Where(t => !string.IsNullOrWhiteSpace(t) && !Services.Integration.TagNames.IsYear(t)).GroupBy(t => t, StringComparer.OrdinalIgnoreCase).OrderByDescending(g => g.Count()).Take(12))
             TopTags.Add(new TrackTag(g.Key, g.Count()));
 
         RefreshStatProperties();

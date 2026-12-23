@@ -58,6 +58,20 @@ public partial class MainViewModel
             Settings.ReportTagCoverage(TagCoverage.Compute(tracks)); // on the UI thread, where tag lists are edited
         };
 
+        Settings.ReadFileTagsRequested += () => RunMaintenanceTask("ReadFileTags", false, async ct =>
+        {
+            var untagged = _library.GetAll().Where(t => t.IsMusic && t.Tags.Count == 0).ToList();
+            var found = await Task.Run(() => untagged.TakeWhile(_ => !ct.IsCancellationRequested)
+                .Where(t => File.Exists(t.FilePath)).Select(t => (t, _metadata.FetchTags(t.FilePath!))).ToList(), ct);
+            return () =>
+            {
+                var changed = _library.SetMissingTags(found);
+                Settings.ReportTagCoverage(TagCoverage.Compute(_library.GetAll()));
+                Library.Refresh();
+                ToastService.Instance.Show(string.Format(LocalizationService.Instance["Settings_Maintenance_ReadTags_Done"], changed), ToastType.Info, scope: "maintenance");
+            };
+        });
+
         Settings.CheckFilesRequested += () => RunMaintenanceTask("CheckFiles", false, async ct =>
         {
             var report = await Task.Run(() => _library.CheckFileIntegrity(ct), ct);

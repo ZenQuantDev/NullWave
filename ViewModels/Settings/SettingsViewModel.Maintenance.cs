@@ -37,6 +37,7 @@ public partial class SettingsViewModel
     [ObservableProperty] private string _checkFilesStatus = string.Empty;
     [ObservableProperty] private string _healthStatus = string.Empty;
     [ObservableProperty] private string _tagCoverageStatus = string.Empty;
+    [ObservableProperty] private bool _hasUntaggedSongs;
     [ObservableProperty] private string _forceCleanStatus = string.Empty;
     [ObservableProperty] private string _dedupeStatus = string.Empty;
     [ObservableProperty] private string _syncFilesStatus = string.Empty;
@@ -51,6 +52,7 @@ public partial class SettingsViewModel
     [RelayCommand] private void VacuumDatabase() { VacuumStatus = L("Settings_Maintenance_Status_OptimizingDatabase"); VacuumDatabaseRequested?.Invoke(); }
     [RelayCommand] private void RebuildSearchIndex() { RebuildSearchIndexRequested?.Invoke(); }
     [RelayCommand] private void CheckHealth() { HealthStatus = L("Settings_Maintenance_Status_CheckingHealth"); HealthScoreRequested?.Invoke(); }
+    [RelayCommand] private void ReadFileTags() => ReadFileTagsRequested?.Invoke();
     [RelayCommand] private void CheckFiles() { CheckFilesStatus = L("Settings_Maintenance_Status_CheckingFiles"); CheckFilesRequested?.Invoke(); }
     public bool WeeklyIntegrityCheck { get => _prefsService.Current.WeeklyIntegrityCheck; set { _prefsService.Update(p => p.WeeklyIntegrityCheck = value); OnPropertyChanged(); } }
     [RelayCommand] private void VerifyLinks() { VerifyLinksStatus = L("Settings_Maintenance_Status_CheckingLinks"); VerifyLinksRequested?.Invoke(); }
@@ -155,10 +157,13 @@ public partial class SettingsViewModel
     public void ReportHealth(LibraryHealth h) =>
         HealthStatus = string.Format(L("Settings_Maintenance_Status_Health"), h.Score, h.Total, h.MissingFiles, h.NoCover, h.NoArtist, h.NoLength);
     /// <summary>Fills the tag coverage line under the health line.</summary>
-    public void ReportTagCoverage(TagCoverage c) =>
+    public void ReportTagCoverage(TagCoverage c)
+    {
+        HasUntaggedSongs = c.Tagged < c.Total;
         TagCoverageStatus = c.Total == 0 ? string.Empty : string.Format(L("Settings_Maintenance_Status_TagCoverage"),
             c.TaggedPercent, c.Tagged, c.Total, c.AverageTags.ToString("0.0", System.Globalization.CultureInfo.CurrentCulture), c.NoAlbum,
             c.TopTags.Count == 0 ? "-" : string.Join(", ", c.TopTags.Select(x => $"{x.Tag} ({x.Count})")));
+    }
     /// <summary>Shows "all files fine" or how many files are missing or changed on disk.</summary>
     public void ReportCheckFilesComplete(int checkedCount, int missing, int changed)
     {

@@ -79,6 +79,7 @@
                             <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Maintenance_Health_Desc}" TextWrapping="Wrap"/>
                             <TextBlock Classes="setting-desc" Text="{Binding HealthStatus}" TextWrapping="Wrap"/>
                             <TextBlock Classes="setting-desc" Text="{Binding TagCoverageStatus}" TextWrapping="Wrap" IsVisible="{Binding TagCoverageStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                            <Button Classes="secondary" Content="{loc:Loc Settings_Maintenance_ReadTags_Button}" ToolTip.Tip="{loc:Loc Settings_Maintenance_ReadTags_Tip}" Command="{Binding ReadFileTagsCommand}" IsVisible="{Binding HasUntaggedSongs}" Margin="0,4,0,0"/>
                         </StackPanel>
                         <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc Settings_Maintenance_Health_Button}" Command="{Binding CheckHealthCommand}" VerticalAlignment="Top"/>
                     </Grid>

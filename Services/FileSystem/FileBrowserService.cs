@@ -153,6 +153,8 @@ var places = new[]
                 TagLib.ReadStyle.Average);
 
             var d = f.Properties.Duration;
+            if (path.EndsWith(".mp3", StringComparison.OrdinalIgnoreCase))
+                d = Helpers.Audio.Mp3Header.Prefer(d, Helpers.Audio.Mp3Header.LengthFromFrameCount(path));
             var details = string.Join(" · ", new[]
             {
                 f.Properties.Codecs.FirstOrDefault()?.Description,

@@ -42,10 +42,12 @@ public class LocalTagCacheTests
         try
         {
             var reader = new NullWave.Services.Metadata.LocalMetadataFetcher();
-            LocalTagCache.Store(path, ("Part 1", "Reader", TimeSpan.Zero), ("Book", 7, NullWave.Models.MediaType.Audiobook));
+            LocalTagCache.Store(path, ("Part 1", "Reader", TimeSpan.Zero), ("Book", 7, NullWave.Models.MediaType.Audiobook, ["rock"]));
 
             Assert.Equal(("Book", 7), reader.FetchAlbumAndTrackNumber(path));
             Assert.Equal(NullWave.Models.MediaType.Audiobook, reader.DetectMediaType(path));
+
+            Assert.Equal(["rock"], reader.FetchTags(path));
 
             File.WriteAllBytes(path, new byte[101]); // changed: the old answer must not be used
             Assert.Null(LocalTagCache.Details(path));

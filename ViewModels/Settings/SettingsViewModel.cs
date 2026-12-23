@@ -387,6 +387,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     public event Action? RebuildSearchIndexRequested;
     public event Action? VerifyLinksRequested;
     public event Action? HealthScoreRequested;
+    public event Action? ReadFileTagsRequested;
     public event Action? InboxFolderPicked;
     public event Action? CheckFilesRequested;
     public event Action? RebuildFromFilesRequested;

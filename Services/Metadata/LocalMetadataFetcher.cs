@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using TagLib;
 using NullWave.Models;
+using NullWave.Services.Integration;
 
 namespace NullWave.Services.Metadata;
 
@@ -40,6 +42,21 @@ public class LocalMetadataFetcher
     /// <summary>Album and track number from a tag; an empty album becomes null.</summary>
     internal static (string? Album, int TrackNumber) AlbumOf(Tag tag) =>
         (string.IsNullOrWhiteSpace(tag.Album) ? null : tag.Album, (int)tag.Track);
+
+    /// <summary>Genre and year of a file as tags, from the cache when it is known; empty for audiobooks, podcasts and unreadable files.</summary>
+    public List<string> FetchTags(string filePath)
+    {
+        try
+        {
+            if (LocalTagCache.Details(filePath) is { } known) return [.. known.Tags]; // a copy: a track's list can be edited
+            using var file = TagLib.File.Create(filePath);
+            return TagsOf(filePath, file.Tag);
+        }
+        catch { return []; }
+    }
+
+    internal static List<string> TagsOf(string filePath, Tag tag) =>
+        MediaTypeOf(filePath, tag) == MediaType.Music ? TagNames.FromFile(tag.Genres, tag.Year) : [];
 
     private static bool IsAudiobookFile(string filePath) => filePath.EndsWith(".m4b", StringComparison.OrdinalIgnoreCase);
 

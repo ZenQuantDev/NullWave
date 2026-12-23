@@ -105,6 +105,7 @@ public class ImportViewModel : ViewModelBase
                 var (album, trackNum) = _metadata.FetchAlbumAndTrackNumber(originalPath);
                 track.Album = album ?? sharedAlbum;
                 track.TrackNumber = trackNum;
+                track.Tags = _metadata.FetchTags(originalPath);
 
                 if (_library.IsDuplicate(track))
                 {
