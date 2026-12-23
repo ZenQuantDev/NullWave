@@ -1,0 +1,31 @@
+<h1>Plugins for NullWave</h1>
+<p class="lead">Plugins connect NullWave to lyrics, radio, weather, music info and local AI. Some come with the app, and the store adds more.</p>
+
+<h2 id="store">In the store</h2>
+{{store}}
+
+<h2 id="install">How to install one in the app</h2>
+<ol>
+<li>In NullWave, open Settings, then Integrations. The plugin store is near the top.</li>
+<li>Press Refresh to download the signed list. NullWave contacts the store only then, when you open an install link, or once a day if you switch on update hints.</li>
+<li>Press Install, read what the plugin may do, and confirm.</li>
+</ol>
+<p>You can switch a plugin off or remove it in the same place.</p>
+
+<h2 id="safety">What is checked, and what is not</h2>
+<dl class="sources">
+<div><dt>Signature</dt><dd>The list and every package carry the maintainer's signature. If it does not match, nothing is installed.</dd></div>
+<div><dt>Same file</dt><dd>The package must have the SHA-256 written in the list. An older version never replaces a newer one.</dd></div>
+<div><dt>Limits</dt><dd>For now the store takes radio plugins only. It refuses plugins that want your saved keys or start other programs.</dd></div>
+<div><dt>Windows</dt><dd>Store plugins run in a separate, confined process without access to your keys, your library or the network. NullWave fetches what they need from the sites they listed. If Windows cannot confine a plugin, its row in Settings says so.</dd></div>
+<div><dt>Linux</dt><dd>Store plugins run in a separate process, but without that confinement.</dd></div>
+<div><dt>Your own</dt><dd>A plugin installed from a folder or zip is not checked by anyone. It runs with the same rights as NullWave.</dd></div>
+</dl>
+<p>Something wrong with a plugin? <a href="security.html">Report it privately</a>.</p>
+
+<h2 id="included">Included with the app</h2>
+<p>Each one can be switched on and off in Settings, Integrations. Services that need a key ask for your own.</p>
+{{included}}
+
+<h2 id="develop">Write one</h2>
+<p>A plugin is a small .NET library with a <code>plugin.json</code> file. The <a href="https://github.com/ZenQuantDev/NullWave/blob/main/docs/PLUGINS.md">plugin guide</a> has a working radio example. To get a plugin into the store, open a pull request in <a href="https://github.com/ZenQuantDev/NullWave-plugins">NullWave-plugins</a>.</p>

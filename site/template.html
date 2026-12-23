@@ -2,22 +2,39 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; font-src 'self'; script-src 'self'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+{{base}}<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{title}}</title>
 <meta name="description" content="{{description}}">
+<meta property="og:title" content="{{title}}">
+<meta property="og:description" content="{{description}}">
+<meta property="og:type" content="website">
+<meta property="og:image" content="{{address}}img/library-dark.webp">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#fcf9f9" data-auto="#fcf9f9">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f1a1c" data-auto="#0f1a1c">
 <link rel="icon" type="image/svg+xml" href="img/nullwave.svg">
 <link rel="stylesheet" href="style.css">
+<script src="theme.js"></script>
 </head>
-<body>
-<a class="skip" href="#main">Skip to content</a>
+<body class="{{kind}}">
+<a class="skip" href="{{file}}#main">Skip to content</a>
 <header class="site"><div class="wrap">
 <a class="brand" href="index.html"><img src="img/nullwave.svg" alt="" width="32" height="32">NullWave</a>
 <nav aria-label="Main"><ul>{{nav}}</ul></nav>
+<label class="look" hidden><span>Theme</span> <select id="look"><option value="auto">Auto</option><option value="light">Light</option><option value="dark">Dark</option><option value="black">True black</option></select></label>
 </div></header>
-<main id="main" class="wrap">
+<main id="main"{{mainclass}} tabindex="-1">
 {{body}}
 </main>
-<footer><div class="wrap">NullWave is free, open-source software (MIT). It is not affiliated with YouTube, SoundCloud, Spotify or any other service.
-This site sets no cookies and loads nothing from other sites. <a href="https://github.com/ZenQuantDev/NullWave">Source on GitHub</a> · <a href="signing.html">Code signing policy</a></div></footer>
+<footer class="site"><div class="wrap">
+<div class="links">
+<nav aria-label="NullWave"><h2>NullWave</h2><ul><li><a href="download.html">Download</a></li><li><a href="plugins.html">Plugins</a></li><li><a href="guide.html">Guide</a></li><li><a href="changelog.html">Changelog</a></li></ul></nav>
+<nav aria-label="Legal and safety"><h2>Legal and safety</h2><ul><li><a href="legal.html">Overview</a></li><li><a href="disclaimer.html">Disclaimer and terms</a></li><li><a href="privacy.html">Privacy</a></li><li><a href="security.html">Security</a></li><li><a href="notices.html">Third-party notices</a></li><li><a href="signing.html">Code signing policy</a></li></ul></nav>
+<nav aria-label="Project"><h2>Project</h2><ul><li><a href="https://github.com/ZenQuantDev/NullWave">Source code</a></li><li><a href="https://github.com/ZenQuantDev/NullWave/issues">Report a problem</a></li><li><a href="https://github.com/ZenQuantDev/NullWave/discussions">Ask a question</a></li></ul></nav>
+</div>
+<p>NullWave is not affiliated with YouTube, SoundCloud, Bandcamp, Spotify or any other service. Only download what you have the right to download.</p>
+<p>This site sets no cookies, counts no visits and loads nothing from other sites.</p>
+</div></footer>
 </body>
 </html>
