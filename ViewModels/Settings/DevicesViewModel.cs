@@ -18,7 +18,11 @@ using Serilog;
 namespace NullWave.ViewModels.Settings;
 
 /// <summary>A paired device in the list, with its state in words ("Online", "Last seen: 2 hours ago").</summary>
-public sealed record DeviceRow(PairedDevice Device, bool IsOnline, string State);
+public sealed record DeviceRow(PairedDevice Device, bool IsOnline, string State)
+{
+    /// <summary>Same form as the code on that device's own profile. Only to look at: trust uses the full key.</summary>
+    public string ShortKey { get; } = IdentityService.ShortForm(Device.KeyHash);
+}
 
 /// <summary>The Devices card in Profile > Sharing. The listener is off at every start unless "Keep reachable" is on.</summary>
 public partial class DevicesViewModel : ObservableObject, IDisposable

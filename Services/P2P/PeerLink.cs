@@ -33,6 +33,9 @@ public sealed class PeerLink(Stream stream, bool openedHere, Func<PeerMessage, C
     /// <summary>True when this PC made the connection. Decides which one stays when both sides connect at once.</summary>
     public bool OpenedHere => openedHere;
 
+    /// <summary>When the other side last sent anything.</summary>
+    public DateTime LastHeardUtc { get; private set; } = DateTime.UtcNow;
+
     /// <summary>The other side removed this device from its list.</summary>
     public bool SaidBye { get; private set; }
 
@@ -51,6 +54,7 @@ public sealed class PeerLink(Stream stream, bool openedHere, Func<PeerMessage, C
                 silence.CancelAfter(SilenceLimit);
                 var message = await PeerProtocol.ReadAsync(stream, silence.Token);
                 if (message == null) return;
+                LastHeardUtc = DateTime.UtcNow;
 
                 var now = Environment.TickCount64 / 1000;
                 if (now != second) (second, inSecond) = (now, 0);

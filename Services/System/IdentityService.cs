@@ -73,9 +73,14 @@ public class IdentityService
     /// <summary>Short display code "NW-xxxx-xxxx-xxxx" from the first 48 bits of the key hash. Only for showing to people.</summary>
     public static string ComputeFingerprint(byte[] publicKeyBytes)
     {
-        var hash = SHA256.HashData(publicKeyBytes);
-        var b32 = Convert.ToHexString(hash)[..12]; 
-        return $"NW-{b32[..4]}-{b32[4..8]}-{b32[8..12]}";
+        return ShortForm(ComputePublicKeyHash(publicKeyBytes));
+    }
+
+    /// <summary>The short display code of a full key hash.</summary>
+    public static string ShortForm(string keyHash)
+    {
+        var hex = keyHash.ToUpperInvariant();
+        return $"NW-{hex[..4]}-{hex[4..8]}-{hex[8..12]}";
     }
 
     /// <summary>Signs data with the identity key (ECDSA, SHA-256).</summary>

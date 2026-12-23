@@ -514,6 +514,7 @@ public sealed class P2PTests : IDisposable
 
         var waiting = link.RequestAsync(new(PeerProtocol.Hello), TimeSpan.FromSeconds(10));
         await run.WaitAsync(TimeSpan.FromSeconds(5)); // the other end stays connected but says nothing
+        Assert.True(DateTime.UtcNow - link.LastHeardUtc > TimeSpan.FromMilliseconds(500)); // the silence does not count as "seen"
         await Assert.ThrowsAsync<IOException>(() => waiting);
     }
 
