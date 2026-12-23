@@ -63,6 +63,7 @@ public static class TrackMenu
             entries.Add(AppMenu.Action(L["ContextMenu_Merge"], MaterialIconKind.CallMerge, () => _ = MergeAsync(root, targets)));
         if (targets.Any(TrackEditService.CanEdit) || targets.Any(t => File.Exists(t.AlbumArtPath)))
             entries.Add(AppMenu.Item(L["ContextMenu_Convert"], MaterialIconKind.FileSwapOutline, lib.ConvertCommand, targets));
+        entries.AddRange(SendTo(root, many ? L["Share_Selection"] : track.Title, null, targets));
         // Only the conversion that changes something.
         if (targets.Any(t => t.MediaType != MediaType.Audiobook))
             entries.Add(AppMenu.Item(L["ContextMenu_MarkAudiobook"], MaterialIconKind.BookOpenPageVariantOutline, lib.MarkAsAudiobookCommand, targets));
@@ -101,6 +102,12 @@ public static class TrackMenu
 
         return AppMenu.Build(entries);
     }
+
+    /// <summary>"Send the list to Laptop", one entry per paired device that is online and takes lists; none otherwise.</summary>
+    public static IEnumerable<object?> SendTo(MainViewModel root, string name, string? description, IReadOnlyList<Track> tracks) =>
+        tracks.All(t => t.IsRadio) ? [] : root.Settings.Devices.ListTargets.Select(device =>
+            AppMenu.Action(string.Format(LocalizationService.Instance["Share_SendTo"], device.Name), MaterialIconKind.SendOutline,
+                () => _ = root.SendListAsync(device, name, description, tracks)));
 
     private static async System.Threading.Tasks.Task CutAsync(MainViewModel root, Track track)
     {

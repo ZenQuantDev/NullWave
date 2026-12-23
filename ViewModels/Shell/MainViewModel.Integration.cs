@@ -305,6 +305,7 @@ public partial class MainViewModel
             }
             return true;
         }).GetTask();
+        WireDevices();
         Profile.Devices = Settings.Devices;
         Settings.Devices.StartIfReachable();
         Queue = new QueueViewModel(_library);

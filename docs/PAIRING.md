@@ -12,7 +12,9 @@ Decisions D5 and D15: [PROJECT.md](PROJECT.md).
 Works: a one-time invite (QR or text, 5 minutes), the same 6-digit code on both screens, Allow or Deny, TLS 1.3 with the other side's key pinned, Remove. It is in Profile > Sharing.
 Tested 23-Dec-2026 between a PC and Windows Sandbox: same code on both, Deny, used invite refused. Tailscale between two PCs is ticked in TESTING.md.
 
-**Once paired, the devices cannot do anything together.** What is missing in the code:
+**State, 24-Dec-2026:** steps 1, 2, 4 and 5a are built on `dev/v0.7.1`, hidden behind `DevMode.ShowV07Features` (see "State of steps 4 and 5a"). Step 3 is not started.
+
+What was missing on 23-Dec-2026, before these steps:
 
 | Gap | Where |
 |---|---|
@@ -54,6 +56,8 @@ D15 said "library sync over the internet first". Changed 23-Dec-2026: sync is st
 | Send a list (details, links, small covers; no music) | yes | yes, the receiver accepts each one |
 | Send music files | yes | never (owner, 23-Dec-2026) |
 | Compare and sync the library | yes | never |
+
+As built (24-Dec-2026): seeing what plays has no switch of its own. It comes with "Ask me every time" or "Full control" under "What this device may do", and an own device always sees it. Marking a device as yours sets "Full control". The volume needs "Full control".
 
 ### What a list contains
 
@@ -141,6 +145,20 @@ that ignores the clock would not count sleep on Linux, so it is no clear gain.
 1. Saved data, `Can`, mine or friend. 2. The lasting connection. 3. Finding each other again. 4. Page, Russian texts, `PRIVACY.md` (port open while "Keep reachable" is on, online state visible to paired devices).
 
 **Tests:** old version on either side, both connect at once, cable pulled, PC asleep, address changed, removed while connected, flood of messages, stranger, one-way reachability (Windows firewall closed on one side).
+
+## State of steps 4 and 5a (24-Dec-2026)
+
+Code: `Services/P2P/SharedList.cs`, `PeerNode.Features.cs`, `ViewModels/Shell/MainViewModel.Sharing.cs`, `Views/Dialogs/SendListDialog`, `RemoteWindow`.
+
+**Send a list.** Right-click songs or a playlist > "Send the list to ...". A window shows every line that will be sent; covers are ticked, notes and favorites are not. The other side gets an offer ("Look" or "No, thanks").
+Nothing is fetched before "Look". Then the M3U import window opens and shows what is here and what is missing. Missing songs with a public web link can be added as links; nothing is downloaded. Small covers follow for the added songs.
+Limits: 2000 songs, 4 MB packed, one unanswered offer per device, an offer lives 30 minutes, covers 256 px and at most 40 KB, decoded and saved again.
+Not sent yet: the playlist's own cover, and the fingerprint.
+
+**Remote.** Button "Remote" on a device that is online: song, time, previous, play or pause, next, the next five songs, and volume with "Full control". It asks every 2 seconds and only while the window is open.
+
+Tried between two copies on one PC (loopback): pair, send, look, import with a cover, refuse with "Read only", ask and allow, full control, volume.
+Not tried: two real machines, Tailscale, Linux, 0.7.0 on the other side, a cut connection in the middle of a list, a very long list in the app.
 
 ## Recommended order for the first release
 

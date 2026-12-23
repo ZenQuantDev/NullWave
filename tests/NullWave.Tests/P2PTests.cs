@@ -69,7 +69,8 @@ public sealed class P2PTests : IDisposable
         var node = new PeerNode(id, prefs,
             () => Task.FromResult(ProfileShareService.Encode(new ProfileSharePayload { Name = name }, id)), clock ?? _clock, name)
         { Timeout = TimeSpan.FromSeconds(5), RetryWaits = [TimeSpan.FromMilliseconds(100)], ConfirmTimeout = confirmTimeout ?? TimeSpan.FromSeconds(5), ConfirmPair = r => _confirm(r),
-            RunCommand = c => { _ran.Add(c); return Task.FromResult(true); }, ConfirmCommand = (_, c, ct) => _askCommand(c, ct) };
+            RunCommand = c => { _ran.Add(c); return Task.FromResult(true); }, ConfirmCommand = (_, c, ct) => _askCommand(c, ct),
+            NowPlaying = () => Task.FromResult<PeerNow?>(new PeerNow("Song", "Band", 200, 20, true, 70, ["A - B"])), SetVolume = v => { _ran.Add($"volume {v}"); return Task.FromResult(true); } };
         _owned.Add(prefs);
         _owned.Add(node);
         if (listen) node.Start(IPAddress.Loopback, 0);
@@ -347,6 +348,109 @@ public sealed class P2PTests : IDisposable
         await Assert.ThrowsAnyAsync<Exception>(() => guest.Node.JoinAsync(invite));
         _clock.Offset = TimeSpan.FromMinutes(2);
         await guest.Node.JoinAsync(invite);
+    }
+
+    // ---- Lists and remote (docs/PAIRING.md, steps 4 and 5a) ----
+
+    private static SharedList BigList(int songs) => new("Winter", Enumerable.Range(0, songs)
+        .Select(i => new SharedSong($"Song {i}", "Band") { Url = $"https://youtu.be/{i:00000000000}", Note = Convert.ToBase64String(RandomNumberGenerator.GetBytes(300)) }).ToList());
+
+    [Fact]
+    public async Task A_friend_can_send_a_list_and_it_arrives_whole_after_the_user_accepts()
+    {
+        var (host, guest) = await LinkedPair();
+        ListOffer? offer = null;
+        host.Node.ListOffered += o => offer = o;
+        var cover = Path.Combine(_dir, "cover.png");
+        using (var bmp = new SkiaSharp.SKBitmap(900, 600))
+        {
+            bmp.Erase(SkiaSharp.SKColors.Teal);
+            using var png = bmp.Encode(SkiaSharp.SKEncodedImageFormat.Png, 100);
+            File.WriteAllBytes(cover, png.ToArray());
+        }
+        var list = BigList(700); // several parts of 40 KB
+        Assert.True(guest.Node.Can(host.Id.PublicKeyHash, PeerProtocol.CanList));
+
+        Assert.True(await guest.Node.OfferListAsync(host.Id.PublicKeyHash, list, [cover, null]));
+        Assert.Equal(("guest", "Winter", 700), (offer!.DeviceName, offer.Name, offer.Count));
+        Assert.True(offer.Parts > 3);
+        Assert.False(await guest.Node.OfferListAsync(host.Id.PublicKeyHash, list, [])); // one unanswered offer at a time
+
+        var got = await host.Node.FetchListAsync(offer);
+        Assert.Equal(list.Songs.Select(s => (s.Title, s.Url, s.Note)), got.Songs.Select(s => (s.Title, s.Url, s.Note)));
+        using (var picture = SkiaSharp.SKBitmap.Decode(await host.Node.FetchCoverAsync(offer, 0))) Assert.Equal((256, 170), (picture.Width, picture.Height));
+        Assert.Null(await host.Node.FetchCoverAsync(offer, 1));
+        await Assert.ThrowsAsync<IOException>(() => host.Node.FetchCoverAsync(offer, 2)); // not in the list
+
+        Assert.True(await guest.Node.OfferListAsync(host.Id.PublicKeyHash, list, [])); // answered: the next one may come
+        host.Node.DeclineList(offer!);
+        Assert.True(await guest.Node.OfferListAsync(host.Id.PublicKeyHash, list, []));
+    }
+
+    [Fact]
+    public async Task A_list_is_only_given_to_the_device_it_was_offered_to_and_only_for_half_an_hour()
+    {
+        var (host, guest) = await LinkedPair();
+        ListOffer? offer = null;
+        host.Node.ListOffered += o => offer = o;
+        var third = NewPeer("third");
+        await third.Node.JoinAsync(host.Node.CreateInvite());
+        third.Node.StartLinks();
+        await Until(() => Online(third, host), "third online");
+
+        await host.Node.OfferListAsync(guest.Id.PublicKeyHash, BigList(1), []); // nobody listens for lists there
+        await guest.Node.OfferListAsync(host.Id.PublicKeyHash, BigList(1), []);
+        var link = third.Node.LinkOf(host.Id.PublicKeyHash)!;
+        Assert.Equal(PeerProtocol.Denied, (await link.RequestAsync(new(PeerProtocol.ListGet) { List = offer!.Id, Part = 0 }, TimeSpan.FromSeconds(5))).Type);
+
+        _clock.Offset = TimeSpan.FromMinutes(31);
+        await Assert.ThrowsAsync<IOException>(() => host.Node.FetchListAsync(offer));
+    }
+
+    [Fact]
+    public void A_list_carries_no_paths_and_what_arrives_is_cleaned()
+    {
+        var file = new Track { Title = "T", Artist = "A", FilePath = @"C:\Users\me\song.mp3", Url = @"C:\Users\me\song.mp3", Notes = "private", IsFavorite = true, PlayCount = 9 };
+        var plain = SharedList.From("L", null, [file, new Track { Title = "R", MediaType = MediaType.Radio }], notes: false, favorites: false, covers: true).Songs.Single();
+        Assert.Equal((null, null, false, false), (plain.Url, plain.Note, plain.Favorite, plain.HasCover));
+        Assert.DoesNotContain("Users", JsonSerializer.Serialize(plain));
+        Assert.Equal("private", SharedList.From("L", null, [file], notes: true, favorites: true, covers: false).Songs.Single().Note);
+
+        var evil = new SharedList("a\u202Eb\n", [new("x\0y", new string('z', 5000)) { Url = "http://127.0.0.1/", Seconds = -5, RecordingId = "../..", Tags = ["ok", " "] }, new(" ", "A"), new("t", "a") { Url = "file:///c:/x" }]);
+        var clean = SharedList.Decode(evil.Encode());
+        Assert.Equal(("ab", 2), (clean.Name, clean.Songs.Count));
+        var song = clean.Songs[0];
+        Assert.Equal(("x y", 300, null, 0, null, "ok"), (song.Title, song.Artist.Length, song.Url, song.Seconds, song.RecordingId, song.Tags!.Single()));
+        Assert.Null(clean.Songs[1].Url);
+
+        Assert.Throws<InvalidDataException>(() => SharedList.Decode([1, 2, 3]));
+        Assert.Throws<InvalidDataException>(() => SharedList.Decode(new SharedList("L", []).Encode()));
+        Assert.Throws<InvalidDataException>(() => SharedList.Decode(new SharedList("L", [new("t", new string('a', 17 * 1024 * 1024))]).Encode())); // tiny when packed
+        Assert.Null(SharedList.CleanCover([1, 2, 3]));
+    }
+
+    [Fact]
+    public async Task The_remote_sees_and_does_only_what_the_owner_allows()
+    {
+        var (host, guest) = await LinkedPair();
+        var (toHost, key) = (host.Id.PublicKeyHash, guest.Id.PublicKeyHash);
+        Assert.Null(await guest.Node.GetNowAsync(toHost)); // a friend sees nothing at first
+        Assert.Equal(RemoteResult.Denied, await guest.Node.SendCommandAsync(toHost, "pause"));
+
+        host.Node.SetAccess(key, DeviceAccess.Ask);
+        var now = await guest.Node.GetNowAsync(toHost);
+        Assert.Equal(("Song", 70, DeviceAccess.Ask), (now!.Title, now.Volume, now.Control));
+        Assert.Equal(RemoteResult.Done, await guest.Node.SendCommandAsync(toHost, "next"));
+        Assert.Equal(RemoteResult.Denied, await guest.Node.SendCommandAsync(toHost, PeerProtocol.Volume, 10)); // not asked for every step of a slider
+
+        host.Node.SetMine(key, true);
+        Assert.Equal(RemoteResult.Done, await guest.Node.SendCommandAsync(toHost, PeerProtocol.Volume, 10));
+        Assert.Equal(RemoteResult.Denied, await guest.Node.SendCommandAsync(toHost, PeerProtocol.Volume, 101));
+        Assert.Equal(["next", "volume 10"], _ran);
+
+        guest.Node.StopLinks();
+        await Until(() => !Online(guest, host), "offline");
+        Assert.Equal(RemoteResult.Unreachable, await guest.Node.SendCommandAsync(toHost, "next"));
     }
 
     // ---- Lasting connections ----

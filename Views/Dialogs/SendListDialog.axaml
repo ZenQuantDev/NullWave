@@ -1,0 +1,43 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:p2p="using:NullWave.Services.P2P"
+        xmlns:loc="using:NullWave.Helpers.Localization"
+        x:Class="NullWave.Views.Dialogs.SendListDialog"
+        Title="{loc:Loc Share_Title}"
+        Width="480" Height="520" MinWidth="340" MinHeight="360"
+        WindowStartupLocation="CenterOwner"
+        Background="{StaticResource BrushBase}">
+    <DockPanel Margin="{DynamicResource DialogPaddingTight}">
+        <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,10">
+            <TextBlock x:Name="Heading" Classes="setting-title" TextWrapping="Wrap"/>
+            <TextBlock Classes="setting-note" Text="{loc:Loc Share_What}" TextWrapping="Wrap"/>
+        </StackPanel>
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,12,0,0">
+            <Button Classes="secondary" Content="{loc:Loc Dialog_Cancel}" Click="OnCancel" IsCancel="True"/>
+            <Button x:Name="SendButton" Classes="primary" Content="{loc:Loc Share_Send}" Click="OnSend" IsDefault="True"/>
+        </StackPanel>
+        <StackPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+            <CheckBox x:Name="CoversBox" Content="{loc:Loc Share_Covers}" IsChecked="True"/>
+            <CheckBox x:Name="NotesBox" Content="{loc:Loc Share_Notes}" IsCheckedChanged="OnChoice"/>
+            <CheckBox x:Name="FavoritesBox" Content="{loc:Loc Share_Favorites}" IsCheckedChanged="OnChoice"/>
+        </StackPanel>
+        <Border Background="{StaticResource BrushSurface}" BorderBrush="{StaticResource BrushBorder}" BorderThickness="1" CornerRadius="{StaticResource RadiusMd}">
+            <ListBox x:Name="Songs" Background="Transparent" BorderThickness="0" AutomationProperties.Name="{loc:Loc A11y_Tracks}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="p2p:SharedSong">
+                        <StackPanel Margin="10,4" Spacing="1">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Grid.Column="1" Text="★" IsVisible="{Binding Favorite}" Foreground="{StaticResource BrushAccentText}" Margin="8,0,0,0"/>
+                            </Grid>
+                            <TextBlock Classes="setting-note" Text="{Binding Artist}" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Classes="setting-note" Text="{Binding Url}" TextTrimming="CharacterEllipsis" IsVisible="{Binding Url, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                            <TextBlock Text="{Binding Note}" FontStyle="Italic" FontSize="{DynamicResource FontSizeSm}" TextWrapping="Wrap"
+                                       IsVisible="{Binding Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Border>
+    </DockPanel>
+</Window>

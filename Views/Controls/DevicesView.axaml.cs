@@ -26,6 +26,14 @@ public partial class DevicesView : UserControl
             vm.SetMine(row.Device, box.SelectedIndex == 1);
     }
 
+    private void OnRemote(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (sender is not Button { DataContext: DeviceRow row } || DataContext is not DevicesViewModel vm) return;
+        var remote = new Dialogs.RemoteWindow(vm, row.Device);
+        if (TopLevel.GetTopLevel(this) is Window owner) remote.Show(owner);
+        else remote.Show();
+    }
+
     private void OnAccessLoaded(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
         if (sender is ComboBox { DataContext: DeviceRow row } box) box.SelectedIndex = (int)row.Device.Access;

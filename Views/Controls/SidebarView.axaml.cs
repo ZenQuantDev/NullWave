@@ -522,8 +522,8 @@ public partial class SidebarView : Border
         var L = LocalizationService.Instance;
         var isSmart = SmartPlaylistIds.ToDefId(pl.Id) != null;
         var pinned = !isSmart && vm.Nav.IsPlaylistPinned(pl.Id);
-        return Menus.AppMenu.Build(new object?[]
-        {
+        return Menus.AppMenu.Build(
+        [
             Menus.AppMenu.Title(pl.Name),
             Menus.AppMenu.Sep(),
             Menus.AppMenu.Item(L["ContextMenu_Open"], Material.Icons.MaterialIconKind.OpenInApp, vm.NavigateToPlaylistCommand, pl),
@@ -536,6 +536,7 @@ public partial class SidebarView : Border
             isSmart ? null : Menus.AppMenu.Item(L["ContextMenu_MoveToFolder"], Material.Icons.MaterialIconKind.FolderMoveOutline, vm.MovePlaylistToFolderCommand, pl),
             Menus.AppMenu.Action(L["ExportPlaylist_M3U"], Material.Icons.MaterialIconKind.FileExportOutline, () => ExportM3u(pl)),
             Menus.AppMenu.Action(L["SharePlaylist_File"], Material.Icons.MaterialIconKind.ShareVariantOutline, () => ExportM3u(pl, share: true)),
+            .. Menus.TrackMenu.SendTo(vm, pl.Name, pl.Description, pl.Tracks),
             Menus.AppMenu.Sep(),
             isSmart ? null : Menus.AppMenu.Action(L["Playlist_Tooltip_Rename"], Material.Icons.MaterialIconKind.PencilOutline, () =>
             {
@@ -547,7 +548,7 @@ public partial class SidebarView : Border
                 vm.NavigateToPlaylistCommand.Execute(pl);
                 vm.Playlist.RemovePlaylistCommand.Execute(null);
             }),
-        });
+        ]);
     }
 
     private static MenuFlyout FolderMenu(MainViewModel vm, SidebarFolderNode node)

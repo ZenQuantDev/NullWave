@@ -171,6 +171,7 @@ public sealed partial class PeerNode
             bool current;
             lock (_gate)
                 if (current = _links.GetValueOrDefault(keyHash) == link) _links.Remove(keyHash);
+            if (current) _received.TryRemove(keyHash, out _); // an offer ends with the connection
             if (link.SaidBye) UpdateDevice(keyHash, d => d with { EndedByPeer = true });
             else if (current) UpdateDevice(keyHash, d => d with { LastSeenUtc = link.LastHeardUtc }); // not "now": the silence before the end was no sign of life
             if (current)
@@ -205,7 +206,7 @@ public sealed partial class PeerNode
     // Who we are, where we can be reached and what we are able to do. Only ever sent to a paired device.
     private PeerMessage Hello()
     {
-        var hello = new PeerMessage(PeerProtocol.Hello, Name: _name) { Can = KeepsLinks ? [PeerProtocol.CanLink] : null };
+        var hello = new PeerMessage(PeerProtocol.Hello, Name: _name) { Can = KeepsLinks ? [PeerProtocol.CanLink, PeerProtocol.CanList, PeerProtocol.CanRemote] : null };
         if (LocalEndpoint is not { } endpoint) return hello;
         return hello with { Port = endpoint.Port, Hosts = endpoint.Address.Equals(IPAddress.Any) ? OwnAddresses() : null };
     }
@@ -223,6 +224,7 @@ public sealed partial class PeerNode
     // Saves when and where a device was reached. The address that worked comes first, then what the device says, then older ones.
     private void Seen(string keyHash, PeerMessage hello, IPEndPoint? worked)
     {
+        _can[keyHash] = hello.Can ?? [];
         var told = hello.Port is >= 1 and <= 65535
             ? (hello.Hosts ?? []).Take(MaxAddresses)
                 .Select(h => IPAddress.TryParse(h, out var a) && PairingInvite.IsLocalAddress(a) && !IPAddress.IsLoopback(a) ? new IPEndPoint(a, hello.Port.Value) : null)

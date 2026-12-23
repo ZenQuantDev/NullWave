@@ -8,7 +8,11 @@ using System.Text.RegularExpressions;
 
 namespace NullWave.Services;
 
-public sealed record M3uEntry(string Target, bool IsUrl, string? Title, string? Artist, int? DurationSeconds);
+public sealed record M3uEntry(string Target, bool IsUrl, string? Title, string? Artist, int? DurationSeconds)
+{
+    /// <summary>What the sender of a list wrote about the song (paired devices only).</summary>
+    public string? Note { get; init; }
+}
 public sealed record M3uParseResult(IReadOnlyList<M3uEntry> Entries, string? PlaylistName, string? Error)
 {
     public bool Ok => Error == null;
