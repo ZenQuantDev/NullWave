@@ -42,7 +42,7 @@ Everything built since v0.6.5, from the changelog. The number is my suggestion; 
 | 28 | Folder slideshow, focal point, scenes, playlist cover | 0.7.0 | 0.6.6 (18-Dec) |
 | **Profile and sharing** | | | |
 | 29 | Listening streaks, badge toasts and progress | 0.6.6 | |
-| 30 | Device pairing and profile cards | 0.7.0 | 0.6.6, partial (18-Dec; which part: to be confirmed) |
+| 30 | Device pairing and profile cards (next steps: [PAIRING.md](PAIRING.md)) | 0.7.0 | 0.6.6, partial (18-Dec; which part: to be confirmed) |
 | **Plugins and network** | | | |
 | 31 | Bundled provider plugins, install/reload/remove without restart | 0.6.6 | |
 | 32 | Confined process for store plugins, plugin template and test kit | 0.7.0 | |

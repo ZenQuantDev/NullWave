@@ -501,6 +501,8 @@ Also before release: compare the two hand-written licence texts for SDL and SDL3
 
 ## P2P research (v0.6.6)
 
+> The current plan is in [PAIRING.md](PAIRING.md) (23-Dec-2026). The research below is still the source for the details.
+
 Snapshot: 6-Dec-2026, branch `dev/v0.6.6`. Read-only audit of the code plus web research. Items marked
 **(unverified)** were not confirmed against a primary source or by running code.
 
@@ -639,6 +641,8 @@ None of these is exploitable over the network today, because nothing listens. Th
 ---
 
 ## Paired devices: access levels and Tailscale (18-Dec-2026)
+
+> The current plan is in [PAIRING.md](PAIRING.md) (23-Dec-2026). This section is kept for its details.
 
 Maintainer wish (18-Dec): three kinds of access for a paired device, and finish everything about them.
 
