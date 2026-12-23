@@ -26,12 +26,14 @@ There is no 0.6.7. Schema 13 is in: no more database changes in 0.7.0. Debug and
 2. Owner: the boxes still open in `docs/HOME-TESTS.md` (upgrade from 0.6.5, wipe, pairing two devices, support bundle, laptop battery, Fedora).
 3. Fedora: pull, build, the Linux boxes, and 5, 6 and 7 in `docs/FEDORA-BUGS.md`.
 4. The release banner (the README screenshots are new since 23-Dec-2026); publish the website and the plugin list (below).
-5. Release rehearsal: run `release.yml`, start the portable build on a clean data folder.
-6. Release: CHANGELOG date, version number, banner, PR to `main`, tag `v0.7.0`, title `NullWave v0.7.0 - "Christmas Rose"`.
+5. Release rehearsal: run `release.yml` by hand (publishes nothing), start the portable build on a clean data folder.
+6. Release, 02-Jan-2027 (version, CHANGELOG date and `docs/RELEASE-NOTES-0.7.0.md` are ready; change the date in CHANGELOG if the day moves): banner, PR to `main` ("Rebase and merge"), tag `v0.7.0` on `main`.
+   The tag builds a draft and then waits: GitHub asks the owner to approve (Actions > the run > Review deployments, within 30 days). Look at the draft first. Approve publishes it and starts the WinGet workflow; Reject leaves the draft.
+   The approval comes from the environment `release` (Settings > Environments, reviewer ZenQuantDev, only `v*` tags). `verify` stops the run if the reviewer is missing.
 
 **0.7.1 (branch `dev/v0.7.1`, target about 18-Jan-2027; owner, 23-Dec-2026):** finish and show the features still hidden (cover editor, splitting long mixes, cutting non-music parts, "Finish setting up" card, access levels),
 improve what exists, convert songs and covers, "Add this link?" from the clipboard, "Other model" box for Ollama, sharing songs between paired devices. Fixes for 0.7.0 go to `dev/v0.7.0` first and are then taken over into `dev/v0.7.1`.
-`main` allows no merge commits: use "Rebase and merge" for 0.7.0, then move the new branch: `git rebase --onto origin/main dev/v0.7.0 dev/v0.7.1`. The owner publishes the release by hand.
+`main` allows no merge commits: use "Rebase and merge" for 0.7.0, then move the new branch: `git rebase --onto origin/main dev/v0.7.0 dev/v0.7.1`. The owner approves the release by hand.
 
 **Waiting for the owner:**
 - **Clipboard question.** Reading the clipboard has not worked since Avalonia 12 (`ClipboardHelper.GetTextAsync` looks for methods that no longer exist). The fix is

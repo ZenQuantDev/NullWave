@@ -3,9 +3,9 @@
 All notable changes to NullWave will be documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
-## [Unreleased]
+## [0.7.0] - 02-Jan-2027
 
-Work for 0.7.0 "Christmas Rose" so far.
+"Christmas Rose".
 
 ### Added
 
