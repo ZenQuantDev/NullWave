@@ -70,8 +70,8 @@
                                   VerticalAlignment="Center"/>
             <TextBlock Grid.Column="1" Text="{Binding CrossfadeDurationDisplay}" Width="60" TextAlignment="Right" Foreground="{StaticResource BrushTextMuted}" VerticalAlignment="Center" Margin="12,0,0,0"/>
           </Grid>
-          <Border IsVisible="{Binding ShowNewAudio}" Height="1" Background="{StaticResource BrushBorder}" Margin="{StaticResource MarginSm}"/>
-          <Grid ColumnDefinitions="*,Auto" IsEnabled="{Binding !CrossfadeEnabled}" IsVisible="{Binding ShowNewAudio}">
+          <Border Height="1" Background="{StaticResource BrushBorder}" Margin="{StaticResource MarginSm}"/>
+          <Grid ColumnDefinitions="*,Auto" IsEnabled="{Binding !CrossfadeEnabled}">
             <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
               <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Audio_Gapless_Title}"/>
               <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Audio_Gapless_Desc}" TextWrapping="Wrap"/>
@@ -81,9 +81,8 @@
         </StackPanel>
       </Border>
 
-      <!-- The next four sections are held back until v0.7.0 -->
-      <TextBlock IsVisible="{Binding ShowNewAudio}" Classes="section-label" Text="{loc:Loc Lyrics_Title}"/>
-      <Border IsVisible="{Binding ShowNewAudio}" Classes="settings-card">
+      <TextBlock Classes="section-label" Text="{loc:Loc Lyrics_Title}"/>
+      <Border Classes="settings-card">
         <Grid ColumnDefinitions="*,Auto">
           <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
             <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Audio_FileLyrics_Title}"/>
@@ -95,8 +94,8 @@
       </Border>
 
       <!-- SOUND: equalizer, applied live to both players -->
-      <TextBlock IsVisible="{Binding ShowNewAudio}" Classes="section-label" Text="{loc:Loc Settings_Audio_Section_Sound}"/>
-      <Border IsVisible="{Binding ShowNewAudio}" Classes="settings-card">
+      <TextBlock Classes="section-label" Text="{loc:Loc Settings_Audio_Section_Sound}"/>
+      <Border Classes="settings-card">
         <StackPanel Spacing="14">
           <Grid ColumnDefinitions="*,Auto">
             <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
@@ -149,8 +148,8 @@
       </Border>
 
       <!-- VOLUME LEVELLING: VLC start options, so they apply at the next start -->
-      <TextBlock IsVisible="{Binding ShowNewAudio}" Classes="section-label" Text="{loc:Loc Settings_Audio_Section_Leveling}"/>
-      <Border IsVisible="{Binding ShowNewAudio}" Classes="settings-card">
+      <TextBlock Classes="section-label" Text="{loc:Loc Settings_Audio_Section_Leveling}"/>
+      <Border Classes="settings-card">
         <StackPanel Spacing="14">
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
             <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
@@ -180,8 +179,8 @@
       </Border>
 
       <!-- OUTPUT -->
-      <TextBlock IsVisible="{Binding ShowNewAudio}" Classes="section-label" Text="{loc:Loc Settings_Audio_Section_Output}"/>
-      <Border IsVisible="{Binding ShowNewAudio}" Classes="settings-card">
+      <TextBlock Classes="section-label" Text="{loc:Loc Settings_Audio_Section_Output}"/>
+      <Border Classes="settings-card">
         <StackPanel Spacing="16">
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
             <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">

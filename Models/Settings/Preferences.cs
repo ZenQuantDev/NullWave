@@ -63,7 +63,7 @@ public class Preferences
     public string ReplayGainMode { get; set; } = "Track";  // Off | Track | Album; applies when the engine starts
     public float ReplayGainPreampDb { get; set; } = 0f;    // -6..6
     public bool MonoAudio { get; set; } = false;
-    public bool LoudnessLeveling { get; set; } = false;   // lowers loud tracks using a one-time scan (loudness.json); held back with the other new audio features
+    public bool LoudnessLeveling { get; set; } = false;   // lowers loud tracks using a one-time scan (loudness.json)
     public string AudioOutputDevice { get; set; } = string.Empty; // empty = system default
     public bool UseAria2c { get; set; } = false;
     /// <summary>YouTube downloads: cut intros, outros and talking that are not music (SponsorBlock), needs FFmpeg.</summary>

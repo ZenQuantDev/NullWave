@@ -49,6 +49,15 @@ public class CommandPaletteTests
         Assert.Equal([true, true], rows.Select(r => r.FirstOfGroup));
     }
 
+    [Fact]
+    public void Online_search_row_stays_last_and_is_never_cut_off()
+    {
+        // The most rows the main window can offer: every command, one easter egg, 5 playlists, 3 searches, 15 songs, then the online row.
+        var many = Enumerable.Range(0, 16).Select(i => Cmd($"a{i}")).ToList();
+        var found = Enumerable.Range(0, 24).Select(i => Cmd($"song a{i}")).Append(Cmd("online"));
+        Assert.Equal("online", CommandPaletteViewModel.Filter(many, "a", _ => found)[^1].Label);
+    }
+
     [Theory]
     [InlineData("N  /  Ctrl+→ Right", "N|Ctrl,→")]
     [InlineData("Ctrl+K  /  Ctrl+L", "Ctrl,K|Ctrl,L")]

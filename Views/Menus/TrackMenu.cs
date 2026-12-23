@@ -56,9 +56,9 @@ public static class TrackMenu
             if (!many) entries.Add(AppMenu.Item(L["ContextMenu_EditCover"], MaterialIconKind.Crop, lib.EditCoverCommand, targets));
             entries.Add(AppMenu.Item(L["ContextMenu_RemoveBorders"], MaterialIconKind.BorderNoneVariant, lib.RemoveCoverBordersCommand, targets));
         }
-        if (DevMode.ShowV07Features && !many && TrackEditService.CanEdit(track) && track.Duration > TimeSpan.Zero)
+        if (!many && TrackEditService.CanEdit(track) && track.Duration > TimeSpan.Zero)
             entries.Add(AppMenu.Action(L["ContextMenu_CutSplit"], MaterialIconKind.ContentCut, () => _ = CutAsync(root, track)));
-        if (DevMode.ShowV07Features && many && targets.All(TrackEditService.CanEdit))
+        if (many && targets.All(TrackEditService.CanEdit))
             entries.Add(AppMenu.Action(L["ContextMenu_Merge"], MaterialIconKind.CallMerge, () => _ = MergeAsync(root, targets)));
         // Only the conversion that changes something.
         if (targets.Any(t => t.MediaType != MediaType.Audiobook))

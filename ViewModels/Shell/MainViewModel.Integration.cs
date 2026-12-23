@@ -458,10 +458,9 @@ public partial class MainViewModel
     /// <summary>Equalizer and output device apply while playing; the engine keeps them for when it starts.</summary>
     private void ApplyLiveAudioSettings()
     {
-        var p = AudioSettings.Effective(_prefsService.Current);
+        var p = _prefsService.Current;
         _playbackService.ApplyEqualizer(p.EqualizerEnabled, p.EqualizerPreamp,
-             AudioSettings.BandsFor(p.EqualizerPreset, p.EqualizerBands),
-             leaveFilters: !NullWave.Helpers.DevMode.ShowV07Features);
+             AudioSettings.BandsFor(p.EqualizerPreset, p.EqualizerBands));
         _playbackService.SetOutputDevice(p.AudioOutputDevice);
         _playbackService.SetMono(p.MonoAudio);
         _playbackService.TrackGainDb = p.LoudnessLeveling ? _loudness.TryGetGain : null;
@@ -984,7 +983,7 @@ public partial class MainViewModel
         _ = Settings.ProbeOllamaOnStartupAsync();
         Settings.SetHasSongs(_library.GetAll().Count > 0);
         _ = Settings.CheckSetupListAsync();
-        StartLoudnessScan(AudioSettings.Effective(_prefsService.Current).LoudnessLeveling);
+        StartLoudnessScan(_prefsService.Current.LoudnessLeveling);
         StartStreakReminder();
 
         // A changed AI backend setting (e.g. its address) is checked at once, not on the next 5-minute retry.

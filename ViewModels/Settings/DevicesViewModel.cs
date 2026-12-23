@@ -30,7 +30,7 @@ public partial class DevicesViewModel : ObservableObject, IDisposable
     /// <summary>Set by MainViewModel; runs a whitelisted remote command (play, pause, next, previous).</summary>
     public Func<string, Task<bool>>? RunCommand { get; set; }
 
-    /// <summary>Per-device access levels need a guest-side remote, which arrives in v0.7.0; hidden until then.</summary>
+    /// <summary>Per-device access levels need a guest-side remote, which is not built yet; shown in dev mode only.</summary>
     public bool ShowAccess => DevMode.ShowV07Features;
     public DeviceAccess[] AccessLevels { get; } = [DeviceAccess.ReadOnly, DeviceAccess.Ask, DeviceAccess.Full];
 

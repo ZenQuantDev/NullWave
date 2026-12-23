@@ -14,7 +14,7 @@ public sealed record PaletteItem(string Label, string Hint, Action Run, bool IsT
 
 public sealed partial class CommandPaletteViewModel : ObservableObject
 {
-    public const int MaxRows = 40;
+    public const int MaxRows = 50; // more than every command plus every kind of match, so the online search row is never cut
     private readonly IReadOnlyList<PaletteItem> _commands;
     private readonly Func<string, IEnumerable<PaletteItem>> _tracks;
 

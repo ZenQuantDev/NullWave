@@ -95,7 +95,7 @@ public partial class MainViewModel
         ImportM3uCommand = new SafeRelayCommand(ImportM3uAsync, errorScope: "import");
 
         ToggleQueueCommand = new RelayCommand(() => { Queue.IsOpen = !Queue.IsOpen; LogNav("Queue"); });
-        ToggleLyricsCommand = new RelayCommand(() => { if (!DevMode.ShowV07Features) return; Lyrics.IsOpen = !Lyrics.IsOpen; LogNav("Lyrics"); });
+        ToggleLyricsCommand = new RelayCommand(() => { Lyrics.IsOpen = !Lyrics.IsOpen; LogNav("Lyrics"); });
         OpenLyricsSourcesCommand = new RelayCommand(() => { Settings.CurrentSettingsPage = "Integrations"; OpenSettings(); });
     }
 

@@ -148,6 +148,11 @@
                                                 </Flyout>
                                             </Button.Flyout>
                                         </Button>
+                                        <Border Width="1" Height="16" Margin="4,0" VerticalAlignment="Center" Background="{DynamicResource BrushBorder}"/>
+                                        <Button x:Name="PaletteButton" Classes="icon-btn sm" Click="OnPaletteButtonClick"
+                                                ToolTip.Tip="{loc:Loc Palette_ButtonTooltip}" AutomationProperties.Name="{loc:Loc Palette_ButtonTooltip}">
+                                            <materialIcons:MaterialIcon Kind="Console" Width="16" Height="16"/>
+                                        </Button>
                                     </StackPanel>
                                 </TextBox.InnerRightContent>
                             </TextBox>
