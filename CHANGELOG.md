@@ -144,7 +144,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - After a failed mood mix, Settings kept saying "Generating...". The weather message asked for an OpenWeather key that is not needed.
 - "Export to folder" stayed at 0 until the end; it now counts.
 - API keys: after "delete all keys" new keys can be saved again even if the old key file was damaged, and a failed save shows a clear message.
-- Pairing devices: timeouts and refusals are explained in plain words.
+- Pairing devices: timeouts and refusals are explained in plain words, also when an invite was already used.
+- Pairing devices: a computer whose clock is 5 minutes fast or more could not use any invite ("expired").
 - A plugin whose files cannot be read is listed with the reason.
 - A wallpaper slideshow goes on when the image on screen was deleted. The True Black warning also covers paintings, album art and Auto.
 - A stopped playlist download named an internal code such as "BotCheck"; it now says what to do.
