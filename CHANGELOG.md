@@ -138,6 +138,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - If an update cannot be installed, NullWave says so. The same for a proxy password that could not be saved.
 - "Stop slideshow" disappears after choosing one image; "Reset appearance" also resets the rotation.
 - A cancelled download no longer turns the taskbar icon red.
+- When a playlist download broke off because of an error, its progress message stayed until NullWave was closed.
 - Importing a long M3U file saved the playlist again for every song. It is now saved once.
 - A Spotify link without a match on YouTube, a declined download and a song already in the library showed no message. Now they do.
 - After a failed mood mix, Settings kept saying "Generating...". The weather message asked for an OpenWeather key that is not needed.
@@ -180,6 +181,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Some maintenance tasks left a "running" message on screen after they had finished.
 - Closing NullWave right after a download could lose the details found for that song.
 - "Daily" and "Weekly" update checks ran at every start in copies that cannot update themselves.
+- Each automatic backup left a small useless file (`.tmp-shm`) in the backups folder.
 
 ### Removed
 

@@ -101,7 +101,7 @@ public partial class PluginStoreViewModel : ObservableObject
                 : result.FromCache ? L("Settings_Store_Offline") : string.Empty;
             return true;
         }
-        catch (Exception ex) when (ex is StoreException or HttpRequestException or IOException)
+        catch (Exception ex) when (ex is StoreException or HttpRequestException or IOException or UnauthorizedAccessException)
         {
             Status = Explain(ex);
             return false;
@@ -111,6 +111,7 @@ public partial class PluginStoreViewModel : ObservableObject
 
     private StoreIndex? _index;
 
+    /// <summary>A readable reason why the store list could not be loaded.</summary>
     internal static string Explain(Exception ex) => ex is StoreListException list
         ? L("Settings_Store_Problem_" + list.Problem)
         : string.Format(CultureInfo.CurrentCulture, L("Settings_Store_Failed"), ex.Message);
@@ -176,7 +177,7 @@ public partial class PluginStoreViewModel : ObservableObject
             if (updates > 0)
                 ToastService.Instance.Show(string.Format(CultureInfo.CurrentCulture, L("Toast_StoreUpdates"), updates), ToastType.Info);
         }
-        catch (Exception ex) when (ex is StoreException or HttpRequestException or IOException)
+        catch (Exception ex) when (ex is StoreException or HttpRequestException or IOException or UnauthorizedAccessException)
         {
             Log.Debug("[PluginStore] Update hint check skipped: {Reason}", ex.Message);
         }
