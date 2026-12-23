@@ -99,12 +99,12 @@
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="24"/>
                     <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="2.6*"  MinWidth="260"/>
-                    <ColumnDefinition Width="0.9*"  MinWidth="120"/>
-                    <ColumnDefinition Width="0.5*"  MinWidth="64"/>
-                    <ColumnDefinition Width="0.5*"  MinWidth="70"/>
-                    <ColumnDefinition Width="0.5*"  MinWidth="80"/>
-                    <ColumnDefinition Width="0.8*"  MinWidth="110"/>
+                    <ColumnDefinition Width="2.6*"  MinWidth="146"/>
+                    <ColumnDefinition Width="0.9*"  MinWidth="108"/>
+                    <ColumnDefinition Width="0.5*"  MinWidth="52"/>
+                    <ColumnDefinition Width="0.5*"  MinWidth="58"/>
+                    <ColumnDefinition Width="0.5*"  MinWidth="60"/>
+                    <ColumnDefinition Width="0.8*"  MinWidth="104"/>
                     <ColumnDefinition Width="0.35*" MinWidth="36"/>
                     <ColumnDefinition Width="0.35*" MinWidth="36"/>
                 </Grid.ColumnDefinitions>
@@ -193,12 +193,12 @@
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="24"/>
                                 <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="2.6*"  MinWidth="260"/>
-                                <ColumnDefinition Width="0.9*"  MinWidth="120"/>
-                                <ColumnDefinition Width="0.5*"  MinWidth="64"/>
-                                <ColumnDefinition Width="0.5*"  MinWidth="70"/>
-                                <ColumnDefinition Width="0.5*"  MinWidth="80"/>
-                                <ColumnDefinition Width="0.8*"  MinWidth="110"/>
+                                <ColumnDefinition Width="2.6*"  MinWidth="146"/>
+                                <ColumnDefinition Width="0.9*"  MinWidth="108"/>
+                                <ColumnDefinition Width="0.5*"  MinWidth="52"/>
+                                <ColumnDefinition Width="0.5*"  MinWidth="58"/>
+                                <ColumnDefinition Width="0.5*"  MinWidth="60"/>
+                                <ColumnDefinition Width="0.8*"  MinWidth="104"/>
                                 <ColumnDefinition Width="0.35*" MinWidth="36"/>
                                 <ColumnDefinition Width="0.35*" MinWidth="36"/>
                             </Grid.ColumnDefinitions>
@@ -239,8 +239,15 @@
                             <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="{DynamicResource RowTextSpacing}" Margin="10,0,8,0">
                                 <TextBlock Text="{Binding Title}" Foreground="{StaticResource BrushTextPrimary}"
                                            FontSize="{DynamicResource RowTitleSize}" FontWeight="Medium" TextTrimming="CharacterEllipsis"/>
-                                <TextBlock Text="{Binding Artist}" Foreground="{StaticResource BrushTextSecondary}"
-                                           FontSize="{DynamicResource RowSubSize}" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Foreground="{StaticResource BrushTextSecondary}"
+                                           FontSize="{DynamicResource RowSubSize}" TextTrimming="CharacterEllipsis">
+                                    <TextBlock.Text>
+                                        <MultiBinding Converter="{x:Static converters:LibraryTextConverter.Instance}">
+                                            <Binding Path="Artist"/>
+                                            <Binding Source="{x:Static services:LocalizationService.Instance}" Path="Version"/>
+                                        </MultiBinding>
+                                    </TextBlock.Text>
+                                </TextBlock>
                                 <TextBlock Text="{Binding $parent[Window].((vm:MainViewModel)DataContext).Player.NowPlayingDisplay}"
                                            Foreground="{StaticResource BrushAccentText}" FontSize="{DynamicResource RowSubSize}" TextTrimming="CharacterEllipsis">
                                     <TextBlock.IsVisible>
@@ -262,7 +269,13 @@
                                             <Binding Source="{x:Static services:ThemeService.Instance}" Path="IsLightTheme"/>
                                         </MultiBinding>
                                     </Border.Background>
-                                    <TextBlock Text="{Binding Source}" FontSize="{DynamicResource FontSizeXs}" FontWeight="SemiBold">
+                                    <TextBlock FontSize="{DynamicResource FontSizeXs}" FontWeight="SemiBold">
+                                        <TextBlock.Text>
+                                            <MultiBinding Converter="{x:Static converters:LibraryTextConverter.Instance}">
+                                                <Binding Path="Source"/>
+                                                <Binding Source="{x:Static services:LocalizationService.Instance}" Path="Version"/>
+                                            </MultiBinding>
+                                        </TextBlock.Text>
                                         <TextBlock.Foreground>
                                             <MultiBinding Converter="{x:Static converters:SourceBadgeBrushConverter.Instance}" ConverterParameter="Fg">
                                                 <Binding Path="Source"/>
@@ -305,16 +318,24 @@
                                        VerticalAlignment="Center"
                                        IsVisible="{Binding $parent[ListBox].DataContext.Playlist.SelectedPlaylist, Converter={x:Static ObjectConverters.IsNotNull}}">
                                 <TextBlock.Text>
-                                    <MultiBinding Converter="{StaticResource PlaylistTrackDateAdded}" StringFormat="{}{0:dd MMM yyyy}">
+                                    <MultiBinding Converter="{StaticResource PlaylistTrackDateAdded}">
                                         <Binding/>
                                         <Binding Path="$parent[ListBox].DataContext.Playlist.SelectedPlaylist"/>
+                                        <Binding Source="{x:Static services:LocalizationService.Instance}" Path="Version"/>
                                     </MultiBinding>
                                 </TextBlock.Text>
                             </TextBlock>
-                            <TextBlock Grid.Column="7" Text="{Binding DateAdded, Converter={x:Static converters:LocalTimeConverter.Instance}, StringFormat='{}{0:dd MMM yyyy}'}"
+                            <TextBlock Grid.Column="7"
                                        Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"
                                        VerticalAlignment="Center"
-                                       IsVisible="{Binding $parent[ListBox].DataContext.Playlist.IsSmartPlaylistActive}"/>
+                                       IsVisible="{Binding $parent[ListBox].DataContext.Playlist.IsSmartPlaylistActive}">
+                                <TextBlock.Text>
+                                    <MultiBinding Converter="{x:Static converters:LibraryTextConverter.Instance}">
+                                        <Binding Path="DateAdded"/>
+                                        <Binding Source="{x:Static services:LocalizationService.Instance}" Path="Version"/>
+                                    </MultiBinding>
+                                </TextBlock.Text>
+                            </TextBlock>
 
                             <Button Grid.Column="8" Classes="icon-btn" ToolTip.Tip="{loc:Loc Library_Tooltip_Favorite}"
                                     Command="{Binding $parent[ListBox].DataContext.Library.ToggleFavoriteCommand}"

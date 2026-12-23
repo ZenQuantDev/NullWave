@@ -233,7 +233,6 @@ public partial class LibraryViewModel : ObservableObject
             if (site == null) continue;
 
             SourceFilters.Add(new SourceFilterViewModel(
-                site.DisplayName,
                 site.Source,
                 site.IconKind,
                 site.IconColorHex,
@@ -261,7 +260,6 @@ public partial class LibraryViewModel : ObservableObject
             if (site == null) continue;
 
             SourceFilters.Add(new SourceFilterViewModel(
-                site.DisplayName,
                 site.Source,
                 site.IconKind,
                 site.IconColorHex,
