@@ -129,6 +129,8 @@ public class Preferences
     public string ProfileBannerColor { get; set; } = "accent";
     public bool EnableTrackSharing { get; set; } = false;
     public List<PairedDevice> PairedDevices { get; set; } = new();
+    /// <summary>Paired devices can connect while NullWave runs. Off: only while the Sharing page allows pairing.</summary>
+    public bool KeepDevicesReachable { get; set; }
     public bool EnableAutoBackups { get; set; } = true;
     /// <summary>When NullWave looks for a new version by itself: Never (default), Startup, Daily or Weekly.</summary>
     public string UpdateSchedule { get; set; } = "Never";

@@ -68,7 +68,7 @@ public sealed class P2PTests : IDisposable
         var prefs = new PreferencesService(Path.Combine(_dir, name + Guid.NewGuid().ToString("N") + ".json"));
         var node = new PeerNode(id, prefs,
             () => Task.FromResult(ProfileShareService.Encode(new ProfileSharePayload { Name = name }, id)), clock ?? _clock, name)
-        { Timeout = TimeSpan.FromSeconds(5), ConfirmTimeout = confirmTimeout ?? TimeSpan.FromSeconds(5), ConfirmPair = r => _confirm(r),
+        { Timeout = TimeSpan.FromSeconds(5), RetryWaits = [TimeSpan.FromMilliseconds(100)], ConfirmTimeout = confirmTimeout ?? TimeSpan.FromSeconds(5), ConfirmPair = r => _confirm(r),
             RunCommand = c => { _ran.Add(c); return Task.FromResult(true); }, ConfirmCommand = (_, c, ct) => _askCommand(c, ct) };
         _owned.Add(prefs);
         _owned.Add(node);
@@ -335,18 +335,6 @@ public sealed class P2PTests : IDisposable
     }
 
     [Fact]
-    public async Task A_used_invite_is_named_as_the_reason()
-    {
-        var host = NewPeer("host", listen: true);
-        var invite = host.Node.CreateInvite();
-        await NewPeer("first").Node.JoinAsync(invite);
-
-        var ex = await Assert.ThrowsAsync<PeerException>(() => NewPeer("second").Node.JoinAsync(invite));
-
-        Assert.Equal(LocalizationService.Instance["Settings_Devices_Refused"], ex.Message);
-    }
-
-    [Fact]
     public async Task Repeated_failures_throttle_the_address()
     {
         var host = NewPeer("host", listen: true);
@@ -359,6 +347,190 @@ public sealed class P2PTests : IDisposable
         await Assert.ThrowsAnyAsync<Exception>(() => guest.Node.JoinAsync(invite));
         _clock.Offset = TimeSpan.FromMinutes(2);
         await guest.Node.JoinAsync(invite);
+    }
+
+    // ---- Lasting connections ----
+
+    private static async Task Until(Func<bool> condition, string what)
+    {
+        for (var i = 0; i < 200; i++)
+        {
+            if (condition()) return;
+            await Task.Delay(50);
+        }
+        Assert.Fail("Did not happen within 10 seconds: " + what);
+    }
+
+    private async Task<(Peer Host, Peer Guest)> LinkedPair(bool guestListens = false)
+    {
+        var host = NewPeer("host", listen: true);
+        var guest = NewPeer("guest", listen: guestListens);
+        await guest.Node.JoinAsync(host.Node.CreateInvite());
+        host.Node.StartLinks();
+        guest.Node.StartLinks();
+        await Until(() => Online(host, guest) && Online(guest, host), "both online");
+        return (host, guest);
+    }
+
+    private static bool Online(Peer here, Peer other) => here.Node.IsOnline(other.Id.PublicKeyHash);
+    private static PairedDevice Saved(Peer here) => here.Prefs.Current.PairedDevices.Single();
+
+    [Fact]
+    public async Task A_lasting_connection_works_in_both_directions_when_only_one_side_can_connect()
+    {
+        var (host, guest) = await LinkedPair(); // the guest does not listen, like a PC behind a firewall
+        var ask = new PeerMessage(PeerProtocol.GetProfile);
+
+        var fromHost = guest.Node.LinkOf(host.Id.PublicKeyHash)!.RequestAsync(ask, TimeSpan.FromSeconds(5));
+        var fromGuest = host.Node.LinkOf(guest.Id.PublicKeyHash)!.RequestAsync(ask, TimeSpan.FromSeconds(5));
+
+        Assert.Equal("host", ProfileShareService.Decode((await fromHost).Profile!)!.Name);
+        Assert.Equal("guest", ProfileShareService.Decode((await fromGuest).Profile!)!.Name);
+    }
+
+    [Fact]
+    public async Task When_both_sides_connect_one_connection_stays()
+    {
+        var (host, guest) = await LinkedPair(guestListens: true);
+        await Until(() => Saved(host).Addresses.Length > 0, "the host knows where the guest listens");
+        await Task.Delay(500); // time for a second connection to appear and settle
+
+        var a = host.Node.LinkOf(guest.Id.PublicKeyHash);
+        var b = guest.Node.LinkOf(host.Id.PublicKeyHash);
+        Assert.NotEqual(a!.OpenedHere, b!.OpenedHere); // two ends of the same connection
+        await Task.Delay(500);
+        Assert.Same(a, host.Node.LinkOf(guest.Id.PublicKeyHash)); // and it does not flap
+    }
+
+    [Fact]
+    public async Task A_device_comes_back_by_itself_after_the_other_one_restarted()
+    {
+        var (host, guest) = await LinkedPair();
+        var port = host.Node.LocalEndpoint!.Port;
+
+        host.Node.Stop();
+        await Until(() => !Online(guest, host), "guest notices");
+        Assert.NotNull(Saved(guest).LastSeenUtc);
+        host.Node.Start(IPAddress.Loopback, port);
+        await Until(() => Online(guest, host), "online again");
+
+        guest.Node.StopLinks(); // off and on at once must not leave the device without a search
+        guest.Node.StartLinks();
+        await Until(() => Online(guest, host) && Online(host, guest), "online after switching off and on");
+    }
+
+    [Fact]
+    public async Task Removing_a_device_disconnects_it_and_tells_it()
+    {
+        var (host, guest) = await LinkedPair();
+
+        host.Node.Unpair(guest.Id.PublicKeyHash);
+
+        await Until(() => Saved(guest).EndedByPeer, "guest is told");
+        Assert.False(Online(guest, host));
+        await Task.Delay(400);
+        Assert.False(Online(host, guest)); // and it does not come back
+
+        await guest.Node.JoinAsync(host.Node.CreateInvite());
+        await Until(() => Online(guest, host), "online after pairing again");
+        Assert.False(Saved(guest).EndedByPeer);
+    }
+
+    [Fact]
+    public async Task A_device_that_cannot_keep_a_connection_is_only_marked_as_seen()
+    {
+        var host = NewPeer("old", listen: true); // links off: its hello has no "Can", like 0.7.0
+        var guest = NewPeer("guest");
+        await guest.Node.JoinAsync(host.Node.CreateInvite());
+        _clock.Offset = TimeSpan.FromHours(1);
+        guest.Node.StartLinks();
+
+        await Until(() => Saved(guest).LastSeenUtc > DateTime.UtcNow.AddMinutes(30), "seen");
+        Assert.False(Online(guest, host));
+        await Assert.ThrowsAsync<PeerException>(async () => // asking for it anyway is refused
+        {
+            await using var session = await guest.Node.ConnectAsync(IPAddress.Loopback, host.Node.LocalEndpoint!.Port, host.Id.PublicKeyHash);
+            await session.RequestAsync(new(PeerProtocol.Link), PeerProtocol.Ok);
+        });
+    }
+
+    [Fact]
+    public async Task A_new_device_is_a_friends_and_marking_it_as_mine_sets_what_it_may_do()
+    {
+        var host = NewPeer("host", listen: true);
+        var guest = NewPeer("guest");
+        await guest.Node.JoinAsync(host.Node.CreateInvite());
+        var key = guest.Id.PublicKeyHash;
+        Assert.Equal((false, DeviceAccess.ReadOnly), (Saved(host).IsMine, Saved(host).Access));
+
+        host.Node.SetMine(key, true);
+        Assert.Equal((true, DeviceAccess.Full), (Saved(host).IsMine, Saved(host).Access));
+        await guest.Node.JoinAsync(host.Node.CreateInvite());
+        Assert.True(Saved(host).IsMine); // pairing again keeps it
+
+        host.Node.SetMine(key, false);
+        Assert.Equal((false, DeviceAccess.ReadOnly), (Saved(host).IsMine, Saved(host).Access));
+    }
+
+    [Fact]
+    public async Task A_used_invite_is_named_as_the_reason()
+    {
+        var host = NewPeer("host", listen: true);
+        var invite = host.Node.CreateInvite();
+        await NewPeer("first").Node.JoinAsync(invite);
+
+        var ex = await Assert.ThrowsAsync<PeerException>(() => NewPeer("second").Node.JoinAsync(invite));
+
+        Assert.Equal(LocalizationService.Instance["Settings_Devices_Refused"], ex.Message);
+    }
+
+    // Two ends of a plain local connection, to test PeerLink without a handshake.
+    private async Task<(Stream A, Stream B)> StreamPair()
+    {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var a = new TcpClient();
+        await a.ConnectAsync((IPEndPoint)listener.LocalEndpoint);
+        var b = await listener.AcceptTcpClientAsync();
+        _owned.Add(a);
+        _owned.Add(b);
+        return (a.GetStream(), b.GetStream());
+    }
+
+    private static Task<PeerMessage> Echo(PeerMessage m, CancellationToken _) => Task.FromResult(new PeerMessage(PeerProtocol.Ok, Name: m.Name));
+
+    [Fact]
+    public async Task A_silent_connection_ends_and_a_sign_of_life_keeps_it()
+    {
+        var (a, b) = await StreamPair();
+        var link = new PeerLink(a, true, Echo) { SilenceLimit = TimeSpan.FromMilliseconds(600), PingInterval = TimeSpan.FromMilliseconds(100) };
+        var run = link.RunAsync(default);
+        for (var i = 0; i < 6; i++)
+        {
+            await PeerProtocol.WriteAsync(b, new(PeerProtocol.Ping), default);
+            await Task.Delay(200);
+        }
+        Assert.False(run.IsCompleted); // twice the limit has passed, but it was not silent
+
+        var waiting = link.RequestAsync(new(PeerProtocol.Hello), TimeSpan.FromSeconds(10));
+        await run.WaitAsync(TimeSpan.FromSeconds(5)); // the other end stays connected but says nothing
+        await Assert.ThrowsAsync<IOException>(() => waiting);
+    }
+
+    [Fact]
+    public async Task A_link_survives_unknown_requests_and_ends_a_flood()
+    {
+        var (a, b) = await StreamPair();
+        var run = new PeerLink(a, true, Echo).RunAsync(default);
+
+        await PeerProtocol.WriteAsync(b, new("from-the-future"), default); // no number: ignored
+        await PeerProtocol.WriteAsync(b, new(PeerProtocol.Hello, Name: "x") { Id = 7 }, default);
+        var reply = await PeerProtocol.ReadAsync(b, default);
+        Assert.Equal((7, "x"), (reply!.Re, reply.Name));
+
+        try { for (var i = 0; i < 1000; i++) await PeerProtocol.WriteAsync(b, new(PeerProtocol.Ping), default); }
+        catch (IOException) { }
+        await run.WaitAsync(TimeSpan.FromSeconds(5));
     }
 
     // ---- Framing ----

@@ -91,6 +91,8 @@ Pairing uses a one-time invite (QR code or text, valid 5 minutes) that contains 
 
 A paired device receives your computer name and your signed profile card (name, bio, top artists, tags and tracks, badges, counts). No files, audio, library or API keys are sent. Each side saves the other's computer name, key hash and pairing date in the preferences file; "Remove" deletes the entry. Diagnostics exports leave this list out.
 
+"Keep reachable" (in development, shown only with `--dev`; off by default) keeps the listener on while NullWave runs, also after a restart, so that paired devices can connect again. A device without an open invite that is not paired is refused. With it on, NullWave tries the saved local addresses of your paired devices at start, after a network change and then at most every 5 minutes, and keeps one encrypted connection open to each. Paired devices see that you are online and learn this computer's local and VPN addresses and port. Each side also saves the other's addresses, when it was last seen, and whether you marked it as yours or a friend's (this mark is not sent). "Remove" tells the other device if it is online.
+
 Profile share strings you copy yourself (`NW2.`) contain the same profile card plus your public key and a signature.
 
 ## AI Features
