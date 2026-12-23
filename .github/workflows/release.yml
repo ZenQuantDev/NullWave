@@ -57,10 +57,9 @@ jobs:
               shell: pwsh
               env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" } # vpk download: previous release -> delta package
             # Starts the packed portable build on an empty data folder and walks every screen through the dev channel.
-            # current/: the outer NullWave.exe only starts this one and exits. Not blocking until it has passed once on a runner.
+            # current/: the outer NullWave.exe only starts this one and exits. A failure stops the release (run the job again if the runner was at fault).
             - name: Smoke launch of the portable build
               if: matrix.rid == 'win-x64'
-              continue-on-error: true
               shell: pwsh
               run: |
                   $zip = Get-ChildItem publish-artifacts -Filter "*-Portable.zip" | Select-Object -First 1
