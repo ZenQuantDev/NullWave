@@ -15,7 +15,8 @@ $projectDir = (Resolve-Path $Project).Path
 $manifest = Get-Content (Join-Path $projectDir 'plugin.json') -Raw | ConvertFrom-Json
 $csproj = Get-ChildItem $projectDir -Filter *.csproj | Select-Object -First 1
 
-dotnet build $csproj.FullName -c Release --nologo -v quiet
+# Without symbols the dll does not name the folder it was built in.
+dotnet build $csproj.FullName -c Release --nologo -v quiet --no-incremental -p:DebugType=none
 if ($LASTEXITCODE -ne 0) { throw "Build failed." }
 
 $bin = Join-Path $projectDir 'bin/Release/net10.0'
