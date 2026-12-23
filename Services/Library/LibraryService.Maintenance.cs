@@ -268,6 +268,8 @@ public partial class LibraryService
         if (results.Count == 0) return;
         Dispatcher.UIThread.Post(() =>
         {
+            // A cover picked while the search ran stays.
+            results.RemoveAll(r => !string.IsNullOrEmpty(r.Track.AlbumArtPath) && File.Exists(r.Track.AlbumArtPath));
             foreach (var (t, p) in results) t.AlbumArtPath = p;
             StateVersion++;
             _ = Task.Run(() => SaveAll(results.Select(r => r.Track)));
@@ -574,15 +576,6 @@ public partial class LibraryService
 
     /// <summary>Plan and apply in one step.</summary>
     public int ForceCleanTitles() => ApplyTitleCleanup(PlanTitleCleanup());
-
-    /// <summary>Empties every track's tag list, so tags can be fetched again. Returns how many tracks had tags.</summary>
-    public int ClearTagsForReSync()
-    {
-        var tagged = GetAll().Where(t => t.Tags.Count > 0).ToList();
-        foreach (var t in tagged) t.Tags.Clear();
-        if (tagged.Count > 0) { SaveAll(tagged); StateVersion++; }
-        return tagged.Count;
-    }
 
     /// <summary>Finds audio files in the downloads folder that no track points to. Unless dryRun, it moves them into an "_orphans" subfolder (never deletes). It refuses to run when the library has no linked files, or when more than half of 10 or more files look orphaned, because the library paths are then probably stale.</summary>
     public (int Scanned, int Orphaned, int Moved, int Failed) SweepOrphanedFiles(string downloadsDir, bool dryRun = true, bool onlyMarkedFiles = false)

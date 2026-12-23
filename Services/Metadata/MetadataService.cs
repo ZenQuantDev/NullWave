@@ -30,7 +30,7 @@ public class MetadataService
 
     public MetadataService(ConfigService config, Integration.MetadataLookup metadata)
     {
-        _youTube    = new YouTubeMetadataFetcher(config.GetYouTubeApiKey());
+        _youTube    = new YouTubeMetadataFetcher(config.GetYouTubeApiKey);
         _local      = new LocalMetadataFetcher();
         _metadata   = metadata;
         
@@ -211,18 +211,21 @@ public class MetadataService
                 var picture = file.Tag.Pictures[0];
                 if (picture.Data == null || picture.Data.Count == 0) return null;
 
-                var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(filePath)))[..16];
+                // The picture counts too: another song can come to the same path, or the file can get a new cover.
+                var hash = Convert.ToHexString(SHA256.HashData([.. Encoding.UTF8.GetBytes(filePath), .. picture.Data.Data]))[..16];
                 var artPath = Path.Combine(NullWavePaths.ArtCacheDir, $"{hash}.jpg");
 
                 if (!System.IO.File.Exists(artPath))
                 {
-                    System.IO.File.WriteAllBytes(artPath, picture.Data.Data);
+                    var part = artPath + ".tmp"; // so a crash leaves no half picture that counts as the cover
+                    System.IO.File.WriteAllBytes(part, picture.Data.Data);
                     // A picture that is not square is a video thumbnail with its frame still on. Square covers
                     // are left alone: a dark margin there is usually part of the artwork.
                     var isSquare = true;
-                    using (var codec = SKCodec.Create(artPath))
+                    using (var codec = SKCodec.Create(part))
                         if (codec != null) isSquare = Math.Abs(codec.Info.Width - codec.Info.Height) <= codec.Info.Width / 50;
-                    if (!isSquare) ThumbnailCropper.TrimLetterboxInPlace(artPath);
+                    if (!isSquare) ThumbnailCropper.TrimLetterboxInPlace(part);
+                    System.IO.File.Move(part, artPath, overwrite: true);
                     Log.Information("Album art extracted: {Path}", artPath);
                 }
                 return artPath;

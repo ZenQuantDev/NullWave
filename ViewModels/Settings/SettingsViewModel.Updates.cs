@@ -247,12 +247,17 @@ public partial class SettingsViewModel
         }
     }
 
-    [RelayCommand] private void RestartToUpdate()
+    /// <summary>The window closes as usual (it asks about running downloads) and calls <see cref="ApplyUpdateAfterExit"/> just before.</summary>
+    internal event Action? RestartToUpdateRequested;
+
+    [RelayCommand] private void RestartToUpdate() => RestartToUpdateRequested?.Invoke();
+
+    internal bool ApplyUpdateAfterExit()
     {
-        _prefsService.Save(); // the restart ends the process before the delayed save
-        _updater.ApplyUpdatesAndRestart();
-        // Only reached when the restart did not happen.
+        _prefsService.Save();
+        if (_updater.ApplyUpdatesAfterExit()) return true;
         ToastService.Instance.Show(L("Settings_Updates_RestartFailed"), ToastType.Error, 10000);
+        return false;
     }
     
     [RelayCommand] private void OpenReleasePage()

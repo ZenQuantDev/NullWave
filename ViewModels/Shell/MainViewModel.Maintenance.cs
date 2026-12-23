@@ -164,11 +164,8 @@ public partial class MainViewModel
 
         Settings.ForceMetaResyncRequested += () => RunMaintenanceTask("ForceMetaResync", false, async () =>
         {
-            int cleared = await Task.Run(() => _library.ClearTagsForReSync());
-            await Task.Delay(800);
-            _enrichment.BackfillAsync(manual: true);
-            await Task.Delay(1200);
-            return () => { Settings.ReportMetaResyncComplete(cleared); Library.Refresh(); };
+            int songs = await Task.Run(_enrichment.ResyncTags);
+            return () => Settings.ReportMetaResync(songs);
         });
 
         Settings.SyncFilesRequested += dryRun => RunMaintenanceTask("SyncFiles", dryRun, async () =>

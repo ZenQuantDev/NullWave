@@ -86,6 +86,7 @@ public partial class LibraryViewModel
 
         foreach (var word in words)
         {
+            if (word == "-") continue; // "Artist - Title"
             var colonIndex = word.IndexOf(':');
             if (colonIndex > 0 && FilterKeys.Contains(word[..colonIndex].TrimStart('-')))
             {

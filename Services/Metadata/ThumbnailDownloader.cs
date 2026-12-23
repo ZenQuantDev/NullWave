@@ -82,6 +82,12 @@ public static class ThumbnailDownloader
     private static string ArtPath(string cacheKey, string ext) =>
         Path.Combine(NullWavePaths.ArtCacheDir, cacheKey + ThumbnailEncoder.Extension(PreferencesService.Shared.Current.ThumbnailFormat, ext));
 
+    internal static bool IsPicture(byte[] bytes)
+    {
+        using var codec = SkiaSharp.SKCodec.Create(new MemoryStream(bytes));
+        return codec != null;
+    }
+
     /// <summary>Downloads one address to this path, trimmed and in the chosen format; false when there is no usable picture.</summary>
     private static async Task<bool> SaveAsync(string url, string artPath)
     {
@@ -101,9 +107,14 @@ public static class ThumbnailDownloader
                 return false;
             }
 
-            await File.WriteAllBytesAsync(artPath, bytes);
-            ThumbnailCropper.TrimLetterboxInPlace(artPath);
-            ThumbnailEncoder.Apply(artPath, PreferencesService.Shared.Current.ThumbnailMaxSide);
+            if (!IsPicture(bytes)) { Log.Debug("Not a picture (a login or error page?), skipping: {Url}", url); return false; }
+
+            // Under another name until it is complete: whatever is at artPath counts as the cover from then on. The ending stays, it decides the format.
+            var part = Path.ChangeExtension(artPath, null) + ".part" + Path.GetExtension(artPath);
+            await File.WriteAllBytesAsync(part, bytes);
+            ThumbnailCropper.TrimLetterboxInPlace(part);
+            ThumbnailEncoder.Apply(part, PreferencesService.Shared.Current.ThumbnailMaxSide);
+            File.Move(part, artPath, overwrite: true);
             Log.Information("Thumbnail saved: {Path}", artPath);
             return true;
         }

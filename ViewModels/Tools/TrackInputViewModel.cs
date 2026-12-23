@@ -209,6 +209,11 @@ public class TrackInputViewModel : ViewModelBase
         return qIndex > 0 ? url[..qIndex] : url;
     }
 
+    // Only the path: a single song can carry "?in=name/sets/..." for the list it was opened from.
+    internal static bool IsSoundCloudSet(string url) =>
+        SourceDetector.Detect(url) == TrackSource.SoundCloud
+        && Uri.TryCreate(url, UriKind.Absolute, out var u) && u.AbsolutePath.Contains("/sets/", StringComparison.OrdinalIgnoreCase);
+
     private static bool IsYouTubePlaylist(string url) =>
         SourceDetector.Detect(url) == TrackSource.YouTube &&
         url.Contains("/playlist?", StringComparison.OrdinalIgnoreCase);
@@ -354,7 +359,7 @@ public class TrackInputViewModel : ViewModelBase
             return;
         }
 
-        if (IsYouTubePlaylist(url) || (SelectedSource == TrackSource.Bandcamp && url.Contains("/album/", StringComparison.OrdinalIgnoreCase)))
+        if (IsYouTubePlaylist(url) || (SelectedSource == TrackSource.Bandcamp && url.Contains("/album/", StringComparison.OrdinalIgnoreCase)) || IsSoundCloudSet(url))
         {
             PlaylistImportRequested?.Invoke(url, null);
             ClearInputs();
@@ -545,7 +550,7 @@ public class TrackInputViewModel : ViewModelBase
         });
         try
         {
-            var albumDir = Path.Combine(_download.DownloadDirectory, FileNamer.Sanitize(probe.Title));
+            var albumDir = Path.Combine(_download.DownloadDirectory, ExportService.FolderName(probe.Title));
             var files = await _download.DownloadChaptersAsync(url, albumDir, _settings.AudioFormat, _settings.AudioQuality,
                 p => ToastService.Instance.UpdateLiveActivity(activity, progressValue: p * 100), cts.Token);
             if (files.Count == 0)

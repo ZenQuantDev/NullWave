@@ -38,8 +38,7 @@ public partial class AddToPlaylistDialog : Window
     {
         var name = await new CreatePlaylistDialog().ShowDialog<string?>(this);
         if (string.IsNullOrWhiteSpace(name) || _playlists == null) return;
-        if (_playlists.NameExists(name)) name = $"{name} ({Guid.NewGuid().ToString()[..4]})";
-        var created = _playlists.Create(name);
+        var created = _playlists.Create(_playlists.FreeName(name));
         Refresh(SearchBox.Text ?? "");
         PlaylistList.SelectedItem = created;
     }

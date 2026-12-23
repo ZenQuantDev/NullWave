@@ -29,6 +29,7 @@ public sealed class LibrarySearchTests : IDisposable
 
     [Theory]
     [InlineData("Re:Zero", "Re:Zero Opening")] // a colon that is no filter once listed the whole library
+    [InlineData("Tame Impala - Elephant", "Elephant")] // the lone dash once hid every song
     [InlineData("artist:tame impala", "Elephant")]
     [InlineData("Artist:Tame", "Elephant")]
     [InlineData("is:favorite", "Elephant")]

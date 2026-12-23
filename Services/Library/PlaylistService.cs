@@ -113,6 +113,35 @@ public class PlaylistService
         return true;
     }
 
+    /// <summary>Appends the tracks the playlist does not have yet and saves it once. Returns how many were added.</summary>
+    public int AddTracks(Guid playlistId, IEnumerable<Track> tracks)
+    {
+        if (GetById(playlistId) is not { } playlist) return 0;
+        var known = playlist.Tracks.Select(t => t.Id).ToHashSet();
+        var added = tracks.Where(t => known.Add(t.Id)).ToList();
+        foreach (var track in added)
+        {
+            playlist.Tracks.Add(track);
+            playlist.TrackDateAdded[track.Id] = DateTime.UtcNow;
+        }
+        if (added.Count > 0) _db.SavePlaylist(playlist);
+        return added.Count;
+    }
+
+    /// <summary>Takes several tracks out of one playlist and saves it once.</summary>
+    public void RemoveTracks(Guid playlistId, IEnumerable<Guid> trackIds)
+    {
+        if (GetById(playlistId) is not { } playlist) return;
+        var gone = trackIds.ToHashSet();
+        for (var i = playlist.Tracks.Count - 1; i >= 0; i--)
+        {
+            if (!gone.Contains(playlist.Tracks[i].Id)) continue;
+            playlist.TrackDateAdded.Remove(playlist.Tracks[i].Id);
+            playlist.Tracks.RemoveAt(i);
+        }
+        _db.SavePlaylist(playlist);
+    }
+
     /// <summary>Takes one track out of one playlist. False if either is not found.</summary>
     public bool RemoveTrack(Guid playlistId, Guid trackId)
     {
@@ -181,10 +210,14 @@ public class PlaylistService
     public bool NameExists(string name) =>
         _playlists.Any(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>The name, or the name with a short code when a playlist has it already: two playlists with one name are merged at the next start.</summary>
+    public string FreeName(string name) => NameExists(name) ? $"{name} ({Guid.NewGuid().ToString()[..4]})" : name;
+
     /// <summary>Puts a deleted playlist back (for Undo). Ignored if it already exists.</summary>
     public void Restore(Playlist playlist)
     {
         if (_playlists.Any(p => p.Id == playlist.Id)) return;
+        playlist.Name = FreeName(playlist.Name);
         _playlists.Add(playlist);
         _db.SavePlaylist(playlist);
     }
@@ -273,23 +306,34 @@ public class PlaylistService
                 removedFolders, removedPlaylists, mergedTracks);
     }
 
-    /// <summary>The ids of every playlist that contains this track.</summary>
-    public List<Guid> GetPlaylistIdsContaining(Guid trackId) =>
-        _playlists.Where(p => p.Tracks.Any(t => t.Id == trackId)).Select(p => p.Id).ToList();
+    /// <summary>Where a track is in a playlist, so Undo can put it back there.</summary>
+    public readonly record struct Place(Guid PlaylistId, int Index, DateTime Added);
 
-    /// <summary>Puts tracks back into their playlists (Undo) and saves each changed playlist once; playlists that already have a track are skipped.</summary>
-    public void RestoreTracks(IEnumerable<(Track Track, List<Guid> PlaylistIds)> items)
+    /// <summary>Where this track is: every playlist that has it, with its place and the date it was added.</summary>
+    public List<Place> GetPlaces(Guid trackId)
     {
-        var changed = new HashSet<Playlist>();
-        foreach (var (track, ids) in items)
-            foreach (var id in ids)
+        var places = new List<Place>();
+        foreach (var playlist in _playlists)
+            for (var i = 0; i < playlist.Tracks.Count; i++)
+                if (playlist.Tracks[i].Id == trackId) { places.Add(new Place(playlist.Id, i, playlist.GetDateAdded(trackId))); break; }
+        return places;
+    }
+
+    /// <summary>Puts tracks back where they were in their playlists (Undo) and saves each changed playlist once; playlists that already have a track are skipped.</summary>
+    public void RestoreTracks(IEnumerable<(Track Track, List<Place> Places)> items)
+    {
+        foreach (var group in items.SelectMany(i => i.Places.Select(place => (i.Track, Place: place))).GroupBy(x => x.Place.PlaylistId))
+        {
+            if (GetById(group.Key) is not { } playlist) continue;
+            var known = playlist.Tracks.Select(t => t.Id).ToHashSet();
+            foreach (var (track, place) in group.OrderBy(x => x.Place.Index)) // from the top, so every place is right again when its turn comes
             {
-                if (GetById(id) is not { } playlist || playlist.Tracks.Any(t => t.Id == track.Id)) continue;
-                playlist.Tracks.Add(track);
-                playlist.TrackDateAdded[track.Id] = DateTime.UtcNow;
-                changed.Add(playlist);
+                if (!known.Add(track.Id)) continue;
+                playlist.Tracks.Insert(Math.Min(place.Index, playlist.Tracks.Count), track);
+                playlist.TrackDateAdded[track.Id] = place.Added;
             }
-        foreach (var playlist in changed) _db.SavePlaylist(playlist);
+            _db.SavePlaylist(playlist);
+        }
     }
 
     /// <summary>Puts <paramref name="kept"/> where a merged duplicate was, unless the playlist already has it.</summary>
