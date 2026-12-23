@@ -10,7 +10,7 @@
     <!-- Strip all localized NuGet resources except English and Russian -->
     <SatelliteResourceLanguages>en;ru</SatelliteResourceLanguages>
 
-    <Version>0.6.6</Version>
+    <Version>0.7.0</Version>
     <Company>ZenQuant</Company>
     <Product>NullWave</Product>
     <ApplicationIcon>Assets\Logo\nullwave.ico</ApplicationIcon>
