@@ -36,7 +36,7 @@ public class PluginHostTests
     public void Constructor_SetsProperties()
     {
         var prefs = new PreferencesService();
-        var keyStore = new KeyStoreService(Path.Combine(Path.GetTempPath(), "test-keys.enc"));
+        var keyStore = new KeyStoreService(Path.Combine(NullWavePaths.DataDir, "test-keys.enc"));
         var manifest = CreateTestManifest();
 
         var host = new PluginHost(prefs, keyStore, manifest);
@@ -49,7 +49,7 @@ public class PluginHostTests
     public void GetApiKey_WithoutPermission_ReturnsNull()
     {
         var prefs = new PreferencesService();
-        var keyStore = new KeyStoreService(Path.Combine(Path.GetTempPath(), "test-keys.enc"));
+        var keyStore = new KeyStoreService(Path.Combine(NullWavePaths.DataDir, "test-keys.enc"));
         var manifest = CreateTestManifest(accessApiKeys: false);
         var host = new PluginHost(prefs, keyStore, manifest);
 
@@ -64,7 +64,7 @@ public class PluginHostTests
     public void GetApiKey_WithPermission_ReturnsKey()
     {
         var prefs = new PreferencesService();
-        var keyStore = new KeyStoreService(Path.Combine(Path.GetTempPath(), "test-keys.enc"));
+        var keyStore = new KeyStoreService(Path.Combine(NullWavePaths.DataDir, "test-keys.enc"));
         var manifest = CreateTestManifest(accessApiKeys: true) with { Id = "lastfm" }; // named keys are for built-in plugins
         var host = new PluginHost(prefs, keyStore, manifest);
 
@@ -95,7 +95,7 @@ public class PluginHostTests
     public async Task ConfirmAsync_without_a_window_refuses()
     {
         var prefs = new PreferencesService();
-        var keyStore = new KeyStoreService(Path.Combine(Path.GetTempPath(), "test-keys.enc"));
+        var keyStore = new KeyStoreService(Path.Combine(NullWavePaths.DataDir, "test-keys.enc"));
         var manifest = CreateTestManifest();
         var host = new PluginHost(prefs, keyStore, manifest);
 
@@ -108,7 +108,7 @@ public class PluginHostTests
     public async Task RunProcessAsync_WithoutPermission_ReturnsDenied()
     {
         var prefs = new PreferencesService();
-        var keyStore = new KeyStoreService(Path.Combine(Path.GetTempPath(), "test-keys.enc"));
+        var keyStore = new KeyStoreService(Path.Combine(NullWavePaths.DataDir, "test-keys.enc"));
         var manifest = CreateTestManifest(executeProcesses: false);
         var host = new PluginHost(prefs, keyStore, manifest);
 
@@ -122,7 +122,7 @@ public class PluginHostTests
     public void ShowToast_CallsToastService()
     {
         var prefs = new PreferencesService();
-        var keyStore = new KeyStoreService(Path.Combine(Path.GetTempPath(), "test-keys.enc"));
+        var keyStore = new KeyStoreService(Path.Combine(NullWavePaths.DataDir, "test-keys.enc"));
         var manifest = CreateTestManifest();
         var host = new PluginHost(prefs, keyStore, manifest);
 
@@ -134,7 +134,7 @@ public class PluginHostTests
     public void Log_RoutesToSerilog()
     {
         var prefs = new PreferencesService();
-        var keyStore = new KeyStoreService(Path.Combine(Path.GetTempPath(), "test-keys.enc"));
+        var keyStore = new KeyStoreService(Path.Combine(NullWavePaths.DataDir, "test-keys.enc"));
         var manifest = CreateTestManifest();
         var host = new PluginHost(prefs, keyStore, manifest);
 
