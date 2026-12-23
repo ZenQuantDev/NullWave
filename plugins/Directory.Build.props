@@ -1,0 +1,9 @@
+<Project>
+  <!-- Code signing (docs/CODE-SIGNING-POLICY.md) needs one product name and one product version in every file we sign: those of the app.
+       The plugin's own version stays in its plugin.json. -->
+  <PropertyGroup>
+    <Product>NullWave</Product>
+    <Company>ZenQuant</Company>
+    <InformationalVersion>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../NullWave.csproj')), '(?&lt;=&lt;Version&gt;)[^&lt;]+'))</InformationalVersion>
+  </PropertyGroup>
+</Project>
