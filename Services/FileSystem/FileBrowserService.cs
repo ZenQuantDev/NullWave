@@ -152,9 +152,9 @@ var places = new[]
                 new StreamAbstraction(Path.GetFileName(path), fs),
                 TagLib.ReadStyle.Average);
 
-            var d = NullWave.Helpers.Audio.Mp3Header.Length(path, f.Properties.Duration);
-            // TagLib's length is the size divided by its bitrate, so a corrected length corrects the bitrate too.
-            var kbps = d > TimeSpan.Zero ? (int)Math.Round(f.Properties.AudioBitrate * (f.Properties.Duration / d)) : f.Properties.AudioBitrate;
+            var d = f.Properties.Duration;
+            if (path.EndsWith(".mp3", StringComparison.OrdinalIgnoreCase))
+                d = Helpers.Audio.Mp3Header.Prefer(d, Helpers.Audio.Mp3Header.LengthFromFrameCount(path));
             var details = string.Join(" · ", new[]
             {
                 f.Properties.Codecs.FirstOrDefault()?.Description,

@@ -15,6 +15,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   marked. Needs FFmpeg.
 - **Convert songs and covers**: right-click one or more songs > "Convert..." writes them as MP3, M4A, OGG, Opus or FLAC, or saves their covers as JPEG, PNG
   or WebP. The original songs stay, and tags, cover and lyrics are copied. The library keeps the old files unless you tick "Play the new files from now on". Songs need FFmpeg.
+- **Genre and year**: a song added from your disk keeps the genre and year in its file as tags. For songs that are in the library already: Settings > Maintenance >
+  Library health > Check > "Read genres from the files". Nothing is looked up online, and tags you have stay.
 - **Copied links**: the "Add track" box offers the link you copied, and Profile offers to compare with a copied profile code. Nothing happens until you press the button.
 - **Other model** (Settings > Smart features): type the name of any Ollama model that is not in the list to download and use it.
 - **"Finish setting up"** at the top of the library after setup: what is still missing, with one button for each point.
@@ -24,7 +26,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Changed
 
+- One spelling per tag: "Hip Hop", "hip-hop" and "HipHop" are now the same tag when tags come from a file or an online source. "Keep playing similar" compares tags in any case.
 - Local AI plugins (Ollama, LM Studio, llama.cpp, Jan, KoboldCpp) reach the address you typed through NullWave, like every other plugin.
+
+### Fixed
+
+- The Files page showed some MP3 files about 15 % too long.
 
 ### Security
 
