@@ -12,7 +12,15 @@ jobs:
     verify:
         runs-on: ubuntu-latest
         timeout-minutes: 20
+        permissions: { contents: read, actions: read } # actions: read shows the "release" environment
         steps:
+            # Without a reviewer the "publish" job below would not wait for anyone.
+            - name: The release environment asks for approval
+              shell: bash
+              env: { GH_TOKEN: "${{ github.token }}" }
+              run: |
+                  gh api "repos/$GITHUB_REPOSITORY/environments/release" --jq '.protection_rules[].type' | grep -qx required_reviewers \
+                      || { echo "The environment 'release' has no required reviewer (Settings > Environments)"; exit 1; }
             - uses: actions/checkout@v7
             - uses: actions/setup-dotnet@v6
               with: { dotnet-version: "10.0.x" }
@@ -80,9 +88,31 @@ jobs:
                   if [ -s "docs/RELEASE-NOTES-$v.md" ]; then cp "docs/RELEASE-NOTES-$v.md" notes.md
                   else awk -v h="## [$v]" 'index($0,h)==1{on=1;next} on&&/^## \[/{exit} on' CHANGELOG.md > notes.md; fi
                   test -s notes.md || { echo "No release notes for $v"; exit 1; }
+                  # Title: the heading of the notes, NullWave v0.7.0 - "Name"; without one, the tag
+                  title=$(sed -n '1s/^## \(NullWave v.*\)$/\1/p' notes.md)
+                  echo "title=${title:-$GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+              id: notes
               shell: bash
             - uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
               with:
                   files: assets/**
                   draft: true
+                  name: ${{ steps.notes.outputs.title }}
                   body_path: notes.md
+
+    # Waits for the reviewer of the "release" environment. Approve makes the draft public; Reject leaves it a draft.
+    publish:
+        needs: publish-release
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        environment: release
+        permissions: { contents: write, actions: write }
+        steps:
+            - name: Publish the draft
+              shell: bash
+              env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
+              run: |
+                  kind=--latest; [[ "$GITHUB_REF_NAME" == *-* ]] && kind=--prerelease
+                  gh release edit "$GITHUB_REF_NAME" --draft=false "$kind"
+                  # A release published by a workflow does not start other workflows, so WinGet is started here.
+                  if [ "$kind" = --latest ]; then gh workflow run winget.yml -f tag="$GITHUB_REF_NAME"; fi
