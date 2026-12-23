@@ -56,13 +56,14 @@ public sealed class StoreChainTests : IDisposable
             ["downloadUrl"] = $"https://github.com/ZenQuantDev/NullWave-plugins/releases/download/{id}-{version}/{id}-{version}.zip",
             ["sha256"] = Convert.ToHexString(hash).ToLowerInvariant(), ["signature"] = StoreSignature.Sign(hash, _key.Private),
             ["apiVersion"] = "1.2", ["minHostVersion"] = "0.6.6", ["license"] = "MIT",
+            ["allowedDomains"] = StoreVerify.PackageDomains(package),
         };
     }
 
     private (string Path, StoreIndex Index) SignedIndex(params Dictionary<string, object>[] entries)
     {
         var path = Path.Combine(_root, "plugins.json");
-        File.WriteAllText(path, JsonSerializer.Serialize(new { formatVersion = 1, plugins = entries }));
+        File.WriteAllText(path, JsonSerializer.Serialize(new { formatVersion = 1, serial = 1, plugins = entries }));
         File.WriteAllText(path + ".sig", StoreSignature.Sign(File.ReadAllBytes(path), _key.Private));
         var err = new StringWriter();
         Assert.True(StoreSignTool.Run(["verify-index", path, "--public-key", _key.Public], null, new StringWriter(), err) == 0, err.ToString());

@@ -16,6 +16,7 @@ internal static class PluginUi
 {
     /// <summary>Looks up a translated text.</summary>
     public static string L(string key) => LocalizationService.Instance[key];
+    public static string By(string author) => string.Format(L("Settings_Plugins_By"), author);
 
     /// <summary>Translated group names for a plugin's kinds, shown as tags.</summary>
     public static IReadOnlyList<string> Tags(ProviderKind[] kinds) =>
@@ -83,7 +84,7 @@ public sealed class StoreEntryViewModel
     public StoreEntryViewModel(PluginManifest m) => Manifest = m;
 
     public string Name => Manifest.Name;
-    public string Author => Manifest.Author;
+    public string AuthorText => PluginUi.By(Manifest.Author);
     public string Description => Manifest.Description;
     public string VersionLabel => Manifest.Version;
     public IReadOnlyList<string> KindTags => PluginUi.Tags(Manifest.Kinds);

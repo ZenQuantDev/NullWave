@@ -122,6 +122,12 @@ public partial class MainViewModel
 
     private void OpenSettings()
     {
+        // A link from the browser can arrive while Settings is already open.
+        if (DialogService.Instance.MainWindow?.OwnedWindows.OfType<Views.Windows.SettingsWindow>().FirstOrDefault() is { } open)
+        {
+            open.Activate();
+            return;
+        }
         var win = new Views.Windows.SettingsWindow { DataContext = Settings };
         DialogService.Instance.ShowModal(win);
     }

@@ -64,6 +64,8 @@ public class TrackInputViewModel : ViewModelBase
     /// <summary>A plugin that reads links (IPlaylistImportProvider) may claim a pasted link; set by the shell.</summary>
     public Func<string, Task<bool>>? PluginTakesLink { get; set; }
     public event Action<string>? PluginImportRequested;
+    /// <summary>A plugin install link from the website; carries the plugin id.</summary>
+    public event Action<string>? PluginInstallRequested;
     public event Action<string, IReadOnlyList<RadioChannel>>? RadioSiteRequested;
 
     public bool IsFetching
@@ -323,6 +325,14 @@ public class TrackInputViewModel : ViewModelBase
                 type: ToastType.Info,
                 durationMs: 6000,
                 title: "Track Sharing");
+            ClearInputs();
+            IsUrlInputVisible = false;
+            return;
+        }
+
+        if (ShareLink.TryParsePluginInstall(url, out var pluginId))
+        {
+            PluginInstallRequested?.Invoke(pluginId);
             ClearInputs();
             IsUrlInputVisible = false;
             return;

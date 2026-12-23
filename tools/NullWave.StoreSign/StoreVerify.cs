@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.IO.Compression;
 using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -13,13 +14,14 @@ namespace NullWave.StoreSign;
 
 /// <summary>
 /// verify-index: checks a plugin list the way NullWave will read it, without the private key. Used by the plugin
-/// index repository's CI. The rules below mirror <c>PluginStore</c> (id pattern, radio-only, size limits); when
+/// index repository's CI. The rules below mirror <c>PluginStore</c> (id pattern, radio-only, size limits, package address); when
 /// <c>PluginStore</c> changes, change them here too (a test compares the two).
 /// </summary>
 internal static class StoreVerify
 {
     internal const int MaxIndexBytes = 1024 * 1024;
     internal const int MaxPackageBytes = 20 * 1024 * 1024;
+    internal const string PackagePrefix = "https://github.com/ZenQuantDev/NullWave-plugins/releases/download/";
     internal static readonly Regex ValidId = new(@"^[a-z0-9][a-z0-9._-]{0,63}\z", RegexOptions.CultureInvariant);
     private static readonly Regex Hex64 = new(@"^[0-9a-fA-F]{64}\z", RegexOptions.CultureInvariant);
 
@@ -59,6 +61,11 @@ internal static class StoreVerify
             var root = doc.RootElement;
             if (!root.TryGetProperty("formatVersion", out var fv) || fv.ValueKind != JsonValueKind.Number || fv.GetInt32() != 1)
                 problems.Add("formatVersion must be 1.");
+            // Without a serial the app cannot refuse an old list that is served again.
+            if (root.TryGetProperty("serial", out var serial)
+                ? serial.ValueKind != JsonValueKind.Number || !serial.TryGetInt64(out var n) || n < 1
+                : !allowPending)
+                problems.Add("serial must be a whole number, 1 or higher, one more than in the last signed list.");
             if (!root.TryGetProperty("plugins", out var list) || list.ValueKind != JsonValueKind.Array)
                 problems.Add("plugins must be an array.");
             else plugins = [.. list.EnumerateArray().Select(e => e.Clone())];
@@ -92,6 +99,9 @@ internal static class StoreVerify
             || kinds.EnumerateArray().Any(k => k.ValueKind != JsonValueKind.String || k.GetString() != "Radio"))
             problems.Add($"{at}: only radio plugins can be installed from the store for now.");
 
+        var domains = Domains(e);
+        if (domains == null) problems.Add($"{at}: allowedDomains must list the websites from the package's plugin.json (an empty list if there are none).");
+
         var signature = Str(e, "signature");
         if (string.IsNullOrEmpty(signature) || signature == "TBD")
         {
@@ -104,19 +114,35 @@ internal static class StoreVerify
         if (!StoreSignature.Verify(hash, signature, publicKey)) problems.Add($"{at}: the package signature does not match.");
 
         var url = Str(e, "downloadUrl");
-        if (url == null || !Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps)
-        { problems.Add($"{at}: downloadUrl must be an https link."); return; }
+        if (url == null || !url.StartsWith(PackagePrefix, StringComparison.Ordinal) || !Uri.TryCreate(url, UriKind.Absolute, out var uri))
+        { problems.Add($"{at}: downloadUrl must be a release file of the plugin repository."); return; }
         if (http == null) return;
         try
         {
             var package = Download(http, uri);
             if (!CryptographicOperations.FixedTimeEquals(SHA256.HashData(package), hash))
                 problems.Add($"{at}: the downloaded package does not match its sha256.");
+            else if (domains != null && !domains.SetEquals(PackageDomains(package)))
+                problems.Add($"{at}: allowedDomains is not the same as in the package's plugin.json.");
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidOperationException)
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidOperationException or InvalidDataException or JsonException)
         {
-            problems.Add($"{at}: could not download the package: {ex.Message}");
+            problems.Add($"{at}: could not check the package: {ex.Message}");
         }
+    }
+
+    private static HashSet<string>? Domains(JsonElement e) =>
+        e.TryGetProperty("allowedDomains", out var list) && list.ValueKind == JsonValueKind.Array
+        && list.EnumerateArray().All(d => d.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(d.GetString()))
+            ? list.EnumerateArray().Select(d => d.GetString()!).ToHashSet(StringComparer.OrdinalIgnoreCase)
+            : null;
+
+    internal static HashSet<string> PackageDomains(byte[] package)
+    {
+        using var zip = new ZipArchive(new MemoryStream(package), ZipArchiveMode.Read);
+        using var stream = (zip.GetEntry("plugin.json") ?? throw new InvalidDataException("plugin.json is missing.")).Open();
+        using var manifest = JsonDocument.Parse(stream);
+        return manifest.RootElement.TryGetProperty("permissions", out var p) && Domains(p) is { } domains ? domains : [];
     }
 
     private static byte[] Download(HttpClient http, Uri uri)

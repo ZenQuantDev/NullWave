@@ -66,7 +66,7 @@ public class PluginStoreTests : IDisposable
     {
         var hash = SHA256.HashData(package);
         return new StoreEntry(id, "Test Radio", "t", version, "d", [ProviderKind.Radio], "https://example.com/p.zip",
-            Convert.ToHexString(hash), StoreSignature.Sign(hash, _key.Private));
+            Convert.ToHexString(hash), StoreSignature.Sign(hash, _key.Private)) { AllowedDomains = ["example.com"] };
     }
 
     private async Task<string> Refused(StoreEntry entry, byte[] package) =>
@@ -183,6 +183,9 @@ public class PluginStoreTests : IDisposable
             var bad = Package(manifest);
             Assert.Contains(expected, await Refused(Entry(bad), bad));
         }
+        // The row showed other websites (or none) than the package asks for.
+        Assert.Contains("websites", await Refused(Entry(package) with { AllowedDomains = ["other.example"] }, package));
+        Assert.Contains("websites", await Refused(Entry(package) with { AllowedDomains = null }, package));
         var escape = Package(Manifest(id: "../x"));
         await Refused(Entry(escape, id: "../x"), escape);
     }

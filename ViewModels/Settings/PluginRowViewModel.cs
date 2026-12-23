@@ -37,16 +37,13 @@ public partial class PluginRowViewModel : ObservableObject, IDisposable
         _ => _plugin.Name
     };
 
-    public string Description => _plugin.Name switch
-    {
-        "yt-dlp Downloader" => LocalizationService.Instance["Settings_Integrations_Plugin_YtDlp_Desc"],
-        "Last.fm" => LocalizationService.Instance["Settings_Integrations_Plugin_LastFm_Desc"],
-        "OpenWeather" => LocalizationService.Instance["Settings_Integrations_Plugin_OpenWeather_Desc"],
-        "Ollama Local AI" => LocalizationService.Instance["Settings_Integrations_Plugin_Ollama_Desc"],
-        _ => _plugin.Description
-    };
+    /// <summary>Plugins that ship with NullWave have a translated text; others show the one they bring.</summary>
+    public string Description => PluginTrust.BuiltInIds.Contains(Manifest.Id)
+        ? LocalizationService.Instance["Settings_Integrations_PluginDesc_" + Manifest.Id.ToLowerInvariant()]
+        : _plugin.Description;
 
-    public string Author => Manifest.Author;
+    /// <summary>Only for plugins made by someone else; the ones that ship with NullWave need no author on every card.</summary>
+    public string? AuthorText => PluginTrust.BuiltInIds.Contains(Manifest.Id) ? null : PluginUi.By(Manifest.Author);
     public string VersionLabel => Manifest.BuiltIn
         ? LocalizationService.Instance["Settings_Plugins_BuiltIn"]
         : Manifest.Version;
@@ -193,11 +190,11 @@ public partial class PluginRowViewModel : ObservableObject, IDisposable
 
     public IBrush StatusDotBrush => EffectiveState switch
     {
-        PluginState.Available => (IBrush)Application.Current!.Resources["BrushGreen"]!,
-        PluginState.Loading => (IBrush)Application.Current!.Resources["BrushAmber"]!,
-        PluginState.Error => (IBrush)Application.Current!.Resources["BrushRed"]!,
-        PluginState.Disabled => (IBrush)Application.Current!.Resources["BrushTextMuted"]!,
-        _ => (IBrush)Application.Current!.Resources["BrushAmber"]!
+        PluginState.Available => SettingsViewModel.ThemeBrush("BrushGreen"),
+        PluginState.Loading => SettingsViewModel.ThemeBrush("BrushAmber"),
+        PluginState.Error => SettingsViewModel.ThemeBrush("BrushRed"),
+        PluginState.Disabled => SettingsViewModel.ThemeBrush("BrushTextMuted"),
+        _ => SettingsViewModel.ThemeBrush("BrushAmber")
     };
 
     public PluginRowViewModel(
@@ -255,6 +252,7 @@ public partial class PluginRowViewModel : ObservableObject, IDisposable
     {
         OnPropertyChanged(nameof(Name));
         OnPropertyChanged(nameof(Description));
+        OnPropertyChanged(nameof(AuthorText));
         OnPropertyChanged(nameof(VersionLabel));
         OnPropertyChanged(nameof(KindTags));
         NotifyStatus();

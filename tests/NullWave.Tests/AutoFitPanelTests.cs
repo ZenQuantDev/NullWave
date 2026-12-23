@@ -19,6 +19,25 @@ public class AutoFitPanelTests
         Assert.Equal(2, AutoFitPanel.ColumnsFor(1800, 400, 16, count: 2));
 
     [Fact]
+    public void Equal_rows_share_the_height_and_a_single_card_keeps_the_column_width()
+    {
+        AutoFitPanel Laid(params double[] heights)
+        {
+            var panel = new AutoFitPanel { MinColumnWidth = 100, Spacing = 10, EqualRows = true };
+            foreach (var h in heights) panel.Children.Add(new Avalonia.Controls.Border { Child = new Avalonia.Controls.Border { Height = h } });
+            panel.Measure(new Avalonia.Size(320, double.PositiveInfinity));
+            panel.Arrange(new Avalonia.Rect(panel.DesiredSize));
+            return panel;
+        }
+
+        Assert.Equal(new Avalonia.Rect(0, 0, 100, 20), Laid(20).Children[0].Bounds);
+        var four = Laid(20, 50, 30, 40);
+        Assert.All(four.Children.Take(3), c => Assert.Equal(50, c.Bounds.Height));
+        Assert.Equal(new Avalonia.Rect(0, 60, 100, 40), four.Children[3].Bounds);
+        Assert.Equal(100, four.DesiredSize.Height);
+    }
+
+    [Fact]
     public void A_heading_and_the_cards_under_it_move_as_one_block()
     {
         var blocks = AutoFitPanel.Blocks(["intro", "#A", "a1", "a2", "#B", "b1"], s => s.StartsWith("#"), group: true);

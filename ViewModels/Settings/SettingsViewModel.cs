@@ -262,7 +262,10 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     {
         if (PluginRuntime is { } runtime && row?.Manifest is { } manifest
             && await PluginInstallFlow.UninstallAsync(_prefsService, _keyStore, runtime, manifest))
+        {
             ShowPluginProblems(runtime.Discovery.Failures);
+            Store.RefreshLabels(); // the store card offers it again
+        }
     }
 
     private bool _isSettingsSidebarCollapsed;

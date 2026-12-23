@@ -21,11 +21,11 @@ internal static class PluginInstallFlow
     private static string F(string key, params object[] args) => string.Format(CultureInfo.CurrentCulture, L(key), args);
 
     /// <summary>Shows who made the plugin and what it declares. No window (headless, shutdown) means no.</summary>
-    public static async Task<bool> AskAsync(PluginManifest manifest)
+    public static async Task<bool> AskAsync(PluginManifest manifest, bool fromStore = false)
     {
         if (DialogService.Instance.MainWindow == null) return false;
         var allowed = await DialogService.Instance.ShowDialogAsync<bool>(() => new Views.ConfirmDialog(
-            F("Plugin_Trust_Title", manifest.Name), PluginTrust.DescribePermissions(manifest, L)));
+            F("Plugin_Trust_Title", manifest.Name), PluginTrust.DescribePermissions(manifest, L, fromStore)));
         Log.Information("[PluginTrust] User {Result} plugin {Id}", allowed ? "allowed" : "declined", manifest.Id);
         return allowed;
     }
@@ -33,7 +33,8 @@ internal static class PluginInstallFlow
     /// <summary>Startup: a plugin found in the plugins folder that is new or changed since approval.</summary>
     public static async Task<bool> ReviewAsync(PreferencesService prefs, PluginRuntime runtime, PluginManifest manifest, string dir)
     {
-        if (!await AskAsync(manifest)) return false;
+        // The same marker decides that the plugin runs in its own process.
+        if (!await AskAsync(manifest, File.Exists(Path.Combine(dir, PluginStore.Marker)))) return false;
         PluginTrust.Approve(prefs, manifest.Id, dir);
         await StartAsync(runtime, manifest, dir);
         return true;
@@ -66,13 +67,14 @@ internal static class PluginInstallFlow
         try
         {
             var package = await client.DownloadPackageAsync(entry);
-            var dest = await store.InstallAsync(entry, package, AskAsync);
+            var dest = await store.InstallAsync(entry, package, m => AskAsync(m, fromStore: true));
             if (dest == null || PluginTrust.ReadManifest(dest, out _) is not { } manifest) return;
             PluginTrust.Approve(prefs, manifest.Id, dest);
             await StartAsync(runtime, manifest, dest);
         }
         catch (Exception ex) when (ex is StoreException or System.Net.Http.HttpRequestException or IOException or UnauthorizedAccessException or TaskCanceledException)
         {
+            Log.Warning("[PluginStore] {Id} {Version} was not installed: {Message}", entry.Id, entry.Version, ex.Message);
             ToastService.Instance.Show(F("Settings_Plugins_InstallFailed", ex.Message), ToastType.Error);
         }
     }

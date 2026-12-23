@@ -35,13 +35,13 @@ public sealed class StoreVerifyTests : IDisposable
         var hash = SHA256.HashData(new byte[] { 1, 2, 3 });
         var sig = signed ? StoreSignature.Sign(hash, _key.Private) : "TBD";
         return $$"""
-            {"id":"{{id}}","name":"N","author":"A","version":"1.0.0","description":"D","kinds":[{{kinds}}],
+            {"id":"{{id}}","name":"N","author":"A","version":"1.0.0","description":"D","kinds":[{{kinds}}],"allowedDomains":["example.com"],
              "downloadUrl":"https://github.com/ZenQuantDev/NullWave-plugins/releases/download/x/x.zip",
              "sha256":"{{Convert.ToHexString(hash)}}","signature":"{{sig}}"}
             """;
     }
 
-    private static string Index(params string[] entries) => "{\"formatVersion\":1,\"plugins\":[" + string.Join(",", entries) + "]}";
+    private static string Index(params string[] entries) => "{\"formatVersion\":1,\"serial\":1,\"plugins\":[" + string.Join(",", entries) + "]}";
 
     [Fact]
     public void Empty_signed_index_passes() => Assert.Equal(0, Verify(Index(), [], true, out _));
@@ -91,6 +91,17 @@ public sealed class StoreVerifyTests : IDisposable
     public void Only_radio_kinds_are_accepted_for_now() =>
         Assert.Equal(1, Verify(Index(Entry(kinds: "\"Lyrics\"")), [], true, out _));
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("\"allowedDomains\":\"example.com\",")]
+    [InlineData("\"allowedDomains\":[\"\"],")]
+    public void The_websites_of_a_plugin_must_be_listed(string replacement)
+    {
+        var entry = Entry(signed: false).Replace("\"allowedDomains\":[\"example.com\"],", replacement);
+        Assert.Equal(1, Verify(Index(entry), ["--allow-pending"], true, out var error));
+        Assert.Contains("allowedDomains", error);
+    }
+
     [Fact]
     public void Duplicate_id_and_version_fails() => Assert.Equal(1, Verify(Index(Entry(), Entry()), [], true, out _));
 
@@ -106,5 +117,30 @@ public sealed class StoreVerifyTests : IDisposable
     {
         Assert.Equal(PluginStore.MaxIndexBytes, StoreVerify.MaxIndexBytes);
         Assert.Equal(PluginStore.MaxPackageBytes, StoreVerify.MaxPackageBytes);
+        Assert.Equal(PluginStoreClient.PackagePrefix, StoreVerify.PackagePrefix);
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("-1")]
+    [InlineData("1.5")]
+    [InlineData("\"1\"")]
+    public void Bad_serial_fails_even_while_pending(string serial) =>
+        Assert.Equal(1, Verify(Index().Replace("\"serial\":1", "\"serial\":" + serial), ["--allow-pending"], true, out _));
+
+    [Fact]
+    public void Signed_list_needs_a_serial()
+    {
+        var without = Index().Replace("\"serial\":1,", "");
+        Assert.Equal(1, Verify(without, [], true, out var error));
+        Assert.Contains("serial", error);
+        Assert.Equal(0, Verify(without, ["--allow-pending"], false, out _));
+    }
+
+    [Fact]
+    public void Package_outside_the_plugin_repository_fails()
+    {
+        Assert.Equal(1, Verify(Index(Entry().Replace("ZenQuantDev", "someone-else")), [], true, out var error));
+        Assert.Contains("downloadUrl", error);
     }
 }

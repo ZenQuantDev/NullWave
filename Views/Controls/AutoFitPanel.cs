@@ -10,6 +10,8 @@ namespace NullWave.Views.Controls;
 /// the shortest column, so cards of different heights pack without gaps. One column on narrow windows;
 /// never more columns than cards. With <see cref="GroupSections"/>, a "section-label" heading and everything
 /// after it up to the next heading move together as one block, so a settings page needs no extra markup.
+/// With <see cref="EqualRows"/> cards go row by row instead: all in a row get the same height, and a few cards keep
+/// the width they would have in a full row.
 /// </summary>
 public sealed class AutoFitPanel : Panel
 {
@@ -19,12 +21,15 @@ public sealed class AutoFitPanel : Panel
         AvaloniaProperty.Register<AutoFitPanel, double>(nameof(Spacing), 16);
     public static readonly StyledProperty<bool> GroupSectionsProperty =
         AvaloniaProperty.Register<AutoFitPanel, bool>(nameof(GroupSections));
+    public static readonly StyledProperty<bool> EqualRowsProperty =
+        AvaloniaProperty.Register<AutoFitPanel, bool>(nameof(EqualRows));
 
-    static AutoFitPanel() => AffectsMeasure<AutoFitPanel>(MinColumnWidthProperty, SpacingProperty, GroupSectionsProperty);
+    static AutoFitPanel() => AffectsMeasure<AutoFitPanel>(MinColumnWidthProperty, SpacingProperty, GroupSectionsProperty, EqualRowsProperty);
 
     public double MinColumnWidth { get => GetValue(MinColumnWidthProperty); set => SetValue(MinColumnWidthProperty, value); }
     public double Spacing { get => GetValue(SpacingProperty); set => SetValue(SpacingProperty, value); }
     public bool GroupSections { get => GetValue(GroupSectionsProperty); set => SetValue(GroupSectionsProperty, value); }
+    public bool EqualRows { get => GetValue(EqualRowsProperty); set => SetValue(EqualRowsProperty, value); }
 
     // Never more columns than cards, so two cards share the width instead of leaving empty columns (CSS auto-fit).
     internal static int ColumnsFor(double width, double minColumn, double spacing, int count = int.MaxValue) =>
@@ -69,8 +74,9 @@ public sealed class AutoFitPanel : Panel
 
     private Size Layout(List<List<Control>> blocks, double width, bool arrange)
     {
-        var cols = ColumnsFor(width, MinColumnWidth, Spacing, blocks.Count);
+        var cols = ColumnsFor(width, MinColumnWidth, Spacing, EqualRows ? int.MaxValue : blocks.Count);
         var colWidth = double.IsInfinity(width) ? MinColumnWidth : (width - Spacing * (cols - 1)) / cols;
+        if (EqualRows) return LayoutRows(blocks, width, cols, colWidth, arrange);
         var heights = new double[cols];
         var used = new bool[cols];
         foreach (var block in blocks)
@@ -91,5 +97,21 @@ public sealed class AutoFitPanel : Panel
         var total = 0.0;
         foreach (var h in heights) total = Math.Max(total, h);
         return new Size(double.IsInfinity(width) ? colWidth : width, total);
+    }
+
+    private Size LayoutRows(List<List<Control>> blocks, double width, int cols, double colWidth, bool arrange)
+    {
+        var y = 0.0;
+        for (var start = 0; start < blocks.Count; start += cols)
+        {
+            var row = blocks.GetRange(start, Math.Min(cols, blocks.Count - start)).ConvertAll(b => b[0]); // one card per block without GroupSections
+            if (!arrange) foreach (var c in row) c.Measure(new Size(colWidth, double.PositiveInfinity));
+            var height = 0.0;
+            foreach (var c in row) height = Math.Max(height, c.DesiredSize.Height);
+            if (start > 0) y += Spacing;
+            if (arrange) for (var i = 0; i < row.Count; i++) row[i].Arrange(new Rect(i * (colWidth + Spacing), y, colWidth, height));
+            y += height;
+        }
+        return new Size(double.IsInfinity(width) ? colWidth : width, y);
     }
 }

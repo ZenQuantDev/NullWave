@@ -46,11 +46,14 @@ Weather requests send your approximate coordinates (the city you chose, rounded 
 ### Radio & Streaming
 
 - **radio-browser.info** (and its volunteer-run mirror servers): Community radio station directory. Searches and station lookups are sent to one of these servers. Resolving a station's stream URL for playback registers one "play" with the directory. Radio streams themselves connect directly to each station's own server.
-- **somafm.com**: SomaFM internet radio streams
+- **somafm.com**: SomaFM internet radio streams. With the SomaFM plugin from the plugin store, also its channel list (api.somafm.com)
+- **laut.fm**: only if you install the laut.fm plugin from the plugin store: station searches (api.laut.fm) and streams
+
+When you open the radio directory or search in it, every radio plugin that is switched on is asked. A station that uses a playlist address (.pls or .m3u) is first read by NullWave to find the stream.
 
 ### External Plugins
 
-External plugins run in-process with NullWave's own privileges and may make their own network calls. NullWave asks for your approval, showing the plugin's declared permissions, before a user-installed plugin runs for the first time and again whenever its files change. The statement that NullWave does not transmit your data applies to NullWave itself, not to third-party plugins.
+Plugins from the plugin store run in a separate process and make their web requests through NullWave, to the addresses shown before you install them. On Linux that process is not confined. Plugins you add from a folder or zip file run in-process with NullWave's own privileges and may make their own network calls. NullWave asks for your approval, showing the plugin's declared permissions, before a user-installed plugin runs for the first time and again whenever its files change. The statement that NullWave does not transmit your data applies to NullWave itself, not to third-party plugins.
 
 ### Downloads (via yt-dlp)
 
@@ -61,10 +64,14 @@ External plugins run in-process with NullWave's own privileges and may make thei
 - **mixcloud.com**: Mixcloud audio downloads
 - **github.com**: yt-dlp version checks and updates
 
+### Online search (command palette, Ctrl+K)
+
+- **youtube.com and soundcloud.com** (via yt-dlp): only when you choose "Search online". Sends the words you typed. Covers of the results come from the image servers of the two sites (such as i.ytimg.com and i1.sndcdn.com), and "Listen without adding" streams the song from them. Typing in the palette alone sends nothing; library matches are found on your device.
+
 ### Plugin Store (signed plugin list)
 
-- **raw.githubusercontent.com**: only when you open the plugin store in Settings > Plugins and press Refresh (or, if you switch it on, once a day to show "update available"), NullWave downloads the signed plugin list (`plugins.json` and its signature) from the NullWave-plugins repository. The request is a plain GET: GitHub sees your IP address and the app's User-Agent. NullWave sends no id and no list of your installed plugins. The list is checked against a public key built into the app before anything from it is used; a copy is kept on your PC so the store still opens offline.
-- **github.com** (release downloads): when you press Install or Update on a plugin, its package is downloaded from that repository's releases (GitHub may redirect to its own download servers). The package must match the hash and signature in the list, and NullWave asks you before installing.
+- **raw.githubusercontent.com**: only when you press Refresh in the plugin store (Settings > Integrations) or open a plugin install link, such as "Install in NullWave" on the website (or, if you switch it on, once a day to show "update available"), NullWave downloads the signed plugin list (`plugins.json` and its signature) from the NullWave-plugins repository. The request is a plain GET: GitHub sees your IP address and the app's User-Agent. NullWave sends no id and no list of your installed plugins. The list is checked against a public key built into the app before anything from it is used; a copy is kept on your PC so the store still opens offline.
+- **github.com** (release downloads): when you press Install or Update on a plugin, or open its install link, its package is downloaded from that repository's releases (GitHub may redirect to its own download servers). The package must match the hash and signature in the list, and NullWave asks you before installing.
 
 ### Local AI
 
@@ -93,6 +100,10 @@ AI-powered features (mood playlists, smart sorting) run locally on your device v
 ## Diagnostics Exports
 
 Crash reports, copied logs and support bundles redact local directory paths, secret-like preference values (including proxy settings) and `user:password@` credentials in URLs before they leave the machine. Log files stored locally in the data directory are not redacted.
+
+## This Website
+
+The NullWave website is plain pages hosted on GitHub Pages. It sets no cookies, counts no visits and loads nothing from other sites. GitHub receives your IP address and browser details when you open a page, as any web host does ([GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)). If you choose a theme in the menu, that choice is saved in your browser only; "Auto" removes it.
 
 ## Data Deletion
 
