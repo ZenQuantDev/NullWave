@@ -178,9 +178,12 @@ public partial class App : Application
         return typeof(App).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
     }
 
+    /// <summary>
+    /// Three nets for errors nobody caught: on the UI thread the app shows a message and keeps running; in a background task
+    /// the error is logged; anywhere else the app has to end, so a crash report is written to the desktop first.
+    /// </summary>
     private void RegisterAntiCrashSystem()
     {
-        // NEW: Catch UI thread exceptions (e.g. from [RelayCommand] toolkit attributes)
         Avalonia.Threading.Dispatcher.UIThread.UnhandledException += (sender, e) =>
         {
             ErrorReporter.Report(e.Exception, LocalizationService.Instance["Error_KeptRunning"], "ui");
@@ -207,6 +210,8 @@ public partial class App : Application
             }
         };
 
+        // UI tests start many copies of the app without a lifetime: each would add a handler and write its own report.
+        if (ApplicationLifetime == null) return;
         AppDomain.CurrentDomain.UnhandledException += (sender, e) =>
         {
             if (e.ExceptionObject is Exception exception)

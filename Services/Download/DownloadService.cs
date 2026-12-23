@@ -34,6 +34,7 @@ public class DownloadService
     // Several downloads start, end and report at the same time from different threads.
     private readonly object _jobsLock = new();
 
+    /// <summary>The row for this link in the download list: the one already running, or a new one.</summary>
     internal DownloadJob GetOrCreateJob(string trackId, string url, string title, string artist)
     {
         lock (_jobsLock)
@@ -65,6 +66,7 @@ public class DownloadService
         if (!string.IsNullOrWhiteSpace(artist)) job.Artist = artist;
     }
 
+    /// <summary>Keeps the download list at 25 rows; finished and failed rows go first.</summary>
     internal void PruneCompletedJobs()
     {
         lock (_jobsLock)
@@ -1107,6 +1109,8 @@ public class DownloadService
         }
 
         Log.Information("Starting playlist download: {Url}", playlistUrl);
+        var started = false;
+        int completedCount = 0, failedCount = 0, skippedCount = 0;
         try
         {
             var metaArgs = new List<string> { "--flat-playlist", "--dump-json", "--ignore-errors", "--no-download" };
@@ -1212,11 +1216,9 @@ public class DownloadService
             }
 
             Log.Information("Playlist has {Count} tracks", tracks.Count);
+            started = true;
             PlaylistBatchStarted?.Invoke(import, tracks.Count);
 
-            int completedCount = 0;
-            int failedCount = 0;
-            int skippedCount = 0;
             int envStreak = 0;
             string? problem = null;
 
@@ -1427,7 +1429,6 @@ public class DownloadService
             }
 
             Log.Information("Playlist download complete");
-            PlaylistBatchCompleted?.Invoke(import, completedCount, failedCount, skippedCount);
             return problem;
         }
         catch (OperationCanceledException)
@@ -1439,6 +1440,11 @@ public class DownloadService
         {
             Log.Error(ex, "Playlist download failed");
             return ex.Message;
+        }
+        finally
+        {
+            // Also after an error: the progress message and the tray count wait for this.
+            if (started) PlaylistBatchCompleted?.Invoke(import, completedCount, failedCount, skippedCount);
         }
     }
 

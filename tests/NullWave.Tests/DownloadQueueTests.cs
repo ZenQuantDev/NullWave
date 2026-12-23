@@ -155,6 +155,20 @@ public sealed class DownloadQueueTests : IDisposable
     }
 
     [Fact]
+    public async Task A_playlist_that_breaks_between_two_songs_still_reports_its_end()
+    {
+        Mode("playlist_second_hangs"); // two songs; it breaks before the second starts
+        var ends = new System.Collections.Generic.List<(int Done, int Failed, int Skipped)>();
+        _service.PlaylistBatchCompleted += (_, done, failed, skipped) => ends.Add((done, failed, skipped));
+
+        await _service.DownloadPlaylistAsync("https://youtube.com/playlist?list=PL3",
+            onTrackStarted: (_, number, _) => { if (number == 2) throw new IOException("The disk is full"); });
+
+        Assert.Equal((1, 0, 0), Assert.Single(ends)); // else the progress message stays on screen for good
+        Assert.Equal("The disk is full", Assert.Single(_queue.Failures).Error);
+    }
+
+    [Fact]
     public void A_damaged_queue_file_starts_empty()
     {
         File.WriteAllText(QueueFile, "{ not json");

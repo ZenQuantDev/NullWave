@@ -462,12 +462,14 @@ public partial class LibraryService : IDisposable
         return true;
     }
 
+    /// <summary>Tells the pages that tracks changed. Changes within a quarter of a second become one event, raised on the UI thread.</summary>
     private void OnLibraryChanged()
     {
         if (Interlocked.Exchange(ref _changePending, 1) == 1) return;
         _changeTimer ??= new System.Threading.Timer(_ =>
         {
             Interlocked.Exchange(ref _changePending, 0);
+            if (Avalonia.Application.Current is null) return; // only between two UI tests: there is no UI thread to post to, and posting then can crash
             Dispatcher.UIThread.Post(() => LibraryChanged?.Invoke(this, EventArgs.Empty));
         });
         _changeTimer.Change(250, Timeout.Infinite);

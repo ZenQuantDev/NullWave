@@ -27,7 +27,7 @@ public partial class RadioCatalogDialog : Window
     public RadioCatalogDialog()
     {
         InitializeComponent();
-        Closed += (_, _) => { _searchCts?.Cancel(); DisposeStationRows(); };
+        Closed += (_, _) => { _searchCts?.Cancel(); DisposeRows(_allRows); }; // every row, not only the filtered ones on screen
     }
 
     public RadioCatalogDialog(
@@ -96,7 +96,7 @@ public partial class RadioCatalogDialog : Window
 
     private void SetStationRows(List<RadioStationRowViewModel> rows)
     {
-        DisposeStationRows();
+        DisposeRows(_allRows.Except(rows)); // the built-in stations already on screen are used again
         _allRows = rows;
         _genre = null;
         BuildGenreChips();
@@ -147,12 +147,7 @@ public partial class RadioCatalogDialog : Window
         ApplyFilters();
     }
 
-    private void DisposeStationRows()
-    {
-        DisposeRows(_allRows); // every row, not only the filtered ones on screen
-    }
-
-    private static void DisposeRows(List<RadioStationRowViewModel> rows)
+    private static void DisposeRows(IEnumerable<RadioStationRowViewModel> rows)
     {
         foreach (var row in rows) row.Dispose();
     }
