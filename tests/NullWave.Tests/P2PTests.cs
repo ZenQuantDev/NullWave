@@ -525,6 +525,7 @@ public sealed class P2PTests : IDisposable
         Assert.Contains("MimeType=x-scheme-handler/nullwave;\n", entry);
         Assert.DoesNotContain("NoDisplay", entry);
         Assert.DoesNotContain("Icon=", entry);
+        Assert.Contains("\nStartupWMClass=NullWave\n", entry); // GNOME shows a gear instead of the logo without it
         Assert.Contains("Icon=/home/u/.local/share/icons/nullwave.png\n", UriSchemeRegistrar.DesktopEntry("/a.AppImage", "/home/u/.local/share/icons/nullwave.png"));
         Assert.Equal(["nullwave://p/x"], UriSchemeRegistrar.SanitizeArgs(["nullwave://p/x", "--dev", "--home", "C:\\evil"]));
         Assert.Equal(["--dev"], UriSchemeRegistrar.SanitizeArgs(["--dev"]));
