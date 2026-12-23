@@ -403,6 +403,18 @@ public partial class PlaybackNavigator : ObservableObject
         return null;
     }
 
+    /// <summary>Takes the last song heard before <paramref name="current"/> off the history, as long as <paramref name="list"/> has it. Null when there is none.</summary>
+    public Track? TakeLastPlayed(Track current, IReadOnlyList<Track> list)
+    {
+        while (_history.Count > 0)
+        {
+            var id = _history[0];
+            _history.RemoveAt(0);
+            if (id != current.Id && list.FirstOrDefault(t => t.Id == id) is { } track) return track;
+        }
+        return null;
+    }
+
     /// <summary>The next part of the same audiobook or album, or null at the end.</summary>
     public Track? GetNextChapter(Track current)
     {

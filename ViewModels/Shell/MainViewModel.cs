@@ -425,6 +425,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         _prefsService.Changed += changed =>
         {
             if (changed.Contains(nameof(Preferences.KeepAwakeWhilePlaying))) Dispatcher.UIThread.Post(UpdateAwake);
+            if (changed.Contains(nameof(Preferences.SkipPenaltyCap))) Dispatcher.UIThread.Post(() => Player.UpdateSkipPenaltyCap(Settings.SkipPenaltyCap));
         };
 
         Player.UpdateSkipPenaltyCap(Settings.SkipPenaltyCap);

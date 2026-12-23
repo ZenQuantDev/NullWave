@@ -893,8 +893,7 @@ public class PlaybackService : IDisposable
 
         try
         {
-            float currentFadeVolume = _activePlayer.Volume / 100f;
-            await FadeVolumeAsync(_activePlayer, currentFadeVolume, 0f, durationMs, cts.Token);
+            await FadeVolumeAsync(_activePlayer, VolumeShare(_activePlayer), 0f, durationMs, cts.Token);
             // Under the lock, so a resume cannot slip in between the check and the pause and leave a "playing" button on a paused player.
             lock (_fadeLock)
             {
@@ -926,18 +925,17 @@ public class PlaybackService : IDisposable
 
         try
         {
-            float targetVolume = _targetVolume / 100f;
-            float startVolume = 0f;
-            if (midFadeOut) startVolume = _activePlayer.Volume / 100f;   // resumed in the middle of a fade-out
+            float start = 0f;
+            if (midFadeOut) start = VolumeShare(_activePlayer);   // resumed in the middle of a fade-out
             else _activePlayer.Volume = 0;
             _activePlayer.Play();   // a no-op while playing; resumes a player that was just paused
-            await FadeVolumeAsync(_activePlayer, startVolume, targetVolume, durationMs, cts.Token);
+            await FadeVolumeAsync(_activePlayer, start, 1f, durationMs, cts.Token);
         }
         catch (OperationCanceledException) { }
     }
 
     /// <summary>Starts the next file on the standby player and fades between the two. Returns the crossfade generation so the caller can tell a stale one.</summary>
-    public async Task<int> CrossfadeToAsync(string nextPath, int durationMs, float targetVolume, double startSeconds = 0)
+    public async Task<int> CrossfadeToAsync(string nextPath, int durationMs, double startSeconds = 0)
     {
         if (string.IsNullOrWhiteSpace(nextPath))
         {
@@ -982,8 +980,8 @@ public class PlaybackService : IDisposable
             incoming.Play();
             incoming.Volume = incoming.Volume;
 
-            var fadeOutTask = FadeVolumeAsync(outgoing, outgoing.Volume / 100f, 0f, durationMs, ct, equalPower: true);
-            var fadeInTask = FadeVolumeAsync(incoming, 0f, targetVolume, durationMs, ct, equalPower: true);
+            var fadeOutTask = FadeVolumeAsync(outgoing, VolumeShare(outgoing), 0f, durationMs, ct, equalPower: true);
+            var fadeInTask = FadeVolumeAsync(incoming, 0f, 1f, durationMs, ct, equalPower: true);
             await Task.WhenAll(fadeOutTask, fadeInTask);
 
             var promoted = false;
@@ -998,7 +996,7 @@ public class PlaybackService : IDisposable
                     var state = incoming.State;
                     failed = state == VLCState.Error || (state == VLCState.Ended && incoming.Length <= 0);
                     playedOut = state == VLCState.Ended && !failed;
-                    incoming.Volume = (int)Math.Clamp(targetVolume * 100, 0, 100);
+                    incoming.Volume = _targetVolume;
                     _activePlayer = incoming;
                     _standbyPlayer = outgoing;
                     _currentMedia = incoming.Media;
@@ -1033,8 +1031,8 @@ public class PlaybackService : IDisposable
                     return generation;
                 }
 
-                Log.Information("[Crossfade] promoted: vol={Vol} target={Target} vmRequested={Req} mute={Mute} playing={Playing}",
-                _activePlayer.Volume, _targetVolume, targetVolume, _activePlayer.Mute, _activePlayer.IsPlaying);
+                Log.Information("[Crossfade] promoted: vol={Vol} target={Target} mute={Mute} playing={Playing}",
+                _activePlayer.Volume, _targetVolume, _activePlayer.Mute, _activePlayer.IsPlaying);
                 // The incoming player's Playing/DurationDiscovered events fired while it
                 // was still the standby player and were ignored by design, so announce
                 // the new active session here. Without this the VM keeps the stale
@@ -1095,6 +1093,9 @@ public class PlaybackService : IDisposable
         return generation;
     }
 
+    private float VolumeShare(MediaPlayer p) => _targetVolume > 0 ? Math.Clamp(p.Volume / (float)_targetVolume, 0f, 1f) : 1f;
+
+    // start and end are shares of the volume the person set. It is read in every step, so muting during a fade stays muted.
     private async Task FadeVolumeAsync(MediaPlayer p, float start, float end, int durationMs, CancellationToken ct, bool equalPower = false)
     {
         Interlocked.Increment(ref _fadesRunning);
@@ -1112,11 +1113,11 @@ public class PlaybackService : IDisposable
                 float current = start + (end - start) * ease;
                 await Task.Delay(stepDelay, ct);
                 if (ct.IsCancellationRequested) return;
-                p.Volume = (int)Math.Clamp(current * 100, 0, 100);
+                p.Volume = (int)Math.Clamp(current * _targetVolume, 0, 100);
             }
 
             if (ct.IsCancellationRequested) return;
-            p.Volume = (int)Math.Clamp(end * 100, 0, 100);
+            p.Volume = (int)Math.Clamp(end * _targetVolume, 0, 100);
         }
         finally { Interlocked.Decrement(ref _fadesRunning); }
     }
