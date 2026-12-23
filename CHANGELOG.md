@@ -189,6 +189,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Closing NullWave right after a download could lose the details found for that song.
 - "Daily" and "Weekly" update checks ran at every start in copies that cannot update themselves.
 - Each automatic backup left a small useless file (`.tmp-shm`) in the backups folder.
+- "Member since" in Profile always showed the current month, and the Veteran badge could not be earned.
+- A radio address without a known ending (such as `.../kexp160.aac`) was added as a song.
+- Song rows: the source "Local", an unknown artist and the month now follow the app's language at once, and file sizes too.
+- The columns of the song list fit beside the queue and lyrics panels.
+- Linux: deleting the API keys in a second data folder made the keys of the normal folder unreadable.
+- Linux: the window opened about 10 seconds late while the keyring was closed or not set up.
+- Linux: GNOME showed a gear instead of the NullWave logo (AppImage and AUR package).
 
 ### Removed
 

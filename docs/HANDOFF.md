@@ -6,7 +6,7 @@ Shortened at the end of 22-Dec-2026: finished work is in `CHANGELOG.md`, the det
 ## Start here
 
 **State.** 0.7.0 is feature-complete and in **feature freeze** (owner, 22-Dec-2026): only fixes, texts and docs, plus item 1 below. New ideas go to `ROADMAP.md` for 0.7.1 or later.
-There is no 0.6.7. Schema 13 is in: no more database changes in 0.7.0. Debug and Release build with 0 warnings, 2500 tests pass (23-Dec-2026, Fedora).
+There is no 0.6.7. Schema 13 is in: no more database changes in 0.7.0. Debug and Release build with 0 warnings, 2510 tests pass (23-Dec-2026, Windows and Arch).
 
 **Done 23-Dec-2026** (details in `CHANGELOG.md`):
 - Stop button for a running playlist download. Tried with the fake downloader; owner: try it once with a real playlist.
@@ -24,8 +24,9 @@ There is no 0.6.7. Schema 13 is in: no more database changes in 0.7.0. Debug and
 1. **Better tags (genre, year).** Many smart playlists come out nearly the same because songs have few tags. First the owner presses the library health button
    (Settings > Maintenance) on the real library and sends the numbers. Then decide: skip, a small part, or all of FUTURE-DESIGN 19. No database changes.
 2. Owner: the boxes still open in `docs/HOME-TESTS.md` (support bundle, laptop battery, audio by ear; upgrade and wipe were confirmed 23-Dec-2026).
-3. Fedora: Claude's part of [FEDORA-CHECKLIST-0.7.0.md](FEDORA-CHECKLIST-0.7.0.md) was run on 23-Dec-2026; results and bugs are in [FEDORA-BUGS.md](FEDORA-BUGS.md) (items 9 to 18 and the table
-   "Tested on Fedora"). Nothing found there has to stop the release. Left: section B (owner), and a look at the FLAC and "Save as image" fixes on Windows (shared code, tried only on Fedora).
+3. Fedora: Claude's part of [FEDORA-CHECKLIST-0.7.0.md](FEDORA-CHECKLIST-0.7.0.md) was run on 23-Dec-2026; results and bugs are in [FEDORA-BUGS.md](FEDORA-BUGS.md) (items 9 to 22 and the table
+   "Tested on Fedora"). All bugs of the app in that list are fixed (open by choice: the pairing clock in item 19; 5 and 6 are not ours). FLAC and "Save as image" were also checked on Windows. Left: section B (owner).
+   Test machines for Linux: Ubuntu (GNOME) and Arch (KDE) in Hyper-V on the owner's PC, `nw-ubuntu` and `nw-arch`, login in `%LOCALAPPDATA%\NullWaveVM\login.txt`; start them only when needed.
 4. The release banner (the README screenshots are new since 23-Dec-2026); publish the website and the plugin list (below).
 5. Release rehearsal: done 23-Dec-2026 (run 51318159762, all green, nothing published). Those packages were built from `c3b47c3`, before the fixes of the
    Fedora run: build them once more and start them on both systems before the release.
@@ -39,8 +40,6 @@ improve what exists, convert songs and covers, "Add this link?" from the clipboa
 `main` allows no merge commits: use "Rebase and merge" for 0.7.0, then move the new branch: `git rebase --onto origin/main dev/v0.7.0 dev/v0.7.1`. The owner approves the release by hand.
 
 **Waiting for the owner:**
-- **Linux keyring** (FEDORA-BUGS 11). All data folders of one user share one master key, so "Wipe everything" or "Delete API keys" in a test folder makes the saved keys of the
-  real folder unreadable. Decide: one key per folder (the present key has to be moved) or leave it. Until then: no wipe with `--home` on Linux.
 - **Clipboard question.** Reading the clipboard has not worked since Avalonia 12 (`ClipboardHelper.GetTextAsync` looks for methods that no longer exist). The fix is
   one line (`await clipboard.TryGetTextAsync()`), but it was **not** made: opening the Add box would then look up a copied link online without a click, and
   opening Profile would load a copied profile code by itself. `PRIVACY.md` says nothing about it. Proposal: 0.7.1, with a small "Add this link?" message first.
@@ -51,8 +50,7 @@ improve what exists, convert songs and covers, "Add this link?" from the clipboa
   and add the `winget` command to the download page when the WinGet PR is merged.
 - Plugin list: `serial` decided 23-Dec-2026 (yes, starts at 1). Everything is prepared, but nothing in the list repository is committed or pushed: SomaFM and laut.fm 1.0.0 packed (`artifacts/store/`), and the first list with
   `INDEX-FORMAT.md`, `validate.mjs` and `README.md` changed in `artifacts/NullWave-plugins` (a clone; `artifacts/` is not in git, so it exists only on this PC). Do not pack again: the hashes are in the list.
-  Owner, at home: `pwsh plugins/store/Sign-StoreList.ps1 -List artifacts/NullWave-plugins/plugins.json -KeyFile "$HOME\nullwave-store.key"`. Then steps 4 to 6 in `plugins/store/README.md`;
-  the texts are in `artifacts/store/PUBLISH.md`.
+  **Signed by the owner on 23-Dec-2026** (`OK: 2 plugin(s)`). Left: steps 4 to 6 in `plugins/store/README.md` (public, ask the owner first); the texts are in `artifacts/store/PUBLISH.md`.
   The website's Plugins page has "Install in NullWave" buttons as soon as the list is signed (FUTURE-DESIGN 20g). Tried with links given to a test build, not with a click in a browser.
   Tried 23-Dec-2026 with a throwaway key: list, install, play (both plugins), update, uninstall, old list and swapped package refused. Not tried: the real GitHub addresses, Linux.
   Added later that day: `allowedDomains` in both entries (the websites a plugin contacts, shown before Install). The zips did not change.
@@ -61,7 +59,7 @@ improve what exists, convert songs and covers, "Add this link?" from the clipboa
 - WinGet PR https://github.com/microsoft/winget-pkgs/pull/513610: validation passed, waits for a moderator (still open 23-Dec-2026). After the merge: install line in README, then the
   `WINGET_TOKEN` secret (classic token, `public_repo`) so `winget.yml` can send later versions.
 - Three playlists added 21-Dec 23:16-23:17 have to be added again.
-- SignPath: apply or not (FUTURE-DESIGN 12b). AUR (12d) needs an account and a makepkg test on Arch.
+- SignPath: put off by the owner on 23-Dec-2026 (it wants independent reviews of the project first). AUR (12d) needs an account and a makepkg test on Arch.
 - Banner credit line; a pinned Discussions post; ZenQuantCode must accept the write invitations on both repos.
 
 **Dependencies (checked 22-Dec-2026):** all current. Newer exist only for three packages of the .NET 11 generation (`System.Drawing.Common`,
@@ -117,7 +115,7 @@ improve what exists, convert songs and covers, "Add this link?" from the clipboa
 ## Plugin index repo `ZenQuantDev/NullWave-plugins`
 - Public, SHA-256 object format (`actions/checkout` does not work; the workflows fetch by hand). `main` is protected: PR and the check `validate` required, owner bypass.
 - CI `verify` runs `verify-index` from `ZenQuantDev/NullWave` at `dev/v0.7.0`: switch it to `main` after the release, then make it required.
-- `plugins.json` is still empty and unsigned. Steps to publish SomaFM and laut.fm (owner only, the key stays on the owner's PC): `plugins/store/README.md`.
+- The published `plugins.json` is still empty; the signed one is only on the owner's PC (above). Steps to publish SomaFM and laut.fm (owner only, the key stays on the owner's PC): `plugins/store/README.md`.
 
 ## WinGet and AUR
 - Manifests and the Sandbox test command: `packaging/winget/README.md`; the x64 Sandbox test passed 21-Dec-2026. The `..\winget-pkgs\Tools` clone is kept for later tests.
