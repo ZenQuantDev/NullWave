@@ -71,7 +71,7 @@ public partial class PlayerViewModel
         if (track == null) return;
         // Debounce: prevent rapid re-clicks on the same track
         if (!_forceTrackRetry && _currentTrack?.Id == track.Id &&
-            (DateTime.UtcNow - _trackStartTime).TotalMilliseconds < 1500)
+            _trackStartTime != DateTime.MinValue && Environment.TickCount64 - _trackStartedAt < 1500)
         {
             return;
         }
@@ -154,7 +154,7 @@ public partial class PlayerViewModel
                 _playback.SetRate(1.0f);
                 _playback.Play(track.Url);
                 t.Step("playRadio");
-                _trackStartTime = DateTime.UtcNow;
+                MarkTrackStart();
                 NullActionLogger.TrackPlayed(track.Id.ToString(), track.Title, track.Artist, nameof(PlayerViewModel));
                 return;
             }
@@ -177,7 +177,7 @@ public partial class PlayerViewModel
                 if (track.MediaType == MediaType.Audiobook) { _audiobookSaveTimer?.Dispose(); _audiobookSaveTimer = new System.Threading.Timer(_ => Dispatcher.UIThread.Post(SaveAudiobookProgress), null, 5000, 5000); }
                 else { _audiobookSaveTimer?.Dispose(); _audiobookSaveTimer = null; }
                 
-                _trackStartTime = DateTime.UtcNow;
+                MarkTrackStart();
                 NullActionLogger.TrackPlayed(track.Id.ToString(), track.Title, track.Artist, nameof(PlayerViewModel));
                 return;
             }
@@ -234,8 +234,8 @@ public partial class PlayerViewModel
 
     private void PlayPause()
     {
-        if ((DateTime.UtcNow - _lastPlayPauseTime).TotalMilliseconds < 200) return;
-        _lastPlayPauseTime = DateTime.UtcNow;
+        if (Environment.TickCount64 - _lastPlayPauseAt < 200) return;
+        _lastPlayPauseAt = Environment.TickCount64;
         if (IsRadio && IsPlaying) { Stop(); return; }
         var pausing = _playback.PausePending;
         if (IsPlaying && !pausing)
@@ -368,8 +368,8 @@ public partial class PlayerViewModel
 
     private void PlayPrevious()
     {
-        if (DateTime.UtcNow - _lastNavigationTime < NavigationDebounce) return;
-        _lastNavigationTime = DateTime.UtcNow;
+        if (Environment.TickCount64 - _lastNavigationAt < NavigationDebounceMs) return;
+        _lastNavigationAt = Environment.TickCount64;
         var duration = _playback.Duration.TotalSeconds;
         if (duration > 0 && Position * duration > 3.0) { SeekTo(0f); return; }
         _download.CancelCurrentDownload();
@@ -403,8 +403,8 @@ public partial class PlayerViewModel
 
     private void PlayNextCore()
     {
-        if (DateTime.UtcNow - _lastNavigationTime < NavigationDebounce) return;
-        _lastNavigationTime = DateTime.UtcNow;
+        if (Environment.TickCount64 - _lastNavigationAt < NavigationDebounceMs) return;
+        _lastNavigationAt = Environment.TickCount64;
         RecordSkipIfEarly();
         _download.CancelCurrentDownload();
         if (_currentTrack?.MediaType == MediaType.Audiobook)
@@ -459,17 +459,22 @@ public partial class PlayerViewModel
         finally { _playingFromQueue = false; }
     }
 
+    private void MarkTrackStart()
+    {
+        _trackStartTime = DateTime.UtcNow;
+        _trackStartedAt = Environment.TickCount64;
+    }
+
     private void RecordSkipIfEarly()
     {
         if (_currentTrack?.MediaType is MediaType.Radio or MediaType.Audiobook) return;
         if (_currentTrack == null || _trackStartTime == DateTime.MinValue) return;
-        var elapsed = (DateTime.UtcNow - _trackStartTime).TotalSeconds;
+        var elapsed = (Environment.TickCount64 - _trackStartedAt) / 1000.0;
         var window = _settings.SkipPenaltyWindowSeconds;
         if (elapsed < 0.5) return;
         if (elapsed <= window)
         {
-            if (_currentTrack.LastSkipped.HasValue && _currentTrack.LastSkipped.Value != DateTime.MinValue) { var daysSinceLastSkip = (DateTime.UtcNow - _currentTrack.LastSkipped.Value).TotalDays; _currentTrack.SkipCount = (int)Math.Round(_currentTrack.SkipCount * Math.Pow(0.5, daysSinceLastSkip)); }
-            _currentTrack.SkipCount++;
+            _currentTrack.SkipCount = PlaybackNavigator.EffectiveSkips(_currentTrack) + 1;
             _currentTrack.LastSkipped = DateTime.UtcNow;
             _library.Update(_currentTrack);
             Log.Information("[Player] Skip penalty recorded for '{Title}' (skipped after {Elapsed:F1}s, decayed total skips: {Count})", _currentTrack.Title, elapsed, _currentTrack.SkipCount);
@@ -656,7 +661,7 @@ public partial class PlayerViewModel
                         if (sessionId != _playSessionId) return;
                         _isCrossfading = false;
                         if (!t.IsCompletedSuccessfully) return;
-                        _trackStartTime = DateTime.UtcNow;
+                        MarkTrackStart();
                         // Mitigation for silent track B after crossfade. A pause mid-fade ends the fade early,
                         // but the new track is still the one playing, so the rest below still applies.
                         if (t.Result == _playback.CrossfadeGeneration) _playback.Volume = _volume;

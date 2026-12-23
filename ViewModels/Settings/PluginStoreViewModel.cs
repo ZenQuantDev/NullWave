@@ -168,7 +168,7 @@ public partial class PluginStoreViewModel : ObservableObject
     public async Task CheckUpdatesIfDueAsync()
     {
         var p = _prefs.Current;
-        if (!p.StoreUpdateHints || (p.LastStoreCheckUtc is { } last && DateTime.UtcNow - last < TimeSpan.FromHours(24))) return;
+        if (!p.StoreUpdateHints || UtcTime.IsRecent(p.LastStoreCheckUtc, TimeSpan.FromHours(24))) return;
         try
         {
             var index = (await _client.FetchIndexAsync()).Index;

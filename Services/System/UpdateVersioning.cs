@@ -10,8 +10,8 @@ public static class UpdateVersioning
     public static bool IsCheckDue(string? schedule, DateTime? lastCheckUtc, DateTime nowUtc) => schedule switch
     {
         "Startup" => true,
-        "Daily" => lastCheckUtc is not { } last || nowUtc - last >= TimeSpan.FromHours(24),
-        "Weekly" => lastCheckUtc is not { } last || nowUtc - last >= TimeSpan.FromDays(7),
+        "Daily" => !UtcTime.IsRecent(lastCheckUtc, TimeSpan.FromHours(24), nowUtc),
+        "Weekly" => !UtcTime.IsRecent(lastCheckUtc, TimeSpan.FromDays(7), nowUtc),
         _ => false
     };
 

@@ -53,9 +53,10 @@ public partial class PlaybackNavigator : ObservableObject
         _rng = rng ?? new Random();
     }
 
-    private static int EffectiveSkips(Track t) =>
-        t.LastSkipped is { } last && t.SkipCount > 0
-            ? (int)Math.Round(t.SkipCount * Math.Pow(0.5, (DateTime.UtcNow - last).TotalDays))
+    /// <summary>The skip count today: it halves every day. A last skip dated in the future (the clock was wrong then) does not raise it.</summary>
+    internal static int EffectiveSkips(Track t, DateTime? now = null) =>
+        t.LastSkipped is { } last && last != DateTime.MinValue && t.SkipCount > 0
+            ? (int)Math.Round(t.SkipCount * Math.Pow(0.5, Math.Max(0, ((now ?? DateTime.UtcNow) - last).TotalDays)))
             : t.SkipCount;
 
     /// <summary>Remembers that this track was played (newest first, up to a fixed depth) so Previous can go back through what was actually heard.</summary>

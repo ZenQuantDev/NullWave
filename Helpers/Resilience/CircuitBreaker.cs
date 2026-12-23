@@ -24,7 +24,7 @@ public sealed class CircuitBreaker
     private readonly TimeSpan _openDuration;
     private readonly TimeProvider _timeProvider;
     private int _failureCount;
-    private DateTimeOffset _openedAt;
+    private long _openedAt; // a timestamp, not the time of day: a clock set back would make the pause hours longer
     private TimeSpan _openFor; // this opening's pause: the server's Retry-After when it is shorter
     private CircuitState _state;
     private bool _halfOpenProbeInFlight;
@@ -57,7 +57,7 @@ public sealed class CircuitBreaker
             {
                 UpdateStateForElapsedTime();
                 if (_state != CircuitState.Open) return null;
-                var remaining = _openFor - (_timeProvider.GetUtcNow() - _openedAt);
+                var remaining = _openFor - _timeProvider.GetElapsedTime(_openedAt);
                 return remaining > TimeSpan.Zero ? remaining : TimeSpan.Zero;
             }
         }
@@ -90,7 +90,7 @@ public sealed class CircuitBreaker
         }
     }
 
-    private DateTime _skipLogged;
+    private long? _skipLogged;
 
     /// <summary>Runs a request, unless the service failed too often lately. A passing failure (time-out, no connection) gives the default value and is counted; other errors are passed on.</summary>
     public async Task<T?> ExecuteAsync<T>(Func<Task<T>> action, CancellationToken cancellationToken = default)
@@ -100,9 +100,9 @@ public sealed class CircuitBreaker
 
         if (!TryBeginRequest(out var isHalfOpenProbe))
         {
-            if (DateTime.UtcNow - _skipLogged >= TimeSpan.FromSeconds(30)) // one line, not one per skipped request
+            if (_skipLogged is not { } logged || _timeProvider.GetElapsedTime(logged) >= TimeSpan.FromSeconds(30)) // one line, not one per skipped request
             {
-                _skipLogged = DateTime.UtcNow;
+                _skipLogged = _timeProvider.GetTimestamp();
                 Log.Debug("[CircuitBreaker:{Name}] Circuit is open; skipping requests", Name);
             }
             return default;
@@ -168,7 +168,7 @@ public sealed class CircuitBreaker
 
     private void UpdateStateForElapsedTime()
     {
-        if (_state != CircuitState.Open || _timeProvider.GetUtcNow() - _openedAt < _openFor) return;
+        if (_state != CircuitState.Open || _timeProvider.GetElapsedTime(_openedAt) < _openFor) return;
         _state = CircuitState.HalfOpen;
         _halfOpenProbeInFlight = false;
         Log.Debug("[CircuitBreaker:{Name}] Cooldown elapsed; allowing one probe", Name);
@@ -201,7 +201,7 @@ public sealed class CircuitBreaker
             if (_state == CircuitState.HalfOpen || _failureCount >= _failureThreshold)
             {
                 _state = CircuitState.Open;
-                _openedAt = _timeProvider.GetUtcNow();
+                _openedAt = _timeProvider.GetTimestamp();
                 // A server may ask for a second (MusicBrainz does) and then refuse again: wait at least MinPause.
                 var floor = _openDuration < MinPause ? _openDuration : MinPause;
                 _openFor = exception.Data["RetryAfter"] is TimeSpan asked && asked > TimeSpan.Zero && asked < _openDuration

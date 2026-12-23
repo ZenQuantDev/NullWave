@@ -27,7 +27,7 @@ public sealed class RadioStreamHealer
     public const string DeadTag = "radio:dead";
 
     private static readonly TimeSpan Cooldown = TimeSpan.FromMinutes(10);
-    private readonly Dictionary<Guid, DateTime> _lastAttempt = new();
+    private readonly Dictionary<Guid, long> _lastAttempt = new(); // Environment.TickCount64
 
     private readonly LibraryService _library;
     private readonly ProviderRegistry _registry;
@@ -144,9 +144,9 @@ public sealed class RadioStreamHealer
 
         lock (_lastAttempt)
         {
-            if (_lastAttempt.TryGetValue(track.Id, out var last) && DateTime.UtcNow - last < Cooldown)
+            if (_lastAttempt.TryGetValue(track.Id, out var last) && Environment.TickCount64 - last < Cooldown.TotalMilliseconds)
                 return false;
-            _lastAttempt[track.Id] = DateTime.UtcNow;
+            _lastAttempt[track.Id] = Environment.TickCount64;
         }
 
         var provider = Provider;

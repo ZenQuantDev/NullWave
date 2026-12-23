@@ -280,12 +280,15 @@ public partial class DatabaseService
         }
     }
 
-    /// <summary>A rolling backup is due when none exists, or the newest is over 24 hours old and the database changed since.</summary>
+    /// <summary>
+    /// A rolling backup is due when none exists, or the newest is over 24 hours old and the database changed since.
+    /// Backups dated in the future do not count: they were made while the clock was wrong and would stop new ones until that day.
+    /// </summary>
     internal static bool BackupIsDue(string dbPath, string backupDir, DateTime now)
     {
         var newest = Directory.GetFiles(backupDir, "library-*.db")
             .Select(f => TryParseBackupTime(f))
-            .Where(t => t.HasValue)
+            .Where(t => t <= now)
             .OrderByDescending(t => t!.Value)
             .FirstOrDefault();
 

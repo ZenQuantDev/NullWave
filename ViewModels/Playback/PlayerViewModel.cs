@@ -36,7 +36,9 @@ public partial class PlayerViewModel : ViewModelBase, IDisposable
     private PlaybackState _state = PlaybackState.Stopped;
     private float _position;
     private float _volume = 0.8f;
-    private DateTime _trackStartTime = DateTime.MinValue;
+    private DateTime _trackStartTime = DateTime.MinValue; // the time of day, for scrobbles
+    // Moments in Environment.TickCount64: waits must not depend on the clock, which can be set back while a song plays.
+    private long _trackStartedAt;
     private bool _isCrossfading;
     private bool _isBuffering;
     private bool _hasTriggeredCrossfade;
@@ -59,9 +61,9 @@ public partial class PlayerViewModel : ViewModelBase, IDisposable
     private string _nowPlayingTitle = string.Empty;
     private string _nowPlayingArtist = string.Empty;
     private float _playbackRate = 1.0f;
-    private DateTime _lastNavigationTime = DateTime.MinValue;
-    private static readonly TimeSpan NavigationDebounce = TimeSpan.FromMilliseconds(300);
-    private DateTime _lastPlayPauseTime = DateTime.MinValue;
+    private long _lastNavigationAt;
+    private const int NavigationDebounceMs = 300;
+    private long _lastPlayPauseAt;
 
     // Patch A: cached duration
     private TimeSpan _durationCache;

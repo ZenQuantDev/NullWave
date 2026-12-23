@@ -74,7 +74,7 @@ public partial class LibraryService
     internal static bool IsBeingWritten(string file, TimeSpan settle = default)
     {
         if (settle > TimeSpan.Zero && !OperatingSystem.IsWindows()
-            && DateTime.UtcNow - File.GetLastWriteTimeUtc(file) < settle) return true;
+            && (DateTime.UtcNow - File.GetLastWriteTimeUtc(file)).Duration() < settle) return true; // Duration: a file from a wrong clock may be hours ahead
         try { using var _ = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read); return false; }
         catch (IOException) { return true; }
         catch (UnauthorizedAccessException) { return false; } // not ours to judge; reading it will say why

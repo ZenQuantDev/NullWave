@@ -218,8 +218,30 @@ shows an empty box where the volume and buttons go; it fills in when the app has
 - **Fix:** treat an empty answer (`reply == null`) in `RequestAsync` like a dropped connection (`EndOfStreamException` is an `IOException`).
 - **Status:** **fixed 23-Dec-2026** in `6a8b6b7` (by the Windows session, as proposed); the test passes on Fedora and Arch.
 
+## 19. The computer's clock jumps: buttons stop working, checks and backups stay away
+
+- **Found:** 23-Dec-2026. The laptop woke from sleep with its clock 4 hours ahead and was set right later. Read in the code, then shown by tests.
+- **Steps:** play a song, set the clock back by 4 hours, press Play/Pause, Next or Previous.
+- **Expected:** the buttons work. **Actual:** if they were used shortly before in the same run, they do nothing until the clock has caught up (4 hours).
+- **Also:** a service that is paused after errors stayed paused as much longer; dates saved while the clock was ahead put off the daily backup, the update check, the
+  weekly file check, the store hint and the Last.fm retry until that date; a skip dated in the future raised the skip count instead of lowering it (10 days ahead: 8 became 8192).
+- **Cause:** waits were measured with the time of day.
+- **Fix:** waits use a timer that does not follow the clock (`Environment.TickCount64`, `TimeProvider.GetTimestamp`); a saved date in the future no longer counts as "recent"
+  (`UtcTime.IsRecent`); one shared skip count that never grows (`PlaybackNavigator.EffectiveSkips`).
+- **Left as it is, on purpose:** the month of cover protection after a restore (a future date keeps the protection, the safe side), the artist info cache (only lives longer),
+  waiting scrobbles, start and performance logs, the caches in the store plugins. Listening time was already safe.
+- **Still open:** pairing (`PeerNode`): a clock set back while an invite is open makes the invite valid for longer, and the limit on wrong attempts lasts longer. Low risk: the
+  invite works once and the person must press Allow. For 0.7.1. Also: old backups are deleted by the date in their name, so one dated in the future is kept longest; with
+  "keep 1 backup" the new one is then deleted at once.
+- **Status:** fixed in the code on 23-Dec-2026, except the open points; 15 new tests. The jump itself was only tested with a made-up clock, not by changing the clock of a running app.
+  Seen in the running app on Fedora: Next, Previous, pause and resume, one skip counted per song, and a song file dated 4 hours ahead is imported from the inbox at once.
+
 ## Seen on 23-Dec-2026, but not NullWave bugs
 
+- **The laptop's clock is 4 hours ahead after sleep.** Windows is on the same laptop and keeps the hardware clock in local time; Fedora read it as UTC. Lasting fix: hardware clock
+  in UTC for both. Fedora: `sudo timedatectl set-local-rtc 0`. Windows (as administrator):
+  `reg add "HKLM\SYSTEM\CurrentControlSet\Control\TimeZoneInformation" /v RealTimeIsUniversal /t REG_DWORD /d 1 /f`.
+- **After such a jump `dotnet build` and `dotnet test` can use old files without saying so:** the built files are dated in the future and count as newer than your changes. Delete `bin` and `obj`, or `touch` them.
 - Playback pauses when the chosen output device disappears: WirePlumber's own setting `linking.pause-playback`. Play and Next then work on the normal output.
 - Switching Mono during a song cuts the sound for about 0.9 s (known VLC 3 limit). A radio stream took about 6 s to start on a slow network.
 - One toast was empty in a Settings screenshot: probably the screenshot fault from item 8, not checked.

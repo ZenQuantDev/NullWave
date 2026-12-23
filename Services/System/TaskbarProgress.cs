@@ -24,7 +24,7 @@ public sealed class TaskbarProgress : IDisposable
     private readonly Dictionary<string, float> _active = new();
     private readonly object _lock = new();
     private ITaskbarList3? _list;
-    private DateTime _lastPush;
+    private long _lastPush; // Environment.TickCount64
     private bool _failed;
 
     /// <summary>Shows download progress on the taskbar button; null where that does not exist.</summary>
@@ -52,8 +52,8 @@ public sealed class TaskbarProgress : IDisposable
         (TaskbarState State, double Fraction) s;
         lock (_lock)
         {
-            if (!force && (DateTime.UtcNow - _lastPush).TotalMilliseconds < 250) return;
-            _lastPush = DateTime.UtcNow;
+            if (!force && Environment.TickCount64 - _lastPush < 250) return;
+            _lastPush = Environment.TickCount64;
             s = Compute(_active.Values.ToList(), _failed);
         }
         try

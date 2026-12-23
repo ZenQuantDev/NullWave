@@ -242,14 +242,7 @@ public class TrackDetailViewModel : ViewModelBase
         get
         {
             if (_currentTrack == null) return "0";
-            var skipCount = _currentTrack.SkipCount;
-            if (_currentTrack.LastSkipped.HasValue && _currentTrack.LastSkipped.Value != DateTime.MinValue)
-            {
-                var daysSinceLastSkip = (DateTime.UtcNow - _currentTrack.LastSkipped.Value).TotalDays;
-                var decayFactor = Math.Pow(0.5, daysSinceLastSkip);
-                skipCount = (int)Math.Round(skipCount * decayFactor);
-            }
-            return skipCount.ToString();
+            return PlaybackNavigator.EffectiveSkips(_currentTrack).ToString();
         }
     }
 

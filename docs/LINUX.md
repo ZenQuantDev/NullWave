@@ -85,7 +85,7 @@ on Windows**.
 
 ### 4. Checklist for the Windows session
 
-1. `git pull`, then `dotnet build` and `dotnet test tests/NullWave.Tests` (expect 2485 green on Fedora, 23-Dec).
+1. `git pull`, then `dotnet build` and `dotnet test tests/NullWave.Tests` (expect 2500 green on Fedora, 23-Dec).
 2. Output device: see row 12 above.
 3. Equalizer: toggle on and off while playing, no silence; flat equalizer is at the same level as off; Mono plus the
    equalizer; move the preamp slider (cap +8 dB).
