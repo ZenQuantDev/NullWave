@@ -639,6 +639,7 @@ public class PlaybackService : IDisposable
         {
             // A song that has just been downloaded can be locked for a moment while its tags are written.
             for (var i = 0; i < 10 && File.Exists(path) && !CanOpenLocal(path); i++) Thread.Sleep(50);
+            var stream = StationPlaylist.IsPlaylist(path) ? StationPlaylist.FetchFirstStreamAsync(path).GetAwaiter().GetResult() : path; // network: not under the lock
             lock (_playLock)
             {
                 bool Stale() => _disposed || playRequest != Volatile.Read(ref _playRequestGeneration);
@@ -646,6 +647,8 @@ public class PlaybackService : IDisposable
 
                 // EFS/locked local files never reach LibVLC: no phantom EndReached => no auto-next cascade.
                 if (!CanOpenLocal(path)) { _activePlayer.Stop(); FailLocalUnreadable(path); return; }
+                if (stream == null) { _activePlayer.Stop(); OnEncounteredError(_activePlayer, EventArgs.Empty); return; }
+                path = stream;
 
                 _activePlayer.Stop();
                 t.Step("stop");

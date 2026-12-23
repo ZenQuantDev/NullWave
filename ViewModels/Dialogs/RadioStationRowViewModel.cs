@@ -14,10 +14,15 @@ namespace NullWave.ViewModels.Dialogs;
 public partial class RadioStationRowViewModel : ObservableObject, IDisposable
 {
     public RadioStationInfo Station { get; private set; }
+    /// <summary>The plugin this station came from; null for the built-in stations.</summary>
+    public IRadioProvider? Provider { get; }
+    /// <summary>Set when more than one plugin is listed, so the row says which one it came from.</summary>
+    public bool ShowSource { get; init; }
 
-    public RadioStationRowViewModel(RadioStationInfo station, bool isAdded)
+    public RadioStationRowViewModel(RadioStationInfo station, bool isAdded, IRadioProvider? provider = null)
     {
         Station = station;
+        Provider = provider;
         _isAdded = isAdded;
         LocalizationService.Instance.PropertyChanged += OnLocalizationChanged;
     }
@@ -32,6 +37,8 @@ public partial class RadioStationRowViewModel : ObservableObject, IDisposable
         .Where(w => char.IsLetterOrDigit(w[0])).Take(2).Select(w => char.ToUpperInvariant(w[0])));
     public string? Genre => Station.Genre;
     public string? Country => Station.Country;
+    public string? SourceName => Provider?.Name;
+    public bool HasSource => ShowSource && Provider != null;
     public int ClickCount => Station.ClickCount;
     public string? StreamUrl => Station.StreamUrl;
 
