@@ -5,7 +5,7 @@ Shortened at the end of 22-Dec-2026: finished work is in `CHANGELOG.md`, the det
 
 ## Start here
 
-**State.** 0.7.0 is feature-complete and in **feature freeze** (owner, 22-Dec-2026): only fixes, texts and docs, plus item 1 below. New ideas go to `ROADMAP.md` for 0.7.1 or later.
+**State.** 0.7.0 is feature-complete and in **feature freeze** (owner, 22-Dec-2026): only fixes, texts and docs. New ideas go to `ROADMAP.md` for 0.7.1 or later.
 There is no 0.6.7. Schema 13 is in: no more database changes in 0.7.0. Debug and Release build with 0 warnings, 2514 tests pass (23-Dec-2026, Fedora).
 
 **Done 23-Dec-2026** (details in `CHANGELOG.md`):
@@ -21,22 +21,21 @@ There is no 0.6.7. Schema 13 is in: no more database changes in 0.7.0. Debug and
 - Website, second part: search engine data, `sitemap.xml`, link preview picture, clearer downloads with "Check your download", palette demo, lyrics, questions, "Take part" (`docs/DESIGN-SYSTEM.md` 6c).
 
 **Next, in this order:**
-1. **Better tags (genre, year).** Many smart playlists come out nearly the same because songs have few tags. First the owner presses the library health button
-   (Settings > Maintenance) on the real library and sends the numbers. Then decide: skip, a small part, or all of FUTURE-DESIGN 19. No database changes.
-2. Owner: the boxes still open in `docs/HOME-TESTS.md` (support bundle, laptop battery, audio by ear; upgrade and wipe were confirmed 23-Dec-2026).
-3. Fedora: Claude's part of [FEDORA-CHECKLIST-0.7.0.md](FEDORA-CHECKLIST-0.7.0.md) was run on 23-Dec-2026; results and bugs are in [FEDORA-BUGS.md](FEDORA-BUGS.md) (items 9 to 25 and the table
+1. Owner: the boxes still open in `docs/HOME-TESTS.md` (support bundle, laptop battery, audio by ear; upgrade and wipe were confirmed 23-Dec-2026).
+2. Fedora: Claude's part of [FEDORA-CHECKLIST-0.7.0.md](FEDORA-CHECKLIST-0.7.0.md) was run on 23-Dec-2026; results and bugs are in [FEDORA-BUGS.md](FEDORA-BUGS.md) (items 9 to 25 and the table
    "Tested on Fedora"). All bugs of the app in that list are fixed (open by choice: the pairing clock in item 19; 5 and 6 are not ours). FLAC and "Save as image" were also checked on Windows. Left: section B (owner).
    Test machines for Linux: Ubuntu (GNOME) and Arch (KDE) in Hyper-V on the owner's PC, `nw-ubuntu` and `nw-arch`, login in `%LOCALAPPDATA%\NullWaveVM\login.txt`; start them only when needed.
-4. The release banner (the README screenshots are new since 23-Dec-2026); publish the website and the plugin list (below).
-5. Release rehearsal: done 23-Dec-2026 (run 51318159762, all green, nothing published). Those packages were built from `c3b47c3`, before the fixes of the
-   Fedora run: build them once more and start them on both systems before the release.
-6. Release, 02-Jan-2027 (version, CHANGELOG date and `docs/RELEASE-NOTES-0.7.0.md` are ready; change the date in CHANGELOG if the day moves): banner, PR to `main` ("Rebase and merge"), tag `v0.7.0` on `main`.
+3. The release banner (the README screenshots are new since 23-Dec-2026); publish the website after the release (below).
+4. Release rehearsal: done again 23-Dec-2026 after the last fixes (run 51395035237 from `613ecf9`, all green, nothing published). Windows x64: hashes match and the portable build walked
+   through every screen without a warning. Linux: see FEDORA-BUGS. Not started by anyone: the ARM64 packages.
+   Only docs changed since then; after any change of code, build and start the packages once more.
+5. Release, 02-Jan-2027 (version, CHANGELOG date and `docs/RELEASE-NOTES-0.7.0.md` are ready; change the date in CHANGELOG if the day moves): banner, PR to `main` ("Rebase and merge"), tag `v0.7.0` on `main`.
    The tag builds a draft and then waits: GitHub asks the owner to approve (Actions > the run > Review deployments, within 30 days). Look at the draft first. Approve publishes it and starts the WinGet workflow; Reject leaves the draft.
    The approval comes from the environment `release` (Settings > Environments, reviewer ZenQuantDev, only `v*` tags). `verify` stops the run if the reviewer is missing.
    A failed smoke walk now stops the release too (since 23-Dec-2026; it was only a warning before). If the runner was at fault, run the job again.
 
 **0.7.1 (branch `dev/v0.7.1`, target about 18-Jan-2027; owner, 23-Dec-2026):** finish and show the features still hidden (cover editor, splitting long mixes, cutting non-music parts, "Finish setting up" card, access levels),
-improve what exists, convert songs and covers, "Add this link?" from the clipboard, "Other model" box for Ollama, and as the main topic **pairing**, for own devices and friends: plan, steps and ideas in [PAIRING.md](PAIRING.md) (parts may ship in 0.7.2 or 0.7.3). Fixes for 0.7.0 go to `dev/v0.7.0` first and are then taken over into `dev/v0.7.1`.
+improve what exists, **better tags** (genre, year; moved here by the owner on 23-Dec-2026: first the owner sends the numbers of the library health button, then decide how much of FUTURE-DESIGN 19), convert songs and covers, "Add this link?" from the clipboard, "Other model" box for Ollama, and as the main topic **pairing**, for own devices and friends: plan, steps and ideas in [PAIRING.md](PAIRING.md) (parts may ship in 0.7.2 or 0.7.3). Fixes for 0.7.0 go to `dev/v0.7.0` first and are then taken over into `dev/v0.7.1`.
 `main` allows no merge commits: use "Rebase and merge" for 0.7.0, then move the new branch: `git rebase --onto origin/main dev/v0.7.0 dev/v0.7.1`. The owner approves the release by hand.
 
 **Waiting for the owner:**
@@ -56,7 +55,6 @@ improve what exists, convert songs and covers, "Add this link?" from the clipboa
   Tried 23-Dec-2026 with a throwaway key: list, install, play (both plugins), update, uninstall, old list and swapped package refused. Not tried: Linux.
   Added later that day: `allowedDomains` in both entries (the websites a plugin contacts, shown before Install). The zips did not change.
 - **Other stores** (Scoop, Copr, Chocolatey, AUR, Flathub): rules and steps are in `docs/PUBLISHING.md`. For Flathub the owner writes the manifest and the pull request, not an AI session.
-- Dependabot PRs #19, #20, #21: close them. They target `main`, which still has the old versions; `dev/v0.7.0` has the same updates (`7c55733`).
 - WinGet PR https://github.com/microsoft/winget-pkgs/pull/513610: validation passed, waits for a moderator (still open 23-Dec-2026). After the merge: install line in README, then the
   `WINGET_TOKEN` secret (classic token, `public_repo`) so `winget.yml` can send later versions.
 - Three playlists added 21-Dec 23:16-23:17 have to be added again.
