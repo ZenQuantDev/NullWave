@@ -48,6 +48,7 @@ public class TrackRecord
     public string? AcoustId { get; set; }
     public string? MbRecordingId { get; set; }
 
+    /// <summary>The song as a database row: paths in portable form, times in UTC.</summary>
     public static TrackRecord FromTrack(Track t) => new()
     {
         Id = t.Id.ToString(),
@@ -79,6 +80,7 @@ public class TrackRecord
         TrackNumber = t.TrackNumber,
     };
 
+    /// <summary>The song from a database row.</summary>
     public Track ToTrack() => new()
     {
         Id = Guid.TryParse(Id, out var g) ? g : Guid.NewGuid(),

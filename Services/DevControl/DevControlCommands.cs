@@ -76,6 +76,7 @@ public sealed partial class DevControlCommands
 
     private MainViewModel Vm => _vm ?? throw new DevCommandException("app not ready");
 
+    /// <summary>Runs one command of the dev channel and returns its answer. An unknown command or a wrong argument throws DevCommandException.</summary>
     public Task<object?> ExecuteAsync(string cmd, JsonElement args, CancellationToken ct)
     {
         if (cmd == "set_setting")
@@ -322,6 +323,7 @@ public sealed partial class DevControlCommands
         return (p, null);
     }
 
+    /// <summary>Opens a page by name; <paramref name="tab"/> picks the page inside Settings.</summary>
     internal object Navigate(string page, string? tab)
     {
         var vm = Vm;
@@ -418,6 +420,7 @@ public sealed partial class DevControlCommands
         return new { executed = path };
     }
 
+    /// <summary>True when the name of a command contains a word such as delete or wipe, so a test must not press it by accident.</summary>
     internal static bool IsDestructiveName(string path) =>
         DestructiveWords.Any(w => path.Contains(w, StringComparison.OrdinalIgnoreCase));
 
@@ -566,6 +569,7 @@ public sealed partial class DevControlCommands
 
     // ---- settings reflection (pure; unit-tested on a fake object) ----------------------
 
+    /// <summary>True for settings that may hold a key, password or proxy address. Their values are never shown or changed here.</summary>
     public static bool IsSecretSetting(string name) =>
         name != "ProxyMode" &&
         (DiagnosticsRedactor.IsSecretName(name) ||
@@ -595,6 +599,7 @@ public sealed partial class DevControlCommands
 
     private static object? Plain(object? value) => value is Enum e ? e.ToString() : value;
 
+    /// <summary>Every simple setting with its type, value and choices; secret values show as "&lt;hidden&gt;".</summary>
     public static object ListSettings(object target) =>
         SettingProperties(target).Select(p => new
         {
@@ -611,6 +616,7 @@ public sealed partial class DevControlCommands
         return name;
     }
 
+    /// <summary>One setting by name; refuses secret ones.</summary>
     public static object GetSetting(object target, string name)
     {
         if (IsSecretSetting(name)) throw new DevCommandException($"refused: '{name}' looks like a secret");
@@ -627,6 +633,7 @@ public sealed partial class DevControlCommands
         return new { name, value = Plain(p.GetValue(target)) };
     }
 
+    /// <summary>Turns a JSON value into the type of the setting, or throws with a readable reason.</summary>
     public static object? ConvertJson(JsonElement value, Type type, string name = "value")
     {
         var underlying = Nullable.GetUnderlyingType(type);

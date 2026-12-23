@@ -15,6 +15,7 @@ public sealed record SupportedSite(
     bool IsYtDlpNative = true,
     string? YtDlpExtractorName = null)
 {
+    /// <summary>True for one of the hosts of this site or a subdomain of it.</summary>
     public bool MatchesHost(string host) => Hosts.Any(h => host == h || host.EndsWith("." + h, System.StringComparison.Ordinal));
 }
 
@@ -42,6 +43,8 @@ public static class SupportedSites
             MaterialIconKind.Folder, "#34D399", false, null),
     };
 
+    /// <summary>The site that belongs to a source, or null.</summary>
     public static SupportedSite? FindBySource(TrackSource source) => All.FirstOrDefault(s => s.Source == source);
+    /// <summary>The site that belongs to a host name, or null.</summary>
     public static SupportedSite? FindByHost(string host) => All.FirstOrDefault(s => s.MatchesHost(host));
 }

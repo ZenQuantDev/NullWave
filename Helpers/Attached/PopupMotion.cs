@@ -15,6 +15,7 @@ namespace NullWave.Helpers.Attached;
 /// </summary>
 public static class PopupMotion
 {
+    /// <summary>Menus and flyouts grow in softly from now on. With animations off they open at once.</summary>
     public static void Install() =>
         Control.LoadedEvent.AddClassHandler<PopupRoot>((popup, e) =>
         {

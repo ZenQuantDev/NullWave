@@ -27,6 +27,7 @@ public sealed class PluginStoreClient(HttpClient http, PluginStore store, string
     private string IndexFile => Path.Combine(cacheDir, "plugins.json");
     private string SigFile => Path.Combine(cacheDir, "plugins.json.sig");
 
+    /// <summary>Fetches the plugin list and its signature, checks both and saves them. Without a connection the saved copy is returned.</summary>
     public async Task<StoreIndexResult> FetchIndexAsync(CancellationToken ct = default)
     {
         var saved = LoadCache();

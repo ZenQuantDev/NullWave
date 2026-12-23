@@ -17,6 +17,7 @@ public static class YouTubeListLink
     private static bool IsMixList(string? list, string? startRadio)
         => list?.StartsWith("RD", StringComparison.Ordinal) == true || startRadio == "1";
 
+    /// <summary>For a link to one video that also names a list: what kind of list it is. Private means Liked or Watch later. None for every other link.</summary>
     public static YouTubeListKind Classify(string? url)
     {
         if (string.IsNullOrWhiteSpace(url) || !Uri.TryCreate(url.Trim(), UriKind.Absolute, out var u))

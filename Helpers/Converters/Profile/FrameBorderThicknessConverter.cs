@@ -5,6 +5,7 @@ using Avalonia.Data.Converters;
 
 namespace NullWave.Helpers.Converters;
 
+/// <summary>The width of the frame around the profile picture. Only "Ring" has a line.</summary>
 public class FrameBorderThicknessConverter : IValueConverter
 {
     public static readonly FrameBorderThicknessConverter Instance = new();

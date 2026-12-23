@@ -64,6 +64,7 @@ public static class WallpaperScenes
         new SceneDef("frost", "Scene_frost", "Scene_frost_Desc", hasLite: true, oledSafe: false),
     };
 
+    /// <summary>A scene by id: the ones in the code first, then the ones from files.</summary>
     public static SceneDef? Find(string? id) =>
         string.IsNullOrWhiteSpace(id)
             ? null

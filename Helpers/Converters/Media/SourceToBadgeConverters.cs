@@ -13,6 +13,7 @@ namespace NullWave.Helpers.Converters;
 /// re-evaluates on every theme flip.</summary>
 public static class BadgeColors
 {
+    /// <summary>Background and text colour of a source badge, for the light or the dark theme.</summary>
     public static (Color Bg, Color Fg) For(TrackSource source, bool light) => source switch
     {
         TrackSource.YouTube    => light ? (Parse("#1ACC0000"), Parse("#B30000")) : (Parse("#29CC0000"), Parse("#FF8A8A")),

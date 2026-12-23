@@ -15,6 +15,7 @@ public static class AppIcon
 {
     private static bool _installed;
 
+    /// <summary>Gives every window the NullWave icon and draws it again when the logo changes.</summary>
     public static void Install()
     {
         if (_installed) return;
@@ -29,6 +30,7 @@ public static class AppIcon
         };
     }
 
+    /// <summary>Draws the logo as an icon in the current colours; null when that fails.</summary>
     internal static WindowIcon? Build()
     {
         try

@@ -224,6 +224,7 @@ public partial class WallpaperService : ObservableObject
         _         => Stretch.UniformToFill,   // "Fill" = cover
     };
 
+    /// <summary>Shows the wallpaper from the settings. A missing picture or unknown scene is corrected in the settings first.</summary>
     public void ApplyFrom(Preferences p)
     {
         p.UnlockedExclusiveWallpapers ??= new();
@@ -406,6 +407,7 @@ public partial class WallpaperService : ObservableObject
     // A sharp cover stretched over the window puts its lettering behind the track list, so album art is always softened.
     private int EffectiveBlur => Style == "NowPlaying" || _pageArt != null ? Math.Max(Blur, 30) : Blur;
 
+    /// <summary>A blurred picture needs fewer pixels, so it is loaded smaller.</summary>
     internal static int DecodeWidthForBlur(int blur, int targetWidth = DefaultDecodeWidth) =>
         blur <= 0 ? targetWidth : Math.Max(160, targetWidth / (1 + blur / 10));
 
@@ -520,6 +522,7 @@ public partial class WallpaperService : ObservableObject
             Dispatcher.UIThread.Post(bitmap.Dispose, DispatcherPriority.Background);
     }
 
+    /// <summary>A file name in the cover cache that is not taken yet.</summary>
     internal static string ReserveCachePath(string extension)
     {
         var directory = NullWavePaths.ArtCacheDir;

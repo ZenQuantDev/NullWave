@@ -265,6 +265,7 @@ public partial class ThemeService : ObservableObject
     /// <summary>True after a song was started in the hour after midnight, until NullWave closes: the sidebar logo wears a small moon. Never saved.</summary>
     public bool MoonLogo { get; private set; }
 
+    /// <summary>Puts the small moon on the logo until the app closes.</summary>
     public void ShowMoon()
     {
         if (MoonLogo) return;
@@ -450,6 +451,7 @@ public partial class ThemeService : ObservableObject
     /// <summary>Density levels from the two settings: the super-compact switch, then the row style.</summary>
     public enum DensityLevel { SuperCompact, Compact, Comfortable, Relaxed }
 
+    /// <summary>The density level that belongs to these settings; the super-compact switch wins.</summary>
     public static DensityLevel DensityOf(Preferences p) => p.CompactMode
         ? DensityLevel.SuperCompact
         : p.TrackRowStyle switch { "Compact" => DensityLevel.Compact, "Cozy" => DensityLevel.Relaxed, _ => DensityLevel.Comfortable };

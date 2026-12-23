@@ -26,6 +26,7 @@ public sealed partial class EqBand : ObservableObject
         get => _value;
         set { if (SetProperty(ref _value, AudioSettings.Clamp(MathF.Round(value)))) _changed(Index, _value); } // whole dB: the slider does not snap
     }
+    /// <summary>Moves the slider without changing the sound.</summary>
     internal void Show(float db) => SetProperty(ref _value, db, nameof(Value)); // no callback: a preset is being shown
 }
 

@@ -5,6 +5,7 @@ using Avalonia.Media;
 
 namespace NullWave.Helpers.Converters;
 
+/// <summary>True gives bold text, false normal text.</summary>
 public class BoolToFontWeightConverter : IValueConverter
 {
     public static readonly BoolToFontWeightConverter Instance = new();

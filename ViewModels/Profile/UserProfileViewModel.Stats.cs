@@ -31,6 +31,7 @@ public partial class UserProfileViewModel
     });
 
 
+    /// <summary>Counts everything on the profile page again from the library.</summary>
     public void UpdateStatistics()
     {
         if (_library == null) return;
@@ -239,6 +240,7 @@ public partial class UserProfileViewModel
             ToastService.Instance.Show(string.Format(LocalizationService.Instance["Toast_BadgeEarned"], b.Name), ToastType.Success);
     }
 
+    /// <summary>Adds a badge from its JSON text. A text over 16 KB or of the wrong form is refused with a message.</summary>
     public void ImportBadge(string json)
     {
         try

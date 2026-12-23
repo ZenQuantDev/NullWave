@@ -14,9 +14,11 @@ namespace NullWave.Helpers;
 /// </summary>
 public static class UrlGuard
 {
+    /// <summary>True for a web address on the internet, not on this PC or in the home network.</summary>
     public static bool IsPublicHttp(string? url) =>
         Uri.TryCreate(url, UriKind.Absolute, out var uri) && IsPublicHttp(uri);
 
+    /// <summary>The same check for an address that is already parsed. It looks at the written address only; a name is not looked up.</summary>
     public static bool IsPublicHttp(Uri uri)
     {
         if (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps) return false;

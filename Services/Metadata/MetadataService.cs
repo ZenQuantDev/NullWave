@@ -41,6 +41,7 @@ public class MetadataService
         _mixcloud   = new YtDlpMetadataFetcher("Mixcloud");
     }
 
+    /// <summary>Title, artist, cover and length for a link, asked from the site it belongs to. An unknown site gives placeholder texts.</summary>
     public async Task<(string Title, string Artist, string? ThumbnailPath, TimeSpan Duration)> FetchFromUrlAsync(string url)
     {
         var source = SourceDetector.Detect(url);
@@ -85,6 +86,7 @@ public class MetadataService
         }
     }
 
+    /// <summary>Album and track number from the tags of a file.</summary>
     public (string? Album, int TrackNumber) FetchAlbumAndTrackNumber(string filePath)
         => _local.FetchAlbumAndTrackNumber(filePath);
 
@@ -92,6 +94,7 @@ public class MetadataService
     public MediaType DetectLocalMediaType(string filePath)
         => _local.DetectMediaType(filePath);
 
+    /// <summary>Title, artist and length from the tags of a file, from the cache when it has not changed.</summary>
     public (string Title, string Artist, TimeSpan Duration) FetchFromLocalFile(string filePath)
     {
         if (LocalTagCache.TryGet(filePath, out var cached)) return cached;

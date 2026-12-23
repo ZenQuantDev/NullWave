@@ -61,6 +61,7 @@ public static class ThumbnailCropper
         }
     }
 
+    /// <summary>The part of the picture without the plain bars around it.</summary>
     internal static SKRectI ContentBounds(SKBitmap bmp, int tolerance = FlatTolerance)
     {
         int top = 0, bottom = bmp.Height - 1;

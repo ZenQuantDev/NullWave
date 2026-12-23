@@ -16,7 +16,7 @@ using Serilog;
 
 namespace NullWave.ViewModels.Settings;
 
-/// <summary>Settings > General > Devices. The listener is off at every start; only the device list is saved.</summary>
+/// <summary>The Devices card in Profile > Sharing. The listener is off at every start; only the device list is saved.</summary>
 public partial class DevicesViewModel : ObservableObject, IDisposable
 {
     private readonly PreferencesService _prefs;
@@ -220,6 +220,7 @@ public partial class DevicesViewModel : ObservableObject, IDisposable
         ex is OperationCanceledException or System.Net.Sockets.SocketException or System.IO.IOException or System.Security.Authentication.AuthenticationException
             ? L("Settings_Devices_NoAnswer") : ex.Message;
 
+    /// <summary>Changes what a paired device may do.</summary>
     public void SetAccess(PairedDevice device, DeviceAccess access)
     {
         if (device.Access == access) return;

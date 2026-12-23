@@ -23,6 +23,7 @@ public static class Mp3Header
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
     }
 
+    /// <summary>The same for the first bytes of a file: skips the ID3 tag, reads the first frame header, then the frame count.</summary>
     internal static TimeSpan? LengthFromFrameCount(ReadOnlySpan<byte> d)
     {
         var start = 0;

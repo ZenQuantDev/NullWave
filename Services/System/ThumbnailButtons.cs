@@ -48,6 +48,7 @@ public sealed class ThumbnailButtons : IDisposable
     private bool _added;
     private bool _disposed;
 
+    /// <summary>Adds the player buttons to the taskbar preview; null where that does not exist.</summary>
     public static ThumbnailButtons? Start(PlayerViewModel player, Window window, nint hwnd)
     {
         if (!OperatingSystem.IsWindows() || hwnd == 0) return null;

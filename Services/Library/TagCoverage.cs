@@ -10,6 +10,7 @@ public sealed record TagCoverage(int Total, int Tagged, int NoAlbum, double Aver
 {
     public int TaggedPercent => Total == 0 ? 0 : (int)Math.Round(100.0 * Tagged / Total);
 
+    /// <summary>Counts how many songs have tags and albums, and which tags are used most. Radio and audiobooks do not count.</summary>
     public static TagCoverage Compute(IEnumerable<Track> tracks, int top = 5)
     {
         var songs = tracks.Where(t => t.IsMusic).ToList();

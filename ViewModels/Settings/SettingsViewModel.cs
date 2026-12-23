@@ -140,6 +140,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     #endregion
 
     #region Helpers
+    /// <summary>The system report for a bug report. It contains folder paths, so it is redacted before it leaves the app.</summary>
     public string BuildDiagnosticsText()
     {
         var sb = new System.Text.StringBuilder();
@@ -243,6 +244,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     public ObservableCollection<PluginProblemViewModel> PluginProblems { get; } = new();
     public bool HasPluginProblems => PluginProblems.Count > 0;
 
+    /// <summary>Lists the plugins that could not be loaded.</summary>
     public void ShowPluginProblems(IEnumerable<PluginLoadFailure> failures)
     {
         PluginProblems.Clear();

@@ -24,6 +24,7 @@ public static class ThumbSidecar
     private static readonly ConcurrentDictionary<string, byte> ScheduledBuilds = new(
         OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
 
+    /// <summary>Where the small copy of a picture is kept: next to it.</summary>
     public static string SidecarPath(string path) => path + ".nws.jpg";
 
     /// <summary>Returns the sidecar when it can satisfy <paramref name="width"/>, else null.</summary>

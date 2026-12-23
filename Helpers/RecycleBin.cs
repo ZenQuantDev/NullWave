@@ -134,6 +134,7 @@ public static class RecycleBin
     /// <summary>Where songs go on a drive without a Recycle Bin. Hidden, so folder scans pass it by.</summary>
     internal const string FallbackFolder = ".trash";
 
+    /// <summary>For systems without a usable recycle bin: moves the file to a folder next to it instead of deleting it.</summary>
     internal static bool FallbackRecycle(string filePath)
     {
         try

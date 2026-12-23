@@ -161,6 +161,7 @@ public partial class SettingsViewModel
         DevBinaries = new ObservableCollection<DevBinaryInfo>(rows);
     }
 
+    /// <summary>One line about Ollama for the developer page.</summary>
     internal static string OllamaStatus(bool installed, bool running) =>
         running ? "running @ localhost:11434"
         : installed ? "installed, but its server is not running (start Ollama)"
@@ -343,6 +344,7 @@ public partial class SettingsViewModel
         RefetchYouTubeThumbsRequested?.Invoke();
     }
 
+    /// <summary>Says how many covers were fetched again.</summary>
     public void ReportYouTubeThumbsRefetched(int count)
     {
         ToastService.Instance.Show(count == 0
@@ -365,6 +367,7 @@ public partial class SettingsViewModel
 
     public string[] DevComposeOptions { get; } = new[] { "lowlatency", "direct", "winui" };
 
+    /// <summary>Counts the list rows that were created, in dev mode only.</summary>
     public void IncrementRealizationCount()
     {
         if (IsDevMode) DevRealizationCount++;

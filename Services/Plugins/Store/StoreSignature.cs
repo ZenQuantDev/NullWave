@@ -41,6 +41,7 @@ public static class StoreSignature
         return Convert.ToBase64String(signer.GenerateSignature());
     }
 
+    /// <summary>Makes a new Ed25519 key pair, both parts as Base64. The private part must never leave the PC of the maintainer.</summary>
     public static (string PrivateKey, string PublicKey) GenerateKeyPair()
     {
         var key = new Ed25519PrivateKeyParameters(RandomNumberGenerator.GetBytes(Ed25519PrivateKeyParameters.KeySize));

@@ -59,6 +59,7 @@ public partial class ConfirmDialog : Window
         return this;
     }
 
+    /// <summary>Adds a password box to the question.</summary>
     public ConfirmDialog AskPassword()
     {
         PasswordBox.IsVisible = true;

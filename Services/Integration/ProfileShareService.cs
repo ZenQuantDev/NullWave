@@ -39,6 +39,7 @@ public static class ProfileShareService
         return $"NW-{sb.ToString(0, 4)}-{sb.ToString(4, 4)}";
     }
 
+    /// <summary>Packs a profile card into a short text that can be copied or shown as a QR code.</summary>
     public static string Encode(ProfileSharePayload payload) => Prefix + Deflate(JsonSerializer.Serialize(payload, JsonOpts));
 
     /// <summary>Signed form. Falls back to the unsigned one if there is no identity key.</summary>

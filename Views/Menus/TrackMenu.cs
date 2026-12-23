@@ -21,6 +21,7 @@ public enum TrackMenuSurface { Library, Playlist }
 /// </summary>
 public static class TrackMenu
 {
+    /// <summary>The right-click menu of a song. With several songs selected it works on all of them and leaves out what fits only one.</summary>
     public static MenuFlyout Build(MainViewModel root, LibraryViewModel lib, Track track,
         IReadOnlyList<Track> selection, TrackMenuSurface surface)
     {

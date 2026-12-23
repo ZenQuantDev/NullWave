@@ -107,6 +107,7 @@ public partial class CollectionsViewModel : ObservableObject
 
     [RelayCommand] private void Open(CollectionCard card) => _open(this, card);
 
+    /// <summary>Builds the album or artist cards again from the library.</summary>
     public void Refresh()
     {
         var music = Music();

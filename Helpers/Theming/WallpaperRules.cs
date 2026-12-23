@@ -21,6 +21,7 @@ public static class WallpaperRules
         return 0.2126 * Lin(r) + 0.7152 * Lin(g) + 0.0722 * Lin(b);
     }
 
+    /// <summary>The WCAG contrast between two brightness values, from 1 (the same) to 21 (black on white).</summary>
     public static double Contrast(double a, double b) => (Math.Max(a, b) + 0.05) / (Math.Min(a, b) + 0.05);
 
     /// <summary>Mean luminance of BGRA pixels; 0 for none.</summary>

@@ -16,6 +16,7 @@ internal static class PluginUi
 {
     /// <summary>Looks up a translated text.</summary>
     public static string L(string key) => LocalizationService.Instance[key];
+    /// <summary>The line "by (author)" in the current language.</summary>
     public static string By(string author) => string.Format(L("Settings_Plugins_By"), author);
 
     /// <summary>Translated group names for a plugin's kinds, shown as tags.</summary>

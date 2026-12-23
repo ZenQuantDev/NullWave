@@ -69,8 +69,11 @@ public sealed record CoverEdit
 
     // A turn on a mirrored picture runs the other way round underneath the mirror.
     public CoverEdit TurnRight() => this with { Turns = (Turns + (Mirrored ? 3 : 1)) % 4, Crop = new(1 - Crop.Top - Crop.Height, Crop.Left, Crop.Height, Crop.Width) };
+    /// <summary>A quarter turn to the left; the crop turns with the picture.</summary>
     public CoverEdit TurnLeft() => this with { Turns = (Turns + (Mirrored ? 1 : 3)) % 4, Crop = new(Crop.Top, 1 - Crop.Left - Crop.Width, Crop.Height, Crop.Width) };
+    /// <summary>Swaps left and right.</summary>
     public CoverEdit MirrorHorizontal() => this with { Mirrored = !Mirrored, Straighten = -Straighten, Crop = Crop with { Left = 1 - Crop.Left - Crop.Width } };
+    /// <summary>Swaps top and bottom: a mirror plus a half turn.</summary>
     public CoverEdit MirrorVertical() => this with { Mirrored = !Mirrored, Turns = (Turns + 2) % 4, Straighten = -Straighten, Crop = Crop with { Top = 1 - Crop.Top - Crop.Height } };
 
     /// <summary>The picture after turn, mirror and straighten: what the crop is drawn on.</summary>
@@ -97,6 +100,7 @@ public sealed record CoverEdit
         return result;
     }
 
+    /// <summary>Makes the edited picture from the original: turn, crop, then shrink to the size limit.</summary>
     public SKBitmap Render(SKBitmap source)
     {
         using var oriented = Orient(source);
@@ -156,6 +160,7 @@ public sealed class EditHistory<T>(T start)
     public bool CanUndo => _undo.Count > 0;
     public bool CanRedo => _redo.Count > 0;
 
+    /// <summary>Sets a new value that can be undone. Steps with the same <paramref name="group"/>, such as one slider drag, count as one.</summary>
     public void Change(T next, string? group = null)
     {
         if (Equals(next, Current)) return;
@@ -168,7 +173,9 @@ public sealed class EditHistory<T>(T start)
     /// <summary>The next change starts a new step even in the same group.</summary>
     public void EndGroup() => _group = null;
 
+    /// <summary>One step back; false when there is none.</summary>
     public bool Undo() => Step(_undo, _redo);
+    /// <summary>One step forward again; false when there is none.</summary>
     public bool Redo() => Step(_redo, _undo);
 
     private bool Step(System.Collections.Generic.Stack<T> from, System.Collections.Generic.Stack<T> to)

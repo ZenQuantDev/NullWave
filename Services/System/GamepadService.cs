@@ -30,6 +30,7 @@ public sealed class GamepadService
     /// <summary>Name of the first connected controller, or null.</summary>
     public string? ControllerName { get; private set; }
 
+    /// <summary>Starts or stops the thread that reads the gamepad.</summary>
     public void SetEnabled(bool enabled)
     {
         if (enabled == (_thread != null)) return;
@@ -129,6 +130,7 @@ public sealed class GamepadService
         ControllersChanged?.Invoke();
     }
 
+    /// <summary>SDL button to ours; null for buttons NullWave does not use.</summary>
     internal static PadButton? Map(SDL_GamepadButton button) => button switch
     {
         SDL_GamepadButton.SDL_GAMEPAD_BUTTON_SOUTH => PadButton.South,
@@ -146,6 +148,7 @@ public sealed class GamepadService
         _ => null, // guide belongs to the OS; stick clicks, paddles and touchpad are unused
     };
 
+    /// <summary>SDL stick or trigger to ours; null for the others.</summary>
     internal static PadAxis? Map(SDL_GamepadAxis axis) => axis switch
     {
         SDL_GamepadAxis.SDL_GAMEPAD_AXIS_LEFTX => PadAxis.LeftX,

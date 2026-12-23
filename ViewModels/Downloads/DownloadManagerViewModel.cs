@@ -49,6 +49,7 @@ public partial class DownloadManagerViewModel : ObservableObject
         FindOtherCommand = new RelayCommand<FailedDownload>(f => { if (f != null) FindOtherRequested?.Invoke(f); });
     }
 
+    /// <summary>Connects the list on screen to the running downloads and the saved failures.</summary>
     public void AttachService(DownloadService service, DownloadQueueStore? queue = null)
     {
         Jobs.Clear();
@@ -72,6 +73,7 @@ public partial class DownloadManagerViewModel : ObservableObject
         ShowFailures();
     }
 
+    /// <summary>Removes one failed download from the list.</summary>
     public void Dismiss(FailedDownload failed) => _queue?.RemoveFailure(failed.Url);
 
     private void ApplyChange(System.Collections.Specialized.NotifyCollectionChangedEventArgs e)

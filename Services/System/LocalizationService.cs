@@ -42,6 +42,7 @@ public class LocalizationService : INotifyPropertyChanged
     public string TrackCount(int count) =>
         string.Format(this[TrackCountKey(PluralRules.GetCategory(count, _currentLanguage))], count);
 
+    /// <summary>The text key for "N tracks" in this plural form.</summary>
     internal static string TrackCountKey(string category) =>
         category switch { "one" => "Library_ResultCount_One", "few" => "Library_ResultCount_Few", _ => "Library_ResultCount_Format" };
 
@@ -68,11 +69,13 @@ public class LocalizationService : INotifyPropertyChanged
     public static string MonthAndYear(DateTime date) =>
         $"{CultureInfo.CurrentCulture.DateTimeFormat.MonthGenitiveNames[date.Month - 1]} {date.Year}";
 
+    /// <summary>Sets the first language at start.</summary>
     public void Initialize(string languageCode)
     {
         SetLanguage(languageCode);
     }
 
+    /// <summary>Switches the language; every text on screen updates at once. Empty means English.</summary>
     public void SetLanguage(string languageCode)
     {
         var normalized = string.IsNullOrWhiteSpace(languageCode) ? "en-US" : languageCode;

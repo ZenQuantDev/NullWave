@@ -27,6 +27,7 @@ public partial class SettingsViewModel
     public bool ShowSetupList => DevMode.ShowV07Features && _prefsService.Current.SetupListOpen && _setupListChecked
         && (SetupNeedsMusic || SetupNeedsTools || SetupNeedsAi);
 
+    /// <summary>Ticks "add music" in the setup list once the library has a song.</summary>
     public void SetHasSongs(bool value)
     {
         if (_hasSongs == value) return;

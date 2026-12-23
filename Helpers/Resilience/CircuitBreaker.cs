@@ -92,6 +92,7 @@ public sealed class CircuitBreaker
 
     private DateTime _skipLogged;
 
+    /// <summary>Runs a request, unless the service failed too often lately. A passing failure (time-out, no connection) gives the default value and is counted; other errors are passed on.</summary>
     public async Task<T?> ExecuteAsync<T>(Func<Task<T>> action, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(action);

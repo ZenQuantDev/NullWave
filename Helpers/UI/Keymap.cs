@@ -157,6 +157,7 @@ public sealed class Keymap
     /// <summary>True when the action also fires while a text box has focus, so it must not be a bare typing key.</summary>
     public static bool FiresInText(KeyAction action) => DefByAction[action].InText;
 
+    /// <summary>The keys that trigger an action.</summary>
     public IReadOnlyList<KeyGesture> GesturesFor(KeyAction action) => _bindings[action];
 
     /// <summary>Every action in Help tab order, including ones whose keys were all removed.</summary>
@@ -223,6 +224,7 @@ public sealed class Keymap
         Log.Information("[Keymap] Wrote the default keymap to {Path}", path);
     }
 
+    /// <summary>The standard keys as JSON, in the form of the key file a user can write.</summary>
     public static string DefaultsJson() => JsonSerializer.Serialize(
         new { version = 1, bindings = Defaults.ToDictionary(d => d.Action.ToString(), d => d.Gestures) },
         new JsonSerializerOptions { WriteIndented = true });

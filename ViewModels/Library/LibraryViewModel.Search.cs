@@ -54,6 +54,7 @@ public partial class LibraryViewModel
     private static readonly HashSet<string> FilterKeys = new(StringComparer.OrdinalIgnoreCase)
         { "artist", "a", "title", "t", "source", "s", "tag", "genre", "is" };
 
+    /// <summary>Filters by the search text. "artist:name" and similar look in one field, other words look everywhere; every part must match.</summary>
     internal IEnumerable<Track> ApplySmartSearch(IEnumerable<Track> tracks, string query)
     {
         if (string.IsNullOrWhiteSpace(query)) return tracks;

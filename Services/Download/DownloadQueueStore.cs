@@ -39,15 +39,19 @@ public sealed class DownloadQueueStore
     /// <summary>The list of failed downloads changed. May be raised from any thread.</summary>
     public event Action? FailuresChanged;
 
+    /// <summary>Songs that have not finished. This and the two lists below are copies, safe to loop over from any thread.</summary>
     public IReadOnlyList<QueuedTrack> Tracks { get { lock (_lock) return _state.Tracks.ToList(); } }
     public IReadOnlyList<QueuedPlaylist> Playlists { get { lock (_lock) return _state.Playlists.ToList(); } }
     public IReadOnlyList<FailedDownload> Failures { get { lock (_lock) return _state.Failures.ToList(); } }
 
+    /// <summary>Remembers a song until it has finished. The same link is kept once.</summary>
     public void AddTrack(QueuedTrack track) => Change(s => { s.Tracks.RemoveAll(t => t.Url == track.Url); s.Tracks.Add(track); });
     public void RemoveTrack(string url) => Change(s => s.Tracks.RemoveAll(t => t.Url == url));
+    /// <summary>Remembers a playlist until it has been worked through. The same link is kept once.</summary>
     public void AddPlaylist(QueuedPlaylist list) => Change(s => { s.Playlists.RemoveAll(p => p.Url == list.Url); s.Playlists.Add(list); });
     public void RemovePlaylist(string url) => Change(s => s.Playlists.RemoveAll(p => p.Url == url));
 
+    /// <summary>Puts a failed download at the top of the list. The same link is listed once, and only the newest 500 are kept.</summary>
     public void AddFailure(FailedDownload failure)
     {
         Change(s =>
@@ -70,6 +74,7 @@ public sealed class DownloadQueueStore
         if (removed > 0) FailuresChanged?.Invoke();
     }
 
+    /// <summary>Empties the list of failed downloads.</summary>
     public void ClearFailures()
     {
         Change(s => s.Failures.Clear());

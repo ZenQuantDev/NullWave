@@ -12,6 +12,7 @@ public partial class DatabaseService
     // Segments dated further ahead than this are held back (the clock was ahead when they were written).
     private static readonly TimeSpan FutureTolerance = TimeSpan.FromMinutes(5);
 
+    /// <summary>Saves one stretch of listening. A failure is only logged: statistics must never stop the music.</summary>
     public void SaveListeningSegment(ListeningSegmentRecord segment)
     {
         try { lock (_dbLock) _db.InsertOrReplace(segment); }

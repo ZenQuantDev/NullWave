@@ -6,6 +6,7 @@ using Avalonia.Media;
 
 namespace NullWave.Helpers.Converters;
 
+/// <summary>The glow around the profile picture, in the two accent colours. Only for the frame "Glow".</summary>
 public class FrameGlowConverter : IValueConverter
 {
     public static readonly FrameGlowConverter Instance = new();

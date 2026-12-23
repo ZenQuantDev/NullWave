@@ -31,6 +31,7 @@ internal sealed class MprisMediaControls : IMediaControlsBackend, IPathMethodHan
     public string Path => ObjectPathName;
     public bool HandlesChildPaths => false;
 
+    /// <summary>Connects to the Linux desktop so its media keys and panel control NullWave. Throws without a D-Bus session.</summary>
     public static MprisMediaControls Create(Action<MediaButton?, TimeSpan?> onButton)
     {
         var address = DBusAddress.Session ?? throw new InvalidOperationException("no D-Bus session bus");
@@ -66,6 +67,7 @@ internal sealed class MprisMediaControls : IMediaControlsBackend, IPathMethodHan
         }
     }
 
+    /// <summary>Tells the desktop what is playing. <paramref name="positionOnly"/>: only the time moved on.</summary>
     public void Update(MediaSnapshot s, bool positionOnly, bool seeked)
     {
         _s = s;
@@ -106,6 +108,7 @@ internal sealed class MprisMediaControls : IMediaControlsBackend, IPathMethodHan
         ["SupportedMimeTypes"] = VariantValue.Array(Array.Empty<string>()),
     };
 
+    /// <summary>Everything the desktop may ask about the player.</summary>
     internal static Dictionary<string, VariantValue> PlayerProperties(MediaSnapshot s) => new()
     {
         ["PlaybackStatus"] = VariantValue.String(MediaControlsMap.MprisStatus(s.State)),
@@ -123,6 +126,7 @@ internal sealed class MprisMediaControls : IMediaControlsBackend, IPathMethodHan
         ["CanControl"] = VariantValue.Bool(true),
     };
 
+    /// <summary>Answers a call from the desktop: a button, a jump in the song or a question about the player.</summary>
     public ValueTask HandleMethodAsync(MethodContext context)
     {
         if (context.IsDBusIntrospectRequest)

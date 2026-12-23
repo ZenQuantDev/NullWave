@@ -27,6 +27,7 @@ public sealed class TaskbarProgress : IDisposable
     private DateTime _lastPush;
     private bool _failed;
 
+    /// <summary>Shows download progress on the taskbar button; null where that does not exist.</summary>
     public static TaskbarProgress? Start(DownloadService downloads, nint hwnd)
         => OperatingSystem.IsWindows() && hwnd != 0 ? new TaskbarProgress(downloads, hwnd) : null;
 

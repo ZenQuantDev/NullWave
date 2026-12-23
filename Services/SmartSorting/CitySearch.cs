@@ -28,6 +28,7 @@ public static class CitySearch
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException) { return null; }
     }
 
+    /// <summary>Reads the places from the answer of the city search; entries without a name or position are left out.</summary>
     internal static IReadOnlyList<CityMatch> Parse(string json)
     {
         using var doc = JsonDocument.Parse(json);

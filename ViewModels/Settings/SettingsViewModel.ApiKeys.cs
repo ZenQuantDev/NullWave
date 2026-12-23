@@ -208,7 +208,9 @@ public partial class SettingsViewModel
     #endregion
 
     #region Reporters
+    /// <summary>Last.fm waits until the user allows NullWave in the browser.</summary>
     public void ReportLastFmAwaitingAuth() { LastFmState = LastFmConnectionState.AwaitingAuth; LastFmStatusMessage = L("Settings_Dynamic_LastFm_AuthMsg"); }
+    /// <summary>Last.fm is connected; shows the user name.</summary>
     public void ReportLastFmConnected(string username)
     {
         LastFmUsername = username;
@@ -216,6 +218,7 @@ public partial class SettingsViewModel
         LastFmStatusMessage = string.Empty;
         ToastService.Instance.Show(string.Format(LocalizationService.Instance["Toast_LastFm_Connected"], username), ToastType.Success);
     }
+    /// <summary>Last.fm was disconnected; clears the user name.</summary>
     public void ReportLastFmDisconnected()
     {
         LastFmUsername = string.Empty;
@@ -223,6 +226,7 @@ public partial class SettingsViewModel
         LastFmStatusMessage = string.Empty;
         ToastService.Instance.Show(LocalizationService.Instance["Toast_LastFm_Disconnected"], ToastType.Info);
     }
+    /// <summary>Connecting to Last.fm failed; shows why.</summary>
     public void ReportLastFmAuthFailed(string reason)
     {
         LastFmState = LastFmConnectionState.Error;

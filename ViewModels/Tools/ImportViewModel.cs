@@ -187,6 +187,7 @@ public class ImportViewModel : ViewModelBase
         }
     }
 
+    /// <summary>Imports files and folders dropped on the window; files that are not audio are skipped.</summary>
     public async Task<ImportResult> ImportDroppedPathsAsync(IEnumerable<string> paths)
     {
         try

@@ -52,6 +52,7 @@ public static class DataScenes
     /// <summary>The data scenes, built in first. Loaded on first use; <see cref="Reload"/> picks up changed files.</summary>
     public static IReadOnlyList<SceneDef> All { get { EnsureLoaded(); return _all!; } }
 
+    /// <summary>The name and texts of a scene, or null.</summary>
     public static SceneDef? Find(string? id)
     {
         if (string.IsNullOrWhiteSpace(id)) return null;
@@ -59,6 +60,7 @@ public static class DataScenes
         return _all!.FirstOrDefault(s => string.Equals(s.Id, id, StringComparison.OrdinalIgnoreCase));
     }
 
+    /// <summary>The layers a scene is drawn from, or null.</summary>
     public static SceneData? Get(string? id)
     {
         if (string.IsNullOrWhiteSpace(id)) return null;
@@ -68,6 +70,7 @@ public static class DataScenes
 
     private static void EnsureLoaded() { if (_all == null) Reload(); }
 
+    /// <summary>Reads the scene files of the user again.</summary>
     public static void Reload() => Load(NullWavePaths.ScenesDir);
 
     /// <summary>Loads the built-in scenes and the files of <paramref name="folder"/> (tests pass their own folder).</summary>

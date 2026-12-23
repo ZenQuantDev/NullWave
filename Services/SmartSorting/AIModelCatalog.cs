@@ -54,6 +54,7 @@ public static class AIModelCatalog
         return model.WeightSizeGB <= hw.RamGB * 0.50 ? ModelFit.Slow : ModelFit.TooBig;
     }
 
+    /// <summary>The AI model that fits this PC, with the reason. Null when the processor is too old.</summary>
     public static (string? model, string reason) Recommend(long ramGB, long vramGB, bool hasGpu, bool hasAvx, bool hasAvx2, bool isArm64)
     {
         if (!hasAvx && !isArm64)

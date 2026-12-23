@@ -144,6 +144,7 @@ public class DialogService
     public Task<T?> ShowDialogAsync<T>(Func<Window> createDialog) =>
         Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => ShowDialogAsync<T>(createDialog()));
 
+    /// <summary>Shows a window over the main one and returns its answer; the default value when there is no main window.</summary>
     public async Task<T?> ShowDialogAsync<T>(Window dialog)
     {
         var main = MainWindow;

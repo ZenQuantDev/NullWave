@@ -46,6 +46,7 @@ public sealed class DevControlServer : IDisposable
         _handler = handler;
     }
 
+    /// <summary>Starts waiting for dev tools to connect, on a background thread.</summary>
     public void Start() => _loop = Task.Run(() => AcceptLoopAsync(_cts.Token));
 
     private async Task AcceptLoopAsync(CancellationToken ct)
@@ -161,6 +162,7 @@ public sealed class DevControlServer : IDisposable
         }
     }
 
+    /// <summary>The JSON answer for a command that failed.</summary>
     internal static string ErrorResponse(int? id, string error) =>
         JsonSerializer.Serialize(new { id, ok = false, error }, Json);
 

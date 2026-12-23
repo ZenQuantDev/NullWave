@@ -142,6 +142,7 @@ public class SafeRelayCommand<T> : ICommand
 /// <summary>Buttons may only be touched on the UI thread, but maintenance work changes tracks off it.</summary>
 internal static class UiThread
 {
+    /// <summary>Runs the action on the UI thread, at once when already there.</summary>
     public static void Run(Action action)
     {
         // No Application (unit tests): there is no UI thread to respect and nothing would drain a post.

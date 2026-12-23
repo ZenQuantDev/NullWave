@@ -134,6 +134,7 @@ public partial class UserProfileViewModel
         TryDeleteProfileAsset(oldAvatarPath);
     }
 
+    /// <summary>Makes the share code and QR picture when they are needed for the first time.</summary>
     public void EnsureShareAssets()
     {
         if (string.IsNullOrEmpty(_shareCode)) { _shareCode = ProfileShareService.GetPublicCode(_identity); OnPropertyChanged(nameof(ShareCode)); }
@@ -141,6 +142,7 @@ public partial class UserProfileViewModel
         OnPropertyChanged(nameof(ShareString));
     }
 
+    /// <summary>The profile card that is shared: name, top lists and totals. No file paths and no full listening history.</summary>
     public ProfileSharePayload BuildSharePayload() => new()
     {
         Code = ShareCode,

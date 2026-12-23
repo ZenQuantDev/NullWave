@@ -5,6 +5,7 @@ using Avalonia.Data.Converters;
 
 namespace NullWave.Helpers.Converters;
 
+/// <summary>True when both ids are the same, for example the playing song and this row.</summary>
 public class GuidEqualsConverter : IMultiValueConverter
 {
     public static readonly GuidEqualsConverter Instance = new();
