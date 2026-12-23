@@ -56,25 +56,54 @@ Motion answers an action or shows progress. Everything else stays still. With "r
 |---|---|---|
 | Button press, scale 0.97 | 0.12 s | app and site |
 | Page change, crossfade; the menu marker slides | 0.2 s | app and site (browsers without support change pages normally) |
+| A question or list opens and closes; its plus turns into a minus | 0.25 s | site |
+| The mark slides to the chosen look | 0.25 s | site |
+| A new look fades in. No wipe over the whole page: it repaints everything in every step and froze Firefox (1 or 2 pictures instead of about 50 a second) | 0.3 s | site |
 | Waveform opens once when the front page loads | 0.8 s | site, the one big moment |
-| Waveform fills, selection in "Cut, split and join" grows | follows scrolling | site |
+| Waveform plays: played bars dance, most near the play position, the others breathe | a "song" of 60 s, repeats | site, with "Stop the waveform" |
+| Clips of the app (library with lyrics, track editor) | 18 s and 8 s, repeat | site, only while visible, with "Stop the clip" |
+| Selection in "Cut, split and join" grows | follows scrolling | site |
 | The lyric line in the middle of the screen lights up | follows scrolling | site (without support one line stays lit) |
 
-Not used: fade-in per section, parallax, cursor effects, magnetic buttons, counters, particles (one exception: 6b).
+Not used: fade-in per section, parallax, cursor effects, magnetic buttons, counters, particles (one exception: the dated decorations in 6b).
 
 ## 6. Looks
-Auto (follows the device), Light, Dark, True black. On the site the menu needs `theme.js`, the only script; it saves the choice in the browser and nowhere else.
-The script also marks the visitor's system (their download button comes first) and runs the palette demo. It sends nothing.
-Without scripts the menu is hidden and the site follows the device. Every app picture exists in all three looks.
+Auto (follows the device), Light, Dark, True black. On the site they are four buttons side by side (icons, with words from 1216 px on), one press each. They need `theme.js`;
+it saves the choice in the browser and nowhere else.
+The script also marks the visitor's system (their download button comes first). `front.js` (front page only) has the waveform, the clips and the palette demo; `decor.js` draws the decorations of 6b and is loaded only on their dates. There are no other scripts. They send nothing.
+Without scripts the buttons are hidden and the site follows the device. Every app picture exists in all three looks.
 
-## 6b. Winter (1 December to 31 January, website only)
-The top of the front page gets falling snow, hills with spruces, a soft glow and snow on the bars of the waveform. Nothing else changes, and every other page stays as it is.
-- `theme.js` switches it on by the date of the device. Without scripts there is no winter. Outside these months nobody has to remove anything.
-- Colours are the ones from section 2: the near hill is the band colour, so the hero runs into the next band. New is only the flake: white on dark and black, `#8FA9B5` on light, where white cannot be seen.
-- "Turn snow off" stops the flakes and is remembered (motion over 5 seconds needs a way to stop it, WCAG 2.2.2). With "reduce motion" they stay still.
-- Flakes are behind text and never take clicks. No library: two SVG layers moved with CSS (`$winter` in `site/build.ps1`).
-- The app has no snow that moves, so old PCs lose nothing: winter there is the Christmas Rose theme, the scenes "Frost" and "Snowy night" and four winter pictures.
+**Page changes** load only the new page's content (`theme.js`, Navigation API): address, title, Back, Forward, scroll position and links to sections work as usual, and the new heading gets the focus.
+Pages load normally without scripts, in older browsers, on the 404 page, when something fails, and when the site is opened as a file. To see it, serve the built folder on the PC.
+Clips begin to load one second after the page. Firefox 162 crashes the tab when a page is left at the moment a clip starts to load; with the second in between it did not happen again.
+
+## 6b. Scenery and decorations (website only)
+**Every day, on every page:** a sky behind the top (stars, and on the front page a moon; in Light a pale sun) and hills with spruces. Text pages are quieter: a fainter sky, and the hills stand on the footer. This is the plain style; nothing in it moves.
+
+**On some dates more is added.** The calendar is one line in `theme.js` and uses the date of the device, so nobody has to switch anything on or off:
+
+| Dates | Part | What it is |
+|---|---|---|
+| 1 Dec to 31 Jan | `winter` | snow, wind, icicles, frost, a cabin with smoke, a snowman |
+| 1 Dec to 7 Jan | `lights` | string lights under the menu, a tree with a record as its star |
+| 24 to 26 Dec | `sleigh` | a sleigh full of records crosses the moon, first after 12 seconds, then every minute or two |
+| 31 Dec to 2 Jan | `fireworks` | rockets over the front page, started by loud moments of the waveform |
+
+Test any date with `?day=MMDD`, for example `?day=1224`. Text pages get only snow, lights, icicles and frost.
+
+- **Lying snow:** on the upper edges of pictures, buttons, cards and the footer. It follows rounded corners, grows with the length of the visit and never covers text.
+- **Wind:** starts by itself when the edges in view are more than 60 % full, and carries most of the snow away; then it piles up again. At least 20 seconds lie between two gusts. With little snow a light one passes every one to two minutes. It also bends the smoke and breaks a few icicles.
+- **Frost:** ice grows in the corners of the app pictures. After 20 seconds without a mouse, key or touch the sides of the window freeze; the first movement melts them.
+- **Snowman:** one ball after the other in the first half minute.
+- **Waveform:** snow settles on quiet bars; bars that play shake it off.
+- **Rules, so the site stays readable:** at most one large thing moves at a time; nothing takes clicks; nothing lies over text; only colours of section 2; no sound; no library.
+- **Cost:** one loop, stopped in hidden tabs. Measured in Firefox without a graphics card: 3 to 4 ms per picture at 1440x900, 7 ms at 3440x1440, 1 to 2 ms on a phone size and on text pages. If a device is slow, flakes are taken away until it runs smoothly.
+- "Turn decorations off" is remembered (motion over 5 seconds needs a way to stop it, WCAG 2.2.2). With "reduce motion" one still picture is drawn. Nothing with "more contrast" and Windows contrast themes.
+- The app has nothing of this that moves, so old PCs lose nothing: winter there is the Christmas Rose theme, the scenes "Frost" and "Snowy night" and four winter pictures.
 - Not used: Santa hats, red and green everywhere, music, countdowns.
+
+**Ideas, not built:** spring, summer and autumn scenes; Halloween; Easter; the birthday of NullWave; northern lights that follow the waveform; a frozen lake; hills between sections; sound lines; small shapes per topic; the sky by time of day; a fox or a shooting star.
+**Advent calendar (build it in autumn 2027):** 1 to 24 December, a row of 24 small doors on the front page. Each opens to one tip for NullWave (one sentence, a real command name). Doors of later days stay closed, opened ones are remembered in the browser only.
 
 ## 6c. Front page and search engines
 - Order: hero with downloads, palette demo, sources, track editor, lyrics, listening, plugins, your library, questions, take part. Only real command names in the demo; without scripts a picture stands there.
@@ -91,9 +120,22 @@ The top of the front page gets falling snow, hills with spruces, a soft glow and
 - WebP in `site/img`: `<name>-light`, `-dark`, `-black`, and `-phone-` for the crop. Taken with the dev tool (`screenshot` with `scale` 2). At a scale other than the screen's own, icons
   inside rounded tiles are missing in the picture (not in the app); copy them from a normal shot.
 
+- **Clips** instead of GIFs: `site/clips/<name>-<look>.webm` (VP9, silent, 0.08 to 0.28 MB; the same as a GIF is over ten times larger). Recorded from the real app with the demo library, window only
+  (`ffmpeg` filter `gfxcapture`); small windows as single pictures at scale 2. The picture stays below as a start, and for visitors without scripts or with less motion. Record again when the window changes.
+
 ## 8. Legal and safety on the site
 `legal.html` ("Legal" in the menu) has every notice in short with a link to the full text. Privacy, disclaimer, security, third-party notices and code signing are also in the footer of every
 page. The full texts are the repository files, so they cannot drift apart.
+
+## 8b. Posts, posters and stickers
+`node site/banners/render.mjs` makes all of them from one page (`site/banners/banner.html`) into `artifacts/banners`; it needs Firefox.
+- **Idea:** the QR code sits in the waveform where the song is playing. One question or claim in Anton, one line that says what NullWave is, one address.
+- **Designs:** "Where is all your music?" (dark), "No ads. Just music." (true black), and one with a picture of the app.
+- **Sizes:** 1080x1080, 1080x1350, 1080x1920 (nothing important under the buttons of a story), 1200x675, header 1500x500 without a code. Paper: A3 and A4 with 3 mm to cut off, A4 for home printers
+  (white, little ink), A4 with strips to tear off, sticker 10 cm.
+- **Always write the address too.** Nobody can scan a code on their own phone, and NullWave is for the PC.
+- The code (`qr.svg`) is dark on white with its free edge, level Q (about a quarter may be damaged). Do not recolour, crop or put a logo on it. A new site address needs a new code.
+- No names or logos of other services, no covers of other people's music.
 
 ## 9. Checklist for a new page or window
 1. One main action, in rose. 2. Page and band colours, no new ones. 3. Text 4.5:1 in all three looks. 4. Targets 44 px on the site. 5. Works at 320 px, sideways and at 3440 px.
