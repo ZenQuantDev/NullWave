@@ -103,7 +103,7 @@ Crash reports, copied logs and support bundles redact local directory paths, sec
 
 ## This Website
 
-The NullWave website is plain pages hosted on GitHub Pages. It sets no cookies, counts no visits and loads nothing from other sites. GitHub receives your IP address and browser details when you open a page, as any web host does ([GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)). If you choose a theme in the menu, that choice is saved in your browser only; "Auto" removes it.
+The NullWave website is plain pages hosted on GitHub Pages. It sets no cookies, counts no visits and loads nothing from other sites. GitHub receives your IP address and browser details when you open a page, as any web host does ([GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)). If you choose a theme in the menu, that choice is saved in your browser only; "Auto" removes it. Turning the winter snow off is saved the same way; turning it on removes it.
 
 ## Data Deletion
 

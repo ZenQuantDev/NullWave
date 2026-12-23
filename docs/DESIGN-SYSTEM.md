@@ -59,11 +59,20 @@ Motion answers an action or shows progress. Everything else stays still. With "r
 | Waveform opens once when the front page loads | 0.8 s | site, the one big moment |
 | Waveform fills, selection in "Cut, split and join" grows | follows scrolling | site |
 
-Not used: fade-in per section, parallax, cursor effects, magnetic buttons, counters, particles.
+Not used: fade-in per section, parallax, cursor effects, magnetic buttons, counters, particles (one exception: 6b).
 
 ## 6. Looks
 Auto (follows the device), Light, Dark, True black. On the site the menu needs `theme.js`, the only script; it saves the choice in the browser and nowhere else.
 Without scripts the menu is hidden and the site follows the device. Every app picture exists in all three looks.
+
+## 6b. Winter (1 December to 31 January, website only)
+The top of the front page gets falling snow, hills with spruces, a soft glow and snow on the bars of the waveform. Nothing else changes, and every other page stays as it is.
+- `theme.js` switches it on by the date of the device. Without scripts there is no winter. Outside these months nobody has to remove anything.
+- Colours are the ones from section 2: the near hill is the band colour, so the hero runs into the next band. New is only the flake: white on dark and black, `#8FA9B5` on light, where white cannot be seen.
+- "Turn snow off" stops the flakes and is remembered (motion over 5 seconds needs a way to stop it, WCAG 2.2.2). With "reduce motion" they stay still.
+- Flakes are behind text and never take clicks. No library: two SVG layers moved with CSS (`$winter` in `site/build.ps1`).
+- The app has no snow that moves, so old PCs lose nothing: winter there is the Christmas Rose theme, the scenes "Frost" and "Snowy night" and four winter pictures.
+- Not used: Santa hats, red and green everywhere, music, countdowns.
 
 ## 7. Pictures
 - Only music and covers that anyone may use. Today: Open Goldberg Variations and the Musopen Chopin Collection (both CC0), covers from The Met Open Access (CC0). Credits: `site/legal.body.html`.

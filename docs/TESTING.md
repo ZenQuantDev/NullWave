@@ -116,6 +116,8 @@ Lyrics, equalizer, ReplayGain, output device and mono are shown to everyone sinc
 - [x] **Badge toast:** after an update, no toast for badges you already have; earn a new one: one toast, not repeated after restart. (I am not 100% sure, but I think it is working)
 - [x] **Scenes as data:** the gallery shows "Night sky" and "Embers" and they follow the accent; a valid `.json` dropped in the scenes folder appears after reopening, a broken one is skipped (see log).
 - [x] **Slow scene motion / music reaction:** motion on: Night sky stars drift; stops on Minimal effects, with Windows animations off, and when minimized. Reaction on with a normal scene: no ffmpeg process starts. Reaction on with Night sky/Embers and a local file: they brighten with loud parts, streams do not react. Check GPU use.
+- [ ] **Winter wallpapers:** Settings > Appearance: the four winter pictures and "Snowy night", in Dark and Light: text stays readable; "Next painting" walks through them.
+- [ ] **Winter website:** on a phone and a PC: the snow falls smoothly, "Turn snow off" stops it and is kept after a reload.
 - [ ] **Playlist cover as wallpaper:** on, open a playlist with a cover: it becomes the wallpaper with a cross-fade; Library brings yours back; playlists without a cover and smart playlists keep yours; Minimal effects: no cross-fade.
 - [-] **Share as a file:** right-click a playlist > "Share as a file…": an `.m3u8` with every track and no `C:\` paths. Import it on a second copy: tracks you have match, the dialog counts the ones you lack and adds none. 
 - [x] **Three Appearance cards and three Downloads cards:** each page fits one screenshot maximized, every option still works.
