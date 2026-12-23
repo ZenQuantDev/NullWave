@@ -693,11 +693,13 @@ Features are frozen for 0.6.6; these are for 0.6.7 / 0.7.0 unless noted. "Founda
 
 ### README screenshots (how to run)
 
+Since 23-Dec-2026 the README uses seven WebP pictures of a library with CC0 music and covers (rules: DESIGN-SYSTEM.md section 7). The steps below are the older way with your own data.
+
 Seeded "Dev Seed" rows make poor pictures, so use your own dev data (`~/NullWaveDev`, the one `dotnet run -- --dev` opens), which holds real music with covers:
 
 1. Close your NullWave and set the wallpaper scene you want.
 2. Run `dotnet run --project tools/NullWave.DevMcp -- --screenshots docs/screenshots-new`. The tool backs your library and settings up first, changes only the theme and window size, and puts the theme back. Add `--home <folder>` to use a scratch folder instead.
-3. It writes `library`, `appearance` and `profile` in `-dark` and `-light` (1400x860), then puts the theme back. Pick the best, move them to `docs/screenshots/` and uncomment the block in README.md.
+3. It writes `library`, `appearance` and `profile` in `-dark` and `-light` (1400x860), then puts the theme back. Pick the best, move them to `docs/screenshots/`.
 4. Look at the pictures before publishing: your dev data may show real track names or paths.
 
 ## Storage: why SQLite, and what a replacement must keep (18-Dec-2026)

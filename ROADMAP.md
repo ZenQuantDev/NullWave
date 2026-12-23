@@ -30,7 +30,7 @@
 | **v0.6.5**  | Hardening & File Safety | Stable tag is pending deletion/recreation; current main contains post-tag close-out. Landed work includes the motion pass (timing tokens, structural convergence, sidebar promotion, filter dip-dissolve, ControlStyles tokenization), smart-playlist fixes, Ubuntu overlay fix, README badges, Phase 28 docs, the release matrix scaffold, license compliance, library quality-of-life (drag-and-drop import, M3U export, Delete key), and the track-deletion/queue audit fixes. |
 | **v0.6.6**  | Launch Readiness        | Plugins, wallpaper system, expanded audio, keyboard, gamepad, media keys, pairing, streaks and lyrics, then docs, release smoke test, clean-machine check and feature freeze. Shipped 20-Dec-2026. |
 | **v0.7.0**  | "Christmas Rose" (target 2-3 Jan 2027) | Feature freeze since 22-Dec-2026, fixes only. Dependency updates (done), density modes, Christmas Rose theme, sidebar sections + pin limit 6, Easter eggs with hidden badges, better metadata, website + plugin index/store, release banners, fingerprint schema, unhide lyrics / command palette / audio / plugin system, SignPath prototype. Everything tested by hand first. |
-| **v0.7.1**  | painting name (minor release) | Pairing system: trusted devices and friends, one-click track-link sharing (docs/PLANS.md section 4). |
+| **v0.7.1**  | painting name (minor release), target about 18 Jan 2027 | Finish and show what is still hidden behind `--dev`, improve what exists, convert songs and covers. Pairing system: trusted devices and friends, one-click track-link sharing (docs/PLANS.md section 4). |
 | **v0.7.2**  | painting name (minor release) | Fingerprint job and opt-in file recognition (AcoustID), hybrid "Install in NullWave" links, quality-of-life items. |
 | **v0.8.0**  | flower name (major release) | Subsonic server without accounts (docs/FUTURE-DESIGN.md section 3); then portable mode and microphone recognition if still wanted. |
 
@@ -68,7 +68,7 @@ Rows that say "built" are done and wait only for what follows "Left". The others
 | UI | **Light-theme accents** darker than intended (needs the user to name the control) | 33 | 0.6.6 fix if named |
 | UI | Press feedback, staggered row entry (`StaggerStep`), shared cover transition | 29, 33 | 0.7.0+ |
 | UI | Empty states for pages other than the track list (Albums and Artists have one since 22-Dec-2026); larger text mode | 33, 34 | 0.7.1+ |
-| UI | README screenshots on demo data (Library, Now Playing, Profile with badges, Lyrics, Radio, Updates, pairing) | 33 | before release |
+| UI | README screenshots on demo data: built 23-Dec-2026 (Library, Lyrics, Palette, Track editor, Audio, Appearance; CC0 music and covers). Left, if wanted: Profile with badges, Radio, pairing | 33 | 0.7.0 |
 | Updates | **Stable or test versions** built 22-Dec-2026 (docs/FUTURE-DESIGN.md section 23): one switch in Settings > Updates. Left: check with a real published beta | 28 | 0.7.0 |
 | Storage | `ILibraryStore` interface plus contract tests (today `DatabaseService` is concrete, 11 users; only an architecture test guards `using SQLite;`) | PLANS.md | 0.7.1+ |
 | Notifications | `NotificationService` router, native OS sink, per-source categories | 25 | after 0.6.6 |
@@ -85,6 +85,7 @@ Rows that say "built" are done and wait only for what follows "Left". The others
 | Docs | Translation coverage table: built 22-Dec-2026 (README, checked by `DocsTruthTests`) | 34 | 0.7.0 |
 | Plugins | `IMusicSearchProvider` plugin interface, search ranking | 30 | 0.7.1+ |
 | AI | "Other model" box: type the name of any Ollama model that is not in the list | owner, 22-Dec-2026 | 0.7.1 |
+| Library | **Convert songs and covers** to another format (MP3, M4A, OGG, Opus, FLAC; JPEG, PNG, WebP), one or several at once, with FFmpeg. Today only new downloads can choose a format, and the cover editor saves one cover at a time. Rules to keep: the original stays, tags, cover and lyrics are carried over, and the window says that lossy to lossy loses quality and that MP3 to FLAC gains none. Needs a short spec first | owner, 23-Dec-2026 | 0.7.1 |
 | Downloads | Stop button for a running playlist download: built 23-Dec-2026, left: hand check | 28 | 0.7.0 |
 | Sources | Discord Rich Presence, portable mode (analysis in docs/FUTURE-DESIGN.md; dropped from 0.7.0 on 21-Dec-2026; not planned now) | 30 | later |
 | Server | Subsonic server (opt-in, LAN only, no accounts; design in docs/FUTURE-DESIGN.md) | 30 | 0.8.0 |
@@ -711,7 +712,7 @@ Full reasoning, what to add, what not to add and the open questions: [docs/UX-RE
 - [x] Rolling numbers (sidebar count), menu and flyout open motion, hold-to-confirm for Wipe everything
 - [ ] Shared cover transition (player bar to Now Playing): waits for a full Now Playing page
 - [x] Security and privacy checks that fit a desktop app: history scan, URL guard, file-name audit, Dependabot, vulnerable-package gate in CI (open: gitleaks in CI, connect-time guard, image size caps, pairing attempt limit)
-- [ ] README screenshots: Appearance in Light and Dark are in; Library and Now Playing wait for real covers
+- [x] README screenshots: seven pictures with CC0 music and covers (23-Dec-2026)
 
 ## Phase 34 - Listen, play along, speak 💡 (asked for 17-Dec; only accessibility is started)
 

@@ -25,11 +25,13 @@ There is no 0.6.7. Schema 13 is in: no more database changes in 0.7.0. Debug and
    (Settings > Maintenance) on the real library and sends the numbers. Then decide: skip, a small part, or all of FUTURE-DESIGN 19. No database changes.
 2. Owner: the boxes still open in `docs/HOME-TESTS.md` (upgrade from 0.6.5, wipe, pairing two devices, support bundle, laptop battery, Fedora).
 3. Fedora: pull, build, the Linux boxes, and 5, 6 and 7 in `docs/FEDORA-BUGS.md`.
-4. New README screenshots and the release banner; publish the website and the plugin list (below).
+4. The release banner (the README screenshots are new since 23-Dec-2026); publish the website and the plugin list (below).
 5. Release rehearsal: run `release.yml`, start the portable build on a clean data folder.
 6. Release: CHANGELOG date, version number, banner, PR to `main`, tag `v0.7.0`, title `NullWave v0.7.0 - "Christmas Rose"`.
 
-**Wait for 0.7.1:** "Add this link?" from the clipboard, "Other model" box for Ollama, sharing songs between paired devices.
+**0.7.1 (branch `dev/v0.7.1`, target about 18-Jan-2027; owner, 23-Dec-2026):** finish and show the features still hidden (cover editor, splitting long mixes, cutting non-music parts, "Finish setting up" card, access levels),
+improve what exists, convert songs and covers, "Add this link?" from the clipboard, "Other model" box for Ollama, sharing songs between paired devices. Fixes for 0.7.0 go to `dev/v0.7.0` first and are then taken over into `dev/v0.7.1`.
+`main` allows no merge commits: use "Rebase and merge" for 0.7.0, then move the new branch: `git rebase --onto origin/main dev/v0.7.0 dev/v0.7.1`. The owner publishes the release by hand.
 
 **Waiting for the owner:**
 - **Clipboard question.** Reading the clipboard has not worked since Avalonia 12 (`ClipboardHelper.GetTextAsync` looks for methods that no longer exist). The fix is
