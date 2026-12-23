@@ -269,6 +269,15 @@ public partial class UserProfileViewModel : ViewModelBase, IDisposable
     public ICommand ImportShareStringCommand { get; private set; } = null!;
     public ICommand QueueMatchingTracksCommand { get; private set; } = null!;
 
+    /// <summary>
+    /// When NullWave was first used: the age of the data folder or the first song added, whichever is older. The folder alone
+    /// is not enough, because on Linux .NET gives its last change instead of its creation.
+    /// </summary>
+    internal static DateTime FirstUse(DateTime folderUtc, IEnumerable<Track> tracks) => tracks
+        .Select(t => UtcTime.AsUtc(t.DateAdded))
+        .Where(added => added > DateTime.UnixEpoch) // no date
+        .Append(folderUtc).Min();
+
     private void Load()
     {
         try
@@ -296,8 +305,8 @@ public partial class UserProfileViewModel : ViewModelBase, IDisposable
             catch (Exception ex) { Log.Warning(ex, "Failed to load granted badges."); }
             if (_createdAt == default)
             {
-                // Profiles saved before 0.7 can lack the date; the data folder is as old as the first start.
-                _createdAt = File.Exists(filePath) ? Directory.GetCreationTimeUtc(dir) : DateTime.UtcNow;
+                // Profiles saved before 0.7 can lack the date.
+                _createdAt = File.Exists(filePath) ? FirstUse(Directory.GetCreationTimeUtc(dir), _library?.GetAll() ?? []) : DateTime.UtcNow;
                 _ = SaveInternalAsync(showToast: false);
             }
             if (!string.IsNullOrEmpty(_avatarPath) && File.Exists(_avatarPath))
