@@ -100,6 +100,24 @@ public sealed class LanguageSwitchTests
         Assert.Equal((day, month), (shownDay, shownMonth));
     }
 
+    // Avalonia sets a culture on the UI thread, so the default for new threads is not enough there.
+    [Fact]
+    public Task Month_names_follow_a_switch_on_a_thread_that_already_has_a_culture() => SettingsViewBindingTests.Session.Dispatch(() =>
+    {
+        var before = System.Globalization.CultureInfo.CurrentCulture;
+        try
+        {
+            System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.GetCultureInfo("en-US");
+            LocalizationService.Instance.SetLanguage("ru-RU");
+            Assert.Equal("декабря 2026", LocalizationService.MonthAndYear(new DateTime(2026, 12, 5)));
+        }
+        finally
+        {
+            LocalizationService.Instance.SetLanguage("en-US");
+            System.Globalization.CultureInfo.CurrentCulture = before;
+        }
+    }, CancellationToken.None);
+
     [Fact]
     public void Stored_dates_are_shown_in_local_time()
     {

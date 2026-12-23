@@ -232,6 +232,8 @@ public partial class UserProfileViewModel : ViewModelBase, IDisposable
     public bool HasMostPlayedTrackArt => !string.IsNullOrEmpty(MostPlayedTrackArtPath);
     public string MostPlayedArtist => _mostPlayedArtist;
     public string MemberSince => LocalizationService.MonthAndYear(_createdAt == default ? DateTime.UtcNow.ToLocalTime() : _createdAt);
+    /// <summary>The month in "Member since" follows a language switch.</summary>
+    public void RefreshLanguage() => OnPropertyChanged(nameof(MemberSince));
     public int YouTubeCount => _youtubeCount;
     public int SoundCloudCount => _soundCloudCount;
     public int LocalCount => _localCount;
