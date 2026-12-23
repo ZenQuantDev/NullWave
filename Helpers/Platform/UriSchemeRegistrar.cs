@@ -19,12 +19,13 @@ public static class UriSchemeRegistrar
     // Desktop entry spec quoting: backslash-escape " ` $ \ and double a literal %.
     /// <summary>The Linux .desktop file text that makes the nullwave: links open this app (path escaped for the Exec line), visible in menus and with an icon when one is given.</summary>
     // The file is visible (no NoDisplay) and has an icon: the desktop's media widget (MPRIS DesktopEntry) and the
-    // dock look the app up by this file, and skip entries that are hidden or have no icon.
+    // dock look the app up by this file, and skip entries that are hidden or have no icon. GNOME finds the file of a running
+    // window only by StartupWMClass and shows a gear instead of the logo without it.
     public static string DesktopEntry(string exePath, string? iconPath = null) =>
         "[Desktop Entry]\nType=Application\nName=NullWave\nGenericName=Music Player\n" +
         $"Exec=\"{exePath.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("`", "\\`").Replace("$", "\\$").Replace("%", "%%")}\" %u\n" +
         (string.IsNullOrEmpty(iconPath) ? "" : $"Icon={iconPath}\n") +
-        "Terminal=false\nCategories=AudioVideo;Audio;Player;Music;\nMimeType=x-scheme-handler/nullwave;\n";
+        "Terminal=false\nCategories=AudioVideo;Audio;Player;Music;\nMimeType=x-scheme-handler/nullwave;\nStartupWMClass=NullWave\n";
 
     /// <summary>
     /// A link opened by the OS can smuggle extra arguments (a quote inside %1), so when a nullwave: argument

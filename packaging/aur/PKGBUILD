@@ -24,7 +24,7 @@ source_aarch64=("NullWave-$pkgver-aarch64.tar.gz::$_rel/NullWave-$pkgver-linux-a
 noextract=("NullWave-$pkgver-x86_64.tar.gz" "NullWave-$pkgver-aarch64.tar.gz")
 sha256sums=('235ec8abea6d5886c37355f6de9f14732824408cd91f932b0eac9f03beefa1a9'
             'bdc7fa24ead2424217a3122aef44e459cf9abc2166bae5bf64edace4c16efa70'
-            'fa2b17bbd864c65314ca6842f3527dbecaf287db621529cdd13ee6da84a489e0')
+            'c1564e3b0b7b3ad2130454398886b9130ad428aa9242591a92ce06726b426e3f')
 sha256sums_x86_64=('b01ae1a8bea149c4349d8c96d6d93f43a3e465a70b4e144f81d522521cc5f637')
 sha256sums_aarch64=('810da8543bcd31af9df820c40c133866d75503b2615d598bb23048d85ee86e02')
 
