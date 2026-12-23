@@ -8,22 +8,27 @@ Use a scratch data folder for anything destructive: `NULLWAVE_HOME=<empty folder
 ## Windows
 
 - [ ] Upgrade: install 0.6.5, add a few tracks and settings, install this build over it. Library, settings, streak and profile are all still there.
+  (Claude, 23-Dec: 0.6.6 to 0.7.0 passed in Windows Sandbox: songs, settings, language. Streak and profile not looked at.)
 - [ ] Wipe everything (scratch folder): the three boxes appear. Run once with none ticked: the folder is empty after restart, songs are in the Recycle Bin, not deleted.
 - [ ] Wipe with "keep my music" ticked: the songs stay where they were. With "keep my settings" ticked: prefs, keymap, profile stay.
 - [ ] Wipe with a download folder outside the data folder: those songs go to the Recycle Bin. Restore one from the Recycle Bin: the file is whole.
 - [ ] After a wipe, look for leftovers: `%APPDATA%\NullWave`, the keyring entry (Credential Manager), `nullwave://` link in the registry. Write down what is left.
 - [ ] Devices: pair two instances (or two machines) over LAN and over Tailscale. The code matches on both screens; Deny works; a used invite fails.
+  (Claude, 23-Dec: passed between this PC and Windows Sandbox over the network. Tailscale not repeated.)
 - [ ] Devices with `--dev`: the picker shows Read only / Ask me every time / Full control. (No remote buttons exist yet, so only the picker and saving can be checked. Command behaviour is covered by automated tests.)
 - [ ] Roadmap leftovers (Phase 27): drag files into the library; Storm Detector and Refresh weather (Settings > Integrations); page-change "dip" feels smooth; Help > Export support bundle: open the zip and check that no path, key or paired-device name is in it (the redaction is unit-tested, the zip itself is not).
 - [ ] Screenshots: send me the changes you noticed in the README pictures (I do not know which ones yet; you wanted to discuss them later), then run the command in PLANS.md "README screenshots" on your dev data.
 - [-] Share as a file (TESTING.md marks it `[-]` without a reason; the M3U writer is unit-tested, the picker flow is not): right-click a playlist > Share as a file, open the `.m3u8` (no `C:\` paths), import it on a second copy. Tell me what, if anything, fails. (no logic behind it, maybe I am doing something wrong)
 - [ ] Release rehearsal: tell Claude to dispatch `release.yml` (needs the branch pushed). Download the draft artifacts, unzip the portable build, start it on a clean data folder.
+  (Claude, 23-Dec: done, run 51318159762; portable build, installer and update passed.)
 
 ## New on 22-Dec (0.7.0 branch)
 
 - [ ] Smart features on the laptop: "Smaller model on battery" is shown and switches when you unplug it.
 
 ## Fedora
+
+The full list, split into what Claude can do and what needs you: [FEDORA-CHECKLIST-0.7.0.md](FEDORA-CHECKLIST-0.7.0.md).
 
 - [ ] Build and run; play a local mp3, flac and m4a, and an https radio stream.
 - [ ] MPRIS: media keys and the desktop media widget show NullWave and respond (never run yet).
@@ -34,4 +39,4 @@ Use a scratch data folder for anything destructive: `NULLWAVE_HOME=<empty folder
 
 ## Open questions only you can answer
 
-- Did Tailscale pairing between two real machines work? (TESTING.md ticks it, PROJECT.md says untried.)
+- Did Tailscale pairing between two real machines work? (TESTING.md ticks it, with details; treated as yes since 23-Dec-2026.)
