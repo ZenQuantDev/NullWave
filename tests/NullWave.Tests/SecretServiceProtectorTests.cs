@@ -174,9 +174,12 @@ public sealed class SecretServiceProtectorTests
             await saving;
 
             var hash = identity.PublicKeyHash;
+            await identity.Saving; // or the folder goes while the key is still being written
             Assert.Equal(64, hash.Length);
             Assert.Equal(hash, new IdentityService(store).PublicKeyHash); // a second reader gets the same key at once
-            Assert.Equal("secret", Open(keyring, root).GetKey("A"));
+            var reopened = Open(keyring, root);
+            Assert.Equal("secret", reopened.GetKey("A"));
+            Assert.NotNull(reopened.GetKey("Identity:PrivateKey"));
         }
         finally { Directory.Delete(root, recursive: true); }
     }
