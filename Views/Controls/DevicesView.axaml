@@ -75,7 +75,7 @@
                                         <TextBlock Grid.Column="1" Classes="setting-note" Text="{Binding State}" TextWrapping="Wrap"/>
                                     </Grid>
                                     <TextBlock Classes="setting-note" Text="{Binding Device.PairedUtc, StringFormat='{}{0:yyyy-MM-dd}'}"/>
-                                    <TextBlock Classes="setting-note" Text="{Binding Device.KeyHash}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Device.KeyHash}"/>
+                                    <TextBlock Classes="setting-note" Text="{Binding ShortKey}" HorizontalAlignment="Left" ToolTip.Tip="{Binding Device.KeyHash}"/>
                                     <ComboBox MinWidth="200" HorizontalAlignment="Left" Margin="0,4,0,0"
                                               IsVisible="{Binding $parent[ItemsControl].((pvm:DevicesViewModel)DataContext).ShowLinks}"
                                               AutomationProperties.Name="{loc:Loc Settings_Devices_Kind}"

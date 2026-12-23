@@ -99,7 +99,12 @@ NullWave should explain this in three steps on the Sharing page, with a link.
 
 **State, 23-Dec-2026:** built on `dev/v0.7.1`, hidden behind `DevMode.ShowV07Features` (`Services/P2P/PeerLink.cs`, `PeerNode.Links.cs`, `DevicesViewModel`).
 Tried between the Windows PC (0.7.1) and the Fedora laptop (0.7.0) over Wi-Fi: same code, paired, found again after a restart without an invite, no lasting connection because 0.7.0 cannot.
-Not tried yet: a lasting connection between two real machines, Tailscale, a PC that wakes from sleep, the Windows firewall question.
+Tried later that day with 0.7.1 on four systems at once (this Windows PC, the Fedora laptop, Ubuntu 26.04 and Arch in Hyper-V), every pair of them: same code on both sides each time, online within a second of Allow, up to three connections per device.
+Restart: found again after 1.4 s without an invite. App frozen for 100 s (stands in for sleep): offline on the other side after 75 s, online again 5 s after it went on. Removed: the other side says so at once, and pairing again works. A host clock 4 hours fast did no harm.
+Not tried yet: Tailscale, real sleep, a change of network, the Windows firewall question and Windows as host, Deny, a used invite between two machines, "Keep reachable" off, "My device" and the access levels, hours online.
+Improved after that: "Last seen" shows the last sign of life, not the end of the connection; the row shows the short key (full key in the tooltip); the log names the device by the first 8 characters of its key.
+Left as it is (harmless): one needless attempt right after a guest pairs; devices behind another PC save that PC's address. A clock set back while an invite is open keeps the invite valid for longer (FEDORA-BUGS 19): a timer
+that ignores the clock would not count sleep on Linux, so it is no clear gain.
 
 **Goal.** Two paired devices find each other again without a new invite, show who is online, and keep one connection open that later steps (remote, lists) use.
 **Not in it:** sending anything new. After this step you see "Online" and can mark a device as yours or a friend's.

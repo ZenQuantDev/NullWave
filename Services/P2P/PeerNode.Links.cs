@@ -163,7 +163,7 @@ public sealed partial class PeerNode
             SilenceLimit = SilenceLimit,
         };
         if (!Register(keyHash, link)) return;
-        Log.Information("[P2P] A paired device is online");
+        Log.Information("[P2P] Paired device {Key} is online", keyHash[..8]);
         LinksChanged?.Invoke();
         try { await link.RunAsync(end.Token); }
         finally
@@ -172,10 +172,10 @@ public sealed partial class PeerNode
             lock (_gate)
                 if (current = _links.GetValueOrDefault(keyHash) == link) _links.Remove(keyHash);
             if (link.SaidBye) UpdateDevice(keyHash, d => d with { EndedByPeer = true });
-            else if (current) UpdateDevice(keyHash, d => d with { LastSeenUtc = _clock.GetUtcNow().UtcDateTime });
+            else if (current) UpdateDevice(keyHash, d => d with { LastSeenUtc = link.LastHeardUtc }); // not "now": the silence before the end was no sign of life
             if (current)
             {
-                Log.Information("[P2P] A paired device is offline");
+                Log.Information("[P2P] Paired device {Key} is offline", keyHash[..8]);
                 LinksChanged?.Invoke();
             }
         }
