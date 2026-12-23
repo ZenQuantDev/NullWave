@@ -95,6 +95,26 @@ public partial class LibraryService
         return changed;
     }
 
+    /// <summary>Saves the covers in another format and size, keeping each one's crop. Covers that are like this already are left alone; returns how many changed.</summary>
+    public int ConvertCovers(IReadOnlyList<Track> tracks, string format, int maxSide, int quality)
+    {
+        var changed = 0;
+        foreach (var t in tracks)
+        {
+            try
+            {
+                var (source, edit) = LoadCoverEdit(t);
+                if (source == null) continue;
+                var wanted = edit with { Format = format, MaxSide = maxSide, Quality = quality };
+                if (source != t.AlbumArtPath && wanted == edit) continue;
+                SaveCoverEdit(t, wanted);
+                changed++;
+            }
+            catch (Exception ex) { Log.Warning(ex, "[Covers] Could not convert the cover of {Title}", t.Title); }
+        }
+        return changed;
+    }
+
     private static string EditRecordPath(Track t) => Path.Combine(NullWavePaths.ArtCacheDir, $"edit_{t.Id:N}.json");
 
     private static string? FindEditSource(Track t) => Directory.Exists(NullWavePaths.ArtCacheDir)

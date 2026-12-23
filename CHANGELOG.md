@@ -13,6 +13,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   track. Switch the question off in Settings > Downloads.
 - **Cut non-music parts of YouTube videos** (Settings > Downloads, off by default): leaves out intros, outros and talking that SponsorBlock users
   marked. Needs FFmpeg.
+- **Convert songs and covers**: right-click one or more songs > "Convert..." writes them as MP3, M4A, OGG, Opus or FLAC, or saves their covers as JPEG, PNG
+  or WebP. The original songs stay, and tags, cover and lyrics are copied. The library keeps the old files unless you tick "Play the new files from now on". Songs need FFmpeg.
 - **Copied links**: the "Add track" box offers the link you copied, and Profile offers to compare with a copied profile code. Nothing happens until you press the button.
 - **Other model** (Settings > Smart features): type the name of any Ollama model that is not in the list to download and use it.
 - **"Finish setting up"** at the top of the library after setup: what is still missing, with one button for each point.

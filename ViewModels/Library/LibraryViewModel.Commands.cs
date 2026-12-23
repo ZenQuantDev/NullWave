@@ -207,6 +207,16 @@ public partial class LibraryViewModel
     }
 
     [RelayCommand]
+    private async Task ConvertAsync(object? scope)
+    {
+        var targets = Targets(scope);
+        if (targets.Count == 0) return;
+        var done = await DialogService.Instance.ShowDialogAsync<string?>(() => new Views.Dialogs.ConvertDialog(targets, _library));
+        TriggerRefresh(debounce: false); // also after Cancel: songs finished before it may play the new file
+        if (done != null) ToastService.Instance.Show(done, ToastType.Success, scope: "convert");
+    }
+
+    [RelayCommand]
     private void BulkAddToQueue(object? scope)
     {
         var targets = Targets(scope);
