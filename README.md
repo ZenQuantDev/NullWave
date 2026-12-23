@@ -31,20 +31,20 @@
 > [!IMPORTANT]
 > NullWave is an independent project, not affiliated with YouTube, Google, Last.fm, SoundCloud, Spotify or any other service it can talk to. Read [DISCLAIMER.md](DISCLAIMER.md) before use, and [PRIVACY.md](PRIVACY.md) to see every address the app contacts.
 
+<p align="center"><img src="docs/screenshots/library-dark.webp" alt="Library in the dark Christmas Rose theme" width="100%"></p>
 <p align="center">
-  <img src="docs/screenshots/appearance-light.png" alt="Settings, Appearance, light theme" width="49%">
-  <img src="docs/screenshots/appearance-dark.png" alt="Settings, Appearance, dark theme" width="49%">
-</p>
-
-<p align="center"><img src="docs/screenshots/library-dark.png" alt="Library, dark theme" width="100%"></p>
-<p align="center">
-  <img src="docs/screenshots/now-playing.png" alt="Now playing with the artist panel" width="49%">
-  <img src="docs/screenshots/playlist-dark.png" alt="A playlist" width="49%">
+  <img src="docs/screenshots/lyrics.webp" alt="Synced lyrics next to the library" width="49%">
+  <img src="docs/screenshots/library-light.webp" alt="Library, light theme" width="49%">
 </p>
 <p align="center">
-  <img src="docs/screenshots/library-light.png" alt="Library, light theme" width="49%">
-  <img src="docs/screenshots/audio-dark.png" alt="Settings, Audio" width="49%">
+  <img src="docs/screenshots/palette.webp" alt="Command palette with songs and online search" width="49%">
+  <img src="docs/screenshots/track-editor.webp" alt="Track editor with a part selected on the waveform" width="49%">
 </p>
+<p align="center">
+  <img src="docs/screenshots/audio.webp" alt="Settings, Audio: equalizer and ReplayGain" width="49%">
+  <img src="docs/screenshots/appearance.webp" alt="Settings, Appearance: colours and logo" width="49%">
+</p>
+<p align="center"><sub>The pictures show free music and paintings (CC0).</sub></p>
 
 ## What it is
 
@@ -52,7 +52,7 @@ NullWave lets you save, organize, download, and play music from YouTube, SoundCl
 
 **What it is not:** no accounts, no cloud library, no tracking. Your library stays on your PC, and you may only download what you have the right to download.
 
-New in v0.6.6: Albums and Artists pages, password-protected backups, album-art and shareable wallpapers, gamepad and media keys, listening streaks, a new logo that follows your accent. Synced lyrics, the equalizer, ReplayGain, the track editor and the plugin store are built and arrive in v0.7.0.
+New in v0.7.0: command palette with online search, synced lyrics, equalizer and ReplayGain, a track editor, the plugin store, downloads that continue after a restart, Send to phone, and the Christmas Rose theme.
 
 ## Download
 
@@ -74,18 +74,27 @@ Needs the tools listed under [Requirements](#requirements) (libVLC, yt-dlp, a Ja
 - Favorites, play counts, queue, playlists with folders, M3U import and export, duplicate guard.
 - Multi-select with a floating action bar; Delete removes with Undo.
 - A Files page to browse and play local audio without importing it.
+- Command palette (Ctrl+K): run commands, play songs, or search YouTube and SoundCloud.
+- Track editor: cut, split and join songs without re-encoding; the original is never changed (needs FFmpeg).
+- Unfinished downloads continue at the next start; failed ones are listed with the reason.
+- Send to phone: copy songs with tags, covers and playlists to a folder for a USB copy.
 
 **Player**
 - LibVLC playback, shuffle, repeat, seek, sleep timer, optional crossfade (experimental).
 - Audiobook mode: speed, resume, chapters. Live radio with ICY metadata and a searchable station directory.
+- Synced lyrics from the song file or from LRCLIB (free, no key, off by default).
+- Equalizer with presets, ReplayGain, mono, choice of output device, albums without gaps.
 - Media keys, Windows taskbar buttons, MPRIS on Linux, gamepad.
 
 **Smart**
 - Weather and time-of-day mood playlists, ranked by a local Ollama model if you run one; the app picks a model that fits your hardware.
 - Metadata from MusicBrainz, Deezer, Wikipedia and (with a Pro key) Last.fm. Every network address is listed in [PRIVACY.md](PRIVACY.md).
 
+**Plugins**
+- A store with signed plugins (Settings > Integrations), checked before every install and run in a separate process. See [docs/PLUGINS.md](docs/PLUGINS.md).
+
 **Looks**
-- Light, dark, true-black and system themes; 9 accents and 10 two-colour pairs; wallpapers and scenes; three densities; font scaling. All apply live.
+- Light, dark, true-black and system themes; the Christmas Rose edition, 10 accents and 10 two-colour pairs; wallpapers and scenes; three densities; font scaling. All apply live.
 - The logo is Graphite by default, White if you like, and wears your accent pair when you pick one.
 - English and Russian, switchable without a restart:
 
