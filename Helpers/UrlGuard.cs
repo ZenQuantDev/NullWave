@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Net.Sockets;
@@ -44,20 +45,46 @@ public static class UrlGuard
     /// </summary>
     public static async Task<byte[]?> GetPublicBytesAsync(HttpClient http, string url)
     {
+        using var response = await GetPublicAsync(http, url, HttpCompletionOption.ResponseContentRead);
+        return response == null ? null : await response.Content.ReadAsByteArrayAsync();
+    }
+
+    /// <summary>
+    /// True when the address answers with a running radio stream: a station's "icy-" headers, or sound without an end (no length).
+    /// Only the headers are read. False when it cannot be reached.
+    /// </summary>
+    public static async Task<bool> IsLiveStreamAsync(HttpClient http, string url)
+    {
+        try
+        {
+            using var response = await GetPublicAsync(http, url, HttpCompletionOption.ResponseHeadersRead);
+            return response != null && (response.Headers.Any(h => h.Key.StartsWith("icy-", StringComparison.OrdinalIgnoreCase))
+                || (response.Content.Headers.ContentLength == null
+                    && response.Content.Headers.ContentType?.MediaType?.StartsWith("audio/", StringComparison.OrdinalIgnoreCase) == true));
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or UriFormatException)
+        {
+            return false;
+        }
+    }
+
+    private static async Task<HttpResponseMessage?> GetPublicAsync(HttpClient http, string url, HttpCompletionOption completion)
+    {
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri)) return null;
         for (var hop = 0; hop <= 5; hop++)
         {
             if (!IsPublicHttp(uri)) return null;
-            using var response = await http.GetAsync(uri);
+            var response = await http.GetAsync(uri, completion);
             if ((int)response.StatusCode is 301 or 302 or 303 or 307 or 308 && response.Headers.Location is { } location)
             {
+                response.Dispose();
                 var next = new Uri(uri, location.OriginalString); // as text: on Linux a parsed "/path" counts as a file address
                 if (uri.Scheme == Uri.UriSchemeHttps && next.Scheme == Uri.UriSchemeHttp) return null;
                 uri = next;
                 continue;
             }
-            response.EnsureSuccessStatusCode();
-            return await response.Content.ReadAsByteArrayAsync();
+            try { return response.EnsureSuccessStatusCode(); }
+            catch { response.Dispose(); throw; }
         }
         return null;
     }
