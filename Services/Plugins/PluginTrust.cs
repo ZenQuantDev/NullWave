@@ -31,6 +31,10 @@ public static class PluginTrust
         "lmstudio", "lrclib", "metnorway", "musicbrainz", "ollama", "openmeteo", "openweather", "radiobrowser", "weatherapi",
     };
 
+    /// <summary>True for a built-in plugin that the store may also carry. yt-dlp is part of the app itself.</summary>
+    public static bool IsBuiltInStorePlugin(string id) =>
+        BuiltInIds.Contains(id) && !string.Equals(id, "yt-dlp", StringComparison.OrdinalIgnoreCase);
+
     /// <summary>SHA-256 over every file's relative path and bytes (the uninstall marker excluded).</summary>
     public static string Fingerprint(string dir)
     {
@@ -91,6 +95,7 @@ public static class PluginTrust
         var p = m.Permissions;
         var lines = new List<string>();
         if (p.Network) lines.Add(loc("Plugin_Trust_Network") + (p.AllowedDomains.Count > 0 ? $" ({string.Join(", ", p.AllowedDomains)})" : ""));
+        if (p.Network && m.Settings.Any(f => f.AllowsHost)) lines.Add(loc("Plugin_Trust_OwnServer"));
         if (p.AccessApiKeys) lines.Add(F("Plugin_Trust_ApiKeys", string.Join(", ", p.ApiKeys)));
         if (p.ExecuteProcesses) lines.Add(loc("Plugin_Trust_Processes"));
         if (p.ReadLibrary) lines.Add(loc("Plugin_Trust_ReadLibrary"));
@@ -119,13 +124,14 @@ public static class PluginTrust
         }
     }
 
-    /// <summary>Copies a plugin folder into the user plugins folder as &lt;id&gt; and returns the destination.</summary>
-    public static string Install(string sourceDir, PluginManifest manifest, string userRoot)
+    /// <summary>Copies a plugin folder into the user plugins folder as &lt;id&gt; and returns the destination.
+    /// Only the store, which has checked the signature, may bring a newer copy of a built-in plugin.</summary>
+    public static string Install(string sourceDir, PluginManifest manifest, string userRoot, bool fromStore = false)
     {
         if (NullWave.Helpers.FileNamer.ReplaceInvalid(manifest.Id) != manifest.Id || manifest.Id is "." or "..")
             throw new InvalidOperationException($"Plugin id '{manifest.Id}' is not a valid folder name.");
 
-        if (BuiltInIds.Contains(manifest.Id))
+        if (BuiltInIds.Contains(manifest.Id) && !(fromStore && IsBuiltInStorePlugin(manifest.Id)))
             throw new InvalidOperationException($"'{manifest.Id}' is the name of a built-in plugin.");
 
         var dest = Path.Combine(userRoot, manifest.Id);

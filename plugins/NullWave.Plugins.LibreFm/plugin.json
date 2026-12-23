@@ -15,6 +15,6 @@
     "apiKeys": ["LibreFm:SessionKey", "LibreFm:Username"],
     "allowedDomains": ["libre.fm"]
   },
-  "minHostVersion": "0.6.5",
+  "minHostVersion": "0.7.1",
   "license": "MIT"
 }

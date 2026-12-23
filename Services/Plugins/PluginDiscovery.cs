@@ -215,7 +215,25 @@ public class PluginDiscovery
         }
 
         var builtIn = PluginTrust.IsInside(pluginDir, BuiltInRoot);
-        if (!builtIn && PluginTrust.BuiltInIds.Contains(manifest.Id))
+        var fromStore = File.Exists(Path.Combine(pluginDir, PluginStore.Marker));
+        if (!builtIn && fromStore && PluginTrust.IsBuiltInStorePlugin(manifest.Id))
+        {
+            // Its signature was checked when it was installed; the fingerprint from then proves it is still that copy. Anything
+            // else under a built-in name is never offered for approval: it would get the keys of the real plugin.
+            if (isTrusted?.Invoke(manifest, pluginDir) != true)
+            {
+                Log.Warning("[PluginDiscovery] The store copy of {PluginId} changed since it was installed; not loaded", manifest.Id);
+                Failed(pluginDir, manifest, "StoreChanged");
+                return null;
+            }
+            if (BundledVersion(manifest.Id) is { } bundled && AppVersionInfo.Satisfies(bundled, manifest.Version))
+            {
+                Log.Information("[PluginDiscovery] {PluginId} {Bundled} in NullWave is as new as the store copy {Version}; using it",
+                    manifest.Id, bundled, manifest.Version);
+                return null;
+            }
+        }
+        else if (!builtIn && PluginTrust.BuiltInIds.Contains(manifest.Id))
         {
             Log.Warning("[PluginDiscovery] {PluginId} uses the id of a built-in plugin; not loaded", manifest.Id);
             lock (_gate) UsesBuiltInName.Add(manifest);
@@ -258,7 +276,7 @@ public class PluginDiscovery
         }
 
         // Store installs never load into this process (D2).
-        if (File.Exists(Path.Combine(pluginDir, PluginStore.Marker)))
+        if (fromStore)
             return await LoadOutOfProcessAsync(manifest, pluginDir, hostFactory, ct, enabledState);
 
         // Locate DLL
@@ -415,15 +433,14 @@ public class PluginDiscovery
         PluginManifest manifest, string pluginDir, Func<PluginManifest, IPluginHost> hostFactory,
         CancellationToken ct, Func<PluginManifest, bool>? enabledState)
     {
-        if (manifest.Kinds.Any(kind => kind != ProviderKind.Radio))
+        if (OutOfProcessProvider.Create(new StorePlugin(manifest, pluginDir)) is not { } plugin)
         {
-            Log.Warning("[PluginDiscovery] {PluginId} came from the store, where only radio plugins are supported; not loaded",
+            Log.Warning("[PluginDiscovery] {PluginId} came from the store, and plugins of its kind cannot run in their own process; not loaded",
                 manifest.Id);
             Failed(pluginDir, manifest, "StoreKind");
             return null;
         }
 
-        var plugin = new OutOfProcessRadioProvider(manifest, pluginDir);
         if (enabledState != null) plugin.IsEnabled = enabledState(manifest);
         if (!plugin.IsEnabled)
         {
@@ -437,12 +454,19 @@ public class PluginDiscovery
         }
         catch (Exception ex) when (!ct.IsCancellationRequested)
         {
+            Log.Warning("[PluginDiscovery] Store plugin {PluginId} did not start: {Message}", manifest.Id, ex.Message);
+            if (BundledVersion(manifest.Id) != null)
+            {
+                await plugin.ShutdownAsync(CancellationToken.None);
+                return null;   // the copy in NullWave takes over until the next start
+            }
             // Stays listed: the next call starts a new process.
             plugin.State = PluginState.Error;
-            Log.Warning("[PluginDiscovery] Store plugin {PluginId} did not start: {Message}", manifest.Id, ex.Message);
         }
         return (manifest, plugin);
     }
+
+    private string? BundledVersion(string id) => new PluginStore("", BuiltInRoot).BundledVersion(id);
 
     private static void ObserveLateFailure(Task? task)
     {

@@ -21,7 +21,8 @@ public enum ConfinementTier
 }
 
 /// <summary>What to start: the app (or its DLL under dotnet) in plugin-host mode.</summary>
-internal sealed record LaunchSpec(string Exe, IReadOnlyList<string> Args, string WorkingDir, string PluginDir, string ProfileName);
+internal sealed record LaunchSpec(string Exe, IReadOnlyList<string> Args, string WorkingDir, string PluginDir, string ProfileName,
+    IReadOnlyDictionary<string, string> Environment);
 
 /// <summary>A started plugin process, whichever way it was started.</summary>
 internal interface IChildProcess : IDisposable
@@ -39,18 +40,31 @@ internal static class ChildLauncher
     private static readonly SemaphoreSlim Probing = new(1, 1);
     private static bool? _appContainerWorks;
 
-    /// <summary>Environment for the child: the app's, without the NULLWAVE_* variables (API keys stay in the app).</summary>
-    public static Dictionary<string, string> ChildEnvironment() =>
-        Environment.GetEnvironmentVariables().Cast<System.Collections.DictionaryEntry>()
-            .Where(e => !((string)e.Key).StartsWith("NULLWAVE_", StringComparison.OrdinalIgnoreCase))
+    // What .NET and the system need to start a program. Everything else stays out: some people keep passwords and keys there.
+    private static readonly HashSet<string> Passed = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "SystemRoot", "SystemDrive", "windir", "ComSpec", "OS", "PATH", "PATHEXT", "NUMBER_OF_PROCESSORS",
+        "TEMP", "TMP", "TMPDIR", "HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "ProgramData",
+        "ProgramFiles", "ProgramFiles(x86)", "ProgramW6432", "LANG", "LANGUAGE", "TZ", "LD_LIBRARY_PATH",
+    };
+    private static readonly string[] PassedPrefixes = ["DOTNET_", "PROCESSOR_", "LC_"];
+
+    /// <summary>Environment for the child: a short list from the app's own, plus what this plugin is known to read.</summary>
+    public static Dictionary<string, string> ChildEnvironment(IReadOnlyDictionary<string, string> forPlugin)
+    {
+        var environment = Environment.GetEnvironmentVariables().Cast<System.Collections.DictionaryEntry>()
+            .Where(e => Passed.Contains((string)e.Key) || PassedPrefixes.Any(p => ((string)e.Key).StartsWith(p, StringComparison.OrdinalIgnoreCase)))
             .ToDictionary(e => (string)e.Key, e => (string?)e.Value ?? "", StringComparer.OrdinalIgnoreCase);
+        foreach (var (name, value) in forPlugin) environment[name] = value;
+        return environment;
+    }
 
     /// <summary>Starts a plugin host: inside a Windows AppContainer when that works on this machine, otherwise as a plain child process limited by a job object.</summary>
     public static async Task<IChildProcess> StartAsync(LaunchSpec spec, CancellationToken ct)
     {
         if (OperatingSystem.IsWindows() && await AppContainerWorksAsync(spec, ct))
-            return AppContainerProcess.Start(spec, ChildEnvironment());
-        return PlainChildProcess.Start(spec, ChildEnvironment());
+            return AppContainerProcess.Start(spec, ChildEnvironment(spec.Environment));
+        return PlainChildProcess.Start(spec, ChildEnvironment(spec.Environment));
     }
 
     /// <summary>
@@ -70,7 +84,7 @@ internal static class ChildLauncher
             try
             {
                 var probe = spec with { PluginDir = AppContext.BaseDirectory, ProfileName = "NullWave.Plugin.probe" };
-                using var process = AppContainerProcess.Start(probe, ChildEnvironment());
+                using var process = AppContainerProcess.Start(probe, ChildEnvironment(probe.Environment));
                 var pipe = new PluginPipe(process.Output, process.Input, 4096);
                 await pipe.WriteAsync(new { id = 0, method = "shutdown", args = new { } });
                 await process.WaitForExitAsync(ct).WaitAsync(TimeSpan.FromSeconds(15), ct);

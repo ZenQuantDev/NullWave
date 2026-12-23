@@ -6,7 +6,7 @@ namespace NullWave.Plugins.Contracts;
 /// and an equal or newer minor; a plugin built for a newer minor may use members this host does not have.</summary>
 public static class ContractsInfo
 {
-    public const string ApiVersion = "1.2"; // 1.1: ILyricsProvider. 1.2: IPlaylistImportProvider, IDiscoveryProvider
+    public const string ApiVersion = "1.3"; // 1.1: ILyricsProvider. 1.2: IPlaylistImportProvider, IDiscoveryProvider. 1.3: allowsHost
 
     /// <summary>True when a manifest's apiVersion ("1.0", missing = 1.0) can run on this host.</summary>
     public static bool IsCompatible(string? apiVersion)

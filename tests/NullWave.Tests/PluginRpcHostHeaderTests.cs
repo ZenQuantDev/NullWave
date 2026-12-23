@@ -26,7 +26,7 @@ public class PluginRpcHostHeaderTests
             headers = new[] { new[] { "Host", "other.example" }, new[] { "X-Test", "kept" } },
         });
 
-        await ChildCalls.AppSide.HttpAsync(http, args, default);
+        await ChildCalls.AppSide.HttpAsync(http, new PluginPipe(Stream.Null, Stream.Null), 1, args, default);
 
         Assert.Null(capture.Seen!.Headers.Host);
         Assert.Equal("kept", capture.Seen.Headers.GetValues("X-Test").Single());
