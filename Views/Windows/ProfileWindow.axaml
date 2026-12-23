@@ -283,7 +283,7 @@
                                 <controls:WaveBars Fill="White" Opacity="0.28" BarWidth="4" Gap="5" Margin="16,24"/>
                             </Border>
 
-                            <Button Classes="icon-btn" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,12,12,0"
+                            <Button x:Name="CardMenuButton" Classes="icon-btn" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,12,12,0"
                                     Background="#40000000" CornerRadius="{StaticResource RadiusFull}"
                                     ToolTip.Tip="{loc:Loc Profile_Tooltip_MoreOptions}">
                                 <material:MaterialIcon Kind="DotsVertical" Width="20" Height="20" Foreground="White"/>
