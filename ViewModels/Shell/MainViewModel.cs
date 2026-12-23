@@ -193,6 +193,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         AudiobookLibrary?.Refresh();
         Playlist?.Refresh();
         ActiveCollections?.Refresh();
+        Profile?.RefreshLanguage();
     }
     public bool IsOnLibraryPage => CurrentPage == "Library";
     public bool IsOnRadioPage => CurrentPage == "Radio";

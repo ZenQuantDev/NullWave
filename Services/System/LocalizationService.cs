@@ -63,6 +63,7 @@ public class LocalizationService : INotifyPropertyChanged
         format.DayNames = names.DayNames;
         format.AbbreviatedDayNames = names.AbbreviatedDayNames;
         CultureInfo.DefaultThreadCurrentCulture = culture;
+        CultureInfo.CurrentCulture = culture; // Avalonia gives the UI thread its own culture, which hides the default on a later switch
     }
 
     /// <summary>"December 2026", in the form that follows "since" (Russian: "декабря 2026").</summary>
