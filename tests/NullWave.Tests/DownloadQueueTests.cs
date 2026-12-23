@@ -130,6 +130,31 @@ public sealed class DownloadQueueTests : IDisposable
     }
 
     [Fact]
+    public async Task Stopping_a_playlist_keeps_finished_songs_and_forgets_the_rest()
+    {
+        Mode("playlist_second_hangs");
+        (int Done, int Failed, int Skipped)? result = null;
+        _service.PlaylistBatchCompleted += (_, done, failed, skipped) => result = (done, failed, skipped);
+        var run = _service.DownloadPlaylistAsync("https://youtube.com/playlist?list=PL2");
+        for (var i = 0; i < 400 && Directory.GetFiles(_downloads, "*.part").Length == 0; i++) await Task.Delay(50);
+        Assert.Single(Directory.GetFiles(_downloads, "*.part")); // the second song is running
+
+        var import = Assert.Single(_service.ActivePlaylists);
+        import.Stop();
+        await run.WaitAsync(TimeSpan.FromSeconds(10));
+
+        Assert.True(import.IsStopped);
+        Assert.Equal((1, 0, 0), result);
+        Assert.Equal("First", Assert.Single(_library.GetAll()).Title);
+        Assert.Empty(Directory.GetFiles(_downloads, "*.part"));
+        Assert.False(_service.IsBusy);
+        var saved = new DownloadQueueStore(QueueFile); // read again from disk: nothing continues at the next start
+        Assert.Empty(saved.Playlists);
+        Assert.Empty(saved.Tracks);
+        Assert.Empty(saved.Failures);
+    }
+
+    [Fact]
     public void A_damaged_queue_file_starts_empty()
     {
         File.WriteAllText(QueueFile, "{ not json");

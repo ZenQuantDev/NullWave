@@ -30,6 +30,15 @@ switch (mode)
         File.WriteAllText(listed, "fake audio data");
         Console.WriteLine(listed);
         break;
+    case "playlist_second_hangs": // two songs: the first arrives, the second stays half-written
+        if (Array.IndexOf(args, "--flat-playlist") >= 0)
+        {
+            Console.WriteLine("{\"id\":\"aaaaaaaaaaa\",\"title\":\"First\",\"artist\":\"Artist\"}");
+            Console.WriteLine("{\"id\":\"bbbbbbbbbbb\",\"title\":\"Second\",\"artist\":\"Artist\"}");
+            break;
+        }
+        if (args[^1].Contains("bbbbbbbbbbb")) goto case "partial";
+        goto case "success";
     case "error":
         Console.Error.WriteLine("ERROR: Video unavailable");
         Environment.Exit(1);
