@@ -134,10 +134,26 @@ $bars = foreach ($i in 0..639) {
     $h = [int](12 + 104 * [math]::Abs([math]::Sin($i * 0.9) * 0.45 + [math]::Sin($i * 0.37 + 1) * 0.55) * (0.45 + 0.55 * [math]::Abs([math]::Sin($i * 0.041 + 0.6))))
     "M$($i * 8 + 2) $(60 - $h / 2)h4v$($h)h-4z"
 }
-$bars = ($bars -join '').Replace(',', '.')
 $svg = '<svg viewBox="0 0 5120 120" preserveAspectRatio="none" aria-hidden="true"><use href="#bars"/></svg>'
-$wave = "<svg width=`"0`" height=`"0`" hidden><defs><path id=`"bars`" d=`"$bars`"/></defs></svg><div class=`"wave`">$svg<div class=`"played`">$svg</div></div>"
+# Snow on top of every bar, shown in winter (theme.js).
+$caps = (0..639 | ForEach-Object { if ($bars[$_] -match '^M(\d+) ([\d.]+)') { "M$([int]$Matches[1] - 1) $($Matches[2])v2h6v-2q-3 -6 -6 0z" } }) -join ''
+$bars = ($bars -join '').Replace(',', '.')
+$wave = "<svg width=`"0`" height=`"0`" hidden><defs><path id=`"bars`" d=`"$bars`"/></defs></svg><div class=`"wave`">$svg<div class=`"played`">$svg</div><svg class=`"caps`" viewBox=`"0 0 5120 120`" preserveAspectRatio=`"none`" aria-hidden=`"true`"><path d=`"$caps`"/></svg></div>"
 $cut = "<div class=`"cut`">$svg<div class=`"kept`">$svg</div></div>"
+
+# The winter picture behind the top of the front page: hills with spruces, and one tile of snowflakes used twice. Fixed formulas, like the bars.
+function Get-Hill([int] $y, [double] $length, [double] $shift, [double] $x) { [int]($y + 26 * [math]::Sin($x / $length + $shift) + 12 * [math]::Sin($x / $length * 2.7 + $shift * 2)) }
+function Get-HillPath([int] $y, [double] $length, [double] $shift) { "M0 300$((0..160 | ForEach-Object { "L$($_ * 32) $(Get-Hill $y $length $shift ($_ * 32))" }) -join '')V300z" }
+$spruces = foreach ($i in 0..127) {
+    if ([math]::Sin($i * 0.5) + [math]::Sin($i * 0.23 + 1) -lt 0.1) { continue }   # groups with open snow between them
+    $x = [int]($i * 40 + 14 * [math]::Sin($i * 2.3)); $h = [int](44 + 22 * [math]::Sin($i * 1.7)); $w = [int]($h / 4)
+    "M$x $((Get-Hill 130 430 0.5 $x) + 6 - $h)l$w $([int]($h * 0.45))h-$([int]($w / 3))l$w $([int]($h * 0.55))h-$(2 * (2 * $w - [int]($w / 3)))l$w -$([int]($h * 0.55))h-$([int]($w / 3))z"
+}
+$flakes = foreach ($i in 1..90) { "<circle cx=`"$([int]($i * 0.7548777 % 1 * 780 + 10))`" cy=`"$([int]($i * 0.5698403 % 1 * 780 + 10))`" r=`"$(1 + $i * 7 % 5 / 2)`"/>" }
+$sky = '<rect width="100%" height="100%" fill="url(#flakes)"/></svg>'
+$winter = "<svg class=`"winter snow far`" aria-hidden=`"true`"><defs><pattern id=`"flakes`" width=`"800`" height=`"800`" patternUnits=`"userSpaceOnUse`">$($flakes -join '')</pattern></defs>$sky" +
+    "<svg class=`"winter hills`" viewBox=`"0 0 5120 300`" aria-hidden=`"true`"><path class=`"back`" d=`"$(Get-HillPath 130 430 0.5)$($spruces -join '')`"/><path d=`"$(Get-HillPath 205 610 2)`"/></svg>" +
+    "<svg class=`"winter snow near`" aria-hidden=`"true`">$sky"
 
 # {{shot:name|width|height|alt|phone}}: one picture per look (light, dark, true black), the CSS shows the right one. "phone" adds a readable crop for small screens.
 function Expand-Shots([string] $html) {
@@ -152,7 +168,7 @@ function Expand-Shots([string] $html) {
     })
 }
 Write-Page 'index.html' '' 'Free music player and organizer for Windows and Linux: local files, YouTube, SoundCloud and Bandcamp in one library. No accounts, no tracking.' `
-    (Expand-Shots (Get-Content (Join-Path $PSScriptRoot 'index.body.html') -Raw).Replace('{{cut}}', $cut).Replace('{{version}}', $enc::HtmlEncode($version)).Replace('{{windows}}', $first.Windows).Replace('{{linux}}', $first.Linux).Replace('{{wave}}', $wave)) 'home'
+    (Expand-Shots (Get-Content (Join-Path $PSScriptRoot 'index.body.html') -Raw).Replace('{{cut}}', $cut).Replace('{{version}}', $enc::HtmlEncode($version)).Replace('{{windows}}', $first.Windows).Replace('{{linux}}', $first.Linux).Replace('{{wave}}', $wave).Replace('{{winter}}', $winter)) 'home'
 
 Write-Page 'legal.html' 'Legal and safety' 'Terms, privacy, security, licences and safety notices of NullWave in one place.' `
     ((Get-Content (Join-Path $PSScriptRoot 'legal.body.html') -Raw).Replace('{{license}}', $enc::HtmlEncode((Get-Content (Join-Path $root 'LICENSE') -Raw))))

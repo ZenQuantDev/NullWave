@@ -16,6 +16,8 @@ There is no 0.6.7. Schema 13 is in: no more database changes in 0.7.0. Debug and
 - Radio directory with the stations of every radio plugin; .pls and .m3u stations play.
 - Settings > Integrations: buttons on the right, "More" menu, cards of equal size, Russian texts, websites of a store plugin shown before Install.
 - Website with its design system (`docs/DESIGN-SYSTEM.md`), store guide (`docs/PUBLISHING.md`).
+- Winter (asked for by the owner): snow on the website's front page from 1 December to 31 January (`docs/DESIGN-SYSTEM.md` 6b), four CC0 winter wallpapers and the scene "Snowy night".
+  Seen in headless Firefox from 320 to 5120 px and in the app on Windows. Not checked: Chrome, Safari, real phones (also how smooth the snow is), Linux.
 
 **Next, in this order:**
 1. **Better tags (genre, year).** Many smart playlists come out nearly the same because songs have few tags. First the owner presses the library health button
