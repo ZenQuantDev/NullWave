@@ -227,7 +227,7 @@ See also: [research 05 multi image wallpaper scenes 3 to 10 photos per scene](RE
 | **None** | Plain theme background | – |
 | **AccentGlow** | Soft glow in the current accent colour | `WallpaperLayer.axaml` |
 | **Scene** | 9 vector scenes drawn in XAML from the accent/duotone palette: aurora (default), horizon, spotlight, duotone, dusk, forest, seaside, bloom, abstract. 7 have a *lite* variant for the Minimal effects tier; spotlight and dusk are OLED-safe | `WallpaperScenes.cs`, `WallpaperLayer.axaml` |
-| **BuiltIn** | 6 paintings shipped as assets (1600 px, about 1.8 MB together): Great Wave, Impression Sunrise, Starry Night over the Rhône, Fighting Temeraire, Earthrise (OLED-safe), and the exclusive Starry Night | `WallpaperBuiltIns.cs`, `Assets/Art/*` |
+| **BuiltIn** | 10 pictures shipped as assets (1600 px, about 3.8 MB together): Great Wave, Impression Sunrise, Starry Night over the Rhône, Fighting Temeraire, Earthrise (OLED-safe), four winter pictures (23-Dec-2026), and the exclusive Starry Night | `WallpaperBuiltIns.cs`, `Assets/Art/*` |
 | **Custom** | Your own PNG/JPEG/WebP (format sniffed from the bytes, max 25 MB), copied into the art cache; older imports are pruned | `WallpaperImport.cs`, `WallpaperService.PruneWallpaperCache` |
 
 #### 1.2 Controls (Settings → Appearance → Background Scenes)

@@ -64,6 +64,7 @@ public class SceneDataTests
             var ids = DataScenes.All.Select(s => s.Id).ToArray();
             Assert.Contains("nightsky", ids);
             Assert.Contains("embers", ids);
+            Assert.Contains("snowynight", ids);
             Assert.Contains("mine", ids);
             Assert.DoesNotContain("aurora", ids);
             Assert.Equal("Mine", WallpaperScenes.Find("mine")!.Name);

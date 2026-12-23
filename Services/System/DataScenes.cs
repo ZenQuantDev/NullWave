@@ -24,6 +24,19 @@ public static class DataScenes
       ] }
     """;
 
+    // Still on purpose: no drift, so it costs nothing after the first drawing.
+    private const string SnowyNight = """
+    { "id": "snowynight", "name": "Snowy night", "oledSafe": false, "background": "#0B1518",
+      "layers": [
+        { "type": "radial", "color": "#B7C8D0", "x": 0.8, "y": 0.15, "size": 0.3, "opacity": 0.3 },
+        { "type": "radial", "color": "#F3EEF0", "x": 0.8, "y": 0.15, "size": 0.04, "opacity": 0.8, "full": true },
+        { "type": "radial", "color": "#B7C8D0", "x": 0.2, "y": 1.25, "size": 0.5, "opacity": 0.75 },
+        { "type": "radial", "color": "#B7C8D0", "x": 0.85, "y": 1.3, "size": 0.55, "opacity": 0.6, "full": true },
+        { "type": "stars", "color": "#FFFFFF", "count": 120, "size": 2.2, "opacity": 0.55, "seed": 12, "full": true },
+        { "type": "stars", "color": "#FFFFFF", "count": 45, "size": 4.5, "opacity": 0.5, "seed": 25, "full": true }
+      ] }
+    """;
+
     private const string Embers = """
     { "id": "embers", "name": "Embers", "oledSafe": false,
       "layers": [
@@ -73,6 +86,7 @@ public static class DataScenes
 
         Add(NightSky, "built-in nightsky");
         Add(Embers, "built-in embers");
+        Add(SnowyNight, "built-in snowynight");
         try
         {
             if (Directory.Exists(folder))

@@ -61,7 +61,17 @@ public static class WallpaperBuiltIns
     public static readonly BuiltInDef Earthrise = new("earthrise", "BuiltIn_earthrise", "BuiltIn_earthrise_Desc",
         "avares://NullWave/Assets/Art/earthrise.jpg", oledSafe: true, exclusive: false);
 
-    public static readonly IReadOnlyList<BuiltInDef> All = new[] { Greatwave, Impression, Starryrhone, Temeraire, Earthrise, StarryNight };
+    // Winter, from the Cleveland Museum of Art's Open Access collection (CC0).
+    public static readonly BuiltInDef Kambara = new("kambara", "BuiltIn_kambara", "BuiltIn_kambara_Desc",
+        "avares://NullWave/Assets/Art/evening-snow-kambara.jpg", oledSafe: false, exclusive: false);
+    public static readonly BuiltInDef Dutchwinter = new("dutchwinter", "BuiltIn_dutchwinter", "BuiltIn_dutchwinter_Desc",
+        "avares://NullWave/Assets/Art/winter-night-dutch-town.jpg", oledSafe: false, exclusive: false);
+    public static readonly BuiltInDef Wintersky = new("wintersky", "BuiltIn_wintersky", "BuiltIn_wintersky_Desc",
+        "avares://NullWave/Assets/Art/a-winter-sky.jpg", oledSafe: false, exclusive: false);
+    public static readonly BuiltInDef Winterfield = new("winterfield", "BuiltIn_winterfield", "BuiltIn_winterfield_Desc",
+        "avares://NullWave/Assets/Art/winter-landscape-post.jpg", oledSafe: false, exclusive: false);
+
+    public static readonly IReadOnlyList<BuiltInDef> All = new[] { Greatwave, Impression, Starryrhone, Temeraire, Earthrise, Kambara, Dutchwinter, Wintersky, Winterfield, StarryNight };
 
     /// <summary>Looks up a built-in painting by id (case-insensitive); null if unknown.</summary>
     public static BuiltInDef? Find(string? id) =>

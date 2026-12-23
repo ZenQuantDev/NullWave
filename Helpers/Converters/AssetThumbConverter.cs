@@ -23,7 +23,7 @@ public class AssetThumbConverter : IValueConverter
         return Load(uri);
     }
 
-    /// <summary>Decodes the thumbnails on a pool thread so the gallery finds them ready; decoding six paintings on the UI thread held the Appearance tab for about half a second.</summary>
+    /// <summary>Decodes the thumbnails on a pool thread so the gallery finds them ready; decoding the paintings on the UI thread held the Appearance tab for about half a second.</summary>
     public static void Warm(IEnumerable<string> uris)
     {
         var wanted = uris.Where(u => !string.IsNullOrWhiteSpace(u)).Distinct().ToList();
