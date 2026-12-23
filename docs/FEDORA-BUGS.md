@@ -163,7 +163,8 @@ shows an empty box where the volume and buttons go; it fills in when the app has
 - **Steps:** switch the language and look at songs that are on screen. Open the queue or lyrics at the normal window size.
 - **Actual:** (a) after item 10's fix, rows already on screen still show the old month name until they are drawn anew (restart).
   (b) with the panel open the date is cut ("23 Dec 2("), in Russian the heading "Добавлено" too. Noto Sans is wider than the Windows font.
-- **Status:** **fixed 23-Dec-2026**: rows follow the language at once, and all columns fit beside the queue at 1280 x 780 (seen on Windows, in Russian). Not seen with Noto Sans.
+- **Status:** **fixed 23-Dec-2026**: rows follow the language at once, and all columns fit beside the queue at 1280 x 780 (seen on Windows, in Russian).
+  Seen on Fedora with Noto Sans too, 23-Dec-2026: nothing is cut beside the queue or the lyrics.
 
 ## 13. Tests: language tests fail when only part of the suite is run
 
@@ -256,7 +257,33 @@ shows an empty box where the volume and buttons go; it fills in when the app has
 ## 22. "Member since" always shows the current month
 
 - **Found** in the code, 23-Dec-2026, all systems. The date of the first start was no longer stored since 0.6, so the month moved on and the Veteran badge could not be earned.
-- **Status:** **fixed 23-Dec-2026**. A profile without a date gets the age of its data folder.
+- **Status:** **fixed 23-Dec-2026**. A profile without a date gets the age of its data folder (on Linux see 23).
+
+## 23. Linux: "Member since" of an existing profile becomes the current month
+
+- **Found:** 23-Dec-2026 on Fedora, commit `6a4c3eb`.
+- **Steps:** take a profile without `CreatedAt` in `profile.json` (as 0.6 leaves it) in a folder from an earlier month, start NullWave, open Profile.
+- **Expected:** the month of the first start. **Actual:** the month in which something in the folder last changed, so nearly always the current one. It is then saved.
+- **Cause:** `Directory.GetCreationTimeUtc` in `UserProfileViewModel` gives the last change on Linux, not the creation. Compared here on btrfs and tmpfs with `stat -c %w`:
+  a folder made on 07-Dec-2026 reads as 23-Dec-2026.
+- **Fine before too:** a new profile gets today's date, and a saved date stays ("March 2025").
+- **Status:** **fixed 23-Dec-2026**: the date of the first song added counts when it is older than the folder seems. Seen in the app: first song from March, "March 2026".
+  Limit: without songs, or when the first ones were removed, Linux still shows a later month. A date saved by a test build of `6a4c3eb` stays.
+
+## 24. Linux: a full test run leaves 7 keys in the real keyring
+
+- **Found:** 23-Dec-2026 on Fedora, commit `6a4c3eb`. One entry before `dotnet test`, 8 after it; every run adds 7.
+- **Cause:** tests make a real `KeyStoreService` for a temporary folder (plugin and settings tests). Since item 11 every folder gets a key of its own, and nobody removes it.
+  Users: a scratch folder that is deleted by hand also leaves its key behind (harmless, a few bytes).
+- **Status:** **fixed 23-Dec-2026**: on Linux the tests run without a D-Bus session, as on GitHub, so they cannot reach the keyring; a test guards this. One entry before and after a
+  full run. The plugin tests also shared `/tmp/test-keys.enc` between runs; they use the folder of the run now. The real key was not touched. The entries of 23-Dec-2026 were removed from the laptop.
+
+## 25. Tests: `A_slow_keyring_does_not_hold_up_a_new_identity` can fail on Windows
+
+- **Found:** 23-Dec-2026, CI run 51385831998 for `6a4c3eb`, only on Windows. 2510 of 2510 pass on Fedora and on the Windows PC.
+- **Actual:** `IOException`: `keys.enc.tmp` is being used by another process, when the test deletes its folder.
+- **Cause:** the key is still being written in the background at that moment. The app is not affected.
+- **Status:** **fixed 23-Dec-2026**: the test waits for the background write (`IdentityService.Saving`) before it deletes the folder.
 
 ## Seen on 23-Dec-2026, but not NullWave bugs
 
@@ -304,6 +331,12 @@ newest commit. Every run used an empty scratch folder. The letters are those of 
 | B | Pairing over Wi-Fi: laptop 0.7.0 as host, Windows 0.7.1 (in development) as guest | same code (796 578) on both, paired, "Read only", no log errors, no firewall change needed. Windows reports it reached the laptop again after its own restart |
 | B | Pairing of two copies on the laptop (loopback) | same code on both, paired |
 | - | Profile: "Save as image", "Export profile card" | wrong, fixed: item 15 |
+| 11 | Own key per folder, real keyring (oo7), commit `6a4c3eb` | passed: keys deleted in one folder, the other two still opened; a folder from the version before got its own key at the first start; the shared key and the real files were not touched |
+| 20 | First start of a new folder with Profile open, keyring open | passed: window after 2.2 s, Profile at once, no warnings. A closed keyring was not tried |
+| 22 | "Member since": new, saved date, no date | right; the third only after the fix of item 23 |
+| 7b, 12 | Russian song list beside queue and lyrics, 1280 x 780; language switched with songs on screen | passed |
+| 17 | File sizes on the Files page in Russian | passed (Б, КБ, МБ). Small: "1016.3 КБ" has a point, Russian uses a comma |
+| 21 | Dock icon | not tested, no AppImage of this commit |
 
 **Not tested:** wipe (on purpose, item 11); the environment of a plugin process (no plugin could be installed); pairing with Windows as host, Deny, a used
 invite; the rest of section B (listening by ear, media keys and widget, tray, drag and drop, gamepad, battery, real keys in the keyring,

@@ -6,7 +6,7 @@ Shortened at the end of 22-Dec-2026: finished work is in `CHANGELOG.md`, the det
 ## Start here
 
 **State.** 0.7.0 is feature-complete and in **feature freeze** (owner, 22-Dec-2026): only fixes, texts and docs, plus item 1 below. New ideas go to `ROADMAP.md` for 0.7.1 or later.
-There is no 0.6.7. Schema 13 is in: no more database changes in 0.7.0. Debug and Release build with 0 warnings, 2510 tests pass (23-Dec-2026, Windows and Arch).
+There is no 0.6.7. Schema 13 is in: no more database changes in 0.7.0. Debug and Release build with 0 warnings, 2514 tests pass (23-Dec-2026, Fedora).
 
 **Done 23-Dec-2026** (details in `CHANGELOG.md`):
 - Stop button for a running playlist download. Tried with the fake downloader; owner: try it once with a real playlist.
@@ -24,7 +24,7 @@ There is no 0.6.7. Schema 13 is in: no more database changes in 0.7.0. Debug and
 1. **Better tags (genre, year).** Many smart playlists come out nearly the same because songs have few tags. First the owner presses the library health button
    (Settings > Maintenance) on the real library and sends the numbers. Then decide: skip, a small part, or all of FUTURE-DESIGN 19. No database changes.
 2. Owner: the boxes still open in `docs/HOME-TESTS.md` (support bundle, laptop battery, audio by ear; upgrade and wipe were confirmed 23-Dec-2026).
-3. Fedora: Claude's part of [FEDORA-CHECKLIST-0.7.0.md](FEDORA-CHECKLIST-0.7.0.md) was run on 23-Dec-2026; results and bugs are in [FEDORA-BUGS.md](FEDORA-BUGS.md) (items 9 to 22 and the table
+3. Fedora: Claude's part of [FEDORA-CHECKLIST-0.7.0.md](FEDORA-CHECKLIST-0.7.0.md) was run on 23-Dec-2026; results and bugs are in [FEDORA-BUGS.md](FEDORA-BUGS.md) (items 9 to 25 and the table
    "Tested on Fedora"). All bugs of the app in that list are fixed (open by choice: the pairing clock in item 19; 5 and 6 are not ours). FLAC and "Save as image" were also checked on Windows. Left: section B (owner).
    Test machines for Linux: Ubuntu (GNOME) and Arch (KDE) in Hyper-V on the owner's PC, `nw-ubuntu` and `nw-arch`, login in `%LOCALAPPDATA%\NullWaveVM\login.txt`; start them only when needed.
 4. The release banner (the README screenshots are new since 23-Dec-2026); publish the website and the plugin list (below).
