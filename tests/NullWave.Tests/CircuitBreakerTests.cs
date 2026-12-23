@@ -11,6 +11,28 @@ namespace NullWave.Tests;
 
 public class CircuitBreakerTests
 {
+    /// <summary>A clock somebody sets back: the time of day jumps, the time that passes does not.</summary>
+    private sealed class JumpingClock : TimeProvider
+    {
+        public TimeSpan TimeOfDay, Passed;
+        public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+        public override long GetTimestamp() => Passed.Ticks;
+        public override DateTimeOffset GetUtcNow() => DateTimeOffset.UnixEpoch.AddYears(50) + TimeOfDay + Passed;
+    }
+
+    [Fact]
+    public async Task A_clock_set_back_does_not_make_the_pause_longer()
+    {
+        var clock = new JumpingClock();
+        var breaker = new CircuitBreaker("clock", failureThreshold: 1, TimeSpan.FromMinutes(1), clock);
+        Assert.Null(await breaker.ExecuteAsync<string>(() => throw new HttpRequestException("offline")));
+
+        clock.TimeOfDay = TimeSpan.FromHours(-4);
+        Assert.Equal(TimeSpan.FromMinutes(1), breaker.RetryAfter);
+        clock.Passed = TimeSpan.FromMinutes(1);
+        Assert.Equal(CircuitState.HalfOpen, breaker.State);
+    }
+
     [Fact]
     public async Task A_shorter_Retry_After_shortens_the_pause()
     {

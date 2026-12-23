@@ -403,6 +403,15 @@ public class DatabaseSafetyTests : IDisposable
     }
 
     [Fact]
+    public void A_backup_dated_in_the_future_does_not_stop_new_ones()
+    {
+        var db = Touch(Path.Combine(_tempDir, "library.db"), new DateTime(2026, 9, 21, 8, 0, 0));
+        Touch(Path.Combine(_tempDir, "library-20260918-120000.db"), DateTime.Now);
+        Touch(Path.Combine(_tempDir, "library-20270921-120000.db"), DateTime.Now); // made while the clock was a year ahead
+        Assert.True(DatabaseService.BackupIsDue(db, _tempDir, new DateTime(2026, 9, 21, 9, 0, 0)));
+    }
+
+    [Fact]
     public void Schema_version_advances_and_misclassified_radio_is_repaired()
     {
         // 1. Setup: create a raw DB with a misclassified track and an old schema version

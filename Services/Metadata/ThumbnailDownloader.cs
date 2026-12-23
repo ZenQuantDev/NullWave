@@ -20,7 +20,7 @@ public static class ThumbnailDownloader
     // Disk sidecar so restarts after a purge don't re-walk the 4-URL ladder
     // for URLs already known to be dead.
     private static readonly string NegCachePath = Path.Combine(NullWavePaths.DataDir, "thumb-404-cache.json");
-    private static DateTime _lastNegPersist = DateTime.MinValue;
+    private static long? _lastNegPersist; // Environment.TickCount64
     private const int NegCacheMaxEntries = 5000;
     private const int NegCachePersistIntervalSeconds = 30;
 
@@ -46,8 +46,8 @@ public static class ThumbnailDownloader
 
     private static void PersistNegativeCache()
     {
-        if ((DateTime.UtcNow - _lastNegPersist).TotalSeconds < NegCachePersistIntervalSeconds) return;
-        _lastNegPersist = DateTime.UtcNow;
+        if (Environment.TickCount64 - _lastNegPersist < NegCachePersistIntervalSeconds * 1000) return;
+        _lastNegPersist = Environment.TickCount64;
         try
         {
             // Bounded write: keep only the most-recently-added entries up to the cap.

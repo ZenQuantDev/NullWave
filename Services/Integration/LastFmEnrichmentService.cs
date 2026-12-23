@@ -108,7 +108,7 @@ public partial class LastFmEnrichmentService
         var tried = manual ? new() : LoadTried();
         var untagged = _library.GetAll()
             .Where(t => t.Tags.Count == 0 && !string.IsNullOrWhiteSpace(t.Title) && t.Title != t.Url
-                && !(tried.TryGetValue(t.Id, out var at) && DateTime.UtcNow - at < RetryAfter))
+                && !(tried.TryGetValue(t.Id, out var at) && UtcTime.IsRecent(at, RetryAfter)))
             .ToList();
 
         if (untagged.Count == 0)
