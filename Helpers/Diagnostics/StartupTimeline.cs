@@ -51,6 +51,7 @@ public static class StartupTimeline
         Log.Debug("[STARTUP-TIME] {Ms,6} ms  {Name}", ms, name);
     }
 
+    /// <summary>A copy of the start steps measured so far, in milliseconds.</summary>
     public static IReadOnlyList<(string Name, long Ms)> Snapshot()
     {
         lock (Gate) return Marks.ToArray();
@@ -60,6 +61,7 @@ public static class StartupTimeline
     public static string Summary()
         => string.Join(" | ", Snapshot().Select(m => $"{m.Name} {m.Ms} ms"));
 
+    /// <summary>Writes all start steps to the log in one line.</summary>
     public static void LogSummary() => Log.Information("[STARTUP-TIME] {Summary}", Summary());
 
     internal static void ResetForTests(Func<long>? clock = null)

@@ -26,6 +26,7 @@ public class RadioBrowserProvider
         return client;
     }
 
+    /// <summary>The stream address of the best-voted working station with this name, or null.</summary>
     public static async Task<string?> ResolveStreamAsync(string stationName, CancellationToken ct = default)
     {
         try
@@ -100,6 +101,7 @@ public class RadioBrowserProvider
         finally { _serverLock.Release(); }
     }
 
+    /// <summary>Reads the answer of Radio Browser. Only web addresses are taken, each one once.</summary>
     internal static List<RadioChannel> ParseStations(string json)
     {
         var results = new List<RadioChannel>();

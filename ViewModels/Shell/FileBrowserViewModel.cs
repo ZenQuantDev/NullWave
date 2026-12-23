@@ -145,6 +145,7 @@ public partial class FileBrowserViewModel : ObservableObject
         }
     }
 
+    /// <summary>Loads the drives and the first folder when the page is opened for the first time.</summary>
     public async Task EnsureInitializedAsync()
     {
         if (_initialized) return;
@@ -178,6 +179,7 @@ public partial class FileBrowserViewModel : ObservableObject
     private Task NavigateToAsync(FileSystemNode? node)
         => node == null ? ShowThisPcAsync() : NavigateToPathAsync(node.Path);
 
+    /// <summary>Opens a folder and adds it to the Back history.</summary>
     public Task NavigateToPathAsync(string path) => NavigateCoreAsync(path, pushHistory: true);
 
     private async Task NavigateCoreAsync(string path, bool pushHistory)
@@ -287,6 +289,7 @@ public partial class FileBrowserViewModel : ObservableObject
 
     // ---------- drive watch ----------
 
+    /// <summary>Looks every 5 seconds for drives that were plugged in or removed.</summary>
     public void StartDriveWatch()
     {
         if (_driveWatch != null) return;
@@ -296,6 +299,7 @@ public partial class FileBrowserViewModel : ObservableObject
         _driveWatch.Start();
     }
 
+    /// <summary>Ends the watch for drives, when the page is left.</summary>
     public void StopDriveWatch()
     {
         _driveWatch?.Stop();
@@ -346,6 +350,7 @@ public partial class FileBrowserViewModel : ObservableObject
         catch (Exception ex) { Log.Debug(ex, "[FileBrowser] Drive refresh failed"); }
     }
 
+    /// <summary>Which drives are new and which are gone, compared with the list on screen.</summary>
     public static (List<FileSystemNode> Added, List<string> Removed) ComputeDriveDiff(
         IReadOnlyList<FileSystemNode> current, IReadOnlyList<FileSystemNode> fresh)
     {
@@ -683,6 +688,7 @@ public partial class FileBrowserViewModel : ObservableObject
         FileSortAscending = true;
     }
 
+    /// <summary>The length text of a file ("3:45" or "1:02:03") as a time; zero when there is none.</summary>
     internal static TimeSpan LengthOf(FileSystemNode n) =>
         n.Duration is { Length: > 0 } d && TimeSpan.TryParse(d.Count(c => c == ':') == 1 ? "0:" + d : d, out var t) ? t : TimeSpan.Zero;
 
@@ -826,6 +832,7 @@ public partial class FileBrowserViewModel : ObservableObject
         }
     }
 
+    /// <summary>Takes over the files selected in the list.</summary>
     public void UpdateSelection(IEnumerable<FileSystemNode>? nodes)
     {
         _selection.Clear();
@@ -858,6 +865,7 @@ public partial class FileBrowserViewModel : ObservableObject
         MediaType = MediaType.Music
     };
 
+    /// <summary>The same id for the same path each time, so a file that is not in the library can still be the playing song.</summary>
     internal static Guid StableIdForPath(string path)
     {
         var n = path.Replace('\\', '/').TrimEnd('/');
@@ -871,6 +879,7 @@ public partial class FileBrowserViewModel : ObservableObject
         return new Guid(bytes);
     }
 
+    /// <summary>The folder above. A drive gives "" (the drive list), and the drive list gives null.</summary>
     internal static string? ParentOf(string path)
     {
         if (path.Length == 0) return null;

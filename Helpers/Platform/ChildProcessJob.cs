@@ -20,6 +20,7 @@ internal static class ChildProcessJob
     // Never closed on purpose: Windows closes it with the process, and that is what ends the children.
     private static readonly Lazy<IntPtr> Job = new(Create);
 
+    /// <summary>Ties a started program to NullWave, so it ends together with it.</summary>
     public static void Add(Process process)
     {
         try

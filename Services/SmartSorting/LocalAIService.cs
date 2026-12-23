@@ -56,6 +56,7 @@ public partial class LocalAIService : IDisposable
         _ = StartHealingPingAsync(_cts.Token);
     }
 
+    /// <summary>Cancels every AI request that is still running, when the app closes.</summary>
     public void Shutdown() => _cts.Cancel();
 
     public void Dispose()

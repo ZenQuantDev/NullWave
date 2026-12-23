@@ -6,6 +6,7 @@ using NullWave.Models;
 
 namespace NullWave.Helpers.Converters;
 
+/// <summary>When a song was added to this playlist, as local time.</summary>
 public class PlaylistTrackDateAddedConverter : IMultiValueConverter
 {
     public object? Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture)

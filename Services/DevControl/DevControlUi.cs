@@ -22,6 +22,7 @@ public sealed partial class DevControlCommands
     // Menus and flyouts open in their own top level, which the window list does not contain.
     private static readonly List<WeakReference<PopupRoot>> Popups = new();
 
+    /// <summary>Remembers each menu or flyout that opens, so it can be found and photographed later.</summary>
     public static void TrackPopups() =>
         Control.LoadedEvent.AddClassHandler<PopupRoot>((popup, _) =>
         {
@@ -148,6 +149,7 @@ public sealed partial class DevControlCommands
 
     private static readonly string[] DestructiveLabels = ["Удал", "Очист", "Сброс", "Стереть"];
 
+    /// <summary>The same check as IsDestructiveName for the text on a button, in English and Russian.</summary>
     internal static bool IsDestructiveLabel(string? label) =>
         label != null && (IsDestructiveName(label) || DestructiveLabels.Any(w => label.Contains(w, StringComparison.OrdinalIgnoreCase)));
 

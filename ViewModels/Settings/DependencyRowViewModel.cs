@@ -20,6 +20,7 @@ public sealed class DependencyRowViewModel : ObservableObject
     public ICommand? SecondaryCommand { get; set; }
     public string? SecondaryLabel { get; private set; }
     public bool ShowSecondary => SecondaryCommand != null && !string.IsNullOrEmpty(SecondaryLabel) && State != DependencyState.Busy;
+    /// <summary>Text of the second button; null hides it.</summary>
     public void SetSecondary(string? label) { SecondaryLabel = label; OnPropertyChanged(nameof(SecondaryLabel)); OnPropertyChanged(nameof(ShowSecondary)); }
     public DependencyState State { get; private set; }
     public string? Version { get; private set; }
@@ -35,6 +36,7 @@ public sealed class DependencyRowViewModel : ObservableObject
     public bool ShowAction => ActionCommand != null && !string.IsNullOrEmpty(ActionLabel) && State != DependencyState.Busy;
     public bool ShowNote => !string.IsNullOrEmpty(Note) && !ShowAction;
 
+    /// <summary>Shows a new state of the tool and clears the message.</summary>
     public void Update(DependencyState state, string? version = null, string? latest = null,
                        string? actionLabel = null, string? note = null)
     {
@@ -47,6 +49,7 @@ public sealed class DependencyRowViewModel : ObservableObject
         OnPropertyChanged(string.Empty);
     }
 
+    /// <summary>A short message in place of the state, for example while installing.</summary>
     public void SetMessage(string? message)
     {
         Message = message;

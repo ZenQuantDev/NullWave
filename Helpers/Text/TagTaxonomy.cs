@@ -74,6 +74,7 @@ public static class TagTaxonomy
     public static List<string> NormalizeAll(IEnumerable<string> tags) =>
         tags.Select(Normalize).Where(t => t != null).Select(t => t!).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
+    /// <summary>For each group of tags, the share of songs (0 to 1) that have at least one of its tags. Songs without tags do not count.</summary>
     public static Dictionary<string, double> ComputeDistribution(IEnumerable<Track> tracks, Dictionary<string, string[]> axes)
     {
         var counts = axes.Keys.ToDictionary(k => k, _ => 0);

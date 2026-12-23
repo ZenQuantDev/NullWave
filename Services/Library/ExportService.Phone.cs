@@ -106,6 +106,7 @@ public partial class ExportService
         }
     }, ct);
 
+    /// <summary>An artist or album name that every file system accepts, at most 80 characters.</summary>
     internal static string FolderName(string name) => Clip(FileNamer.Sanitize(name), 80);
     // Short enough for the 260 characters of a Windows path; never cuts an emoji in half.
     private static string Clip(string s, int max) => s.Length <= max ? s : s[..(char.IsHighSurrogate(s[max - 1]) ? max - 1 : max)].Trim(' ', '.');

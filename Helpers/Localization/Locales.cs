@@ -19,6 +19,7 @@ public static partial class Locales
         new("ru-RU", "Русский", Russian),
     };
 
+    /// <summary>All texts of a language; English for an unknown one.</summary>
     public static Dictionary<string, string> GetDictionary(string code)
     {
         foreach (var lang in Available)

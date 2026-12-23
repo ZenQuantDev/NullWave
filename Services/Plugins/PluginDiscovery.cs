@@ -117,6 +117,7 @@ public class PluginDiscovery
     /// <summary>The folder whose plugins may use the built-in ids.</summary>
     public string BuiltInRoot { get; init; } = NullWavePaths.BundledPluginsDir;
 
+    /// <summary>Finds the plugins in the plugin folders and loads the ones that are switched on and trusted. The rest end up in <see cref="NeedsApproval"/> or <see cref="Failures"/>.</summary>
     public async Task<List<(PluginManifest Manifest, IPlugin Plugin)>> DiscoverAndLoadAsync(
         Func<PluginManifest, IPluginHost> hostFactory,
         CancellationToken ct = default,

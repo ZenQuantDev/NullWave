@@ -44,6 +44,7 @@ public class StartupDiagnosticsService
         _library = library;
     }
 
+    /// <summary>Writes a summary of the system, tools and library to the log at start.</summary>
     public async Task RunAsync()
     {
         var sep = new string('━', 51);

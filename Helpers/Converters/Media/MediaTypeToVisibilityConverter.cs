@@ -5,6 +5,7 @@ using NullWave.Models;
 
 namespace NullWave.Helpers.Converters;
 
+/// <summary>True when the media type is the one named in the parameter.</summary>
 public class MediaTypeToVisibilityConverter : IValueConverter
 {
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)

@@ -6,6 +6,7 @@ using NullWave.Models;
 
 namespace NullWave.Helpers.Converters;
 
+/// <summary>The icon for each media type.</summary>
 public class MediaTypeToIconKindConverter : IValueConverter
 {
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)

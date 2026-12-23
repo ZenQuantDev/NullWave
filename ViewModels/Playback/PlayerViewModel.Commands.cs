@@ -90,6 +90,7 @@ public partial class PlayerViewModel
         _playback.Seek(Position);
     }
 
+    /// <summary>Jumps to a place in the song, from 0 (start) to 1 (end).</summary>
     public void SeekTo(float position)
     {
         Position = Math.Clamp(position, 0f, 1f);

@@ -96,6 +96,7 @@ internal static class MediaControlsMap
     /// <summary>MPRIS track ids are D-Bus object paths; "/org/mpris/MediaPlayer2/TrackList/NoTrack" means nothing loaded.</summary>
     public static string TrackObjectPath(Guid? id) => id is { } g ? $"/org/nullwave/track/{g:N}" : "/org/mpris/MediaPlayer2/TrackList/NoTrack";
 
+    /// <summary>The current song in the form Linux media controls expect.</summary>
     public static Dictionary<string, VariantValue> MprisMetadata(MediaSnapshot s)
     {
         var m = new Dictionary<string, VariantValue> { ["mpris:trackid"] = VariantValue.ObjectPath(TrackObjectPath(s.TrackId)) };

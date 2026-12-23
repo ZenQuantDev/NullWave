@@ -80,6 +80,7 @@ public class UpdateService : IUpdateService
     public bool IsInstalled => Manager.IsInstalled && InstallSourceInfo.CanSelfUpdate(InstallSourceInfo.Current);
     public string CurrentVersion => Manager.CurrentVersion?.ToString() ?? _displayVersion;
 
+    /// <summary>Asks GitHub for a newer version. A copy that was not installed only gets told about it.</summary>
     public async Task<UpdateCheckResult> CheckForUpdateAsync()
     {
         if (!IsInstalled) return await CheckWithoutUpdaterAsync();
@@ -156,6 +157,7 @@ public class UpdateService : IUpdateService
         }
     }
 
+    /// <summary>Downloads the update. It is installed later by <see cref="ApplyUpdatesAndRestart"/>.</summary>
     public async Task<StageResult> StageUpdateAsync(Action<int>? progress = null)
     {
         if (!IsInstalled) return new(StageOutcome.NotInstalled);
@@ -176,6 +178,7 @@ public class UpdateService : IUpdateService
         }
     }
 
+    /// <summary>Closes NullWave, installs the downloaded update and starts it again.</summary>
     public void ApplyUpdatesAndRestart()
     {
         if (!IsInstalled)

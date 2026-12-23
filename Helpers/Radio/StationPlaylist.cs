@@ -15,6 +15,7 @@ public static class StationPlaylist
     // The size limit also stops a server that sends an endless stream under a playlist name.
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(10), MaxResponseContentBufferSize = 64 * 1024 };
 
+    /// <summary>True for a web address that ends in .pls or .m3u.</summary>
     public static bool IsPlaylist(string url) =>
         IsWeb(url) && new Uri(url).AbsolutePath is var file &&
         (file.EndsWith(".pls", StringComparison.OrdinalIgnoreCase) || file.EndsWith(".m3u", StringComparison.OrdinalIgnoreCase));

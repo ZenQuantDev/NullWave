@@ -52,6 +52,7 @@ public partial class SettingsViewModel
     public System.Collections.Generic.IReadOnlyList<ModelRow> ModelRows =>
         BuildModelRows(_installedModels, SelectedModel, ModelInUse, _hardware, CanDownloadModel, ShowAllModels, L);
 
+    /// <summary>The rows of the AI model list: known models that fit, plus the ones installed or picked, each once.</summary>
     internal static System.Collections.Generic.IReadOnlyList<ModelRow> BuildModelRows(System.Collections.Generic.IReadOnlyList<string>? installed,
         string picked, string? inUse, HardwareInfo? hw, bool canDownload, bool all, Func<string, string> loc)
     {
@@ -243,6 +244,7 @@ public partial class SettingsViewModel
         }
     }
 
+    /// <summary>Checks once at start whether the AI program answers.</summary>
     public async Task ProbeOllamaOnStartupAsync()
     {
         try
@@ -263,6 +265,7 @@ public partial class SettingsViewModel
         }
     }
 
+    /// <summary>Checks every 30 seconds whether the AI program still answers.</summary>
     public void StartAIHealthCheck()
     {
         StopHealthCheck();
@@ -290,12 +293,14 @@ public partial class SettingsViewModel
         }
     }
 
+    /// <summary>Ends the 30-second check.</summary>
     public void StopHealthCheck()
     {
         _aiHealthTimer?.Dispose();
         _aiHealthTimer = null;
     }
 
+    /// <summary>Changes the AI state shown in Settings; may be called from any thread.</summary>
     public void SetAIServiceState(AIServiceState state)
     {
         if (Dispatcher.UIThread.CheckAccess()) AiServiceState = state;

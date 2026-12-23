@@ -8,9 +8,11 @@ namespace NullWave.Helpers;
 /// see-through areas filled (JPEG has no transparency and would turn them black).</summary>
 public static class ImageLoad
 {
+    /// <summary>Loads a picture the right way up; null when the file is missing or not a picture.</summary>
     public static SKBitmap? Upright(string path, SKColor? background = null) =>
         File.Exists(path) ? Upright(File.ReadAllBytes(path), background) : null;
 
+    /// <summary>Decodes a picture and turns it the way the camera marked it; null when it is not a picture.</summary>
     public static SKBitmap? Upright(byte[] bytes, SKColor? background = null)
     {
         using var data = SKData.CreateCopy(bytes);

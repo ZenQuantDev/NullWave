@@ -13,6 +13,7 @@ public static class UriSchemeRegistrar
     public const string DesktopFileName = "nullwave-url.desktop";
     private const string IconResource = "NullWave.Assets.Logo.nullwave-256.png";
 
+    /// <summary>The command Windows runs for a nullwave: link.</summary>
     public static string WindowsCommand(string exePath) => $"\"{exePath}\" \"%1\"";
 
     // Desktop entry spec quoting: backslash-escape " ` $ \ and double a literal %.
@@ -35,6 +36,7 @@ public static class UriSchemeRegistrar
         return link == null ? args : [link];
     }
 
+    /// <summary>True for a nullwave: link.</summary>
     public static bool IsLink(string text) => text.StartsWith("nullwave:", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Registers the nullwave: link handler for the current Windows user.</summary>

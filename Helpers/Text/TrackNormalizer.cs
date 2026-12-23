@@ -446,6 +446,7 @@ public static partial class TrackNormalizer
             .Where(g => g.Select(s => s.Head).Distinct(StringComparer.OrdinalIgnoreCase).Count() >= minTracks)
             .Select(g => g.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>Takes a known album name off the end of a title; null when the title does not end with one.</summary>
     public static (string Title, string Album)? StripAlbumSuffix(string title, HashSet<string> albums) =>
         SplitLastSegment(title) is { } s && albums.Contains(s.Tail) ? (s.Head, s.Tail) : null;
 

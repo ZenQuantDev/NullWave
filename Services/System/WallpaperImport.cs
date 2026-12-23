@@ -141,6 +141,7 @@ public static class WallpaperImport
 
 public static class WallpaperStatus
 {
+    /// <summary>The text key and name for the line that says which wallpaper is on.</summary>
     public static (string FormatKey, string? Arg) Describe(string style, string? sceneName, string? builtInName)
         => style switch
         {

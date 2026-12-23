@@ -6,6 +6,7 @@ using Avalonia.Media;
 
 namespace NullWave.Helpers.Converters;
 
+/// <summary>The colour of the frame around the profile picture: the two accent colours, or see-through without a frame.</summary>
 public class FrameBorderBrushConverter : IValueConverter
 {
     public static readonly FrameBorderBrushConverter Instance = new();

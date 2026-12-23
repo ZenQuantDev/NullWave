@@ -53,6 +53,7 @@ public sealed class RadioStreamHealer
 
     public bool IsProviderAvailable => Provider != null;
 
+    /// <summary>The Radio Browser id saved with a station, or null when it came from somewhere else.</summary>
     public static string? StationUuid(Track track)
     {
         var tag = track.Tags?.FirstOrDefault(value => value.StartsWith(TagPrefix, StringComparison.Ordinal));

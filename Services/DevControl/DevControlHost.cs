@@ -15,6 +15,7 @@ public sealed record DevStartupFlags(string? Home, string? Page, int? Seed, stri
 {
     public bool HasDevOnlyWork => Page != null || Seed != null || Screenshot != null || Exit;
 
+    /// <summary>Reads the dev-only start options (--page, --seed, --screenshot, --exit) from the command line.</summary>
     public static DevStartupFlags Parse(string[] args)
     {
         string? home = null, page = null, screenshot = null;
@@ -41,6 +42,7 @@ public static class DevControlHost
 {
     public static string DiscoveryFile => Path.Combine(NullWavePaths.DataDir, "dev-control.json");
 
+    /// <summary>Starts the dev channel once the main window exists. Does nothing outside dev mode.</summary>
     public static void Attach(IClassicDesktopStyleApplicationLifetime desktop, Window mainWindow, DevStartupFlags flags)
     {
         if (!DevMode.IsEnabled)

@@ -50,6 +50,7 @@ public sealed partial class CommandPaletteViewModel : ObservableObject
         Selected = Items.FirstOrDefault();
     }
 
+    /// <summary>Moves the selection up or down and stops at the ends.</summary>
     public void Move(int step)
     {
         if (Items.Count == 0) return;

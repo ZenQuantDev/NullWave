@@ -55,7 +55,9 @@ public partial class SettingsViewModel
     }
 
     #region Reporters
+    /// <summary>Shows that the mood playlist is ready.</summary>
     public void ReportMoodPlaylistGenerated(int trackCount, string mood) { MoodPlaylistStatus = string.Format(L("Settings_Dynamic_Mood_Success"), trackCount, mood); }
+    /// <summary>Shows why the mood playlist could not be made.</summary>
     public void ReportMoodPlaylistFailed(string reason) { MoodPlaylistStatus = string.Format(L("Settings_Dynamic_Mood_Failed"), reason); }
 
     /// <summary>Asks where to save the AI prompt (split into several files for a big selection) and writes each part. Cancelling or failing part way is reported with how many parts were saved.</summary>

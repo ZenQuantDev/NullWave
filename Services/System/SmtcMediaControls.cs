@@ -54,6 +54,7 @@ internal sealed unsafe partial class SmtcMediaControls : IMediaControlsBackend
     private long _buttonToken, _positionToken;
     private (Guid?, string, string, string?, string?)? _shown;
 
+    /// <summary>Connects to the media controls of Windows. Needs the handle of the main window.</summary>
     public static SmtcMediaControls Create(nint hwnd, Action<MediaButton?, TimeSpan?> onButton)
         => hwnd == 0 ? throw new InvalidOperationException("no main window handle") : new SmtcMediaControls(hwnd, onButton);
 
@@ -98,6 +99,7 @@ internal sealed unsafe partial class SmtcMediaControls : IMediaControlsBackend
         }
     }
 
+    /// <summary>Tells Windows what is playing. <paramref name="positionOnly"/>: only the time moved on.</summary>
     public void Update(MediaSnapshot s, bool positionOnly, bool seeked)
     {
         if (_smtc == 0) return;
@@ -292,6 +294,7 @@ internal sealed unsafe partial class SmtcMediaControls : IMediaControlsBackend
 
         private static readonly void** Vtbl = CreateVtbl();
 
+        /// <summary>Wraps a C# callback in an object that Windows can call.</summary>
         public static nint Create(Guid iid, Action<nint> invoke)
         {
             var c = (Ccw*)NativeMemory.Alloc((nuint)sizeof(Ccw));

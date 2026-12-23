@@ -19,6 +19,7 @@ public static class SingleInstancePipe
     public const string Show = "show";
     private const int MaxLength = 2048;
 
+    /// <summary>The pipe name for a data folder. It is a hash, so two folders never share one and the path is not shown to others.</summary>
     internal static string NameFor(string dataDir) =>
         "nullwave-" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Path.GetFullPath(dataDir).TrimEnd('/', '\\').ToLowerInvariant())))[..16];
 

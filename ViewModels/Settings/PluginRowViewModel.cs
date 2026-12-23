@@ -241,6 +241,7 @@ public partial class PluginRowViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(NeedsToken));
     }
 
+    /// <summary>Shows the current state of the plugin again.</summary>
     public void RefreshFromPlugin()
     {
         State = _plugin.State;
@@ -266,9 +267,11 @@ public partial class PluginRowViewModel : ObservableObject, IDisposable
         _initCts?.Dispose();
     }
 
+    /// <summary>True when the row fits the search text and the chosen group.</summary>
     public bool Matches(string query, string category) =>
         PluginUi.Matches(Manifest, Name, Description, query, category);
 
+    /// <summary>The user moved the switch: turns the plugin on or off and saves that.</summary>
     public void UserToggled(bool newValue)
     {
         if (_plugin.IsEnabled == newValue) return;

@@ -49,8 +49,10 @@ public static class MixImport
     public const int All = 0, Default = 50;
     public static readonly int[] Counts = [25, 50, 100, 200, All];
 
+    /// <summary>The text of one choice: a number or "All".</summary>
     public static string Label(int count) => count == All ? LocalizationService.Instance["Dialog_YtMix_All"] : count.ToString();
 
+    /// <summary>The text of the import button for this choice.</summary>
     public static string ImportLabel(int count) => count == All
         ? LocalizationService.Instance["Dialog_YtMix_ImportAll"]
         : string.Format(LocalizationService.Instance["Dialog_YtMix_ImportN"], count);

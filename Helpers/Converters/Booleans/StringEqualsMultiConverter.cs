@@ -5,6 +5,7 @@ using Avalonia.Data.Converters;
 
 namespace NullWave.Helpers.Converters;
 
+/// <summary>True when two bound texts are equal. Upper and lower case count as the same.</summary>
 public class StringEqualsMultiConverter : IMultiValueConverter
 {
     public static readonly StringEqualsMultiConverter Instance = new();

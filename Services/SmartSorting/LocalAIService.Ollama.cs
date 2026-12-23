@@ -67,8 +67,10 @@ public partial class LocalAIService
         return _usedModel = pick ?? wanted;
     }
 
+    /// <summary>Frees the memory of the model used last.</summary>
     public Task UnloadCurrentModelAsync() => UnloadModelAsync(_usedModel ?? _currentModel);
 
+    /// <summary>Asks the AI program to free the memory of this model. Waits half a second at most.</summary>
     public async Task UnloadModelAsync(string modelName)
     {
         if (string.IsNullOrWhiteSpace(modelName) || !_isModelLoaded || _provider() is not { } provider) return;

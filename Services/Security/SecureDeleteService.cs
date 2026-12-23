@@ -163,6 +163,7 @@ public class SecureDeleteService
         return (files.Count, bytes);
     }
 
+    /// <summary>Moves each song to the recycle bin and counts the ones that could not be moved.</summary>
     internal static (int Moved, int Failed) RecycleSongs(IEnumerable<string> files, Func<string, bool> recycle)
     {
         int moved = 0, failed = 0;

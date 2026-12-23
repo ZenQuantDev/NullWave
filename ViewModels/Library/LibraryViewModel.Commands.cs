@@ -42,6 +42,7 @@ public partial class LibraryViewModel
         }
     }
 
+    /// <summary>Shows the whole library: no page and no source filter.</summary>
     public void ShowAll() 
     { 
         CurrentView = LibraryView.All; 

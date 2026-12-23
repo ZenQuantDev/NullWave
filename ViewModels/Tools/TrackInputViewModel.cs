@@ -573,6 +573,7 @@ public class TrackInputViewModel : ViewModelBase
         }
     }
 
+    /// <summary>Guesses from the link whether it is music, an audiobook or a radio station.</summary>
     internal static MediaType DetectMediaType(string url)
     {
         if (SourceDetector.IsYtDlpSource(SourceDetector.Detect(url)))

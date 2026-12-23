@@ -9,6 +9,7 @@ namespace NullWave.Services.Plugins;
 /// </summary>
 public static class BuiltInPluginManifest
 {
+    /// <summary>Describes a plugin that is part of NullWave, which has no plugin.json of its own.</summary>
     public static PluginManifest FromBuiltIn(IPlugin p) => new(
         p.Id,
         p.Name,

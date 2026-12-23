@@ -5,6 +5,7 @@ using Avalonia.Media;
 
 namespace NullWave.Helpers.Converters;
 
+/// <summary>A colour code such as "#4E9BFF" as a brush; null when it is not one.</summary>
 public class HexToBrushConverter : IValueConverter
 {
     public static readonly HexToBrushConverter Instance = new();

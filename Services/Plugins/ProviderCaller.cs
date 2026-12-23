@@ -24,6 +24,7 @@ public static class ProviderCaller
     /// A bulk job reads it before and after to tell "nobody knows this" from "the source was down".</summary>
     public static int Failures => Volatile.Read(ref _failures);
 
+    /// <summary>Calls a plugin with a time limit; null when it fails or takes too long.</summary>
     public static Task<T?> CallAsync<T>(
         IPlugin provider,
         Func<CancellationToken, Task<T?>> action,
@@ -31,6 +32,7 @@ public static class ProviderCaller
         CancellationToken ct = default) where T : class =>
         CallAsync(provider, action, default(T), timeout, ct);
 
+    /// <summary>Calls a plugin with a time limit; <paramref name="fallback"/> when it fails or takes too long. Only a cancel by the caller is passed on.</summary>
     public static async Task<T> CallAsync<T>(
         IPlugin provider,
         Func<CancellationToken, Task<T>> action,

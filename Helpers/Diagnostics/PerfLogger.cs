@@ -25,6 +25,7 @@ public sealed class PerfLogger
 
     public PerfLogger(TopLevel topLevel) => _topLevel = topLevel;
 
+    /// <summary>Starts measuring how long each frame takes.</summary>
     public void Start()
     {
         if (_running) return;
@@ -34,6 +35,7 @@ public sealed class PerfLogger
         _topLevel.RequestAnimationFrame(Tick);
     }
 
+    /// <summary>Stops measuring after the current frame.</summary>
     public void Stop() => _running = false;
 
     private void ResetWindow(TimeSpan now)

@@ -16,6 +16,7 @@ public class PlaylistRecord
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime DateAdded { get; set; }
 
+    /// <summary>The playlist as a database row: paths in portable form, times in UTC.</summary>
     public static PlaylistRecord FromPlaylist(Playlist p) => new()
     {
         Id = p.Id.ToString(),
@@ -26,6 +27,7 @@ public class PlaylistRecord
         CreatedAt = UtcTime.AsUtc(p.DateCreated) // Enforce UTC
     };
 
+    /// <summary>The playlist from a database row.</summary>
     public Playlist ToPlaylist() => new()
     {
         Id = Guid.TryParse(Id, out var g) ? g : Guid.NewGuid(),

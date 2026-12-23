@@ -56,6 +56,7 @@ public static class M3uWriter
         return new M3uWriteResult(sb.ToString(), written, skipped);
     }
 
+    /// <summary>Writes the playlist as UTF-8 without a byte order mark, which some players show as junk in the first line.</summary>
     public static void WriteFile(string path, string text) => File.WriteAllText(path, text, Utf8NoBom);
 
     private static string FormatPath(string filePath, string baseDir, bool relative)

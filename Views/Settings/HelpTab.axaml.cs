@@ -55,6 +55,7 @@ public partial class HelpTab : UserControl
         ("View", "Help_Pad_View"), ("Start", "Help_Pad_Start"),
     ];
 
+    /// <summary>The heading a shortcut is listed under. It relies on the order of KeyAction.</summary>
     internal static string GroupOf(KeyAction action) => action switch
     {
         <= KeyAction.Mute => "Help_Keys_Playback",

@@ -24,6 +24,7 @@ public class YtDlpMetadataFetcher
         _prefsService = prefs ?? PreferencesService.Shared;
     }
 
+    /// <summary>Title, artist, cover and length of one song, asked through yt-dlp. Empty values when yt-dlp is switched off.</summary>
     public async Task<(string Title, string Artist, string? ThumbnailPath, TimeSpan Duration)> FetchAsync(string url)
     {
         // Use the injected service instead of the global singleton

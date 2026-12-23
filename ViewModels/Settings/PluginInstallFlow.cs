@@ -79,12 +79,14 @@ internal static class PluginInstallFlow
         }
     }
 
+    /// <summary>Lets the user pick a folder with a plugin and installs it after they agree.</summary>
     public static async Task InstallFromFolderAsync(PreferencesService prefs, PluginRuntime runtime)
     {
         if (await DialogService.Instance.PickFolderAsync(L("Settings_Plugins_PickFolder")) is { } source)
             await InstallAsync(prefs, runtime, source);
     }
 
+    /// <summary>Lets the user pick a zip file with a plugin and installs it after they agree.</summary>
     public static async Task InstallFromZipAsync(PreferencesService prefs, PluginRuntime runtime)
     {
         if (await DialogService.Instance.PickFileAsync(L("Settings_Plugins_PickZip"), "*.zip") is not { } zip) return;
@@ -154,6 +156,7 @@ internal static class PluginInstallFlow
         }
     }
 
+    /// <summary>Removes a plugin after asking. Built-in plugins cannot be removed. True when it is gone.</summary>
     public static async Task<bool> UninstallAsync(PreferencesService prefs, KeyStoreService keyStore, PluginRuntime runtime, PluginManifest manifest)
     {
         if (PluginTrust.BuiltInIds.Contains(manifest.Id)) return false;

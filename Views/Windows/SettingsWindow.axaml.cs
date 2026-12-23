@@ -69,6 +69,7 @@ public partial class SettingsWindow : Window
         if (SwitchTab(action == KeyAction.SettingsNextTab ? 1 : -1)) e.Handled = true;
     }
 
+    /// <summary>Goes to the next (1) or previous (-1) page and starts over at the ends.</summary>
     internal bool SwitchTab(int step)
     {
         if (_vm == null) return false;

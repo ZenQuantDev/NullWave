@@ -34,6 +34,7 @@ public class MoodPlaylistService
         _library = library;
     }
 
+    /// <summary>Makes a playlist for the weather and the time of day. Only one runs at a time; a second call says so and ends.</summary>
     public async Task<MoodPlaylistResult> GenerateAsync(
         double latitude,
         double longitude,

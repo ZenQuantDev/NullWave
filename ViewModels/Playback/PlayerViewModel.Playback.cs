@@ -65,6 +65,7 @@ public partial class PlayerViewModel
         PlayTrack(start ?? playlist.Tracks[0]);
     }
 
+    /// <summary>Plays a song. A second click on the same one within 1.5 seconds is ignored.</summary>
     public void PlayTrack(Track? track)
     {
         if (track == null) return;
@@ -216,6 +217,7 @@ public partial class PlayerViewModel
         }
     }
 
+    /// <summary>Plays the song again at once, without the double-click guard of <see cref="PlayTrack"/>.</summary>
     public void RetryTrack(Track? track)
     {
         _trackStartTime = DateTime.MinValue;

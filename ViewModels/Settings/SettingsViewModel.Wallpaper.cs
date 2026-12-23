@@ -273,6 +273,7 @@ public partial class SettingsViewModel
         if (WallpaperBuiltIns.Find(id) != null) { SelectWallpaperBuiltIn(id); return; }
     }
 
+    /// <summary>Unlocks the hidden painting. The second time it only shows the message again.</summary>
     public void UnlockExclusiveWallpaper()
     {
         if (IsExclusiveWallpaperUnlocked)

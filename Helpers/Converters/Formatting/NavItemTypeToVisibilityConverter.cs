@@ -5,6 +5,7 @@ using NullWave.Models;
 
 namespace NullWave.Helpers.Converters;
 
+/// <summary>True for a pinned playlist when the parameter is "PinnedPlaylist".</summary>
 public class NavItemTypeToVisibilityConverter : IValueConverter
 {
     public static readonly NavItemTypeToVisibilityConverter Instance = new();

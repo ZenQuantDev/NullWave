@@ -52,6 +52,7 @@ public static class SoundMatcher
         return (Group(prints, ct), prints.Count);
     }
 
+    /// <summary>Groups songs that sound the same and are about equally long. The first of each group is the one to keep.</summary>
     internal static List<List<Track>> Group(IEnumerable<(Track Track, uint[] Print)> prints, CancellationToken ct = default)
     {
         // Most played, favourite, then oldest first, so the first of each group is the one to keep.

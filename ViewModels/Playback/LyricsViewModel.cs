@@ -145,6 +145,7 @@ public sealed class LyricsViewModel : ViewModelBase
         private set { if (_currentIndex == value) return; _currentIndex = value; OnPropertyChanged(); }
     }
 
+    /// <summary>Switches to another song. The lyrics are only fetched while the panel is open.</summary>
     public void SetTrack(Track? track)
     {
         if (ReferenceEquals(track, _track)) return;

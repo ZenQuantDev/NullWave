@@ -16,6 +16,7 @@ public partial class YouTubeMetadataFetcher
 
     public YouTubeMetadataFetcher(string apiKey) { _apiKey = apiKey; }
 
+    /// <summary>Title, channel, cover and length of one YouTube video. A playlist link gives empty values.</summary>
     public async Task<(string Title, string Artist, string? ThumbnailPath, TimeSpan Duration)> FetchAsync(string url)
     {
         if (url.Contains("list=") || url.Contains("/playlist?"))

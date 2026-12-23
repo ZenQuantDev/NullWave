@@ -305,6 +305,7 @@ public partial class LibraryService
         return affected.Count;
     }
 
+    /// <summary>Looks again for missing YouTube and SoundCloud covers.</summary>
     public void RebackfillThumbnails(CancellationToken ct = default) { BackfillYouTubeThumbnails(ct); BackfillSoundCloudThumbnails(ct); }
 
     /// <summary>Re-reads the cover from the audio file. A cover the person chose themselves, or a file without a picture, is left alone.</summary>

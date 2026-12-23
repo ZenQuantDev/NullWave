@@ -22,6 +22,7 @@ public class LocalMetadataFetcher
         return MediaType.Music;
     }
 
+    /// <summary>Music, audiobook or podcast, judged by the file type first and the genre tag second.</summary>
     internal static MediaType MediaTypeOf(string filePath, Tag tag)
     {
         if (IsAudiobookFile(filePath)) return MediaType.Audiobook;
@@ -36,11 +37,13 @@ public class LocalMetadataFetcher
         return MediaType.Music;
     }
 
+    /// <summary>Album and track number from a tag; an empty album becomes null.</summary>
     internal static (string? Album, int TrackNumber) AlbumOf(Tag tag) =>
         (string.IsNullOrWhiteSpace(tag.Album) ? null : tag.Album, (int)tag.Track);
 
     private static bool IsAudiobookFile(string filePath) => filePath.EndsWith(".m4b", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>Album and track number of a file, from the cache when it is known. An unreadable file gives (null, 0).</summary>
     public (string? Album, int TrackNumber) FetchAlbumAndTrackNumber(string filePath)
     {
         try

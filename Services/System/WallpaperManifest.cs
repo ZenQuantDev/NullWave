@@ -25,6 +25,7 @@ public sealed record WallpaperManifest(int Schema, IReadOnlyList<WallpaperImage>
     /// <summary>Licence and attribution data of the paintings shipped with the app.</summary>
     public static WallpaperManifest Bundled => _bundled.Value;
 
+    /// <summary>Reads the picture list; throws when it is of another version.</summary>
     public static WallpaperManifest Parse(string json)
     {
         var manifest = JsonSerializer.Deserialize<WallpaperManifest>(json, Options);

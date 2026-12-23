@@ -100,6 +100,7 @@ public sealed partial class OnlineSearchViewModel : ObservableObject
     public Func<string, CancellationToken, Task<string?>> StreamUrl { get; init; } = OnlineSearch.StreamUrlAsync;
     private (OnlineSearchRow Row, Track Track)? _listening;
 
+    /// <summary>Ends the preview that is playing.</summary>
     public void StopListening()
     {
         if (_listening is not { } now) return;
@@ -154,6 +155,7 @@ public sealed partial class OnlineSearchViewModel : ObservableObject
         _running = null;
     }
 
+    /// <summary>Searches every source at the same time. A new search cancels the one before.</summary>
     public async Task SearchAsync()
     {
         var query = Query.Trim();

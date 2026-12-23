@@ -90,6 +90,7 @@ public sealed record SceneData(string Id, string Name, bool OledSafe, string Bac
         return Math.Clamp(value, min, max);
     }
 
+    /// <summary>True for a colour code, or "accent" and "accent2" for the colours of the theme.</summary>
     public static bool IsColor(string token) =>
         token is "accent" or "accent2" || Avalonia.Media.Color.TryParse(token, out _);
 
@@ -101,6 +102,7 @@ public sealed record SceneData(string Id, string Name, bool OledSafe, string Bac
         _ => Avalonia.Media.Color.TryParse(token, out var c) ? c : Colors.Transparent
     };
 
+    /// <summary>The same colour, made more see-through.</summary>
     public static Color WithOpacity(Color c, double opacity) =>
         Color.FromArgb((byte)Math.Clamp(Math.Round(c.A * opacity), 0, 255), c.R, c.G, c.B);
 

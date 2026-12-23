@@ -28,6 +28,7 @@ public class FakeUpdateService : IUpdateService
     public string? StagedVersion => HasStagedUpdate ? "99.99.99" : null;
     public string CurrentVersion => "0.0.0-dev";
 
+    /// <summary>Answers what the test mode asks for: an update, no update or a failed check.</summary>
     public Task<UpdateCheckResult> CheckForUpdateAsync()
     {
         return Task.FromResult(_mode switch
@@ -54,6 +55,7 @@ public class FakeUpdateService : IUpdateService
         });
     }
 
+    /// <summary>Pretends to download, or to fail at it.</summary>
     public async Task<StageResult> StageUpdateAsync(Action<int>? progress = null)
     {
         if (_mode == "fail")
@@ -69,6 +71,7 @@ public class FakeUpdateService : IUpdateService
         return new(StageOutcome.Staged);
     }
 
+    /// <summary>Only writes to the log; nothing is installed.</summary>
     public void ApplyUpdatesAndRestart()
     {
         Log.Information("[FakeUpdateService] Would apply staged update and restart");

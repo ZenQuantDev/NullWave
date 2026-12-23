@@ -13,6 +13,7 @@ public static class MixChapters
     public const int MinChapters = 3;
     public static readonly TimeSpan MinLength = TimeSpan.FromMinutes(20);
 
+    /// <summary>True when a video is long enough and has enough chapters to be split into songs.</summary>
     public static bool ShouldOffer(TimeSpan length, int chapterCount) => chapterCount >= MinChapters && length >= MinLength;
 
     /// <summary>Reads the "chapters" list of yt-dlp's JSON. Anything unreadable gives an empty list.</summary>
