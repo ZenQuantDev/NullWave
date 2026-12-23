@@ -19,11 +19,7 @@ public static class FileLyrics
         {
             using var file = TagLib.File.Create(path);
             var source = LocalizationService.Instance["Lyrics_FromFile"];
-            var timed = (file.GetTag(TagLib.TagTypes.Id3v2) as TagLib.Id3v2.Tag)?
-                .GetFrames<TagLib.Id3v2.SynchronisedLyricsFrame>()
-                .Where(f => f.Type == TagLib.Id3v2.SynchedTextType.Lyrics && f.Format == TagLib.Id3v2.TimestampFormat.AbsoluteMilliseconds)
-                .Select(f => Lines(f.Text))
-                .FirstOrDefault(l => l.Count > 0);
+            var timed = Timed(file);
             return timed != null ? new Lyrics(LyricsKind.Synced, timed, source) : LrcText.ToLyrics(file.Tag.Lyrics, source);
         }
         catch (Exception ex) // TagLib throws many types on damaged files; lyrics are optional
@@ -32,6 +28,18 @@ public static class FileLyrics
             return null;
         }
     }
+
+    private static List<LyricsLine>? Timed(TagLib.File file) => (file.GetTag(TagLib.TagTypes.Id3v2) as TagLib.Id3v2.Tag)?
+        .GetFrames<TagLib.Id3v2.SynchronisedLyricsFrame>()
+        .Where(f => f.Type == TagLib.Id3v2.SynchedTextType.Lyrics && f.Format == TagLib.Id3v2.TimestampFormat.AbsoluteMilliseconds)
+        .Select(f => Lines(f.Text))
+        .FirstOrDefault(l => l.Count > 0);
+
+    /// <summary>The file's lyrics as text that every format can hold; timed lines as "[mm:ss.xx] words".</summary>
+    internal static string? AsText(TagLib.File file) => Timed(file) is { } lines
+        ? string.Join('\n', lines.Select(l => string.Create(System.Globalization.CultureInfo.InvariantCulture,
+            $"[{(int)l.Time.TotalMinutes:00}:{l.Time.Seconds:00}.{l.Time.Milliseconds / 10:00}] {l.Text}")))
+        : file.Tag.Lyrics;
 
     // SYLT holds one entry per line, or one per word with a line break where a new line starts.
     private static List<LyricsLine> Lines(TagLib.Id3v2.SynchedText[] entries)

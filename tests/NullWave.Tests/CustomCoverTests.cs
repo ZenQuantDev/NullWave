@@ -349,6 +349,22 @@ public sealed class CustomCoverTests : IDisposable
     }
 
     [Fact]
+    public void Converted_covers_keep_their_crop_and_a_second_run_changes_nothing()
+    {
+        var t = AddTrackWithAutoArt("converted");
+        File.Copy(Framed(), t.AlbumArtPath!, overwrite: true);
+        _library.SaveCoverEdit(t, new CoverEdit { Crop = new CropRect(0, 0, 0.5, 0.5) });
+
+        Assert.Equal(1, _library.ConvertCovers([t], "webp", 160, 90));
+        Assert.EndsWith(".webp", t.AlbumArtPath);
+        Assert.Equal((160, 120), Size(t.AlbumArtPath!));
+        Assert.Equal(0, _library.ConvertCovers([t], "webp", 160, 90));
+
+        _library.ResetArt([t]);
+        Assert.Equal((640, 480), Size(t.AlbumArtPath!));
+    }
+
+    [Fact]
     public void A_reset_cover_is_on_disk_before_anything_is_told_about_it()
     {
         var t = AddTrackWithAutoArt("announced");

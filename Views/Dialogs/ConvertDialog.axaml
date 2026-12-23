@@ -1,0 +1,60 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="using:NullWave.Helpers.Localization"
+        x:Class="NullWave.Views.Dialogs.ConvertDialog"
+        Title="{loc:Loc Convert_Title}"
+        Width="480" SizeToContent="Height" MinWidth="340"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False"
+        Background="{StaticResource BrushBase}">
+    <StackPanel Margin="{DynamicResource DialogPadding}" Spacing="12">
+        <TextBlock x:Name="Heading" Classes="setting-title" TextTrimming="CharacterEllipsis"/>
+        <WrapPanel x:Name="Modes">
+            <Button x:Name="SongsChip" Classes="chip" Margin="0,0,6,0" Content="{loc:Loc Convert_Songs}" Click="OnSongs"/>
+            <Button x:Name="CoversChip" Classes="chip" Content="{loc:Loc Convert_Covers}" Click="OnCovers"/>
+        </WrapPanel>
+
+        <StackPanel x:Name="SongsPanel" Spacing="12">
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                <StackPanel Spacing="3">
+                    <TextBlock Classes="setting-note" Text="{loc:Loc CoverEdit_Format}"/>
+                    <ComboBox x:Name="FormatBox" HorizontalAlignment="Stretch" AutomationProperties.Name="{loc:Loc CoverEdit_Format}"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1" x:Name="QualityPanel" Spacing="3">
+                    <TextBlock Classes="setting-note" Text="{loc:Loc CoverEdit_Quality}"/>
+                    <ComboBox x:Name="QualityBox" HorizontalAlignment="Stretch" AutomationProperties.Name="{loc:Loc CoverEdit_Quality}"/>
+                </StackPanel>
+            </Grid>
+            <StackPanel Spacing="3">
+                <TextBlock Classes="setting-note" Text="{loc:Loc Phone_Folder}"/>
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <TextBox x:Name="FolderBox" PlaceholderText="{loc:Loc Convert_NextToOriginal}" AutomationProperties.Name="{loc:Loc Phone_Folder}"/>
+                    <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc Phone_Browse}" Click="OnBrowse"/>
+                </Grid>
+            </StackPanel>
+            <CheckBox x:Name="UseBox" Content="{loc:Loc Convert_Use}" ToolTip.Tip="{loc:Loc Convert_Use_Tip}"/>
+            <TextBlock x:Name="LossNote" Classes="setting-note" TextWrapping="Wrap"/>
+        </StackPanel>
+
+        <StackPanel x:Name="CoversPanel" Spacing="12" IsVisible="False">
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                <StackPanel Spacing="3">
+                    <TextBlock Classes="setting-note" Text="{loc:Loc CoverEdit_Format}"/>
+                    <ComboBox x:Name="CoverFormatBox" HorizontalAlignment="Stretch" AutomationProperties.Name="{loc:Loc CoverEdit_Format}"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Spacing="3">
+                    <TextBlock Classes="setting-note" Text="{loc:Loc CoverEdit_Size}"/>
+                    <ComboBox x:Name="CoverSizeBox" HorizontalAlignment="Stretch" AutomationProperties.Name="{loc:Loc CoverEdit_Size}"/>
+                </StackPanel>
+            </Grid>
+            <TextBlock Classes="setting-note" Text="{loc:Loc Convert_CoversNote}" TextWrapping="Wrap"/>
+        </StackPanel>
+
+        <ProgressBar x:Name="Bar" Height="4" IsVisible="False" AutomationProperties.Name="{loc:Loc Convert_Title}"/>
+        <TextBlock x:Name="ErrorText" IsVisible="False" TextWrapping="Wrap" Foreground="{StaticResource BrushAmber}" AutomationProperties.LiveSetting="Polite"/>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+            <Button Classes="secondary" Content="{loc:Loc Dialog_Cancel}" Click="OnCancel" IsCancel="True"/>
+            <Button x:Name="RunButton" Classes="primary" Content="{loc:Loc Convert_Run}" Click="OnRun" IsDefault="True"/>
+        </StackPanel>
+    </StackPanel>
+</Window>
