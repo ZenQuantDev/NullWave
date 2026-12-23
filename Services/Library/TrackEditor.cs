@@ -18,6 +18,7 @@ public sealed record Chapter(TimeSpan Start, string Title);
 /// The ffmpeg side of the track editor: argument lists, time parsing and part planning, with no library or UI in it.
 /// Cuts and joins copy the audio as it is (no re-encoding), so they are fast and lose no quality; for the formats
 /// NullWave plays, every frame starts a decodable chunk, so a cut lands within a frame of the time asked for.
+/// FLAC is the exception, written anew without loss: see <see cref="Codec"/> and <see cref="MergeFlacArgs"/>.
 /// </summary>
 public static class TrackEditor
 {
@@ -119,18 +120,35 @@ public static class TrackEditor
 
     private static string Seconds(TimeSpan t) => t.TotalSeconds.ToString("0.###", CultureInfo.InvariantCulture);
 
+    /// <summary>Without a fixed block size the FLAC encoder refuses a cut that starts a few samples before the end of a block.</summary>
+    private const string FixedBlocks = "asetnsamples=n=4096:p=0";
+
+    /// <summary>A copied FLAC keeps the header of its source, so other players show the wrong length. Writing it anew is lossless.</summary>
+    private static string[] Codec(string output) =>
+        output.EndsWith(".flac", StringComparison.OrdinalIgnoreCase) ? ["flac", "-af", FixedBlocks] : ["copy"];
+
     /// <summary>Copies [start, end) of the first audio stream (end null = to the end), keeping the tags.</summary>
     public static IReadOnlyList<string> CutArgs(string input, string output, TimeSpan start, TimeSpan? end)
     {
         var args = new List<string> { "-hide_banner", "-nostdin", "-y", "-ss", Seconds(start), "-i", input };
         if (end is { } e) { args.Add("-t"); args.Add(Seconds(e - start)); }
-        args.AddRange(["-map", "0:a:0", "-map_metadata", "0", "-c", "copy", "-avoid_negative_ts", "make_zero", output]);
+        args.AddRange(["-map", "0:a:0", "-map_metadata", "0", "-c", .. Codec(output), "-avoid_negative_ts", "make_zero", output]);
         return args;
     }
 
     /// <summary>Joins the files named in a concat list into one, copying the audio.</summary>
     public static IReadOnlyList<string> MergeArgs(string listFile, string output) =>
         ["-hide_banner", "-nostdin", "-y", "-f", "concat", "-safe", "0", "-i", listFile, "-map", "0:a:0", "-map_metadata", "0", "-c", "copy", output];
+
+    /// <summary>Joins FLAC files by decoding them: a concat list drops, without an error, a file whose blocks are larger than those of the first.</summary>
+    public static IReadOnlyList<string> MergeFlacArgs(IReadOnlyList<string> inputs, string output)
+    {
+        var args = new List<string> { "-hide_banner", "-nostdin", "-y" };
+        foreach (var input in inputs) { args.Add("-i"); args.Add(input); }
+        var streams = string.Concat(Enumerable.Range(0, inputs.Count).Select(i => $"[{i}:a:0]"));
+        args.AddRange(["-filter_complex", $"{streams}concat=n={inputs.Count}:v=0:a=1,{FixedBlocks}[a]", "-map", "[a]", "-map_metadata", "0", "-c", "flac", output]);
+        return args;
+    }
 
     /// <summary>The text of an ffmpeg concat list: one quoted path per line, a quote inside a path written as '\''.</summary>
     public static string ConcatList(IEnumerable<string> paths) =>

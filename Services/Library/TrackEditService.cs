@@ -64,8 +64,10 @@ public sealed class TrackEditService
         var list = Path.Combine(Path.GetTempPath(), "nw-concat-" + Guid.NewGuid().ToString("N") + ".txt");
         try
         {
-            await File.WriteAllTextAsync(list, TrackEditor.ConcatList(tracks.Select(t => t.FilePath!)), ct);
-            if (!await _run(TrackEditor.MergeArgs(list, output), output, ct)) return null;
+            var flac = extension.Equals(".flac", StringComparison.OrdinalIgnoreCase);
+            if (!flac) await File.WriteAllTextAsync(list, TrackEditor.ConcatList(tracks.Select(t => t.FilePath!)), ct);
+            var args = flac ? TrackEditor.MergeFlacArgs([.. tracks.Select(t => t.FilePath!)], output) : TrackEditor.MergeArgs(list, output);
+            if (!await _run(args, output, ct)) return null;
         }
         finally { try { File.Delete(list); } catch (IOException) { } }
 
