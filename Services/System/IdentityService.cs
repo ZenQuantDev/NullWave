@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Text.Json;
+using System.Threading.Tasks;
 using NullWave.Helpers;
 using Serilog;
 
@@ -24,6 +25,9 @@ public class IdentityService
     /// <summary>True if the keystore was unreadable and a new identity had to be generated.</summary>
     public bool IdentityWasRegenerated { get { _ = _identity.Value; return _wasRegenerated; } }
     private bool _wasRegenerated;
+
+    /// <summary>The background save of a new key; finished when there is none.</summary>
+    internal Task Saving { get; private set; } = Task.CompletedTask;
 
     public IdentityService(KeyStoreService keyStore)
     {
@@ -52,7 +56,7 @@ public class IdentityService
                     Log.Warning("[IdentityService] Keystore was recovered - generating a NEW identity. The old data is in the keys.enc.bad-* file.");
 
                 key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-                _ = _keyStore.SaveKeyWithoutWaiting("Identity:PrivateKey", Convert.ToBase64String(key.ExportPkcs8PrivateKey()));
+                Saving = _keyStore.SaveKeyWithoutWaiting("Identity:PrivateKey", Convert.ToBase64String(key.ExportPkcs8PrivateKey()));
                 Log.Information("[IdentityService] Generated new local cryptographic identity.");
                 if (!_keyStore.PersistsSecurely)
                     Log.Warning("[IdentityService] No OS secret store: this identity lasts only until NullWave closes.");
