@@ -410,7 +410,8 @@
                     </Panel>
                   </Border>
                   <StackPanel Grid.Row="1" Spacing="2" Margin="8,6">
-                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="{DynamicResource FontSizeSm}" Foreground="{DynamicResource BrushTextPrimary}"/>
+                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="{DynamicResource FontSizeSm}" Foreground="{DynamicResource BrushTextPrimary}"
+                               TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}"/>
                     <TextBlock Classes="setting-note" Text="{Binding Description}" TextWrapping="Wrap" MaxLines="2"/>
                   </StackPanel>
                 </Grid>
