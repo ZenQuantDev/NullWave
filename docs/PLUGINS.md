@@ -121,17 +121,17 @@ Build it:
 dotnet publish -c Release -o out
 ```
 
-Then in NullWave: **Settings → Integrations → Install from folder…**, pick `out/`, read the permission
+Then in NullWave: **Settings → Integrations → More → Install from folder…**, pick `out/`, read the permission
 prompt and allow it. The plugin's row appears under Integrations and it runs straight away. After a change,
 install it again (or edit the files in the plugins folder and press **Reload** on the row).
 Another source of the same kind stays in use until you pick yours under **Settings → General → Provider routing**.
 
 ### 2. Where plugins live
 
-**Install from zip…** takes the same files zipped, with or without the folder around them. A plugin that is not
+**Install from zip…** (same menu) takes the same files zipped, with or without the folder around them. A plugin that is not
 loaded is listed under Integrations with the reason.
 
-User plugins: `<data folder>/plugins/<folder>/plugin.json`. **Open plugins folder** in Settings opens it.
+User plugins: `<data folder>/plugins/<folder>/plugin.json`. **Open plugins folder** in the same menu opens it.
 
 | Build | Data folder |
 |---|---|
@@ -223,7 +223,7 @@ settings. Updating keeps them. Other settings are kept.
 
 ### 8. The plugin store
 
-Not open yet: the app has no store address, index or browse/install UI. The signing key is real (the private half is kept by the maintainer, off the repo). The package format and signing tool are in
+The app side is built (Settings > Integrations: Refresh, Install, Update; `nullwave://plugin/install?id=<id>` links from the website do the same as Install). The public list is still empty and unsigned, so nothing can be installed from it yet. The signing key is real (the private half is kept by the maintainer, off the repo). The package format and signing tool are in
 [PLUGIN-STORE.md](#plugin-store-phase-6-decision-d2). Store installs are limited to radio plugins that ask for network access
 only, and run in a separate process without events, pop-ups, API keys or secret settings.
 
@@ -557,9 +557,9 @@ MusicBrainz and Deezer as bundled plugins. Research, design and mapping tables: 
 
 ## Plugin store (Phase 6, decision D2)
 
-**State: the store does not work yet.** The app has the verification, installation and isolation code, but no index
-repository, no download code and no browse/install UI. The store key pair is real: the public key is in `Services/Plugins/Store/StoreSignature.cs`; the maintainer keeps the private key on their own PC (never in the repo, a log or a chat). Until a real index exists the store address is still a `.invalid`
-placeholder, so the app makes no network request for the store. (Corrected 20-Dec-2026: older notes called the key a placeholder.)
+**State (23-Dec-2026): built, waiting for the first signed list.** Settings > Integrations fetches the list from the index repository
+`ZenQuantDev/NullWave-plugins`, checks it, and installs and updates plugins. That list is still empty and unsigned, so the app shows "not signed yet"
+(owner steps: `plugins/store/README.md`). The store key pair is real: the public key is in `Services/Plugins/Store/StoreSignature.cs`; the maintainer keeps the private key on their own PC (never in the repo, a log or a chat). The app makes no request for the store until the user presses Refresh or opens an install link.
 
 ### Index format
 
@@ -569,6 +569,7 @@ over the exact bytes of `plugins.json`.
 ```json
 {
   "formatVersion": 1,
+  "serial": 1,
   "plugins": [
     {
       "id": "example-radio",
@@ -577,7 +578,8 @@ over the exact bytes of `plugins.json`.
       "version": "1.0.0",
       "description": "One line",
       "kinds": ["Radio"],
-      "downloadUrl": "https://github.com/owner/repo/releases/download/v1.0.0/plugin.zip",
+      "downloadUrl": "https://github.com/ZenQuantDev/NullWave-plugins/releases/download/example-radio-1.0.0/example-radio-1.0.0.zip",
+      "allowedDomains": ["api.example.com"],
       "sha256": "<hex SHA-256 of the zip>",
       "signature": "<base64 Ed25519 over the 32 SHA-256 bytes>",
       "apiVersion": "1.0",
@@ -590,7 +592,8 @@ over the exact bytes of `plugins.json`.
 }
 ```
 
-The first nine fields are required; the rest are optional.
+The first ten fields of an entry are required; the rest are optional. `downloadUrl` must be a release file of the index repository. `allowedDomains` is the same list as in the package's `plugin.json`: the store shows it before Install, and a package that lists other websites is refused. `serial` goes up by one with every signed list: once the app has seen
+one, it refuses a list with a lower number or none (an old copy played back).
 
 ### Package rules
 
@@ -626,15 +629,13 @@ accepted from it.
    and `.gitattributes` containing `plugins.json -text`.
 4. For each plugin version, build from the pinned commit, zip it, then
    `... -- sign-package plugin.zip --key-file <key>` and copy the two printed lines into its entry.
-5. After every index edit: `... -- sign-index plugins.json --key-file <key>`.
-6. Still to be written in the app: fetching the index and packages (opt-in; add the hosts to
-   `Helpers/NetworkHosts.cs` and `PRIVACY.md`), the browse/install/update/uninstall UI that calls
-   `PluginStore.ReadIndex`, `InstallAsync` (consent via `PluginInstallFlow.AskAsync`, then `PluginTrust.Approve`)
-   and `Uninstall`.
+5. After every index edit, raise `serial`, then: `... -- sign-index plugins.json --key-file <key>`.
+   `plugins/store/Sign-StoreList.ps1` does steps 4 and 5 in one go (all steps: `plugins/store/README.md`).
+6. The app side (fetch, install, update, uninstall) is built. Run the Website workflow again after a new list: the Plugins page is only as new as the last build.
 
 ### Not covered
 
-Index rollback or replay protection, key rotation or revocation, yanking, update checks, and non-radio kinds.
+Key rotation or revocation, switching off an installed plugin that was withdrawn, and non-radio kinds.
 
 ---
 

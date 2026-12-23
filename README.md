@@ -52,7 +52,7 @@ NullWave lets you save, organize, download, and play music from YouTube, SoundCl
 
 **What it is not:** no accounts, no cloud library, no tracking. Your library stays on your PC, and you may only download what you have the right to download.
 
-New in v0.6.6: Albums and Artists pages, password-protected backups, album-art and shareable wallpapers, gamepad and media keys, listening streaks, a new logo that follows your accent. Synced lyrics, the equalizer, ReplayGain, the track editor and the command palette are built and arrive in v0.7.0.
+New in v0.6.6: Albums and Artists pages, password-protected backups, album-art and shareable wallpapers, gamepad and media keys, listening streaks, a new logo that follows your accent. Synced lyrics, the equalizer, ReplayGain, the track editor and the plugin store are built and arrive in v0.7.0.
 
 ## Download
 
@@ -112,6 +112,7 @@ Defaults (Settings → Help lists your current keys; F1 opens that list). Bare k
 | N / Ctrl+Right, P / Ctrl+Left | Next / previous track |
 | Left / Right, Shift+Left / Shift+Right | Seek 10 s / 30 s |
 | Ctrl+Up / Ctrl+Down, M | Volume up / down, mute |
+| Ctrl+K | Command palette: commands, songs, online search |
 | Ctrl+L or Ctrl+F, Esc | Search, clear search |
 | Ctrl+1 … Ctrl+6 | Library, queue, playlists, radio, audiobooks, files |
 | Ctrl+B, Alt or F10, F11 or Alt+Enter | Sidebar, menu bar, full screen |

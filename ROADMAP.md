@@ -1,6 +1,6 @@
 # NullWave - Roadmap
 
-> Last updated: 22-Dec-2026 (feature freeze for 0.7.0: items not built by then moved to 0.7.1 or later)
+> Last updated: 23-Dec-2026 (feature freeze for 0.7.0: items not built by then moved to 0.7.1 or later)
 
 ---
 
@@ -62,7 +62,7 @@ Rows that say "built" are done and wait only for what follows "Left". The others
 | Library | **Better metadata** (smart playlists come out identical or with 2-5 tracks because tracks carry little genre/year/mood; see docs/PROJECT.md research note). Spec written 22-Dec-2026: docs/FUTURE-DESIGN.md section 19 (measure tag coverage first; keep embedded genre and year; tag clean-up; MusicBrainz genres; suggest then save), owner answered 22-Dec-2026 | 30 | 0.7.0 |
 | Signing | **SignPath Foundation** application (draft in docs/CODE-SIGNING-POLICY.md; see PROJECT.md checklist) | 30 | 0.7.0 |
 | Web | **Release banners** (hand-made flower posters for release pages, social preview and the website; docs/FUTURE-DESIGN.md section 5b) | 30 | 0.7.0 |
-| Web | **Website** on GitHub Pages plus plugin index and store (docs/FUTURE-DESIGN.md section 5). Built 22-Dec-2026: the plugin store card in Settings > Integrations (section 20, behind the 0.7 switch) and website v1 in `site/` (section 21; preview only). Left for the owner: sign and publish the plugin list, look at the site preview, enable Pages and run the workflow with "publish" | 28, 30 | 0.7.0 |
+| Web | **Website** on GitHub Pages plus plugin index and store (docs/FUTURE-DESIGN.md section 5). Built 22-Dec-2026: the plugin store card in Settings > Integrations (section 20, shown to everyone since 23-Dec-2026) and the website in `site/` (section 21; redesigned 23-Dec-2026 with docs/DESIGN-SYSTEM.md, preview only). Left for the owner: sign and publish the plugin list, look at the site preview, enable Pages and run the workflow with "publish" | 28, 30 | 0.7.0 |
 | Library | **Track fingerprint foundation** (stable track keys, Chromaprint, AcoustID; docs/FUTURE-DESIGN.md sections 1-2; schema work list in section 22, schema and `TrackKey` built 22-Dec-2026) | 30 | 0.7.0 schema (built), 0.7.2 job |
 | UI | **Sidebar upgrade** (no redesign; dynamic sections with reorder/hide, collapse memory, keyboard reorder, pin limit 6) | 28 | 0.7.0, built 22-Dec-2026, with Alt+Up / Alt+Down in Settings > Appearance (no drag of sections) |
 | UI | **Light-theme accents** darker than intended (needs the user to name the control) | 33 | 0.6.6 fix if named |
@@ -78,14 +78,14 @@ Rows that say "built" are done and wait only for what follows "Left". The others
 | Signing | SignPath pipeline prototype with the test policy (sign our files before `vpk pack`; 12b) | 30 | 0.7.0 |
 | Packaging | **WinGet** `ZenQuantDev.NullWave` (12c): 0.6.6 submitted 21-Dec-2026 (winget-pkgs PR 513610, in review); left: README install line and the `WINGET_TOKEN` secret once accepted | 28 | 0.7.0 |
 | Packaging | **AUR** `nullwave-bin` (12d, draft in `packaging/aur/`), **nightly** pre-release channel (12e) | 28 | 0.7.1 |
-| Packaging | **Flatpak / Flathub** (libvlc and ffmpeg built in the manifest; 12f) | 28 | 0.8.0+ |
+| Packaging | **Flatpak / Flathub** (libvlc and ffmpeg built in the manifest; 12f). Scoop, Copr, Chocolatey: `docs/PUBLISHING.md` | 28 | 0.8.0+ |
 | UI | Icon packs over semantic icon names (13); looks with per-effect switches and player styles (15) | 33 | 0.8.x |
 | Settings | Export / import settings only, reusing `SettingsSnapshot` (14) | 26 | 0.7.2 |
-| Playback | Lyrics from the song file, save queue as playlist, keep PC awake, import summary and skipping silence between songs (behind `--dev`): built 22-Dec-2026 (15), left: hand checks | 30 | 0.7.0-0.7.2 |
+| Playback | Lyrics from the song file, save queue as playlist, keep PC awake, import summary and skipping silence between songs: built 22-Dec-2026 (15), shown to everyone since 23-Dec-2026, left: hand checks | 30 | 0.7.0-0.7.2 |
 | Docs | Translation coverage table: built 22-Dec-2026 (README, checked by `DocsTruthTests`) | 34 | 0.7.0 |
 | Plugins | `IMusicSearchProvider` plugin interface, search ranking | 30 | 0.7.1+ |
 | AI | "Other model" box: type the name of any Ollama model that is not in the list | owner, 22-Dec-2026 | 0.7.1 |
-| Downloads | Stop button for a running playlist download (today: close with "Stop and close", it continues at the next start) | 28 | 0.7.1 |
+| Downloads | Stop button for a running playlist download: built 23-Dec-2026, left: hand check | 28 | 0.7.0 |
 | Sources | Discord Rich Presence, portable mode (analysis in docs/FUTURE-DESIGN.md; dropped from 0.7.0 on 21-Dec-2026; not planned now) | 30 | later |
 | Server | Subsonic server (opt-in, LAN only, no accounts; design in docs/FUTURE-DESIGN.md) | 30 | 0.8.0 |
 | Platform | macOS build: decided against (no hardware, no budget) | 30 | not planned |
@@ -98,11 +98,11 @@ Rows that say "built" are done and wait only for what follows "Left". The others
 | Accessibility | Narrator and NVDA pass; WCAG 2.2 AA goal | 33, 34 | 0.7.1+ |
 | Security | Checked 22-Dec-2026: gitleaks in CI, image size cap (10 MB, `UrlGuard`) and the pairing attempt limit (`PeerNode`) exist. The connect-time guard stays out on purpose (reason in `UrlGuard`) | 33 | done |
 | Polish | Labels after a language change: sort names fixed 22-Dec-2026; the update options already follow it (test added) | - | done |
-| Easter eggs | Built 22-Dec-2026: hidden badges (new `BadgeKind.Hidden`, stored in `Preferences.HiddenBadges`, local and unsigned, shown in the profile only after unlocking) with two eggs: Christmas logo (5 clicks in December) unlocks **Christmas Rose**, first play between 00:00 and 00:59 local unlocks **Night Owl**. Also built: Konami (the seek bar spells NULL for 3 seconds; a toast with reduced motion) and the `Null` playlist cover. Built 22-Dec-2026 as well: a moon on the sidebar logo after a song started between 00:00 and 00:59, and typing `rose` in the command palette (palette still behind the 0.7 switch). Nothing open | - | 0.7.0 |
+| Easter eggs | Built 22-Dec-2026: hidden badges (new `BadgeKind.Hidden`, stored in `Preferences.HiddenBadges`, local and unsigned, shown in the profile only after unlocking) with two eggs: Christmas logo (5 clicks in December) unlocks **Christmas Rose**, first play between 00:00 and 00:59 local unlocks **Night Owl**. Also built: Konami (the seek bar spells NULL for 3 seconds; a toast with reduced motion) and the `Null` playlist cover. Built 22-Dec-2026 as well: a moon on the sidebar logo after a song started between 00:00 and 00:59, and typing `rose` in the command palette (shown to everyone since 23-Dec-2026). Nothing open | - | 0.7.0 |
 
 ### Started but not finished
 
-Playback hardening manual checks (27), Visual audit (27), Plugin system steps 5-7 (28), Expanded audio (hidden until 0.7.0; listened to by the maintainer 19-Dec: most of it works), Multi-source search (hidden), Accessibility (34), Release packaging signing and smoke launch (28), Clean-machine check (28), Gamepad and Fedora first run (28).
+Playback hardening manual checks (27), Visual audit (27), Plugin system steps 5-7 (28), Expanded audio (shown since 23-Dec-2026; listened to by the maintainer 19-Dec: most of it works), Multi-source search (shown since 23-Dec-2026), Accessibility (34), Release packaging signing and smoke launch (28), Clean-machine check (28), Gamepad and Fedora first run (28).
 
 ---
 
@@ -609,7 +609,7 @@ The `v0.6.5` tag will be recreated after final verification.
 
 - 🔄 **Plugin system (main focus)** (steps 1-4 done, 5-7 open): Nuclear comparison and the ordered plan (debt, Contracts 1.0 with every provider kind public, settings/HTTP/events host API, lyrics/playlist-import/discovery kinds, store with signed builds, SDK and template) in [plugin system nullwave vs nuclear and the v066 plan](docs/PLUGINS.md#plugin-system-nullwave-vs-nuclear-and-the-v066-plan).
 - ✅ **Wallpaper system**: decode width from the window, wallpaper history, high-contrast suppression, album-art background, accent from the music, readability guard, auto mode, shareable looks; see [wallpaper system what exists and the v066 plan](docs/PLANS.md#wallpaper-system-what-exists-and-the-v066-plan).
-- 🔄 **Expanded audio** (loudness scan and near-gapless built 14-Dec, hidden until v0.7.0; listened to by the maintainer 19-Dec: most of it works): equal-power crossfade, 10-band equalizer, ReplayGain and loudness scan, output-device picker, smart crossfade and near-gapless, mono/balance; see [audio system what exists and the v066 plan](docs/PLANS.md#audio-system-what-exists-and-the-v066-plan).
+- 🔄 **Expanded audio** (loudness scan and near-gapless built 14-Dec, shown to everyone since 23-Dec-2026; listened to by the maintainer 19-Dec: most of it works): equal-power crossfade, 10-band equalizer, ReplayGain and loudness scan, output-device picker, smart crossfade and near-gapless, mono/balance; see [audio system what exists and the v066 plan](docs/PLANS.md#audio-system-what-exists-and-the-v066-plan).
 
 - 🔄 **Status**: the current state and what remains is in [docs/HANDOFF.md](docs/HANDOFF.md); which feature ships when is in [docs/RELEASE-FEATURES.md](docs/RELEASE-FEATURES.md).
 - 🔄 **Documentation**:

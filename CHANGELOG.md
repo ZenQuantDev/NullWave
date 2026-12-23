@@ -9,6 +9,22 @@ Work for 0.7.0 "Christmas Rose" so far.
 
 ### Added
 
+- **Command palette** (Ctrl+K, or the button in the search box): one box to run commands, change page, play a song or open a playlist.
+- **Online search**: type in the palette and choose "Search online" to search YouTube and SoundCloud. Listen first, then add the song or
+  download it. "Find another version" in the failed downloads list uses the same search.
+- **Lyrics panel**: synced lyrics that follow the song, from the song file or from LRCLIB (free, no key; switch it on in
+  Settings > Integrations).
+- **Track editor**: right-click a song > "Cut or split..." keeps a part or splits it at the times you choose on a waveform, or
+  at the chapters in the file. Select several songs of one format > "Join into one track". New files are saved next to
+  the original without re-encoding; the original is never changed. Needs FFmpeg.
+- **Sound** (Settings > Audio): equalizer with presets, ReplayGain, "Level loud tracks", mono, choice of output device, and
+  albums without gaps.
+- **Plugin store** (Settings > Integrations): signed plugins, checked before every install, and store plugins run in a
+  separate process. Nothing is fetched until you press Refresh or open an install link. "Install in NullWave" on the website opens the
+  app, which asks before it installs (installed versions; the portable one does not take links). Each plugin shows the websites it contacts before you press Install. The radio directory now lists the stations of every radio plugin
+  that is on, and says which one each station comes from.
+- **Stop button for playlist downloads** in the "Add track" window. Songs already downloaded stay; the rest is dropped and does
+  not continue at the next start.
 - **Unfinished downloads continue**: songs still waiting or half done when NullWave closes (or the PC turns off) are
   kept and go on at the next start, together with the playlist they belong to.
 - **Closing while songs download** asks first: keep NullWave open, stop and close (they continue next time), or finish
@@ -36,14 +52,14 @@ Work for 0.7.0 "Christmas Rose" so far.
 - Sidebar sections and folders slide open and closed.
 - Sidebar sections also move with Alt+Up and Alt+Down in Settings > Appearance.
 - **Save queue as playlist**: button in the queue, its right-click menu, or Ctrl+S. Keeps the order; radio is left out.
-- **Lyrics from the song file** (with `--dev` until tested): plain or timed lyrics in MP3, FLAC, OGG and M4A files are shown
+- **Lyrics from the song file**: plain or timed lyrics in MP3, FLAC, OGG and M4A files are shown
   first, without asking online. Settings > Audio > "Prefer lyrics in the song file".
 - **Keep the PC awake while playing** (Settings > Audio, off by default): no sleep during a song; the screen can still
   turn off on Windows.
 - **Import M3U** is now also in the File menu and in the sidebar's "+" menu, and opens the new playlist when it is done.
 - **Import summary**: after a playlist import the message says how many songs are new, already in the library and
   missing. With missing songs, "Copy missing list" copies their names.
-- **Silence between songs is skipped** (with `--dev` until tested) while crossfade or gapless is on: up to 10 seconds at
+- **Silence between songs is skipped** while crossfade or gapless is on: up to 10 seconds at
   the end of a song and the start of the next. Not inside an album. Needs FFmpeg.
 - **Sort menu for Albums and Artists**: by name or number of songs, in both directions.
 - **Finish setting up** (with `--dev` until tested): a card on top of Library lists what is still open after setup: no songs,
@@ -53,6 +69,10 @@ Work for 0.7.0 "Christmas Rose" so far.
 
 ### Changed
 
+- **Settings > Integrations** is tidier: buttons and switches on the right, a search box as wide as the list, cards of equal size, and
+  installing from a folder or zip in the "More" menu.
+- **ReplayGain is on** (per track) for songs that carry ReplayGain tags, so some may play quieter or louder than before. Settings > Audio
+  turns it off.
 - **Smart features** page: one list of AI models that says how each runs on this PC, with one button to use or download it.
   Mood mix and tagging with a chatbot stay usable while AI is off. The separate "Plugged in" model is gone.
 - **Newer AI models**: Qwen 3.5 (2B, 4B, 9B) and Gemma 4 replace the old list, chosen by measuring them with NullWave's own
@@ -67,6 +87,9 @@ Work for 0.7.0 "Christmas Rose" so far.
 
 ### Fixed
 
+- Settings > Integrations: the coloured dot next to "Needs setup" was missing, and plugin descriptions were English in the Russian app.
+- Radio stations with a playlist address (.pls or .m3u) did not play and gave no message. They play now.
+- Stations added from a radio plugin other than Radio Browser were labelled as Radio Browser stations, so "repair radio streams" could mark a working station as dead.
 - The menu bar (Alt or F10) never appeared: it was there, but 0 pixels high. File, Library, Settings and Help can be used again.
 - Windows: about the last second of every local song was cut off. Now at most a quarter of a second is lost.
 - Gapless never started; songs followed each other with the normal pause.
@@ -74,7 +97,7 @@ Work for 0.7.0 "Christmas Rose" so far.
 - Typing an `ai:` request with a pause in it could make two playlists. Only the last request makes one.
 - Searching for text with a colon, like "Re:Zero", listed the whole library. `Artist:` with a capital letter now filters too.
 - Continuing several downloads at start could fail one of them or upset the download list. When two playlists download
-  at once, the message of the right one closes.
+  at once, each keeps its own message.
 - A song from a playlist that had arrived was removed from the library when its cover or tags could not be finished.
 - Covers for songs from files are searched with the artist too; before only the title was used, which gave wrong covers or none.
 - "Relink file" could save the wrong song when the details panel changed while the cover was loading.

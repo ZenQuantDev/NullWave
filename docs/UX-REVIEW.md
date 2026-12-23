@@ -1,4 +1,6 @@
-# UI/UX review, 15-Dec-2026 (to discuss, nothing here is built yet)
+# UI/UX review (15-Dec-2026, website added 23-Dec-2026)
+
+Sections 1 to 5 are the first proposal of 15-Dec. What was built since is in section 6 and in `CHANGELOG.md`; the website part is section 7.
 
 Source: two screenshots of the new logo in the app and seven saved short videos (UX and animation principles,
 "13 motion fixes" parts 1 and 2, three "things to do before launch" lists on security, law and "vibecoded" looks).
@@ -163,3 +165,85 @@ turns out painful), WCAG AA contrast and keyboard access as a written goal, rewr
 2. Screenshots for the README (script through the dev MCP, Dark and Light, one wallpaper scene).
 3. Security: gitleaks job added to CI on 15-Dec (check its first run). Image size caps (10 MB) and per-IP pairing throttling already existed. The key-in-exported-log test exists (`SecretLeakTests`). Left open on purpose: a connect-time check in `UrlGuard` for names that resolve to private addresses. A `ConnectCallback` also sees the proxy address, so it would break users behind a corporate proxy, for a low-risk 8-second image fetch; revisit if the app ever serves others.
 
+## 7. Website review and second set of screenshots, 23-Dec-2026 (7d built the same day, see DESIGN-SYSTEM.md; 7e waits for 0.7.1)
+
+Source: nine saved screenshots from the maintainer, and the built site measured in Firefox at 14 screen sizes.
+Sections 2 to 4 above already sorted most of these lists for the app; this section adds the website and what is new.
+
+### 7a. What the screenshots say, and the verdict
+
+| Screenshot | Website | App |
+|---|---|---|
+| **Five toast rules**: hover pauses; longer text, longer time; stack, then fan; repeats get a count; errors stay | not needed, the site has no messages | see 7e: one of five is there |
+| **10 design tips**: pulse to confirm, expand the same element, crossfade icons with blur, rubber band past the edge, reveal with masks, stage the focus, Fitts's law, Hick's law, Doherty threshold (the tenth is not shown) | yes: reveal with masks (waveform), Fitts (bigger links), Hick (one main button per system), stage the focus (one moving thing at a time). No: the rest | Doherty and stage the focus are in `Motion.axaml`; icon crossfade is a possible later item |
+| **13 animations, part 1**: button press, tab indicator, number counter, expanding cards, magnetic buttons, mouse spotlight, icon morphing, expanding buttons, slide direction, animated sorting, drag and drop, interruptible animations, animated undo | yes: button press, menu indicator that slides between pages. No: magnetic buttons, mouse spotlight | sorted in section 2 |
+| **11 animations, part 2**: theme switching, progress indicators, skeleton transition, input feedback, elastic overscroll, swipe actions, hold to confirm, floating toolbar, particle feedback, multi-selection stacking, empty-state transition | yes: progress (the waveform fills with the page). No: the rest, there is nothing to load, type or delete | theme fade, hold to confirm and floating bar exist; the rest is in section 2 |
+| **Mobbin and a UX audit by roles** (first-time user, design pro, copy editor) | use the method: read each page once in each role before publishing | same for new pages |
+| **20 "vibecoded" signs** | none of the 20 on the front page; the Guide text has em dashes | section 3 |
+| **20 legal items** | open: the privacy page does not mention the website itself, the disclaimer is not linked, and screenshots show real album covers (item 19, licensed images). No cookies, forms, payments or mails, so no banner, consent, refund or unsubscribe is needed | section 4 |
+| **Security checks 19 to 36, and 20 things before launch** | almost all need a server or login, which the site does not have. Useful: a content security policy in the page. HTTPS comes from GitHub; GitHub Pages does not let a site set its own headers | section 4 |
+
+The lists contradict each other: "mouse spotlight" and "magnetic buttons" are praised in one, "cursor-following beam" and "fade-in on scroll" are
+signs of a cheap site in another. Rule for NullWave: motion must answer an action or show progress; otherwise leave it out.
+
+### 7b. Measured at each size (front page)
+
+Sizes are in browser units (CSS pixels). S25 is documented as 360 x 780; the S22 has the same panel resolution. The Pixel 7 and tablet sizes are
+estimates from resolution and density: check on the real devices.
+
+| Screen | Size | Result |
+|---|---|---|
+| Small phone | 320 x 568 | fits; download buttons below the first screen |
+| Galaxy S25, S22 | 360 x 780 | fits; headline breaks badly ("from" alone on a line); no app picture on the first screen |
+| Pixel 7 | 412 x 915 | good |
+| Phone sideways | 780 x 360 | **weak:** the headline fills the screen, buttons and text are below it |
+| Xiaomi Pad 5 | 800 x 1280, 1280 x 800 | upright good; sideways the app picture starts below the first screen |
+| Galaxy Tab S11 Ultra | 924 x 1480, 1480 x 924 | upright good; sideways the app picture is only just visible |
+| 16:10 and Full HD | 1440 x 900, 1920 x 1200, 1920 x 1080 | good; the right half beside the headline is empty |
+| QHD | 2560 x 1440 | content uses 44% of the width |
+| Ultrawide | 3440 x 1440, 5120 x 1440 | **weak:** content uses 33% and 22%; waveform bars become wide blocks |
+
+- No sideways scrolling and nothing cut off at any size.
+- **Every link is about 20 px high** (menu, page list, footer). The usual minimum for fingers is 44 px.
+- Lines in the text pages are about 87 characters long on tablets and PCs; 65 to 75 reads better.
+- On phones the app picture is a shrunken desktop window: its text cannot be read.
+
+### 7c. The 60-30-10 rule
+
+Measured on the first screen, dark: background 78 to 82%, second colour 11 to 20%, rose 2 to 8%. The accent is right; **the second colour is too small**, so
+the page looks like one flat surface. The Download page is 92% background.
+- 60%: page (`#0F1A1C` dark, `#FCF9F9` light). 30%: surface and spruce (`#16252A`, `#1D3036`; light `#F4F6F7`, `#ECF1F3`). 10%: rose `#D4819A`, only for buttons, links and
+  the played part of the waveform.
+- Get there with full-width bands in the second colour for every other section, the footer and the download tables. No new colours.
+- It is a guide, not a measurement to hit. Contrast (4.5:1) wins when they conflict.
+
+### 7d. Proposed changes to the website
+
+1. **Links 44 px high** everywhere, with the look unchanged.
+2. **Phone:** smaller headline step so it breaks in three even lines; both buttons full width; a cropped, readable part of the app instead of the whole window.
+3. **Low screens** (phone sideways, small laptops): size the headline by height too, so text and buttons fit on the first screen.
+4. **Wide layout** from about 1100 px: headline on the left, app picture on the right, both on the first screen.
+5. **Ultrawide:** content grows to about 1600 px and text a little with it, then stops; the bands and the waveform fill the rest. More bars instead of wider bars.
+6. **Second colour bands** (7c), text lines of at most 75 characters.
+7. **Motion**, CSS only, all off with "reduce motion":
+   - on load the waveform opens from the middle once (about 0.8 s); this is the one big moment;
+   - it fills while you scroll (exists);
+   - buttons press in slightly (0.97, like in the app);
+   - the track editor picture shows its selection growing as it comes into view;
+   - changing pages crossfades and the menu marker slides (Chrome and Safari; Firefox changes pages normally).
+8. **Legal and safety:** a short "This website" part in the privacy text (GitHub hosts it and sees IP addresses), a link to the disclaimer, a content security policy.
+9. **Screenshots with demo music** whose covers may be shown (already planned in ROADMAP for the README).
+
+Not proposed: fade-in for each section, cursor effects, parallax, glass cards, number counters, particles, an animation library.
+
+### 7e. New for the app: toasts (after 0.7.0, the feature freeze is on)
+
+| Rule | Today (`ToastService`) |
+|---|---|
+| Hover pauses | yes |
+| Longer text, longer time | no: 4 s unless the caller sets a time, and always 4 s after hovering |
+| Stack, then fan | no: up to 4 in a list, 8 more wait. Fine for a desktop app; leave it |
+| Repeats get a count | no: a repeated message appears again, unless the caller gave it a scope |
+| Errors stay | no: errors close by themselves too, some after 5 or 10 s |
+
+Proposal for 0.7.1: reading time from the text length, "x3" on repeats, and errors stay until closed.
