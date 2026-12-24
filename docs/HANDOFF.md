@@ -32,9 +32,9 @@ Changelog lines to use when two of them are shown:
    [FEDORA-CHECKLIST-0.7.0.md](FEDORA-CHECKLIST-0.7.0.md), and Stop once on a real playlist download. Claude's part of the Fedora checklist is done; results and bugs are in [FEDORA-BUGS.md](FEDORA-BUGS.md).
    Open there: the pairing clock (item 19) and the small points under "Left open" of the code audit; none stops the release. 5 and 6 are not ours.
 2. Release banner: done (owner, 24-Dec-2026: the drawn flower). Picture `docs/screenshots/release-0.7.0.webp`, source `site/banners/release-0.7.0.html`. It is at the top of the release notes and shows once the tag `v0.7.0` exists.
-3. Release rehearsal: done 23-Dec-2026 after the last fixes (run 51395035237 from `613ecf9`, all green, nothing published). Windows x64: hashes match and the portable build walked
-   through every screen without a warning. Linux x64: tar.gz and AppImage start, play and exit, update from 0.6.6 works. Not started by anyone: the ARM64 packages.
-   **Do it again before the release:** the fixes of 24-Dec-2026 changed code. The Windows session does this.
+3. Release rehearsal: built again 24-Dec-2026 with all fixes (run 51581100232 from `3d82075`, all green, nothing published; only docs and the banner changed since). The portable builds for Windows x64,
+   Windows ARM64 and Linux ARM64 walked through all 77 steps on GitHub, 0 failed, with an empty library, so no song was played there.
+   **Left:** the Windows session tries these packages (install, update from 0.6.6, play). The packages of 23-Dec-2026 (run 51395035237) passed that on Windows x64 and Linux x64. Run it again if app code changes.
 4. Release, 02-Jan-2027 (version, CHANGELOG date and `docs/RELEASE-NOTES-0.7.0.md` are ready; change the date in CHANGELOG if the day moves): PR to `main` ("Rebase and merge"), tag `v0.7.0` on `main`.
    The tag builds a draft and then waits: GitHub asks the owner to approve (Actions > the run > Review deployments, within 30 days). Look at the draft first. Approve publishes it and starts the WinGet workflow; Reject leaves the draft.
    The approval comes from the environment `release` (Settings > Environments, reviewer ZenQuantDev, only `v*` tags). `verify` stops the run if the reviewer is missing.
@@ -99,7 +99,7 @@ Fixes for 0.7.0 go to `dev/v0.7.0` first and are then taken over into `dev/v0.7.
 - The fixes of 24-Dec-2026: on any system a real SoundCloud set and a real keyring that is locked or was reset.
 - Settings > Integrations in true black, and an outside author on a card in the running app (needs an outside plugin).
 - Linux: the tray and its menu (GNOME shows no tray icons without an extension; starting NullWave again brings the window back); the dock icon of the 0.7.0 AppImage, by eye.
-- Owner, 24-Dec-2026: there is no ARM64 machine and no SignPath licence, so both stay untested; a USB stick is there for the test below.
+- Owner, 24-Dec-2026: there is no ARM64 machine and no SignPath licence. ARM64 was started on GitHub's machines only: playing a song, the installer and the AppImage are not tried. SignPath stays untested. A USB stick is there for the test below.
 - The tray menu while Windows is in light mode; a real USB stick; a screen reader; Ollama in Docker; LM Studio.
 - Updating: the check against GitHub itself; AppImage, Flatpak and AUR copies naming their install source; Velopack with SignPath.
 - Plugin store: an update from the real list (there is no newer version yet).

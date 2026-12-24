@@ -27,8 +27,8 @@ Major releases get flower names, minor ones painting names ([docs/PROJECT.md](do
 | Item | Left | Design |
 | --- | --- | --- |
 | Hand checks | the open boxes in [docs/HOME-TESTS.md](docs/HOME-TESTS.md) and section B of [docs/FEDORA-CHECKLIST-0.7.0.md](docs/FEDORA-CHECKLIST-0.7.0.md) | - |
-| ARM64 | `release.yml` has the job `smoke-arm64`: it starts the packages on GitHub's ARM64 machines. **Not run yet**; the next rehearsal does. If it stays red: say "not tested" in the release notes | - |
-| Release rehearsal | run it once more, the code changed on 24-Dec-2026 ([HANDOFF](docs/HANDOFF.md), step 3) | - |
+| ARM64 | tested 24-Dec-2026 on GitHub's ARM64 machines (job `smoke-arm64`): Windows portable and Linux tar.gz walk through all 77 steps, 0 failed. Left: playing a song, the installer and the AppImage; needs a real ARM64 machine | - |
+| Release rehearsal | built again 24-Dec-2026, all green. Left: the Windows session tries the new packages ([HANDOFF](docs/HANDOFF.md), step 3); run it again if app code changes | - |
 | Density modes, Christmas Rose | owner review (17e, 18) | 17, 18 |
 | Website | publish it after the release | 21 |
 | Stable or test versions switch | check with a real published beta | 23 |
@@ -91,7 +91,7 @@ More ideas without a date: the parking lot in [docs/PROJECT.md](docs/PROJECT.md)
 
 ## Never tried or measured
 
-- The ARM64 packages; the gamepad on a real controller (GameSir Tegenaria Lite).
+- Playing a song on ARM64 (the packages start and every screen opens); the gamepad on a real controller (GameSir Tegenaria Lite).
 - A Release-build baseline on an old, slow laptop: cold start, idle memory, scrolling 5,000 songs.
 - Which local containers the bundled playback engine opens (webm, matroska): decide and write it down.
 
