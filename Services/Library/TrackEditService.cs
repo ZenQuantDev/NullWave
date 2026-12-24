@@ -57,6 +57,12 @@ public sealed class TrackEditService
         if (tracks.Count < 2 || !tracks.All(CanEdit)) return null;
         var extension = Path.GetExtension(tracks[0].FilePath!);
         if (tracks.Any(t => !string.Equals(Path.GetExtension(t.FilePath!), extension, StringComparison.OrdinalIgnoreCase))) return null;
+        if (extension.ToLowerInvariant() is not (".flac" or ".mp3" or ".opus")) // FLAC is decoded; players follow a change inside the other two
+        {
+            var keys = new HashSet<string>();
+            foreach (var track in tracks) keys.Add(await TrackEditor.ReadStreamKeyAsync(track.FilePath!, ct));
+            if (keys.Count > 1) return null;
+        }
 
         var first = tracks[0];
         var directory = Path.GetDirectoryName(first.FilePath!)!;
@@ -66,13 +72,25 @@ public sealed class TrackEditService
         {
             var flac = extension.Equals(".flac", StringComparison.OrdinalIgnoreCase);
             if (!flac) await File.WriteAllTextAsync(list, TrackEditor.ConcatList(tracks.Select(t => t.FilePath!)), ct);
-            var args = flac ? TrackEditor.MergeFlacArgs([.. tracks.Select(t => t.FilePath!)], output) : TrackEditor.MergeArgs(list, output);
+            var args = flac ? TrackEditor.MergeFlacArgs([.. tracks.Select(t => t.FilePath!)], output, await FormatsAsync(tracks, ct)) : TrackEditor.MergeArgs(list, output);
             if (!await _run(args, output, ct)) return null;
         }
         finally { try { File.Delete(list); } catch (IOException) { } }
 
         var merged = Describe(first, $"{first.Title} (joined)", output, TimeSpan.FromTicks(tracks.Sum(t => t.Duration.Ticks)), 0);
         return Register(merged, output);
+    }
+
+    // Null when a file can't be read: the join then keeps the format of the first file.
+    private static async Task<IReadOnlyList<TrackEditor.AudioFormat>?> FormatsAsync(IReadOnlyList<Track> tracks, CancellationToken ct)
+    {
+        var formats = new List<TrackEditor.AudioFormat>();
+        foreach (var track in tracks)
+        {
+            if (await TrackEditor.ReadFormatAsync(track.FilePath!, ct) is not { } format) return null;
+            formats.Add(format);
+        }
+        return formats;
     }
 
     private async Task<Track?> MakeAsync(Track source, string label, TimeSpan start, TimeSpan end, int number, CancellationToken ct, string? ownTitle = null)

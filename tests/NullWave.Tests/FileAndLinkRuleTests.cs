@@ -17,6 +17,10 @@ public class FileAndLinkRuleTests
     [InlineData("https://soundcloud.com/someone/sets/a-set", true)]
     [InlineData("https://soundcloud.com/someone/a-song?in=other/sets/a-set", false)] // one song, opened from a set
     [InlineData("https://example.com/someone/sets/a-set", false)]
+    [InlineData("https://soundcloud.com/someone/likes", true)]
+    [InlineData("https://soundcloud.com/someone/reposts", true)]
+    [InlineData("https://soundcloud.com/someone/tracks/", true)]
+    [InlineData("https://soundcloud.com/tracks/likes-you", false)]
     public void A_SoundCloud_set_is_told_from_a_song(string url, bool isSet) => Assert.Equal(isSet, TrackInputViewModel.IsSoundCloudSet(url));
 
     [Fact]

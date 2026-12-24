@@ -201,6 +201,28 @@ public sealed class TrackEditServiceTests : IDisposable
     }
 
     [FfmpegFact]
+    public async Task Joined_flac_files_that_differ_get_the_best_format_of_all()
+    {
+        async Task<Track> Flac(string name, string sound, params string[] format)
+        {
+            var path = Path.Combine(_work, name + ".flac");
+            var made = await ProcessRunner.RunAsync("ffmpeg", ["-hide_banner", "-nostdin", "-y", "-f", "lavfi", "-i", sound, .. format, path]);
+            Assert.Equal(0, made.ExitCode);
+            return new Track { Title = name, Artist = "Tester", FilePath = path, Duration = TimeSpan.FromSeconds(2), Source = TrackSource.Local };
+        }
+        var mono = await Flac("mono", "aevalsrc=0.5*sin(440*2*PI*t):s=44100:d=2", "-sample_fmt", "s16");
+        var stereo = await Flac("stereo", "aevalsrc=0.5*sin(440*2*PI*t)|0.5*sin(660*2*PI*t):s=96000:d=2", "-sample_fmt", "s32");
+
+        var joined = await new TrackEditService(_library).MergeAsync([mono, stereo]);
+
+        Assert.NotNull(joined);
+        Assert.Equal(new TrackEditor.AudioFormat(96000, 24, 2, "stereo"), await TrackEditor.ReadFormatAsync(joined.FilePath!));
+        Assert.Equal(4, Length(joined.FilePath!), 1);
+        var volume = await ProcessRunner.RunAsync("ffmpeg", ["-hide_banner", "-nostdin", "-t", "1.5", "-i", joined.FilePath!, "-af", "volumedetect", "-f", "null", "-"]);
+        Assert.Contains("max_volume: -6.0 dB", volume.StandardError); // the mono part is as loud as before
+    }
+
+    [FfmpegFact]
     public async Task Chapters_in_a_real_file_are_found()
     {
         var source = await MakeTrack("chaptered", 6, ".m4a");
@@ -254,6 +276,27 @@ public sealed class TrackEditServiceTests : IDisposable
         Assert.InRange(Length(joined!.FilePath!), 6.6, 7.4);
         Assert.Null(await _editor.MergeAsync([a, other]));   // mp3 and wav cannot be joined without re-encoding
     }
+
+    [FfmpegFact]
+    public async Task Merge_refuses_files_that_would_play_as_noise_after_each_other()
+    {
+        async Task<Track> Make(string name, params string[] format)
+        {
+            var path = Path.Combine(_work, name);
+            Assert.Equal(0, (await ProcessRunner.RunAsync("ffmpeg", ["-hide_banner", "-nostdin", "-y", "-f", "lavfi", "-i", "sine=duration=1", .. format, path])).ExitCode);
+            return new Track { Title = name, Artist = "Tester", FilePath = path, Duration = TimeSpan.FromSeconds(1), Source = TrackSource.Local };
+        }
+        var bits16 = await Make("a.wav");
+        Assert.Null(await _editor.MergeAsync([bits16, await Make("b.wav", "-c:a", "pcm_s24le")]));
+        Assert.Null(await _editor.MergeAsync([bits16, await Make("c.wav", "-ar", "24000")]));
+        Assert.NotNull(await _editor.MergeAsync([bits16, await Make("d.wav", "-metadata", "title=Other")]));
+        Assert.NotNull(await _editor.MergeAsync([await Make("e.m4a", "-b:a", "128k"), await Make("f.m4a", "-b:a", "64k")]));
+        Assert.Null(await _editor.MergeAsync([await Make("g.wma", "-b:a", "128k"), await Make("h.wma", "-b:a", "64k")]));
+    }
+
+    [Fact]
+    public void A_long_Japanese_title_makes_a_name_that_Linux_accepts() =>
+        Assert.InRange(System.Text.Encoding.UTF8.GetByteCount(Path.GetFileName(TrackEditor.FreePath(_work, new string('夜', 119), ".flac"))), 200, 250);
 
     [Fact]
     public async Task Wrong_ranges_and_missing_files_make_nothing()

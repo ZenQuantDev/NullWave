@@ -25,7 +25,7 @@ public class YtDlpMetadataFetcher
     }
 
     /// <summary>Title, artist, cover and length of one song, asked through yt-dlp. Empty values when yt-dlp is switched off.</summary>
-    public async Task<(string Title, string Artist, string? ThumbnailPath, TimeSpan Duration)> FetchAsync(string url)
+    public async Task<(string Title, string Artist, string? ThumbnailPath, TimeSpan Duration)> FetchAsync(string url, System.Threading.CancellationToken ct = default)
     {
         // Use the injected service instead of the global singleton
         var prefs = _prefsService.Current;
@@ -56,7 +56,7 @@ public class YtDlpMetadataFetcher
             args.Add("--");
             args.Add(url);
 
-            var result = await ProcessRunner.RunAsync("yt-dlp", args.ToArray(), TimeSpan.FromSeconds(15), resolveViaPath: true, environment: proxyEnv);
+            var result = await ProcessRunner.RunAsync("yt-dlp", args.ToArray(), TimeSpan.FromSeconds(15), ct, resolveViaPath: true, environment: proxyEnv);
 
             if (result.ExitCode != 0 || result.TimedOut || result.Canceled)
             {

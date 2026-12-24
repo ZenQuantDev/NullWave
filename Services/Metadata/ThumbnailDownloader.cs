@@ -97,6 +97,7 @@ public static class ThumbnailDownloader
             return false;
         }
 
+        string? part = null;
         try
         {
             var bytes = await UrlGuard.GetPublicBytesAsync(Http, url);
@@ -110,7 +111,7 @@ public static class ThumbnailDownloader
             if (!IsPicture(bytes)) { Log.Debug("Not a picture (a login or error page?), skipping: {Url}", url); return false; }
 
             // Under another name until it is complete: whatever is at artPath counts as the cover from then on. The ending stays, it decides the format.
-            var part = Path.ChangeExtension(artPath, null) + ".part" + Path.GetExtension(artPath);
+            part = Path.ChangeExtension(artPath, null) + $".{Guid.NewGuid():N}.part" + Path.GetExtension(artPath);
             await File.WriteAllBytesAsync(part, bytes);
             ThumbnailCropper.TrimLetterboxInPlace(part);
             ThumbnailEncoder.Apply(part, PreferencesService.Shared.Current.ThumbnailMaxSide);
@@ -127,6 +128,10 @@ public static class ThumbnailDownloader
         catch (Exception ex)
         {
             Log.Warning("Thumbnail download failed for {Url}: {Error}", url, ex.Message);
+        }
+        finally
+        {
+            if (part != null) try { File.Delete(part); } catch { } // left over only when a step failed
         }
         return false;
     }
