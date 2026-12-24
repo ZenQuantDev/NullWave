@@ -70,6 +70,42 @@ jobs:
             - uses: actions/upload-artifact@v7
               with: { name: "${{ matrix.rid }}", path: publish-artifacts/**, if-no-files-found: error }
 
+    # Starts the packed ARM64 builds on real ARM64 machines and walks every screen. It does not hold up a release:
+    # when it is red, docs/RELEASE-NOTES-<version>.md has to say that ARM64 is not tested.
+    smoke-arm64:
+        needs: build
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - { rid: win-arm64, os: windows-11-arm }
+                    - { rid: linux-arm64, os: ubuntu-24.04-arm }
+        runs-on: ${{ matrix.os }}
+        timeout-minutes: 20
+        steps:
+            - uses: actions/checkout@v7
+            - uses: actions/setup-dotnet@v6
+              with: { dotnet-version: "10.0.x" }
+            - uses: actions/download-artifact@v8
+              with: { name: "${{ matrix.rid }}", path: package }
+            - name: Smoke launch (Windows)
+              if: runner.os == 'Windows'
+              shell: pwsh
+              run: |
+                  $zip = Get-ChildItem package -Recurse -Filter "*-Portable.zip" | Where-Object Name -notlike "*Framework*" | Select-Object -First 1
+                  Expand-Archive $zip.FullName -DestinationPath portable-smoke
+                  $env:NULLWAVE_EXE = (Resolve-Path portable-smoke/current/NullWave.exe).Path
+                  dotnet run --project tools/NullWave.DevMcp -- --smoke --scratch
+                  exit $LASTEXITCODE
+            - name: Smoke launch (Linux, on a virtual screen, with the system VLC)
+              if: runner.os == 'Linux'
+              shell: bash
+              run: |
+                  sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libvlc5 vlc-plugin-base libice6 libsm6 libfontconfig1
+                  mkdir portable-smoke && tar -xzf "$(find package -name '*-Portable.tar.gz' | head -1)" -C portable-smoke
+                  export NULLWAVE_EXE="$PWD/portable-smoke/NullWave"
+                  xvfb-run -a dotnet run --project tools/NullWave.DevMcp -- --smoke --scratch
+
     publish-release:
         needs: build
         if: startsWith(github.ref, 'refs/tags/v') # tag-only; dispatch runs stop at artifacts
