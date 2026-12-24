@@ -20,6 +20,14 @@
         <helpers:BoolToStarGeometryConverter x:Key="BoolToStarGeom"/>
     </DockPanel.Resources>
 
+    <Panel>
+    <!-- No playlist chosen yet -->
+    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" IsVisible="{Binding !Playlist.HasActivePlaylist}">
+        <material:MaterialIcon Kind="PlaylistMusic" Width="48" Height="48" Foreground="{StaticResource BrushTextMuted}" HorizontalAlignment="Center"/>
+        <TextBlock Text="{loc:Loc Playlist_NoneChosen}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeBody}" HorizontalAlignment="Center"/>
+        <Button Classes="secondary" HorizontalAlignment="Center" Margin="0,4,0,0" Content="{loc:Loc Playlist_New}" Command="{Binding Playlist.CreatePlaylistCommand}"/>
+    </StackPanel>
+
     <DockPanel IsVisible="{Binding Playlist.HasActivePlaylist}">
 
         <!-- Hero: art + meta + actions -->
@@ -152,7 +160,7 @@
 
         <!-- Track list -->
         <Grid>
-            <ListBox AutomationProperties.Name="{loc:Loc A11y_Tracks}" ItemsSource="{Binding Playlist.FilteredTracks}" Background="Transparent"
+            <ListBox x:Name="TrackList" AutomationProperties.Name="{loc:Loc A11y_Tracks}" ItemsSource="{Binding Playlist.FilteredTracks}" Background="Transparent"
                      Margin="8,0,8,8" HorizontalAlignment="Stretch"
                      SelectionMode="Multiple"
                      SelectedItems="{Binding Playlist.SelectedTracks}"
@@ -182,14 +190,14 @@
                                 Margin="{DynamicResource RowMargin}"
                                 CornerRadius="{StaticResource RadiusLg}"
                                 DragDrop.AllowDrop="True"
-                                DragDrop.DragOver="OnRowDragOver"
+                                DragDrop.DragEnter="OnRowDragEnter"
                                 DragDrop.Drop="OnRowDrop">
                             <Border.Transitions>
                                 <Transitions>
                                     <BrushTransition Property="Background" Duration="{DynamicResource DurationFast}" Easing="CubicEaseOut"/>
                                 </Transitions>
                             </Border.Transitions>
-                            <Grid MinHeight="{DynamicResource TrackRowHeight}">
+                            <Grid Classes="draggable-row" MinHeight="{DynamicResource TrackRowHeight}">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="24"/>
                                 <ColumnDefinition Width="Auto"/>
@@ -203,13 +211,16 @@
                                 <ColumnDefinition Width="0.35*" MinWidth="36"/>
                             </Grid.ColumnDefinitions>
 
-                            <!-- Drag handle (custom sort + regular playlists only) -->
-                            <material:MaterialIcon Grid.Column="0" Kind="DragVertical" Width="16" Height="16"
-                                                   Foreground="{StaticResource BrushTextMuted}"
-                                                   VerticalAlignment="Center" Cursor="SizeAll"
-                                                   IsVisible="{Binding $parent[ListBox].DataContext.Playlist.IsDragReorderEnabled}"
-                                                   PointerPressed="OnDragHandlePressed"
-                                                   HorizontalAlignment="Center"/>
+                            <Border Classes="drop-line above" Grid.ColumnSpan="10" Height="2" CornerRadius="1" Margin="0,-2,0,0" VerticalAlignment="Top" Background="{DynamicResource BrushAccent}" IsHitTestVisible="False"/>
+                            <Border Classes="drop-line below" Grid.ColumnSpan="10" Height="2" CornerRadius="1" Margin="0,0,0,-2" VerticalAlignment="Bottom" Background="{DynamicResource BrushAccent}" IsHitTestVisible="False"/>
+
+                            <!-- Drag handle (own order + regular playlists only) -->
+                            <Border Grid.Column="0" Background="Transparent" Cursor="SizeAll"
+                                    IsVisible="{Binding $parent[ListBox].DataContext.Playlist.IsDragReorderEnabled}"
+                                    PointerPressed="OnDragHandlePressed" ToolTip.Tip="{loc:Loc Playlist_DragHint}">
+                                <material:MaterialIcon Kind="DragVertical" Width="18" Height="18" Foreground="{StaticResource BrushTextMuted}"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
 
                             <!-- Accent bar + art (Library parity) -->
                             <Border Grid.Column="1" Width="3" HorizontalAlignment="Left" Margin="-8,0,0,0"
@@ -378,12 +389,17 @@
             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8"
                         IsVisible="{Binding !Playlist.FilteredTracks.Count}">
                 <material:MaterialIcon Kind="MusicNote" Width="48" Height="48" Foreground="{StaticResource BrushTextMuted}" HorizontalAlignment="Center"/>
+                <TextBlock Text="{loc:Loc Library_Empty_NoMatch}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeBody}" HorizontalAlignment="Center"
+                           IsVisible="{Binding GlobalSearchQuery, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                <StackPanel Spacing="8" IsVisible="{Binding GlobalSearchQuery, Converter={x:Static StringConverters.IsNullOrEmpty}}">
                 <TextBlock Text="{loc:Loc Playlist_Empty_Title}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeBody}" HorizontalAlignment="Center"/>
                 <TextBlock Text="{loc:Loc Playlist_Empty_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}" HorizontalAlignment="Center"
                            IsVisible="{Binding !Playlist.IsSmartPlaylistActive}"/>
                 <TextBlock Text="{loc:Loc Playlist_Smart_Empty_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}" HorizontalAlignment="Center"
                            IsVisible="{Binding Playlist.IsSmartPlaylistActive}"/>
+                </StackPanel>
             </StackPanel>
         </Grid>
     </DockPanel>
+    </Panel>
 </DockPanel>

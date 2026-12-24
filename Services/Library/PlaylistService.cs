@@ -157,16 +157,20 @@ public class PlaylistService
         return true;
     }
 
-    /// <summary>Reorders a track inside a playlist. False if an index is out of range.</summary>
-    public bool MoveTrack(Guid playlistId, int fromIndex, int toIndex)
+    /// <summary>Moves tracks of a playlist next to <paramref name="target"/>; they keep their order among each other. False when nothing changes.</summary>
+    public bool MoveTracks(Guid playlistId, IReadOnlyCollection<Track> moved, Track target, bool below)
     {
         var playlist = GetById(playlistId);
         if (playlist == null) return false;
-        if (fromIndex < 0 || toIndex < 0) return false;
-        if (fromIndex >= playlist.Tracks.Count || toIndex >= playlist.Tracks.Count) return false;
+        var block = playlist.Tracks.Where(moved.Contains).ToList();
+        var order = playlist.Tracks.Where(t => !moved.Contains(t)).ToList();
+        var at = order.IndexOf(target);
+        if (block.Count == 0 || at < 0) return false;
+        order.InsertRange(below ? at + 1 : at, block);
+        if (order.SequenceEqual(playlist.Tracks)) return false;
 
-        // UPDATED: Use ObservableCollection's native Move for single-operation UI updates
-        playlist.Tracks.Move(fromIndex, toIndex);
+        for (var i = 0; i < order.Count; i++)
+            if (playlist.Tracks.IndexOf(order[i]) is var from && from != i) playlist.Tracks.Move(from, i);
 
         _db.SavePlaylist(playlist);
         return true;

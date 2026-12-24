@@ -22,15 +22,6 @@ namespace NullWave.Views.Controls;
 
 public partial class SidebarView : Border
 {
-    private static readonly DataFormat<Playlist> PlaylistFormat =
-        DataFormat.CreateInProcessFormat<Playlist>("nullwave-playlist");
-    private static readonly DataFormat<NavItem> NavItemFormat =
-        DataFormat.CreateInProcessFormat<NavItem>("nullwave-navitem");
-
-    private PointerPressedEventArgs? _pendingDragArgs;
-    private Playlist? _pendingDragPlaylist;
-    private NavItem? _pendingDragNavItem;
-    private Point _dragStart;
     private readonly HashSet<NavItem> _observedNavItems = new();
     private readonly HashSet<SourceFilterViewModel> _observedSourceFilters = new();
     private MainViewModel? _mainViewModel;
@@ -46,11 +37,7 @@ public partial class SidebarView : Border
         DataContextChanged += (_, _) => AttachToViewModel();
         AttachedToVisualTree += (_, _) => ScheduleBead();
         ResourcesChanged += (_, _) => ScheduleBead();   // a density change moves the rows
-        // handledEventsToo: inner Buttons swallow PointerPressed; we must still see it.
-        this.AddHandler(InputElement.PointerPressedEvent, OnRowDragPointerPressed,
-            RoutingStrategies.Bubble, handledEventsToo: true);
-        this.AddHandler(InputElement.PointerCaptureLostEvent, OnPointerCaptureLost,
-            RoutingStrategies.Bubble, handledEventsToo: true);
+        SetUpDragging();
     }
 
     private void AttachToViewModel()
@@ -61,6 +48,7 @@ public partial class SidebarView : Border
             _mainViewModel.Playlist.PropertyChanged -= OnPlaylistPropertyChanged;
             _mainViewModel.Library.PropertyChanged -= OnLibraryPropertyChanged;
             _mainViewModel.Library.SourceFilters.CollectionChanged -= OnSourceFiltersChanged;
+            _mainViewModel.SidebarFilterRows.CollectionChanged -= OnFilterRowsChanged;
             _mainViewModel.PropertyChanged -= OnMainViewModelPropertyChanged;
         }
 
@@ -78,6 +66,7 @@ public partial class SidebarView : Border
             _mainViewModel.Playlist.PropertyChanged += OnPlaylistPropertyChanged;
             _mainViewModel.Library.PropertyChanged += OnLibraryPropertyChanged;
             _mainViewModel.Library.SourceFilters.CollectionChanged += OnSourceFiltersChanged;
+            _mainViewModel.SidebarFilterRows.CollectionChanged += OnFilterRowsChanged;
             _mainViewModel.PropertyChanged += OnMainViewModelPropertyChanged;
             ObserveNavItems();
             ObserveSourceFilters();
@@ -85,6 +74,13 @@ public partial class SidebarView : Border
 
         ApplyEffectsTier();
         ApplySectionOrder();
+        SortByTag(FilterHost, _mainViewModel?.SidebarFilterRows);
+        ScheduleBead();
+    }
+
+    private void OnFilterRowsChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        SortByTag(FilterHost, _mainViewModel?.SidebarFilterRows);
         ScheduleBead();
     }
 
@@ -166,13 +162,17 @@ public partial class SidebarView : Border
     }
 
     /// <summary>Puts the Filters, Sources, Folders and Unpinned blocks in the saved order (each is tagged with its id).</summary>
-    private void ApplySectionOrder()
+    private void ApplySectionOrder() =>
+        SortByTag(SectionHost, _mainViewModel?.SidebarSectionOrder ?? SidebarSections.DefaultOrder);
+
+    private static void SortByTag(Panel host, IEnumerable<string>? order)
     {
-        var order = _mainViewModel?.SidebarSectionOrder ?? NullWave.Helpers.SidebarSections.DefaultOrder;
-        var sorted = SectionHost.Children.OrderBy(c => order.ToList().IndexOf(c.Tag as string ?? "")).ToList();
-        if (sorted.SequenceEqual(SectionHost.Children)) return;
-        SectionHost.Children.Clear();
-        SectionHost.Children.AddRange(sorted);
+        if (order == null) return;
+        var ids = order.ToList();
+        var sorted = host.Children.OrderBy(c => ids.IndexOf(c.Tag as string ?? "")).ToList();
+        if (sorted.SequenceEqual(host.Children)) return;
+        host.Children.Clear();
+        host.Children.AddRange(sorted);
     }
 
     private void ApplyEffectsTier()
@@ -240,70 +240,8 @@ public partial class SidebarView : Border
         }
     }
 
-    private void OnPointerCaptureLost(object? sender, PointerCaptureLostEventArgs e)
-    {
-        _pendingDragArgs = null;
-        _pendingDragPlaylist = null;
-        _pendingDragNavItem = null;
-        if (DataContext is MainViewModel vm) vm.Nav.IsReorderDragging = false;
-    }
-
-    // FIX (Bug 1b): Helper to check if the pointer press originated inside a Button
-    private static bool IsInsideButton(Visual source)
-    {
-        Visual? v = source;
-        while (v != null)
-        {
-            if (v is Button) return true;
-            // Stop searching if we hit the row boundary
-            if (v is Border b && b.Classes.Contains("playlist-row")) return false;
-            v = v.GetVisualParent();
-        }
-        return false;
-    }
-
-    // Unified drag start: playlist rows always draggable; pinned NavItem rows only in customize mode.
-    /// <summary>Remembers which playlist or sidebar item the left button went down on, so a drag can start once the pointer moves far enough.</summary>
-    public void OnRowDragPointerPressed(object? sender, PointerPressedEventArgs e)
-    {
-        _pendingDragArgs = null;
-        _pendingDragPlaylist = null;
-        _pendingDragNavItem = null;
-        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
-        if (e.Source is not Visual source) return;
-
-        // FIX (Bug 1b): Do not arm a drag if the click originated on a Button 
-        // (e.g., Move Up/Down, Play, Unpin). This prevents drag-arming from 
-        // swallowing clicks on those buttons.
-        if (IsInsideButton(source)) return;
-
-        // Playlist rows (unpinned list + folder children)
-        var playlistRow = FindPlaylistRow(source);
-        if (playlistRow != null)
-        {
-            _pendingDragArgs = e;
-            _pendingDragPlaylist = playlistRow.Tag as Playlist;
-            _dragStart = e.GetPosition(this);
-            return;
-        }
-
-        // Nav rows (core + pinned) - only while customize mode is active.
-        // Must pass through handledEventsToo handler because inner Buttons swallow PointerPressed.
-        var navRow = FindNavItemRow(source);
-        if (navRow != null && DataContext is MainViewModel vm && vm.IsCustomizingSidebar)
-        {
-            _pendingDragArgs = e;
-            _pendingDragNavItem = navRow.Tag as NavItem;
-            _dragStart = e.GetPosition(this);
-        }
-    }
-
-    // Forwarding alias so XAML bindings referencing OnNavItemPointerPressed compile cleanly
-    /// <summary>Same as pressing on a playlist row, for sidebar items.</summary>
-    public void OnNavItemPointerPressed(object? sender, PointerPressedEventArgs e)
-        => OnRowDragPointerPressed(sender, e);
-
     // Easter egg (FUTURE-DESIGN 18f): no animation, so reduced motion needs nothing different.
+    // Of two quick clicks Avalonia reports the second only as DoubleTapped, so both events count.
     private void OnLogoTapped(object? sender, TappedEventArgs e)
     {
         if (ThemeService.Instance.OnLogoClicked())
@@ -311,187 +249,6 @@ public partial class SidebarView : Border
             ToastService.Instance.Show(LocalizationService.Instance["Toast_ChristmasLogo"], ToastType.Info);
             HiddenBadges.Unlock(PreferencesService.Shared, HiddenBadges.ChristmasRose);
         }
-    }
-
-    /// <summary>Starts the drag after the pointer moved 8 pixels. While a sidebar item is dragged it is marked so the list shows the reorder; the marks are cleared when the drag ends.</summary>
-    public async void OnRowDragPointerMoved(object? sender, PointerEventArgs e)
-    {
-        if (_pendingDragArgs == null || (_pendingDragPlaylist == null && _pendingDragNavItem == null)) return;
-
-        var delta = e.GetPosition(this) - _dragStart;
-        if (delta.X * delta.X + delta.Y * delta.Y < 64) return; // 8px drag threshold
-
-        var args = _pendingDragArgs;
-        var playlist = _pendingDragPlaylist;
-        var navItem = _pendingDragNavItem;
-        _pendingDragArgs = null;
-        _pendingDragPlaylist = null;
-        _pendingDragNavItem = null;
-
-        var item = new DataTransferItem();
-        if (playlist != null)
-        {
-            item.Set(PlaylistFormat, playlist);
-        }
-        else if (navItem != null)
-        {
-            item.Set(NavItemFormat, navItem);
-        }
-        else
-        {
-            return;
-        }
-
-        var data = new DataTransfer();
-        data.Add(item);
-
-        if (navItem != null && DataContext is MainViewModel vmStart)
-        {
-            navItem.IsDragging = true;
-            vmStart.Nav.IsReorderDragging = true;
-        }
-
-        try
-        {
-            await DragDrop.DoDragDropAsync(args, data, DragDropEffects.Move);
-        }
-        catch (Exception ex)
-        {
-            Log.Warning(ex, "[SidebarView] Sidebar drag operation failed");
-        }
-        finally
-        {
-            if (navItem != null && DataContext is MainViewModel vmEnd)
-            {
-                navItem.IsDragging = false;
-                vmEnd.Nav.IsReorderDragging = false;
-                foreach (var n in vmEnd.Nav.Items) n.IsDropTarget = false;
-            }
-        }
-    }
-
-    /// <summary>Forgets the pending drag when the button is released without dragging.</summary>
-    public void OnRowDragPointerReleased(object? sender, PointerReleasedEventArgs e)
-    {
-        _pendingDragArgs = null;
-        _pendingDragPlaylist = null;
-        _pendingDragNavItem = null;
-    }
-
-    private static Border? FindPlaylistRow(Visual source)
-    {
-        Visual? v = source;
-        while (v != null)
-        {
-            if (v is Border b && b.Classes.Contains("playlist-row") && b.Tag is Playlist)
-                return b;
-            v = v.GetVisualParent();
-        }
-        return null;
-    }
-
-    private static Border? FindNavItemRow(Visual source)
-    {
-        Visual? v = source;
-        while (v != null)
-        {
-            if (v is Border b && b.Classes.Contains("playlist-row") && b.Tag is NavItem)
-                return b;
-            v = v.GetVisualParent();
-        }
-        return null;
-    }
-
-    // Folder drop targets
-    /// <summary>Highlights a folder as a drop target.</summary>
-    public void OnFolderDragEnter(object? sender, DragEventArgs e)
-    {
-        if (sender is Border b) b.Classes.Add("drop-target");
-    }
-
-    /// <summary>Removes the folder highlight.</summary>
-    public void OnFolderDragLeave(object? sender, DragEventArgs e)
-    {
-        if (sender is Border b) b.Classes.Remove("drop-target");
-    }
-
-    /// <summary>Moves the dropped playlist (or the pinned playlist behind a sidebar item) into this folder.</summary>
-    public void OnFolderDrop(object? sender, DragEventArgs e)
-    {
-        e.Handled = true; // FIX (Bug 1a): Prevent event bubbling
-        if (DataContext is not MainViewModel vm) return;
-        if (sender is not Border b || b.Tag is not SidebarFolderNode node) return;
-        b.Classes.Remove("drop-target");
-
-        if (e.DataTransfer.TryGetValue(PlaylistFormat) is { } pl)
-            vm.Nav.MovePlaylistToFolder(pl.Id, node.Folder.Id);
-        else if (e.DataTransfer.TryGetValue(NavItemFormat) is { } nav && nav.Playlist != null)
-            vm.Nav.MovePlaylistToFolder(nav.Playlist.Id, node.Folder.Id);
-    }
-
-    // Top-level drop zone (unpin target)
-    /// <summary>Highlights the top-level area as a drop target.</summary>
-    public void OnTopLevelDragEnter(object? sender, DragEventArgs e)
-    {
-        if (sender is Border b) b.Classes.Add("drop-target");
-    }
-
-    /// <summary>Removes the top-level highlight.</summary>
-    public void OnTopLevelDragLeave(object? sender, DragEventArgs e)
-    {
-        if (sender is Border b) b.Classes.Remove("drop-target");
-    }
-
-    /// <summary>Moves the dropped playlist out of its folder to the top level.</summary>
-    public void OnTopLevelDrop(object? sender, DragEventArgs e)
-    {
-        e.Handled = true; // FIX (Bug 1a): Prevent event bubbling
-        if (DataContext is not MainViewModel vm) return;
-        if (sender is not Border b) return;
-        b.Classes.Remove("drop-target");
-
-        if (e.DataTransfer.TryGetValue(PlaylistFormat) is { } pl)
-            vm.Nav.MovePlaylistToFolder(pl.Id, null);
-        else if (e.DataTransfer.TryGetValue(NavItemFormat) is { } nav && nav.Playlist != null)
-            vm.Nav.UnpinPlaylist(nav.Playlist.Id);
-    }
-
-    // Pinned reorder drop targets (customize mode)
-    /// <summary>Marks a sidebar item as the place the dragged item would land.</summary>
-    public void OnNavItemDragEnter(object? sender, DragEventArgs e)
-    {
-        if (sender is Border targetBorder && targetBorder.Tag is NavItem targetItem)
-            targetItem.IsDropTarget = true;
-    }
-
-    /// <summary>Removes that mark.</summary>
-    public void OnNavItemDragLeave(object? sender, DragEventArgs e)
-    {
-        if (sender is Border targetBorder && targetBorder.Tag is NavItem targetItem)
-            targetItem.IsDropTarget = false;
-    }
-
-    /// <summary>Moves the dragged sidebar item to the dropped-on item's position.</summary>
-    public void OnNavItemDrop(object? sender, DragEventArgs e)
-    {
-        e.Handled = true; // FIX (Bug 1a): Prevent event bubbling
-        if (DataContext is not MainViewModel vm) return;
-        if (sender is not Border targetBorder || targetBorder.Tag is not NavItem targetItem) return;
-
-        targetItem.IsDropTarget = false;
-        var draggedItem = e.DataTransfer.TryGetValue(NavItemFormat);
-        if (draggedItem is null) return;
-
-        var draggedKey = NavigationViewModel.NavKey(draggedItem);
-        var targetKey = NavigationViewModel.NavKey(targetItem);
-        
-        var actualDragged = vm.Nav.Items.FirstOrDefault(i => NavigationViewModel.NavKey(i) == draggedKey);
-        var actualTarget = vm.Nav.Items.FirstOrDefault(i => NavigationViewModel.NavKey(i) == targetKey);
-        
-        if (actualDragged == null || actualTarget == null || actualDragged == actualTarget) return;
-
-        var newIndex = vm.Nav.Items.IndexOf(actualTarget);
-        vm.Nav.MoveItem(actualDragged, newIndex);
     }
 
     // Context menus: one handler builds the menu for whatever row was right-clicked

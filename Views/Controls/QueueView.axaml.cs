@@ -17,11 +17,12 @@ public partial class QueueView : UserControl
     private static readonly DataFormat<QueueEntry> QueueEntryFormat =
         DataFormat.CreateInProcessFormat<QueueEntry>("QueueEntry");
 
-    private Control? _dropRow;
+    private readonly RowDrag _drag;
 
     public QueueView()
     {
         InitializeComponent();
+        _drag = new RowDrag(QueueTrackList);
         // Enter plays the focused row, like double-click. Tunnel: the list consumes Enter for selection.
         AddHandler(KeyDownEvent, (_, e) =>
         {
@@ -103,19 +104,11 @@ public partial class QueueView : UserControl
     {
         // The handle lies over the art, so right clicks and double clicks must pass through to the row.
         if (e.ClickCount > 1 || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
-        if (sender is Control { Parent: Control row, Tag: QueueEntry entry })
+        if (sender is Control { Tag: QueueEntry entry })
         {
             var dataTransfer = new DataTransfer();
             dataTransfer.Add(DataTransferItem.Create(QueueEntryFormat, entry));
-
-            QueueTrackList.Classes.Set("motion", EffectsTierResolver.Shared.Current != EffectsTier.Minimal);
-            row.Classes.Add("dragging");
-            try { await DragDrop.DoDragDropAsync(e, dataTransfer, DragDropEffects.Move); }
-            finally
-            {
-                row.Classes.Remove("dragging");
-                MarkDropRow(null, false);
-            }
+            await _drag.RunAsync(e, dataTransfer, [entry]);
         }
     }
 
@@ -127,16 +120,7 @@ public partial class QueueView : UserControl
         var from = vm.Queue.Tracks.IndexOf(entry);
         var to = vm.Queue.Tracks.IndexOf(target);
         // Moving down lands after the row under the pointer, moving up lands before it.
-        MarkDropRow(from == to ? null : row, from < to);
-    }
-
-    // Cleared on entering another row, not on DragLeave: that also fires between a row's own children.
-    private void MarkDropRow(Control? row, bool below)
-    {
-        _dropRow?.Classes.Remove("drop-above");
-        _dropRow?.Classes.Remove("drop-below");
-        _dropRow = row;
-        row?.Classes.Add(below ? "drop-below" : "drop-above");
+        _drag.Mark(from == to ? null : row, from < to);
     }
 
     private void OnQueueItemDrop(object? sender, DragEventArgs e)
@@ -148,14 +132,7 @@ public partial class QueueView : UserControl
         var current = vm.Queue.Tracks;
         var newIndex = current.IndexOf(targetEntry);
         vm.Queue.MoveTrackTo(entry, newIndex);
-        MarkDropRow(null, false);
-
-        Dispatcher.UIThread.Post(() =>
-        {
-            if (QueueTrackList.ContainerFromItem(entry)?.GetVisualDescendants().OfType<Grid>()
-                    .FirstOrDefault(g => g.Classes.Contains("draggable-row")) is not { } moved) return;
-            moved.Classes.Remove("landed");
-            moved.Classes.Add("landed"); // adding the class again replays the animation
-        }, DispatcherPriority.Background);
+        _drag.Mark(null, false);
+        _drag.Land(entry);
     }
 }

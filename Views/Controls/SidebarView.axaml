@@ -20,8 +20,6 @@
         Width="{Binding SidebarWidth}"
         ClipToBounds="True"
         Classes.collapsed="{Binding !IsSidebarExpanded}"
-        PointerMoved="OnRowDragPointerMoved"
-        PointerReleased="OnRowDragPointerReleased"
         ContextRequested="OnSidebarContextRequested">
     
     <Border.Transitions>
@@ -39,8 +37,28 @@
         <converters:BoolToDoubleConverter x:Key="EmptyOpacity"/>
         <converters:StringEqualsConverter x:Key="StrEq"/>
 
+        <!-- Up and down for one row, shown while the pencil button is on. -->
+        <DataTemplate x:Key="MoveButtons" x:DataType="x:Object">
+            <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                <StackPanel.IsVisible>
+                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                        <Binding Path="$parent[controls:SidebarView].DataContext(vm:MainViewModel).IsCustomizingSidebar" FallbackValue="False"/>
+                        <Binding Path="$parent[controls:SidebarView].DataContext(vm:MainViewModel).IsSidebarExpanded" FallbackValue="False"/>
+                    </MultiBinding>
+                </StackPanel.IsVisible>
+                <Button Classes="sidebar-action" ToolTip.Tip="{loc:Loc Sidebar_Action_MoveUp}" AutomationProperties.Name="{loc:Loc Sidebar_Action_MoveUp}" Opacity="1"
+                        Command="{Binding $parent[controls:SidebarView].DataContext(vm:MainViewModel).SidebarRowUpCommand}" CommandParameter="{Binding}">
+                    <material:MaterialIcon Kind="ArrowUp" Width="16" Height="16" Foreground="{StaticResource BrushTextSecondary}"/>
+                </Button>
+                <Button Classes="sidebar-action" ToolTip.Tip="{loc:Loc Sidebar_Action_MoveDown}" AutomationProperties.Name="{loc:Loc Sidebar_Action_MoveDown}" Opacity="1"
+                        Command="{Binding $parent[controls:SidebarView].DataContext(vm:MainViewModel).SidebarRowDownCommand}" CommandParameter="{Binding}">
+                    <material:MaterialIcon Kind="ArrowDown" Width="16" Height="16" Foreground="{StaticResource BrushTextSecondary}"/>
+                </Button>
+            </StackPanel>
+        </DataTemplate>
+
         <DataTemplate x:Key="PlaylistRowTemplate" x:DataType="models:Playlist">
-            <Border Classes="playlist-row" Tag="{Binding}"
+            <Border Classes="playlist-row draggable-row" Tag="{Binding}"
                     Cursor="Hand" ClipToBounds="True">
 
                 <attached:PseudoClass.Active>
@@ -50,7 +68,7 @@
                     </MultiBinding>
                 </attached:PseudoClass.Active>
 
-                <Grid>
+                <Grid ColumnDefinitions="*,Auto">
                     <Button Classes="nav sidebar-nav"
                             Command="{Binding $parent[controls:SidebarView].DataContext(vm:MainViewModel).NavigateToPlaylistCommand}"
                             CommandParameter="{Binding}" HorizontalAlignment="Stretch">
@@ -114,6 +132,7 @@
                             <material:MaterialIcon Kind="PinOutline" Width="16" Height="16" Foreground="{StaticResource BrushTextMuted}"/>
                         </Button>
                     </StackPanel>
+                    <ContentControl Grid.Column="1" Margin="0,0,6,0" Content="{Binding}" ContentTemplate="{StaticResource MoveButtons}"/>
                 </Grid>
             </Border>
         </DataTemplate>
@@ -157,17 +176,6 @@
             <Setter Property="BorderBrush" Value="Transparent"/>
         </Style>
 
-        <!-- Files, Favorites, Recently Added and the source filters stand alone: the row colour the other items get from Border.playlist-row. -->
-        <Style Selector="Button.nav.solo /template/ ContentPresenter">
-            <Setter Property="CornerRadius" Value="12"/>
-        </Style>
-        <Style Selector="Button.nav.solo:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="{StaticResource BrushSurface2}"/>
-        </Style>
-        <Style Selector="Button.nav.solo.active /template/ ContentPresenter">
-            <Setter Property="Background" Value="{StaticResource BrushAccentDim}"/>
-        </Style>
-
         <Style Selector="Button.sidebar-action">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="0"/>
@@ -185,6 +193,7 @@
             <Setter Property="BorderBrush" Value="Transparent"/>
             <Setter Property="CornerRadius" Value="12"/>
             <Setter Property="Margin" Value="0,2"/>
+            <Setter Property="DragDrop.AllowDrop" Value="True"/>
         </Style>
         <Style Selector="Border.playlist-row:pointerover">
             <Setter Property="Background" Value="{StaticResource BrushSurface2}"/>
@@ -199,9 +208,14 @@
             <Setter Property="BorderBrush" Value="{DynamicResource BrushAccent}"/>
             <Setter Property="BorderThickness" Value="1"/>
         </Style>
-        <Style Selector="Border.playlist-row.dragging">
-            <Setter Property="Opacity" Value="0.4"/>
+        <!-- The line where a dragged row lands; as tall as the border it replaces, so nothing jumps. -->
+        <Style Selector="Border.playlist-row.drop-above, Border.playlist-row.drop-below">
+            <Setter Property="BorderBrush" Value="{DynamicResource BrushAccent}"/>
+            <Setter Property="CornerRadius" Value="0"/>
+            <Setter Property="Padding" Value="1,0"/>
         </Style>
+        <Style Selector="Border.playlist-row.drop-above"><Setter Property="BorderThickness" Value="0,2,0,0"/></Style>
+        <Style Selector="Border.playlist-row.drop-below"><Setter Property="BorderThickness" Value="0,0,0,2"/></Style>
 
         <!-- The open row (expanded sidebar): its tile gets the same accent ring the collapsed rail uses. -->
         <Style Selector="Border.playlist-row.active Border.art-tile">
@@ -220,7 +234,6 @@
             <Setter Property="BorderThickness" Value="2"/>
             <Setter Property="BorderBrush" Value="{DynamicResource BrushAccent}"/>
         </Style>
-        <!-- Files, Favorites, Recently Added and the source filters get the same ring as the other pages. -->
         <Style Selector="Button.nav.active Border.art-tile">
             <Setter Property="BorderThickness" Value="2"/>
             <Setter Property="BorderBrush" Value="{DynamicResource BrushAccent}"/>
@@ -357,7 +370,7 @@
         <Border DockPanel.Dock="Top" Padding="12,16,12,12" ClipToBounds="True">
             <Panel>
                 <Grid ColumnDefinitions="Auto,*,Auto" IsVisible="{Binding IsSidebarExpanded}">
-                    <controls:LogoMark Grid.Column="0" Width="40" Height="40" Tapped="OnLogoTapped"/>
+                    <controls:LogoMark Grid.Column="0" Width="40" Height="40" Tapped="OnLogoTapped" DoubleTapped="OnLogoTapped"/>
                     <TextBlock Grid.Column="1" Text="NullWave" Margin="12,0,0,0"
                                Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeXl}"
                                FontWeight="SemiBold" VerticalAlignment="Center"/>
@@ -557,15 +570,8 @@
                         <ItemsControl ItemsSource="{Binding Nav.Items}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="models:NavItem">
-                                    <Border Classes="playlist-row" Classes.active="{Binding IsActive}"
-                                            Classes.dragging="{Binding IsDragging}"
-                                            Classes.drop-target="{Binding IsDropTarget}"
+                                    <Border Classes="playlist-row draggable-row" Classes.active="{Binding IsActive}"
                                             Tag="{Binding}"
-                                            PointerPressed="OnRowDragPointerPressed"
-                                            DragDrop.AllowDrop="True"
-                                            DragDrop.DragEnter="OnNavItemDragEnter"
-                                            DragDrop.DragLeave="OnNavItemDragLeave"
-                                            DragDrop.Drop="OnNavItemDrop"
                                             Cursor="Hand" ClipToBounds="True">
 
                                         <Grid ColumnDefinitions="*,Auto">
@@ -605,18 +611,7 @@
                                             </Button>
 
                                             <StackPanel Grid.Column="1" Classes="expand-only" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,6,0" IsVisible="{Binding $parent[controls:SidebarView].DataContext(vm:MainViewModel).IsSidebarExpanded}">
-                                                <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding $parent[controls:SidebarView].DataContext(vm:MainViewModel).IsCustomizingSidebar}">
-                                                    <Button Classes="sidebar-action" ToolTip.Tip="{loc:Loc Sidebar_Action_MoveUp}" Opacity="1"
-                                                            Command="{Binding $parent[controls:SidebarView].DataContext(vm:MainViewModel).Nav.MoveUpCommand}"
-                                                            CommandParameter="{Binding}">
-                                                        <material:MaterialIcon Kind="ArrowUp" Width="16" Height="16" Foreground="{StaticResource BrushTextSecondary}"/>
-                                                    </Button>
-                                                    <Button Classes="sidebar-action" ToolTip.Tip="{loc:Loc Sidebar_Action_MoveDown}" Opacity="1"
-                                                            Command="{Binding $parent[controls:SidebarView].DataContext(vm:MainViewModel).Nav.MoveDownCommand}"
-                                                            CommandParameter="{Binding}">
-                                                        <material:MaterialIcon Kind="ArrowDown" Width="16" Height="16" Foreground="{StaticResource BrushTextSecondary}"/>
-                                                    </Button>
-                                                </StackPanel>
+                                                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource MoveButtons}"/>
                                                 <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding $parent[controls:SidebarView].DataContext(vm:MainViewModel).IsCustomizingSidebar, Converter={StaticResource BoolNegation}}">
                                                     <Button Classes="sidebar-action" ToolTip.Tip="{loc:Loc Sidebar_Tooltip_PlayAll}"
                                                             Command="{Binding $parent[controls:SidebarView].DataContext(vm:MainViewModel).PlayPlaylistCommand}"
@@ -638,24 +633,6 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
 
-                        <!-- Files Browser Button -->
-                        <Button Classes="nav sidebar_nav solo" Margin="0,3"
-                                Classes.active="{Binding CurrentPage, Converter={StaticResource StrEq}, ConverterParameter=FileBrowser}"
-                                Command="{Binding NavigateToFileBrowserCommand}"
-                                ToolTip.Tip="{loc:Loc Files_NavTooltip}">
-                            <Grid ColumnDefinitions="Auto,*">
-                                <Border Grid.Column="0" Classes="art-tile nav-art">
-                                    <material:MaterialIcon Classes="nav-glyph" Kind="FolderSearch" Width="20" Height="20"
-                                                           HorizontalAlignment="Center"
-                                                           VerticalAlignment="Center"/>
-                                </Border>
-                                <TextBlock Grid.Column="1" Classes="expand-only"
-                                           Text="{loc:Loc Files_NavTitle}"
-                                           VerticalAlignment="Center"
-                                           IsVisible="{Binding $parent[controls:SidebarView].DataContext(vm:MainViewModel).IsSidebarExpanded}"/>
-                            </Grid>
-                        </Button>
-
                         <!-- The four sections live in SectionHost; SidebarView reorders them from SidebarSectionOrder. -->
                         <StackPanel x:Name="SectionHost" Spacing="0">
                         <StackPanel Tag="filters" IsVisible="{Binding ShowSidebarFilters}">
@@ -670,27 +647,37 @@
                             </Grid>
                         </Button>
                         <controls:FoldPanel IsOpen="{Binding ShowFiltersBody}">
-                        <StackPanel>
+                        <StackPanel x:Name="FilterHost">
 
-                        <Button Classes="nav sidebar_nav solo" Margin="0,3" Classes.active="{Binding Library.IsFavoritesView}" Command="{Binding Library.ShowFavoritesCommand}" ToolTip.Tip="{loc:Loc Sidebar_Filter_Favorites}">
-                            <Grid ColumnDefinitions="Auto,*">
-                                <Border Grid.Column="0" Classes="art-tile" Background="{StaticResource BrushSurface2}">
-                                    <material:MaterialIcon Kind="Star" Width="20" Height="20" Foreground="{StaticResource BrushStarOn}"
-                                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                </Border>
-                                <TextBlock Grid.Column="1" Classes="expand-only" Text="{loc:Loc Sidebar_Filter_Favorites}" VerticalAlignment="Center" IsVisible="{Binding IsSidebarExpanded}"/>
+                        <Border Classes="playlist-row draggable-row" Tag="favorites" Classes.active="{Binding Library.IsFavoritesView}" Cursor="Hand" ClipToBounds="True">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <Button Classes="nav sidebar_nav" HorizontalAlignment="Stretch" Classes.active="{Binding Library.IsFavoritesView}" Command="{Binding Library.ShowFavoritesCommand}" ToolTip.Tip="{loc:Loc Sidebar_Filter_Favorites}">
+                                    <Grid ColumnDefinitions="Auto,*">
+                                        <Border Grid.Column="0" Classes="art-tile" Background="{StaticResource BrushSurface2}">
+                                            <material:MaterialIcon Kind="Star" Width="20" Height="20" Foreground="{StaticResource BrushStarOn}"
+                                                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <TextBlock Grid.Column="1" Classes="expand-only" Text="{loc:Loc Sidebar_Filter_Favorites}" VerticalAlignment="Center" IsVisible="{Binding IsSidebarExpanded}"/>
+                                    </Grid>
+                                </Button>
+                                <ContentControl Grid.Column="1" Margin="0,0,6,0" Content="favorites" ContentTemplate="{StaticResource MoveButtons}"/>
                             </Grid>
-                        </Button>
+                        </Border>
 
-                        <Button Classes="nav sidebar_nav solo" Margin="0,3" Classes.active="{Binding Library.IsRecentView}" Command="{Binding Library.ShowRecentCommand}" ToolTip.Tip="{loc:Loc Sidebar_Filter_Recent}">
-                            <Grid ColumnDefinitions="Auto,*">
-                                <Border Grid.Column="0" Classes="art-tile" Background="{StaticResource BrushSurface2}">
-                                    <material:MaterialIcon Kind="History" Width="20" Height="20" Foreground="{StaticResource BrushBlue}"
-                                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                </Border>
-                                <TextBlock Grid.Column="1" Classes="expand-only" Text="{loc:Loc Sidebar_Filter_Recent}" VerticalAlignment="Center" IsVisible="{Binding IsSidebarExpanded}"/>
+                        <Border Classes="playlist-row draggable-row" Tag="recent" Classes.active="{Binding Library.IsRecentView}" Cursor="Hand" ClipToBounds="True">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <Button Classes="nav sidebar_nav" HorizontalAlignment="Stretch" Classes.active="{Binding Library.IsRecentView}" Command="{Binding Library.ShowRecentCommand}" ToolTip.Tip="{loc:Loc Sidebar_Filter_Recent}">
+                                    <Grid ColumnDefinitions="Auto,*">
+                                        <Border Grid.Column="0" Classes="art-tile" Background="{StaticResource BrushSurface2}">
+                                            <material:MaterialIcon Kind="History" Width="20" Height="20" Foreground="{StaticResource BrushBlue}"
+                                                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <TextBlock Grid.Column="1" Classes="expand-only" Text="{loc:Loc Sidebar_Filter_Recent}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" IsVisible="{Binding IsSidebarExpanded}"/>
+                                    </Grid>
+                                </Button>
+                                <ContentControl Grid.Column="1" Margin="0,0,6,0" Content="recent" ContentTemplate="{StaticResource MoveButtons}"/>
                             </Grid>
-                        </Button>
+                        </Border>
 
                         </StackPanel>
                         </controls:FoldPanel>
@@ -711,28 +698,33 @@
                         <ItemsControl ItemsSource="{Binding Library.SourceFilters}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:SourceFilterViewModel">
-                                    <Button Classes="nav sidebar_nav solo" Margin="0,3"
-                                            Classes.active="{Binding IsActive}"
-                                            Opacity="{Binding IsEmpty, Converter={StaticResource EmptyOpacity}, ConverterParameter='1,0.5'}"
-                                            Command="{Binding FilterCommand}"
-                                            ToolTip.Tip="{Binding DisplayName}">
-                                        <Grid ColumnDefinitions="Auto,*">
-                                            <Border Grid.Column="0" Classes="art-tile" Background="{StaticResource BrushSurface2}">
-                                                <material:MaterialIcon Kind="{Binding IconKind}" Width="20" Height="20"
-                                                                       Foreground="{Binding IconColor}"
-                                                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                            </Border>
-                                            <StackPanel Grid.Column="1" Classes="expand-only" Orientation="Horizontal"
-                                                        VerticalAlignment="Center" Spacing="4"
-                                                        IsVisible="{Binding $parent[controls:SidebarView].DataContext(vm:MainViewModel).IsSidebarExpanded}">
-                                                <TextBlock Text="{Binding DisplayName}" VerticalAlignment="Center"/>
-                                                <TextBlock Text="{Binding TrackCount}"
-                                                           Foreground="{StaticResource BrushTextMuted}"
-                                                           FontSize="{DynamicResource FontSizeXs}"
-                                                           VerticalAlignment="Center"/>
-                                            </StackPanel>
+                                    <Border Classes="playlist-row draggable-row" Tag="{Binding}" Classes.active="{Binding IsActive}" Cursor="Hand" ClipToBounds="True">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <Button Classes="nav sidebar_nav" HorizontalAlignment="Stretch"
+                                                    Classes.active="{Binding IsActive}"
+                                                    Opacity="{Binding IsEmpty, Converter={StaticResource EmptyOpacity}, ConverterParameter='1,0.5'}"
+                                                    Command="{Binding FilterCommand}"
+                                                    ToolTip.Tip="{Binding DisplayName}">
+                                                <Grid ColumnDefinitions="Auto,*">
+                                                    <Border Grid.Column="0" Classes="art-tile" Background="{StaticResource BrushSurface2}">
+                                                        <material:MaterialIcon Kind="{Binding IconKind}" Width="20" Height="20"
+                                                                               Foreground="{Binding IconColor}"
+                                                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                    </Border>
+                                                    <StackPanel Grid.Column="1" Classes="expand-only" Orientation="Horizontal"
+                                                                VerticalAlignment="Center" Spacing="4"
+                                                                IsVisible="{Binding $parent[controls:SidebarView].DataContext(vm:MainViewModel).IsSidebarExpanded}">
+                                                        <TextBlock Text="{Binding DisplayName}" VerticalAlignment="Center"/>
+                                                        <TextBlock Text="{Binding TrackCount}"
+                                                                   Foreground="{StaticResource BrushTextMuted}"
+                                                                   FontSize="{DynamicResource FontSizeXs}"
+                                                                   VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Button>
+                                            <ContentControl Grid.Column="1" Margin="0,0,6,0" Content="{Binding}" ContentTemplate="{StaticResource MoveButtons}"/>
                                         </Grid>
-                                    </Button>
+                                    </Border>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
@@ -743,11 +735,8 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="models:SidebarFolderNode">
                                     <StackPanel Spacing="0">
-                                        <Border Classes="playlist-row" Tag="{Binding}"
-                                                DragDrop.AllowDrop="True"
-                                                DragDrop.DragEnter="OnFolderDragEnter" DragDrop.DragLeave="OnFolderDragLeave"
-                                                DragDrop.Drop="OnFolderDrop" ClipToBounds="True">
-                                            <Grid>
+                                        <Border Classes="playlist-row draggable-row" Tag="{Binding}" ClipToBounds="True">
+                                            <Grid ColumnDefinitions="*,Auto">
                                                 <Button Classes="nav sidebar_nav" Margin="0,3"
                                                         Command="{Binding $parent[controls:SidebarView].DataContext(vm:MainViewModel).Nav.ToggleFolderCommand}"
                                                         CommandParameter="{Binding}" HorizontalAlignment="Stretch">
@@ -789,6 +778,7 @@
                                                         <material:MaterialIcon Kind="TrashCan" Width="16" Height="16" Foreground="{StaticResource BrushTextSecondary}"/>
                                                     </Button>
                                                 </StackPanel>
+                                                <ContentControl Grid.Column="1" Margin="0,0,6,0" Content="{Binding}" ContentTemplate="{StaticResource MoveButtons}"/>
                                             </Grid>
                                         </Border>
 
@@ -801,10 +791,7 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
 
-                        <Border Tag="unpinned" IsVisible="{Binding ShowSidebarUnpinned}" DragDrop.AllowDrop="True"
-                                DragDrop.DragEnter="OnTopLevelDragEnter"
-                                DragDrop.DragLeave="OnTopLevelDragLeave"
-                                DragDrop.Drop="OnTopLevelDrop">
+                        <Border Tag="unpinned" IsVisible="{Binding ShowSidebarUnpinned}" DragDrop.AllowDrop="True">
                             <Panel Classes="unpinned-zone" Margin="0,8,0,0">
                                 <ItemsControl ItemsSource="{Binding Nav.UnpinnedPlaylists}"
                                               ItemTemplate="{StaticResource PlaylistRowTemplate}"/>

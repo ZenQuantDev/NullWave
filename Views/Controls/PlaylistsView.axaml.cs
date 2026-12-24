@@ -6,6 +6,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using NullWave.Helpers;
 using NullWave.Models;
@@ -17,11 +18,15 @@ namespace NullWave.Views.Controls;
 
 public partial class PlaylistsView : DockPanel
 {
-    private Track? _draggedTrack;
+    private static readonly DataFormat<Track> TrackFormat = DataFormat.CreateInProcessFormat<Track>("nullwave-playlist-track");
+    private readonly RowDrag _drag;
 
     public PlaylistsView()
     {
         InitializeComponent();
+        _drag = new RowDrag(TrackList);
+        // Tunnel, so Alt+Up/Down reach us before the list moves its selection.
+        TrackList.AddHandler(KeyDownEvent, OnTrackListKeyDown, RoutingStrategies.Tunnel);
         // Enter plays the focused row, like double-click. Tunnel: the list consumes Enter for selection.
         AddHandler(KeyDownEvent, (_, e) =>
         {
@@ -85,38 +90,61 @@ public partial class PlaylistsView : DockPanel
             vm.Player.PlayPlaylist(vm.Playlist.Listed(), track);
     }
 
+    // A handle on a selected row moves the whole selection, any other handle only its own row.
+    private IReadOnlyList<Track> WithSelection(MainViewModel vm, Track track) =>
+        vm.Playlist.SelectedTracks.Contains(track) ? vm.Playlist.SelectedTracks.ToList() : [track];
+
     private async void OnDragHandlePressed(object? sender, PointerPressedEventArgs e)
     {
-        if (sender is not Control control) return;
-        if (control.DataContext is not Track track) return;
-
-        _draggedTrack = track;
-        var dragData = new DataTransfer();
-        dragData.Add(DataTransferItem.Create(DataFormat.Text, track.Id.ToString()));
-
-        try { await DragDrop.DoDragDropAsync(e, dragData, DragDropEffects.Move); }
-        finally { _draggedTrack = null; } // also after a cancelled drag: text dropped later must not move this song
+        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
+        if (sender is not Control { DataContext: Track track } || DataContext is not MainViewModel vm) return;
+        e.Handled = true; // or the press would reduce the selection to this row
+        var data = new DataTransfer();
+        data.Add(DataTransferItem.Create(TrackFormat, track));
+        await _drag.RunAsync(e, data, WithSelection(vm, track));
     }
 
-    private void OnRowDragOver(object? sender, DragEventArgs e)
+    /// <summary>Moving down lands after the row under the pointer, moving up lands before it.</summary>
+    private static bool LandsBelow(MainViewModel vm, Track dragged, Track target) =>
+        vm.Playlist.FilteredTracks.IndexOf(dragged) < vm.Playlist.FilteredTracks.IndexOf(target);
+
+    private void OnRowDragEnter(object? sender, DragEventArgs e)
     {
-        e.DragEffects = e.DataTransfer.Contains(DataFormat.Text) ? DragDropEffects.Move : DragDropEffects.None;
+        var dragged = e.DataTransfer.TryGetValue(TrackFormat);
+        e.DragEffects = dragged != null ? DragDropEffects.Move : DragDropEffects.None;
+        if (dragged == null || sender is not Border { DataContext: Track target, Child: Control row } || DataContext is not MainViewModel vm) return;
+        _drag.Mark(_drag.Items.Contains(target) ? null : row, LandsBelow(vm, dragged, target));
     }
 
     private void OnRowDrop(object? sender, DragEventArgs e)
     {
-        if (_draggedTrack == null) return;
-        if (sender is not Control targetControl) return;
-        if (targetControl.DataContext is not Track targetTrack) return;
-        if (DataContext is not MainViewModel vm || vm.Playlist.SelectedPlaylist == null) return;
+        if (e.DataTransfer.TryGetValue(TrackFormat) is not { } dragged) return;
+        if (sender is not Control { DataContext: Track target } || DataContext is not MainViewModel vm) return;
+        var moved = _drag.Items.OfType<Track>().ToList();
+        _drag.Mark(null, false);
+        if (moved.Contains(target) || !vm.Playlist.MoveTracks(moved, target, LandsBelow(vm, dragged, target))) return;
+        foreach (var track in moved) _drag.Land(track);
+    }
 
-        var tracks = vm.Playlist.SelectedPlaylist.Tracks;
-        var fromIndex = tracks.IndexOf(_draggedTrack);
-        var toIndex = tracks.IndexOf(targetTrack);
-
-        if (fromIndex < 0 || toIndex < 0 || fromIndex == toIndex) return;
-
-        vm.Playlist.MoveTrackInSelectedPlaylist(fromIndex, toIndex);
-        _draggedTrack = null;
+    private void OnTrackListKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (DataContext is not MainViewModel vm || !vm.Playlist.IsDragReorderEnabled) return;
+        var direction = Keymap.Current.Match(KeyScope.Queue, e.Key, e.KeyModifiers, vm.Settings.SingleLetterShortcuts, TextInputFocus.IsWithin(e.Source)) switch
+        {
+            KeyAction.QueueMoveUp => -1,
+            KeyAction.QueueMoveDown => 1,
+            _ => 0,
+        };
+        var moved = vm.Playlist.SelectedTracks.ToList();
+        if (direction == 0 || moved.Count == 0) return;
+        e.Handled = true;
+        if (!vm.Playlist.MoveTracks(moved, direction)) return;
+        // The list was filled again: keep the moved rows selected and focused.
+        Dispatcher.UIThread.Post(() =>
+        {
+            foreach (var track in moved.Where(t => !vm.Playlist.SelectedTracks.Contains(t))) vm.Playlist.SelectedTracks.Add(track);
+            TrackList.ScrollIntoView(direction < 0 ? moved[0] : moved[^1]);
+            TrackList.ContainerFromItem(moved[0])?.Focus();
+        }, DispatcherPriority.Background);
     }
 }
