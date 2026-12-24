@@ -93,7 +93,7 @@ public partial class ProfileWindow : Window
         var file = await topLevel.StorageProvider.SaveFileAsync(new FilePickerSaveOptions
         {
             Title = LocalizationService.Instance[titleKey],
-            SuggestedFileName = $"{vm.Username}_{suffix}.jpg",
+            SuggestedFileName = $"{NullWave.Helpers.FileNamer.ReplaceInvalid(vm.Username)}_{suffix}.jpg",
             DefaultExtension = "jpg",
             FileTypeChoices = new[]
             {
