@@ -196,7 +196,7 @@ public partial class PlayerViewModel : ViewModelBase, IDisposable
             if (track != null && track.MediaType != MediaType.Radio
                 && ShouldCorrectDuration(track.Duration, duration, !string.IsNullOrEmpty(track.FilePath))) { 
                 track.Duration = duration; 
-                _library.Update(track); 
+                if (!IsClip) _library.Update(track); 
             } 
         });
 

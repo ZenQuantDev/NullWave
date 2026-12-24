@@ -78,7 +78,15 @@
                                     Command="{Binding $parent[ListBox].((vm:OnlineSearchViewModel)DataContext).ListenCommand}" CommandParameter="{Binding}"
                                     ToolTip.Tip="{loc:Loc OnlineSearch_Listen}" AutomationProperties.Name="{loc:Loc OnlineSearch_Listen}">
                                 <Panel>
-                                    <material:MaterialIcon Kind="PlayCircleOutline" Width="22" Height="22" IsVisible="{Binding !IsListening}"/>
+                                    <material:MaterialIcon Kind="PlayCircleOutline" Width="22" Height="22">
+                                        <material:MaterialIcon.IsVisible>
+                                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                                <Binding Path="!IsListening"/>
+                                                <Binding Path="!IsFetching"/>
+                                            </MultiBinding>
+                                        </material:MaterialIcon.IsVisible>
+                                    </material:MaterialIcon>
+                                    <material:MaterialIcon Kind="CloseCircleOutline" Width="22" Height="22" IsVisible="{Binding IsFetching}"/>
                                     <material:MaterialIcon Kind="StopCircleOutline" Width="22" Height="22" IsVisible="{Binding IsListening}"/>
                                 </Panel>
                             </Button>
@@ -103,6 +111,8 @@
                                 </Border>
                                 <TextBlock Text="{loc:Loc OnlineSearch_Preview}" IsVisible="{Binding IsPreview}" Margin="0,0,8,0" VerticalAlignment="Center"
                                            Foreground="{DynamicResource BrushRed}" FontSize="{DynamicResource FontSizeXs}" FontWeight="SemiBold"/>
+                                <TextBlock Text="{loc:Loc OnlineSearch_Fetching}" IsVisible="{Binding IsFetching}" Margin="0,0,8,0" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeXs}"/>
                                 <TextBlock Text="{loc:Loc OnlineSearch_InLibrary}" IsVisible="{Binding InLibrary}" VerticalAlignment="Center"
                                            Foreground="{DynamicResource BrushAccentText}" FontSize="{DynamicResource FontSizeXs}" FontWeight="SemiBold"/>
                             </WrapPanel>
