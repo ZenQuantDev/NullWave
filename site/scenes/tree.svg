@@ -1,0 +1,8 @@
+<g at="2482" room="58" class="tree">
+<path class="wall" d="M-5 5v-11h10v11z"/><path class="needles" d="M0-92l16 28h-7l16 27h-8l20 32h-74l20-32h-8l16-27h-7z"/>
+<path class="chain" d="M-9-68q11 9 20 2M-13-46q15 12 28 3M-26-20q24 16 46 4"/>
+<circle class="lamp" cx="-3" cy="-76" r="2.200"/><circle class="lamp k1" cx="4" cy="-63" r="2.600"/><circle class="lamp k2" cx="-6" cy="-62" r="2.600"/><circle class="lamp" cx="-10" cy="-43" r="2.800"/><circle class="lamp k1" cx="1" cy="-39" r="2.800"/><circle class="lamp k2" cx="12" cy="-41" r="2.800"/><circle class="lamp k1" cx="-22" cy="-17" r="3"/><circle class="lamp" cx="-8" cy="-12" r="3"/><circle class="lamp k2" cx="6" cy="-11" r="3"/><circle class="lamp k1" cx="19" cy="-14" r="3"/><circle class="lamp k2" cx="-13" cy="-29" r="2.400"/><circle class="lamp" cx="9" cy="-26" r="2.400"/>
+<path class="gift" d="M15-8h17v14h-17z"/><path class="ribbon" d="M23.500-8v14M15-2h17M23.500-8q-7-7-6-1zM23.500-8q7-7 6-1z"/><path class="gift two" d="M-31-4h14v10h-14z"/><path class="ribbon" d="M-24-4v10M-24-4q-5-6-5-1zM-24-4q5-6 5-1z"/>
+<circle class="shine" cy="-99" r="24"/><circle class="shine" cy="-99" r="16"/>
+<path class="lit star" d="M0-112l3.500 8.200 8.900.8-6.700 5.900 2 8.700-7.700-4.600-7.700 4.600 2-8.700-6.700-5.900 8.900-.8z"/>
+</g>

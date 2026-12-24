@@ -1,0 +1,19 @@
+<g at="2690" room="118" class="cabin">
+<path class="shine" d="M-30 6h26l16 26h-62zM6 6h20l12 20h-34z"/>
+<path class="wall chimney" d="M17-88h15v40h-15z"/><path class="line" d="M17-80h15M17-72h15M17-64h15M24-88v8M21-80v8M28-80v8M24-72v8M21-64v8M28-64v8"/><path class="white caps" d="M14-87q0-7 10-7t11 7z"/>
+<path class="wall" d="M-40 4v-40l40-31 40 31v40z"/><path class="line" d="M-40-5h80M-40-14h80M-40-23h80M-40-32h80M-34-41h68M-22-50h44M-11-59h22"/>
+<g class="wall ends"><circle cx="-42" cy="0" r="4.6"/><circle cx="-42" cy="-9.5" r="4.6"/><circle cx="-42" cy="-19" r="4.6"/><circle cx="-42" cy="-28.5" r="4.6"/><circle cx="42" cy="0" r="4.6"/><circle cx="42" cy="-9.5" r="4.6"/><circle cx="42" cy="-19" r="4.6"/><circle cx="42" cy="-28.5" r="4.6"/></g>
+<path class="door" d="M-32-31h26v22h-26z"/><path class="lit" d="M-29.500-28.500h21v17h-21z"/><path class="cross" d="M-19-28.500v17M-29.500-20h21"/><path class="white caps" d="M-34-9q0-4 4-4h22q4 0 4 4z"/>
+<circle class="door" cy="-47" r="7.500"/><circle class="lit" cy="-47" r="5.500"/><path class="cross" d="M0-52.500v11M-5.500-47h11"/>
+<path class="door" d="M4 4v-32q0-4 4-4h15q4 0 4 4v32z"/><path class="line" d="M10-31v35M15.500-32v36M21-31v35"/><circle class="lit" cx="23.500" cy="-12" r="1.600"/><g class="s-winter"><circle class="wreath" cx="15.500" cy="-20" r="4.800"/><path class="bow" d="M15.500-15.500l-4-2v4zM15.500-15.500l4-2v4z"/></g>
+<path class="white caps" d="M0 6q0-4 4-4h23q4 0 4 4z"/>
+<circle class="shine" cx="33.500" cy="-22" r="9"/><path class="lit" d="M31.500-25h4v6h-4z"/><path class="cross" d="M30.500-25.500h6M33.500-29v3"/>
+<path class="ice caps" d="M-52-32l1.500 9 2-8zM-47-31l2 13 2-14zM-41-34l1.500 8 2-10zM52-32l-1.500 10-2-9zM47-31l-2 14-2-15zM41-34l-1.500 9-2-11z"/>
+<path class="tiles" d="M-54-29l54-43 54 43-5 7-49-38-49 38z"/><path class="line" d="M-46-32l46-36 46 36"/><path class="white caps" d="M-53-31q-5-5 1-10l46-36q6-5 12 0l46 36q6 5 1 10-5 5-11 0l-42-32-42 32q-6 5-11 0z"/>
+<g class="wall ends"><circle cx="-66" cy="0" r="4.300"/><circle cx="-57" cy="0" r="4.300"/><circle cx="-75" cy="0" r="4.300"/><circle cx="-70.500" cy="-7.500" r="4.300"/><circle cx="-61.500" cy="-7.500" r="4.300"/><circle cx="-66" cy="-15" r="4.300"/></g><path class="white caps" d="M-73-13q2-9 7-9t7 9q-7-5-14 0z"/>
+<path class="wall" d="M58 6v-20h4v20zM74 7v-20h4v20zM90 8v-20h4v20zM54-10h44v3.500h-44zM54-2h44v3.500h-44z"/><path class="white caps" d="M57-13q0-4 3-4t3 4zM73-12q0-4 3-4t3 4zM89-11q0-4 3-4t3 4z"/>
+<g class="s-remember"><circle class="shine" cx="-19" cy="-19" r="13"/><path class="cream" d="M-21-9v-8h4v8z"/><path class="flame" d="M-19-25q4 5 0 8-4-3 0-8z"/></g>
+<g class="s-spring playing" transform="translate(-19 -8)"><path class="wood" d="M-9-6h16v6h-16z"/><path class="grain" d="M-7-3h12"/><path class="iron" d="M-8-8h14v2h-14z"/><path class="brass" d="M4-8q5-1 4-7"/><path class="lit" d="M7-14l-3-12q8 1 16 7l-11 6z"/><path class="line2" d="M8-14l1-10M8.500-14l7-7"/><path class="notes" d="M22-30v-9l7-2v9"/><circle class="red" cx="20" cy="-30" r="2.300"/><circle class="red" cx="27" cy="-32" r="2.300"/></g>
+<g class="s-summer"><path class="wood" d="M-35-9h32v5h-32z"/><g transform="translate(-19 -13) scale(.75)"><use href="#tulip" x="-16"/><use href="#tulip" class="yellow" x="-8"/><use href="#tulip" x="0"/><use href="#tulip" class="yellow" x="8"/><use href="#tulip" x="16"/></g></g>
+<g class="s-autumn"><use href="#pumpkin" x="42" y="2"/><g transform="translate(55 5) scale(.75)"><use href="#pumpkin"/></g><g transform="translate(-50 9) scale(.6)"><use href="#pumpkin"/></g></g>
+</g>

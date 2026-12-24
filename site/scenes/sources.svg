@@ -1,0 +1,12 @@
+<g at="2312" room="86" class="g1"><use href="#farm"/><use href="#sod"/></g>
+<g at="2416" room="60" class="g2"><use href="#townhouse"/><use href="#sod"/></g>
+<g at="2526" room="70" class="g3"><use href="#chalet"/><use href="#sod"/></g>
+<g at="2654" room="60" class="g4"><use href="#shop"/><use href="#sod"/></g>
+<g at="2790" room="96" class="g5"><use href="#mast"/><g class="s-radio rings"><path d="M25-138a30 30 0 0 1 0 40M-25-138a30 30 0 0 0 0 40"/><path d="M36-145a42 42 0 0 1 0 54M-36-145a42 42 0 0 0 0 54"/><path d="M48-149a54 54 0 0 1 0 62M-48-149a54 54 0 0 0 0 62"/><path d="M62-150a68 68 0 0 1 0 64M-62-150a68 68 0 0 0 0 64"/></g></g>
+<g at="2462" room="20" class="p3"><g transform="translate(0 6) scale(.8)"><use href="#stander"/><path class="arm" d="M4-31l7 6 4-3"/><path class="rail" d="M13-34h5v8h-5z"/></g></g>
+<g at="2597" room="20"><use href="#lamp"/></g><g class="s-radio"><path class="notes" d="M2284 92v-9l7-2v9M2432 62v-9l7-2v9M2506 92v-9l7-2v9M2640 72v-9l7-2v9"/><path class="red" d="M2280 90h4v4h-4zM2287 88h4v4h-4zM2428 60h4v4h-4zM2435 58h4v4h-4zM2502 90h4v4h-4zM2509 88h4v4h-4zM2636 70h4v4h-4zM2643 68h4v4h-4z"/></g>
+<g at="2708" room="20" class="p1"><g transform="translate(0 6) scale(-.8 .8)"><use href="#stander"/><path class="arm" d="M4-31l6 8 4 0"/></g><g transform="translate(-22 5) scale(-.7 .7)"><use href="#dog"/></g></g>
+<g at="2206" room="40"><use href="#oak"/></g><g at="2920" room="40"><use href="#oak"/></g>
+<g at="1950" room="80"><use href="#hall"/><use href="#sod"/></g><g at="2060" room="60"><use href="#cottage"/><use href="#sod"/></g><g at="1840" room="40"><use href="#oak"/></g>
+<g at="3220" room="80"><use href="#chalet"/><use href="#sod"/></g><g at="3330" room="70"><use href="#farm"/><use href="#sod"/></g><g at="3428" room="60"><use href="#townhouse"/><use href="#sod"/></g>
+<g at="1300" room="80"><use href="#windmill"/><use href="#sod"/></g><g at="4020" room="80"><use href="#cottage"/><use href="#sod"/></g>

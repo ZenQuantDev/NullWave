@@ -45,6 +45,33 @@ $pages = [ordered]@{
 $menu = [ordered]@{ 'download.html' = 'Download'; 'plugins.html' = 'Plugins'; 'guide.html' = 'Guide'; 'changelog.html' = 'Changelog'; 'legal.html' = 'Legal' }
 $template = Get-Content (Join-Path $PSScriptRoot 'template.html') -Raw
 
+# The scenery: hills with spruces and small drawings (scenes/*.svg). Fixed formulas, like the bars.
+# What is drawn more than once (houses, people, animals) is in scenes/shared.svg, once per page; a scene shows it with <use href="#farm"/>.
+# In a drawing, <g at="2690" room="118"> stands on the hill at that place (0,0 is the ground) and keeps spruces that far away. The middle is 2560:
+# phones show about 2280 to 2840 of it, so the main things stand there. "{{ridge}}" puts the hill in front of what comes before it.
+function Get-Hill([int] $y, [double] $length, [double] $shift, [double] $x) { [int]($y + 26 * [math]::Sin($x / $length + $shift) + 12 * [math]::Sin($x / $length * 2.7 + $shift * 2)) }
+function Get-HillPath([int] $y, [double] $length, [double] $shift, [int] $bottom) { "M0 $bottom$((0..160 | ForEach-Object { "L$($_ * 32) $(Get-Hill $y $length $shift ($_ * 32))" }) -join '')V$($bottom)z" }
+function Get-Spruces([int] $y, [double] $length, [double] $shift, $taken) {
+    (0..127 | ForEach-Object {
+        if ([math]::Sin($_ * 0.5 + $shift) + [math]::Sin($_ * 0.23 + 1) -lt 0.1) { return }   # groups with open land between them
+        $x = [int]($_ * 40 + 14 * [math]::Sin($_ * 2.3)); $h = [int](44 + 22 * [math]::Sin($_ * 1.7)); $w = [int]($h / 4)
+        if ($taken | Where-Object { [math]::Abs($x - $_.at) -lt $_.room }) { return }
+        "M$x $((Get-Hill $y $length $shift $x) + 6 - $h)l$w $([int]($h * 0.45))h-$([int]($w / 3))l$w $([int]($h * 0.55))h-$(2 * (2 * $w - [int]($w / 3)))l$w -$([int]($h * 0.55))h-$([int]($w / 3))z"
+    }) -join ''
+}
+function Get-Scene([string[]] $names, [int] $y, [double] $length, [double] $shift, [int] $bottom, [string] $class) {
+    $text = -join ($names | ForEach-Object { (Get-Content (Join-Path $PSScriptRoot "scenes/$_.svg") -Raw).Replace("`n", '').Replace("`r", '') })
+    $places = '<g at="(\d+)" room="(\d+)"( class="[\w -]+")?>'
+    $taken = [regex]::Matches($text, $places) | ForEach-Object { @{ at = [int]$_.Groups[1].Value; room = [int]$_.Groups[2].Value } }
+    $text = [regex]::Replace($text, $places, { param($m) $x = [int]$m.Groups[1].Value; "<g$($m.Groups[3].Value) transform=`"translate($x $((Get-Hill $y $length $shift $x) + 3))`">" })
+    $ridge = "<path class=`"$class`" d=`"$(Get-HillPath $y $length $shift $bottom)$(Get-Spruces $y $length $shift $taken)`"/>"
+    if ($text.Contains('{{ridge}}')) { $text.Replace('{{ridge}}', $ridge) } else { $ridge + $text }
+}
+# For the other pages: a quiet village on top of the footer. The footer stays when pages change, so the front page has it too, hidden.
+$village = "<svg class=`"village`" viewBox=`"0 0 5120 230`" aria-hidden=`"true`">$(Get-Scene 'yours', 'pages' 130 430 0.5 240 'far')<path class=`"near`" d=`"$(Get-HillPath 185 610 2 240)`"/></svg>"
+$template = $template.Replace('{{released}}', ([datetime]$release.published_at).ToString('yyyy-MM-dd')).Replace('{{village}}', ((Get-Content (Join-Path $PSScriptRoot 'scenes/shared.svg') -Raw) -replace '\r?\n', '') + $village)
+
+
 function Write-Page([string] $file, [string] $title, [string] $description, [string] $body, [string] $kind = 'text', [string] $data = '') {
     $nav = ($menu.GetEnumerator() | ForEach-Object {
         $here = if ($_.Key -eq $file) { ' aria-current="page"' } else { '' }
@@ -158,31 +185,19 @@ $bars = ($bars -join '').Replace(',', '.')
 $wave = "<svg width=`"0`" height=`"0`" hidden><defs><path id=`"bars`" d=`"$bars`"/></defs></svg><div class=`"wave`">$svg<div class=`"played`">$svg</div><svg class=`"caps`" viewBox=`"0 0 5120 120`" preserveAspectRatio=`"none`" aria-hidden=`"true`"><path d=`"$caps`"/></svg></div>"
 $cut = "<div class=`"cut`">$svg<div class=`"kept`">$svg</div></div>"
 
-# The scenery: hills with spruces behind the top of the front page, and above the footer of every other page. Fixed formulas, like the bars.
-# Cabin, snowman and tree stand near the middle, so phones show them too; style.css shows them only in their season.
-function Get-Hill([int] $y, [double] $length, [double] $shift, [double] $x) { [int]($y + 26 * [math]::Sin($x / $length + $shift) + 12 * [math]::Sin($x / $length * 2.7 + $shift * 2)) }
-function Get-HillPath([int] $y, [double] $length, [double] $shift, [int] $bottom) { "M0 $bottom$((0..160 | ForEach-Object { "L$($_ * 32) $(Get-Hill $y $length $shift ($_ * 32))" }) -join '')V$($bottom)z" }
-function Get-Spruces([int] $y, [scriptblock] $free) {
-    (0..127 | ForEach-Object {
-        if ([math]::Sin($_ * 0.5) + [math]::Sin($_ * 0.23 + 1) -lt 0.1) { return }   # groups with open land between them
-        $x = [int]($_ * 40 + 14 * [math]::Sin($_ * 2.3)); $h = [int](44 + 22 * [math]::Sin($_ * 1.7)); $w = [int]($h / 4)
-        if (& $free $x) { "M$x $((Get-Hill $y 430 0.5 $x) + 6 - $h)l$w $([int]($h * 0.45))h-$([int]($w / 3))l$w $([int]($h * 0.55))h-$(2 * (2 * $w - [int]($w / 3)))l$w -$([int]($h * 0.55))h-$([int]($w / 3))z" }
-    }) -join ''
-}
-function Get-Place([int] $x) { "translate($x $((Get-Hill 250 430 0.5 $x) + 3))" }
-$cabin = "<g class=`"cabin`" transform=`"$(Get-Place 2690)`"><path class=`"wall chimney`" d=`"M11-58h9v22h-9z`"/><path class=`"wall`" d=`"M-27 2v-28h54v28z`"/><path class=`"lit`" d=`"M-17-19h11v11h-11z`"/><path class=`"door`" d=`"M4 2v-20h11v20z`"/><path class=`"white`" d=`"M-37-23q-3-3 1-6l33-24q3-2 6 0l33 24q4 3 1 6-3 2-6-1l-28-19q-3-2-6 0l-28 19q-3 3-6 1zM9-58q0-4 6-4t7 4z`"/></g>"
-$snowman = "<g class=`"snowman`" transform=`"$(Get-Place 2398)`"><circle class=`"white one`" cy=`"-12`" r=`"15`"/><circle class=`"white two`" cy=`"-34`" r=`"11`"/><g class=`"three`"><circle class=`"white`" cy=`"-51`" r=`"8.5`"/><circle class=`"coal`" cx=`"-1`" cy=`"-53`" r=`"1.2`"/><circle class=`"coal`" cx=`"5`" cy=`"-53`" r=`"1.2`"/><path class=`"lit`" d=`"M2-51l9 2-9 1.5z`"/><path class=`"band`" d=`"M-8.5-51a9.5 9.5 0 0 1 17 0`"/><path class=`"ears`" d=`"M-11.5-54h4v8h-4zM8-54h4v8h-4z`"/></g></g>"
-$lamps = (@(-6, -72), @(7, -62), @(-10, -50), @(4, -44), @(16, -36), @(-19, -28), @(-3, -26), @(11, -19), @(24, -11), @(-14, -10)) | ForEach-Object -Begin { $n = 0 } -Process { "<circle class=`"lamp k$($n++ % 3)`" cx=`"$($_[0])`" cy=`"$($_[1])`" r=`"2.4`"/>" }
-$tree = "<g class=`"tree`" transform=`"$(Get-Place 2482)`"><path class=`"wall`" d=`"M-4 4v-9h8v9z`"/><path class=`"needles`" d=`"M0-90l15 27h-7l15 27h-8l17 31h-64l17-31h-8l15-27h-7z`"/>$($lamps -join '')<circle class=`"disc`" cy=`"-94`" r=`"9`"/><circle class=`"groove`" cy=`"-94`" r=`"6`"/><circle class=`"label`" cy=`"-94`" r=`"3`"/></g>"
-$free = { param($x) [math]::Abs($x - 2690) -gt 52 -and [math]::Abs($x - 2398) -gt 34 -and [math]::Abs($x - 2482) -gt 48 }
+# Front page, top: the cabin is always there; the snowman, the tree and the drawings in seasons.svg and georgia.svg show in their time (style.css).
 $mist = -join (1..2 | ForEach-Object { '<linearGradient id="mist{0}" x2="0" y2="1"><stop class="m{0}"/><stop offset=".55" class="mist"/></linearGradient>' -f $_ })   # rows far away fade into mist
 $hills = "<svg class=`"hills`" viewBox=`"0 0 5120 420`" aria-hidden=`"true`"><defs>$mist</defs>" +
-    "<path fill=`"url(#mist1)`" d=`"$(Get-HillPath 160 700 3.1 420)`"/><path fill=`"url(#mist2)`" d=`"$(Get-HillPath 208 520 1.2 420)`"/><path class=`"back`" d=`"$(Get-HillPath 250 430 0.5 420)$(Get-Spruces 250 $free)`"/>$cabin$snowman$tree<path d=`"$(Get-HillPath 325 610 2 420)`"/></svg>"
-# For the other pages: shapes only, style.css gives them the colour of the look.
-foreach ($row in @{ name = 'hill-back'; d = (Get-HillPath 100 430 0.5 200) + (Get-Spruces 100 { $true }) }, @{ name = 'hill-near'; d = Get-HillPath 155 610 2 200 }) {
-    [IO.File]::WriteAllText((Join-Path (Resolve-Path $img) "$($row.name).svg"), "<svg xmlns=`"http://www.w3.org/2000/svg`" width=`"5120`" height=`"200`" viewBox=`"0 0 5120 200`"><path d=`"$($row.d)`"/></svg>")
+    "<path fill=`"url(#mist1)`" d=`"$(Get-HillPath 160 700 3.1 420)`"/><path fill=`"url(#mist2)`" d=`"$(Get-HillPath 208 520 1.2 420)`"/>$(Get-Scene 'cabin', 'snowman', 'tree', 'seasons', 'georgia' 250 430 0.5 420 'back')<path d=`"$(Get-HillPath 325 610 2 420)`"/></svg>"
+# {{ground:name}}: the land at the bottom of a section, with its own scene. The near hill has the colour of the next section, so one runs into the other.
+$script:grounds = 0
+function Expand-Grounds([string] $html) {
+    [regex]::Replace($html, '\{\{ground:([a-z]+)\}\}', {
+        param($m)
+        $n = ++$script:grounds   # another line of hills for every section
+        "<svg class=`"ground`" viewBox=`"0 0 5120 270`" aria-hidden=`"true`">$(Get-Scene $m.Groups[1].Value 150 (400 + 23 * $n) (0.9 * $n) 290 'far')<path class=`"near`" d=`"$(Get-HillPath 232 (560 + 31 * $n) (1.7 * $n) 290)`"/></svg>"
+    })
 }
-
 # {{shot:name|width|height|alt|phone|clip}}: one picture per look (light, dark, true black), the CSS shows the right one. "phone" adds a readable crop for small screens,
 # "clip" a short silent video of the same window (clips/<name>-<look>.webm), which front.js plays over the picture.
 function Expand-Shots([string] $html) {
@@ -210,7 +225,7 @@ $facts = [ordered]@{
 }
 $data = "<script type=`"application/ld+json`">$($facts | ConvertTo-Json -Compress -EscapeHandling EscapeHtml)</script>`n"
 Write-Page 'index.html' '' 'Free music player and organizer for Windows and Linux: local files, YouTube, SoundCloud and Bandcamp in one library. No accounts, no tracking.' `
-    (Expand-Shots (Get-Content (Join-Path $PSScriptRoot 'index.body.html') -Raw).Replace('{{cut}}', $cut).Replace('{{version}}', $enc::HtmlEncode($version)).Replace('{{date}}', $date).Replace('{{windows}}', $first.Windows).Replace('{{linux}}', $first.Linux).Replace('{{wave}}', $wave).Replace('{{hills}}', $hills)) 'home' $data
+    (Expand-Shots (Expand-Grounds (Get-Content (Join-Path $PSScriptRoot 'index.body.html') -Raw)).Replace('{{cut}}', $cut).Replace('{{version}}', $enc::HtmlEncode($version)).Replace('{{date}}', $date).Replace('{{windows}}', $first.Windows).Replace('{{linux}}', $first.Linux).Replace('{{wave}}', $wave).Replace('{{hills}}', $hills)) 'home' $data
 
 Write-Page 'legal.html' 'Legal and safety' 'Terms, privacy, security, licences and safety notices of NullWave in one place.' `
     ((Get-Content (Join-Path $PSScriptRoot 'legal.body.html') -Raw).Replace('{{license}}', $enc::HtmlEncode((Get-Content (Join-Path $root 'LICENSE') -Raw))))
@@ -221,6 +236,7 @@ function Get-Reach($domains) {
     if (-not ($domains | Where-Object { $_ -notin $local })) { return 'Only programs on your PC' }
     ($domains | ForEach-Object { "<code>$($enc::HtmlEncode($_))</code>" }) -join ' '
 }
+$kindNames = [ordered]@{ Radio = 'Radio'; Lyrics = 'Lyrics'; Metadata = 'Music info'; Scrobble = 'Scrobbling'; Weather = 'Weather'; Mood = 'Local AI' }
 $list = 'https://raw.githubusercontent.com/ZenQuantDev/NullWave-plugins/main/plugins.json'
 $temp = $null
 if (-not $PluginsJson) {
@@ -238,11 +254,14 @@ if ($index.plugins) {
         dotnet run --project (Join-Path $root 'tools/NullWave.StoreSign') -- verify-index $PluginsJson --download
         if ($LASTEXITCODE) { throw 'The plugin list did not pass its check, so the site was not built.' }
     }
-    # Plugins that come with NullWave are in their own table below; the store only has updates for them.
-    $newest = $index.plugins | Where-Object id -NotIn $bundled.id | Group-Object id | ForEach-Object { $_.Group | Sort-Object { [version]($_.version -replace '[-+].*') } | Select-Object -Last 1 }
-    $rows = $newest | Sort-Object name | ForEach-Object { "<tr><td><strong>$($enc::HtmlEncode($_.name))</strong><br>$($enc::HtmlEncode($_.version)), by $($enc::HtmlEncode($_.author))</td><td>$($enc::HtmlEncode($_.description))<br><span class=`"reach`">Contacts: $(Get-Reach $_.allowedDomains)</span></td><td><a class=`"button`" href=`"nullwave://plugin/install?id=$($enc::HtmlEncode($_.id))`" aria-label=`"Install in NullWave: $($enc::HtmlEncode($_.name))`">Install<span class=`"wide`">&nbsp;in NullWave</span></a></td></tr>" }
-    $store = (Write-Table 'Plugin', 'What it does', 'Install' $rows).Replace('class="table stack"', 'class="table stack actions store"') +
-        '<p class="note">The button opens NullWave 0.7.0 or newer on this PC. NullWave gets the plugin from the signed list, shows what it may do and asks you before anything is installed. If nothing opens (the portable version does not take links), follow the steps below.</p>'
+    $newest = $index.plugins | Group-Object id | ForEach-Object { $_.Group | Sort-Object { [version]($_.version -replace '[-+].*') } | Select-Object -Last 1 }
+    if ($newest | Where-Object { -not $kindNames.Contains($_.kinds[0]) }) { throw 'A plugin in the store has a kind that the plugins page does not know.' }
+    $row = { "<tr><td><strong>$($enc::HtmlEncode($_.name))</strong><br>$($enc::HtmlEncode($_.version)), by $($enc::HtmlEncode($_.author))</td><td>$($enc::HtmlEncode($_.description))<br><span class=`"reach`">Contacts: $(Get-Reach $_.allowedDomains)</span></td><td><a class=`"button`" href=`"nullwave://plugin/install?id=$($enc::HtmlEncode($_.id))`" aria-label=`"Install in NullWave: $($enc::HtmlEncode($_.name))`">Install<span class=`"wide`">&nbsp;in NullWave</span></a></td></tr>" }
+    $needs = ($newest | ForEach-Object { [version]($_.minHostVersion -replace '[-+].*') } | Measure-Object -Maximum).Maximum
+    $store = -join $(foreach ($kind in $kindNames.Keys) {
+        $rows = $newest | Where-Object { $_.kinds[0] -eq $kind } | Sort-Object { switch ($_.id) { 'ollama' { 0 } 'lmstudio' { 1 } default { 2 } } }, name | ForEach-Object $row
+        if ($rows) { "<h3>$($kindNames[$kind])</h3>" + (Write-Table 'Plugin', 'What it does', 'Install' $rows).Replace('class="table stack"', 'class="table stack actions store"') }
+    }) + "<p class=`"note`">The button opens NullWave on this PC; you need version $(if ($needs -gt [version]'0.7.0') { $needs } else { '0.7.0' }) or newer." + ' NullWave gets the plugin from the signed list, shows what it may do and asks you before anything is installed. If nothing opens (the portable version does not take links), follow the steps below.</p>'
 } else {
     $rows = Get-ChildItem (Join-Path $root 'plugins/store') -Directory | ForEach-Object {
         $p = Get-Content (Join-Path $_ 'plugin.json') -Raw | ConvertFrom-Json
@@ -251,15 +270,17 @@ if ($index.plugins) {
     $store = '<p>The store is new and its list is still empty. These plugins are ready and come first:</p>' + (Write-Table 'Plugin', 'What it does', 'Contacts' $rows)
 }
 if ($temp) { Remove-Item $temp -Recurse -Force }
-$kindNames = [ordered]@{ Radio = 'Radio'; Lyrics = 'Lyrics'; Metadata = 'Music info'; Scrobble = 'Scrobbling'; Weather = 'Weather'; Mood = 'Local AI' }
+# What the store does not have yet still comes with the app. The section goes away with the last of them.
+$bundled = $bundled | Where-Object id -NotIn $index.plugins.id
 $rows = foreach ($kind in $kindNames.Keys) {
     foreach ($p in $bundled | Where-Object { $_.kinds[0] -eq $kind } | Sort-Object name) {
         "<tr><td><strong>$($enc::HtmlEncode($p.name))</strong><br>$($kindNames[$kind])</td><td>$($enc::HtmlEncode($p.description))</td><td>$(Get-Reach $p.permissions.allowedDomains)</td></tr>"
     }
 }
 if (@($rows).Count -ne @($bundled).Count) { throw 'A bundled plugin has a kind that the plugins page does not know.' }
+$included = if ($bundled) { '<h2 id="included">Included with the app</h2><p>Each one can be switched on and off in Settings, Integrations. Services that need a key ask for your own.</p>' + (Write-Table 'Plugin', 'What it does', 'Contacts' $rows) }
 Write-Page 'plugins.html' 'Plugins' 'Plugins for NullWave: radio, lyrics, music info, weather and local AI, and how the signed plugin store keeps you safe.' `
-    ((Get-Content (Join-Path $PSScriptRoot 'plugins.body.html') -Raw).Replace('{{store}}', $store).Replace('{{included}}', (Write-Table 'Plugin', 'What it does', 'Contacts' $rows)))
+    ((Get-Content (Join-Path $PSScriptRoot 'plugins.body.html') -Raw).Replace('{{store}}', $store).Replace('{{included}}', "$included"))
 
 Write-Page '404.html' 'Page not found' 'This page does not exist.' '<h1>This page does not exist</h1><p>The address may be old or mistyped. Go to the <a href="index.html">front page</a>, the <a href="download.html">downloads</a> or the <a href="guide.html">guide</a>.</p>'
 

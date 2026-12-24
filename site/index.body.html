@@ -4,6 +4,7 @@
 <p class="lead">NullWave is a free music player and organizer for Windows and Linux. Local files and songs saved from links live side by side, with radio and audiobooks.</p>
 <p class="other-os">NullWave runs on Windows and Linux PCs. There is no version for this device, but you can look around.</p>
 <p class="get"><a class="button for-windows" href="{{windows}}">Download for Windows</a> <a class="button for-linux" href="{{linux}}">Download for Linux</a></p>
+<p class="wish" hidden></p>
 <p class="note">Version {{version}}, {{date}}. For Windows 10 and 11, or Linux with VLC. ARM, portable and other files are on the <a href="download.html">download page</a>.</p>
 <button type="button" class="plain" id="play">Stop the waveform</button><button type="button" class="plain decorations" hidden>Turn decorations off</button>
 </div>
@@ -12,7 +13,7 @@
 {{wave}}
 </section>
 
-<section class="band"><div class="wrap split">
+<section class="band">{{ground:search}}<div class="wrap split">
 <div>
 <h2>Press Ctrl+K and type</h2>
 <p>The command palette is one box for the whole app. Type a few letters to play a song, open a playlist, change page or run a command.</p>
@@ -43,7 +44,7 @@
 </div>
 </div></section>
 
-<section><div class="wrap split">
+<section>{{ground:sources}}<div class="wrap split">
 <h2>Where the music comes from</h2>
 <dl class="sources">
 <div><dt><span class="badge local">Local</span></dt><dd>Files and folders you drop onto the window. They stay where they are.</dd></div>
@@ -54,7 +55,7 @@
 </dl>
 </div></section>
 
-<section class="band"><div class="wrap split">
+<section class="band">{{ground:editor}}<div class="wrap split">
 <div>
 <h2>Cut, split and join songs</h2>
 <p>Keep one part of a song, split it at the times you choose, or join several songs into one.</p>
@@ -64,7 +65,7 @@
 {{shot:editor|1040|922|The track editor: a waveform with the part from 1:14 to 2:29 selected, start and end times, and buttons to listen and create|clip}}
 </div></section>
 
-<section><div class="wrap split">
+<section>{{ground:lyrics}}<div class="wrap split">
 <div>
 <h2>Lyrics that follow the song</h2>
 <p>The line that is being sung stands out, and the panel scrolls along. Press a line to jump to it.</p>
@@ -73,7 +74,7 @@
 <p class="lyrics" lang="sco"><span>Should auld acquaintance be forgot,</span> <span>And never brought to mind?</span> <span>Should auld acquaintance be forgot,</span> <span>And auld lang syne!</span> <span>For auld lang syne, my jo,</span> <span>For auld lang syne,</span> <span>We'll tak a cup o' kindness yet,</span> <span>For auld lang syne.</span></p>
 </div></section>
 
-<section class="band"><div class="wrap pair">
+<section class="band">{{ground:listening}}<div class="wrap pair">
 <div>
 <h2>Made for listening</h2>
 <p>Albums can play without gaps, and songs can fade into each other. An equalizer, ReplayGain and loudness leveling keep the sound the way you like it. Synced lyrics follow the song.</p>
@@ -86,10 +87,10 @@
 </div>
 </div></section>
 
-<section><div class="wrap split">
+<section>{{ground:plugins}}<div class="wrap split">
 <div>
 <h2>Add what you need with plugins</h2>
-<p>Lyrics, weather, radio, scrobbling and local AI are plugins you can switch on and off. The plugin store in the app adds more.</p>
+<p>Lyrics, weather, radio, scrobbling and local AI are plugins. You choose which ones NullWave installs, and you can remove them at any time.</p>
 <p><a class="button" href="plugins.html">See the plugins</a></p>
 </div>
 <ul class="facts">
@@ -99,7 +100,7 @@
 </ul>
 </div></section>
 
-<section class="band"><div class="wrap pair">
+<section class="band">{{ground:yours}}<div class="wrap pair">
 <div>
 <h2>Your library stays yours</h2>
 <p>No accounts, no cloud library, no tracking. Backups run by themselves, and removed songs go to the Recycle Bin.</p>
@@ -112,7 +113,7 @@
 </div>
 </div></section>
 
-<section id="questions"><div class="wrap split">
+<section id="questions">{{ground:questions}}<div class="wrap split">
 <h2>Questions</h2>
 <div class="faq">
 <details><summary>Is it really free?</summary><p>Yes. There is no paid version, no ads and no account. The source code is public under the MIT license.</p></details>
@@ -125,7 +126,7 @@
 </div>
 </div></section>
 
-<section class="band"><div class="wrap split">
+<section class="band">{{ground:part}}<div class="wrap split">
 <div>
 <h2>Take part</h2>
 <p>NullWave gets better with every report, and you do not have to write code.</p>
@@ -135,5 +136,6 @@
 <li><a href="https://github.com/ZenQuantDev/NullWave/discussions">Ask a question or suggest something</a><br>Ideas start as a discussion.</li>
 <li><a href="plugins.html#develop">Write a plugin</a><br>The guide has a working radio example.</li>
 <li><a href="https://github.com/ZenQuantDev/NullWave/blob/main/CONTRIBUTING.md">Change the code or a translation</a><br>How to send a pull request.</li>
+<li><a href="https://deepwiki.com/ZenQuantDev/NullWave">Take a tour of the code</a><br>DeepWiki explains how the parts work together. An AI writes it, so it can be wrong or behind the code.</li>
 </ul>
 </div></section>

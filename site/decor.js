@@ -1,13 +1,14 @@
-// Decorations for some days of the year. theme.js has the calendar and loads this file only while a decoration is on; the plain site never needs it.
-// Parts: winter (snow, wind, icicles, frost, smoke, snowman), lights (under the menu, and on the tree in style.css), sleigh and fireworks (front page).
+// What moves in every season and on special days. theme.js has the calendar and loads this file unless decorations are off. The drawings that stand still are in scenes/.
+// Seasons: winter (snow, wind, icicles, frost, smoke, snowman), thaw (dripping icicles), spring (petals), summer (butterflies in Light, fireflies in the dark looks), autumn (leaves and more wind).
+// Days: letters (the Georgian alphabet), remember (nothing flies), lights (under the menu, and on the tree in style.css), sleigh, fireworks, valentine (smoke hearts), music (notes), perseids (shooting stars), halloween (bats, the eyes of the owl).
 // One loop draws everything. It stops in hidden tabs, when decorations are off, and with "reduce motion", where one still picture is drawn instead.
 (() => {
   const { root, still, has, fitCanvas, newCanvas, watchColors } = window.site;
   const rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const opened = performance.now(), age = () => (performance.now() - opened) / 1000; // snow and ice remember how long the visit is, also on other pages
   const air = document.body.appendChild(newCanvas('air')); // everything that flies: flakes, loose snow, smoke, sleigh, fireworks
-  const colors = watchColors(air, ['--flake', '--pile', '--pile-low', '--ice', '--rose', '--lit', '--local', '--muted']);
-  let w = 0, h = 0, c, home = false, last = 0, ledges = [], hangers = [], rimes = [], lights = null, chimney = null, moon = null, man = null, drawn;
+  const colors = watchColors(air, ['--flake', '--pile', '--pile-low', '--ice', '--rose', '--lit', '--local', '--muted', '--petal', '--petal2', '--fall1', '--fall2', '--fall3', '--butterfly', '--firefly', '--star']);
+  let w = 0, h = 0, c, home = false, last = 0, ledges = [], hangers = [], rimes = [], lights = null, chimney = null, moon = null, man = null, heap = null, owl = null, drawn;
 
   // ---- Page: what is on it, and where. Measured only when something changes its size, never in the loop.
   function page() {
@@ -16,10 +17,12 @@
     const all = (list) => list.flatMap(([selector, deep]) => [...document.querySelectorAll(selector)].filter((e) => !e.parentElement.closest('.stage')).map((element) => ({ element, deep })));
     const add = (item, kind) => { item.element.classList.add('ledge'); item.canvas = item.element.appendChild(newCanvas(kind)); item.width = 0; return item; };
     ledges = !has('winter') ? [] : all([['.shot, .stage', 15], ['.button', 5], ['kbd', 2.5], ['.notices section', 9], ['.home footer.site', 12]]).map((l) => add({ ...l, heights: [], wait: age() }, 'pile'));
-    hangers = !has('winter') ? [] : all([['.shot, .stage', 24], ...(has('lights') ? [] : [['header.site', 17]])]).map((l) => add(l, 'icicles'));
+    hangers = !has('winter') && !has('thaw') ? [] : all([['.shot, .stage', 24], ...(has('lights') ? [] : [['header.site', 17]])]).map((l) => add(l, 'icicles'));
     rimes = !has('winter') ? [] : all([['.shot', 0]]).map((l) => add(l, 'rime'));
     lights = has('lights') ? add({ element: document.querySelector('header.site') }, 'lights') : null;
     man = document.querySelector('.snowman');
+    owl = has('halloween') ? document.querySelector('.owl') : null;
+    if (bits.kind !== kindOfBits()) { bits.length = 0; bits.kind = kindOfBits(); }
     measure();
     run();
   }
@@ -41,7 +44,9 @@
     }
     const box = document.querySelector('.chimney')?.getBoundingClientRect();
     const disc = getComputedStyle(document.body, '::after'), size = parseFloat(disc.width);
-    moon = home && size ? { x: parseFloat(disc.left) + size / 2, y: parseFloat(disc.top) + size / 2 } : null;
+    moon = home && size ? { x: parseFloat(disc.left) + size / 2, y: parseFloat(disc.top) + size / 2, menu: document.querySelector('header.site').offsetHeight } : null;
+    const leaves = has('autumn') && document.querySelector('.heap')?.getBoundingClientRect();
+    heap = leaves?.width ? { x: leaves.left, y: leaves.top + scrollY, width: leaves.width, height: leaves.height } : null;
     chimney = box?.width ? { x: box.left + box.width / 2, y: box.top + scrollY } : null;
   }
   // A canvas that hangs on an element. Its place is counted from inside the border, so the border is taken off.
@@ -66,7 +71,7 @@
       const g = wind.now;
       g.done = (now - g.from) / g.length;
       wind.push = g.way * g.force * Math.sin(Math.PI * clamp(g.done, 0, 1));
-      if (g.done >= 1) { wind.now = null; wind.push = 0; wind.rest = now + 20000; wind.next = now + rnd(60000, 120000); }
+      if (g.done >= 1) { wind.now = null; wind.push = 0; wind.rest = now + 20000; wind.next = now + (has('autumn') ? rnd(25000, 50000) : rnd(60000, 120000)); }
     },
   };
 
@@ -166,6 +171,86 @@
       if (Math.random() < .5) throwGrain(l.left + i * l.column, l.top - y - l.heights[i], wind.push * rnd(120, 320), rnd(-60, -5));
       l.heights[i] *= rnd(.3, .65); l.changed = true;
     }
+  }
+
+  // ---- What flies in the other seasons. Few and slow, so the page stays calm: petals, leaves, notes, and butterflies or fireflies (the look decides: one of the two has no colour).
+  const bits = [], kindOfBits = () => (has('remember') ? '' : has('music') ? 'notes' : has('letters') ? 'letters' : ['spring', 'summer', 'autumn'].find(has) ?? '');
+  const newBit = (y) => ({ x: rnd(0, w), y, size: rnd(.7, 1.25), speed: rnd(16, 38), swing: rnd(0, 6.3), angle: rnd(0, 6.3), spin: rnd(-1.2, 1.2), flip: rnd(0, 6.3), tone: Math.floor(rnd(0, 3)), drift: 0, lift: 0, night: Math.random() < .6 });
+  const outlines = {
+    petal: new Path2D('M0-5q6 4 0 10q-6-6 0-10z'), note: new Path2D('M2-9v10a3.2 2.6 0 1 1-1.500-2v-10l7-2v3z'),
+    leaf: new Path2D('M0-8q3 2 2.500 5 3-2 5-1-1 3-3.500 5 2 .5 2.500 2-3 2-6 1.500v4h-1v-4q-3 .5-6-1.500 .5-1.500 2.500-2-2.500-2-3.500-5 2-1 5 1-.5-3 2.500-5z'), wing: new Path2D('M0 0q7-9 10-4 1 5-5 5 4 3 1 6-4 1-6-7z'),
+  };
+  function stepBits(dt, y) {
+    const { kind } = bits;
+    if (!kind) return;
+    const wanted = clamp(w * h / 42000, 7, 32) * (matchMedia('(pointer: coarse)').matches ? .6 : 1) * snow.share * (!home ? .4 : y < h * .7 ? 1 : .55);
+    while (bits.length < wanted) bits.push(newBit(rnd(-h * .1, h)));
+    // A gust lifts leaves from the heap beside the cabin.
+    if (heap && Math.abs(wind.push) > .2 && bits.length < 70 && heap.y > y && heap.y < y + h && Math.random() < Math.abs(wind.push) * .4) bits.push({ ...newBit(heap.y - y + heap.height * .5), x: heap.x + rnd(0, heap.width), lift: rnd(60, 130), extra: true });
+    for (let i = bits.length - 1; i >= 0; i--) {
+      const b = bits[i];
+      b.drift += (wind.push * 240 - b.drift) * Math.min(1, dt * 2.5); b.swing += dt * 1.3; b.flip += dt * (kind === 'summer' ? 14 : 1.6);
+      if (kind === 'summer') { b.angle += Math.sin(b.swing * .7) * dt * 1.5; b.x += (Math.cos(b.angle) * b.speed * .8 + b.drift * .4) * dt; b.y += Math.sin(b.angle) * b.speed * .5 * dt; }
+      else { b.angle += b.spin * dt * (1 + Math.abs(wind.push) * 3); b.lift = Math.max(0, b.lift - 60 * dt); b.x += (Math.sin(b.swing) * 16 + b.drift) * dt; b.y += ((kind === 'notes' ? -b.speed : b.speed) - b.lift * 1.6) * dt; }
+      if (b.x < -12) b.x = w + 11; else if (b.x > w + 12) b.x = -11;
+      if (b.y < h + 12 && b.y > -h * .15 - 12) continue;
+      if (b.extra || bits.length > wanted + 1) { bits[i] = bits.at(-1); bits.pop(); } else Object.assign(b, newBit(b.y < 0 ? h + 10 : -10));
+    }
+  }
+  const alphabet = [...'აბგდევზთიკლმნოპჟრსტუფქღყშჩცძწჭხჯჰ'];
+  const seen = (color) => color !== 'rgba(0, 0, 0, 0)' && color !== 'transparent';
+  function drawBits(palette) {
+    const { kind } = bits, butterflies = kind === 'summer' && seen(palette[13]);
+    for (const b of bits) {
+      if (kind === 'summer' && !butterflies) {
+        const glow = Math.max(0, Math.sin(b.swing * 1.1)) ** 2; // slowly on and off, each in its own time
+        c.fillStyle = palette[14];
+        if (glow > .03) for (const [r, a] of [[7, .1], [4, .2], [1.7, .95]]) { c.globalAlpha = a * glow; c.beginPath(); c.arc(b.x, b.y, r * b.size, 0, 7); c.fill(); }
+        continue;
+      }
+      if (butterflies && b.night) continue; // fewer butterflies than fireflies
+      c.save(); c.translate(b.x, b.y); c.globalAlpha = kind === 'notes' ? .55 : .8;
+      if (butterflies) {
+        c.rotate(b.angle + 1.57); c.scale(b.size * .8, b.size * .8); c.fillStyle = [palette[13], palette[11], palette[4]][b.tone];
+        const open = .35 + .65 * Math.abs(Math.sin(b.flip * .5));
+        for (const side of [open, -open]) { c.save(); c.scale(side, 1); c.fill(outlines.wing); c.restore(); }
+        c.fillStyle = palette[7]; c.fillRect(-.7, -4, 1.4, 9);
+      } else if (kind === 'notes') { c.rotate(Math.sin(b.swing) * .3); c.scale(b.size, b.size); c.fillStyle = palette[4 + b.tone]; c.fill(outlines.note); }
+      else if (kind === 'letters') { c.rotate(Math.sin(b.swing) * .35); c.font = `600 ${Math.round(17 * b.size)}px system-ui, sans-serif`; c.fillStyle = palette[[4, 6, 7][b.tone]]; c.fillText(alphabet[Math.floor(b.spin * 1e4 + 2e4) % 33], -6, 6); }
+      else { c.rotate(b.angle); c.scale(b.size * (.3 + .7 * Math.abs(Math.cos(b.flip))), b.size); c.fillStyle = palette[kind === 'spring' ? 8 + b.tone % 2 : 10 + b.tone]; c.fill(kind === 'spring' ? outlines.petal : outlines.leaf); }
+      c.restore();
+    }
+  }
+
+  // ---- 25 to 31 October: bats cross the sky of the front page, and the owl looks at the pointer.
+  const bat = new Path2D('M-1.500-5l1.500 2 1.500-2 .5 3q1 1 1 2 5-6 13-5-4 3-4 7-4-2-6 1-3 0-6 4-3-4-6-4-2-3-6-1 0-4-4-7 8-1 13 5 0-1 1-2z'), pointer = { x: 0, y: 0 };
+  function bats(now, y, color) {
+    if (!home || y > h) return;
+    c.fillStyle = color; c.globalAlpha = .75;
+    for (let i = 0; i < 5; i++) {
+      const at = (now / (15000 + i * 2300) + i * .29) % 1.5, size = .9 + i * .08;
+      if (at > 1.05) continue;
+      c.save(); c.translate(w * (i % 2 ? 1 - at : at), h * (.16 + i * .035) + Math.sin(now / 700 + i * 2) * 22 - y); c.scale(size, size * (.45 + .55 * Math.abs(Math.sin(now / 160 + i)))); c.fill(bat); c.restore();
+    }
+  }
+  addEventListener('pointermove', (e) => { pointer.x = e.clientX; pointer.y = e.clientY; }, { passive: true });
+  function look() {
+    const r = owl.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > h) return;
+    const dx = pointer.x - r.left - r.width / 2, dy = pointer.y - r.top - r.height / 3, far = Math.hypot(dx, dy) || 1;
+    owl.style.setProperty('--eyes-x', `${(dx / far * 1.3).toFixed(1)}px`); owl.style.setProperty('--eyes-y', `${(dy / far * 1.3).toFixed(1)}px`);
+  }
+
+  // ---- 12 and 13 August: a shooting star every few seconds, only where there are stars (dark looks).
+  const star = { next: performance.now() + 2500, from: 0 };
+  function shootingStar(now, color) {
+    if (!seen(color)) return;
+    if (!star.from) { if (now < star.next) return; Object.assign(star, { from: now, x: rnd(.15, .95) * w, y: rnd(.02, .28) * h, long: rnd(140, 260) }); }
+    const done = (now - star.from) / 900;
+    if (done >= 1) { star.from = 0; star.next = now + rnd(3500, 8000); return; }
+    const x = star.x - done * star.long * 1.6, y = star.y + done * star.long * .7, tail = star.long * .5 * Math.sin(Math.PI * done), g = c.createLinearGradient(x, y, x + tail * .92, y - tail * .4);
+    g.addColorStop(0, color); g.addColorStop(1, 'transparent');
+    c.strokeStyle = g; c.lineWidth = 2; c.lineCap = 'round'; c.globalAlpha = Math.sin(Math.PI * done); c.beginPath(); c.moveTo(x, y); c.lineTo(x + tail * .92, y - tail * .4); c.stroke();
   }
 
   // ---- Icicles: grow for three minutes, a strong gust breaks some.
@@ -271,11 +356,19 @@
   addEventListener('pointermove', melt, { passive: true });
   for (const kind of ['pointermove', 'pointerdown', 'keydown', 'scroll', 'wheel', 'touchstart']) addEventListener(kind, () => { frost.moved = performance.now(); if (frost.from) frost.clear(); }, { passive: true });
 
-  // ---- Smoke from the cabin; the wind bends it.
-  const puffs = [];
+  // Late winter: they drip.
+  function drip(y) {
+    const l = hangers[Math.floor(rnd(0, hangers.length))];
+    if (!l?.list.length || l.bottom < y || l.bottom > y + h || Math.random() > .06) return;
+    const i = l.list[Math.floor(rnd(0, l.list.length))];
+    grains.push({ x: l.left + i.x, y: l.bottom - y + lengthOf(l, i, 240), vx: 0, vy: 10, r: 1.7, life: 2.5 });
+  }
+
+  // ---- Smoke from the cabin while it is cold; the wind bends it.
+  const puffs = [], heart = new Path2D('M0 3q-5-3.500-3.500-6 2-2 3.500.500 1.500-2.500 3.500-.500 1.500 2.500-3.500 6z');
   let nextPuff = 0;
   function smoke(dt, now, y) {
-    if (chimney && now > nextPuff && chimney.y - y > 0 && chimney.y - y < h) { nextPuff = now + 480; puffs.push({ x: chimney.x + rnd(-1, 1), y: chimney.y, life: 1, sway: rnd(0, 6) }); }
+    if (chimney && !has('spring') && !has('summer') && now > nextPuff && chimney.y - y > 0 && chimney.y - y < h) { nextPuff = now + 480; puffs.push({ x: chimney.x + rnd(-1, 1), y: chimney.y, life: 1, sway: rnd(0, 6) }); }
     for (let i = puffs.length - 1; i >= 0; i--) { const p = puffs[i]; p.life -= dt / 4.5; p.y -= 11 * dt; p.x += (4 + Math.sin(p.sway + p.life * 5) * 3 + wind.push * 60) * dt; if (p.life <= 0) puffs.splice(i, 1); }
   }
 
@@ -323,22 +416,48 @@
     for (let i = sparks.length - 1; i >= 0; i--) { const s = sparks[i], slow = 1 - 1.5 * dt; s.vx *= slow; s.vy = s.vy * slow + 45 * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt / 1.7; if (s.life <= 0) { sparks[i] = sparks.at(-1); sparks.pop(); } }
   }
 
-  // ---- 24 to 26 December: a sleigh full of records crosses the moon, now and then.
-  const sleigh = { next: performance.now() + 12000, from: 0 };
-  const team = new Path2D('M0 0q2 6 9 6h15q5 0 5-7M3 9h27M7 6v3M22 6v3M29 1L92 1');
-  const deer = new Path2D('M0 0q5-3 11-1l3-5 4 1-3 3-2 5 2 6M2 1l-2 6M9 2l0 6M13 3l4 4M14-6l-2-5M14-6l2-4M12-9l-3-1');
-  function fly(now, y, color) {
+  // ---- 24 to 26 December: Santa with a sack full of records crosses the sky and the moon, now and then. Drawn facing right; 0,0 is the back end of the runners.
+  const sleigh = { next: performance.now() + 6000, from: 0 }, coat = '#c43a4e', fur = '#f6fafb', skin = '#f0c3a0', wood = '#8f6142', dark = '#3a2a22';
+  const shapes = Object.fromEntries(Object.entries({
+    body: 'M2-36c-9 0-9 11-3 16l6 10q2 5 9 5h32q10 0 14-10l5-13q2-7-4-7-4 0-6 6-3 9-12 9h-17q-8 0-11-8-3-8-13-8z', runner: 'M-4 0h64q11 0 11-10 0-6-6-5M14-5v5M44-5v5', trim: 'M2-36q10 0 13 8 3 8 11 8h17q9 0 12-9',
+    sack: 'M3-26c-9-14-2-26 8-29l-3-5h15l-3 5c11 4 14 17 8 29z', coat: 'M27-20c-3-17 3-26 11-26 9 0 13 8 12 26z', beard: 'M33-51q0 13 9 14 8-2 6-13-3 3-7 2-5 0-8-3z',
+    hat: 'M32-55c0-10 9-14 14-6l1 6zM40-65q-11-4-17 5 7-2 12 1z', trunk: 'M3-24q3-5 12-4 9 1 14-2l5-13q4-6 10-1l6 5q0 4-5 4l-7-1-4 13q-2 9-10 10l-15 1q-7-1-6-12z', tail: 'M4-24l-5-4 1 8z', belly: 'M8-14q8 2 16-1l-2 3-12 1z',
+    antlers: 'M36-45q-1-9-8-13M33-52l4-7M30-56l-1-6M39-45q2-8 9-11M42-51l7 0', strap: 'M22-28q4 7 1 16M10-28q2 8 0 15',
+  }).map(([name, d]) => [name, new Path2D(d)]));
+  const dot = (x, y, r, color) => { c.fillStyle = color; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
+  const fillShape = (name, color) => { c.fillStyle = color; c.fill(shapes[name]); };
+  const line = (color, width, points) => { c.strokeStyle = color; c.lineWidth = width; if (points instanceof Path2D) return c.stroke(points); c.beginPath(); points.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.stroke(); };
+  function reindeer(phase, first, gold) {
+    // Two legs in front, two behind; every leg has a knee and swings in its own time.
+    for (const [x, turn, color] of [[8, .6, dark], [25, 3.4, dark], [10, 0, wood], [28, 2.8, wood]]) {
+      const a = phase + turn, knee = [x + Math.sin(a) * 6, -9], foot = [knee[0] + Math.sin(a - .9) * 7, -1 - Math.max(0, Math.cos(a)) * 4];
+      line(color, 2.6, [[x, -17], knee, foot]);
+    }
+    fillShape('tail', fur); fillShape('trunk', wood); c.globalAlpha *= .5; fillShape('belly', fur); c.globalAlpha /= .5;
+    line('#c9a57f', 1.8, shapes.antlers); line(coat, 1.8, shapes.strap); dot(23.5, -13, 1.6, gold);
+    dot(42, -41, 1, dark);
+    if (first) { c.globalAlpha *= .3; dot(50, -39, 7, '#ff4f5e'); c.globalAlpha /= .3; dot(50, -39, 2.6, '#ff4f5e'); } else dot(49.5, -39, 1.5, dark);
+  }
+  function fly(now, y, palette) {
     if (!moon || (!sleigh.from && now < sleigh.next)) return;
     sleigh.from ||= now;
-    const done = (now - sleigh.from) / 11000;
+    const size = w < 700 ? .72 : 1.2, long = 290 * size, done = (now - sleigh.from) / (6000 + w * 5.5), gold = palette[5];
     if (done >= 1) { sleigh.from = 0; sleigh.next = now + rnd(60000, 120000); return; }
+    const x = -long + done * (w + long * 1.5), height = (at) => Math.max(moon.y + 24 * size, moon.menu + 68 * size) - y + 10 - Math.cos((at + long / 2 - moon.x) / w * 5) * 10; // a gentle wave with its top at the moon, below the menu
     c.save();
-    c.translate(moon.x - 260 + done * 420, moon.y - y + 14 - Math.sin(done * Math.PI) * 26); c.rotate(-.12 + done * .24);
-    c.strokeStyle = c.fillStyle = color; c.globalAlpha = Math.min(1, done * 5, (1 - done) * 5) * .9; c.lineWidth = 1.4; c.lineCap = c.lineJoin = 'round';
-    c.stroke(team);
-    for (const x of [8, 14, 20]) { c.beginPath(); c.arc(x, -1, 5, 0, 7); c.stroke(); c.beginPath(); c.arc(x, -1, 1.2, 0, 7); c.fill(); }
-    for (let i = 0; i < 3; i++) { c.save(); c.translate(40 + i * 21, Math.sin(now / 180 + i) * 1.2); c.stroke(deer); c.beginPath(); c.ellipse(5, 0, 5.5, 2.2, 0, 0, 7); c.fill(); c.restore(); }
+    c.translate(x, height(x)); c.rotate(Math.atan2(height(x + long) - height(x), long)); c.scale(size, size);
+    c.lineCap = c.lineJoin = 'round'; c.globalAlpha = 1;
+    for (let i = 0; i < 4; i++) { c.save(); c.translate(82 + i * 48, Math.sin(now / 210 + i * 1.3) * 2.2); reindeer(now / 95 + i * 1.6, i === 3, gold); c.restore(); }
+    line(gold, 1.1, [[56, -33], [104, -26], [152, -26], [200, -26], [248, -26]]); line(gold, 1.1, [[64, -14], [250, -16]]);
+    dot(9, -58, 9, '#16181c'); dot(9, -58, 3, palette[4]); dot(24, -60, 9, '#16181c'); dot(24, -60, 3, gold); // the records
+    fillShape('sack', '#a98352'); line('#7b5c36', 1.6, [[10, -54], [21, -54]]);
+    fillShape('coat', coat); line(dark, 3, [[27, -27], [49, -27]]); dot(39, -27, 2, gold);
+    dot(40, -52, 7, skin); dot(47.5, -51, 1.8, '#e2937c'); dot(43.5, -53, 1, dark); fillShape('beard', fur);
+    fillShape('hat', coat); line(fur, 4, [[32, -56], [47, -56]]); dot(22, -59, 3, fur);
+    fillShape('body', palette[4]); line(gold, 2, shapes.trim); line(gold, 2.4, shapes.runner);
+    line(coat, 6, [[41, -40], [53, -34]]); line(fur, 6, [[51.5, -35], [52.5, -34.500]]); dot(56, -33, 3, dark);
     c.restore();
+    if (Math.random() < .5) throwGrain(x + rnd(0, 50) * size, height(x) + rnd(-3, 3), rnd(-50, -10), rnd(-10, 20), rnd(.8, 1.8)); // snow from the runners
   }
 
   // ---- Painting what flies.
@@ -346,7 +465,16 @@
     if (!c) return;
     c.clearRect(0, 0, w, h);
     const dots = (list, alpha) => { c.globalAlpha = alpha; c.beginPath(); for (const f of list) { c.moveTo(f.x + f.r, f.y); c.arc(f.x, f.y, f.r, 0, 7); } c.fill(); };
-    if (puffs.length) { c.fillStyle = palette[7]; for (const p of puffs) { c.globalAlpha = .22 * Math.min(p.life, (1 - p.life) * 6); c.beginPath(); c.arc(p.x, p.y - y, 2.5 + (1 - p.life) * 8, 0, 7); c.fill(); } }
+    const love = has('valentine');
+    c.fillStyle = palette[love ? 4 : 7];
+    for (const p of puffs) {
+      const size = 1 - p.life, strength = Math.min(p.life, size * 6);
+      if (love) { c.save(); c.globalAlpha = .7 * strength; c.translate(p.x, p.y - y); c.scale(1 + size * 2.5, 1 + size * 2.5); c.fill(heart); c.restore(); continue; }
+      c.globalAlpha = .22 * strength; c.beginPath(); c.arc(p.x, p.y - y, 2.5 + size * 8, 0, 7); c.fill();
+    }
+    drawBits(palette);
+    if (has('halloween')) bats(still.matches ? 6000 : performance.now(), y, palette[7]);
+    if (has('perseids') && !still.matches) shootingStar(performance.now(), palette[15]);
     c.lineWidth = 1.8; c.lineCap = 'round';
     for (const r of rockets) { c.strokeStyle = palette[r.kind]; c.globalAlpha = .8; c.beginPath(); c.moveTo(r.x, r.y - y); c.lineTo(r.x, r.y - y + 12); c.stroke(); }
     c.lineWidth = 2.6;
@@ -355,7 +483,7 @@
       for (const s of sparks) if (s.kind === kind && s.life >= from && s.life < to) { c.moveTo(s.x, s.y - y); c.lineTo(s.x - s.vx * .1, s.y - y - s.vy * .1); }
       c.stroke();
     }
-    if (has('sleigh') && !still.matches) fly(performance.now(), y, palette[7]);
+    if (has('sleigh') && !still.matches) fly(performance.now(), y, palette);
     c.fillStyle = palette[0];
     if (has('winter')) {
       const near = [[], [], []];
@@ -367,7 +495,7 @@
   }
 
   // ---- The loop.
-  let nextDraw = 0, nextLights = 0, nextIce = 0, nextRime = 0, spent = 0, frames = 0, since = 0, looping = false;
+  let nextDraw = 0, nextLights = 0, nextIce = 0, nextRime = 0, nextLook = 0, spent = 0, frames = 0, since = 0, looping = false;
   function loop(now) {
     if (still.matches || !root.dataset.scene) { looping = false; last = 0; frost.clear(); return; }
     requestAnimationFrame(loop);
@@ -392,11 +520,17 @@
       snow.step(dt, y, visible);
       if (now > nextIce) { nextIce = now + 1500; for (const l of hangers) if (l.width && (l.changed || seconds < 240) && l.bottom > y - 40 && l.bottom < y + h + 40) drawIcicles(l, palette, seconds); }
       if (now > nextRime) { nextRime = now + 200; for (const l of rimes) if (l.width && l.bottom > y && l.top < y + h) growRime(l, now, palette[3]); }
-      stepGrains(dt);
       frost.step(now, palette[3]);
-      smoke(dt, now, y);
       if (man) man.dataset.step = seconds > 24 ? 3 : seconds > 12 ? 2 : seconds > 4 ? 1 : 0;
+    } else {
+      wind.step(now, []);
+      stepBits(dt, y);
+      if (now > nextIce) { nextIce = now + 1500; for (const l of hangers) if (l.width && l.changed && l.bottom > y - 40 && l.bottom < y + h + 40) drawIcicles(l, palette, 240); }
+      if (has('thaw')) drip(y);
+      if (owl && now > nextLook) { nextLook = now + 100; look(); }
     }
+    stepGrains(dt);
+    smoke(dt, now, y);
     if (lights && now > nextLights && y < lights.bottom + 40) { nextLights = now + 80; drawLights(lights, palette, now); }
     if (has('fireworks')) fireworks(dt, now, y);
     paint(palette, y);
@@ -420,12 +554,15 @@
     if (lights) drawLights(lights, palette, 0);
     if (man) man.dataset.step = 3;
     snow.count = flakes.length * (home ? 1 : .35);
+    stepBits(0, 0);
     paint(palette, 0);
   }
 
   // Sizes change when fonts arrive, a question opens or the window changes.
-  new ResizeObserver(() => { measure(); if (still.matches && root.dataset.scene) picture(); }).observe(document.body);
-  addEventListener('resize', measure); // a new height alone does not change the body
+  const resized = () => { measure(); if (still.matches && root.dataset.scene) picture(); };
+  new ResizeObserver(resized).observe(document.body);
+  addEventListener('resize', resized); // a new height alone does not change the body
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', resized);
   still.addEventListener('change', run);
   new MutationObserver(() => { if (still.matches && root.dataset.scene) picture(); }).observe(root, { attributeFilter: ['data-theme'] }); // a still picture has no loop that would notice a new look
   window.decor = { page, gust: () => wind.push, throw: throwGrain };

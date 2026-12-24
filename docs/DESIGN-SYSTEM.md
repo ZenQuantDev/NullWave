@@ -78,18 +78,25 @@ Pages load normally without scripts, in older browsers, on the 404 page, when so
 Clips begin to load one second after the page. Firefox 162 crashes the tab when a page is left at the moment a clip starts to load; with the second in between it did not happen again.
 
 ## 6b. Scenery and decorations (website only)
-**Every day, on every page:** a sky behind the top (stars, and on the front page a moon; in Light a pale sun) and hills with spruces. Text pages are quieter: a fainter sky, and the hills stand on the footer. This is the plain style; nothing in it moves.
+**Every day, on every page:** a sky behind the top (stars, and on the front page a moon; in Light a pale sun) and hills with spruces. Text pages are quieter: a fainter sky, and the hills stand on the footer. A season is always on; its colours stay even when decorations are off.
 
-**On some dates more is added.** The calendar is one line in `theme.js` and uses the date of the device, so nobody has to switch anything on or off:
+**Scenes:** every section of the front page ends in its own land with a small drawing about its topic. The drawings are `site/scenes/*.svg`; `build.ps1` puts them on the hills (`{{ground:name}}` in the page) and keeps spruces away from them. Phones show only the middle, so the main things stand there. They are decoration: hidden from screen readers, never behind text (checked from 360 to 3440 px on 24-Dec-2026; the land is as high as the room below the text, `--land`).
+What appears more than once (houses, people, animals, trees, lamps) is in `site/scenes/shared.svg`, once per page, and is shown with `<use>`. Every drawing has the detail of the cabin: bricks or boards, frames, doors, tiles, faces, clothes. Wood, skin, fur and leaves have soft natural colours of their own (`style.css`, "The land"). A class on the place changes one colour: `g1` to `g5` windows, `p1` to `p4` clothes, `b3` to `b5` balloons. Seasons work through variables such as `--snow` and `--spring` (0 or 1), because rules about the page do not reach into `<use>`: a drawing with the class `s-spring` has the opacity `var(--spring, 0)`.
+Cost, measured in Firefox: no difference in frame time with and without the drawings; the front page is 50 KB compressed, most other pages about 14 KB.
 
-| Dates | Part | What it is |
+**Dark Reader and similar:** when the extension marks the page as dark, `theme.js` switches to our own dark look and asks the extension to leave the page alone (`darkreader-lock`). A look chosen in the menu stays. Its filter mode does not mark the page, so it cannot be noticed. Tested with the extension's engine in Firefox, not with the installed extension or others.
+
+**Seasons and special days** are one table in `theme.js` and use the date of the device. All dates, the days of Georgia and their sources: [SITE-SEASONS.md](SITE-SEASONS.md).
+
+| Season | What moves (`decor.js`) | Beside the cabin (`seasons.svg`) |
 |---|---|---|
-| 1 Dec to 31 Jan | `winter` | snow, wind, icicles, frost, a cabin with smoke, a snowman |
-| 1 Dec to 7 Jan | `lights` | string lights under the menu, a tree with a record as its star |
-| 24 to 26 Dec | `sleigh` | a sleigh full of records crosses the moon, first after 12 seconds, then every minute or two |
-| 31 Dec to 2 Jan | `fireworks` | rockets over the front page, started by loud moments of the waveform |
+| Winter (Dec, Jan) | snow, wind, icicles, frost | snowman, tree with lights until 7 January |
+| Late winter (Feb) | dripping icicles | the melting snowman |
+| Spring (Mar to May) | petals | a kite |
+| Summer (Jun to Aug) | butterflies in Light, fireflies in the dark looks | a stage with a band |
+| Autumn (Sep to Nov) | leaves; the wind lifts the heap | a rake, a heap of leaves with the cat |
 
-Test any date with `?day=MMDD`, for example `?day=1224`. Text pages get only snow, lights, icicles and frost.
+A special day adds to the season (Halloween, World Music Day, Easter and so on). Look at any of them with the "Season" menu or `?day=1224`. Text pages get what moves, the lights and the snow, not the scenes.
 
 - **Lying snow:** on the upper edges of pictures, buttons, cards and the footer. It follows rounded corners, grows with the length of the visit and never covers text.
 - **Wind:** starts by itself when the edges in view are more than 60 % full, and carries most of the snow away; then it piles up again. At least 20 seconds lie between two gusts. With little snow a light one passes every one to two minutes. It also bends the smoke and breaks a few icicles.
@@ -102,7 +109,7 @@ Test any date with `?day=MMDD`, for example `?day=1224`. Text pages get only sno
 - The app has nothing of this that moves, so old PCs lose nothing: winter there is the Christmas Rose theme, the scenes "Frost" and "Snowy night" and four winter pictures.
 - Not used: Santa hats, red and green everywhere, music, countdowns.
 
-**Ideas, not built:** spring, summer and autumn scenes; Halloween; Easter; the birthday of NullWave; northern lights that follow the waveform; a frozen lake; hills between sections; sound lines; small shapes per topic; the sky by time of day; a fox or a shooting star.
+**The whole year, all ideas and their state:** [SITE-SEASONS.md](SITE-SEASONS.md).
 **Advent calendar (build it in autumn 2027):** 1 to 24 December, a row of 24 small doors on the front page. Each opens to one tip for NullWave (one sentence, a real command name). Doors of later days stay closed, opened ones are remembered in the browser only.
 
 ## 6c. Front page and search engines
