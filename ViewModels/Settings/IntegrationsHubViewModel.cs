@@ -230,13 +230,14 @@ public partial class IntegrationsHubViewModel : ObservableObject
             .Select(k => k.ToString())
             .ToList();
 
-        // Rebuild categories, preserving the user's current selection if possible
-        var selectedKey = Categories?.FirstOrDefault(c => c.IsSelected)?.Key ?? "All";
+        // The chosen category goes when its last plugin was uninstalled; the list would stay empty.
+        var selectedKey = kinds.Contains(Category) ? Category : "All";
         var categoryList = new List<CategoryChipViewModel> { new("All", selectedKey == "All") };
         categoryList.AddRange(kinds.Select(k => new CategoryChipViewModel(k, k == selectedKey)));
         
         Categories = categoryList;
         OnPropertyChanged(nameof(Categories));
+        Category = selectedKey;
 
         Refilter();
     }

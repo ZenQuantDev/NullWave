@@ -76,17 +76,34 @@ public sealed class SettingsViewBindingTests
     // Dropdowns reload their lists on a language change and must not write a cleared choice back.
     [Theory]
     [MemberData(nameof(Tabs))]
-    public async Task Changing_language_changes_no_other_setting(string tab)
+    public Task Changing_language_changes_no_other_setting(string tab) => AssertLanguageKeepsSettings(vm =>
+    {
+        var view = (Control)Activator.CreateInstance(typeof(App).Assembly.GetType("NullWave.Views.Settings." + tab)!)!;
+        view.DataContext = vm;
+        return new Window { Width = 1200, Height = 900, Content = view };
+    });
+
+    [Fact]
+    public Task Changing_language_when_setup_is_run_again_changes_no_other_setting() => AssertLanguageKeepsSettings(vm => new OnboardingWindow(vm));
+
+    private static async Task AssertLanguageKeepsSettings(Func<SettingsViewModel, Window> createWindow)
     {
         var changed = new List<string>();
         await CollectBindingErrors(vm =>
         {
-            var view = (Control)Activator.CreateInstance(typeof(App).Assembly.GetType("NullWave.Views.Settings." + tab)!)!;
-            view.DataContext = vm;
-            return new Window { Width = 1200, Height = 900, Content = view };
+            // No dropdown on its first entry: falling back to that one must show up as a change.
+            vm.UpdateScheduleIndex = 3;
+            vm.SelectedEqualizerPreset = vm.EqualizerPresets[2];
+            vm.SelectedEmbeddedCover = vm.EmbeddedCoverOptions[2];
+            vm.ThumbnailFormatIndex = vm.ThumbnailSizeIndex = 2;
+            (vm.AudioFormat, vm.AudioQuality, vm.ExportFormat, vm.YtDlpBrowserCookies) = ("flac", "192", "json", "firefox");
+            (vm.MaxConcurrentDownloads, vm.MaxDownloadsPerSite, vm.BackupRetentionCount) = (3, 3, 7);
+            return createWindow(vm);
         }, (prefs, window) =>
         {
             prefs.Changed += names => changed.AddRange(names.Where(n => n != nameof(Models.Preferences.Language)));
+            int Blank() => window.GetLogicalDescendants().OfType<ComboBox>().Count(c => c.SelectedIndex < 0);
+            var blank = Blank();
             try
             {
                 foreach (var language in new[] { "ru-RU", "en-US" })
@@ -95,11 +112,50 @@ public sealed class SettingsViewBindingTests
                     Dispatcher.UIThread.RunJobs();
                     window.UpdateLayout();
                     Dispatcher.UIThread.RunJobs();
+                    Assert.Equal(blank, Blank());
                 }
             }
-            finally { Services.LocalizationService.Instance.SetLanguage("en-US"); }
+            finally
+            {
+                Services.LocalizationService.Instance.SetLanguage("en-US");
+                prefs.ResetToDefaults();
+            }
         });
         Assert.Empty(changed);
+    }
+
+    [Fact]
+    public Task Picking_a_scene_ends_Auto_on_the_page_too()
+    {
+        SettingsViewModel vm = null!;
+        return CollectBindingErrors(created => { vm = created; return new Window(); }, (prefs, _) =>
+        {
+            vm.WallpaperStyle = "Auto";
+            var raised = new List<string?>();
+            vm.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+            vm.SelectWallpaperSceneCommand.Execute(WallpaperScenes.All[0].Id);
+            Assert.False(vm.IsAutoWallpaper);
+            Assert.Contains(nameof(vm.IsAutoWallpaper), raised); // or the Auto box with the weather switch stays
+            prefs.ResetToDefaults();
+            WallpaperService.Instance.ApplyFrom(prefs.Current);
+        });
+    }
+
+    [Fact]
+    public Task The_default_audio_output_follows_the_language()
+    {
+        SettingsViewModel vm = null!;
+        return CollectBindingErrors(created => { vm = created; return new Window(); }, (_, _) =>
+        {
+            vm.ListAudioOutputs = () => [("a", "Speakers"), ("b", "Headphones")];
+            var english = vm.AudioOutputs[0].Label;
+            try
+            {
+                LocalizationService.Instance.SetLanguage("ru-RU");
+                Assert.NotEqual(english, vm.AudioOutputs[0].Label);
+            }
+            finally { LocalizationService.Instance.SetLanguage("en-US"); }
+        });
     }
 
     // What a screen reader is told, asked the way it asks. Every tab, also the sections that are hidden today.

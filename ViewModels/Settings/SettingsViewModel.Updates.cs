@@ -157,7 +157,7 @@ public partial class SettingsViewModel
     public int UpdateScheduleIndex
     {
         get => Math.Max(0, Array.IndexOf(ScheduleKeys, _prefsService.Current.UpdateSchedule));
-        set { _prefsService.Update(p => p.UpdateSchedule = ScheduleKeys[Math.Clamp(value, 0, ScheduleKeys.Length - 1)]); OnPropertyChanged(); }
+        set { if (value < 0) return; _prefsService.Update(p => p.UpdateSchedule = ScheduleKeys[value]); OnPropertyChanged(); } // -1: the list was replaced (language change)
     }
 
     /// <summary>"Also offer test versions". A change forgets the last answer, which was for the other choice.</summary>
