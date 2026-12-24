@@ -209,7 +209,7 @@ public class ImportViewModel : ViewModelBase
                 files.AddRange(await Task.Run(() => folders.SelectMany(f => FindAudioFiles(f, includeSubfolders)).ToList()));
             }
 
-            files = files.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            files = files.Distinct(NullWave.Helpers.PathHelper.Comparer).ToList();
             if (files.Count == 0)
             {
                 ToastService.Instance.Show(LocalizationService.Instance["Import_DropNoSupportedFiles"], ToastType.Warning);

@@ -39,8 +39,42 @@ public sealed class ImportCopyTests : IDisposable
         return path;
     }
 
+    private MetadataService Metadata() => new(
+        new ConfigService(new NullWave.Services.Security.KeyStoreService(Path.Combine(_root, "keys.enc"))),
+        new NullWave.Services.Integration.MetadataLookup(() => null));
+
     private static Track Song(string path) =>
         new() { Title = "Same Song", Artist = "Same Artist", FilePath = path, Source = TrackSource.Local };
+
+    [Fact]
+    public async Task Files_that_differ_only_in_capital_letters_are_two_on_Linux()
+    {
+        if (OperatingSystem.IsWindows()) return; // there it is one file
+        string[] both = [Source("Song.mp3"), Source("song.mp3")];
+        using var prefs = new PreferencesService(Path.Combine(_root, "prefs.json"));
+        prefs.Update(p => p.ImportMode = "Keep");
+
+        var result = await new ImportViewModel(_library, Metadata(), prefs).ImportDroppedPathsAsync(both);
+
+        Assert.Equal(2, result.Added + result.Skipped + result.Failed); // each one was looked at
+    }
+
+    [Fact]
+    public void A_playlist_file_finds_the_song_with_the_same_capital_letters()
+    {
+        if (OperatingSystem.IsWindows()) return;
+        var first = new Track { Title = "One", Artist = "A", FilePath = Source("Song.mp3"), Source = TrackSource.Local };
+        var second = new Track { Title = "Two", Artist = "B", FilePath = Source("song.mp3"), Source = TrackSource.Local };
+        Assert.True(_library.Add(first) && _library.Add(second));
+        var list = Path.Combine(_root, "list.m3u");
+        File.WriteAllLines(list, ["song.mp3", "Song.mp3", "SONG.mp3"]);
+
+        var found = new M3uImporter(_library).Preview(list).Matches.Select(m => m.MatchedTrack?.Title).ToList();
+
+        Assert.Equal("Two", found[0]);
+        Assert.Equal("One", found[1]);
+        Assert.NotNull(found[2]); // a list written on Windows may spell it differently
+    }
 
     [Fact]
     public void Copied_import_lands_in_the_library_folder()
@@ -82,11 +116,8 @@ public sealed class ImportCopyTests : IDisposable
     public async Task Folder_import_recognises_an_audiobook(string name, MediaType expected)
     {
         using var prefs = new PreferencesService();
-        var metadata = new MetadataService(
-            new ConfigService(new NullWave.Services.Security.KeyStoreService(Path.Combine(_root, "keys.enc"))),
-            new NullWave.Services.Integration.MetadataLookup(() => null));
 
-        var result = await new ImportViewModel(_library, metadata, prefs).ImportFilesAsync([Source(name)], forceKeepInPlace: true);
+        var result = await new ImportViewModel(_library, Metadata(), prefs).ImportFilesAsync([Source(name)], forceKeepInPlace: true);
 
         Assert.Equal(1, result.Added);
         Assert.Equal(expected, Assert.Single(_library.GetAll()).MediaType);

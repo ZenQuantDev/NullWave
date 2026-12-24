@@ -7,7 +7,7 @@ The docs were cleaned up on 23-Dec-2026: older records, diaries and full specs o
 ## Start here
 
 **State.** 0.7.0 is feature-complete and in **feature freeze** (owner, 22-Dec-2026): only fixes, texts and docs. New ideas go to `ROADMAP.md` for 0.7.1 or later.
-There is no 0.6.7. Schema 13 is in: no more database changes in 0.7.0. Debug and Release build with 0 warnings, 2597 tests pass (24-Dec-2026, Fedora).
+There is no 0.6.7. Schema 13 is in: no more database changes in 0.7.0. Debug and Release build with 0 warnings, 2603 tests pass (24-Dec-2026, Fedora).
 
 **Code audit, 24-Dec-2026: finished.** The back end was read for bugs, then the fixes and the code around them twice more. The list, with what is left: [FEDORA-BUGS.md](FEDORA-BUGS.md), "Code audit of 24-Dec-2026".
 
@@ -36,9 +36,9 @@ Who does what: the Windows session has the website, the front end, `dev/v0.7.1` 
    [FEDORA-CHECKLIST-0.7.0.md](FEDORA-CHECKLIST-0.7.0.md), and Stop once on a real playlist download. Claude's part of the Fedora checklist is done; results and bugs are in [FEDORA-BUGS.md](FEDORA-BUGS.md).
    Open there: the pairing clock (item 19) and the small points under "Left open" of the code audit; none stops the release. 5 and 6 are not ours.
 2. Release banner: done (owner, 24-Dec-2026: the drawn flower). Picture `docs/screenshots/release-0.7.0.webp`, source `site/banners/release-0.7.0.html`. It is at the top of the release notes and shows once the tag `v0.7.0` exists.
-3. Release rehearsal: built again 24-Dec-2026 with all fixes (run 51581100232 from `3d82075`, all green, nothing published). The portable builds for Windows x64,
+3. Release rehearsal: built again 24-Dec-2026 (run 51599235415 from `2741c50`, all green, nothing published). The portable builds for Windows x64,
    Windows ARM64 and Linux ARM64 walked through all 77 steps on GitHub, 0 failed, with an empty library, so no song was played there.
-   **Left:** app code has changed since (fourth to sixth look, small screens), so it is started again right after this commit (the newest "Release" run of `dev/v0.7.0` in GitHub Actions). Try the new packages: Windows x64 in the Sandbox, Linux x64 in `nw-ubuntu` and `nw-arch` (both off). The older packages passed: `3d82075` on Windows x64, `f498aa0` on Linux x64.
+   **Left:** the Windows session tries these packages in the Sandbox. Four small fixes came after them (FEDORA-BUGS, "Four small points"), so build once more before the release. Also to try: small screen and MP3 length on Windows x64, Linux x64 in `nw-ubuntu` and `nw-arch` (both off). The older packages passed: `3d82075` on Windows x64, `f498aa0` on Linux x64.
 4. Release, 02-Jan-2027 (version, CHANGELOG date and `docs/RELEASE-NOTES-0.7.0.md` are ready; change the date in CHANGELOG if the day moves): PR to `main`, then tag `v0.7.0` on `main`.
    **Do not count on the "Rebase and merge" button:** GitHub allows it for at most [100 commits](https://docs.github.com/en/repositories/creating-and-managing-repositories/repository-limits), and this branch has 125, one of them a merge commit, which `main` refuses.
    **And never open the PR from `dev/v0.7.0` itself:** GitHub deletes the branch of a merged PR by itself (it did so with `dev/v0.6.6`), and this one must stay (step 5).

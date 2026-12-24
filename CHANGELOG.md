@@ -150,7 +150,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Profile: a name typed just before quitting is kept, and the QR code follows a new name.
 - Files: a click on "Name" works again after sorting by length, and "Length" is in the sort list.
 - A playlist file can no longer be imported without a name.
-- MP3 files made by a new FFmpeg showed double their length until they were played.
+- MP3 files made by a new FFmpeg showed double their length until they were played, and half their bitrate on the Files page.
+- Linux: two files whose names differ only in capital letters are both imported, and a playlist file finds the right one.
+- Settings > Appearance: a slideshow folder is no longer listed while a scene or painting is shown.
 - Settings: the wallpaper page no longer shows the "Auto" options after you pick a scene, "System default" in the audio outputs follows the language, and the plugin list is not empty after you remove the last plugin of a category.
 - The menu bar (Alt or F10) never appeared: it was there, but 0 pixels high. File, Library, Settings and Help can be used again.
 - Windows: about the last second of every local song was cut off. Now at most a quarter of a second is lost.

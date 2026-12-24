@@ -69,7 +69,8 @@ public class M3uImporter
     /// </summary>
     private sealed class LibraryIndex
     {
-        private readonly Dictionary<string, Track> _byPath = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, Track> _byExactPath = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, Track> _byPath = new(StringComparer.OrdinalIgnoreCase); // a list from Windows may spell it differently
         private readonly Dictionary<string, Track> _byUrl = new(StringComparer.OrdinalIgnoreCase);
         private readonly List<(string Title, string Plain, string Artist, Track Track)> _byText = new();
 
@@ -78,7 +79,10 @@ public class M3uImporter
             foreach (var t in tracks)
             {
                 if (!string.IsNullOrEmpty(t.FilePath) && TryGetFullPath(t.FilePath) is { } path)
+                {
+                    _byExactPath.TryAdd(path, t);
                     _byPath.TryAdd(path, t);
+                }
                 if (!string.IsNullOrEmpty(t.Url))
                     _byUrl.TryAdd(NormalizeUrl(t.Url), t);
                 _byText.Add((TrackNormalizer.NormalizeForCompare(t.Title), PlainTitle(t.Title), TrackNormalizer.NormalizeForCompare(t.Artist), t));
@@ -90,7 +94,8 @@ public class M3uImporter
         {
             if (!string.IsNullOrEmpty(entry.Target))
             {
-                if (!entry.IsUrl && TryGetFullPath(entry.Target) is { } path && _byPath.TryGetValue(path, out var byPath))
+                if (!entry.IsUrl && TryGetFullPath(entry.Target) is { } path
+                    && (_byExactPath.TryGetValue(path, out var byPath) || _byPath.TryGetValue(path, out byPath)))
                     return new M3uImportMatch(entry, byPath, M3uMatchType.PathMatch);
                 if (entry.IsUrl && _byUrl.TryGetValue(NormalizeUrl(entry.Target), out var byUrl))
                     return new M3uImportMatch(entry, byUrl, M3uMatchType.UrlMatch);
