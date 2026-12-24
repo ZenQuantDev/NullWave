@@ -34,6 +34,8 @@ public partial class ProfileWindow : Window
         Loaded -= OnWindowLoaded;
         if (DataContext is not UserProfileViewModel vm) return;
         vm.EnsureShareAssets();
+        vm.ShowArtistPhotos();
+        if (!vm.OfferCopiedText) return;
 
         try
         {
@@ -89,6 +91,7 @@ public partial class ProfileWindow : Window
     {
         if (DataContext is not UserProfileViewModel vm) return;
         vm.EnsureShareAssets();
+        vm.ShowArtistPhotos();
         var topLevel = GetTopLevel(this);
         if (topLevel == null) return;
         var file = await topLevel.StorageProvider.SaveFileAsync(new FilePickerSaveOptions

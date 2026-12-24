@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Media;
 using Avalonia.Threading;
@@ -18,6 +19,37 @@ namespace NullWave.ViewModels;
 public partial class UserProfileViewModel
 {
     private DispatcherTimer? _statsTimer;
+    private readonly Dictionary<string, string> _artistPhotos = new();
+    private bool _photosShown, _photosMissing, _photosLoading;
+
+    /// <summary>The profile window is open: only now are photos of the top artists looked up.</summary>
+    public void ShowArtistPhotos()
+    {
+        _photosShown = true;
+        _ = LoadArtistPhotosAsync();
+    }
+
+    /// <summary>Saved photos first (they work offline), then the sources for artists without one, if online lookups are on.</summary>
+    private async Task LoadArtistPhotosAsync()
+    {
+        if (_photosLoading || !_photosMissing) return;
+        _photosLoading = true;
+        try
+        {
+            foreach (var artist in TopArtists.Where(a => a.ImagePath == null).ToList())
+            {
+                var name = TrackNormalizer.SplitArtistCredits(artist.Name).FirstOrDefault() ?? artist.Name;
+                var path = await Task.Run(() => TrackDetailViewModel.SavedArtistPhoto(NullWavePaths.ArtCacheDir, name));
+                if (path == null && _metadata != null && _prefs.Current.AutoFetchMetadata)
+                    path = (await TrackDetailViewModel.LoadArtistAsync(_metadata, name)).Photo;
+                if (path == null) continue;
+                _artistPhotos[artist.Name] = path;
+                foreach (var shown in TopArtists.Where(a => a.Name == artist.Name)) shown.ImagePath = path; // the list may have been built again
+            }
+        }
+        catch (Exception ex) { Log.Debug(ex, "[Profile] Artist photos not loaded"); }
+        finally { _photosLoading = false; _photosMissing = false; }
+    }
 
     private void OnLibraryChanged(object? sender, EventArgs e) => Dispatcher.UIThread.Post(() =>
     {
@@ -83,8 +115,9 @@ public partial class UserProfileViewModel
 
         TopArtists.Clear();
         foreach (var g in allTracks.Where(t => t.Artist != "Unknown" && !string.IsNullOrEmpty(t.Artist)).GroupBy(t => t.Artist).OrderByDescending(g => g.Sum(t => t.PlayCount)).Take(3))
-            TopArtists.Add(new ArtistStat(g.Key, g.Sum(t => t.PlayCount)));
-
+            TopArtists.Add(new ArtistStat(g.Key, g.Sum(t => t.PlayCount)) { ImagePath = _artistPhotos.GetValueOrDefault(g.Key) });
+        _photosMissing = TopArtists.Any(a => a.ImagePath == null);
+        if (_photosShown) _ = LoadArtistPhotosAsync();
 
         _tasteDistribution = TagTaxonomy.ComputeDistribution(allTracks, TagTaxonomy.GenreAxes);
         _moodDistribution = TagTaxonomy.ComputeDistribution(allTracks, TagTaxonomy.MoodAxes);

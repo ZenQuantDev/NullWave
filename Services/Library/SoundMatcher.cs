@@ -15,8 +15,7 @@ namespace NullWave.Services;
 /// <summary>
 /// Finds the same recording under different names by comparing how the songs sound (Chromaprint, through the FFmpeg that is
 /// already used for downloads). Everything stays on this computer.
-/// shortcut: fingerprints are not saved, so each check reads every song again (about 3 minutes for 600); store them when
-/// the fingerprint column is filled in v0.7.2.
+/// Fingerprints are saved as small files (about 8 KB for a song of 4 minutes) and not in the library: there they would all sit in memory.
 /// </summary>
 public static class SoundMatcher
 {
@@ -28,6 +27,7 @@ public static class SoundMatcher
     /// <summary>One 32-bit value for about each 0.12 s of sound; null when FFmpeg cannot read the file or has no Chromaprint.</summary>
     public static async Task<uint[]?> FingerprintAsync(string file, CancellationToken ct)
     {
+        // shortcut: a temporary file, because ProcessRunner reads output as text; use a pipe if it learns bytes.
         var temp = Path.Combine(Path.GetTempPath(), $"nw-fp-{Guid.NewGuid():N}.bin");
         try
         {
@@ -42,13 +42,62 @@ public static class SoundMatcher
         finally { try { File.Delete(temp); } catch (IOException) { } }
     }
 
-    /// <summary>Groups of tracks that are the same recording; the first of each group is the suggested one to keep.</summary>
-    public static async Task<(List<List<Track>> Groups, int Read)> FindGroupsAsync(IEnumerable<Track> tracks, CancellationToken ct)
+    /// <summary>The fingerprint as AcoustID wants it: the first two minutes, packed, as text.</summary>
+    public static async Task<string?> AcoustIdPrintAsync(string file, CancellationToken ct)
     {
+        var run = await ProcessRunner.RunAsync("ffmpeg",
+            ["-v", "error", "-nostdin", "-t", "120", "-i", file, "-map", "0:a:0", "-ac", "1", "-ar", "11025", "-f", "chromaprint", "-fp_format", "base64", "-"],
+            TimeSpan.FromMinutes(1), ct);
+        ct.ThrowIfCancellationRequested();
+        return run.ExitCode == 0 ? run.StandardOutput.Trim() : null;
+    }
+
+    /// <summary>The saved fingerprint of a song, or a new one that is then saved. A file that changed since is read again.</summary>
+    internal static async Task<uint[]?> SavedPrintAsync(Track track, string folder, Func<string, CancellationToken, Task<uint[]?>> read, CancellationToken ct)
+    {
+        var info = new FileInfo(track.FilePath!);
+        var saved = Path.Combine(folder, $"{track.Id:N}.fp");
+        long[] stamp = [info.Length, info.LastWriteTimeUtc.Ticks];
+        try
+        {
+            if (File.Exists(saved))
+            {
+                var bytes = await File.ReadAllBytesAsync(saved, ct);
+                if (bytes.Length > 16 && MemoryMarshal.Cast<byte, long>(bytes.AsSpan(0, 16)).SequenceEqual(stamp))
+                    return MemoryMarshal.Cast<byte, uint>(bytes.AsSpan(16, (bytes.Length - 16) / 4 * 4)).ToArray();
+            }
+        }
+        catch (IOException ex) { Log.Debug("[SoundMatcher] Saved fingerprint not readable: {Error}", ex.Message); }
+
+        if (await read(track.FilePath!, ct) is not { Length: > 0 } print) return null;
+        try
+        {
+            Directory.CreateDirectory(folder);
+            await File.WriteAllBytesAsync(saved, [.. MemoryMarshal.AsBytes(stamp.AsSpan()), .. MemoryMarshal.AsBytes(print.AsSpan())], ct);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log.Debug("[SoundMatcher] Fingerprint not saved: {Error}", ex.Message); }
+        return print;
+    }
+
+    /// <summary>Deletes the saved fingerprints of songs that are no longer in the library.</summary>
+    internal static void RemoveUnused(string folder, IEnumerable<Track> library)
+    {
+        if (!Directory.Exists(folder)) return;
+        var keep = library.Select(t => $"{t.Id:N}.fp").ToHashSet();
+        foreach (var file in Directory.EnumerateFiles(folder, "*.fp").Where(f => !keep.Contains(Path.GetFileName(f))))
+            try { File.Delete(file); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+    }
+
+    /// <summary>Groups of tracks that are the same recording; the first of each group is the suggested one to keep.</summary>
+    /// <param name="tracks">The whole library: fingerprints of other songs are deleted.</param>
+    public static async Task<(List<List<Track>> Groups, int Read)> FindGroupsAsync(IReadOnlyCollection<Track> tracks, CancellationToken ct)
+    {
+        var folder = NullWavePaths.SoundPrintsDir;
+        RemoveUnused(folder, tracks);
         var prints = new System.Collections.Concurrent.ConcurrentBag<(Track Track, uint[] Print)>();
         var files = tracks.Where(t => t.MediaType == MediaType.Music && !string.IsNullOrEmpty(t.FilePath) && File.Exists(t.FilePath)).ToList();
         await Parallel.ForEachAsync(files, new ParallelOptions { MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount / 2, 1, 4), CancellationToken = ct },
-            async (t, token) => { if (await FingerprintAsync(t.FilePath!, token) is { Length: > 0 } print) prints.Add((t, print)); });
+            async (t, token) => { if (await SavedPrintAsync(t, folder, FingerprintAsync, token) is { } print) prints.Add((t, print)); });
         return (Group(prints, ct), prints.Count);
     }
 

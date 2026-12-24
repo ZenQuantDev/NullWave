@@ -34,14 +34,18 @@ public partial class UserProfileViewModel : ViewModelBase, IDisposable
     /// <summary>A badge not earned yet, with how close the user is. Progress is 0-100.</summary>
     public sealed record LockedBadge(string Id, MaterialIconKind Icon, string Name, string Description, double Progress, string ProgressText);
     public sealed record TrackTag(string Tag, int Count);
-    public sealed record ArtistStat(string Name, int PlayCount)
+    public sealed partial class ArtistStat(string name, int playCount) : ObservableObject
     {
-        public string PlaysText => string.Format(LocalizationService.Instance["Dup_Plays"], PlayCount);
+        public string Name { get; } = name;
+        public string PlaysText => string.Format(LocalizationService.Instance["Dup_Plays"], playCount);
+        /// <summary>The saved photo; null shows the person icon.</summary>
+        [ObservableProperty] private string? _imagePath;
     }
 
     private readonly LibraryService? _library;
     private readonly PreferencesService _prefs;
     private readonly IdentityService _identity;
+    private readonly Services.Integration.MetadataLookup? _metadata;
     private readonly Action<HashSet<string>> _prefsHandler;
     private readonly string _badgesPath;
     private List<SignedBadge> _grantedBadges = new();
@@ -108,6 +112,7 @@ public partial class UserProfileViewModel : ViewModelBase, IDisposable
     public string AverageTrackLength => _averageTrackLength;
     public int CurrentStreak => _currentStreak;
     public int LongestStreak => _longestStreak;
+    public bool OfferCopiedText => _prefs.Current.OfferCopiedText;
     public bool ShowListeningStreak => _prefs.Current.ListeningStreakEnabled;
     public bool HasStreakChip => ShowListeningStreak && _currentStreak > 0;
     public string StreakChipText => string.Format(Loc("Profile_Streak_Chip", "{0}"), _currentStreak);
@@ -117,8 +122,10 @@ public partial class UserProfileViewModel : ViewModelBase, IDisposable
     public Dictionary<string, double> TasteDistribution => _tasteDistribution;
     public Dictionary<string, double> MoodDistribution => _moodDistribution;
 
-    public UserProfileViewModel(LibraryService? library, PreferencesService prefs, IdentityService identity)
+    /// <param name="metadata">Finds photos of the top artists; without it only saved ones are shown.</param>
+    public UserProfileViewModel(LibraryService? library, PreferencesService prefs, IdentityService identity, Services.Integration.MetadataLookup? metadata = null)
     {
+        _metadata = metadata;
         _library = library;
         _prefs = prefs;
         _identity = identity;

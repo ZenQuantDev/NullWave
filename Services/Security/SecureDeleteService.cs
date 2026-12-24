@@ -192,7 +192,7 @@ public class SecureDeleteService
         RegexOptions.IgnoreCase);
 
     private static readonly Regex OwnedFolder = new(
-        @"^(logs|downloads|art|lyrics|backups|profile-assets|plugins|scenes|wallpaper-catalog|store-cache|dev-screenshots|legacy-none|(backup|restore)-[0-9a-f]{32})\z",
+        @"^(logs|downloads|art|lyrics|sound|backups|profile-assets|plugins|scenes|wallpaper-catalog|store-cache|dev-screenshots|legacy-none|(backup|restore)-[0-9a-f]{32})\z",
         RegexOptions.IgnoreCase);
 
     private static bool IsDefaultDataDir(string dir)

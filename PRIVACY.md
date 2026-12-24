@@ -27,6 +27,7 @@ When you use certain features, NullWave may contact these external services:
 - **musicbrainz.org**: MusicBrainz track and artist lookups (no key). On by default, used when Last.fm is not set up; turn it off in Settings → Integrations
 - **en.wikipedia.org / ru.wikipedia.org**: Artist biography from Wikipedia (no key), used when no other metadata source has one. Sends the artist name only (the Russian site when the name is written in Cyrillic)
 - **coverartarchive.org**: Album covers for MusicBrainz matches
+- **api.acoustid.org**: Only when you press "Identify by sound" on a song, and only after you entered your own AcoustID key. Sends a fingerprint of the first two minutes (numbers that describe the sound; it cannot be played), the length of the song and the key. No file name, title or path. You see the answer before anything is changed
 - **api.listenbrainz.org**: ListenBrainz scrobbling, only when the plugin is on (your user token)
 - **libre.fm**: Libre.fm scrobbling, only when the plugin is on and connected
 
@@ -67,7 +68,7 @@ Plugins from the plugin store run in a separate process and make their web reque
 
 ### Clipboard
 
-When you open the "Add track" box or your profile, NullWave looks at the text you copied last, on your PC only. If it is a web link or a profile code, NullWave offers to use it. Nothing is looked up or sent before you press that button.
+When you open the "Add track" box or your profile, NullWave looks at the text you copied last, on your PC only. If it is a web link or a profile code, NullWave offers to use it. A link with a user name or password in it is never offered. Nothing is looked up or sent before you press that button. Settings > General > "Offer copied links" turns this off.
 
 ### Online search (command palette, Ctrl+K)
 
@@ -75,8 +76,8 @@ When you open the "Add track" box or your profile, NullWave looks at the text yo
 
 ### Plugin Store (signed plugin list)
 
-- **raw.githubusercontent.com**: only when you press Refresh in the plugin store (Settings > Integrations) or open a plugin install link, such as "Install in NullWave" on the website (or, if you switch it on, once a day to show "update available"), NullWave downloads the signed plugin list (`plugins.json` and its signature) from the NullWave-plugins repository. The request is a plain GET: GitHub sees your IP address and the app's User-Agent. NullWave sends no id and no list of your installed plugins. The list is checked against a public key built into the app before anything from it is used; a copy is kept on your PC so the store still opens offline.
-- **github.com** (release downloads): when you press Install or Update on a plugin, or open its install link, its package is downloaded from that repository's releases (GitHub may redirect to its own download servers). The package must match the hash and signature in the list, and NullWave asks you before installing.
+- **raw.githubusercontent.com**: only when you open the Store tab or press Refresh there (Settings > Integrations), open a plugin install link, such as "Install in NullWave" on the website, or press Install in the window that offers NullWave's own plugins after the setup or an update (or, if you switch it on, once a day to show "update available"), NullWave downloads the signed plugin list (`plugins.json` and its signature) from the NullWave-plugins repository. The request is a plain GET: GitHub sees your IP address and the app's User-Agent. NullWave sends no id and no list of your installed plugins. The list is checked against a public key built into the app before anything from it is used; a copy is kept on your PC so the store still opens offline.
+- **github.com** (release downloads): when you press Install or Update on a plugin, open its install link, or press Install in the window that offers NullWave's own plugins, its package is downloaded from that repository's releases (GitHub may redirect to its own download servers). The package must match the hash and signature in the list, and NullWave asks you before installing (once for all plugins you ticked in that window).
 
 ### Local AI
 

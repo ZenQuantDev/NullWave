@@ -632,27 +632,33 @@ public class TrackDetailViewModel : ViewModelBase
         }
     }
 
-    private async Task LoadCoArtistCoreAsync(CoArtistCard card, Guid trackId)
+    /// <summary>What is known about an artist: from this run, else from the sources, else (offline) what was saved before.</summary>
+    internal static async Task<(ArtistDetails? Info, string? Photo)> LoadArtistAsync(MetadataLookup metadata, string artist)
     {
         ArtistDetails? info;
-        if (ArtistInfoCache.TryGetValue(card.Name, out var cached) && cached.Expires >= DateTime.UtcNow) info = cached.Info;
+        if (ArtistInfoCache.TryGetValue(artist, out var cached) && cached.Expires >= DateTime.UtcNow) info = cached.Info;
         else
         {
-            info = await _metadata.GetArtistInfoAsync(card.Name);
-            CacheInfo(card.Name, info);
+            info = await metadata.GetArtistInfoAsync(artist);
+            CacheInfo(artist, info);
             var dir = NullWavePaths.ArtCacheDir;
-            if (!string.IsNullOrWhiteSpace(info?.Bio)) SaveArtistInfo(dir, card.Name, info);
-            else info = SavedArtistInfo(dir, card.Name) ?? info;
+            if (!string.IsNullOrWhiteSpace(info?.Bio)) SaveArtistInfo(dir, artist, info);
+            else info = SavedArtistInfo(dir, artist) ?? info;
         }
 
         string? photo = null;
-        if (ArtistImagePathCache.TryGetValue(card.Name, out var cachedImage) && cachedImage.Expires >= DateTime.UtcNow) photo = cachedImage.Path;
+        if (ArtistImagePathCache.TryGetValue(artist, out var cachedImage) && cachedImage.Expires >= DateTime.UtcNow) photo = cachedImage.Path;
         else if (!string.IsNullOrEmpty(info?.ImageUrl))
         {
-            photo = await FetchArtistPhotoAsync(card.Name, info.ImageUrl);
-            CacheImage(card.Name, photo);
+            photo = await FetchArtistPhotoAsync(artist, info.ImageUrl);
+            CacheImage(artist, photo);
         }
-        photo ??= SavedArtistPhoto(NullWavePaths.ArtCacheDir, card.Name);
+        return (info, photo ?? SavedArtistPhoto(NullWavePaths.ArtCacheDir, artist));
+    }
+
+    private async Task LoadCoArtistCoreAsync(CoArtistCard card, Guid trackId)
+    {
+        var (info, photo) = await LoadArtistAsync(_metadata, card.Name);
 
         await Dispatcher.UIThread.InvokeAsync(() =>
         {

@@ -190,6 +190,22 @@ public class SecureDeleteServiceTests : IDisposable
     }
 
     [Fact]
+    public void Every_folder_NullWave_makes_is_removed_from_a_data_folder_the_user_chose()
+    {
+        var folders = typeof(NullWavePaths).GetProperties().Where(p => p.Name.EndsWith("Dir", StringComparison.Ordinal) && p.PropertyType == typeof(string))
+            .Select(p => (string)p.GetValue(null)!)
+            .Where(d => string.Equals(Path.GetDirectoryName(d), Path.TrimEndingDirectorySeparator(_dataDir), StringComparison.OrdinalIgnoreCase)).ToList();
+        Assert.Contains(NullWavePaths.SoundPrintsDir, folders);
+        foreach (var folder in folders) Directory.CreateDirectory(folder);
+        var service = new SecureDeleteService(MakeStore());
+
+        service.ScheduleLeftoverWipe();
+        SecureDeleteService.FinishPendingWipe(_dataDir);
+
+        Assert.DoesNotContain(folders, d => Directory.Exists(d));
+    }
+
+    [Fact]
     public void DeleteEverything_handles_large_files_without_throwing()
     {
         var bigFile = Path.Combine(_dataDir, "library.db");

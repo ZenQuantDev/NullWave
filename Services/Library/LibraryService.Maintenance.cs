@@ -503,6 +503,20 @@ public partial class LibraryService
         return group.Tracks.Count;
     }
 
+    /// <summary>Takes over the names AcoustID gave, for the songs the user ticked. An album that is already there stays.</summary>
+    public int ApplyIdentified(IReadOnlyList<(Track Track, SongMatch Match)> accepted)
+    {
+        foreach (var (track, match) in accepted)
+        {
+            (track.Title, track.Artist, track.TitleForceCleaned) = (match.Title, match.Artist, true);
+            if (string.IsNullOrWhiteSpace(track.Album)) track.Album = match.Album ?? track.Album;
+            (track.AcoustId, track.MbRecordingId) = (match.AcoustId, match.RecordingId);
+            UpdateFileTags(track, userEdit: true);
+        }
+        if (accepted.Count > 0) { SaveAll(accepted.Select(a => a.Track).ToList()); StateVersion++; }
+        return accepted.Count;
+    }
+
     public sealed record TitleChange(Track Track, string NewTitle, string NewArtist, string? NewAlbum)
     {
         public string Before => $"{Track.Artist} - {Track.Title}";
