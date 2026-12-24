@@ -28,11 +28,11 @@ Major releases get flower names, minor ones painting names ([docs/PROJECT.md](do
 | --- | --- | --- |
 | Hand checks | the open boxes in [docs/HOME-TESTS.md](docs/HOME-TESTS.md) and section B of [docs/FEDORA-CHECKLIST-0.7.0.md](docs/FEDORA-CHECKLIST-0.7.0.md) | - |
 | ARM64 | tested 24-Dec-2026 on GitHub's ARM64 machines (job `smoke-arm64`): Windows portable and Linux tar.gz walk through all 77 steps, 0 failed. Left: playing a song, the installer and the AppImage; needs a real ARM64 machine | - |
-| Release rehearsal | built again 24-Dec-2026, all green. Left: the Windows session tries the new packages ([HANDOFF](docs/HANDOFF.md), step 3); run it again if app code changes | - |
+| Release rehearsal | built 24-Dec-2026, all green, and the x64 packages passed on Windows (Sandbox) and Linux (Ubuntu, Arch). Left: build once more, because four small fixes came after it ([HANDOFF](docs/HANDOFF.md), step 3) | - |
 | Density modes, Christmas Rose | owner review (17e, 18) | 17, 18 |
 | Website | publish it after the release | 21 |
 | Stable or test versions switch | check with a real published beta | 23 |
-| Getting 0.7.0 onto `main` | the "Rebase and merge" button takes at most 100 commits, the branch has 125: use the steps in [HANDOFF](docs/HANDOFF.md), step 4; needs the owner's yes | - |
+| Getting 0.7.0 onto `main` | the "Rebase and merge" button takes at most 100 commits, the branch has more than 130: use the steps in [HANDOFF](docs/HANDOFF.md), step 4; needs the owner's yes | - |
 | WinGet | [PR 513610](https://github.com/microsoft/winget-pkgs/pull/513610) waits for a moderator; then the README line and the `WINGET_TOKEN` secret | 12c |
 
 ## 0.7.1
@@ -59,6 +59,19 @@ Major releases get flower names, minor ones painting names ([docs/PROJECT.md](do
 
 Not everything here has to fit into 0.7.1.
 
+### Built ahead in the 0.7.1 branch, hidden (owner, 24-Dec-2026)
+
+Work starts only when what is built now has been checked. They stay hidden until the owner shows them, in a later version. Start conditions, what exists and open questions: [FUTURE-DESIGN 27](docs/FUTURE-DESIGN.md).
+
+| Order (proposal) | Item | Size |
+| --- | --- | --- |
+| 1 | System notifications | S |
+| 2 | Song history, which the yearly recap needs | S |
+| 3 | Full-screen player with a big cover and lyrics (this is "TV mode") | M |
+| 4 | Yearly recap with a picture to share, made only on the PC | M |
+| 5 | Downloadable wallpapers | M |
+| 6 | Library sync between your own devices | L |
+
 ## 0.7.2 and later
 
 | Area | Item | Design | When |
@@ -67,7 +80,6 @@ Not everything here has to fit into 0.7.1.
 | Library | "Identify" for files and downloads (AcoustID, opt-in) | 1, 2 | after 0.8.0 |
 | Settings | Export and import settings only, reusing `SettingsSnapshot` | 14 | 0.7.2 |
 | Settings | Settings-only and library-only reset as one guided flow (Wipe everything exists) | - | later |
-| Notifications | `NotificationRouter` in front of `ToastService`, native OS toasts with a focus rule, categories per source | [PLANS.md](docs/PLANS.md) | later |
 | Server | Subsonic server (opt-in, LAN only, no accounts) | 3 | 0.8.0 |
 | Interface | Icon packs over semantic icon names; looks with per-effect switches and player styles | 13, 15 | 0.8.x |
 | Interface | Press feedback, staggered row entry (`StaggerStep`), interruptible transitions, a small completion pulse on undo; shared cover transition (waits for a full Now Playing page) | [UX-REVIEW.md](docs/UX-REVIEW.md) | later |
@@ -75,12 +87,9 @@ Not everything here has to fit into 0.7.1.
 | Interface | Follow the system's reduced-motion setting on Linux | - | later |
 | Packaging | Flatpak / Flathub (libvlc and ffmpeg built in the manifest); Scoop, Copr, Chocolatey | 12f, [PUBLISHING.md](docs/PUBLISHING.md) | 0.8.0+ |
 | Signing | SignPath: put off by the owner on 23-Dec-2026 | 4b, 12b | when the project has independent reviews |
-| Library | Internet and phone library sync, batch export and archiving | [PAIRING.md](docs/PAIRING.md) | later |
+| Library | Phone library sync, batch export and archiving | [PAIRING.md](docs/PAIRING.md) | later |
 | Files | **Files Browser v2**, in-place tag editing: retained write-ahead backup, atomic replace with FAT/exFAT fallback and free-space check; removable media known by volume serial and relative path (never write to another device that reuses a drive letter); warning for read-only media and cloud placeholder files; writes through `TagWritePolicy` with journal entries and "revert last tag edit" | - | later |
-| Wallpaper | Downloadable wallpaper catalog (core built, no catalog repository) | [PLANS.md](docs/PLANS.md) | later |
 | Languages | Community translations: a file format translators can use, a platform. Georgian first | - | later |
-| Player | Full-screen player with a big cover and lyrics, like Spotify's (this is "TV mode") | - | later |
-| Listen | Yearly recap from the play history, made only on the PC, with a picture to share | - | later, best ready for a December |
 | Listen | Song recognition "what is playing around me" | [research 15](docs/RESEARCH.md#15-song-recognition-17-dec-2026) | later |
 | Listen | Music for the game you are playing: opt-in, Steam first, suggests and never switches by itself; no injected overlay (anti-cheat bans) | [research 16](docs/RESEARCH.md#16-music-for-the-game-you-are-playing-17-dec-2026) | later |
 | Listen | Several audio outputs: different music per device first, then the same music with a delay per device | [research 18](docs/RESEARCH.md#18-several-audio-outputs-at-once-17-dec-2026) | later |

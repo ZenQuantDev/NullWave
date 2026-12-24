@@ -43,7 +43,10 @@ public sealed class SettingsViewBindingTests
     public static AppBuilder BuildAvaloniaApp()
     {
         Velopack.VelopackApp.Build().Run(); // as Program.Main does; UpdateService needs its locator
-        return AppBuilder.Configure<App>().UseHeadless(new AvaloniaHeadlessPlatformOptions());
+        var builder = AppBuilder.Configure<App>().UseHeadless(new AvaloniaHeadlessPlatformOptions());
+        var platform = builder.RuntimePlatformServicesInitializer;
+        // The first thread that asks owns the dispatcher: ask before late background work of an earlier test does (failed on CI).
+        return builder.UseRuntimePlatformSubsystem(() => { _ = Dispatcher.UIThread; platform?.Invoke(); });
     }
 
     public static TheoryData<string> Tabs()
