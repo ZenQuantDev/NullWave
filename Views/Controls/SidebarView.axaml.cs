@@ -304,6 +304,7 @@ public partial class SidebarView : Border
         => OnRowDragPointerPressed(sender, e);
 
     // Easter egg (FUTURE-DESIGN 18f): no animation, so reduced motion needs nothing different.
+    // Of two quick clicks Avalonia reports the second only as DoubleTapped, so both events count.
     private void OnLogoTapped(object? sender, TappedEventArgs e)
     {
         if (ThemeService.Instance.OnLogoClicked())

@@ -36,6 +36,7 @@ public partial class App : Application
 
         ThemeService.Instance.Initialize(prefs);
         Helpers.Imaging.AppIcon.Install();
+        Helpers.ScreenFit.Install();
         System.Net.NetworkInformation.NetworkChange.NetworkAddressChanged += (_, _) => // not AvailabilityChanged: a virtual adapter keeps it "available" all along
         {
             if (!System.Net.NetworkInformation.NetworkInterface.GetIsNetworkAvailable()) return;
