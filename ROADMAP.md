@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | v0.5.0 to v0.6.6 | "Blue Orchid" (0.5.0), "Oxeye Daisy" (0.6.0) | Shipped, 0.6.6 on 20-Dec-2026. See [CHANGELOG.md](CHANGELOG.md) |
 | **v0.7.0** | "Christmas Rose", target 2-3 Jan 2027 | Feature-complete, **feature freeze** since 22-Dec-2026: fixes, texts and docs only |
-| **v0.7.1** | a painting, target about 18 Jan 2027 | **Pairing** for own devices and friends is the main topic ([docs/PAIRING.md](docs/PAIRING.md); parts may move to 0.7.2 or 0.7.3). Also: finish and show what is still hidden behind `--dev`, better tags, convert songs and covers |
+| **v0.7.1** | "The Great Wave", target about 18 Jan 2027, end of January is fine too | **Pairing** for own devices and friends is the main topic ([docs/PAIRING.md](docs/PAIRING.md); parts may move to 0.7.2 or 0.7.3). Also: finish and show what is still hidden behind `--dev`, better tags, convert songs and covers |
 | **v0.7.2** | a painting | Fingerprint job and opt-in file recognition (AcoustID), quality-of-life items |
 | **v0.8.0** | a flower | Subsonic server without accounts; then portable mode and microphone recognition if still wanted |
 
@@ -27,12 +27,11 @@ Major releases get flower names, minor ones painting names ([docs/PROJECT.md](do
 | Item | Left | Design |
 | --- | --- | --- |
 | Hand checks | the open boxes in [docs/HOME-TESTS.md](docs/HOME-TESTS.md) and section B of [docs/FEDORA-CHECKLIST-0.7.0.md](docs/FEDORA-CHECKLIST-0.7.0.md) | - |
+| ARM64 | `release.yml` has the job `smoke-arm64`: it starts the packages on GitHub's ARM64 machines. **Not run yet**; the next rehearsal does. If it stays red: say "not tested" in the release notes | - |
 | Release rehearsal | run it once more, the code changed on 24-Dec-2026 ([HANDOFF](docs/HANDOFF.md), step 3) | - |
-| Fixes of 24-Dec-2026 | check them on Windows (HANDOFF, "Not checked by anyone yet") | - |
 | Density modes, Christmas Rose | owner review (17e, 18) | 17, 18 |
-| Release banner | hand-made by the owner | 5b |
+| Release banner | two drafts by Claude, the owner chooses (HANDOFF, "Waiting for the owner") | 5b |
 | Website | publish it after the release | 21 |
-| Light-theme accents darker than intended | a fix, if the owner names the control | - |
 | Stable or test versions switch | check with a real published beta | 23 |
 | WinGet | [PR 513610](https://github.com/microsoft/winget-pkgs/pull/513610) waits for a moderator; then the README line and the `WINGET_TOKEN` secret | 12c |
 
@@ -44,6 +43,8 @@ Major releases get flower names, minor ones painting names ([docs/PROJECT.md](do
 | Hidden features | Finish, test and show: cover editor, splitting long mixes, cutting non-music parts (SponsorBlock), "Finish setting up" card, access levels for paired devices | 24, 26 |
 | Library | **Better tags** (genre, year), so that smart playlists differ more: measure with the library health button first, then a part or all of the design; no new columns | 19 |
 | Library | **Convert songs and covers** to another format (MP3, M4A, OGG, Opus, FLAC; JPEG, PNG, WebP), one or several at once, with FFmpeg. The original stays, tags, cover and lyrics are carried over, and the window says that lossy to lossy loses quality and that MP3 to FLAC gains none. Needs a short spec first | - |
+| Add | Download button on a song that is only a link | [PROJECT](docs/PROJECT.md) |
+| Website | GIF or short video of the app, also for README and Reddit | - |
 | Back end | Small points left open by the code audit: a song queued by hand that plays twice, short SoundCloud links to sets, a loud start of 0.05 s in some crossfades on Linux, and others | [FEDORA-BUGS](docs/FEDORA-BUGS.md), "Left open" |
 | Add | "Add this link?" message for a link in the clipboard (reading the clipboard is broken since Avalonia 12, see HANDOFF) | - |
 | AI | "Other model" box: type the name of any Ollama model that is not in the list | 25 |
@@ -76,8 +77,9 @@ Not everything here has to fit into 0.7.1.
 | Library | Internet and phone library sync, batch export and archiving | [PAIRING.md](docs/PAIRING.md) | later |
 | Files | **Files Browser v2**, in-place tag editing: retained write-ahead backup, atomic replace with FAT/exFAT fallback and free-space check; removable media known by volume serial and relative path (never write to another device that reuses a drive letter); warning for read-only media and cloud placeholder files; writes through `TagWritePolicy` with journal entries and "revert last tag edit" | - | later |
 | Wallpaper | Downloadable wallpaper catalog (core built, no catalog repository) | [PLANS.md](docs/PLANS.md) | later |
-| Languages | Community translations: a file format translators can use, a platform | - | later |
-| TV | TV mode, like a fullscreen player | - | later |
+| Languages | Community translations: a file format translators can use, a platform. Georgian first | - | later |
+| Player | Full-screen player with a big cover and lyrics, like Spotify's (this is "TV mode") | - | later |
+| Listen | Yearly recap from the play history, made only on the PC, with a picture to share | - | later, best ready for a December |
 | Listen | Song recognition "what is playing around me" | [research 15](docs/RESEARCH.md#15-song-recognition-17-dec-2026) | later |
 | Listen | Music for the game you are playing: opt-in, Steam first, suggests and never switches by itself; no injected overlay (anti-cheat bans) | [research 16](docs/RESEARCH.md#16-music-for-the-game-you-are-playing-17-dec-2026) | later |
 | Listen | Several audio outputs: different music per device first, then the same music with a delay per device | [research 18](docs/RESEARCH.md#18-several-audio-outputs-at-once-17-dec-2026) | later |
@@ -90,7 +92,6 @@ More ideas without a date: the parking lot in [docs/PROJECT.md](docs/PROJECT.md)
 ## Never tried or measured
 
 - The ARM64 packages; the gamepad on a real controller (GameSir Tegenaria Lite).
-- Window resizing was once reported as "terrible": needs a repro, or close it.
 - A Release-build baseline on an old, slow laptop: cold start, idle memory, scrolling 5,000 songs.
 - Which local containers the bundled playback engine opens (webm, matroska): decide and write it down.
 
