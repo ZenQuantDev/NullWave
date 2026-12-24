@@ -179,14 +179,14 @@ public partial class LocalAIService
     }
 
     // Tracks are keys, not a list of objects: small models merged those objects into one, which lost every track but the last.
-    /// <summary>Reads the bulk answer: track number to tags. Entries that are not a list of tags are skipped.</summary>
+    /// <summary>Reads the bulk answer: track number to tags. Entries without tags are skipped.</summary>
     internal static Dictionary<int, string[]> ParseBulkTags(string answer)
     {
         using var doc = JsonDocument.Parse(CleanMarkdown(answer));
         var map = new Dictionary<int, string[]>();
         foreach (var entry in doc.RootElement.EnumerateObject())
-            if (int.TryParse(entry.Name, out var id) && entry.Value.ValueKind == JsonValueKind.Array)
-                map[id] = CleanTags(entry.Value.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.String).Select(e => e.GetString()!));
+            if (int.TryParse(entry.Name, out var id) && entry.Value.ValueKind is JsonValueKind.Array or JsonValueKind.String)
+                map[id] = CleanTags(TagsIn(entry.Value));
         return map;
     }
 
@@ -207,11 +207,18 @@ public partial class LocalAIService
         foreach (var key in new[] { "tags", "genre", "genres", "mood", "moods", "style", "styles" })
         {
             if (!root.TryGetProperty(key, out var el)) continue;
-            if (el.ValueKind == JsonValueKind.Array) result.AddRange(el.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.String).Select(e => e.GetString()!));
-            else if (el.ValueKind == JsonValueKind.String) result.AddRange((el.GetString() ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+            result.AddRange(TagsIn(el));
         }
         return CleanTags(result);
     }
+
+    // A list of tags, or one text with commas: very small models (gemma-3-1b) answer that way.
+    private static IEnumerable<string> TagsIn(JsonElement el) => el.ValueKind switch
+    {
+        JsonValueKind.Array => el.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.String).Select(e => e.GetString()!),
+        JsonValueKind.String => el.GetString()!.Split(','),
+        _ => []
+    };
 
     // The prompt asks for 3-8 tags; models often return more, which would flood track tags.
     private static string[] CleanTags(IEnumerable<string> tags) =>

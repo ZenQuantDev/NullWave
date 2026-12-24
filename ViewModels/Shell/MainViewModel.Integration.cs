@@ -72,6 +72,8 @@ public partial class MainViewModel
             if (changed.Contains(nameof(Preferences.ShowSidebarFolders))) OnPropertyChanged(nameof(ShowSidebarFolders));
             if (changed.Contains(nameof(Preferences.ShowSidebarUnpinned))) OnPropertyChanged(nameof(ShowSidebarUnpinned));
             if (changed.Contains(nameof(Preferences.SidebarSectionOrder))) OnPropertyChanged(nameof(SidebarSectionOrder));
+            if ((changed.Contains(nameof(Preferences.SidebarItemOrder)) && _prefsService.Current.SidebarItemOrder.Count == 0)
+                || (changed.Contains(nameof(Preferences.NavOrder)) && _prefsService.Current.NavOrder.Count == 0)) ResetSidebarRows();
             if (changed.Contains(nameof(Preferences.SidebarCollapsedSections)))
             {
                 OnPropertyChanged(nameof(IsFiltersFolded)); OnPropertyChanged(nameof(IsSourcesFolded));
@@ -293,7 +295,7 @@ public partial class MainViewModel
         FileBrowser = new FileBrowserViewModel(_fileBrowserService, _library, _prefsService, Import);
         FileBrowser.PlayTrackRequested += track => Player.PlayTrack(track);
 
-        Profile = new UserProfileViewModel(_library, _prefsService, _identity);
+        Profile = new UserProfileViewModel(_library, _prefsService, _identity, _metadataLookup);
         Settings.Devices.ProfileProvider = Profile.BuildSharePayload;
         Settings.Devices.RunCommand = command => Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() =>
         {
@@ -327,6 +329,7 @@ public partial class MainViewModel
             () => NavigateAlbumsCommand,
             () => NavigateArtistsCommand,
             () => NavigateAudiobooksCommand,
+            () => NavigateToFileBrowserCommand,
             navigateToPlaylist: playlistId =>
             {
                 CurrentPage = "Playlists";
@@ -616,7 +619,9 @@ public partial class MainViewModel
         {
             Settings.CurrentSettingsPage = "Integrations";
             OpenSettings();
-            await Settings.Store.InstallByIdAsync(id);
+            var install = Settings.Store.InstallByIdAsync(id); // starts loading the list, so opening the tab does not load it a second time
+            Settings.Hub.Tab = "Store";
+            await install;
         };
         Input.PlaylistImportRequested += async (playlistUrl, mixCount) => await ImportPlaylistAsync(playlistUrl, mixCount);
 
@@ -979,9 +984,19 @@ public partial class MainViewModel
         Settings.AutoFetchMetadataEnabled += () => _enrichment.BackfillAsync();
     }
 
+    private bool _pluginsStarted, _setUpNow;
+    /// <summary>Called when the plugins have started and when the setup window closes, in either order: the later call asks.</summary>
+    public void OfferStarterPlugins(bool afterSetup = false)
+    {
+        _setUpNow |= afterSetup;
+        if (_pluginsStarted && !ShouldShowOnboarding) _ = Settings.OfferStarterPluginsAsync(_setUpNow);
+    }
+
     // Runs once the plugins are loaded: the AI probe, enrichment and weather all go through them.
     private void StartPluginDependentWork()
     {
+        // Posted, so that it runs after their rows are added. Several AI apps could be on before 0.7.1.
+        Dispatcher.UIThread.Post(() => { Settings.PluginsStarted(); _pluginsStarted = true; OfferStarterPlugins(); });
         _ = Settings.ProbeOllamaOnStartupAsync();
         Settings.SetHasSongs(_library.GetAll().Count > 0);
         _ = Settings.CheckSetupListAsync();

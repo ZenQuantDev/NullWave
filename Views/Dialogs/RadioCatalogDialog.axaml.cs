@@ -40,8 +40,8 @@ public partial class RadioCatalogDialog : Window
         _providers = providers;
         _tryAdd = tryAdd;
         _isAlreadyAdded = isAlreadyAdded;
-        SourcesText.Text = string.Format(LocalizationService.Instance["Radio_Catalog_Sources"], string.Join(", ", providers.Select(p => p.Name)));
-        SourcesText.IsVisible = providers.Count > 0;
+        SourcesText.Text = providers.Count == 0 ? LocalizationService.Instance["Radio_Catalog_NoSources"]
+            : string.Format(LocalizationService.Instance["Radio_Catalog_Sources"], string.Join(", ", providers.Select(p => p.Name)));
 
         _searchCts = new CancellationTokenSource(); // typing a search cancels this first load too
         _ = LoadStationsAsync(null, _searchCts.Token);

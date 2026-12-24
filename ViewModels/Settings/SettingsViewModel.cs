@@ -63,6 +63,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         _secureDelete = secureDelete;
         _prefsService = prefsService;
         _localAI = localAI;
+        _registry = providerRegistry;
         _plugins = plugins;
         GamepadService.Shared.ControllersChanged += () => Dispatcher.UIThread.Post(() => OnPropertyChanged(nameof(ControllerStatus)));
         Devices = new DevicesViewModel(prefsService, () => new IdentityService(keyStore));
@@ -90,6 +91,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         
         // API Keys Init
         _youtubeApiKey = ShowKey("YouTube");
+        _acoustIdKey = ShowKey(SongIdentifier.KeyName);
         _spotifyClientId = ShowKey("Spotify:ClientId");
         _spotifyClientSecret = ShowKey("Spotify:ClientSecret");
         _soundCloudClientId = ShowKey("SoundCloud");
@@ -118,8 +120,11 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
                 _hosts.For(manifest ?? BuiltInPluginManifest.FromBuiltIn(plugin))));
         }
         foreach (var row in PluginRows) row.PropertyChanged += OnPluginRowChanged;
-        Hub = new IntegrationsHubViewModel(PluginRows, new StaticPluginCatalog());
+        SyncAiApps();
+        Hub = new IntegrationsHubViewModel(PluginRows);
         Store = new PluginStoreViewModel(_prefsService, () => PluginRuntime);
+        Store.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(Store.Rows)) Hub.SetStore(Store.Rows); };
+        Hub.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(Hub.IsStoreTab) && Hub.IsStoreTab) _ = Store.EnsureLoadedAsync(); };
         _plugins.PluginRegistered += OnPluginRegistered;
         _plugins.PluginRemoved += OnPluginRemoved;
         LogViewer = new LogViewerViewModel(_prefsService.Current.VerboseLogging, BuildSettingsSummary);
@@ -130,7 +135,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         _localeHandler = (_, e) =>
         {
             if (e.PropertyName is not (null or "Item[]")) return;
-            Hub.Refresh(PluginRows, new StaticPluginCatalog()); // chips and group headers hold their text
+            Hub.Refresh(PluginRows); // chips and group headers hold their text
             Store.RefreshLabels();
             if (!HasLastCheck && !UpdateAvailable && !UpdateStaged) UpdateStatus = L("Settings_Updates_Status_NotChecked");
             OnPropertyChanged((string?)null);
@@ -174,10 +179,23 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
 
             row.PropertyChanged += OnPluginRowChanged;
             PluginRows.Add(row);
-            Hub.Refresh(PluginRows, new StaticPluginCatalog());
+            Hub.Refresh(PluginRows);
+            if (_pluginsStarted && row.IsEnabled && IsAiApp(row)) // installed just now
+            {
+                KeepOneAiApp(row);
+                _ = CheckAIConnectionAsync();
+            }
             RaisePluginGates();
         });
     }
+
+    private bool _pluginsStarted;
+    /// <summary>The plugins of this start are all here; one that comes later was installed by the user.</summary>
+    public void PluginsStarted() { KeepOneAiApp(); _pluginsStarted = true; OnPropertyChanged(nameof(HasNoAiApp)); }
+
+    /// <summary>Offers the plugins that are missing (after the setup, or after the update that moved them to the store).</summary>
+    public Task OfferStarterPluginsAsync(bool afterSetup) =>
+        Store.OfferStarterAsync(afterSetup, !string.IsNullOrWhiteSpace(OpenWeatherApiKey));
 
     private void PersistPluginEnabled(IPlugin plugin, PluginManifest? manifest, bool enabled)
     {
@@ -237,7 +255,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         row.PropertyChanged -= OnPluginRowChanged;
         PluginRows.Remove(row);
         row.Dispose();
-        Hub.Refresh(PluginRows, new StaticPluginCatalog());
+        Hub.Refresh(PluginRows);
         RaisePluginGates();
     });
 
@@ -264,7 +282,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
             && await PluginInstallFlow.UninstallAsync(_prefsService, _keyStore, runtime, manifest))
         {
             ShowPluginProblems(runtime.Discovery.Failures);
-            Store.RefreshLabels(); // the store card offers it again
+            Store.RefreshLabels(); // the store offers it again
         }
     }
 
@@ -444,6 +462,15 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
 
     [RelayCommand] private void ImportExistingLibrary() => ImportExistingLibraryRequested?.Invoke();
     [RelayCommand] private void ToggleSettingsSidebar() => IsSettingsSidebarCollapsed = !IsSettingsSidebarCollapsed;
+    /// <summary>Shows the plugin store with the plugins of one kind.</summary>
+    [RelayCommand] private async Task OpenPluginStore(string kind)
+    {
+        CurrentSettingsPage = "Integrations";
+        Hub.Tab = "Store";
+        await Store.EnsureLoadedAsync();
+        Hub.Category = kind;
+    }
+
     [RelayCommand] private void NavigateSettings(string page) { if (!string.IsNullOrWhiteSpace(page)) CurrentSettingsPage = page; }
     
     private string _backupPassword = "", _backupPasswordRepeat = "";

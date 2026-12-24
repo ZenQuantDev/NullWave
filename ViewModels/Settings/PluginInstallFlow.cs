@@ -68,17 +68,32 @@ internal static class PluginInstallFlow
     {
         try
         {
-            var package = await client.DownloadPackageAsync(entry);
-            var dest = await store.InstallAsync(entry, package, m => AskAsync(m, fromStore: true));
-            if (dest == null || PluginTrust.ReadManifest(dest, out _) is not { } manifest) return;
-            PluginTrust.Approve(prefs, manifest.Id, dest);
-            await StartAsync(runtime, manifest, dest);
+            if (await UnpackFromStoreAsync(prefs, client, store, entry, m => AskAsync(m, fromStore: true)) is { } done)
+                await StartAsync(runtime, done.Manifest, done.Dir);
         }
-        catch (Exception ex) when (ex is StoreException or System.Net.Http.HttpRequestException or IOException or UnauthorizedAccessException or TaskCanceledException)
+        catch (Exception ex) when (IsInstallProblem(ex))
         {
             Log.Warning("[PluginStore] {Id} {Version} was not installed: {Message}", entry.Id, entry.Version, ex.Message);
             ToastService.Instance.Show(F("Settings_Plugins_InstallFailed", ex.Message), ToastType.Error);
         }
+    }
+
+    /// <summary>What can go wrong with a download or a package, as opposed to a bug.</summary>
+    internal static bool IsInstallProblem(Exception ex) =>
+        ex is StoreException or System.Net.Http.HttpRequestException or IOException or UnauthorizedAccessException or TaskCanceledException;
+
+    /// <summary>Downloads, checks and unpacks a store package and records the approval; null when the user said no. A plugin that
+    /// was not here before is switched on: whoever installs it wants to use it.</summary>
+    internal static async Task<(PluginManifest Manifest, string Dir)?> UnpackFromStoreAsync(PreferencesService prefs, PluginStoreClient client,
+        PluginStore store, StoreEntry entry, Func<PluginManifest, Task<bool>> consent)
+    {
+        var isNew = !store.PresentIds().Contains(entry.Id);
+        var package = await client.DownloadPackageAsync(entry);
+        var dest = await store.InstallAsync(entry, package, consent);
+        if (dest == null || PluginTrust.ReadManifest(dest, out _) is not { } manifest) return null;
+        PluginTrust.Approve(prefs, manifest.Id, dest);
+        if (isNew) prefs.Update(p => PluginEnabledState.Persist(p, manifest.Id, true));
+        return (manifest, dest);
     }
 
     /// <summary>Lets the user pick a folder with a plugin and installs it after they agree.</summary>
@@ -158,16 +173,17 @@ internal static class PluginInstallFlow
         }
     }
 
-    /// <summary>Removes a plugin after asking. Of a built-in plugin only the store copy can go: the one in NullWave takes over and keeps the keys. True when it is gone.</summary>
+    /// <summary>Removes a plugin after asking. When NullWave has its own copy, only the store copy goes: the own one takes over and keeps the keys. True when it is gone.</summary>
     public static async Task<bool> UninstallAsync(PreferencesService prefs, KeyStoreService keyStore, PluginRuntime runtime, PluginManifest manifest)
     {
         if (runtime.RunsInApp(manifest.Id)) return false;
-        var builtIn = PluginTrust.BuiltInIds.Contains(manifest.Id);
+        var bundled = PluginDiscovery.EnumeratePluginDirectories([NullWavePaths.BundledPluginsDir])
+            .FirstOrDefault(d => string.Equals(PluginTrust.ReadManifest(d, out _)?.Id, manifest.Id, StringComparison.OrdinalIgnoreCase));
         var dirs = PluginTrust.UserPluginDirs(manifest.Id, NullWavePaths.PluginsDir);
         if (dirs.Count == 0 || DialogService.Instance.MainWindow == null) return false;
 
         var confirmed = await DialogService.Instance.ShowDialogAsync<bool>(() => new Views.ConfirmDialog(
-            F("Settings_Plugins_UninstallTitle", manifest.Name), L(builtIn ? "Settings_Plugins_UninstallStoreCopy" : "Settings_Plugins_UninstallMessage")));
+            F("Settings_Plugins_UninstallTitle", manifest.Name), L(bundled != null ? "Settings_Plugins_UninstallStoreCopy" : "Settings_Plugins_UninstallMessage")));
         if (!confirmed) return false;
 
         try
@@ -175,11 +191,9 @@ internal static class PluginInstallFlow
             await runtime.UnloadAsync(manifest.Id); // before its keys go, so it cannot save them again
             foreach (var dir in dirs) PluginTrust.MarkForUninstall(dir);
             PluginTrust.Revoke(prefs, manifest.Id);
-            if (builtIn)
+            if (bundled != null)
             {
-                var bundled = PluginDiscovery.EnumeratePluginDirectories([NullWavePaths.BundledPluginsDir])
-                    .FirstOrDefault(d => string.Equals(PluginTrust.ReadManifest(d, out _)?.Id, manifest.Id, StringComparison.OrdinalIgnoreCase));
-                if (bundled != null) await runtime.LoadAsync(bundled);
+                await runtime.LoadAsync(bundled);
                 ToastService.Instance.Show(F("Settings_Plugins_Uninstalled", manifest.Name), ToastType.Success);
                 return true;
             }

@@ -66,6 +66,7 @@
 
   <!-- Settings density tokens (rewritten at runtime by ThemeService.ApplyDensity) -->
   <Thickness x:Key="CardPadding">20</Thickness>
+  <Thickness x:Key="CardRowPadding">20,14</Thickness>
   <Thickness x:Key="CardMargin">0,0,0,16</Thickness>
   <Thickness x:Key="SectionLabelMargin">0,24,0,12</Thickness>
   <x:Double x:Key="SettingsHeaderHeight">84</x:Double>

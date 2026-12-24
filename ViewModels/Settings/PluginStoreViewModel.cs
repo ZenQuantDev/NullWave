@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -8,6 +7,7 @@ using System.Net.Http;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Material.Icons;
 using NullWave.Helpers;
 using NullWave.Models;
 using NullWave.Plugins.Contracts;
@@ -25,9 +25,14 @@ public sealed class StoreRowViewModel(StoreEntry entry, StoreRowState state, str
 {
     public StoreEntry Entry { get; } = entry;
     public string Name => Entry.Name;
-    public string Author => Entry.Author;
     public string Version => Entry.Version;
-    public string Description => Entry.Description;
+    /// <summary>NullWave's own plugins have a translated text (the list checks that nobody else uses their ids).</summary>
+    public string Description => PluginTrust.BuiltInIds.Contains(Entry.Id)
+        ? LocalizationService.Instance["Settings_Integrations_PluginDesc_" + Entry.Id.ToLowerInvariant()]
+        : Entry.Description;
+    public string AuthorText => PluginUi.By(Entry.Author);
+    public MaterialIconKind PrimaryIcon => PluginUi.IconFor(Entry.Kinds);
+    public bool Matches(string q, string category) => PluginUi.Matches(Entry.Kinds, Entry.Author, Name, Description, q, category);
     /// <summary>The websites the plugin may contact. The installer refuses a package that asks for others.</summary>
     public string Contacts => Entry.AllowedDomains is { Length: > 0 } domains
         ? string.Format(CultureInfo.CurrentCulture, LocalizationService.Instance["Settings_Store_Contacts"], string.Join(", ", domains))
@@ -50,7 +55,17 @@ public sealed class StoreRowViewModel(StoreEntry entry, StoreRowState state, str
         : AppVersionInfo.Satisfies(installed, entryVersion) ? StoreRowState.Installed : StoreRowState.UpdateAvailable;
 }
 
-/// <summary>The "Plugin store" card (FUTURE-DESIGN 20): browse the signed list, install, update. Nothing is fetched until the user presses Refresh or opens an install link from the website.</summary>
+/// <summary>One plugin in the "choose your plugins" window.</summary>
+public sealed partial class StarterRowViewModel(StarterPlugin plugin, bool isChosen) : ObservableObject
+{
+    [ObservableProperty] private bool _isChosen = isChosen;
+    public string Id => plugin.Id;
+    public string Name => plugin.Name;
+    public string Description => LocalizationService.Instance["Settings_Integrations_PluginDesc_" + plugin.Id];
+    public MaterialIconKind Icon => PluginUi.IconFor([plugin.Kind]);
+}
+
+/// <summary>The store behind the Store tab (FUTURE-DESIGN 20): the signed list, install, update. Nothing is fetched until the user opens that tab, presses Refresh, opens an install link from the website or presses Install in the "choose your plugins" window.</summary>
 public partial class PluginStoreViewModel : ObservableObject
 {
     private static readonly Lazy<HttpClient> Http = new(() =>
@@ -72,7 +87,8 @@ public partial class PluginStoreViewModel : ObservableObject
         _client = new PluginStoreClient(Http.Value, _store, Path.Combine(NullWavePaths.DataDir, "store-cache"));
     }
 
-    public ObservableCollection<StoreRowViewModel> Rows { get; } = new();
+    /// <summary>A new list after every load and install; the plugins page shows it.</summary>
+    [ObservableProperty] private IReadOnlyList<StoreRowViewModel> _rows = [];
     [ObservableProperty] private string _status = string.Empty;
     [ObservableProperty] private bool _isBusy;
 
@@ -86,6 +102,9 @@ public partial class PluginStoreViewModel : ObservableObject
 
     [RelayCommand]
     private Task Refresh() => LoadAsync();
+
+    /// <summary>The Store tab was opened: loads the list the first time.</summary>
+    public Task EnsureLoadedAsync() => _index == null ? LoadAsync() : Task.CompletedTask;
 
     /// <summary>False when no usable list was loaded; <see cref="Status"/> then says why.</summary>
     private async Task<bool> LoadAsync()
@@ -123,8 +142,7 @@ public partial class PluginStoreViewModel : ObservableObject
     private void Fill()
     {
         if (_index == null) return;
-        Rows.Clear();
-        foreach (var row in RowsFor(_index, _store.InstalledVersions(), AppVersionInfo.Current, _store.BundledVersion)) Rows.Add(row);
+        Rows = RowsFor(_index, _store.InstalledVersions(), AppVersionInfo.Current, _store.BundledVersion);
     }
 
     /// <summary>One row per plugin. The list keeps every published version as its own entry, so the newest one this NullWave can run is shown; incomplete entries are left out.</summary>
@@ -169,6 +187,70 @@ public partial class PluginStoreViewModel : ObservableObject
         if (row == null) Status = string.Format(CultureInfo.CurrentCulture, L("Settings_Store_NotListed"), id);
         else if (row.CanInstall) await Install(row);
         else Status = $"{row.Name}: {row.StateText}";
+    }
+
+    /// <summary>Offers NullWave's own plugins that are missing here, once: after the first-run setup, or after the update that took them
+    /// out of the app. Nothing is downloaded before the user presses Install. Asks again at the next start when an install failed.</summary>
+    public async Task OfferStarterAsync(bool afterSetup, bool hasOpenWeatherKey)
+    {
+        if (_prefs.Current.StarterPluginsAsked || DialogService.Instance.MainWindow is not { } main) return;
+        // Without internet the install fails and the next start asks again: a new user is still a new user then.
+        if (afterSetup) _prefs.Update(p => p.StarterPluginsForNewUser = true);
+        else afterSetup = _prefs.Current.StarterPluginsForNewUser;
+        var rows = StarterPlugins.Offer(_prefs.Current, _store.PresentIds(), afterSetup, hasOpenWeatherKey)
+            .Select(x => new StarterRowViewModel(x.Plugin, x.Ticked)).ToList();
+        if (rows.Count == 0) return;
+        while (main.OwnedWindows.Count > 0) await Task.Delay(500); // "What's new" comes first
+
+        var install = await DialogService.Instance.ShowDialogAsync<bool>(() => new Views.StarterPluginsDialog(rows, afterSetup));
+        if (!install || await InstallAllAsync(rows.Where(r => r.IsChosen).Select(r => r.Id).ToList()))
+            _prefs.Update(p => p.StarterPluginsAsked = true);
+    }
+
+    /// <summary>Installs several of NullWave's own plugins with the one yes the user gave for all of them. False when one is missing in the end.</summary>
+    internal async Task<bool> InstallAllAsync(IReadOnlyList<string> ids)
+    {
+        if (_runtime() is not { } runtime) return false;
+        var activity = ToastService.Instance.StartLiveActivity(L("Starter_Title"), L("Settings_Store_Loading"), isIndeterminate: true, scope: "starter-plugins");
+        if (!await LoadAsync())
+        {
+            ToastService.Instance.CompleteLiveActivity(activity, $"{Status} {L("Starter_Again")}", finalType: ToastType.Warning);
+            return false;
+        }
+
+        IsBusy = true;
+        var failed = new List<string>();
+        try
+        {
+            for (var i = 0; i < ids.Count; i++)
+            {
+                var row = Rows.FirstOrDefault(r => string.Equals(r.Entry.Id, ids[i], StringComparison.OrdinalIgnoreCase));
+                var name = row?.Name ?? ids[i];
+                ToastService.Instance.UpdateLiveActivity(activity, name, i * 100.0 / ids.Count, false);
+                if (row is { CanInstall: false }) continue; // installed in the meantime
+                try
+                {
+                    // Only NullWave's own plugins get here, so the yes in the window stands for each package's question.
+                    if (row == null || !PluginTrust.IsBuiltInStorePlugin(row.Entry.Id)
+                        || await PluginInstallFlow.UnpackFromStoreAsync(_prefs, _client, _store, row.Entry, _ => Task.FromResult(true)) is not { } done
+                        || !await runtime.ReplaceAsync(done.Manifest.Id, done.Dir))
+                        failed.Add(name);
+                }
+                catch (Exception ex) when (PluginInstallFlow.IsInstallProblem(ex))
+                {
+                    Log.Warning("[PluginStore] {Id} was not installed: {Message}", ids[i], ex.Message);
+                    failed.Add(name);
+                }
+            }
+            Fill();
+        }
+        finally { IsBusy = false; }
+
+        ToastService.Instance.CompleteLiveActivity(activity, failed.Count == 0
+                ? string.Format(CultureInfo.CurrentCulture, L("Starter_Done"), ids.Count)
+                : string.Format(CultureInfo.CurrentCulture, L("Starter_Failed"), string.Join(", ", failed)) + " " + L("Starter_Again"),
+            finalType: failed.Count == 0 ? ToastType.Success : ToastType.Warning);
+        return failed.Count == 0;
     }
 
     /// <summary>At start, only when the user switched "update hints" on and a day has passed: one toast if something can be updated.</summary>

@@ -561,8 +561,8 @@ MusicBrainz and Deezer as bundled plugins. Research, design and mapping tables: 
 
 ## Plugin store (Phase 6, decision D2)
 
-**State (24-Dec-2026): in use.** The first signed list has SomaFM and laut.fm. From 0.7.1 the store also takes the other kinds, so the plugins that ship with NullWave can get updates there. Settings > Integrations fetches the list from the index repository
-`ZenQuantDev/NullWave-plugins`, checks it, and installs and updates plugins (owner steps: `plugins/store/README.md`). The store key pair is real: the public key is in `Services/Plugins/Store/StoreSignature.cs`; the maintainer keeps the private key on their own PC (never in the repo, a log or a chat). The app makes no request for the store until the user presses Refresh or opens an install link.
+**State (24-Dec-2026): in use.** The first signed list has SomaFM and laut.fm. From 0.7.1 the store takes the other kinds too, and NullWave's own 17 plugins move there. The build property `BundlePlugins` (`NullWave.csproj`) says whether the app still comes with them: `true` until the signed list with all of them is published, then `false`. Without them NullWave asks once, in the window "Choose your plugins" (`StarterPlugins.cs`): after the setup it offers a first set, and after an update only the plugins the user had switched on. Nothing is downloaded before the user presses Install. Settings > Integrations > Store fetches the list from the index repository
+`ZenQuantDev/NullWave-plugins`, checks it, and installs and updates plugins (owner steps: `plugins/store/README.md`). The store key pair is real: the public key is in `Services/Plugins/Store/StoreSignature.cs`; the maintainer keeps the private key on their own PC (never in the repo, a log or a chat). The app makes no request for the store until the user opens the Store tab, presses Install in the first-plugins window or opens an install link. (Looking for plugin updates once a day is off until switched on.)
 
 ### Index format
 
@@ -609,8 +609,8 @@ A zip with `plugin.json` at its root, the entry-point DLL and its dependencies (
 - Kinds: one kind per plugin (or `Metadata` and `Scrobble` together), every kind except `Download` and `Search` (NullWave 0.7.0: `Radio` only), and equal in `plugin.json` and the index. Permissions: `network` and `allowedDomains` only; `accessApiKeys` only for NullWave's own plugins.
 - `apiVersion` and `minHostVersion` must fit the running app.
 - An id used by a hand-installed plugin is refused. An older version than the installed one is refused.
-- NullWave's own plugins keep their bundled copy. A signed store version is used instead of it only when it is newer; it starts at the next start of NullWave.
-  If its files were changed or it does not start, NullWave uses the bundled copy. Uninstalling it goes back to the bundled copy and keeps the keys.
+- As long as NullWave comes with its own plugins (`BundlePlugins`), they keep that copy. A signed store version is used instead of it only when it is newer; it starts at the next start of NullWave.
+  If its files were changed or it does not start, NullWave uses the bundled copy. Uninstalling it goes back to the bundled copy and keeps the keys. Without a bundled copy, uninstalling removes the plugin with its settings and keys.
 
 ### How an installed store plugin runs
 

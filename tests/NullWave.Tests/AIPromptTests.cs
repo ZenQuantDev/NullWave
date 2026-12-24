@@ -40,8 +40,9 @@ public class AIPromptTests
     [Fact]
     public void Bulk_tags_are_read_by_track_number_and_bad_entries_are_skipped()
     {
-        var map = LocalAIService.ParseBulkTags("""{ "1": ["metal", 5, "Metal"], "2": "jazz", "note": ["x1"], "12": ["ambient"] }""");
-        Assert.Equal(new[] { 1, 12 }, map.Keys.Order());
+        var map = LocalAIService.ParseBulkTags("""{ "1": ["metal", 5, "Metal"], "2": "jazz, cool", "3": 7, "note": ["x1"], "12": ["ambient"] }""");
+        Assert.Equal(new[] { 1, 2, 12 }, map.Keys.Order());
         Assert.Equal(new[] { "metal" }, map[1]);
+        Assert.Equal(new[] { "jazz", "cool" }, map[2]);
     }
 }

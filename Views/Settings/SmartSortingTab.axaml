@@ -4,6 +4,7 @@
              xmlns:material="using:Material.Icons.Avalonia"
              xmlns:loc="using:NullWave.Helpers.Localization"
              xmlns:controls="using:NullWave.Views.Controls"
+             xmlns:pvm="using:NullWave.ViewModels.Settings"
              x:Class="NullWave.Views.Settings.SmartSortingTab"
              x:DataType="vm:SettingsViewModel">
     <UserControl.Styles>
@@ -52,8 +53,36 @@
 
                 <!-- Everything that needs the local AI app: dimmed while AI is off -->
                 <TextBlock Classes="section-label" Text="{loc:Loc Settings_Smart_Section_LocalAI}" Margin="{StaticResource MarginSectionLabel}"/>
-                <controls:PluginOffHint IsVisible="{Binding IsMoodAiOff}"/>
-                <StackPanel Classes="plugin-bound" IsEnabled="{Binding CanUseLocalAi}">
+                <Border Classes="settings-card" IsVisible="{Binding HasNoAiApp}">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+                        <StackPanel Spacing="3" VerticalAlignment="Center">
+                            <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Smart_NoApp_Title}" TextWrapping="Wrap"/>
+                            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Smart_NoApp_Desc}" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <Button Grid.Column="1" Classes="primary" VerticalAlignment="Center" Content="{loc:Loc Settings_Smart_NoApp_Open}" Command="{Binding OpenPluginStoreCommand}" CommandParameter="Mood"/>
+                    </Grid>
+                </Border>
+                <!-- Which AI app: always one at a time -->
+                <Border Classes="settings-card" Margin="0,0,0,8" IsVisible="{Binding HasAiApps}" IsEnabled="{Binding AIFeaturesEnabled}">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+                        <StackPanel Spacing="3" VerticalAlignment="Center">
+                            <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Smart_App}"/>
+                            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Smart_App_Desc}" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <ComboBox Grid.Column="1" MinWidth="240" VerticalAlignment="Center" ItemsSource="{Binding AiApps}" SelectedItem="{Binding SelectedAiApp, Mode=TwoWay}"
+                                  PlaceholderText="{loc:Loc Settings_Smart_App_None}" AutomationProperties.Name="{loc:Loc Settings_Smart_App}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="pvm:PluginRowViewModel">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <TextBlock Text="{Binding Name}" VerticalAlignment="Center"/>
+                                        <TextBlock Classes="setting-note" Text="{Binding AiNote}" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </Grid>
+                </Border>
+                <StackPanel Classes="plugin-bound" IsEnabled="{Binding CanUseLocalAi}" IsVisible="{Binding !HasNoAiApp}">
                 <Border Classes="settings-card">
                     <StackPanel Spacing="12">
                         <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
@@ -75,8 +104,8 @@
                 </Border>
 
                 <!-- Models: one row each, with the one thing you can do with it -->
-                <TextBlock Classes="section-label" Text="{loc:Loc Settings_Smart_Section_Model}"/>
-                <Border Classes="settings-card">
+                <TextBlock Classes="section-label" Text="{loc:Loc Settings_Smart_Section_Model}" IsVisible="{Binding ShowModels}"/>
+                <Border Classes="settings-card" IsVisible="{Binding ShowModels}">
                     <StackPanel Spacing="8">
                         <ItemsControl ItemsSource="{Binding ModelRows}">
                             <ItemsControl.ItemTemplate>
@@ -109,7 +138,7 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <Button Classes="ghost" HorizontalAlignment="Left" Content="{Binding ShowAllModelsLabel}" Command="{Binding ToggleAllModelsCommand}"/>
+                        <Button Classes="ghost" HorizontalAlignment="Left" Content="{Binding ShowAllModelsLabel}" Command="{Binding ToggleAllModelsCommand}" IsVisible="{Binding CanDownloadModel}"/>
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" IsVisible="{Binding CanDownloadModel}">
                             <TextBox x:Name="OtherModelBox" Text="{Binding OtherModel}" PlaceholderText="{loc:Loc Settings_Smart_Other_Hint}" AutomationProperties.Name="{loc:Loc Settings_Smart_Other}">
                                 <TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding UseOtherModelCommand}"/></TextBox.KeyBindings>

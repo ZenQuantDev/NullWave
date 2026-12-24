@@ -214,7 +214,7 @@ In release builds, the data directory defaults to `%APPDATA%\NullWave` on Window
   avatar.png        ← profile picture
   library.db        ← SQLite music library
   prefs.json        ← preferences
-  plugins/          ← user-installed plugins (override bundled plugins by ID)
+  plugins/          ← installed plugins
   downloads/        ← yt-dlp audio downloads
   art/              ← cached album art (YouTube thumbnails, SoundCloud covers)
   logs/
@@ -223,7 +223,7 @@ In release builds, the data directory defaults to `%APPDATA%\NullWave` on Window
     Errors-DDMMYYYY.log         ← errors with source attribution
 ```
 
-Bundled plugins are shipped beside the application executable under `plugins/`. User-installed plugins live in `<data directory>/plugins/`; they cannot use a bundled plugin's ID.
+Plugins from the store and your own plugins live in `<data directory>/plugins/`. A build that comes with NullWave's own plugins has them beside the application under `plugins/`. Your own plugin cannot use the ID of one of NullWave's plugins.
 
 </details>
 

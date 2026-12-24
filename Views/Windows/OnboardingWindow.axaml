@@ -612,7 +612,7 @@
                                         <TextBlock Text="{loc:Loc OnboardingV2_YouTube_Title}" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}"/>
                                         <TextBlock Text="{loc:Loc OnboardingV2_YouTube_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
                                     </StackPanel>
-                                    <Border Grid.Column="2" Classes="pill on" VerticalAlignment="Center"><TextBlock Text="{loc:Loc OnboardingV4_Key_Needed}"/></Border>
+                                    <Border Grid.Column="2" Classes="pill" VerticalAlignment="Center"><TextBlock Text="{loc:Loc OnboardingV4_Key_Optional}"/></Border>
                                 </Grid>
                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                                     <TextBox Grid.Column="0" Text="{Binding YouTubeApiKey, Mode=TwoWay}" PlaceholderText="{loc:Loc OnboardingV2_YouTube_Placeholder}" PasswordChar="•" VerticalAlignment="Center"/>

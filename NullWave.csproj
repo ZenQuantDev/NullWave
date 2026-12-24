@@ -86,8 +86,12 @@
     <ProjectReference Include="plugins/NullWave.Plugins.Contracts/NullWave.Plugins.Contracts.csproj" />
   </ItemGroup>
 
-  <!-- Bundled plugins: built with the app, copied to plugins/<Name>, loaded through discovery like any user plugin. -->
-  <ItemGroup>
+  <!-- NullWave's own plugins. With BundlePlugins they are copied to plugins/<Name>; without it the app comes without them and
+       offers them from the plugin store (StarterPlugins.cs). Set the default to false once the store list has them all. -->
+  <PropertyGroup>
+    <BundlePlugins Condition="'$(BundlePlugins)' == ''">true</BundlePlugins>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(BundlePlugins)' == 'true'">
     <BundledPlugin Include="NullWave.Plugins.RadioBrowser;NullWave.Plugins.OpenWeather;NullWave.Plugins.LastFm;NullWave.Plugins.Ollama;NullWave.Plugins.LmStudio;NullWave.Plugins.LlamaCpp;NullWave.Plugins.Jan;NullWave.Plugins.KoboldCpp;NullWave.Plugins.AccuWeather;NullWave.Plugins.WeatherApi;NullWave.Plugins.OpenMeteo;NullWave.Plugins.MetNorway;NullWave.Plugins.ListenBrainz;NullWave.Plugins.LibreFm;NullWave.Plugins.MusicBrainz;NullWave.Plugins.Deezer;NullWave.Plugins.Lrclib" />
     <ProjectReference Include="@(BundledPlugin->'plugins/%(Identity)/%(Identity).csproj')">
       <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
@@ -105,6 +109,7 @@
   </Target>
 
   <Target Name="CopyBundledPluginsToOutput" AfterTargets="Build" DependsOnTargets="CollectBundledPluginPayload">
+    <RemoveDir Directories="$(OutDir)plugins" Condition="'$(BundlePlugins)' != 'true'" /> <!-- left from a build with them -->
     <Copy SourceFiles="@(_BundledPayload)"
           DestinationFiles="@(_BundledPayload->'$(OutDir)plugins/%(Plugin)/%(RecursiveDir)%(Filename)%(Extension)')"
           SkipUnchangedFiles="true" />

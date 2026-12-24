@@ -238,7 +238,7 @@ public sealed class PluginFixTests : IDisposable
         var dialog = new NullWave.Views.ConfirmDialog("t", string.Join(Environment.NewLine, Enumerable.Repeat("A permission line", 12)));
         dialog.Show();
         var text = dialog.FindControl<Avalonia.Controls.TextBlock>("MessageText")!;
-        var scroll = (Avalonia.Controls.ScrollViewer)text.Parent!;
+        var scroll = Avalonia.VisualTree.VisualExtensions.FindAncestorOfType<Avalonia.Controls.ScrollViewer>(text)!;
         Assert.True(dialog.Bounds.Height > 160, $"{dialog.Bounds.Height}");
         Assert.True(scroll.Viewport.Height >= text.Bounds.Height, $"{scroll.Viewport.Height} < {text.Bounds.Height}");
         dialog.Close();

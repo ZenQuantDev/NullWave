@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -8,7 +7,6 @@ using Material.Icons;
 using NullWave.Helpers;
 using NullWave.Services;
 using NullWave.Plugins.Contracts;
-using IPluginCatalog = NullWave.Plugins.Contracts.IPluginCatalog;
 
 namespace NullWave.ViewModels.Settings;
 
@@ -22,6 +20,9 @@ internal static class PluginUi
     /// <summary>Translated group names for a plugin's kinds, shown as tags.</summary>
     public static IReadOnlyList<string> Tags(ProviderKind[] kinds) =>
         kinds.Select(k => L($"Settings_Integrations_Group_{k}")).ToList();
+
+    /// <summary>Order of the local AI apps: Ollama (the default) first, then LM Studio, then the rest.</summary>
+    public static int AiRank(string id) => id.ToLowerInvariant() switch { "ollama" => 0, "lmstudio" => 1, _ => 2 };
 
     /// <summary>Picks the icon from the plugin's first kind (a generic icon when it has none or an unknown one).</summary>
     public static MaterialIconKind IconFor(ProviderKind[] kinds) =>
@@ -41,20 +42,21 @@ internal static class PluginUi
         };
 
     /// <summary>True when a plugin fits the chosen category ("All" or one kind) and the search text (name, description, author or kind names, ignoring case).</summary>
-    public static bool Matches(PluginManifest m, string name, string desc, string q, string category)
+    public static bool Matches(ProviderKind[] kinds, string author, string name, string desc, string q, string category)
     {
         if (!string.Equals(category, "All", StringComparison.Ordinal) &&
-            !m.Kinds.Any(k => string.Equals(k.ToString(), category, StringComparison.Ordinal)))
+            !kinds.Any(k => string.Equals(k.ToString(), category, StringComparison.Ordinal)))
             return false;
 
         if (string.IsNullOrWhiteSpace(q)) return true;
 
         bool Has(string s) => s != null && s.Contains(q.Trim(), StringComparison.OrdinalIgnoreCase);
-        return Has(name) || Has(desc) || Has(m.Author) || Tags(m.Kinds).Any(Has);
+        return Has(name) || Has(desc) || Has(author) || Tags(kinds).Any(Has);
     }
 }
 
-public sealed record PluginGroup(string Title, List<PluginRowViewModel> Rows)
+/// <summary>One headed block of cards. Rows are <see cref="PluginRowViewModel"/> on the Installed tab and <see cref="StoreRowViewModel"/> on the Store tab.</summary>
+public sealed record PluginGroup(string Title, List<object> Rows)
 {
     public string Count => Rows.Count.ToString();
 }
@@ -78,43 +80,15 @@ public partial class CategoryChipViewModel : ObservableObject
     }
 }
 
-public sealed class StoreEntryViewModel
-{
-    public PluginManifest Manifest { get; }
-
-    public StoreEntryViewModel(PluginManifest m) => Manifest = m;
-
-    public string Name => Manifest.Name;
-    public string AuthorText => PluginUi.By(Manifest.Author);
-    public string Description => Manifest.Description;
-    public string VersionLabel => Manifest.Version;
-    public IReadOnlyList<string> KindTags => PluginUi.Tags(Manifest.Kinds);
-    public MaterialIconKind PrimaryIcon => PluginUi.IconFor(Manifest.Kinds);
-
-    public bool CanInstall => Manifest.Availability == PluginAvailability.Installable;
-
-    public string ActionLabel => Manifest.Availability switch
-    {
-        PluginAvailability.Installed => PluginUi.L("Settings_Plugins_InstalledLabel"),
-        PluginAvailability.Installable => PluginUi.L("Settings_Plugins_Install"),
-        _ => PluginUi.L("Settings_Plugins_ComingSoon")
-    };
-
-    /// <summary>Same filter for this row.</summary>
-    public bool Matches(string q, string cat) =>
-        PluginUi.Matches(Manifest, Name, Description, q, cat);
-}
-
+/// <summary>The plugins page: what is installed and what the store offers, with one search and one row of categories for both.</summary>
 public partial class IntegrationsHubViewModel : ObservableObject
 {
     private IReadOnlyList<PluginRowViewModel> _installed;
-    private IReadOnlyList<StoreEntryViewModel> _store;
+    private IReadOnlyList<StoreRowViewModel> _store = [];
 
-    public IReadOnlyList<CategoryChipViewModel> Categories { get; private set; }
-    public ObservableCollection<PluginRowViewModel> VisibleInstalled { get; } = new();
-    /// <summary>The visible installed rows, one group per main kind, for the headed layout.</summary>
+    public IReadOnlyList<CategoryChipViewModel> Categories { get; private set; } = [];
+    /// <summary>The cards of the open tab, one group per main kind.</summary>
     [ObservableProperty] private IReadOnlyList<PluginGroup> _visibleGroups = [];
-    public ObservableCollection<StoreEntryViewModel> VisibleStore { get; } = new();
 
     [ObservableProperty] private string _tab = "Installed";
     [ObservableProperty] private string _search = string.Empty;
@@ -122,47 +96,22 @@ public partial class IntegrationsHubViewModel : ObservableObject
 
     public bool IsInstalledTab => Tab == "Installed";
     public bool IsStoreTab => Tab == "Store";
-    public bool HasStore => _store.Count > 0;
+    /// <summary>How many plugins have a newer version in the loaded store list; shown on the Store tab.</summary>
+    public int UpdateCount => _store.Count(s => s.State == StoreRowState.UpdateAvailable);
+    public bool HasUpdates => UpdateCount > 0;
+    /// <summary>Nothing fits the search. An empty store list is not that: the store's own line says why it is empty.</summary>
+    public bool HasNoResults => VisibleGroups.Count == 0 && (IsInstalledTab || _store.Count > 0);
 
-    // Only what can actually be installed: planned ("coming soon") entries are not listed.
-    private static IReadOnlyList<StoreEntryViewModel> StoreFor(IEnumerable<PluginRowViewModel> installed, IPluginCatalog catalog)
-    {
-        var ids = installed.Select(r => r.Manifest.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        return catalog.StoreEntries
-            .Where(m => m.Availability != PluginAvailability.Planned && !ids.Contains(m.Id))
-            .Select(m => new StoreEntryViewModel(m))
-            .ToList();
-    }
-    public bool HasNoResults => IsInstalledTab
-        ? VisibleInstalled.Count == 0
-        : VisibleStore.Count == 0;
-
-    public IntegrationsHubViewModel(
-        IEnumerable<PluginRowViewModel> installed,
-        IPluginCatalog catalog)
+    public IntegrationsHubViewModel(IEnumerable<PluginRowViewModel> installed)
     {
         _installed = installed.ToList();
-        _store = StoreFor(_installed, catalog);
-
-        var kinds = _installed.SelectMany(r => r.Manifest.Kinds)
-            .Concat(_store.SelectMany(s => s.Manifest.Kinds))
-            .Distinct()
-            .OrderBy(k => k)
-            .Select(k => k.ToString())
-            .ToList();
-
-        var categoryList = new List<CategoryChipViewModel> { new("All", true) };
-        categoryList.AddRange(kinds.Select(k => new CategoryChipViewModel(k, false)));
-        Categories = categoryList;
-
-        Refilter();
+        Rebuild();
     }
 
     partial void OnTabChanged(string value)
     {
         OnPropertyChanged(nameof(IsInstalledTab));
         OnPropertyChanged(nameof(IsStoreTab));
-        OnPropertyChanged(nameof(HasNoResults));
         Refilter();
     }
 
@@ -183,24 +132,25 @@ public partial class IntegrationsHubViewModel : ObservableObject
 
     private void Refilter()
     {
-        VisibleInstalled.Clear();
-        var groups = new List<PluginGroup>();
-        foreach (var (row, header) in Group(_installed.Where(r => r.Matches(Search, Category)), r => r.Manifest.Kinds.FirstOrDefault()))
-        {
-            if (header is { } kind) groups.Add(new PluginGroup(PluginUi.L($"Settings_Integrations_Group_{kind}"), []));
-            groups[^1].Rows.Add(row);
-            VisibleInstalled.Add(row);
-        }
-        VisibleGroups = groups;
-
-        VisibleStore.Clear();
-        foreach (var s in _store.Where(s => s.Matches(Search, Category)))
-            VisibleStore.Add(s);
+        VisibleGroups = IsInstalledTab
+            ? GroupsOf(_installed.Where(r => r.Matches(Search, Category)).OrderBy(r => PluginUi.AiRank(r.Manifest.Id)), r => r.Manifest.Kinds)
+            : GroupsOf(_store.Where(s => s.Matches(Search, Category)).OrderBy(s => s.State != StoreRowState.UpdateAvailable).ThenBy(s => PluginUi.AiRank(s.Entry.Id)), s => s.Entry.Kinds);
 
         foreach (var c in Categories)
             c.Count = IsInstalledTab ? _installed.Count(r => r.Matches(Search, c.Key)) : _store.Count(s => s.Matches(Search, c.Key));
 
         OnPropertyChanged(nameof(HasNoResults));
+    }
+
+    private static List<PluginGroup> GroupsOf<T>(IEnumerable<T> rows, Func<T, ProviderKind[]> kinds) where T : class
+    {
+        var groups = new List<PluginGroup>();
+        foreach (var (row, header) in Group(rows, r => kinds(r).FirstOrDefault()))
+        {
+            if (header is { } kind) groups.Add(new PluginGroup(PluginUi.L($"Settings_Integrations_Group_{kind}"), []));
+            groups[^1].Rows.Add(row);
+        }
+        return groups;
     }
 
     /// <summary>Orders items by kind (stable, so each group keeps its order) and pairs the first of each kind with
@@ -216,29 +166,38 @@ public partial class IntegrationsHubViewModel : ObservableObject
         }
     }
 
-    /// <summary>Replaces the installed list and rebuilds the store list from the catalog.</summary>
-    public void Refresh(IEnumerable<PluginRowViewModel> installed, IPluginCatalog catalog)
+    /// <summary>Replaces the installed list.</summary>
+    public void Refresh(IEnumerable<PluginRowViewModel> installed)
     {
         _installed = installed.ToList();
-        _store = StoreFor(_installed, catalog);
-        OnPropertyChanged(nameof(HasStore));
+        Rebuild();
+    }
 
-        var kinds = _installed.SelectMany(r => r.Manifest.Kinds)
-            .Concat(_store.SelectMany(s => s.Manifest.Kinds))
+    /// <summary>Replaces the store list.</summary>
+    public void SetStore(IReadOnlyList<StoreRowViewModel> store)
+    {
+        _store = store;
+        OnPropertyChanged(nameof(UpdateCount));
+        OnPropertyChanged(nameof(HasUpdates));
+        Rebuild();
+    }
+
+    // One chip per kind that either list has; the chosen one stays chosen while it exists.
+    private void Rebuild()
+    {
+        var keys = _installed.SelectMany(r => r.Manifest.Kinds)
+            .Concat(_store.SelectMany(s => s.Entry.Kinds))
             .Distinct()
             .OrderBy(k => k)
             .Select(k => k.ToString())
+            .Prepend("All")
             .ToList();
 
-        // Rebuild categories, preserving the user's current selection if possible
-        var selectedKey = Categories?.FirstOrDefault(c => c.IsSelected)?.Key ?? "All";
-        var categoryList = new List<CategoryChipViewModel> { new("All", selectedKey == "All") };
-        categoryList.AddRange(kinds.Select(k => new CategoryChipViewModel(k, k == selectedKey)));
-        
-        Categories = categoryList;
+        Categories = keys.Select(k => new CategoryChipViewModel(k, k == Category)).ToList();
         OnPropertyChanged(nameof(Categories));
 
-        Refilter();
+        if (keys.Contains(Category)) Refilter();
+        else Category = "All"; // filters again
     }
 
     /// <summary>Re-reads every installed plugin's state for display.</summary>

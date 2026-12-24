@@ -37,6 +37,10 @@ public partial class SettingsViewModel
         set { if (SetProperty(ref _youtubeApiKey, value)) { OnPropertyChanged(nameof(IsYouTubeKeyValid)); } }
     }
 
+    /// <summary>The user's own AcoustID key, for "Identify by sound". Shown once NullWave has its application key.</summary>
+    [ObservableProperty] private string _acoustIdKey = string.Empty;
+    public bool HasAcoustId => SongIdentifier.AppKey.Length > 0;
+
     private string _spotifyClientId = string.Empty;
     public string SpotifyClientId { get => _spotifyClientId; set => SetProperty(ref _spotifyClientId, value); }
 
@@ -126,6 +130,7 @@ public partial class SettingsViewModel
         try
         {
             Save("YouTube", YouTubeApiKey);
+            Save(SongIdentifier.KeyName, AcoustIdKey);
             Save("Spotify:ClientId", SpotifyClientId);
             Save("Spotify:ClientSecret", SpotifyClientSecret);
             Save("SoundCloud", SoundCloudClientId);
@@ -147,7 +152,7 @@ public partial class SettingsViewModel
     [RelayCommand] private void DeleteApiKeys()
     {
         _secureDelete.DeleteApiKeys();
-        YouTubeApiKey = SpotifyClientId = SpotifyClientSecret = SoundCloudClientId = LastFmApiKey = LastFmApiSecret = OpenWeatherApiKey = string.Empty;
+        YouTubeApiKey = AcoustIdKey = SpotifyClientId = SpotifyClientSecret = SoundCloudClientId = LastFmApiKey = LastFmApiSecret = OpenWeatherApiKey = string.Empty;
         RefreshKeyStorageNotice();
         ReinitializeKeyedPlugins();
         ToastService.Instance.Show(L("Settings_ApiKeys_Deleted"), ToastType.Success);
@@ -184,7 +189,7 @@ public partial class SettingsViewModel
         }
         var (moved, failed) = await Task.Run(() => _secureDelete.DeleteEverything(options, [musicDir]));
         _secureDelete.ScheduleLeftoverWipe(failed > 0 ? options with { KeepMusic = true } : options);   // what the running app still holds open goes at the next start
-        YouTubeApiKey = SpotifyClientId = SpotifyClientSecret = SoundCloudClientId = LastFmApiKey = LastFmApiSecret = OpenWeatherApiKey = string.Empty;
+        YouTubeApiKey = AcoustIdKey = SpotifyClientId = SpotifyClientSecret = SoundCloudClientId = LastFmApiKey = LastFmApiSecret = OpenWeatherApiKey = string.Empty;
         RefreshKeyStorageNotice();
         ReinitializeKeyedPlugins();
         var text = backup == null ? L("Settings_Advanced_Wipe_Done") : string.Format(L("Settings_Advanced_Wipe_BackedUp"), backup);

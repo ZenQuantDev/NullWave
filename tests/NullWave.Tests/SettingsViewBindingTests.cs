@@ -193,6 +193,35 @@ public sealed class SettingsViewBindingTests
             finally { Services.LocalizationService.Instance.SetLanguage("en-US"); }
         });
 
+    [Fact]
+    public Task Only_one_local_AI_app_stays_on() => CollectBindingErrors(
+        vm => new Window { Width = 1200, Height = 900, Content = new NullWave.Views.Settings.SmartSortingTab { DataContext = vm } }, (_, window) =>
+        {
+            var vm = (SettingsViewModel)((Control)window.Content!).DataContext!;
+            Assert.Equal(["ollama", "lmstudio"], vm.AiApps.Select(r => r.Manifest.Id));
+            vm.KeepOneAiApp(); // both start on here
+            Assert.Equal("ollama", Assert.Single(vm.AiApps, r => r.IsEnabled).Manifest.Id);
+
+            vm.SelectedAiApp = vm.AiApps[1];
+            Assert.Equal("lmstudio", Assert.Single(vm.AiApps, r => r.IsEnabled).Manifest.Id);
+            Assert.Equal("lmstudio", vm.SelectedAiApp?.Manifest.Id);
+
+            vm.AiApps[1].UserToggled(false); // none is fine too
+            Assert.Null(vm.SelectedAiApp);
+
+            // One installed while the page shows another: the dropdown must not write its old choice back.
+            var late = vm.AiApps[1];
+            vm.PluginRows.Remove(late);
+            vm.AiApps[0].UserToggled(true);
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            Assert.Equal("ollama", vm.SelectedAiApp?.Manifest.Id);
+            vm.PluginRows.Add(late);
+            late.UserToggled(true);
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            Assert.Equal(["ollama", "lmstudio"], vm.AiApps.Select(r => r.Manifest.Id));
+            Assert.Equal("lmstudio", Assert.Single(vm.AiApps, r => r.IsEnabled).Manifest.Id);
+        });
+
     // Onboarding opens on every start until it is finished; it must not undo a language the user already picked.
     [Fact]
     public async Task Onboarding_keeps_a_language_the_user_already_picked()
