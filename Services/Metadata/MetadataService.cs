@@ -135,6 +135,8 @@ public class MetadataService
                              ?? (file.Tag.Performers.Length > 0
                                  ? string.Join(", ", file.Tag.Performers)
                                  : null);
+                // Where TagLib puts the artist of a WAV made by ffmpeg. Elsewhere it can be "Various Artists", and the name in the title is better.
+                if (string.IsNullOrWhiteSpace(artist) && filePath.EndsWith(".wav", StringComparison.OrdinalIgnoreCase)) artist = file.Tag.FirstAlbumArtist;
                 var duration = file.Properties.Duration;
                 if (filePath.EndsWith(".mp3", StringComparison.OrdinalIgnoreCase))
                     duration = Helpers.Audio.Mp3Header.Prefer(duration, Helpers.Audio.Mp3Header.LengthFromFrameCount(filePath));
@@ -198,6 +200,8 @@ public class MetadataService
         return (title, artist, null, TimeSpan.Zero);
     }
 
+    private static readonly object ArtLock = new();
+
     /// <summary>Saves the first embedded picture of an audio file to the art cache and returns its path; null if there is none or it fails.</summary>
     public async Task<string?> ExtractAlbumArtAsync(string filePath)
     {
@@ -215,6 +219,7 @@ public class MetadataService
                 var hash = Convert.ToHexString(SHA256.HashData([.. Encoding.UTF8.GetBytes(filePath), .. picture.Data.Data]))[..16];
                 var artPath = Path.Combine(NullWavePaths.ArtCacheDir, $"{hash}.jpg");
 
+                lock (ArtLock) // the player and a playlist import can finish the same song at once
                 if (!System.IO.File.Exists(artPath))
                 {
                     var part = artPath + ".tmp"; // so a crash leaves no half picture that counts as the cover

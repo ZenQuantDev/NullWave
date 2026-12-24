@@ -80,12 +80,39 @@ public sealed class AuditFixTests : IDisposable
     [Fact]
     public async Task Playlist_import_does_not_download_a_track_the_library_refuses()
     {
+        Assert.True(_library.Add(new Track { Title = "Listed Song", Artist = "Artist", Url = "https://www.youtube.com/watch?v=abcdefghijk" }));
+        Assert.Equal((0, 0, 1), await ImportListAsync("playlist", "https://www.youtube.com/playlist?list=PLtest"));
+        Assert.Empty(Directory.GetFiles(Path.Combine(_root, "downloads")));
+    }
+
+    [Fact]
+    public async Task A_song_that_a_SoundCloud_set_lists_as_a_number_gets_its_name()
+    {
+        Assert.Equal((1, 0, 0), await ImportListAsync("soundcloud_set", "https://soundcloud.com/someone/sets/a-set"));
+        var song = Assert.Single(_library.GetAll());
+        Assert.Equal(("Real Artist", "Real Name"), (song.Artist, song.Title));
+
+        // Again, with a yt-dlp that would hang when asked about the name: a song the library has needs no question.
+        Assert.Equal((0, 0, 1), await ImportListAsync("soundcloud_set_hangs", "https://soundcloud.com/someone/sets/a-set").WaitAsync(TimeSpan.FromSeconds(10)));
+    }
+
+    [Fact]
+    public async Task A_SoundCloud_set_can_be_stopped_while_a_name_is_looked_up()
+    {
+        var stopped = false;
+        await ImportListAsync("soundcloud_set_hangs", "https://soundcloud.com/someone/sets/a-set", async service => stopped = await service.StopAllAsync(TimeSpan.FromSeconds(5)));
+        Assert.True(stopped);
+        Assert.Empty(_library.GetAll());
+    }
+
+    private async Task<(int Completed, int Failed, int Skipped)> ImportListAsync(string mode, string url, Func<DownloadService, Task>? whenListed = null)
+    {
         var exe = OperatingSystem.IsWindows() ? "FakeYtDlp.exe" : "FakeYtDlp";
         var fake = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "FakeYtDlp", "bin", "Debug", "net10.0", exe);
         var downloads = Path.Combine(_root, "downloads");
         Directory.CreateDirectory(downloads);
         Environment.SetEnvironmentVariable("NULLWAVE_TOOL_YT_DLP", Path.GetFullPath(fake));
-        Environment.SetEnvironmentVariable("FAKE_YTDLP_MODE", "playlist");
+        Environment.SetEnvironmentVariable("FAKE_YTDLP_MODE", mode);
         Environment.SetEnvironmentVariable("FAKE_YTDLP_OUTDIR", downloads);
         try
         {
@@ -95,15 +122,21 @@ public sealed class AuditFixTests : IDisposable
                 p.DownloadDirectory = downloads;
                 p.DownloaderConsent = new DownloaderConsent { AcceptedVersion = DownloaderConsent.CurrentVersion, AcceptedAtUtc = DateTime.UtcNow };
             });
-            Assert.True(_library.Add(new Track { Title = "Listed Song", Artist = "Artist", Url = "https://www.youtube.com/watch?v=abcdefghijk" }));
             var service = new DownloadService(_library, _prefs, null!);
             (int Completed, int Failed, int Skipped) result = default;
             service.PlaylistBatchCompleted += (_, c, f, s) => result = (c, f, s);
 
-            await service.DownloadPlaylistAsync("https://www.youtube.com/playlist?list=PLtest");
+            var listed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            service.PlaylistBatchStarted += (_, _) => listed.TrySetResult();
 
-            Assert.Equal((0, 0, 1), result);
-            Assert.Empty(Directory.GetFiles(downloads));
+            var import = service.DownloadPlaylistAsync(url);
+            if (whenListed != null)
+            {
+                await listed.Task.WaitAsync(TimeSpan.FromSeconds(10));
+                await whenListed(service);
+            }
+            await import;
+            return result;
         }
         finally
         {

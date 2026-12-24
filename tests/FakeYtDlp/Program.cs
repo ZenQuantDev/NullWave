@@ -30,6 +30,12 @@ switch (mode)
         File.WriteAllText(listed, "fake audio data");
         Console.WriteLine(listed);
         break;
+    case "soundcloud_set_hangs":
+    case "soundcloud_set": // SoundCloud lists some songs of a set as a bare link; their names come from a second question
+        if (Array.IndexOf(args, "--flat-playlist") >= 0) { Console.WriteLine("{\"id\":\"47127631\",\"url\":\"https://api-v2.soundcloud.com/tracks/47127631\"}"); break; }
+        if (mode == "soundcloud_set_hangs") goto case "hang";
+        if (Array.IndexOf(args, "--no-download") >= 0) { Console.WriteLine("Real Name\nReal Artist\nNA\n60"); break; }
+        goto case "success";
     case "playlist_second_hangs": // two songs: the first arrives, the second stays half-written
         if (Array.IndexOf(args, "--flat-playlist") >= 0)
         {
@@ -49,7 +55,7 @@ switch (mode)
         break;
     case "partial": // leaves a half-written file, then never ends
         var template = args[Array.IndexOf(args, "--output") + 1];
-        var part = template.Replace("%(title).180s", "Half").Replace("%(id)s", "vid12345678").Replace("%(ext)s", "webm.part");
+        var part = template.Replace("%(title).180B", "Half").Replace("%(id).30B", "vid12345678").Replace("%(ext)s", "webm.part");
         File.WriteAllText(part, "half");
         Console.WriteLine("[download] 50.0% of 10.00MiB");
         Thread.Sleep(Timeout.Infinite);

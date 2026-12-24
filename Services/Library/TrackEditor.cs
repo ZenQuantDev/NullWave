@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using NullWave.Helpers;
@@ -140,13 +141,62 @@ public static class TrackEditor
     public static IReadOnlyList<string> MergeArgs(string listFile, string output) =>
         ["-hide_banner", "-nostdin", "-y", "-f", "concat", "-safe", "0", "-i", listFile, "-map", "0:a:0", "-map_metadata", "0", "-c", "copy", output];
 
-    /// <summary>Joins FLAC files by decoding them: a concat list drops, without an error, a file whose blocks are larger than those of the first.</summary>
-    public static IReadOnlyList<string> MergeFlacArgs(IReadOnlyList<string> inputs, string output)
+    /// <summary>Sample rate, bits and channels of an audio file.</summary>
+    public sealed record AudioFormat(int Rate, int Bits, int Channels, string Layout);
+
+    /// <summary>Reads the format of a FLAC file with ffprobe; null when that fails.</summary>
+    public static async Task<AudioFormat?> ReadFormatAsync(string path, CancellationToken ct = default)
+    {
+        try
+        {
+            var result = await ProcessRunner.RunAsync("ffprobe", ["-v", "error", "-print_format", "json", "-select_streams", "a:0",
+                "-show_entries", "stream=sample_rate,bits_per_raw_sample,channels,channel_layout", path], TimeSpan.FromSeconds(30), ct);
+            if (result.ExitCode != 0) return null;
+            using var doc = JsonDocument.Parse(result.StandardOutput);
+            var s = doc.RootElement.GetProperty("streams")[0];
+            return new(int.Parse(s.GetProperty("sample_rate").GetString()!, CultureInfo.InvariantCulture),
+                int.Parse(s.GetProperty("bits_per_raw_sample").GetString()!, CultureInfo.InvariantCulture),
+                s.GetProperty("channels").GetInt32(), s.GetProperty("channel_layout").GetString()!);
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or JsonException or KeyNotFoundException or FormatException
+            or InvalidOperationException or IndexOutOfRangeException) { return null; }
+    }
+
+    /// <summary>What has to be the same in all files that are joined without decoding; else the rest plays as noise or at a wrong speed. Empty when ffprobe fails.</summary>
+    public static async Task<string> ReadStreamKeyAsync(string path, CancellationToken ct = default)
+    {
+        try
+        {
+            var result = await ProcessRunner.RunAsync("ffprobe", ["-v", "error", "-select_streams", "a:0", "-show_data_hash", "md5", "-show_entries",
+                "stream=codec_name,profile,sample_rate,channels,bits_per_sample,bits_per_raw_sample,extradata_hash" + (path.EndsWith(".wma", StringComparison.OrdinalIgnoreCase) ? ",bit_rate" : ""), // WMA decodes by its bit rate
+                "-of", "csv=p=0", path], TimeSpan.FromSeconds(30), ct);
+            var key = result.ExitCode == 0 ? result.StandardOutput.Trim() : "";
+            // Vorbis keeps its decoding tables in the header, once per file. For other formats the header may differ without harm.
+            var hash = key.StartsWith("vorbis,", StringComparison.Ordinal) ? -1 : key.IndexOf(",MD5:", StringComparison.Ordinal);
+            return hash < 0 ? key : key[..hash];
+        }
+        catch (System.ComponentModel.Win32Exception) { return ""; }
+    }
+
+    /// <summary>
+    /// Joins FLAC files by decoding them: a concat list drops, without an error, a file whose blocks are larger than those of the first.
+    /// ffmpeg gives the result the format of the first file, so files that differ are all brought to the best one first.
+    /// </summary>
+    public static IReadOnlyList<string> MergeFlacArgs(IReadOnlyList<string> inputs, string output, IReadOnlyList<AudioFormat>? formats = null)
     {
         var args = new List<string> { "-hide_banner", "-nostdin", "-y" };
         foreach (var input in inputs) { args.Add("-i"); args.Add(input); }
+        var convert = "";
         var streams = string.Concat(Enumerable.Range(0, inputs.Count).Select(i => $"[{i}:a:0]"));
-        args.AddRange(["-filter_complex", $"{streams}concat=n={inputs.Count}:v=0:a=1,{FixedBlocks}[a]", "-map", "[a]", "-map_metadata", "0", "-c", "flac", output]);
+        if (formats != null && formats.Distinct().Count() > 1)
+        {
+            var widest = formats.MaxBy(f => f.Channels)!;
+            var best = $"aformat=sample_rates={formats.Max(f => f.Rate)}:channel_layouts={widest.Layout}:sample_fmts={(formats.Max(f => f.Bits) > 16 ? "s32" : "s16")}";
+            convert = string.Concat(formats.Select((f, i) => // mono by hand: ffmpeg makes it 3 dB quieter
+                $"[{i}:a:0]{(f.Channels == 1 && widest.Channels == 2 ? "pan=stereo|c0=c0|c1=c0," : "")}{best}[f{i}];"));
+            streams = string.Concat(Enumerable.Range(0, inputs.Count).Select(i => $"[f{i}]"));
+        }
+        args.AddRange(["-filter_complex", $"{convert}{streams}concat=n={inputs.Count}:v=0:a=1,{FixedBlocks}[a]", "-map", "[a]", "-map_metadata", "0", "-c", "flac", output]);
         return args;
     }
 
@@ -159,7 +209,7 @@ public static class TrackEditor
     {
         stem = string.Concat(stem.Select(c => FileNamer.InvalidChars.Contains(c) || c < 32 ? '_' : c)).Trim();
         if (stem.Length == 0) stem = "track";
-        if (stem.Length > 120) stem = stem[..120];
+        stem = FileNamer.TruncateToByteLimit(stem.Length > 120 ? stem[..120] : stem, 240); // Linux counts bytes: 255 for a name
         var path = Path.Combine(directory, stem + extension);
         for (var n = 2; File.Exists(path); n++) path = Path.Combine(directory, $"{stem} ({n}){extension}");
         return path;
