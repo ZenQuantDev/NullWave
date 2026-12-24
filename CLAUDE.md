@@ -10,7 +10,7 @@ NullWave is a music player and organizer (Avalonia 12, .NET 10, SQLite, LibVLC) 
 Branch: `dev/v0.7.0` (target 2-3 Jan 2027). `main` is protected: changes reach it by pull request only.
 
 ## Rules (the maintainer's, always apply)
-- Do not commit, push, rewrite history, merge or open PRs unless asked. When asked: one commit per topic unless told "one commit"; no Co-Authored-By or other AI trailer; no model names in commit text.
+- Do not commit, push, rewrite history, merge or open PRs unless asked. When asked: at most 15 commits a day per session, so put related topics together; no Co-Authored-By or other AI trailer; no model names in commit text.
 - Research first, reuse existing helpers, change only what the task needs. Ask 2-3 short questions if something is ambiguous.
 - Never open `.env`, API keys, the plugin-store private key (`nullwave-store.key`), or the real user data folders. Never kill a running `NullWave.exe`.
 - Only the maintainer is a commit author. Do not merge Dependabot PRs; apply the bump yourself in `Directory.Packages.props` and update `THIRD-PARTY-NOTICES.md` and `LICENSES/`.

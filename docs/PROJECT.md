@@ -17,7 +17,9 @@
 
 ## Standing rules
 
-- No commit or push until the maintainer says so; one commit per topic unless told "one commit"; no AI attribution lines. Push with the GitHub CLI login if the credential manager hangs
+- No commit or push until the maintainer says so; no AI attribution lines.
+  **At most 15 commits a day for each session** (owner, 24-Dec-2026; merge commits count, the day is the owner's local day). So put related fixes, their tests and docs into one commit. At the limit, wait for the next day or ask. Pushed commits are not rewritten to get the number down.
+  Push with the GitHub CLI login if the credential manager hangs
   (command in `CLAUDE.md`). Docs go along with the change they belong to; an important docs correction may be committed by itself (owner, 24-Dec-2026).
 - Design choices are the owner's: suggest two or three ways and let them choose what to keep, change or drop.
 - Never open `.env` or touch API keys, the real data folders or the private store key. Do not kill the maintainer's running NullWave.
@@ -107,6 +109,7 @@ playing, playlists. Audiobooks are not used by the owner, but stay.
 | Smaller files for the phone | Yes, but ask the user first |
 | Download button on a song | Yes. Today only a failed download can be tried again |
 | Full-screen player | Yes, like Spotify's; the same thing as TV mode |
+| Built ahead, hidden | Sync, full-screen player, yearly recap, downloadable wallpapers and system notifications are built in the 0.7.1 branch and stay hidden until a later version. First the present work is checked ([FUTURE-DESIGN 27](FUTURE-DESIGN.md)) |
 | Yearly recap | Yes, made only on the PC |
 | Languages | Georgian first, then other common ones. Made and checked by the community; AI alone is not enough of a check |
 | Demo of the app | A GIF or short video for README, website and Reddit; Claude helps to make it |
