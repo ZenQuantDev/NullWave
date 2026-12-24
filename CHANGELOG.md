@@ -9,7 +9,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
-- **Command palette** (Ctrl+K, or the button in the search box): one box to run commands, change page, play a song or open a playlist.
+- **Command palette** (Ctrl+K, or the button in the search box): one box to run commands, change page, play a song, open a playlist or a saved search.
 - **Online search**: type in the palette and choose "Search online" to search YouTube and SoundCloud. Listen first, then add the song or
   download it. "Find another version" in the failed downloads list uses the same search.
 - **Lyrics panel**: synced lyrics that follow the song, from the song file or from LRCLIB (free, no key; switch it on in
@@ -196,6 +196,29 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Linux: deleting the API keys in a second data folder made the keys of the normal folder unreadable.
 - Linux: the window opened about 10 seconds late while the keyring was closed or not set up.
 - Linux: GNOME showed a gear instead of the NullWave logo (AppImage and AUR package).
+- A shuffled playlist plays every song once before one comes again, "Previous" goes back to the song heard before, and the
+  queue follows the song you clicked. "Add to queue" also works for a song that was already lined up.
+- "Re-sync metadata" removed the tags you had typed. It now only adds tags, and automatic tagging leaves songs that have tags alone.
+- Undo after removing songs puts them back at their old place in every playlist, also when their drive is unplugged.
+- "Wipe everything" went on when the safety copy could not be saved. Now nothing is wiped then.
+- Backups contain playlist covers and wallpapers. After a time with a wrong clock, backups with a date in the future no longer
+  push out the real ones or win a recovery.
+- Importing a playlist with a name that is already used mixed the two playlists at the next start.
+- Downloads as WAV, songs with very long Japanese, Chinese or Korean titles (Linux) and SoundCloud sets work.
+- A new song at the path of an old one no longer shows the old cover, and an error page is no longer saved as a cover.
+- Muting while a song fades in or out stays muted.
+- Searching for "Artist - Title" finds the song. The Radio Browser catalog comes back after a start without internet.
+- Importing a folder says how many files failed, and a full disk leaves no half-copied song.
+- "Restart to update" asks about running downloads first, like closing the window.
+- An API key you empty and save is really removed.
+- Linux: when the keyring is locked, NullWave says that saved keys can't be read, and does not pair devices with a temporary identity.
+- Adding, moving or removing songs in the playlist that plays changes what comes next, without losing songs, also with shuffle.
+- Starting a playlist whose first song is still downloading no longer ends the one that plays.
+- The volume no longer jumps when you move the slider or pause while songs fade into each other.
+- Undo also works when a song and its playlist were both removed, and says so when a song cannot be brought back.
+- Songs from a SoundCloud set get their real names, and pages with a person's likes, tracks or reposts import all songs.
+- Track editor: joining WAV, M4A, OGG or WMA files that do not fit together made noise. Now NullWave says that they cannot be joined.
+- Track editor: joining FLAC files with different sample rates, bit depths or channels uses the best of them; before, the first file decided.
 
 ### Removed
 
