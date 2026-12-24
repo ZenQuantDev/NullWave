@@ -94,7 +94,8 @@ public partial class LibraryService
                     }
                     catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                     {
-                        Log.Warning(ex, "[Library] Could not move {Path} to its artist folder", from);
+                        // Mostly a file that another program (or the cover and loudness readers) has open; it stays where it is and still plays.
+                        Log.Warning("[Library] Could not move {Path} to its artist folder: {Reason}", from, ex.Message);
                         failed++;
                     }
                 }

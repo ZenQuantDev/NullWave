@@ -63,6 +63,8 @@ public static class TrackMenu
             entries.Add(AppMenu.Action(L["ContextMenu_Merge"], MaterialIconKind.CallMerge, () => _ = MergeAsync(root, targets)));
         if (targets.Any(TrackEditService.CanEdit) || targets.Any(t => File.Exists(t.AlbumArtPath)))
             entries.Add(AppMenu.Item(L["ContextMenu_Convert"], MaterialIconKind.FileSwapOutline, lib.ConvertCommand, targets));
+        if (root.CanIdentifySongs && targets.Any(SongIdentifier.CanIdentify))
+            entries.Add(AppMenu.Action(L["ContextMenu_Identify"], MaterialIconKind.Fingerprint, () => root.IdentifySongs(targets)));
         entries.AddRange(SendTo(root, many ? L["Share_Selection"] : track.Title, null, targets));
         // Only the conversion that changes something.
         if (targets.Any(t => t.MediaType != MediaType.Audiobook))

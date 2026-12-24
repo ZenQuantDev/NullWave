@@ -43,7 +43,7 @@ public partial class ConfirmDialog : Window
     /// <summary>Adds a tick box under the message (for choices that belong to this confirmation); read it back with <see cref="IsOptionChecked"/>.</summary>
     public ConfirmDialog AddOption(string label, bool isChecked)
     {
-        OptionsPanel.Children.Add(new CheckBox { Content = label, IsChecked = isChecked });
+        OptionsPanel.Children.Add(new CheckBox { Content = new TextBlock { Text = label, TextWrapping = Avalonia.Media.TextWrapping.Wrap }, IsChecked = isChecked });
         OptionsPanel.IsVisible = true;
         return this;
     }

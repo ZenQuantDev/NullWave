@@ -417,6 +417,35 @@ public partial class MainViewModel
         });
     }
 
+    /// <summary>"Identify by sound" is offered once NullWave has its AcoustID application key and the user saved their own.</summary>
+    public bool CanIdentifySongs => SongIdentifier.AppKey.Length > 0 && !string.IsNullOrEmpty(_keyStore.GetKey(SongIdentifier.KeyName));
+
+    /// <summary>Asks AcoustID what these songs are, shows the names it gave and saves the ones the user leaves ticked.</summary>
+    public void IdentifySongs(System.Collections.Generic.IReadOnlyList<Track> tracks) => RunMaintenanceTask("Identify", false, async ct =>
+    {
+        var strings = LocalizationService.Instance;
+        using var http = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(20) };
+        var songs = tracks.Where(SongIdentifier.CanIdentify).ToList();
+        var (found, result) = await new SongIdentifier(http, SongIdentifier.AppKey, _keyStore.GetKey(SongIdentifier.KeyName) ?? "").FindAsync(songs, ct);
+        if (result != IdentifyResult.Done)
+            await Dispatcher.UIThread.InvokeAsync(() => ToastService.Instance.Show(strings[$"Identify_{result}"], ToastType.Warning, 10000));
+        if (found.Count == 0)
+            return () => { if (result == IdentifyResult.Done) ToastService.Instance.Show(strings["Identify_None"], ToastType.Info); };
+
+        Views.ConfirmDialog? dialog = null;
+        var yes = await DialogService.Instance.ShowDialogAsync<bool>(() =>
+        {
+            dialog = new Views.ConfirmDialog(strings["Identify_Title"], string.Format(strings["Identify_Review"], found.Count, songs.Count)).Safe();
+            dialog.Width = 520;
+            foreach (var (track, match) in found) dialog.AddOption($"{track.Artist} - {track.Title}\n→ {match.Artist} - {match.Title}", true);
+            return dialog;
+        });
+        if (!yes) return () => { };
+        var accepted = await Dispatcher.UIThread.InvokeAsync(() => found.Where((_, i) => dialog!.IsOptionChecked(i)).ToList());
+        var saved = await Task.Run(() => _library.ApplyIdentified(accepted));
+        return () => { Library.Refresh(); ToastService.Instance.Show(string.Format(strings["Identify_Saved"], saved), ToastType.Success); };
+    });
+
     private async Task<bool> ConfirmTitleCleanupAsync(LibraryService.TitleCleanupPlan plan)
     {
         var strings = LocalizationService.Instance;
