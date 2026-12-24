@@ -196,6 +196,7 @@ public partial class UserProfileViewModel : ViewModelBase, IDisposable
         set
         {
             _username = value;
+            _shareQr = null; // it carries the name and the bio
             OnPropertyChanged();
             OnPropertyChanged(nameof(UsernameDisplay));
             MarkDirty();
@@ -208,6 +209,7 @@ public partial class UserProfileViewModel : ViewModelBase, IDisposable
         set
         {
             _bio = value.Length > 160 ? value[..160] : value;
+            _shareQr = null; // it carries the name and the bio
             OnPropertyChanged();
             OnPropertyChanged(nameof(BioLength));
             OnPropertyChanged(nameof(BioDisplay));
@@ -323,25 +325,40 @@ public partial class UserProfileViewModel : ViewModelBase, IDisposable
 
     private async Task ManualSaveAsync() { _saveTimer?.Dispose(); IsSavingChanges = true; await SaveInternalAsync(showToast: true); }
 
+    /// <summary>At quit: writes a change the 2 second timer has not saved yet.</summary>
+    public void SaveNow()
+    {
+        if (!IsDirty) return;
+        _saveTimer?.Dispose();
+        try { Task.Run(WriteProfileAsync).Wait(TimeSpan.FromSeconds(2)); }
+        catch (AggregateException ex) { Log.Error(ex, "Failed to save user profile."); }
+    }
+
+    private async Task WriteProfileAsync()
+    {
+        string dir = NullWavePaths.DataDir;
+        if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
+        string filePath = NullWavePaths.ProfilePath;
+        var data = new ProfileData(Username, Bio, string.IsNullOrEmpty(_avatarPath) ? null : Path.GetFileName(_avatarPath), string.IsNullOrEmpty(_bannerImagePath) ? null : Path.GetFileName(_bannerImagePath), _installId, _createdAt);
+        string json = JsonSerializer.Serialize(data, new JsonSerializerOptions { WriteIndented = true });
+        // Written aside and swapped in: a crash half way must not leave a cut-off profile, which loads as blank.
+        var temp = $"{filePath}.{Guid.NewGuid():N}.tmp";
+        try
+        {
+            await File.WriteAllTextAsync(temp, json);
+            File.Move(temp, filePath, overwrite: true);
+        }
+        finally { if (File.Exists(temp)) File.Delete(temp); }
+        _savedUsername = data.Username; _savedBio = data.Bio; _savedHasAvatar = HasAvatar; _savedAvatarPath = _avatarPath; _savedBannerImagePath = _bannerImagePath;
+    }
+
     private async Task SaveInternalAsync(bool showToast)
     {
         try
         {
-            string dir = NullWavePaths.DataDir;
-            if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
-            string filePath = NullWavePaths.ProfilePath;
-            var data = new ProfileData(Username, Bio, string.IsNullOrEmpty(_avatarPath) ? null : Path.GetFileName(_avatarPath), string.IsNullOrEmpty(_bannerImagePath) ? null : Path.GetFileName(_bannerImagePath), _installId, _createdAt);
-            string json = JsonSerializer.Serialize(data, new JsonSerializerOptions { WriteIndented = true });
-            // Written aside and swapped in: a crash half way must not leave a cut-off profile, which loads as blank.
-            var temp = $"{filePath}.{Guid.NewGuid():N}.tmp";
-            try
-            {
-                await File.WriteAllTextAsync(temp, json);
-                File.Move(temp, filePath, overwrite: true);
-            }
-            finally { if (File.Exists(temp)) File.Delete(temp); }
-            _savedUsername = Username; _savedBio = Bio; _savedHasAvatar = HasAvatar; _savedAvatarPath = _avatarPath; _savedBannerImagePath = _bannerImagePath;
+            await WriteProfileAsync();
             MarkDirty();
+            if (_shareCode.Length > 0) await Dispatcher.UIThread.InvokeAsync(EnsureShareAssets); // the pass on screen follows a new name
             if (showToast) { await Dispatcher.UIThread.InvokeAsync(() => ShowSaveToast = true); await Task.Delay(2500); await Dispatcher.UIThread.InvokeAsync(() => ShowSaveToast = false); }
         }
         catch (Exception ex) { Log.Error(ex, "Failed to save user profile."); }
