@@ -71,7 +71,10 @@ Contents: 1 Track identity and fingerprinting - 2 Song recognition - 3 Subsonic 
 6. **Lyrics from the app's LRCLIB cache** via the `songLyrics` extension.
 7. Later: Tailscale/WireGuard hint page for use outside the home, no port forwarding advice.
 
-**Open questions:** Kestrel vs a small handler; transcoding (needs ffmpeg or VLC, maybe skip in v1); should clients write (favorites, play counts) by default; does it run only while the window is open or also from the tray.
+**Owner, 24-Dec-2026:** wanted for the phone, at home and outside. Clients may write favorites and play counts. It also runs from the tray. Smaller files for the phone (transcoding with ffmpeg): yes, after asking the user.
+This changes the first version: play counts and favorites are not read-only, and "outside" needs a safe way in (proposal: Tailscale), because the design keeps the server on the private network.
+
+**Open questions:** Kestrel vs a small handler. Proposal for the tray: the icon shows when a phone is connected, the PC stays awake only while a song is sent, and one click stops the server.
 
 ## 4. Portable mode (not for 0.7.0; analysis only)
 
@@ -119,6 +122,7 @@ A poster series, one per major flower codename (Blue Orchid, Oxeye Daisy, Christ
 - **Rules:** use only your own artwork, photos you took, or public-domain / CC0 botanical images (Wikimedia Commons, museum open-access collections); never reuse another designer's poster layout or flower cutouts, and keep a credits file listing each image source and license. Fonts must be free for commercial use (SIL OFL, for example Anton or Bebas Neue); add them to THIRD-PARTY-NOTICES if shipped.
 - **Style:** same grid for every release (flower cutout, one tall condensed word, a small details row such as version and date), the release's accent colors from the theme, so posters and the signature edition match. Christmas Rose: the flower in its own tones with spruce, frost and candle gold, not white with red.
 - **Files:** 2x PNG/WebP under about 400 KB each in `site/img/` (website) and the original Affinity file kept outside the repo; add the social preview through GitHub Settings (a manual owner step).
+- **Owner, 24-Dec-2026:** Claude helps with the banner. Drawn shapes (SVG) and the free pictures already in the app are fine; still no generated images.
 - **Open:** how to credit the maker in the repository (the maintainer), and whether the same art becomes an in-app wallpaper (separate licensing check per image).
 
 ## 6. Sidebar upgrade (built for 0.7.0)

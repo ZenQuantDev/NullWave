@@ -7,6 +7,7 @@
 - [Standing rules](#standing-rules)
 - [Releases and names](#releases-and-names)
 - [Product decisions](#product-decisions)
+- [Owner answers of 24-Dec-2026](#owner-answers-of-24-dec-2026)
 - [Decisions D1 to D16](#decisions-d1-to-d16)
 - [Decided, do not redo](#decided-do-not-redo)
 - [Known and left as is](#known-and-left-as-is)
@@ -17,7 +18,8 @@
 ## Standing rules
 
 - No commit or push until the maintainer says so; one commit per topic unless told "one commit"; no AI attribution lines. Push with the GitHub CLI login if the credential manager hangs
-  (command in `CLAUDE.md`).
+  (command in `CLAUDE.md`). Docs go along with the change they belong to; an important docs correction may be committed by itself (owner, 24-Dec-2026).
+- Design choices are the owner's: suggest two or three ways and let them choose what to keep, change or drop.
 - Never open `.env` or touch API keys, the real data folders or the private store key. Do not kill the maintainer's running NullWave.
 - Everything built for a later release stays hidden behind `DevMode.ShowV07Features` until it is tested. Nothing is unhidden before the maintainer has tested it.
 - Do not change the look of the main window. Layouts must adapt to the window size.
@@ -68,7 +70,7 @@ same person; it also needs write access and goes through pull requests like any 
 - Sidebar: no full redesign, at most 6 pins. Colours of Favorites, Recently Added and sources stay different on purpose.
 - The Christmas Rose theme has no snow, particles or extra animation, so old hardware is fine. TrueBlack keeps its black surfaces and takes only the accent.
 - Subsonic server: 0.8.0, without accounts (one generated key per device). Portable mode and Discord Rich Presence were dropped from 0.7.0 and are not planned now.
-- TV mode (like Spotify's fullscreen mode): yes, later. The gamepad stays a small extra.
+- TV mode (a full-screen player like Spotify's): yes, later. The gamepad stays a small extra.
 - Languages, later: Georgian, German, Italian, French, Chinese (Simplified and Traditional), Korean, Japanese, Spanish, through community translation. The maintainer can verify Georgian.
 
 **Plugins and store** ([PLUGINS.md](PLUGINS.md))
@@ -79,6 +81,36 @@ same person; it also needs write access and goes through pull requests like any 
 - `github.io` address, built from `site/` in this repository, docs pages reuse `GUIDE.md`. No custom domain.
 - SignPath (free signing) was put off by the owner on 23-Dec-2026: it wants independent reviews of the project first.
 - Release banners are made by hand by the owner ([FUTURE-DESIGN 5b](FUTURE-DESIGN.md)).
+
+## Owner answers of 24-Dec-2026
+
+**The idea in one line.** As comfortable as a paid music service, but free and for everyone: a link from YouTube becomes a song with the right name, cover and tags, in your own library.
+In public texts, no brand names or logos of others as advertising (see [DISCLAIMER.md](../DISCLAIMER.md)).
+
+**Who it is for.** First the owner and a few friends, but anyone should be able to use it. The goal is fun, not income; a Ko-fi link is possible, not needed. News goes to Reddit and the owner's
+social media, nothing else. Nobody tests releases beforehand, so the checks by Claude and CI matter more.
+
+**How it is used.** About 600 songs, mostly from YouTube. The owner listens mostly **on the phone**, with files copied from NullWave (Samsung Music; Quick Share or cable), and on the PC while playing games. Most used: adding and cleaning up songs,
+playing, playlists. Audiobooks are not used by the owner, but stay.
+
+| Topic | Decision |
+|---|---|
+| Bug found shortly before a release | Critical: fix it; move the date only if the time is too short. Small: write it down, fix it in the next version |
+| Time between releases | Two weeks is fine, three weeks to a month is fine too |
+| ARM64 | Test on GitHub's ARM64 machines if that works. If not, publish the files and say that they are not tested |
+| Name of 0.7.1 | "The Great Wave" |
+| Pairing ideas | All five are wanted: rescue, guest pass, mixtape, our mix, chain playlist |
+| Copied link | Offer it by itself ("Add this link?"), with a switch to turn it off. It must be safe: only web links, never other copied text, nothing sent before the click, nothing in the log |
+| Sync | The user chooses what and how. All details: [PAIRING.md](PAIRING.md), "Sync: owner's rules" |
+| Phone (0.8.0) | Wanted, at home and outside. The phone may change favorites and play counts. The server also runs from the tray |
+| Smaller files for the phone | Yes, but ask the user first |
+| Download button on a song | Yes. Today only a failed download can be tried again |
+| Full-screen player | Yes, like Spotify's; the same thing as TV mode |
+| Yearly recap | Yes, made only on the PC |
+| Languages | Georgian first, then other common ones. Made and checked by the community; AI alone is not enough of a check |
+| Demo of the app | A GIF or short video for README, website and Reddit; Claude helps to make it |
+
+Nothing to do: accents in the light theme look right, window resizing is no longer a problem.
 
 ## Decisions D1 to D16
 
@@ -180,15 +212,14 @@ Not planned. Every idea keeps its smallest first version so it can be picked up 
 
 | Idea | Smallest first version | Fit |
 | --- | --- | --- |
-| Library Doctor | One screen listing dead paths, duplicates, zero durations, inconsistent names, garbled tags; dry-run, fix, undo; reuses existing maintenance tools | Very high |
+| Library Doctor (the single tools exist in Settings > Maintenance; missing is one page for all) | One screen listing dead paths, duplicates, zero durations, inconsistent names, garbled tags; dry-run, fix, undo; reuses existing maintenance tools | Very high |
 | Tag mojibake rescue | Detect mis-decoded ID3 text and offer a re-decode preview | High |
 | Phone sync profile | Saved export target with rules; copies only the difference | High |
-| Local yearly recap | Generated from play history; shareable image; no telemetry | High |
-| Waveform seek bar | Precompute peaks offline; render inside the seek bar | Med-High |
+| Waveform seek bar (today only the track editor shows a waveform, the seek bar is a plain line) | Precompute peaks offline; render inside the seek bar | Med-High |
 | Library reorganization with undo | Dry-run preview with template paths; the audit journal gains its first consumer | Med |
 | Harmonic queue from tags | Read existing key/BPM tags and queue compatible tracks; no analysis engine; avoid AGPL libraries | Med |
 | Campfire (LAN shared queue) | On top of pairing ([PAIRING.md](PAIRING.md), FUTURE-DESIGN 15) | Med |
-| "Report" button | Opens a pre-filled GitHub issue with the redacted log | Med |
+| "Report a problem" button (does not exist yet; today: Help > Export support bundle and the GitHub page) | Opens a pre-filled GitHub issue with the redacted log | Med |
 | One icon style for everything | An option in Appearance that gives every icon and similar button the same style, accent tile or coloured | Med |
 | Artist biography without Last.fm Pro | A Wikipedia source matched through MusicBrainz, so a namesake is not shown | Med |
 | Pairing without copy and paste | Find devices on the local network, then compare the 6-digit code. Needs a protocol change (the invite's secret token is what protects the code today) | Med |

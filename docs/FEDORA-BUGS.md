@@ -119,6 +119,8 @@ Windows session with a tested patch. Fedora, 24-Dec-2026: Debug and Release with
 | Keyring | keyring reset, or data copied from another computer: the advice "unlock it" could not help. The message now names the way out, and shows on the API keys page too. After "Delete keys", pairing waits for a restart | mixed |
 
 **Left open, for after 0.7.0:**
+- Closing NullWave or "Restart to update" in the first seconds after adding a YouTube link does not ask, and the link is gone (seen once on Windows, 24-Dec-2026). Cause, read in the code: `TrackInputViewModel.AddTrackAsync`
+  waits for the lookup (needed for the "split this mix?" question) before the song is in the library, and `MainWindow.MustAsk` knows only downloads. Idea: count a running add as busy too.
 - The last song of a playlist plays a second time in its own place when it was queued by hand or moved up in the queue, and comes back when it was taken out of the queue. In library order the
   songs after the playing one can play again after the end when an earlier song was queued by hand.
 - Moving a song in the playing playlist, or putting one back in the middle, rebuilds the automatic part of the queue, so an order made there by hand is lost.
@@ -129,7 +131,7 @@ Windows session with a tested patch. Fedora, 24-Dec-2026: Debug and Release with
 
 **Measured with real sound, 24-Dec-2026** (VLC, silent sound device): moving the volume during a crossfade takes effect at once without a jump; muted during a fade stays silent to the end; pause during a crossfade
 fades from the present volume, and play comes back to the full one.
-**Not tried by hand:** the update path (needs an installed copy and a real update), a real SoundCloud set, a locked real keyring, all of it on Windows.
+**Not tried by hand:** a real SoundCloud set, a real keyring that is locked or was reset. On Windows the tests pass, and "Wipe everything" and "Restart to update" were tried in Windows Sandbox (`f498aa0`).
 
 ## Seen on 23-Dec-2026, but not NullWave bugs
 

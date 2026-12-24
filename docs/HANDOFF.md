@@ -17,7 +17,7 @@ There is no 0.6.7. Schema 13 is in: no more database changes in 0.7.0. Debug and
 | Second and third look, 29 + 18 points | fixed on Fedora: library and data `664720f`, downloads and track editor `0f953a8`, playback `68bf42f` |
 | Website, 8 small findings | the Windows session has merged the patch into its 0.7.1 work |
 | Small points left open | listed in FEDORA-BUGS.md, planned for 0.7.1 (`ROADMAP.md`); none stops the release |
-| Windows: tests and hand checks of these fixes | **not done yet** (see "Not checked by anyone yet") |
+| Windows, at `f498aa0` | tests, builds, "Wipe everything" and "Restart to update" are fine. One small gap found (FEDORA-BUGS, "Left open": a link that is still looked up) |
 
 Who does what: the Windows session has the website, the front end and `dev/v0.7.1`; the Fedora session has the back end of 0.7.0.
 
@@ -31,7 +31,7 @@ Changelog lines to use when two of them are shown:
 1. Owner: the boxes still open in [HOME-TESTS.md](HOME-TESTS.md) (support bundle, laptop battery, audio by ear), section B of
    [FEDORA-CHECKLIST-0.7.0.md](FEDORA-CHECKLIST-0.7.0.md), and Stop once on a real playlist download. Claude's part of the Fedora checklist is done; results and bugs are in [FEDORA-BUGS.md](FEDORA-BUGS.md).
    Open there: the pairing clock (item 19) and the small points under "Left open" of the code audit; none stops the release. 5 and 6 are not ours.
-2. Owner: the release banner (the README screenshots are new since 23-Dec-2026).
+2. Release banner: drafts are there, the owner chooses (the README screenshots are new since 23-Dec-2026).
 3. Release rehearsal: done 23-Dec-2026 after the last fixes (run 51395035237 from `613ecf9`, all green, nothing published). Windows x64: hashes match and the portable build walked
    through every screen without a warning. Linux x64: tar.gz and AppImage start, play and exit, update from 0.6.6 works. Not started by anyone: the ARM64 packages.
    **Do it again before the release:** the fixes of 24-Dec-2026 changed code. The Windows session does this.
@@ -46,7 +46,11 @@ Also: show the features still hidden, better tags (first the owner sends the num
 Fixes for 0.7.0 go to `dev/v0.7.0` first and are then taken over into `dev/v0.7.1`.
 `main` allows no merge commits: use "Rebase and merge" for 0.7.0, then move the new branch: `git rebase --onto origin/main dev/v0.7.0 dev/v0.7.1`. The owner approves the release by hand.
 
+**Owner answers of 24-Dec-2026** (sync, phone, download button, full-screen player, bugs before a release): [PROJECT.md](PROJECT.md), "Owner answers of 24-Dec-2026".
+
 **Waiting for the owner:**
+- Release banner: choose one of two drafts by Claude (24-Dec-2026, a drawn Christmas rose or the winter print by Hiroshige), or say what to change. They are on the Fedora laptop in `artifacts/banners/release-0.7.0/`, not in git.
+- Order of the versions (proposal by Claude): 0.7.2 only gets the lasting song keys that the phone server needs, then the phone server (0.8.0), then song recognition. Reason: the owner listens mostly on the phone.
 - **Clipboard question.** Reading the clipboard has not worked since Avalonia 12 (`ClipboardHelper.GetTextAsync` looks for methods that no longer exist). The fix is
   one line (`await clipboard.TryGetTextAsync()`), but it was **not** made: opening the Add box would then look up a copied link online without a click, and
   opening Profile would load a copied profile code by itself. `PRIVACY.md` says nothing about it. Proposal: 0.7.1, with a small "Add this link?" message first.
@@ -70,6 +74,9 @@ Fixes for 0.7.0 go to `dev/v0.7.0` first and are then taken over into `dev/v0.7.
 ## Already checked: do not do it again
 - **Claude, 24-Dec-2026, Fedora, with all fixes of the audit:** Debug and Release without warnings, 2574 tests, smoke walk 77 steps with 0 failures (its pictures were not looked through).
   Volume, mute and pause during a crossfade, measured on a silent sound device after the second look.
+- **Claude, 24-Dec-2026, Windows, `f498aa0`:** Debug and Release without warnings, 2574 tests; "Wipe everything" in Windows Sandbox while a song played: the copy in Documents has the library, the settings
+  and the preferences, and NullWave starts as new. GitHub CI is green on Windows and Linux.
+  Updating in the Sandbox with test builds that take updates from a local folder: "Restart to update" also while a download runs (all three answers), a test version offered and taken back. About names a Portable.zip copy correctly.
 - **Claude, 23-Dec-2026, Fedora 45 laptop:** tar.gz and AppImage, update from 0.6.6, radio, sound settings (measured, not heard), MPRIS, downloads, lyrics, palette, track editor, winter pictures, file rights;
   the plugin store from its real address (install, play, remove SomaFM and laut.fm).
   Pairing over Wi-Fi with the laptop as host and the PC as guest (same code on both, no firewall change needed). Details and what was not tried: [FEDORA-BUGS.md](FEDORA-BUGS.md).
@@ -91,14 +98,14 @@ Fixes for 0.7.0 go to `dev/v0.7.0` first and are then taken over into `dev/v0.7.
   no connect-time guard in `UrlGuard` (reason in the file); `LoudnessScanner` measures files without a result again on each scan (`shortcut:` comment in the code).
 
 ## Not checked by anyone yet
-- The fixes of 24-Dec-2026 on Windows: the test run, "Restart to update" with an installed copy, the copy made before "Wipe everything" (Windows locks open files).
-  On any system: a real SoundCloud set, a real keyring that is locked or was reset.
+- The fixes of 24-Dec-2026: on any system a real SoundCloud set and a real keyring that is locked or was reset.
 - Settings > Integrations in true black, and an outside author on a card in the running app (needs an outside plugin).
 - Linux: the tray and its menu (GNOME shows no tray icons without an extension; starting NullWave again brings the window back); the dock icon of the 0.7.0 AppImage, by eye.
+- Owner, 24-Dec-2026: there is no ARM64 machine and no SignPath licence, so both stay untested; a USB stick is there for the test below.
 - The tray menu while Windows is in light mode; a real USB stick; a screen reader; Ollama in Docker; LM Studio.
-- Updating: a beta offered to an installed copy; Portable.zip, AppImage, Flatpak and AUR copies naming their install source; Velopack with SignPath.
+- Updating: the check against GitHub itself; AppImage, Flatpak and AUR copies naming their install source; Velopack with SignPath.
 - Plugin store: an update from the real list (there is no newer version yet).
-- WinGet: arm64, updating from an older version, `winget.yml` itself.
+- WinGet (the Windows session is at it): arm64, updating from an older version, `winget.yml` itself.
 - On screen: the logo egg in December, the `Null` playlist cover, the pin-limit message, density modes in the dark theme.
 - Known and left: after a language change with Settings open, "Check all dependencies" stays cut off until Settings is opened again; the colour names in Appearance too (right after a restart).
 

@@ -24,6 +24,9 @@ Use a scratch data folder for anything destructive: `NULLWAVE_HOME=<empty folder
 - [ ] Release rehearsal: tell Claude to dispatch `release.yml` (needs the branch pushed). Download the draft artifacts, unzip the portable build, start it on a clean data folder.
   (Claude, 23-Dec: done, run 51318159762; portable build, installer and update passed.)
 
+- [ ] USB stick (exFAT is fine; use a scratch data folder and copies of songs): add songs from the stick and play one. Pull the stick out while it plays: a message, no crash, the songs stay in the library.
+  Put it back: they play again. Then unzip the Portable version on the stick and start it from there.
+
 ## New on 22-Dec (0.7.0 branch)
 
 - [ ] Smart features on the laptop: "Smaller model on battery" is shown and switches when you unplug it.

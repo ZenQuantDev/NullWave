@@ -60,7 +60,7 @@ The work logs of December 2026 are in git: `git show d6c77f2:docs/LINUX.md`.
 - Moving saved keys from the machine-derived key into the keyring, on real keys. X11 on a real desktop (only a virtual one was tried). Sound quality by ear. The arm64 build was never run.
 - The update from the real GitHub feed (possible once 0.7.0 is published).
 
-**To decide:** there is no Download button for a track; only the retry action on a failed download.
+There is no Download button for a track, only the retry action on a failed download. Decided 24-Dec-2026: it gets one (0.7.1, `ROADMAP.md`).
 
 ## The Fedora laptop
 
