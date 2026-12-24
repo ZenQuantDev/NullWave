@@ -95,10 +95,20 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Settings > Integrations: the coloured dot next to "Needs setup" was missing, and plugin descriptions were English in the Russian app.
 - Radio stations with a playlist address (.pls or .m3u) did not play and gave no message. They play now.
 - Stations added from a radio plugin other than Radio Browser were labelled as Radio Browser stations, so "repair radio streams" could mark a working station as dead.
+- On a small screen the window opened too big: on Windows the title bar with the close button was above the screen, on Linux the player bar was cut off. The window now fits the screen.
+- Dragging the seek bar: when you held the mouse still before letting go, the song did not jump. It does now.
+- "Add to playlist": a playlist made while a search was typed was not chosen, so the songs were not added.
+- Changing the language could switch automatic update checks to "Never". If you changed the language in an older version, look at Settings > Updates once.
+- Track details: saving with an empty title no longer leaves a song without a name.
+- Profile: a name typed just before quitting is kept, and the QR code follows a new name.
+- Files: a click on "Name" works again after sorting by length, and "Length" is in the sort list.
+- A playlist file can no longer be imported without a name.
+- MP3 files made by a new FFmpeg showed double their length until they were played.
+- Settings: the wallpaper page no longer shows the "Auto" options after you pick a scene, "System default" in the audio outputs follows the language, and the plugin list is not empty after you remove the last plugin of a category.
 - The menu bar (Alt or F10) never appeared: it was there, but 0 pixels high. File, Library, Settings and Help can be used again.
 - Windows: about the last second of every local song was cut off. Now at most a quarter of a second is lost.
 - Gapless never started; songs followed each other with the normal pause.
-- A shuffled playlist could pass over a song when it was too short to fade in or not on the PC, with an empty queue.
+- With shuffle on and an empty queue, a song could be passed over when it was too short to fade in or not on the PC.
 - Typing an `ai:` request with a pause in it could make two playlists. Only the last request makes one.
 - Searching for text with a colon, like "Re:Zero", listed the whole library. `Artist:` with a capital letter now filters too.
 - Continuing several downloads at start could fail one of them or upset the download list. When two playlists download

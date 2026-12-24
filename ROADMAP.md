@@ -32,6 +32,7 @@ Major releases get flower names, minor ones painting names ([docs/PROJECT.md](do
 | Density modes, Christmas Rose | owner review (17e, 18) | 17, 18 |
 | Website | publish it after the release | 21 |
 | Stable or test versions switch | check with a real published beta | 23 |
+| Getting 0.7.0 onto `main` | the "Rebase and merge" button takes at most 100 commits, the branch has 125: use the steps in [HANDOFF](docs/HANDOFF.md), step 4; needs the owner's yes | - |
 | WinGet | [PR 513610](https://github.com/microsoft/winget-pkgs/pull/513610) waits for a moderator; then the README line and the `WINGET_TOKEN` secret | 12c |
 
 ## 0.7.1

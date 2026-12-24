@@ -7,7 +7,7 @@ The docs were cleaned up on 23-Dec-2026: older records, diaries and full specs o
 ## Start here
 
 **State.** 0.7.0 is feature-complete and in **feature freeze** (owner, 22-Dec-2026): only fixes, texts and docs. New ideas go to `ROADMAP.md` for 0.7.1 or later.
-There is no 0.6.7. Schema 13 is in: no more database changes in 0.7.0. Debug and Release build with 0 warnings, 2574 tests pass (24-Dec-2026, Fedora).
+There is no 0.6.7. Schema 13 is in: no more database changes in 0.7.0. Debug and Release build with 0 warnings, 2597 tests pass (24-Dec-2026, Fedora).
 
 **Code audit, 24-Dec-2026: finished.** The back end was read for bugs, then the fixes and the code around them twice more. The list, with what is left: [FEDORA-BUGS.md](FEDORA-BUGS.md), "Code audit of 24-Dec-2026".
 
@@ -17,7 +17,12 @@ There is no 0.6.7. Schema 13 is in: no more database changes in 0.7.0. Debug and
 | Second and third look, 29 + 18 points | fixed on Fedora: library and data `664720f`, downloads and track editor `0f953a8`, playback `68bf42f` |
 | Website, 8 small findings | the Windows session has merged the patch into its 0.7.1 work |
 | Small points left open | listed in FEDORA-BUGS.md, planned for 0.7.1 (`ROADMAP.md`); none stops the release |
-| Windows, at `f498aa0` | tests, builds, "Wipe everything" and "Restart to update" are fine. One small gap found (FEDORA-BUGS, "Left open": a link that is still looked up) |
+| Windows, at `f498aa0` | tests, builds, "Wipe everything" and "Restart to update" are fine. One small gap found (FEDORA-BUGS, "Left open": a link that is still looked up); it only shows with `--dev` |
+| Fourth look, 24-Dec-2026 evening | two small bugs fixed with tests on Fedora (shuffle, "Split into parts"), and two traps in the release plan (step 4 below) |
+| Fifth look, 24-Dec-2026 night | the code behind the windows, read for the first time: four small bugs fixed (seek bar, "Add to playlist", one English text, a file name) |
+| Sixth look, 24-Dec-2026 night | the settings pages and the view models: nine bugs fixed with tests. The worst: changing the language could switch automatic update checks off (0.6.6 has it too) |
+| Packages of `f498aa0` on Linux x64 (Windows session, Ubuntu and Arch VMs) | AppImage, tar.gz, "Installed from", locked and reset keyring, no keyring at all, a SoundCloud set of 50, tray: all pass. Three small bugs found and fixed (FEDORA-BUGS, "Found in the VMs") |
+| Packages of `3d82075` on Windows x64 | WinGet update from 0.6.6, installer, portable, installer without .NET: all pass in the Sandbox. **Found:** on a small screen the title bar was off the screen. Fixed afterwards (FEDORA-BUGS, "Found on Windows"), so look at it again with new packages |
 
 Who does what: the Windows session has the website, the front end, `dev/v0.7.1` and all testing (owner, 24-Dec-2026: the PC is stronger, and it has the Sandbox and the VMs); the Fedora session has the back end and the docs of 0.7.0.
 
@@ -32,19 +37,24 @@ Changelog lines to use when two of them are shown:
    [FEDORA-CHECKLIST-0.7.0.md](FEDORA-CHECKLIST-0.7.0.md), and Stop once on a real playlist download. Claude's part of the Fedora checklist is done; results and bugs are in [FEDORA-BUGS.md](FEDORA-BUGS.md).
    Open there: the pairing clock (item 19) and the small points under "Left open" of the code audit; none stops the release. 5 and 6 are not ours.
 2. Release banner: done (owner, 24-Dec-2026: the drawn flower). Picture `docs/screenshots/release-0.7.0.webp`, source `site/banners/release-0.7.0.html`. It is at the top of the release notes and shows once the tag `v0.7.0` exists.
-3. Release rehearsal: built again 24-Dec-2026 with all fixes (run 51581100232 from `3d82075`, all green, nothing published; only docs and the banner changed since). The portable builds for Windows x64,
+3. Release rehearsal: built again 24-Dec-2026 with all fixes (run 51581100232 from `3d82075`, all green, nothing published). The portable builds for Windows x64,
    Windows ARM64 and Linux ARM64 walked through all 77 steps on GitHub, 0 failed, with an empty library, so no song was played there.
-   **Left:** the Windows session tries these packages (install, update from 0.6.6, play). The packages of 23-Dec-2026 (run 51395035237) passed that on Windows x64 and Linux x64. Run it again if app code changes.
-4. Release, 02-Jan-2027 (version, CHANGELOG date and `docs/RELEASE-NOTES-0.7.0.md` are ready; change the date in CHANGELOG if the day moves): PR to `main` ("Rebase and merge"), tag `v0.7.0` on `main`.
+   **Left:** app code has changed since (fourth to sixth look, small screens), so it is started again right after this commit (the newest "Release" run of `dev/v0.7.0` in GitHub Actions). Try the new packages: Windows x64 in the Sandbox, Linux x64 in `nw-ubuntu` and `nw-arch` (both off). The older packages passed: `3d82075` on Windows x64, `f498aa0` on Linux x64.
+4. Release, 02-Jan-2027 (version, CHANGELOG date and `docs/RELEASE-NOTES-0.7.0.md` are ready; change the date in CHANGELOG if the day moves): PR to `main`, then tag `v0.7.0` on `main`.
+   **Do not count on the "Rebase and merge" button:** GitHub allows it for at most [100 commits](https://docs.github.com/en/repositories/creating-and-managing-repositories/repository-limits), and this branch has 125, one of them a merge commit, which `main` refuses.
+   **And never open the PR from `dev/v0.7.0` itself:** GitHub deletes the branch of a merged PR by itself (it did so with `dev/v0.6.6`), and this one must stay (step 5).
+   Proposal, needs the owner's yes on the day (0.6.6 with its 192 commits also reached `main` by a push):
+   `git fetch origin main`, `git switch -c release/v0.7.0 dev/v0.7.0`, `git rebase origin/main`, push that branch, open the PR from it, wait until CI is green, then `git push origin release/v0.7.0:main`. GitHub then shows the PR as merged.
+   The owner may push there (exception in the rules of `main`). Tried on 24-Dec-2026 in a throwaway copy, without pushing: 2 seconds, no conflict, 124 commits, the same files.
    The tag builds a draft and then waits: GitHub asks the owner to approve (Actions > the run > Review deployments, within 30 days). Look at the draft first. Approve publishes it and starts the WinGet workflow; Reject leaves the draft.
    The approval comes from the environment `release` (Settings > Environments, reviewer ZenQuantDev, only `v*` tags). `verify` stops the run if the reviewer is missing.
    A failed smoke walk stops the release too. If the runner was at fault, run the job again.
-5. After the release: publish the website (below). **Keep the branch `dev/v0.7.0`:** "Rebase and merge" gives the commits new ids, and the older docs are in git only at `d6c77f2` on this branch.
+5. After the release: publish the website (below). **Keep the branch `dev/v0.7.0`:** the commits get new ids on `main`, and the older docs are in git only at `d6c77f2` on this branch.
 
 **0.7.1 (branch `dev/v0.7.1`, target about 18-Jan-2027; owner, 23-Dec-2026):** main topic **pairing**, for own devices and friends: plan, steps and ideas in [PAIRING.md](PAIRING.md) (parts may ship in 0.7.2 or 0.7.3).
 Also: show the features still hidden, better tags (first the owner sends the numbers of the library health button, then decide how much of FUTURE-DESIGN 19), convert songs and covers; the full list is in `ROADMAP.md`.
 Fixes for 0.7.0 go to `dev/v0.7.0` first and are then taken over into `dev/v0.7.1`.
-`main` allows no merge commits: use "Rebase and merge" for 0.7.0, then move the new branch: `git rebase --onto origin/main dev/v0.7.0 dev/v0.7.1`. The owner approves the release by hand.
+`main` allows no merge commits. After the release (step 4) move the new branch: `git rebase --onto origin/main dev/v0.7.0 dev/v0.7.1`. The owner approves the release by hand.
 
 **Owner answers of 24-Dec-2026** (sync, phone, download button, full-screen player, bugs before a release): [PROJECT.md](PROJECT.md), "Owner answers of 24-Dec-2026".
 
@@ -75,6 +85,7 @@ Fixes for 0.7.0 go to `dev/v0.7.0` first and are then taken over into `dev/v0.7.
 - **Claude, 24-Dec-2026, Windows, `f498aa0`:** Debug and Release without warnings, 2574 tests; "Wipe everything" in Windows Sandbox while a song played: the copy in Documents has the library, the settings
   and the preferences, and NullWave starts as new. GitHub CI is green on Windows and Linux.
   Updating in the Sandbox with test builds that take updates from a local folder: "Restart to update" also while a download runs (all three answers), a test version offered and taken back. About names a Portable.zip copy correctly.
+  WinGet in the Sandbox, 0.6.6 to 0.7.0: works, the data stays. With local manifests and the packages of 23-Dec-2026, like the Portable.zip check.
 - **Claude, 23-Dec-2026, Fedora 45 laptop:** tar.gz and AppImage, update from 0.6.6, radio, sound settings (measured, not heard), MPRIS, downloads, lyrics, palette, track editor, winter pictures, file rights;
   the plugin store from its real address (install, play, remove SomaFM and laut.fm).
   Pairing over Wi-Fi with the laptop as host and the PC as guest (same code on both, no firewall change needed). Details and what was not tried: [FEDORA-BUGS.md](FEDORA-BUGS.md).
@@ -103,7 +114,7 @@ Fixes for 0.7.0 go to `dev/v0.7.0` first and are then taken over into `dev/v0.7.
 - The tray menu while Windows is in light mode; a real USB stick; a screen reader; Ollama in Docker; LM Studio.
 - Updating: the check against GitHub itself; AppImage, Flatpak and AUR copies naming their install source; Velopack with SignPath.
 - Plugin store: an update from the real list (there is no newer version yet).
-- WinGet (the Windows session is at it): arm64, updating from an older version, `winget.yml` itself.
+- WinGet: arm64, the real WinGet source (after the PR is merged), `winget.yml` itself.
 - On screen: the logo egg in December, the `Null` playlist cover, the pin-limit message, density modes in the dark theme.
 - Known and left: after a language change with Settings open, "Check all dependencies" stays cut off until Settings is opened again; the colour names in Appearance too (right after a restart).
 
