@@ -51,6 +51,12 @@ Lyrics, equalizer, ReplayGain, output device and mono are shown to everyone sinc
 
 - [ ] Paste a playlist or track link in Add Track: it behaves as before and the window does not pause.
 - [ ] Tab to the seek bar: the arrow keys move the song. Click it with the mouse instead: the arrows still skip 5 s as before.
+- [ ] While a song plays, press on the seek bar, hold the mouse still for two seconds, let go: the bar stays there and the song jumps there.
+- [ ] Settings > Updates: choose "Once a day", then change the language twice: it still says "Once a day" (in that language).
+- [ ] Files: sort by Length, then click "Name": the list is sorted by name.
+- [ ] Profile: type a new name and quit at once; after a restart the name is there. The QR code on the pass gives the new name.
+- [ ] Track details: empty the title and save: the old title comes back.
+- [ ] A small screen (1366 x 768, or Full HD at 150 %): the main window, Settings, Profile and the radio directory show their title bar and their lower edge.
 - [ ] Settings > Audio, Tab to a slider: arrows move the slider and do not seek the song.
 - [ ] Light theme: the focus outline is easy to see while tabbing.
 - [ ] Narrator (Ctrl+Win+Enter): settings switches, sliders and new pop-up messages are read out.
@@ -64,7 +70,7 @@ Lyrics, equalizer, ReplayGain, output device and mono are shown to everyone sinc
 ### 3. Track editor and wipe (14-Dec)
 
 - [ ] **Track editor, chapters:** download a YouTube mix or open an `.m4b` / `.m4a` with chapters: "Use the file's chapters (N parts)" fills the cuts; Create makes one track per chapter named after it. A file without chapters shows no button. NOT yet run on a real downloaded mix.
-- [ ] **Wipe everything:** Settings > Advanced > Wipe everything: Cancel changes nothing; Yes wipes, and the toast names a `NullWave-before-wipe-…` folder in Documents holding library.db and prefs.json (no keys). Copy those two files back to restore. Close and reopen NullWave: the data folder is emptied before the app loads (the old `wipe.pending` marker disappears). Use a scratch `NULLWAVE_HOME`; checked on 14-Dec.
+- [ ] **Wipe everything:** Settings > Maintenance > Wipe everything: Cancel changes nothing; Yes wipes, and the toast names a `NullWave-before-wipe-…` folder in Documents holding library.db and prefs.json (no keys). Copy those two files back to restore. Close and reopen NullWave: the data folder is emptied before the app loads (the old `wipe.pending` marker disappears). Use a scratch `NULLWAVE_HOME`; checked on 14-Dec.
 
 ### 4. Animation speed and file names (15-Dec)
 
