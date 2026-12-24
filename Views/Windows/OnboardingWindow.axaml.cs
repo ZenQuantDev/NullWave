@@ -101,28 +101,13 @@ public partial class OnboardingWindow : Window
         AttachDragDropHandlers();
         UpdateStepUI();
         Resized += (_, e) => ApplyLayoutMode(e.ClientSize.Width);
-        Opened += OnOpenedFitScreen;
+        Opened += (_, _) => { ApplyLayoutMode(Width); Opacity = 1; }; // it fades in
     }
 
     /// <summary>Below this window width the step rail shrinks to numbered dots.</summary>
     private const double CompactBelow = 900;
 
     private void ApplyLayoutMode(double width) => Classes.Set("compact", width < CompactBelow);
-
-    // Fit small screens (720 px tall does not fit a 768 px laptop with a taskbar), then fade the window in.
-    private void OnOpenedFitScreen(object? sender, EventArgs e)
-    {
-        var area = Screens.ScreenFromWindow(this)?.WorkingArea;
-        if (area is { } a)
-        {
-            var scale = RenderScaling;
-            Width = Math.Min(Width, a.Width / scale - 16);
-            Height = Math.Min(Height, a.Height / scale - 16);
-            Position = new PixelPoint(a.X + (int)((a.Width - Width * scale) / 2), a.Y + (int)((a.Height - Height * scale) / 2));
-        }
-        ApplyLayoutMode(Width);
-        Opacity = 1;
-    }
 
     public OnboardingWindow(SettingsViewModel settings) : this()
     {

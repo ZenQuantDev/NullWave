@@ -357,7 +357,7 @@
         <Border DockPanel.Dock="Top" Padding="12,16,12,12" ClipToBounds="True">
             <Panel>
                 <Grid ColumnDefinitions="Auto,*,Auto" IsVisible="{Binding IsSidebarExpanded}">
-                    <controls:LogoMark Grid.Column="0" Width="40" Height="40" Tapped="OnLogoTapped"/>
+                    <controls:LogoMark Grid.Column="0" Width="40" Height="40" Tapped="OnLogoTapped" DoubleTapped="OnLogoTapped"/>
                     <TextBlock Grid.Column="1" Text="NullWave" Margin="12,0,0,0"
                                Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeXl}"
                                FontWeight="SemiBold" VerticalAlignment="Center"/>
