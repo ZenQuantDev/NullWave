@@ -6,6 +6,14 @@ Contents: 1 Track identity and fingerprinting - 2 Song recognition - 3 Subsonic 
 
 ## 1. Track identity and fingerprinting (foundation, build before song recognition and Subsonic)
 
+**State, 24-Dec-2026 (0.7.1): built.** "Find duplicates by sound" keeps the fingerprint of each song (`SoundMatcher.SavedPrintAsync`, folder `sound` in the data folder, about 8 KB for a song of 4 minutes), so a second check reads only new or changed files. "Identify by sound" in the song menu (`SongIdentifier`) asks AcoustID, shows the names, and saves only what stays ticked, together with `AcoustId` and `MbRecordingId`.
+- FFmpeg makes the fingerprints, so neither `fpcalc` nor AcoustID.NET is needed.
+- The `Fingerprint` column stays empty: it would put every fingerprint into memory with the library. The MusicBrainz id is the better key anyway, because two encodings of a song have different fingerprints.
+- **Hidden until the maintainer registers NullWave** (free, acoustid.org/new-application) and puts the key into `SongIdentifier.AppKey`. AcoustID says to ship this key with the app, so it is not a secret.
+- **From 1 Jan 2027 AcoustID also wants a key of each user** (free, acoustid.org/api-key). It goes into Settings > API keys. AcoustID is free for non-commercial use and for open-source apps.
+- Not built: identifying new imports by itself, a list of all songs without tags in Maintenance, covers from the Cover Art Archive, the "possible mismatch" warning.
+- Checked with made-up answers and a real fingerprint from FFmpeg. **Not checked with the real service: that needs the key.**
+
 **Today:** `Track.Id` is a random `Guid` made on this install (`Models/Library/Track.cs`). The same song on two PCs has two ids, and the same song in two formats is two tracks. That blocks sharing links, sync, Subsonic ids and good duplicate detection.
 
 **Plan:** add stable, optional keys on each track and never replace `Id`:

@@ -94,7 +94,7 @@ auto-next cascade). Radio streams self-heal on failure via their `radiobrowser:<
 ## Sources & API keys
 
 NullWave downloads from many sites through a single **yt-dlp** provider and enriches/scrobbles
-through **Last.fm**. External radio comes from the bundled **Radio Browser** plugin and any radio plugin from the store. The source
+through **Last.fm**. External radio comes from radio plugins: **Radio Browser**, SomaFM, laut.fm or any other from the store. The source
 chips in the sidebar are driven by `SupportedSites`, so what you see reflects what's registered.
 
 ### What needs a key, and what happens without one
@@ -220,7 +220,7 @@ ideal one; every claim cites the file it comes from.
 | `Helpers/` | Cross-cutting: `Localization` (Locales.cs/.ru.cs, LocExtension), `Diagnostics` (DiagnosticsRedactor, CrashHandler), `Converters`, `Attached` (AsyncImage, PixelShift, SmoothScroll, PseudoClass), `Logging` (NullActionLogger), `Imaging`. |
 | `Themes/` | Design system: `Colors`, `Typography`, `Shapes`, `ControlStyles`, `Motion` (timing tokens). |
 | `plugins/NullWave.Plugins.Contracts/` | The public plugin API (`IPlugin`, `IPluginHost`, `PluginManifest`, `ProviderKind`, `PluginState`); packageable, no host dependency. |
-| `plugins/NullWave.Plugins.{RadioBrowser,OpenWeather}/` | Bundled external plugins, referenced only against Contracts. |
+| `plugins/NullWave.Plugins.*/` | NullWave's own plugins, referenced only against Contracts. They come with the app or from the plugin store (`BundlePlugins` in `NullWave.csproj`). |
 | `tests/` | `NullWave.Tests` (xUnit) + `FakeYtDlp` harness. |
 | `tools/BadgeIssuer/` | Offline badge-signing utility (KeyId rotation). Key from `--key-file` or `NULLWAVE_BADGE_KEY`, never argv; new badges bind to the full public-key hash (`v3`). |
 
@@ -237,7 +237,7 @@ radio catalog never blocks the UI.
    (loads `<data>/plugins/<name>/plugin.json` in **isolated `AssemblyLoadContext`** instances, with
    manifest validation, a path-traversal guard, an 8 s per-plugin timeout, and a `minHostVersion`
    gate) → `PlaybackService` LibVLC init → `BitmapPrewarm`.
-3. Providers register in `ProviderRegistry` (`yt-dlp` built in; bundled plugins `lastfm`, `openweather`, `ollama`, `radiobrowser`, and, off until switched on, the step 3b providers in [more providers research and implementation guide v066 step 3b](PLUGINS.md#more-providers-research-and-implementation-guide-v066-step-3b)).
+3. Providers register in `ProviderRegistry` (`yt-dlp` built in; NullWave's own plugins `lastfm`, `openweather`, `ollama`, `radiobrowser`, and, off until switched on, the step 3b providers in [more providers research and implementation guide v066 step 3b](PLUGINS.md#more-providers-research-and-implementation-guide-v066-step-3b)).
    Downloads (every path, through `DownloadService.DownloadsAllowed`) and metadata enrichment
    follow the active provider per kind chosen in Settings → Integrations. A user plugin loads only
    if `PluginTrust` finds a matching approval (SHA-256 of the plugin folder); otherwise it waits

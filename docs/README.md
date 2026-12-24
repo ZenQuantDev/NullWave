@@ -21,6 +21,7 @@ Search inside them; the longer ones start with a table of contents.
 | [RELEASE-FEATURES.md](RELEASE-FEATURES.md) | Which feature ships in which release |
 | [IMPROVEMENT-RESEARCH.md](IMPROVEMENT-RESEARCH.md) | Research on improving existing features and on free hosting (19-Dec) |
 | [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md) | Colours, type, layout, motion and picture rules for the app and the website |
+| [SITE-SEASONS.md](SITE-SEASONS.md) | Plan for the website through the year: seasons, holidays, special days, order of work |
 | [UX-REVIEW.md](UX-REVIEW.md) | Look and usability review, what is done and what is next |
 
 Outside docs: [README](../README.md), [ROADMAP](../ROADMAP.md), [CHANGELOG](../CHANGELOG.md), [CONTRIBUTING](../CONTRIBUTING.md),

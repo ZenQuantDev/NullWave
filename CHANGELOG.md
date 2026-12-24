@@ -18,14 +18,26 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Genre and year**: a song added from your disk keeps the genre and year in its file as tags. For songs that are in the library already: Settings > Maintenance >
   Library health > Check > "Read genres from the files". Nothing is looked up online, and tags you have stay.
 - **Copied links**: the "Add track" box offers the link you copied, and Profile offers to compare with a copied profile code. Nothing happens until you press the button.
+  Settings > General > "Offer copied links" turns it off.
+- **Small screens**: the window opens inside the screen. Before, its title bar could be above the top edge (1366 x 768, or Full HD at 150 %).
+- **Shuffled library**: with crossfade or gapless playback on, songs that could not fade in were skipped for the rest of the round.
+- **A link is no longer lost when you close NullWave right after adding it**: while it is still being looked up, NullWave now asks like it does for running downloads.
 - **Other model** (Settings > Smart features): type the name of any Ollama model that is not in the list to download and use it.
 - **"Finish setting up"** at the top of the library after setup: what is still missing, with one button for each point.
 - **More plugins in the store**: besides radio, the store can now carry plugins for lyrics, music info, weather, scrobbling, local AI,
   playlist import and suggestions. The plugins that come with NullWave can get newer versions there without a new NullWave. The new version is
   used after the next start; uninstalling it goes back to the one that came with NullWave, and your keys and settings stay.
+- **Dragging songs in a playlist** looks like the queue: the song fades, a line shows where it will land, and several selected songs move together.
+- **Your own order in the sidebar**: the pencil lets you drag entries inside every box (library, filters, sources, folders, playlists). An entry never leaves its box.
+- **"Choose your plugins"**: a NullWave without plugins shows this window at the start. Pick what you want; it comes from the signed store, and nothing is fetched before you press the button.
 
 ### Changed
 
+- Settings > Integrations: plugins you can install look like the ones you have, sorted by what they do, with the store in its own tab.
+- Settings: boxes that belong together are now one box, on every page.
+- Settings > API keys shows a key field only while the plugin that uses it is installed.
+- Local AI: only one AI app is used at a time. Ollama is the default, LM Studio the second recommendation. Models that cannot answer are no longer offered, answers of very small models are understood, and Jan says when it needs a key.
+- The command palette runs an entry with one click.
 - One spelling per tag: "Hip Hop", "hip-hop" and "HipHop" are now the same tag when tags come from a file or an online source. "Keep playing similar" compares tags in any case.
 - An empty Radio, Audiobooks or Favorites page and a search without results now say what to do on that page.
 - Local AI plugins (Ollama, LM Studio, llama.cpp, Jan, KoboldCpp) reach the address you typed through NullWave, like every other plugin.
@@ -33,6 +45,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Fixed
 
 - The Files page showed some MP3 files about 15 % too long.
+- Listening to a YouTube result in the online search failed, and the player called it radio.
+- The profile shows photos of your top artists instead of a person icon (from Deezer or Last.fm, if that plugin and automatic lookups are on). Photos seen once stay available offline.
+- A search in a playlist that finds nothing no longer says that the playlist is empty.
 
 ### Security
 
