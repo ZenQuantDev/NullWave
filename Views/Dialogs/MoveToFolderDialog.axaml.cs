@@ -23,7 +23,7 @@ public partial class MoveToFolderDialog : Window
     {
         var options = new ObservableCollection<FolderOption>
         {
-            new() { FolderId = null, Name = "Top level (no folder)", Icon = MaterialIconKind.FolderOpenOutline }
+            new() { FolderId = null, Name = NullWave.Services.LocalizationService.Instance["Dialog_MoveToFolder_TopLevel"], Icon = MaterialIconKind.FolderOpenOutline }
         };
         foreach (var f in playlists.GetAllFolders().OrderBy(f => f.Name, StringComparer.OrdinalIgnoreCase))
             options.Add(new FolderOption { FolderId = f.Id, Name = f.Name });
