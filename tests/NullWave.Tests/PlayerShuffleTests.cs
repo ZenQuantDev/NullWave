@@ -36,6 +36,32 @@ public sealed class PlayerShuffleTests
     });
 
     [Fact]
+    public Task Shuffled_library_songs_that_cannot_fade_in_all_get_their_turn() => WithPlayer(_ => { }, (player, library, _, _) =>
+    {
+        var songs = Songs(8).Tracks.ToList(); // no files yet
+        foreach (var song in songs) Assert.True(library.Add(song));
+        try
+        {
+            Set(player, "_activePlaylist", null);
+            Set(player, "_shuffleMode", ShuffleMode.Normal);
+            var navigator = Get<PlaybackNavigator>(player, "_navigator");
+            navigator.IsShuffle = true;
+            var round = library.GetAll().Count(t => t.MediaType == MediaType.Music);
+            var heard = new HashSet<Guid>();
+            for (var i = 0; i < round; i++)
+            {
+                Set(player, "_hasTriggeredCrossfade", false);
+                Set(player, "_durationCache", TimeSpan.FromSeconds(100));
+                Set(player, "_durationCacheAt", Environment.TickCount64);
+                CheckCrossfade(player);
+                heard.Add(Next(player).Id);
+            }
+            Assert.Equal(round, heard.Count);
+        }
+        finally { foreach (var song in songs) library.Remove(song.Id); }
+    });
+
+    [Fact]
     public Task With_auto_play_off_only_a_song_queued_by_hand_follows() => WithPlayer(p => p.AutoPlayNext = false, (player, library, playing, next) =>
     {
         library.FillQueue([next]); // put there by the app
@@ -105,31 +131,6 @@ public sealed class PlayerShuffleTests
         library.AddToQueue(list.Tracks[9].Id);
         Assert.Equal(new[] { 4, 9, 1, 2, 3, 5 }, Enumerable.Range(0, 6).Select(_ => list.Tracks.IndexOf(Next(player))));
         foreach (var t in list.Tracks) library.Remove(t.Id);
-    });
-
-    [Fact]
-    public Task Shuffled_library_songs_that_cannot_fade_in_all_get_their_turn() => WithPlayer(_ => { }, (player, library, _, _) =>
-    {
-        var songs = Songs(8).Tracks.ToList(); // no files yet
-        foreach (var song in songs) Assert.True(library.Add(song));
-        try
-        {
-            Set(player, "_activePlaylist", null);
-            Set(player, "_shuffleMode", ShuffleMode.Normal);
-            Get<PlaybackNavigator>(player, "_navigator").IsShuffle = true;
-            var round = library.GetAll().Count(t => t.MediaType == MediaType.Music);
-            var heard = new HashSet<Guid>();
-            for (var i = 0; i < round; i++)
-            {
-                Set(player, "_hasTriggeredCrossfade", false);
-                Set(player, "_durationCache", TimeSpan.FromSeconds(100));
-                Set(player, "_durationCacheAt", Environment.TickCount64);
-                CheckCrossfade(player);
-                heard.Add(Next(player).Id);
-            }
-            Assert.Equal(round, heard.Count);
-        }
-        finally { foreach (var song in songs) library.Remove(song.Id); }
     });
 
     private static void Jobs() => Avalonia.Threading.Dispatcher.UIThread.RunJobs();

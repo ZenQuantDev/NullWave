@@ -137,6 +137,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
             if (e.PropertyName is not (null or "Item[]")) return;
             Hub.Refresh(PluginRows); // chips and group headers hold their text
             Store.RefreshLabels();
+            _audioOutputs = null; // "System default" is a text too
             if (!HasLastCheck && !UpdateAvailable && !UpdateStaged) UpdateStatus = L("Settings_Updates_Status_NotChecked");
             OnPropertyChanged((string?)null);
         };

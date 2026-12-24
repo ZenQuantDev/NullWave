@@ -106,7 +106,8 @@ public partial class FileBrowserViewModel : ObservableObject
             new() { Field = FileSortField.Name, Key = "Files_Sort_Name" },
             new() { Field = FileSortField.DateModified, Key = "Files_Sort_DateModified" },
             new() { Field = FileSortField.Size, Key = "Files_Sort_Size" },
-            new() { Field = FileSortField.Type, Key = "Files_Sort_Type" }
+            new() { Field = FileSortField.Type, Key = "Files_Sort_Type" },
+            new() { Field = FileSortField.Length, Key = "Sort_Length" }
         };
         _selectedSortOption = FileSortOptions[0];
 
@@ -683,8 +684,7 @@ public partial class FileBrowserViewModel : ObservableObject
     {
         var field = column switch { "Length" => FileSortField.Length, "Size" => FileSortField.Size, _ => FileSortField.Name };
         if (FileSort == field) { FileSortAscending = !FileSortAscending; return; }
-        var option = FileSortOptions.FirstOrDefault(o => o.Field == field);
-        if (option != null) SelectedSortOption = option; else FileSort = field;
+        SelectedSortOption = FileSortOptions.First(o => o.Field == field); // sets FileSort
         FileSortAscending = true;
     }
 

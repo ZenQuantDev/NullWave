@@ -378,6 +378,7 @@ public class TrackDetailViewModel : ViewModelBase
     private void Save()
     {
         if (_currentTrack == null) return;
+        if (string.IsNullOrWhiteSpace(EditTitle)) EditTitle = _currentTrack.Title; // a song keeps a name
         _currentTrack.Title = EditTitle.Trim();
         _currentTrack.Artist = EditArtist.Trim();
         _currentTrack.Notes = EditNotes;

@@ -141,9 +141,7 @@ public class MetadataService
                                  : null);
                 // Where TagLib puts the artist of a WAV made by ffmpeg. Elsewhere it can be "Various Artists", and the name in the title is better.
                 if (string.IsNullOrWhiteSpace(artist) && filePath.EndsWith(".wav", StringComparison.OrdinalIgnoreCase)) artist = file.Tag.FirstAlbumArtist;
-                var duration = file.Properties.Duration;
-                if (filePath.EndsWith(".mp3", StringComparison.OrdinalIgnoreCase))
-                    duration = Helpers.Audio.Mp3Header.Prefer(duration, Helpers.Audio.Mp3Header.LengthFromFrameCount(filePath));
+                var duration = Helpers.Audio.Mp3Header.Length(filePath, file.Properties.Duration);
 
                 if (string.IsNullOrWhiteSpace(title))
                     title = Path.GetFileNameWithoutExtension(filePath);

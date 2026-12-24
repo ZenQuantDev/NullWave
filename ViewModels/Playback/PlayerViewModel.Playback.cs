@@ -768,11 +768,7 @@ public partial class PlayerViewModel
             }
             else
             {
-                if (next != null && !nextFromQueue && IsShuffle) // draw it again at the end
-                {
-                    if (hadPlaylist) _playlistDeckPos--;
-                    else _navigator.PutBack(next);
-                }
+                if (next != null && !nextFromQueue && IsShuffle) { if (hadPlaylist) _playlistDeckPos--; else _navigator.PutBack(next); } // draw it again at the end
                 _queueInterrupt = false;
                 Log.Debug("[PlayerViewModel] Approaching end of playlist or no valid next track. Crossfade bypassed.");
             }

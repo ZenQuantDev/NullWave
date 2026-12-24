@@ -152,9 +152,7 @@ var places = new[]
                 new StreamAbstraction(Path.GetFileName(path), fs),
                 TagLib.ReadStyle.Average);
 
-            var d = f.Properties.Duration;
-            if (path.EndsWith(".mp3", StringComparison.OrdinalIgnoreCase))
-                d = Helpers.Audio.Mp3Header.Prefer(d, Helpers.Audio.Mp3Header.LengthFromFrameCount(path));
+            var d = NullWave.Helpers.Audio.Mp3Header.Length(path, f.Properties.Duration);
             var details = string.Join(" · ", new[]
             {
                 f.Properties.Codecs.FirstOrDefault()?.Description,

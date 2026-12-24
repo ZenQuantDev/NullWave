@@ -118,20 +118,77 @@ Windows session with a tested patch. Fedora, 24-Dec-2026: Debug and Release with
 | Track editor | joining WMA files with different bit rates gave noise. It is refused now | older |
 | Keyring | keyring reset, or data copied from another computer: the advice "unlock it" could not help. The message now names the way out, and shows on the API keys page too. After "Delete keys", pairing waits for a restart | mixed |
 
+**Fourth look, fixed on Fedora the same day** (each with a test that fails without the fix). Both are older than the audit.
+
+| Area | What was wrong |
+|---|---|
+| Playback | whole library shuffled, "songs filled into the queue" at 0, and crossfade or gapless on: a song that cannot fade in (not downloaded yet, or too short) was left out of the round. In a test 3 of 8 songs were never played |
+| Track editor | "Split into parts" that stopped half way (disk full, window closed) showed the green "Made 2 new track(s)", or nothing. It now says "Only 2 of 4 parts were made" |
+
+**Fifth look, fixed on Fedora the same day:** the code behind the windows and controls (`Views/`), not read in the earlier looks. All are older than the audit.
+
+| Area | What was wrong |
+|---|---|
+| Player bar | the running song pulled the seek bar back while the mouse button was down. Holding still for a moment before letting go sent the song to where it already was. A right click on the bar jumped back a little |
+| Add to playlist | "New" while a search was typed: the new playlist was hidden by the search and not chosen, so "Add" closed the window and added nothing |
+| Move to folder | "Top level (no folder)" was English in the Russian app |
+| Profile picture | a user name like `AC/DC` was suggested as part of the file name, which is not allowed |
+
+The first two have a test that failed before (`DialogAndSeekTests`).
+
+**Sixth look, fixed on Fedora the same day:** the settings pages, the cover editor and the view models (`ViewModels/`), not read in full before.
+
+| Area | What was wrong |
+|---|---|
+| Updates | changing the language set automatic update checks to "Never" when the Updates page had been opened in the same Settings window, or when setup was run again from Help. Refilling the list writes "nothing chosen", and that was taken for the first entry. **0.6.6 has this too** |
+| Wallpaper | after picking a scene, painting or preset while "Auto" was on, the box with the weather switch stayed on the page |
+| Audio output | "System default" kept the old language after a language change |
+| Plugin store | removing the last plugin of the chosen category left an empty list with no category chosen |
+| Files page | after sorting by length, a click on "Name" did nothing. "Length" is in the sort list now |
+| Import a playlist file | the Import button did not follow the name box: an empty name could be imported |
+| Track details | saving with an empty title left a song without a name, also in the tags of the file |
+| Profile, quitting | a name or bio typed less than 2 seconds before quitting was lost |
+| Profile, share picture | the QR code kept the old name after a change, so a saved pass showed the new name and carried the old one |
+
+All have a test (`SettingsViewBindingTests`, `QrArtTests`, `DialogAndSeekTests`, `ProfileAndDetailTests`). Each failed before its fix, except the one for quitting: it tests a method that did not exist.
+Looked at and left: "Reset all preferences" also forgets paired devices and shows setup again, while its text speaks only of settings; the details panel keeps the old text when a song is renamed elsewhere while it is open.
+
+**Found on Windows, 24-Dec-2026** (Windows Sandbox, screen 1520 x 823, packages of `3d82075`), fixed in 0.7.0; the first version came from the Windows session:
+
+| Area | What was wrong |
+|---|---|
+| Main window | it always opened at 1280 x 780 without looking at the screen. On Windows the title bar was 22 pixels above the top edge, so close and maximise were out of reach; by calculation also on 1366 x 768 and Full HD at 150 %. On Linux the lower 49 pixels, part of the player bar, were below the screen (1366 x 768). 0.6.6 has the same numbers in its code. Now every window with a fixed size is checked when it opens and shrinks to fit (`Helpers/Platform/ScreenFit.cs`): on Full HD at 150 % Settings, Profile and the radio directory were too high as well, by calculation |
+| Logo | five quick clicks (Easter egg) did nothing, only slow ones |
+
+Checked with the real app on Linux in GNOME's window manager without a screen (`mutter --headless`): 1366 x 768, 1280 x 672 and 1100 x 600 fit completely (main window, Settings, set-up), 1920 x 1080 is unchanged. On Windows the Sandbox check passed for the main window with the 0.7.1 build;
+**not tried:** the 0.7.0 packages with this fix, real 125, 150 or 175 % scaling, two monitors.
+
+**Found in the VMs, 24-Dec-2026** (Windows session, Ubuntu and Arch, packages of `f498aa0`), fixed on Fedora the same day:
+
+| Area | What was wrong |
+|---|---|
+| Length of MP3 files | a stereo MP3 made by FFmpeg 8 or later showed double its length (80 s instead of 40 s) until it was played. The file states its own size: when that is right, its frame count is trusted now. Found on the way: a song with a cover over 16 KB in its tag was never corrected, and the Files page never corrected at all (`Helpers/Audio/Mp3Header.cs`, `Mp3HeaderTests`) |
+| Play counts | "1 plays" in Profile, duplicates and the radio directory; now "Plays: 1" |
+| Message about unreadable keys | it sent people to "Settings > Advanced"; the page is called Maintenance (both languages) |
+
+An MP3 that was cut or joined afterwards still shows an estimate until it is played.
+
 **Left open, for after 0.7.0:**
 - Closing NullWave or "Restart to update" in the first seconds after adding a YouTube link does not ask, and the link is gone (seen once on Windows, 24-Dec-2026). Cause, read in the code: `TrackInputViewModel.AddTrackAsync`
-  waits for the lookup (needed for the "split this mix?" question) before the song is in the library, and `MainWindow.MustAsk` knows only downloads. **Fixed in 0.7.1**: a running add counts as busy.
+  waits for the lookup (needed for the "split this mix?" question) before the song is in the library, and `MainWindow.MustAsk` knows only downloads. Idea: count a running add as busy too.
+  Users of 0.7.0 do not have this gap: the question is still hidden, so without `--dev` the song is saved at once (the Windows copy did run in dev mode). **Fixed in 0.7.1**: a running add counts as busy.
 - The last song of a playlist plays a second time in its own place when it was queued by hand or moved up in the queue, and comes back when it was taken out of the queue. In library order the
   songs after the playing one can play again after the end when an earlier song was queued by hand.
 - Moving a song in the playing playlist, or putting one back in the middle, rebuilds the automatic part of the queue, so an order made there by hand is lost.
 - A song added to a playlist does not reach the queue while a sorted or filtered page of it plays. After an emptied playlist, Next goes on in the library.
 - SoundCloud: a short link (`on.soundcloud.com`) to a set and the page `/albums` still add one song.
 - Linux: in 1 of 3 crossfades the next song was heard at full volume for about 0.05 s at its start (measured on a silent sound device). Probably item 4: the system restores the old volume of the stream first.
+- After the open playlist is deleted, the page stays empty: no text, nothing marked in the sidebar. "Undo" works. What to show there is the owner's choice (another playlist, the library, or a short text).
 - Joining 32-bit FLAC files gives 24 bits. A single picture over 100 MB is put in a backup but not restored. Backups made before an upgrade are never deleted.
 
 **Measured with real sound, 24-Dec-2026** (VLC, silent sound device): moving the volume during a crossfade takes effect at once without a jump; muted during a fade stays silent to the end; pause during a crossfade
 fades from the present volume, and play comes back to the full one.
-**Not tried by hand:** a real SoundCloud set, a real keyring that is locked or was reset. On Windows the tests pass, and "Wipe everything" and "Restart to update" were tried in Windows Sandbox (`f498aa0`).
+**Tried by hand in the VMs** (Windows session): a real SoundCloud set of 50 songs, a real keyring that is locked, reset or missing. All fine. On Windows the tests pass, and "Wipe everything" and "Restart to update" were tried in Windows Sandbox (`f498aa0`).
 
 ## Seen on 23-Dec-2026, but not NullWave bugs
 

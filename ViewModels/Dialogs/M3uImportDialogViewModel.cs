@@ -14,7 +14,7 @@ public partial class M3uImportDialogViewModel : ObservableObject
 {
     private readonly M3uImportPreview _preview;
 
-    [ObservableProperty] private string _playlistName = string.Empty;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(CanImport))] private string _playlistName = string.Empty;
     [ObservableProperty] private string _summaryText = string.Empty;
     [ObservableProperty] private string _statusText = string.Empty;
     [ObservableProperty] private IReadOnlyList<M3uImportMatch> _matches = new List<M3uImportMatch>();

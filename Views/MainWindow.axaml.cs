@@ -156,7 +156,6 @@ public partial class MainWindow : Window
     {
         Opened -= OnMainWindowOpened;
         StartupTimeline.Mark("MainWindow opened");
-        ScreenFit.Apply(this, onlyWhenTooBig: true); // on a small screen the title bar was above the top edge
         _hangDetector = new UiHangDetector();
         // The Appearance tab is the heaviest settings page: the first build pays for loading its XAML and compiling code.
         // Doing it once here, unseen, while the app is idle, makes the first real open cheap.

@@ -84,6 +84,7 @@ public partial class SettingsViewModel
     {
         if (e.PropertyName is not (nameof(WallpaperService.BuiltInId) or nameof(WallpaperService.Style) or nameof(WallpaperService.SceneId) or nameof(WallpaperService.ShowImage))) return;
         OnPropertyChanged(nameof(IsFocalPickable));
+        OnPropertyChanged(nameof(WallpaperStyle)); OnPropertyChanged(nameof(IsAutoWallpaper));
         OnPropertyChanged(nameof(WallpaperBuiltInId));
         OnPropertyChanged(nameof(WallpaperSelectionKey));
         OnPropertyChanged(nameof(WallpaperStatusLabel));
