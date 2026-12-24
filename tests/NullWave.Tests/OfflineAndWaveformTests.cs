@@ -1,4 +1,5 @@
 using System;
+using System.Buffers.Binary;
 using System.Linq;
 using System.Threading.Tasks;
 using System.IO;
@@ -146,6 +147,27 @@ public class Mp3HeaderTests
         {
             File.WriteAllBytes(path, [.. song, .. new byte[after]]);
             Assert.Equal(expected, Mp3Header.Length(path, TimeSpan.FromSeconds(50.1)).TotalSeconds, 2);
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact]
+    public void The_files_page_shows_the_bitrate_of_the_audio()
+    {
+        // As FFmpeg 8 writes it: the Info frame is a 64 kbps frame (208 bytes), the audio is 128 kbps (417 bytes a frame).
+        const int frames = 1500; // about 40 s
+        var song = new byte[208 + frames * 417];
+        new byte[] { 0xFF, 0xFB, 0x50, 0x00 }.CopyTo(song, 0);
+        "Info"u8.CopyTo(song.AsSpan(36));
+        song[43] = 3; // flags: frame count and byte count present
+        BinaryPrimitives.WriteInt32BigEndian(song.AsSpan(44), frames);
+        BinaryPrimitives.WriteInt32BigEndian(song.AsSpan(48), song.Length);
+        for (var i = 0; i < frames; i++) new byte[] { 0xFF, 0xFB, 0x90, 0x00 }.CopyTo(song, 208 + i * 417);
+        var path = Path.Combine(Path.GetTempPath(), $"nw-rate-{Guid.NewGuid():N}.mp3");
+        try
+        {
+            File.WriteAllBytes(path, song);
+            Assert.Contains("128 kbps", new NullWave.Services.FileSystem.FileBrowserService().ReadTags(path)!.Details);
         }
         finally { File.Delete(path); }
     }

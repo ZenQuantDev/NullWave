@@ -153,10 +153,12 @@ var places = new[]
                 TagLib.ReadStyle.Average);
 
             var d = NullWave.Helpers.Audio.Mp3Header.Length(path, f.Properties.Duration);
+            // TagLib's length is the size divided by its bitrate, so a corrected length corrects the bitrate too.
+            var kbps = d > TimeSpan.Zero ? (int)Math.Round(f.Properties.AudioBitrate * (f.Properties.Duration / d)) : f.Properties.AudioBitrate;
             var details = string.Join(" · ", new[]
             {
                 f.Properties.Codecs.FirstOrDefault()?.Description,
-                f.Properties.AudioBitrate > 0 ? $"{f.Properties.AudioBitrate} kbps" : null,
+                kbps > 0 ? $"{kbps} kbps" : null,
                 f.Properties.AudioSampleRate > 0 ? $"{f.Properties.AudioSampleRate / 1000.0:0.#} kHz" : null
             }.Where(s => !string.IsNullOrWhiteSpace(s)));
 
