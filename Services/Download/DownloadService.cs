@@ -613,8 +613,8 @@ public class DownloadService
         var trackHash = trackId.Length >= 8 ? trackId[..8] : trackId;
         // FIX: Inject a unique NullWave hash so we can ALWAYS find the file, even on Bandcamp/SoundCloud
         // B counts bytes, as Linux does (255 for a name): 180 Japanese letters are 540.
-        // Format: {title} [nw-{id8}-{videoId}].{ext}; the [nw-{id8} part allows TryRelink to find files even if renamed
-        var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180B [nw-{trackHash}-%(id)s].%(ext)s");
+        // Format: {title} [nw-{id8}-{videoId}].{ext} (some sites have ids as long as a title); the [nw-{id8} part allows TryRelink to find files even if renamed
+        var outputTemplate = Path.Combine(safeDownloadDir, $"%(title).180B [nw-{trackHash}-%(id).30B].%(ext)s");
         
         var qualityValue = audioQuality switch
         {
@@ -1042,10 +1042,14 @@ public class DownloadService
         _queue?.AddPlaylist(new QueuedPlaylist(playlistUrl, mixLimit));
         try
         {
+            if (!await GateConsentAsync(true)) return; // nothing was tried, so an earlier failure stays in the list
             var problem = await DownloadPlaylistCoreAsync(import, playlistUrl, mixLimit, onTrackReady, onTrackStarted,
                 onTrackCompleted, onTrackFailed, linked.Token);
             if (Stopping) return; // stays in the queue
-            if (problem == null) _queue?.RemoveFailure(playlistUrl);
+            if (problem == null)
+            {
+                if (!linked.IsCancellationRequested) _queue?.RemoveFailure(playlistUrl);
+            }
             else _queue?.AddFailure(new FailedDownload("", playlistUrl, playlistUrl, "", problem, DateTime.UtcNow, IsPlaylist: true, MixLimit: mixLimit));
         }
         finally
@@ -1089,11 +1093,6 @@ public class DownloadService
         Action<string, string>? onTrackFailed = null,
         CancellationToken ct = default)
     {
-        if (!await GateConsentAsync(true))
-        {
-            return null;
-        }
-
         // YouTube Mixes (RD...) are auto-generated radios: take the number of tracks the user picked (0 = all).
         var isMix = YouTubeListLink.IsMix(playlistUrl);
 
@@ -1152,7 +1151,7 @@ public class DownloadService
             }
 
             var metadataOutput = metadataResult.StandardOutput;
-            var tracks = new List<(string Title, string Artist, string Url, TrackSource Source, string? Thumbnail)>();
+            var tracks = new List<(string Title, string Artist, string Url, TrackSource Source, string? Thumbnail, bool Named)>();
             var listSource = SourceDetector.Detect(playlistUrl);
             string[] lines = metadataOutput.Split(new[] { '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries);
 
@@ -1175,6 +1174,7 @@ public class DownloadService
                     var (trackUrl, trackSource, thumbnail) = entry;
 
                     // Some sites list only links. A shared "Unknown Track" would make every entry a duplicate of the first.
+                    var named = !string.IsNullOrWhiteSpace(rawTitle);
                     if (string.IsNullOrWhiteSpace(rawTitle))
                         rawTitle = Uri.UnescapeDataString(trackUrl.TrimEnd('/').Split('/')[^1]).Replace('-', ' ');
 
@@ -1208,7 +1208,7 @@ public class DownloadService
                             (artist, cleanTitle) = TrackNormalizer.ResolveArtistTitle(rawTitle, null, libraryArtists);
                     }
 
-                    tracks.Add((cleanTitle, artist, trackUrl, trackSource, thumbnail));
+                    tracks.Add((cleanTitle, artist, trackUrl, trackSource, thumbnail, named));
                 }
                 catch (Exception ex)
                 {
@@ -1227,7 +1227,14 @@ public class DownloadService
             {
                 if (ct.IsCancellationRequested) break;
 
-                var (title, artist, cleanUrl, trackSource, thumbnail) = tracks[i];
+                var (title, artist, cleanUrl, trackSource, thumbnail, named) = tracks[i];
+                // A set lists only links, some of them just a number. A song the library has is skipped below, so it is not asked about.
+                if (!named && trackSource == TrackSource.SoundCloud && !_libraryService.IsDuplicate(new Track { Url = cleanUrl }))
+                {
+                    var song = await new Metadata.YtDlpMetadataFetcher("SoundCloud", _prefsService).FetchAsync(cleanUrl, ct);
+                    if (ct.IsCancellationRequested) break;
+                    if (song.Title.Length > 0) (title, artist, thumbnail) = (song.Title, song.Artist.Length > 0 ? song.Artist : artist, song.ThumbnailPath);
+                }
                 onTrackStarted?.Invoke(title, i + 1, tracks.Count);
                 PlaylistTrackStarted?.Invoke(import, title, i + 1, tracks.Count);
                 import.Status = string.Format(LocalizationService.Instance["Toast_Batch_Track"], i + 1, tracks.Count, title);
@@ -1429,7 +1436,7 @@ public class DownloadService
                 }
             }
 
-            Log.Information("Playlist download complete");
+            Log.Information(ct.IsCancellationRequested ? "Playlist download stopped" : "Playlist download complete");
             return problem;
         }
         catch (OperationCanceledException)

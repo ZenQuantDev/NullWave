@@ -147,8 +147,9 @@ public class DatabaseSafetyTests : IDisposable
     {
         var backups = NullWavePaths.BackupsDir;
         Directory.CreateDirectory(backups);
-        var good = Path.Combine(backups, "library-30000101-000000.db");
-        var bad = Path.Combine(backups, "library-30000102-000000.db");
+        foreach (var other in Directory.GetFiles(backups, "*.db")) File.Delete(other); // left by other tests
+        var good = Path.Combine(backups, "library-20260101-000000.db");
+        var bad = Path.Combine(backups, "library-20260102-000000.db");
         try
         {
             CreateDbWithTrack(good, "From backup");
@@ -243,6 +244,30 @@ public class DatabaseSafetyTests : IDisposable
 
             using var conn = new SQLiteConnection(db);
             Assert.Equal("Automatic", conn.Table<TrackRecord>().Single().Title);
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    [Fact]
+    public void Backups_from_a_wrong_clock_neither_push_out_real_ones_nor_win_a_recovery()
+    {
+        var dir = Directory.CreateTempSubdirectory("nw-future-").FullName;
+        try
+        {
+            var db = Path.Combine(dir, "library.db");
+            var backups = Directory.CreateDirectory(Path.Combine(dir, "backups")).FullName;
+            foreach (var day in new[] { "01", "02", "03" })
+                CreateDbWithTrack(Path.Combine(backups, $"library-209906{day}-120000.db"), "Wrong clock");
+            CreateDbWithTrack(Path.Combine(backups, "library-20260102-120000.db"), "Real");
+
+            DatabaseService.PruneOldBackups(backups, 3);
+            Assert.Equal(["library-20260102-120000.db", "library-20990602-120000.db", "library-20990603-120000.db"],
+                Directory.GetFiles(backups).Select(Path.GetFileName).Order());
+
+            File.WriteAllText(db, "damaged");
+            Assert.True(DatabaseService.ReplaceDamaged(db, backups).FromBackup);
+            using var conn = new SQLiteConnection(db);
+            Assert.Equal("Real", conn.Table<TrackRecord>().Single().Title);
         }
         finally { Directory.Delete(dir, true); }
     }

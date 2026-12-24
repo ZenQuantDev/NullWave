@@ -54,6 +54,14 @@ public sealed class ImportCopyTests : IDisposable
     }
 
     [Fact]
+    public void A_name_as_long_as_Linux_allows_can_be_copied()
+    {
+        var track = Song(Source("a.mp3"));
+        track.Title = new string('夜', 90);
+        Assert.True(ImportViewModel.CopyAndAdd(_library, track, track.FilePath!, _dest));
+    }
+
+    [Fact]
     public void Refused_add_deletes_the_fresh_copy()
     {
         // Two imports of the same song raced past the duplicate check; the first one won.

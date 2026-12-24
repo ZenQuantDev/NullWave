@@ -262,7 +262,7 @@ public class ImportViewModel : ViewModelBase
             var targetPath = FileNamer.FreePath(destDir, safeName);
 
             // Under another name until it is complete: on a full disk half a song would stay that looks whole.
-            var part = targetPath + ".tmp";
+            var part = Path.Combine(destDir, $"{track.Id:N}.tmp"); // short: the song's own name can already be as long as a name may be
             try { File.Copy(originalPath, part, overwrite: true); File.Move(part, targetPath); }
             catch { File.Delete(part); throw; }
             FileOperationJournal.Instance.Record(FileOpType.Copy, originalPath, targetPath, track.Id);

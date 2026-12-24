@@ -101,6 +101,9 @@ public class IdentityService
     /// </summary>
     public X509Certificate2 CreateTlsCertificate()
     {
+        // A key that is not stored (the real one can't be read, or the keys were deleted) is gone at the next start, and a device paired with it as well.
+        _ = Key;
+        if (_keyStore.IsProtectorMissing || _keyStore.GetKey("Identity:PrivateKey") == null) throw new InvalidOperationException(LocalizationService.Instance["Toast_KeyStoreUnreadable"]);
         var request = new CertificateRequest("CN=NullWave", Key, HashAlgorithmName.SHA256);
         using var ephemeral = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddYears(10));
         return X509CertificateLoader.LoadPkcs12(ephemeral.Export(X509ContentType.Pfx), null);

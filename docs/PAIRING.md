@@ -236,8 +236,20 @@ Nothing here is decided. Sorted by how well it fits, best first in each group. "
 
 Always also: an older NullWave on the other side, the connection cut in the middle, a full disk, Deny, a removed device.
 
+## Sync: owner's rules (24-Dec-2026, for step 8)
+
+1. **The user chooses what is synced** (favorites, playlists, play counts, music files, settings), and whether it runs by itself or only with a button.
+2. **All devices are equal.** There is no main machine.
+3. **The same playlist was changed on both sides:** ask. If nobody answers, the newer change wins.
+4. **A song was deleted on one side:** always ask before it is deleted on the other side. (Proposal: without an answer nothing is deleted.)
+5. The rules of the plan stay: preview and backup before the first run, own devices only.
+
+To settle in the spec: how long "no answer" is, and which clock decides what is newer (a wrong clock must not win, see FEDORA-BUGS 19). Proposal: keep the older version as a copy, so a wrong winner can be undone.
+
+Friends of the owner are interested in pairing, but none of them has or knows Tailscale. So the steps on the Sharing page must be simple, and lists must also work as a file through any chat.
+
 ## Open questions for the owner
 
-1. The owner's ideas about sync.
+None at the moment. Owner, 24-Dec-2026: rescue, guest pass, mixtape, our mix and chain playlist are all wanted, after the steps they need.
 
 Answered 23-Dec-2026: friends get only lists to import by hand, with all song details, links and small covers; Tailscale is enough at first; Hyper-V yes.

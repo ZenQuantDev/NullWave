@@ -182,6 +182,7 @@ public partial class PluginStoreViewModel : ObservableObject
     /// <summary>"Install in NullWave" on the website: loads the signed list and does what the Install button of that row does, so it asks first.</summary>
     public async Task InstallByIdAsync(string id)
     {
+        while (IsBusy) await Task.Delay(200); // a second link while the first one still asks or installs
         if (!await LoadAsync()) return;
         var row = Rows.FirstOrDefault(r => string.Equals(r.Entry.Id, id, StringComparison.OrdinalIgnoreCase));
         if (row == null) Status = string.Format(CultureInfo.CurrentCulture, L("Settings_Store_NotListed"), id);

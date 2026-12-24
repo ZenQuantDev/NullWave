@@ -75,10 +75,12 @@ public sealed class SecretServiceProtectorTests
     {
         public Dictionary<string, string> Items { get; } = new();
         public ManualResetEventSlim StoreMayFinish { get; } = new(true);
+        public bool IsLocked { get; set; }
 
         public ProcessResult Run(IReadOnlyList<string> args, string? input, TimeSpan timeout)
         {
             var purpose = args[^1];
+            if (IsLocked) return new(-1, string.Empty, string.Empty, TimedOut: true, Canceled: false);
             switch (args[0])
             {
                 case "store": StoreMayFinish.Wait(); Items[purpose] = input!; return Result(0);
@@ -150,6 +152,47 @@ public sealed class SecretServiceProtectorTests
             var store = Open(new Keyring(), root, NormalFolder);
             store.DeleteAllKeys();
             Assert.False(store.SecretServiceClearFailed);
+        }
+        finally { Directory.Delete(root, recursive: true); }
+    }
+
+    [Fact]
+    public async Task A_locked_keyring_is_reported_and_nothing_is_paired_with_a_passing_identity()
+    {
+        var root = Directory.CreateTempSubdirectory("nw-keyring-").FullName;
+        try
+        {
+            var keyring = new Keyring();
+            var identity = new IdentityService(Open(keyring, root));
+            var hash = identity.PublicKeyHash;
+            await identity.Saving;
+
+            keyring.IsLocked = true;
+            var locked = Open(keyring, root);
+            Assert.True(locked.IsProtectorMissing); // the start-up warning
+            Assert.Throws<InvalidOperationException>(() => new IdentityService(locked).CreateTlsCertificate());
+
+            keyring.IsLocked = false;
+            var back = new IdentityService(Open(keyring, root));
+            Assert.Equal(hash, back.PublicKeyHash);
+            back.CreateTlsCertificate().Dispose();
+        }
+        finally { Directory.Delete(root, recursive: true); }
+    }
+
+    [Fact]
+    public async Task After_the_keys_are_deleted_nothing_is_paired_with_the_old_identity()
+    {
+        var root = Directory.CreateTempSubdirectory("nw-keyring-").FullName;
+        try
+        {
+            var store = Open(new Keyring(), root);
+            var identity = new IdentityService(store);
+            identity.CreateTlsCertificate().Dispose();
+            await identity.Saving;
+
+            store.DeleteAllKeys();
+            Assert.Throws<InvalidOperationException>(() => identity.CreateTlsCertificate());
         }
         finally { Directory.Delete(root, recursive: true); }
     }

@@ -26,7 +26,7 @@ public class KeyStoreService
     public bool UsedFallback { get; private set; } // K2: Track if we fell back to legacy
     public bool UsesWeakerFallback => UsedFallback || _storedWithFallbackProtection || _activeProtector?.Id == 1;
     public bool SecretServiceClearFailed { get; private set; }
-    /// <summary>True when the keys on disk belong to a key store that isn't available now; the file is left as it is.</summary>
+    /// <summary>True when the keys on disk can't be read now (their key store is missing, locked or does not answer); the file is left as it is.</summary>
     public bool IsProtectorMissing { get { Current(); return _protectorMissing; } }
     private bool _protectorMissing;
     /// <summary>True when new secrets reach disk under an OS secret store (DPAPI, Secret Service).</summary>
@@ -292,6 +292,7 @@ public class KeyStoreService
         catch (Exception ex)
         {
             _readOnlyReason = $"Keystore could not be read right now ({ex.GetType().Name}). Left untouched.";
+            _protectorMissing = true;
             Log.Error(ex, "[KeyStoreService] {Reason}", _readOnlyReason);
             return _cache = new Dictionary<string, string>();
         }

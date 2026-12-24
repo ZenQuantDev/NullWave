@@ -2,7 +2,8 @@
 
 Only what is still open. What passed is listed in [HANDOFF.md](HANDOFF.md), "Already checked".
 
-Do these on Windows first, then on Fedora (see [LINUX.md](LINUX.md) sections 4 and 7). Tick when done, note failures under the item.
+Do these on Windows first, then on Fedora ([FEDORA-CHECKLIST-0.7.0.md](FEDORA-CHECKLIST-0.7.0.md)). Tick when done, note failures under the item.
+You confirmed the upgrade and Wipe everything on 23-Dec-2026; those boxes are still open here because only you tick them.
 Use a scratch data folder for anything destructive: `NULLWAVE_HOME=<empty folder>`. Close your real NullWave first.
 
 ## Windows
@@ -23,6 +24,9 @@ Use a scratch data folder for anything destructive: `NULLWAVE_HOME=<empty folder
 - [ ] Release rehearsal: tell Claude to dispatch `release.yml` (needs the branch pushed). Download the draft artifacts, unzip the portable build, start it on a clean data folder.
   (Claude, 23-Dec: done, run 51318159762; portable build, installer and update passed.)
 
+- [ ] USB stick (exFAT is fine; use a scratch data folder and copies of songs): add songs from the stick and play one. Pull the stick out while it plays: a message, no crash, the songs stay in the library.
+  Put it back: they play again. Then unzip the Portable version on the stick and start it from there.
+
 ## New on 22-Dec (0.7.0 branch)
 
 - [ ] Smart features on the laptop: "Smaller model on battery" is shown and switches when you unplug it.
@@ -37,12 +41,8 @@ The full list, split into what Claude can do and what needs you: [FEDORA-CHECKLI
   (Claude, 23-Dec: play, pause, seek, position and volume work over D-Bus. The keys and the widget were not tried.)
 - [ ] Gamepad detected; keymap editor works; tray (menu shows the song and the check mark) and window controls behave on your desktop (GNOME or KDE).
 - [ ] Wipe everything on a scratch folder: songs go to the trash (not deleted), data folder empty after restart.
-  **Not yet on the laptop with saved keys:** it would make the keys of the real folder unreadable ([FEDORA-BUGS.md](FEDORA-BUGS.md) 11).
+  Only with a build from 23-Dec-2026 or later (`6a4c3eb`): older ones also delete the key of your real folder ([FEDORA-BUGS.md](FEDORA-BUGS.md) 11).
 - [ ] Pair with the Windows machine; check the firewall (`firewall-cmd`) lets the pairing port in.
   (Claude, 23-Dec: passed with the laptop as host; Fedora Workstation lets the port in without a change. The other direction is open.)
 - [ ] AppImage and tar.gz from the release rehearsal both start.
   (Claude, 23-Dec: both start, play and close cleanly. Built before the fixes of that day.)
-
-## Open questions only you can answer
-
-- Did Tailscale pairing between two real machines work? (TESTING.md ticks it, with details; treated as yes since 23-Dec-2026.)

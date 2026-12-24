@@ -89,15 +89,9 @@ public class PlaybackService : IDisposable
         set
         {
             _targetVolume = (int)Math.Clamp(value * 100, 0, 100);
-            if (!_ready) return;     // applied by Play(), which always sets the volume before starting
+            // Not ready: applied by Play(). In a fade: its next step uses the new value; set here it would jump to full.
+            if (!_ready || Volatile.Read(ref _fadesRunning) > 0) return;
             _activePlayer.Volume = _targetVolume;
-            if (_isCrossfading)
-            {
-                lock (_standbyLock)
-                {
-                    _standbyPlayer.Volume = _targetVolume;
-                }
-            }
         }
     }
 
@@ -347,6 +341,7 @@ public class PlaybackService : IDisposable
     {
         var failedTrack = CurrentTrack;
         Log.Warning("[PlaybackService] Local file unreadable (EFS/locked), refusing to play: {Path}", path);
+        SetBuffering(false);
         _uiPost(() =>
         {
             if (failedTrack != null) PlaybackFailed?.Invoke(failedTrack);
@@ -637,7 +632,7 @@ public class PlaybackService : IDisposable
             var stream = path;
             if (StationPlaylist.IsPlaylist(path))
             {
-                lock (_playLock) { if (Stale()) return; _activePlayer.Stop(); } // else the old song plays on while a slow server answers
+                lock (_playLock) { if (Stale()) return; SetBuffering(true); _activePlayer.Stop(); } // else the old song plays on while a slow server answers
                 stream = StationPlaylist.FetchFirstStreamAsync(path).GetAwaiter().GetResult(); // network: not under the lock
             }
             lock (_playLock)
@@ -879,7 +874,6 @@ public class PlaybackService : IDisposable
                 _standbyPlayer = outgoing;
                 _currentMedia = incoming.Media;
                 try { outgoing.Stop(); } catch { }
-                incoming.Volume = _targetVolume;
             }
         }
 

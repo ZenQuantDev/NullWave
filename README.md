@@ -203,7 +203,7 @@ Pushing a `v*` tag runs the Release workflow, which builds every target, drafts 
 <summary><b>Data directory</b></summary>
 
 
-In release builds, the data directory defaults to `%APPDATA%\NullWave` on Windows and `~/.nullwave/` on Linux/macOS. Debug builds use `~/NullWaveDev` to avoid touching release data. Set `NULLWAVE_HOME` to override the data directory on any platform.
+In release builds, the data directory defaults to `%APPDATA%\NullWave` on Windows and `~/.nullwave/` on Linux. Debug builds use `~/NullWaveDev` to avoid touching release data. Set `NULLWAVE_HOME` to override the data directory on any platform.
 
 ```
 <data directory>/

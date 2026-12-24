@@ -239,7 +239,7 @@ public partial class UserProfileViewModel : ViewModelBase, IDisposable
     public string? MostPlayedTrackArtPath => _mostPlayedTrackArtPath;
     public bool HasMostPlayedTrackArt => !string.IsNullOrEmpty(MostPlayedTrackArtPath);
     public string MostPlayedArtist => _mostPlayedArtist;
-    public string MemberSince => LocalizationService.MonthAndYear(_createdAt == default ? DateTime.UtcNow.ToLocalTime() : _createdAt);
+    public string MemberSince => LocalizationService.MonthAndYear((_createdAt == default ? DateTime.UtcNow : UtcTime.AsUtc(_createdAt)).ToLocalTime());
     /// <summary>The month in "Member since" follows a language switch.</summary>
     public void RefreshLanguage() => OnPropertyChanged(nameof(MemberSince));
     public int YouTubeCount => _youtubeCount;

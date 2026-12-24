@@ -108,20 +108,6 @@ public sealed class PlayerShuffleTests
     });
 
     [Fact]
-    public Task The_list_survives_a_removed_first_song_and_a_merged_one() => WithPlayer(p => p.QueueAutoFillSize = 0, (player, _, _, _) =>
-    {
-        var list = Songs(4);
-        var second = list.Tracks[1];
-        player.PlayPlaylist(list);
-        player.ForgetTrack(list.Tracks[0].Id);
-        Assert.Same(second, Next(player));
-
-        var kept = new Track { Title = "Kept" };
-        player.ForgetTrack(list.Tracks[1].Id, kept);
-        Assert.Same(kept, Next(player));
-    });
-
-    [Fact]
     public Task Shuffled_library_songs_that_cannot_fade_in_all_get_their_turn() => WithPlayer(_ => { }, (player, library, _, _) =>
     {
         var songs = Songs(8).Tracks.ToList(); // no files yet
@@ -144,6 +130,276 @@ public sealed class PlayerShuffleTests
             Assert.Equal(round, heard.Count);
         }
         finally { foreach (var song in songs) library.Remove(song.Id); }
+    });
+
+    private static void Jobs() => Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+    private static void Rebuild(PlayerViewModel p) => typeof(PlayerViewModel).GetMethod("RebuildAutoQueue", Private)!.Invoke(p, null);
+    private static string Places(LibraryService l, IList<Track> songs) => string.Join(",", l.GetQueue().Select(e => songs.IndexOf(e.Track)));
+    private static void Previous(PlayerViewModel p) { Set(p, "_lastNavigationAt", 0L); typeof(PlayerViewModel).GetMethod("PlayPrevious", Private)!.Invoke(p, null); }
+
+    [Fact]
+    public Task A_song_added_to_the_playing_playlist_keeps_a_queue_arranged_by_hand() => WithPlayer(p => p.QueueAutoFillSize = 20, (player, library, _, _) =>
+    {
+        var list = Songs(10); var songs = list.Tracks.ToList(); player.PlayPlaylist(list);
+        library.RemoveFromQueue(library.GetQueue()[2]); // song 3
+        library.MoveQueueItem(6, 0);
+        var before = Places(library, songs);
+        var added = new Track { Title = "New" }; list.Tracks.Add(added); songs.Add(added); Jobs();
+        Assert.Equal(before + ",10", Places(library, songs));
+    });
+
+    [Fact]
+    public Task A_song_taken_out_of_the_playing_playlist_keeps_a_queue_arranged_by_hand() => WithPlayer(p => p.QueueAutoFillSize = 20, (player, library, _, _) =>
+    {
+        var list = Songs(10); var songs = list.Tracks.ToList(); player.PlayPlaylist(list);
+        library.MoveQueueItem(7, 0); // 8,1,2,3,4,5,6,7,9
+        list.Tracks.RemoveAt(5); Jobs();
+        Assert.Equal("8,1,2,3,4,6,7,9", Places(library, songs));
+    });
+
+    [Fact]
+    public Task Removing_the_playing_song_loses_none_when_the_queue_was_arranged_by_hand() => WithPlayer(p => p.QueueAutoFillSize = 20, (player, library, _, _) =>
+    {
+        var list = Songs(10); var songs = list.Tracks.ToList(); player.PlayPlaylist(list);
+        library.MoveQueueItem(7, 0);
+        list.Tracks.RemoveAt(0); Jobs();
+        Assert.Equal(Enumerable.Range(1, 9), Heard(player, songs).Order());
+    });
+
+    [Fact]
+    public Task Removing_the_playing_song_skips_none_when_the_queue_was_cleared() => WithPlayer(p => p.QueueAutoFillSize = 20, (player, library, _, _) =>
+    {
+        var list = Songs(6); var songs = list.Tracks.ToList(); player.PlayPlaylist(list, songs[1]);
+        library.ClearQueue();
+        list.Tracks.RemoveAt(1); Jobs();
+        Assert.Equal([2, 3, 4, 5], Heard(player, songs));
+    });
+
+    [Fact]
+    public Task After_the_playing_song_was_removed_the_list_goes_on_in_its_place_when_shuffle_ends() => WithPlayer(p => p.QueueAutoFillSize = 20, (player, library, _, _) =>
+    {
+        var list = Songs(40); var songs = list.Tracks.ToList(); player.PlayPlaylist(list, songs[3]);
+        list.Tracks.RemoveAt(3); Jobs();
+        Set(player, "_shuffleMode", ShuffleMode.Normal); Rebuild(player);
+        Set(player, "_shuffleMode", ShuffleMode.Off); Rebuild(player);
+        Assert.Equal(4, songs.IndexOf(Next(player)));
+    });
+
+    [Fact]
+    public Task Moving_the_next_song_to_the_end_after_the_playing_one_was_removed_skips_none() => WithPlayer(p => p.QueueAutoFillSize = 20, (player, library, _, _) =>
+    {
+        var list = Songs(8); var songs = list.Tracks.ToList(); player.PlayPlaylist(list, songs[1]);
+        list.Tracks.RemoveAt(1); Jobs();
+        list.Tracks.Move(1, 6); Jobs(); // song 2 to the end
+        Assert.Equal([3, 4, 5, 6, 7, 2], Heard(player, songs));
+    });
+
+    [Fact]
+    public Task Without_automatic_queue_songs_the_list_goes_on_after_the_playing_and_earlier_songs_were_removed() => WithPlayer(p => p.QueueAutoFillSize = 0, (player, library, _, _) =>
+    {
+        var list = Songs(6); var songs = list.Tracks.ToList(); player.PlayPlaylist(list, songs[2]);
+        foreach (var i in new[] { 2, 0, 1 }) list.Tracks.Remove(songs[i]);
+        Jobs();
+        Assert.Equal([3, 4, 5], Heard(player, songs));
+    });
+
+    [Theory, InlineData(true), InlineData(false)]
+    public Task Songs_taken_out_of_a_playlist_are_not_played_from_it_or_its_sorted_copy(bool own) => WithPlayer(p => p.QueueAutoFillSize = 20, (player, library, _, _) =>
+    {
+        var list = Songs(6); var songs = list.Tracks.ToList(); player.PlayPlaylist(list, songs[1]);
+        foreach (var i in new[] { 0, 1, 3 }) { if (own) list.Tracks.Remove(songs[i]); player.ForgetTrackFrom(list.Id, songs[i].Id); }
+        Jobs();
+        Assert.Equal([2, 4, 5], Heard(player, songs));
+    });
+
+    [Fact]
+    public Task Previous_at_the_start_of_a_new_shuffled_round_queues_no_song_twice() => WithPlayer(p => p.QueueAutoFillSize = 20, (player, library, _, _) =>
+    {
+        var list = Songs(3); Set(player, "_shuffleMode", ShuffleMode.Normal); player.PlayPlaylist(list);
+        Next(player); Next(player); Previous(player);
+        var ids = library.GetQueue().Select(e => e.Track.Title).ToList();
+        Assert.True(ids.Count == ids.Distinct().Count(), string.Join(",", ids));
+    });
+
+    [Fact]
+    public Task A_song_added_while_shuffled_plays_in_this_round() => WithPlayer(p => p.QueueAutoFillSize = 20, (player, library, _, _) =>
+    {
+        var list = Songs(5); var songs = list.Tracks.ToList(); Set(player, "_shuffleMode", ShuffleMode.Normal); player.PlayPlaylist(list);
+        var added = new Track { Title = "New" }; list.Tracks.Add(added); songs.Add(added); Jobs();
+        var heard = Enumerable.Range(0, 5).Select(_ => songs.IndexOf(Next(player))).ToList();
+        Assert.Contains(5, heard);
+    });
+
+    [Fact]
+    public Task A_song_removed_and_put_back_while_shuffled_plays_in_this_round() => WithPlayer(p => p.QueueAutoFillSize = 20, (player, library, _, _) =>
+    {
+        var list = Songs(6); var songs = list.Tracks.ToList(); Set(player, "_shuffleMode", ShuffleMode.Normal); player.PlayPlaylist(list);
+        var t = songs[3]; list.Tracks.Remove(t); Jobs(); list.Tracks.Insert(3, t); Jobs();
+        Assert.Contains(3, Enumerable.Range(0, 5).Select(_ => songs.IndexOf(Next(player))).ToList());
+    });
+
+    [Fact]
+    public Task Removing_all_songs_not_dealt_yet_queues_no_song_twice() => WithPlayer(p => p.QueueAutoFillSize = 20, (player, library, _, _) =>
+    {
+        var list = Songs(30); Set(player, "_shuffleMode", ShuffleMode.Normal); player.PlayPlaylist(list);
+        var waiting = library.GetQueue().Select(e => e.Track.Id).ToHashSet();
+        foreach (var t in list.Tracks.Where(t => !waiting.Contains(t.Id) && t.Id != player.CurrentTrack!.Id).ToList()) list.Tracks.Remove(t);
+        Jobs(); Next(player); Next(player);
+        var ids = library.GetQueue().Select(e => e.Track.Title).ToList();
+        Assert.True(ids.Count == ids.Distinct().Count(), string.Join(",", ids));
+    });
+
+    [Fact]
+    public Task An_emptied_playlist_does_not_fill_the_queue_from_the_library() => WithPlayer(p => p.QueueAutoFillSize = 20, (player, library, _, _) =>
+    {
+        var other = Songs(3); foreach (var t in other.Tracks) library.Add(t);
+        var list = new Playlist { Name = "One" }; list.Tracks.Add(new Track { Title = "Only" });
+        player.PlayPlaylist(list);
+        Assert.Empty(library.GetQueue());
+        list.Tracks.RemoveAt(0); Jobs();
+        var q = library.GetQueue().Select(e => e.Track.Title).ToList();
+        foreach (var t in other.Tracks) library.Remove(t.Id);
+        Assert.True(q.Count == 0, string.Join(",", q));
+    });
+
+    [Fact]
+    public Task A_playlist_whose_first_song_still_downloads_leaves_the_playing_one() => WithPlayer(p => p.QueueAutoFillSize = 1, (player, library, _, _) =>
+    {
+        var a = Songs(5); var songs = a.Tracks.ToList(); var b = Songs(3);
+        b.Tracks[0].Url = "https://example.org/x";
+        player.PlayPlaylist(a);
+        Get<HashSet<string>>(Get<DownloadService>(player, "_download"), "_activeDownloads").Add("https://example.org/x");
+        player.PlayPlaylist(b);
+        Assert.Same(songs[0], player.CurrentTrack);
+        Assert.Equal([1, 2, 3, 4], Heard(player, songs));
+    });
+
+    [Fact]
+    public Task Previous_during_a_crossfade_goes_back_one_song() => WithPlayer(p => p.QueueAutoFillSize = 20, (player, library, _, _) =>
+    {
+        var f = Path.GetTempFileName();
+        var list = Songs(5); foreach (var t in list.Tracks) t.FilePath = f;
+        var songs = list.Tracks.ToList(); Set(player, "_shuffleMode", ShuffleMode.Normal); player.PlayPlaylist(list);
+        var one = player.CurrentTrack; var two = Next(player);
+        Set(player, "_durationCache", TimeSpan.FromSeconds(100)); Set(player, "_durationCacheAt", Environment.TickCount64);
+        CheckCrossfade(player);
+        Assert.NotSame(two, player.CurrentTrack);
+        var three = player.CurrentTrack;
+        Previous(player);
+        Assert.Same(two, player.CurrentTrack);
+        Assert.Same(three, Next(player));
+        File.Delete(f);
+    });
+
+    // The songs heard with Next until nothing new comes, as places in the original list.
+    private static List<int> Heard(PlayerViewModel player, IList<Track> songs)
+    {
+        var heard = new List<int>();
+        for (var before = player.CurrentTrack; !ReferenceEquals(Next(player), before) && heard.Count < 60; before = player.CurrentTrack) heard.Add(songs.IndexOf(player.CurrentTrack!));
+        return heard;
+    }
+
+    [Theory]
+    [InlineData(20, 39)] // the last one waiting in the queue goes to the end
+    [InlineData(30, 1)]
+    public Task Moving_a_song_in_the_playing_playlist_loses_none(int from, int to) => WithPlayer(p => p.QueueAutoFillSize = 20, (player, _, _, _) =>
+    {
+        var list = Songs(40);
+        var songs = list.Tracks.ToList();
+        player.PlayPlaylist(list);
+        list.Tracks.Move(from, to);
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        Assert.Equal(list.Tracks.Skip(1).Select(t => songs.IndexOf(t)), Heard(player, songs));
+    });
+
+    [Fact]
+    public Task A_song_taken_out_of_the_playing_playlist_does_not_play_or_end_it() => WithPlayer(p => p.QueueAutoFillSize = 20, (player, _, _, _) =>
+    {
+        var list = Songs(6);
+        var songs = list.Tracks.ToList();
+        player.PlayPlaylist(list);
+        list.Tracks.RemoveAt(1);
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        Assert.Equal([2, 3, 4, 5], Heard(player, songs));
+    });
+
+    [Theory]
+    [InlineData(true)]  // the playlist itself, changed before the player hears of it
+    [InlineData(false)] // a copy of what a page showed
+    public Task Removing_the_playing_song_and_earlier_ones_goes_on_with_the_next(bool ownList) => WithPlayer(p => p.QueueAutoFillSize = 20, (player, library, _, _) =>
+    {
+        var list = Songs(8);
+        var songs = list.Tracks.ToList();
+        player.PlayPlaylist(list, songs[3]);
+        int[] gone = [0, 1, 3];
+        if (ownList) foreach (var i in gone) list.Tracks.Remove(songs[i]);
+        foreach (var i in gone) player.ForgetTrack(songs[i].Id);
+        Assert.Equal([4, 5, 6, 7], Heard(player, songs));
+    });
+
+    [Fact]
+    public Task Merging_the_playing_song_into_a_later_one_skips_nothing() => WithPlayer(p => p.QueueAutoFillSize = 20, (player, _, _, _) =>
+    {
+        var list = Songs(6);
+        var songs = list.Tracks.ToList();
+        player.PlayPlaylist(list, songs[1]);
+        player.ForgetTrack(songs[1].Id, songs[4]);
+        player.ForgetTrack(songs[1].Id);
+        Assert.Equal([2, 3, 4, 5], Heard(player, songs));
+    });
+
+    [Fact]
+    public Task Next_after_Previous_returns_to_the_shuffled_songs_that_were_left() => WithPlayer(p => p.QueueAutoFillSize = 5, (player, _, _, _) =>
+    {
+        void Previous() { Set(player, "_lastNavigationAt", 0L); typeof(PlayerViewModel).GetMethod("PlayPrevious", Private)!.Invoke(player, null); }
+        var list = Songs(9);
+        Set(player, "_shuffleMode", ShuffleMode.Normal);
+        player.PlayPlaylist(list);
+        var a = Next(player); var b = Next(player); var c = Next(player);
+        Previous(); Previous();
+        Assert.Same(a, player.CurrentTrack);
+        var rest = Enumerable.Range(0, 7).Select(_ => Next(player)).ToList();
+        Assert.Equal([b, c], rest.Take(2));
+        Assert.Equal(7, rest.Distinct().Count());
+    });
+
+    [Fact]
+    public Task A_song_that_cannot_fade_in_is_the_next_one_after_the_last_with_repeat_all() => WithPlayer(p => p.QueueAutoFillSize = 20, (player, _, _, _) =>
+    {
+        var list = Songs(3);
+        Get<PlaybackNavigator>(player, "_navigator").RepeatMode = RepeatMode.All;
+        player.PlayPlaylist(list, list.Tracks[2]);
+        Set(player, "_durationCache", TimeSpan.FromSeconds(100));
+        Set(player, "_durationCacheAt", Environment.TickCount64);
+        CheckCrossfade(player);
+        Assert.True(Get<bool>(player, "_hasTriggeredCrossfade"));
+        Assert.Same(list.Tracks[0], Next(player));
+    });
+
+    [Fact]
+    public Task Shuffle_switched_on_during_a_song_queued_by_hand_leaves_out_the_one_just_heard() => WithPlayer(p => p.QueueAutoFillSize = 20, (player, library, _, visitor) =>
+    {
+        var list = Songs(6);
+        player.PlayPlaylist(list);
+        Get<List<QueueEntry>>(library, "_queue").Insert(0, new QueueEntry(visitor, IsManual: true));
+        Assert.Same(visitor, Next(player));
+        Set(player, "_shuffleMode", ShuffleMode.Normal);
+        typeof(PlayerViewModel).GetMethod("RebuildAutoQueue", Private)!.Invoke(player, null);
+        Assert.DoesNotContain(list.Tracks[0].Id, library.GetQueue().Select(e => e.Track.Id));
+    });
+
+    [Fact]
+    public Task The_list_survives_a_removed_first_song_and_a_merged_one() => WithPlayer(p => p.QueueAutoFillSize = 0, (player, _, _, _) =>
+    {
+        var list = Songs(4);
+        var second = list.Tracks[1];
+        player.PlayPlaylist(list);
+        player.ForgetTrack(list.Tracks[0].Id);
+        Assert.Same(second, Next(player));
+
+        var kept = new Track { Title = "Kept" };
+        player.ForgetTrack(list.Tracks[1].Id, kept);
+        Assert.Same(kept, Next(player));
     });
 
     private static Playlist Songs(int count)

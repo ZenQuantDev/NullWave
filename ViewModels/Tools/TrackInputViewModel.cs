@@ -222,7 +222,8 @@ public class TrackInputViewModel : ViewModelBase
     // Only the path: a single song can carry "?in=name/sets/..." for the list it was opened from.
     internal static bool IsSoundCloudSet(string url) =>
         SourceDetector.Detect(url) == TrackSource.SoundCloud
-        && Uri.TryCreate(url, UriKind.Absolute, out var u) && u.AbsolutePath.Contains("/sets/", StringComparison.OrdinalIgnoreCase);
+        && Uri.TryCreate(url, UriKind.Absolute, out var u) && (u.AbsolutePath.Contains("/sets/", StringComparison.OrdinalIgnoreCase)
+            || u.AbsolutePath.Trim('/').Split('/') is [_, var page] && page.ToLowerInvariant() is "likes" or "tracks" or "reposts"); // a person's whole list
 
     private static bool IsYouTubePlaylist(string url) =>
         SourceDetector.Detect(url) == TrackSource.YouTube &&

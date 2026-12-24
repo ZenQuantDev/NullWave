@@ -10,7 +10,11 @@ public class PlaylistService
 {
     private readonly List<Playlist> _playlists = new();
     private readonly List<PlaylistFolder> _folders = new();
+    private readonly List<Playlist> _deleted = new(); // this session's, so Undo of a song or a merge reaches them too
     private readonly DatabaseService _db;
+
+    /// <summary>(playlist, song): taken out of one playlist. The player may be playing a sorted copy of it.</summary>
+    public event Action<Guid, Guid>? TrackTakenOut;
 
     /// <summary>Loads playlists and folders from the database, matching each playlist's tracks to the live library objects, and removes duplicate playlists.</summary>
     public PlaylistService(DatabaseService db, LibraryService library)
@@ -68,6 +72,7 @@ public class PlaylistService
         if (playlist != null)
         {
             _playlists.Remove(playlist);
+            _deleted.Add(playlist);
             _db.DeletePlaylist(id);
         }
     }
@@ -140,6 +145,7 @@ public class PlaylistService
             playlist.Tracks.RemoveAt(i);
         }
         _db.SavePlaylist(playlist);
+        foreach (var id in gone) TrackTakenOut?.Invoke(playlistId, id);
     }
 
     /// <summary>Takes one track out of one playlist. False if either is not found.</summary>
@@ -154,6 +160,7 @@ public class PlaylistService
         playlist.Tracks.Remove(track);
         playlist.TrackDateAdded.Remove(trackId); // Clean up dictionary
         _db.SavePlaylist(playlist);
+        TrackTakenOut?.Invoke(playlistId, trackId);
         return true;
     }
 
@@ -207,21 +214,19 @@ public class PlaylistService
         }
     }
 
-    /// <summary>Number of tracks in the playlist (0 if unknown).</summary>
-    public int GetTrackCount(Guid id) => GetById(id)?.Tracks.Count ?? 0;
-
     /// <summary>True if a playlist already has this name (case ignored).</summary>
     public bool NameExists(string name) =>
-        _playlists.Any(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+        _playlists.Any(p => p.Name.Trim().Equals(name.Trim(), StringComparison.OrdinalIgnoreCase));
 
     /// <summary>The name, or the name with a short code when a playlist has it already: two playlists with one name are merged at the next start.</summary>
-    public string FreeName(string name) => NameExists(name) ? $"{name} ({Guid.NewGuid().ToString()[..4]})" : name;
+    public string FreeName(string name) => NameExists(name = name.Trim()) ? $"{name} ({Guid.NewGuid().ToString()[..4]})" : name;
 
     /// <summary>Puts a deleted playlist back (for Undo). Ignored if it already exists.</summary>
     public void Restore(Playlist playlist)
     {
         if (_playlists.Any(p => p.Id == playlist.Id)) return;
         playlist.Name = FreeName(playlist.Name);
+        _deleted.Remove(playlist);
         _playlists.Add(playlist);
         _db.SavePlaylist(playlist);
     }
@@ -317,7 +322,7 @@ public class PlaylistService
     public List<Place> GetPlaces(Guid trackId)
     {
         var places = new List<Place>();
-        foreach (var playlist in _playlists)
+        foreach (var playlist in _playlists.Concat(_deleted))
             for (var i = 0; i < playlist.Tracks.Count; i++)
                 if (playlist.Tracks[i].Id == trackId) { places.Add(new Place(playlist.Id, i, playlist.GetDateAdded(trackId))); break; }
         return places;
@@ -328,7 +333,7 @@ public class PlaylistService
     {
         foreach (var group in items.SelectMany(i => i.Places.Select(place => (i.Track, Place: place))).GroupBy(x => x.Place.PlaylistId))
         {
-            if (GetById(group.Key) is not { } playlist) continue;
+            if ((GetById(group.Key) ?? _deleted.FirstOrDefault(p => p.Id == group.Key)) is not { } playlist) continue;
             var known = playlist.Tracks.Select(t => t.Id).ToHashSet();
             foreach (var (track, place) in group.OrderBy(x => x.Place.Index)) // from the top, so every place is right again when its turn comes
             {
@@ -336,7 +341,7 @@ public class PlaylistService
                 playlist.Tracks.Insert(Math.Min(place.Index, playlist.Tracks.Count), track);
                 playlist.TrackDateAdded[track.Id] = place.Added;
             }
-            _db.SavePlaylist(playlist);
+            if (!_deleted.Contains(playlist)) _db.SavePlaylist(playlist);
         }
     }
 
@@ -352,7 +357,7 @@ public class PlaylistService
     {
         var changed = new HashSet<Playlist>();
         foreach (var (id, kept) in changes)
-            foreach (var playlist in _playlists)
+            foreach (var playlist in _playlists.Concat(_deleted))
             {
                 if (playlist.Tracks.FirstOrDefault(t => t.Id == id) is not { } old) continue;
                 if (kept == null) playlist.Tracks.Remove(old);
@@ -365,7 +370,7 @@ public class PlaylistService
                 playlist.TrackDateAdded.Remove(id);
                 changed.Add(playlist);
             }
-        foreach (var playlist in changed) _db.SavePlaylist(playlist);
+        foreach (var playlist in changed.Except(_deleted)) _db.SavePlaylist(playlist);
         return changed.Count > 0;
     }
 }

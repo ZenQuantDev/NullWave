@@ -25,7 +25,7 @@ public partial class RadioMoodDialog : Window
     {
         if ((sender as Button)?.Tag is not RadioChannel ch) return;
         string? resolved = null;
-        try { resolved = await RadioStreamResolver.ResolveAsync(ch.Name); }
+        try { resolved = await RadioBrowserProvider.ResolveStreamAsync(ch.Name); }
         catch (Exception ex) { Serilog.Log.Warning(ex, "[RadioMoodDialog] Stream lookup failed for {Name}", ch.Name); }
         if (resolved != null) ch.StreamUrl = resolved;
         else ToastService.Instance.Show(

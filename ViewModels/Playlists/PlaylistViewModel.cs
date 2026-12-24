@@ -472,7 +472,7 @@ public class PlaylistViewModel : ViewModelBase
     public Playlist Listed() =>
         !IsSmartPlaylistActive && SelectedPlaylist is { } own && FilteredTracks.SequenceEqual(own.Tracks)
             ? own
-            : new Playlist { Name = HeaderTitle, Tracks = new(FilteredTracks) };
+            : new Playlist { Id = !IsSmartPlaylistActive && SelectedPlaylist is { } sorted ? sorted.Id : Guid.NewGuid(), Name = HeaderTitle, Tracks = new(FilteredTracks) };
 
     /// <summary>Rebuilds the visible track list from the selected playlist (or smart playlist): applies the search text (title or artist; "ai:" queries are ignored here) and the current sort.</summary>
     public void RefreshFilteredTracks()

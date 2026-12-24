@@ -1,40 +1,47 @@
-# Handoff (23-Dec-2026)
+# Handoff (24-Dec-2026)
 
-Read this, then `docs/PROJECT.md` (block "Update, 21-Dec-2026"), then `ROADMAP.md`. Branch `dev/v0.7.0` (target 2-3 Jan 2027).
-Shortened at the end of 22-Dec-2026: finished work is in `CHANGELOG.md`, the details of each step in the git history of this file.
+The one summary of the current state; other docs point here. Read this, then [PROJECT.md](PROJECT.md) (rules and decisions), then [ROADMAP.md](../ROADMAP.md) (all open work).
+Branches: `dev/v0.7.0` (release 02-Jan-2027) and `dev/v0.7.1` (this one, about 18-Jan-2027). Finished work is in [CHANGELOG.md](../CHANGELOG.md).
+The docs were cleaned up on 23-Dec-2026: older records, diaries and full specs of built features are in git at commit `d6c77f2` (`git show d6c77f2:docs/<file>`).
 
 ## Start here
 
 **State.** 0.7.0 is feature-complete and in **feature freeze** (owner, 22-Dec-2026): only fixes, texts and docs. New ideas go to `ROADMAP.md` for 0.7.1 or later.
-There is no 0.6.7. Schema 13 is in: no more database changes in 0.7.0. Debug and Release build with 0 warnings, 2514 tests pass (23-Dec-2026, Fedora).
+There is no 0.6.7. Schema 13 is in: no more database changes in 0.7.0. Debug and Release build with 0 warnings, 2574 tests pass (24-Dec-2026, Fedora).
 
-**Done 23-Dec-2026** (details in `CHANGELOG.md`):
-- Stop button for a running playlist download. Tried with the fake downloader; owner: try it once with a real playlist.
-- Shown to everyone: lyrics, plugin store, all audio features, track editor, command palette with online search. Tried on a copy of the real library with `--dev --release-view`
-  (shows what users see). Not judged by ear: equalizer, mono, ReplayGain, level loud tracks, output device.
-  Still hidden in 0.7.0: cover editor, splitting long mixes, cutting non-music parts, "Finish setting up" card, access levels for paired devices.
-- Radio directory with the stations of every radio plugin; .pls and .m3u stations play.
-- Settings > Integrations: buttons on the right, "More" menu, cards of equal size, Russian texts, websites of a store plugin shown before Install.
-- Website with its design system (`docs/DESIGN-SYSTEM.md`), store guide (`docs/PUBLISHING.md`).
-- Winter (asked for by the owner): snow on the website's front page from 1 December to 31 January (`docs/DESIGN-SYSTEM.md` 6b), four CC0 winter wallpapers and the scene "Snowy night".
-  Seen in headless Firefox from 320 to 5120 px and in the app on Windows. Not checked: Chrome, Safari, real phones (also how smooth the snow is), Linux.
-- Website, second part: search engine data, `sitemap.xml`, link preview picture, clearer downloads with "Check your download", palette demo, lyrics, questions, "Take part" (`docs/DESIGN-SYSTEM.md` 6c).
+**Code audit, 24-Dec-2026: finished.** The back end was read for bugs, then the fixes and the code around them twice more. The list, with what is left: [FEDORA-BUGS.md](FEDORA-BUGS.md), "Code audit of 24-Dec-2026".
+
+| Part | State |
+|---|---|
+| First look, 35 bugs | fixed on Windows (`5844a49`, `826ceec`), read again on Fedora |
+| Second and third look, 29 + 18 points | fixed on Fedora: library and data `664720f`, downloads and track editor `0f953a8`, playback `68bf42f` |
+| Website, 8 small findings | the Windows session has merged the patch into its 0.7.1 work |
+| Small points left open | listed in FEDORA-BUGS.md, planned for 0.7.1 (`ROADMAP.md`); none stops the release |
+| Windows, at `f498aa0` | tests, builds, "Wipe everything" and "Restart to update" are fine. One small gap found (a link that is still looked up), fixed in 0.7.1 |
+
+Who does what: the Windows session has the website, the front end, `dev/v0.7.1` and all testing (owner, 24-Dec-2026: the PC is stronger, and it has the Sandbox and the VMs); the Fedora session has the back end and the docs of 0.7.0.
+
+**Shown to everyone since 23-Dec-2026:** lyrics, plugin store, all audio features, track editor, command palette with online search. To see what users see: `--dev --release-view`.
+**Still hidden in 0.7.0:** cover editor, splitting long mixes, cutting non-music parts, "Finish setting up" card, access levels for paired devices. 0.7.1 shows all but the last.
+
+**The list below is for the release of 0.7.0.** What 0.7.1 has and needs comes after it.
 
 **Next, in this order:**
-1. Owner: the boxes still open in `docs/HOME-TESTS.md` (support bundle, laptop battery, audio by ear; upgrade and wipe were confirmed 23-Dec-2026).
-2. Fedora: Claude's part of [FEDORA-CHECKLIST-0.7.0.md](FEDORA-CHECKLIST-0.7.0.md) was run on 23-Dec-2026; results and bugs are in [FEDORA-BUGS.md](FEDORA-BUGS.md) (items 9 to 25 and the table
-   "Tested on Fedora"). All bugs of the app in that list are fixed (open by choice: the pairing clock in item 19; 5 and 6 are not ours). FLAC and "Save as image" were also checked on Windows. Left: section B (owner).
-   Test machines for Linux: Ubuntu (GNOME) and Arch (KDE) in Hyper-V on the owner's PC, `nw-ubuntu` and `nw-arch`, login in `%LOCALAPPDATA%\NullWaveVM\login.txt`; start them only when needed.
-3. The release banner (the README screenshots are new since 23-Dec-2026); publish the website after the release (below).
-4. Release rehearsal: done again 23-Dec-2026 after the last fixes (run 51395035237 from `613ecf9`, all green, nothing published). Windows x64: hashes match and the portable build walked
-   through every screen without a warning. Linux: see FEDORA-BUGS. Not started by anyone: the ARM64 packages.
-   Only docs changed since then; after any change of code, build and start the packages once more.
-5. Release, 02-Jan-2027 (version, CHANGELOG date and `docs/RELEASE-NOTES-0.7.0.md` are ready; change the date in CHANGELOG if the day moves): banner, PR to `main` ("Rebase and merge"), tag `v0.7.0` on `main`.
+1. Owner: the boxes still open in [HOME-TESTS.md](HOME-TESTS.md) (support bundle, laptop battery, audio by ear), section B of
+   [FEDORA-CHECKLIST-0.7.0.md](FEDORA-CHECKLIST-0.7.0.md), and Stop once on a real playlist download. Claude's part of the Fedora checklist is done; results and bugs are in [FEDORA-BUGS.md](FEDORA-BUGS.md).
+   Open there: the pairing clock (item 19) and the small points under "Left open" of the code audit; none stops the release. 5 and 6 are not ours.
+2. Release banner: done (owner, 24-Dec-2026: the drawn flower). Picture `docs/screenshots/release-0.7.0.webp`, source `site/banners/release-0.7.0.html`. It is at the top of the release notes and shows once the tag `v0.7.0` exists.
+3. Release rehearsal: built again 24-Dec-2026 with all fixes (run 51581100232 from `3d82075`, all green, nothing published; only docs and the banner changed since). The portable builds for Windows x64,
+   Windows ARM64 and Linux ARM64 walked through all 77 steps on GitHub, 0 failed, with an empty library, so no song was played there.
+   **Left:** the Windows session tries these packages (install, update from 0.6.6, play). The packages of 23-Dec-2026 (run 51395035237) passed that on Windows x64 and Linux x64. Run it again if app code changes.
+4. Release, 02-Jan-2027 (version, CHANGELOG date and `docs/RELEASE-NOTES-0.7.0.md` are ready; change the date in CHANGELOG if the day moves): PR to `main` ("Rebase and merge"), tag `v0.7.0` on `main`.
    The tag builds a draft and then waits: GitHub asks the owner to approve (Actions > the run > Review deployments, within 30 days). Look at the draft first. Approve publishes it and starts the WinGet workflow; Reject leaves the draft.
    The approval comes from the environment `release` (Settings > Environments, reviewer ZenQuantDev, only `v*` tags). `verify` stops the run if the reviewer is missing.
-   A failed smoke walk now stops the release too (since 23-Dec-2026; it was only a warning before). If the runner was at fault, run the job again.
+   A failed smoke walk stops the release too. If the runner was at fault, run the job again.
+5. After the release: publish the website (below). **Keep the branch `dev/v0.7.0`:** "Rebase and merge" gives the commits new ids, and the older docs are in git only at `d6c77f2` on this branch.
 
-**0.7.1 (branch `dev/v0.7.1`, target about 18-Jan-2027; owner, 23-Dec-2026).** State 24-Dec-2026, commits only on the owner's PC until the owner says push:
+**0.7.1 (branch `dev/v0.7.1`, target about 18-Jan-2027; owner, 23-Dec-2026):** main topic **pairing**, for own devices and friends: plan, steps and ideas in [PAIRING.md](PAIRING.md) (parts may ship in 0.7.2 or 0.7.3).
+State 24-Dec-2026, pushed, with 0.7.0 up to `fafbafa` merged in (Debug and Release without warnings, 2687 tests pass on Windows); the full list is in `ROADMAP.md`:
 - Shown to everyone since 24-Dec-2026: cover editor, splitting long mixes, cutting non-music parts, "Finish setting up". Tried in the app by Claude, **not yet by the owner**; to hide one again, put `DevMode.ShowV07Features` back.
 - New: convert songs and covers, genre and year from the song's own file, copied links offered by a button, "Other model" box, hints on empty pages (details in `CHANGELOG.md`).
 - Plugin store takes every plugin kind except `Download` and `Search`. 19 plugins are signed and ready in `artifacts/store/`, the list in `artifacts/NullWave-plugins` (branch `feat/bundled-plugins`; neither is in git, only on this PC).
@@ -47,37 +54,41 @@ There is no 0.6.7. Schema 13 is in: no more database changes in 0.7.0. Debug and
 Fixes for 0.7.0 go to `dev/v0.7.0` first and are then taken over into `dev/v0.7.1`.
 `main` allows no merge commits: use "Rebase and merge" for 0.7.0, then move the new branch: `git rebase --onto origin/main dev/v0.7.0 dev/v0.7.1`. The owner approves the release by hand.
 
+**Owner answers of 24-Dec-2026** (sync, phone, download button, full-screen player, bugs before a release): [PROJECT.md](PROJECT.md), "Owner answers of 24-Dec-2026".
+
 **Waiting for the owner:**
-- Website (rebuilt 23-Dec-2026 with the design system: light, dark and true black, Plugins and Legal pages, CC0 pictures): `pwsh site/build.ps1 -Out site-out`, look at it,
-  best also on the S25. The changed legal texts (`PRIVACY.md`, `DISCLAIMER.md`, `SECURITY.md`, `site/legal.body.html`) need the owner's eye. **After** the 0.7.0 release: Settings > Pages > GitHub Actions, run the Website workflow on `main`
-  with "publish". It refuses while the newest release is older than the source.
+- **Copied links** (0.7.1): the Add box and Profile offer what you copied, and nothing is looked up before you press the button. `PRIVACY.md` says so. In 0.7.0 reading the clipboard does nothing.
+- **Website:** `pwsh site/build.ps1 -Out site-out`, look at it, best also on the S25. The changed legal texts (`PRIVACY.md`, `DISCLAIMER.md`, `SECURITY.md`, `site/legal.body.html`) need the owner's eye.
+  **After** the 0.7.0 release: Settings > Pages > GitHub Actions, run the Website workflow on `main` with "publish". It refuses while the newest release is older than the source.
   Then: put the address into the repository's "Website" field, give `sitemap.xml` to Google Search Console and Bing Webmaster Tools, share a link once to see the preview,
   and add the `winget` command to the download page when the WinGet PR is merged.
-- Plugin list: `serial` decided 23-Dec-2026 (yes, starts at 1). SomaFM and laut.fm 1.0.0 packed (`artifacts/store/`), and the first list with
-  `INDEX-FORMAT.md`, `validate.mjs` and `README.md` changed in `artifacts/NullWave-plugins` (a clone; `artifacts/` is not in git, so it exists only on this PC). Do not pack again: the hashes are in the list.
-  **Signed by the owner on 23-Dec-2026** and **published the same day**: releases `somafm-1.0.0` and `lautfm-1.0.0`, list merged with PR 4 in NullWave-plugins,
-  strict check on `main` green. Both were installed in the app from the real addresses (Windows). Left: step 6, building the website with the list.
-  The website's Plugins page has "Install in NullWave" buttons as soon as the list is signed (FUTURE-DESIGN 20g). Tried with links given to a test build, not with a click in a browser.
-  Tried 23-Dec-2026 with a throwaway key: list, install, play (both plugins), update, uninstall, old list and swapped package refused. Not tried: Linux.
-  Added later that day: `allowedDomains` in both entries (the websites a plugin contacts, shown before Install). The zips did not change.
-- **Other stores** (Scoop, Copr, Chocolatey, AUR, Flathub): rules and steps are in `docs/PUBLISHING.md`. For Flathub the owner writes the manifest and the pull request, not an AI session.
+  Not checked: Chrome, Safari, real phones (also how smooth the snow is), a click on "Install in NullWave" in a browser.
+- **Other stores** (Scoop, Copr, Chocolatey, AUR, Flathub): rules and steps are in [PUBLISHING.md](PUBLISHING.md). For Flathub the owner writes the manifest and the pull request, not an AI session. AUR needs an account; the corrected draft on `dev/v0.7.1` (`1abf11a`) was built and installed on Arch.
 - WinGet PR https://github.com/microsoft/winget-pkgs/pull/513610: validation passed, waits for a moderator (still open 23-Dec-2026). After the merge: install line in README, then the
   `WINGET_TOKEN` secret (classic token, `public_repo`) so `winget.yml` can send later versions.
 - Three playlists added 21-Dec 23:16-23:17 have to be added again.
-- SignPath: put off by the owner on 23-Dec-2026 (it wants independent reviews of the project first). AUR (12d) needs an account and a makepkg test on Arch.
+- SignPath: put off by the owner on 23-Dec-2026 (it wants independent reviews of the project first).
 - Banner credit line; a pinned Discussions post; ZenQuantCode must accept the write invitations on both repos.
+
+**Test machines for Linux:** the Fedora laptop ([LINUX.md](LINUX.md)); Ubuntu (GNOME) and Arch (KDE) in Hyper-V on the owner's PC, `nw-ubuntu` and `nw-arch`, login in `%LOCALAPPDATA%\NullWaveVM\login.txt`; start them only when needed.
 
 **Dependencies (checked 22-Dec-2026):** all current. Newer exist only for three packages of the .NET 11 generation (`System.Drawing.Common`,
 `System.Security.Cryptography.ProtectedData`, `Microsoft.Extensions.TimeProvider.Testing`); they wait until NullWave moves from .NET 10.
 
 ## Already checked: do not do it again
-- **Claude, 23-Dec-2026, Fedora 45 laptop:** tar.gz and AppImage, update from 0.6.6, radio, sound settings (measured, not heard), MPRIS, downloads, lyrics, palette, track editor, winter pictures, file rights.
+- **Claude, 24-Dec-2026, Fedora, with all fixes of the audit:** Debug and Release without warnings, 2574 tests, smoke walk 77 steps with 0 failures (its pictures were not looked through).
+  Volume, mute and pause during a crossfade, measured on a silent sound device after the second look.
+- **Claude, 24-Dec-2026, Windows, `f498aa0`:** Debug and Release without warnings, 2574 tests; "Wipe everything" in Windows Sandbox while a song played: the copy in Documents has the library, the settings
+  and the preferences, and NullWave starts as new. GitHub CI is green on Windows and Linux.
+  Updating in the Sandbox with test builds that take updates from a local folder: "Restart to update" also while a download runs (all three answers), a test version offered and taken back. About names a Portable.zip copy correctly.
+- **Claude, 23-Dec-2026, Fedora 45 laptop:** tar.gz and AppImage, update from 0.6.6, radio, sound settings (measured, not heard), MPRIS, downloads, lyrics, palette, track editor, winter pictures, file rights;
+  the plugin store from its real address (install, play, remove SomaFM and laut.fm).
   Pairing over Wi-Fi with the laptop as host and the PC as guest (same code on both, no firewall change needed). Details and what was not tried: [FEDORA-BUGS.md](FEDORA-BUGS.md).
 - **Owner, 23-Dec-2026:** update from 0.6.5 to 0.6.6 in the app, equalizer, Wipe everything.
 - **Claude, 23-Dec-2026, packages of the release rehearsal** (this PC and Windows Sandbox without .NET and VLC; `tools/sandbox/Test-Sandbox.ps1`): install 0.6.6 and update to 0.7.0 (songs, settings,
   language kept; backup made; schema 13), delta package gives the same 400 files as the full one, clean install, all 77 smoke steps, Framework installer fetches .NET, uninstall (app, shortcuts and
   link handler gone, music data stays), `nullwave://` link with the app closed and open, pairing PC and Sandbox (same code, Deny, used invite refused).
-  Not tried: the download of the update from GitHub inside the app, the approve step, arm64, Linux, the Sandbox joining the PC.
+  Not tried: the download of the update from GitHub inside the app, the approve step, arm64, the Sandbox joining the PC.
 - **Owner, 22-Dec-2026, real library:** schema 13 with its backup, songs to the last second, gapless, network drive, menu bar, close question and continuing downloads,
   failed downloads list, tray and its menu, Send to phone on the S25, duplicates by sound, artist folders, Albums and Artists, save queue, lyrics from the file,
   AI models, `ai:` search, mood mix, city search, setup again, test versions switch, cover editor, keep awake, Import M3U and YouTube messages, Download on Add,
@@ -91,12 +102,14 @@ Fixes for 0.7.0 go to `dev/v0.7.0` first and are then taken over into `dev/v0.7.
   no connect-time guard in `UrlGuard` (reason in the file); `LoudnessScanner` measures files without a result again on each scan (`shortcut:` comment in the code).
 
 ## Not checked by anyone yet
-- Settings > Integrations in true black, and the "Contacts" line and an outside author on a card in the running app (need the signed list or an outside plugin).
-- Linux since 21-Dec: tray and its menu (GNOME shows no tray icons without an extension; starting NullWave again brings the window back), and everything new that day.
+- The fixes of 24-Dec-2026: on any system a real SoundCloud set and a real keyring that is locked or was reset.
+- Settings > Integrations in true black, and an outside author on a card in the running app (needs an outside plugin).
+- Linux: the tray and its menu (GNOME shows no tray icons without an extension; starting NullWave again brings the window back); the dock icon of the 0.7.0 AppImage, by eye.
+- Owner, 24-Dec-2026: there is no ARM64 machine and no SignPath licence. ARM64 was started on GitHub's machines only: playing a song, the installer and the AppImage are not tried. SignPath stays untested. A USB stick is there for the test below.
 - The tray menu while Windows is in light mode; a real USB stick; a screen reader; Ollama in Docker; LM Studio.
-- Updating: a beta offered to an installed copy; Portable.zip, AppImage, Flatpak and AUR copies naming their install source; Velopack with SignPath.
-- Plugin store: `verify-index --download` with a real signed zip; SomaFM and laut.fm streams played in the app.
-- WinGet: arm64, updating from an older version, `winget.yml` itself.
+- Updating: the check against GitHub itself; AppImage, Flatpak and AUR copies naming their install source; Velopack with SignPath.
+- Plugin store: an update from the real list (there is no newer version yet).
+- WinGet (the Windows session is at it): arm64, updating from an older version, `winget.yml` itself.
 - On screen: the logo egg in December, the `Null` playlist cover, the pin-limit message, density modes in the dark theme.
 - Known and left: after a language change with Settings open, "Check all dependencies" stays cut off until Settings is opened again; the colour names in Appearance too (right after a restart).
 
@@ -120,7 +133,8 @@ Fixes for 0.7.0 go to `dev/v0.7.0` first and are then taken over into `dev/v0.7.
 ## Plugin index repo `ZenQuantDev/NullWave-plugins`
 - Public, SHA-256 object format (`actions/checkout` does not work; the workflows fetch by hand). `main` is protected: PR and the check `validate` required, owner bypass.
 - CI `verify` runs `verify-index` from `ZenQuantDev/NullWave` at `dev/v0.7.0`: switch it to `main` after the release, then make it required.
-- `plugins.json` has SomaFM and laut.fm 1.0.0 since 23-Dec-2026. Steps for the next plugin or version (owner only, the key stays on the owner's PC): `plugins/store/README.md`.
+- `plugins.json` has SomaFM and laut.fm 1.0.0 since 23-Dec-2026, signed by the owner (`serial` 1). Do not pack them again: the hashes are in the list. The clone with the zips is in
+  `artifacts/` on the owner's PC, not in git. Steps for the next plugin or version (owner only, the key stays on the owner's PC): `plugins/store/README.md`.
 
 ## WinGet and AUR
 - Manifests and the Sandbox test command: `packaging/winget/README.md`; the x64 Sandbox test passed 21-Dec-2026. The `..\winget-pkgs\Tools` clone is kept for later tests.

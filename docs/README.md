@@ -4,26 +4,26 @@ Search inside them; the longer ones start with a table of contents.
 
 | File | What is in it |
 | --- | --- |
-| [GUIDE.md](GUIDE.md) | Install, sources and API keys, Mood Mix, architecture, troubleshooting, dev control channel |
+| [GUIDE.md](GUIDE.md) | For users and developers: install, sources and API keys, Mood Mix, architecture, troubleshooting, dev control channel |
 | [HANDOFF.md](HANDOFF.md) | **Start here:** current state, next steps, what waits for the maintainer, what was already checked |
-| [FUTURE-DESIGN.md](FUTURE-DESIGN.md) | Written designs for 0.7.0 and later, with the maintainer's answers |
-| [PROJECT.md](PROJECT.md) | Maintainer decisions and history |
+| [FUTURE-DESIGN.md](FUTURE-DESIGN.md) | Written designs for later versions, and what was decided for the parts already built |
+| [PROJECT.md](PROJECT.md) | The maintainer's rules and decisions that still apply |
 | [PUBLISHING.md](PUBLISHING.md) | Stores and package managers: their rules, what is ready, steps, sources |
-| [FEDORA-BUGS.md](FEDORA-BUGS.md) | Findings from the Fedora laptop and their status |
+| [FEDORA-BUGS.md](FEDORA-BUGS.md) | Bugs found on Fedora with their status, and what was tested there |
 | [TESTING.md](TESTING.md) | Manual tests still to run before a release, test links |
 | [HOME-TESTS.md](HOME-TESTS.md) | Short list of what the maintainer tests by hand on Windows and Fedora before release |
-| [PLUGINS.md](PLUGINS.md) | Writing plugins, bundled providers, the store, the plugin plan |
+| [PLUGINS.md](PLUGINS.md) | Writing plugins, bundled providers, the store |
 | [PAIRING.md](PAIRING.md) | Pairing own devices and friends: what works, steps, all ideas (0.7.1 and later) |
-| [FEDORA-CHECKLIST-0.7.0.md](FEDORA-CHECKLIST-0.7.0.md) | What to test on the Fedora laptop before 0.7.0 |
-| [PLANS.md](PLANS.md) | Audio, wallpaper, scenes, settings cleanup, P2P |
-| [LINUX.md](LINUX.md) | Fedora and Linux work and checklist |
-| [RESEARCH.md](RESEARCH.md) | Background studies behind the plans |
-| [RELEASE-FEATURES.md](RELEASE-FEATURES.md) | Which feature ships in which release |
-| [IMPROVEMENT-RESEARCH.md](IMPROVEMENT-RESEARCH.md) | Research on improving existing features and on free hosting (19-Dec) |
+| [FEDORA-CHECKLIST-0.7.0.md](FEDORA-CHECKLIST-0.7.0.md) | What is left to test on the Fedora laptop, and what to repeat after a change of code |
+| [PLANS.md](PLANS.md) | Audio, wallpaper, scenes, paired devices, storage: what is built, what is left and why |
+| [LINUX.md](LINUX.md) | Packages for Linux, known limits, things learned, the Fedora laptop |
+| [RESEARCH.md](RESEARCH.md) | Results of the studies behind the plans, with sources |
 | [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md) | Colours, type, layout, motion and picture rules for the app and the website |
 | [SITE-SEASONS.md](SITE-SEASONS.md) | Plan for the website through the year: seasons, holidays, special days, order of work |
-| [UX-REVIEW.md](UX-REVIEW.md) | Look and usability review, what is done and what is next |
+| [UX-REVIEW.md](UX-REVIEW.md) | Look and usability rules, and what is still open |
+| [RELEASE-NOTES-0.7.0.md](RELEASE-NOTES-0.7.0.md) | Text of the GitHub release (the Release workflow uses it) |
+| [CODE-SIGNING-POLICY.md](CODE-SIGNING-POLICY.md) | Who may sign releases and how |
 
 Outside docs: [README](../README.md), [ROADMAP](../ROADMAP.md), [CHANGELOG](../CHANGELOG.md), [CONTRIBUTING](../CONTRIBUTING.md),
 [SECURITY](../SECURITY.md), [PRIVACY](../PRIVACY.md), [DISCLAIMER](../DISCLAIMER.md), [THIRD-PARTY-NOTICES](../THIRD-PARTY-NOTICES.md).
-Finished records (overnight log, 6-Dec tracker, Fedora brief) were removed; git history keeps them.
+Finished records and older versions of these files were removed on 23-Dec-2026; git keeps them: `git show d6c77f2:docs/<file>`.
