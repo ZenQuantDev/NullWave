@@ -68,7 +68,7 @@ public sealed class TrackConverter(LibraryService library, Func<IReadOnlyList<st
             {
                 var ok = await ConvertOneAsync(track, options, stop);
                 if (ok) Interlocked.Increment(ref made);
-                else if (!stop.IsCancellationRequested) Interlocked.Increment(ref failed);
+                else if (!ct.IsCancellationRequested) Interlocked.Increment(ref failed); // not "stop": it follows a moment later
                 progress?.Report(Interlocked.Increment(ref done));
             });
         }
