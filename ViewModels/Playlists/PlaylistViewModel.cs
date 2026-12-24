@@ -436,12 +436,21 @@ public class PlaylistViewModel : ViewModelBase
     /// <summary>Asks the window to open the detail view for this track.</summary>
     public void OpenTrackDetail(Track track) => TrackDetailRequested?.Invoke(track);
 
-    /// <summary>Drag-reorder: moves a track inside the selected playlist and refreshes the list if the move worked.</summary>
-    public void MoveTrackInSelectedPlaylist(int fromIndex, int toIndex)
+    /// <summary>Moves tracks next to another one inside the selected playlist, when it is shown in its own order. False when nothing changed.</summary>
+    public bool MoveTracks(IReadOnlyCollection<Track> moved, Track target, bool below)
     {
-        if (SelectedPlaylist == null) return;
-        if (_playlists.MoveTrack(SelectedPlaylist.Id, fromIndex, toIndex))
-            RefreshFilteredTracks();
+        if (SelectedPlaylist == null || !IsDragReorderEnabled || !_playlists.MoveTracks(SelectedPlaylist.Id, moved, target, below)) return false;
+        RefreshFilteredTracks();
+        return true;
+    }
+
+    /// <summary>Moves tracks one place up (-1) or down (1).</summary>
+    public bool MoveTracks(IReadOnlyCollection<Track> moved, int direction)
+    {
+        var places = moved.Select(t => FilteredTracks.IndexOf(t)).Where(i => i >= 0).ToList();
+        if (places.Count == 0) return false;
+        var next = direction < 0 ? places.Min() - 1 : places.Max() + 1;
+        return next >= 0 && next < FilteredTracks.Count && MoveTracks(moved, FilteredTracks[next], below: direction > 0);
     }
 
     private void SetSort(SortField field)

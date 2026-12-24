@@ -260,6 +260,14 @@ public partial class LibraryViewModel : ObservableObject
         }
     }
 
+    /// <summary>Puts the source filters back in their default order.</summary>
+    public void ResetSourceOrder()
+    {
+        BuildSourceFilters();
+        UpdateSourceCounts();
+        foreach (var filter in SourceFilters) filter.IsActive = filter.Source == ActiveSourceFilter;
+    }
+
     /// <summary>Refreshes the track count on every source filter and adds a filter for any source that has tracks but none yet.</summary>
     public void UpdateSourceCounts()
     {
@@ -285,6 +293,7 @@ public partial class LibraryViewModel : ObservableObject
                 new RelayCommand(() => SetSourceFilter(source))
             ) { TrackCount = count });
         }
+        SidebarRows.Sort(SourceFilters, _prefs.Current.SidebarItemOrder.GetValueOrDefault(SidebarSections.Sources));
     }
 
     /// <summary>Stores the current selection and its size.</summary>
