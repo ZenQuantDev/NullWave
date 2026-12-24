@@ -62,5 +62,11 @@ public sealed class QrArtTests
         Assert.Equal("ready", Assert.Single(hub.VisibleStore).Manifest.Id);
         Assert.True(hub.HasStore);
         Assert.False(new IntegrationsHubViewModel([], new Catalog(planned)).HasStore);
+
+        hub.SetCategoryCommand.Execute("Radio");
+        var other = ready with { Id = "other", Kinds = [ProviderKind.Weather] }; // the last radio plugin is gone
+        hub.Refresh([], new Catalog(other));
+        Assert.Equal("other", Assert.Single(hub.VisibleStore).Manifest.Id);
+        Assert.Equal("All", Assert.Single(hub.Categories, c => c.IsSelected).Key);
     }
 }
