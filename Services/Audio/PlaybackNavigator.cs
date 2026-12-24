@@ -290,6 +290,12 @@ public partial class PlaybackNavigator : ObservableObject
         return null;
     }
 
+    /// <summary>A track from <see cref="GetNextTrack"/> that did not start after all: it comes first again.</summary>
+    public void PutBack(Track track)
+    {
+        if (_shuffleIndex >= 0 && _shuffleIndex < _shuffleDeck.Count && _shuffleDeck[_shuffleIndex] == track.Id) _shuffleIndex--;
+    }
+
     /// <summary>The next library track in list order, without moving on. Null while shuffling and at the end of the list.</summary>
     public Track? PeekNext(Track current)
     {
