@@ -31,10 +31,10 @@ Contents: 1 Track identity and fingerprinting - 2 Song recognition - 3 Subsonic 
 - **What you get:** suggested tags that are shown to you and saved only after you accept.
 - **How to stop:** one switch in Settings; already stored fingerprints stay on this PC and can be cleared in Maintenance.
 - Fingerprints are computed on this PC (local, offline); only the lookup uses the network. The offline parts (content hash, duplicate detection by fingerprint) work without opting in.
-- **Working feature about 0.7.2 (owner decision):** the job, lookup UI and PRIVACY.md text ship together.
+- **Order (owner, 24-Dec-2026):** the offline keys in 0.7.2, the lookup with its window and PRIVACY.md text after the phone server (0.8.0).
 - **Limits checked 21-Dec-2026:** the AcoustID FAQ says an application must register for its own client key; free for non-commercial use (secondary source: Wikipedia). The **3 requests per second** figure is only in the pyacoustid library code, not on an official page: throttle to 1 request per 350 ms and confirm on acoustid.org before release. AcoustID.NET (wo80) is a C# reimplementation of Chromaprint (netstandard2.0, newest NuGet version 2.5.0), its own license file was not found by search; the Chromaprint code is MIT except an FFmpeg-derived resampler (LGPL 2.1), so the whole is treated as LGPL 2.1. Read the LICENSE file in the repository before choosing it over the separate `fpcalc` program.
 
-## 2. Song recognition (with fingerprinting; prepare for or after 0.7.2)
+## 2. Song recognition (after the phone server, 0.8.0)
 
 - **Files and downloads without good tags:** strong fit. Fingerprint -> AcoustID -> MusicBrainz, show the result for the user to accept (same "shown before saved" rule as other metadata).
 - **"What is playing around me" (microphone or system loopback):** AcoustID is built to match whole tracks or long clips from the start, not a few seconds of noisy room audio like Shazam. Expect poor results. **UNVERIFIED, test with a prototype before promising it.** Free keyless alternatives for this do not exist; AudD and ACRCloud have limited free tiers with keys.
@@ -60,7 +60,8 @@ Contents: 1 Track identity and fingerprinting - 2 Song recognition - 3 Subsonic 
 
 **Effort (estimate, not measured):** about 15 endpoints cover most clients: ping, getLicense, getOpenSubsonicExtensions, getMusicFolders, getArtists, getArtist, getAlbum, getSong, getAlbumList2, search3, stream, download, getCoverArt, getPlaylists, getPlaylist, star/unstar, scrobble, getRandomSongs. Embedded HTTP: Kestrel (adds the ASP.NET shared framework, bigger install) or a small `HttpListener`/`TcpListener` handler (the same as for a LAN remote, [PLANS.md](PLANS.md)). Read-only MVP about 2-3 weeks including tests with 2-3 real clients; full set with playlists, ratings, lyrics, cover scaling and transcoding about 5-6 weeks. Risk: every client has quirks, plan a test matrix.
 
-**Ids:** clients want stable string ids; use `TrackKey` from section 1, so build fingerprinting first.
+**Ids:** clients want stable string ids; use `TrackKey` from section 1, so the offline keys come first.
+**To solve in the spec:** `TrackKey` changes when a better source appears (content hash, then fingerprint, then MusicBrainz id), and the content hash changes when tags are written. A phone would then lose its favorites and cached songs. So the id given to a phone must be stored and never change.
 
 **Ideas to make it unique (not just another Navidrome):**
 1. **Smart playlists as Subsonic playlists:** NullWave's mood, weather and time-of-day playlists show up in any client. Navidrome has no such thing.
@@ -458,7 +459,7 @@ Every text colour against every background of its mode.
 3. **MusicBrainz genres and year:** add optional `Year` and `Genres` to `TrackDetails` (new init properties with defaults; plugins built for the old contract keep working, see the plugin API version rule in `docs/PLUGINS.md`). The MusicBrainz plugin fills them from the recording's genres and first release date.
 4. **Suggest, then save:** results from steps 1 to 3 are staged and shown as "Suggested tags" with the track list before and after; the user accepts all or picks. Reuses the Last.fm backfill's staging and retry-after code; do not build a second one.
 5. **Smart playlists that use it:** only after the numbers from 19b: "Genre mixes" (one playlist per genre with at least 10 tracks) and "Decades". Waits (19g 2).
-6. **AcoustID (0.7.2)** feeds the same staging list; nothing in this spec waits for it.
+6. **AcoustID (after 0.8.0)** feeds the same staging list; nothing in this spec waits for it.
 
 ### 19d. Rules
 - Network: MusicBrainz only (already listed in `PRIVACY.md`); 1 request per second, descriptive User-Agent (already done). No new address.
@@ -535,7 +536,7 @@ Privacy page and the app's `PRIVACY.md` are one file; every network address on t
 
 ## 22. Fingerprint schema (built 22-Dec-2026; builds on section 1; owner answers in 22g)
 
-0.7.0 has the schema and the rule only. The fingerprint job, the lookup and the dialog ship in 0.7.2 (owner decision, section 1).
+0.7.0 has the schema and the rule only. The offline job ships in 0.7.2, the lookup and its dialog after 0.8.0 (owner, 24-Dec-2026, section 1).
 
 ### 22a. Schema step 13
 

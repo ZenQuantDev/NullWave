@@ -9,8 +9,8 @@
 | v0.5.0 to v0.6.6 | "Blue Orchid" (0.5.0), "Oxeye Daisy" (0.6.0) | Shipped, 0.6.6 on 20-Dec-2026. See [CHANGELOG.md](CHANGELOG.md) |
 | **v0.7.0** | "Christmas Rose", target 2-3 Jan 2027 | Feature-complete, **feature freeze** since 22-Dec-2026: fixes, texts and docs only |
 | **v0.7.1** | "The Great Wave", target about 18 Jan 2027, end of January is fine too | **Pairing** for own devices and friends is the main topic ([docs/PAIRING.md](docs/PAIRING.md); parts may move to 0.7.2 or 0.7.3). Also: finish and show what is still hidden behind `--dev`, better tags, convert songs and covers |
-| **v0.7.2** | a painting | Fingerprint job and opt-in file recognition (AcoustID), quality-of-life items |
-| **v0.8.0** | a flower | Subsonic server without accounts; then portable mode and microphone recognition if still wanted |
+| **v0.7.2** | a painting | Lasting song keys (computed on the PC, no network), which the phone server needs; quality-of-life items |
+| **v0.8.0** | a flower | **Phone server** (Subsonic, without accounts). After it: opt-in file recognition (AcoustID), then portable mode and microphone recognition if still wanted |
 
 Major releases get flower names, minor ones painting names ([docs/PROJECT.md](docs/PROJECT.md), "Releases and names").
 
@@ -30,7 +30,6 @@ Major releases get flower names, minor ones painting names ([docs/PROJECT.md](do
 | ARM64 | `release.yml` has the job `smoke-arm64`: it starts the packages on GitHub's ARM64 machines. **Not run yet**; the next rehearsal does. If it stays red: say "not tested" in the release notes | - |
 | Release rehearsal | run it once more, the code changed on 24-Dec-2026 ([HANDOFF](docs/HANDOFF.md), step 3) | - |
 | Density modes, Christmas Rose | owner review (17e, 18) | 17, 18 |
-| Release banner | two drafts by Claude, the owner chooses (HANDOFF, "Waiting for the owner") | 5b |
 | Website | publish it after the release | 21 |
 | Stable or test versions switch | check with a real published beta | 23 |
 | WinGet | [PR 513610](https://github.com/microsoft/winget-pkgs/pull/513610) waits for a moderator; then the README line and the `WINGET_TOKEN` secret | 12c |
@@ -63,7 +62,8 @@ Not everything here has to fit into 0.7.1.
 
 | Area | Item | Design | When |
 | --- | --- | --- | --- |
-| Library | Fingerprint job, "Identify" for files and downloads (AcoustID, opt-in) | 1, 2, 22 | 0.7.2 |
+| Library | Job that fills the song keys, offline | 1, 22 | 0.7.2 |
+| Library | "Identify" for files and downloads (AcoustID, opt-in) | 1, 2 | after 0.8.0 |
 | Settings | Export and import settings only, reusing `SettingsSnapshot` | 14 | 0.7.2 |
 | Settings | Settings-only and library-only reset as one guided flow (Wipe everything exists) | - | later |
 | Notifications | `NotificationRouter` in front of `ToastService`, native OS toasts with a focus rule, categories per source | [PLANS.md](docs/PLANS.md) | later |
