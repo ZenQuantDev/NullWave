@@ -99,24 +99,26 @@ public class Mp3HeaderTests
         return b;
     }
 
+    private static TimeSpan? Stated(byte[] data) => Mp3Header.LengthFromFrameCount(data, data.Length, out _);
+
     [Fact]
     public void The_frame_count_gives_the_length_the_file_really_has()
-        => Assert.Equal(959 * 1152.0 / 44100, Mp3Header.LengthFromFrameCount(Mono(959))!.Value.TotalSeconds, 3);
+        => Assert.Equal(959 * 1152.0 / 44100, Stated(Mono(959))!.Value.TotalSeconds, 3);
 
     [Fact]
     public void A_leading_id3_tag_is_skipped()
     {
         var tag = new byte[10 + 108]; tag[0] = (byte)'I'; tag[1] = (byte)'D'; tag[2] = (byte)'3'; tag[3] = 3; tag[9] = 108;
         var data = tag.Concat(Mono(959)).ToArray();
-        Assert.Equal(25.05, Mp3Header.LengthFromFrameCount(data)!.Value.TotalSeconds, 2);
+        Assert.Equal(25.05, Stated(data)!.Value.TotalSeconds, 2);
     }
 
     [Fact]
     public void No_info_frame_or_not_an_mp3_gives_nothing()
     {
-        Assert.Null(Mp3Header.LengthFromFrameCount(Mono(959, withInfo: false)));
-        Assert.Null(Mp3Header.LengthFromFrameCount(new byte[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33 }));
-        Assert.Null(Mp3Header.LengthFromFrameCount(Array.Empty<byte>()));
+        Assert.Null(Stated(Mono(959, withInfo: false)));
+        Assert.Null(Stated(new byte[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33 }));
+        Assert.Null(Stated(Array.Empty<byte>()));
     }
 
     [Fact]
@@ -129,6 +131,39 @@ public class Mp3HeaderTests
         Assert.Equal(s(60), Mp3Header.Prefer(s(60), null));
     }
 
+    [Theory]
+    [InlineData(600, 0, 25.05)]       // FFmpeg 8 and later: TagLib says double, but the stated bytes are the whole file
+    [InlineData(600, 128, 25.05)]     // an old ID3 tag at the end does not count
+    [InlineData(600, 600_000, 50.1)]  // two songs joined: the frame count is only for the first
+    [InlineData(900_000, 0, 50.1)]    // cut off: the file is shorter than it says
+    public void The_frame_count_is_trusted_when_the_stated_size_is_the_size_of_the_file(int stated, int after, double expected)
+    {
+        var song = Mono(959);
+        song[28] = 3; // flags: frame count and byte count present
+        song[33] = (byte)(stated >> 24); song[34] = (byte)(stated >> 16); song[35] = (byte)(stated >> 8); song[36] = (byte)stated;
+        var path = Path.Combine(Path.GetTempPath(), $"nw-size-{Guid.NewGuid():N}.mp3");
+        try
+        {
+            File.WriteAllBytes(path, [.. song, .. new byte[after]]);
+            Assert.Equal(expected, Mp3Header.Length(path, TimeSpan.FromSeconds(50.1)).TotalSeconds, 2);
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact]
+    public void A_cover_in_the_tag_does_not_hide_the_frame_count()
+    {
+        var tag = new byte[10 + 40_000]; tag[0] = (byte)'I'; tag[1] = (byte)'D'; tag[2] = (byte)'3'; tag[3] = 3;
+        tag[7] = 40_000 >> 14; tag[8] = (40_000 >> 7) & 0x7F; tag[9] = 40_000 & 0x7F;
+        var path = Path.Combine(Path.GetTempPath(), $"nw-cover-{Guid.NewGuid():N}.mp3");
+        try
+        {
+            File.WriteAllBytes(path, [.. tag, .. Mono(959)]);
+            Assert.Equal(25.05, Mp3Header.Length(path, TimeSpan.FromSeconds(28.7)).TotalSeconds, 2);
+        }
+        finally { File.Delete(path); }
+    }
+
     [Fact]
     public void The_real_mono_file_that_TagLib_misreads_is_read_right()
     {
@@ -136,7 +171,7 @@ public class Mp3HeaderTests
         try
         {
             File.WriteAllBytes(path, Mono(959));
-            Assert.Equal(25.05, Mp3Header.LengthFromFrameCount(path)!.Value.TotalSeconds, 2);
+            Assert.Equal(25.05, Mp3Header.LengthFromFrameCount(path, out _)!.Value.TotalSeconds, 2);
         }
         finally { File.Delete(path); }
     }

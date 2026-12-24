@@ -25,11 +25,13 @@ public partial class AddToPlaylistDialog : Window
     private void Refresh(string query)
     {
         if (_playlists == null) return;
+        var chosen = PlaylistList.SelectedItem; // the list forgets it when it is filled again
         _filtered.Clear();
         foreach (var p in _playlists.GetAll()
                      .Where(p => string.IsNullOrWhiteSpace(query) || p.Name.Contains(query, StringComparison.OrdinalIgnoreCase))
                      .OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase))
             _filtered.Add(p);
+        PlaylistList.SelectedItem = chosen;
     }
 
     private void OnSearchChanged(object? sender, TextChangedEventArgs e) => Refresh(SearchBox.Text ?? "");
@@ -39,7 +41,8 @@ public partial class AddToPlaylistDialog : Window
         var name = await new CreatePlaylistDialog().ShowDialog<string?>(this);
         if (string.IsNullOrWhiteSpace(name) || _playlists == null) return;
         var created = _playlists.Create(_playlists.FreeName(name));
-        Refresh(SearchBox.Text ?? "");
+        SearchBox.Text = ""; // the search could hide the new playlist, and OK would then add nothing
+        Refresh("");
         PlaylistList.SelectedItem = created;
     }
 

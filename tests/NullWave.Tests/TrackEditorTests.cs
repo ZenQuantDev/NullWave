@@ -1,3 +1,4 @@
+using Avalonia.Controls;
 using NullWave.Helpers;
 using NullWave.Models;
 using NullWave.Services;
@@ -338,4 +339,36 @@ public sealed class TrackEditServiceTests : IDisposable
         Assert.Null(await editor.CropAsync(track, TimeSpan.Zero, TimeSpan.FromSeconds(5)));
         Assert.Single(Directory.GetFiles(_work));
     }
+
+    [Fact]
+    public Task A_split_that_stops_half_way_is_not_shown_as_a_success() => SettingsViewBindingTests.Session.Dispatch(async () =>
+    {
+        ToastService.Instance.ResetForTests();
+        var calls = 0;
+        var editor = new TrackEditService(_library, (_, output, _) =>
+        {
+            if (++calls > 2) return Task.FromResult(false); // the disk is full
+            File.WriteAllBytes(output, [1]);
+            return Task.FromResult(true);
+        });
+        var track = new Track { Title = "x", Artist = "y", FilePath = Path.Combine(_work, "x.mp3"), Duration = TimeSpan.FromSeconds(40) };
+        File.WriteAllBytes(track.FilePath, [1]);
+        var dialog = new NullWave.Views.Dialogs.TrackEditorDialog(track, editor);
+        var owner = new Window();
+        owner.Show();
+        var result = dialog.ShowDialog<int?>(owner);
+        void Click(string name) => dialog.FindControl<Button>(name)!.RaiseEvent(new(Button.ClickEvent));
+        Click("SplitChip");
+        dialog.FindControl<TextBox>("SplitBox")!.Text = "0:10, 0:20, 0:30";
+        Click("RunButton");
+
+        Assert.Null(await result); // a number here becomes the green "Made ..." message
+        var toast = Assert.Single(ToastService.Instance.ActiveToasts);
+        Assert.Equal(ToastType.Warning, toast.Type);
+        Assert.Contains("2", toast.Message);
+        Assert.Contains("4", toast.Message);
+        owner.Close();
+        ToastService.Instance.ResetForTests();
+        return true; // without a result the session does not wait for the end
+    }, CancellationToken.None);
 }

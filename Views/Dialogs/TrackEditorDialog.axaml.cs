@@ -192,10 +192,16 @@ public partial class TrackEditorDialog : Window
         if (_split)
         {
             if (TrackEditor.ParseCuts(SplitBox.Text) is not { Count: > 0 } cuts) { Fail("TrackEdit_BadTime"); return; }
-            if (TrackEditor.PlanParts(cuts, _track.Duration) == null) { Fail("TrackEdit_BadCuts"); return; }
+            if (TrackEditor.PlanParts(cuts, _track.Duration) is not { } parts) { Fail("TrackEdit_BadCuts"); return; }
             SetBusy(true);
             var useTitles = _chapterPlan != null && SplitBox.Text?.Trim() == _chapterText;
             made = (await _service.SplitAsync(_track, cuts, _cts.Token, useTitles ? _chapterPlan!.Value.Titles : null)).Count;
+            if (made > 0 && made < parts.Count) // stopped half way (full disk, window closed): not a success
+            {
+                ToastService.Instance.Show(string.Format(LocalizationService.Instance["TrackEdit_Partly"], made, parts.Count), ToastType.Warning);
+                Close((int?)null);
+                return;
+            }
         }
         else
         {
