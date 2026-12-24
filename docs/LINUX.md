@@ -16,7 +16,7 @@ The work logs of December 2026 are in git: `git show d6c77f2:docs/LINUX.md`.
   repo.** The real GitHub feed is still untested.
 - The x64 AppImage runs on Ubuntu 24.04 (container, only `libvlc5`) and on a Fedora with no libvlc symlinks. An
   AppImage needs FUSE 2 (`fuse-libs` on Fedora, `libfuse2` on Ubuntu 22.04+) or `--appimage-extract-and-run`.
-- The arm64 build is genuine aarch64 and its checksums verify, but it was **never run** (no ARM machine, no qemu).
+- The arm64 build is genuine aarch64 and its checksums verify, but it was only run on GitHub's ARM64 machine (24-Dec-2026: tar.gz, all 77 smoke steps, no song played, AppImage not tried).
 - The app icon is the NullWave logo (Graphite squircle, capsule wave, Swell water lines, 512 px). Everything is made by
   `node tools/logo/make-logo.mjs` into `Assets/Logo/` (svg, png sizes, `.ico`, `.icns`) and `packaging/linux/`.
   The Windows exe carries `Assets/Logo/nullwave.ico`.
@@ -57,7 +57,7 @@ The work logs of December 2026 are in git: `git show d6c77f2:docs/LINUX.md`.
 - **Dropping a file onto the window: still to be tried by hand** (queue reordering by drag works). X11 harness: inconclusive. In an Ubuntu container with Xvfb and openbox, a GTK drop target received a dragged file, NullWave's window advertises XDND, but no drag event reached `MainWindow.OnGlobalDragOver` and nothing imported. Could be the virtual setup or a real gap. Try from a real file manager first. If it fails: Avalonia 12.1.4 `DataTransfer` on X11, `OnGlobalDragOver` calls `TryGetFiles()` and may need to accept by format instead of by data.
 - **Inbox:** copy a large mp3 or an album into the watched folder with the file manager: nothing appears until the copy is done (4 s quiet), then one track per file with the right length. Only a slow copy by command was tried.
 - **Media widget:** the GNOME or KDE widget shows NullWave with its logo (AppImage). Not seen yet.
-- Moving saved keys from the machine-derived key into the keyring, on real keys. X11 on a real desktop (only a virtual one was tried). Sound quality by ear. The arm64 build was never run.
+- Moving saved keys from the machine-derived key into the keyring, on real keys. X11 on a real desktop (only a virtual one was tried). Sound quality by ear. Playing a song on arm64, and the arm64 AppImage.
 - The update from the real GitHub feed (possible once 0.7.0 is published).
 
 There is no Download button for a track, only the retry action on a failed download. Decided 24-Dec-2026: it gets one (0.7.1, `ROADMAP.md`).
