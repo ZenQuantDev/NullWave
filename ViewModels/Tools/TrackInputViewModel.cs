@@ -53,7 +53,6 @@ public class TrackInputViewModel : ViewModelBase
     private TimeSpan _lastFetchedDuration;
     private string? _lastDurationUrl;
 
-    public Array SourceOptions => Enum.GetValues(typeof(TrackSource));
     public ICommand AddTrackCommand { get; }
     public ICommand AddLocalFileCommand { get; }
     public ICommand ShowUrlInputCommand { get; }

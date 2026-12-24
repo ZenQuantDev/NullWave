@@ -31,8 +31,8 @@ public partial class RemoteWindow : Window
         Title = string.Format(L("Remote_Title"), device.Name);
         Display(null);
         _timer.Tick += (_, _) => _ = AskAsync();
-        _volumeLater.Tick += (_, _) => { _volumeLater.Stop(); _ = SendAsync(PeerProtocol.Volume, (int)VolumeSlider.Value); };
-        // A drag makes many steps; only where it rests is sent.
+        _volumeLater.Tick += (_, _) => { if (_sending) return; _volumeLater.Stop(); _ = SendAsync(PeerProtocol.Volume, (int)VolumeSlider.Value); };
+        // A drag makes many steps; only where it rests is sent, after the command before it.
         VolumeSlider.ValueChanged += (_, _) => { if (!_showing) { _volumeLater.Stop(); _volumeLater.Start(); } };
         Opened += (_, _) => { _timer.Start(); _ = AskAsync(); };
         Closed += (_, _) => { _timer.Stop(); _volumeLater.Stop(); };

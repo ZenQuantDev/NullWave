@@ -20,7 +20,6 @@ public enum ProxyMode { Off, System, Custom }
 /// </summary>
 public sealed class AppProxy : IWebProxy
 {
-    public const string DefaultBypass = "localhost;127.0.0.1;::1";
     // .NET 10 SocketsHttpHandler accepts exactly these (its NotSupportedException lists them); yt-dlp's requests handler too.
     public static readonly string[] Schemes = ["http", "https", "socks4", "socks4a", "socks5", "socks5h"];
     /// <summary>Keystore name part for the proxy password: "Proxy:ProxyUrl".</summary>

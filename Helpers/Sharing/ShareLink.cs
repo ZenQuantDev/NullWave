@@ -42,15 +42,6 @@ public static class ShareLink
     }
 
     /// <summary>
-    /// Builds a profile deep-link from an encoded payload, tolerating payloads
-    /// that already carry the scheme.
-    /// </summary>
-    public static string ProfileUri(string encodedPayload) =>
-        encodedPayload.StartsWith(Scheme + ":", StringComparison.OrdinalIgnoreCase)
-            ? encodedPayload
-            : $"{Scheme}://{ProfileHost}/{encodedPayload}";
-
-    /// <summary>
     /// Accepts either a full nullwave://p/... URI, any nullwave://p URI parsed
     /// loosely, or a bare "NW1...." payload string (manual entry from a card)
     /// and returns the encoded payload for ProfileShareService.Decode.

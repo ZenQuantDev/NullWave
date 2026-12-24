@@ -53,7 +53,6 @@ public partial class DevicesViewModel : ObservableObject, IDisposable
     public bool ShowAccess => DevMode.ShowV07Features;
     /// <summary>Lasting connections, "Keep reachable" and "My device / A friend's"; in dev mode only until they are finished.</summary>
     public bool ShowLinks => DevMode.ShowV07Features;
-    public DeviceAccess[] AccessLevels { get; } = [DeviceAccess.ReadOnly, DeviceAccess.Ask, DeviceAccess.Full];
 
     [ObservableProperty] private string _status = string.Empty;
     [ObservableProperty] private string _inviteText = string.Empty;
