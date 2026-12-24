@@ -142,6 +142,29 @@ public sealed class SettingsViewBindingTests
     }
 
     [Fact]
+    public Task A_painting_ends_the_slideshow_on_the_page_too()
+    {
+        SettingsViewModel vm = null!;
+        return CollectBindingErrors(created => { vm = created; return new Window(); }, (prefs, _) =>
+        {
+            var image = Path.Combine(Directory.CreateTempSubdirectory("nw-slides-").FullName, "a.png");
+            File.WriteAllBytes(image, [1]);
+            prefs.Update(p => { p.WallpaperStyle = "Custom"; p.WallpaperPath = image; p.WallpaperSlideshowFolder = Path.GetDirectoryName(image)!; });
+            WallpaperService.Instance.ApplyFrom(prefs.Current);
+            Assert.True(vm.HasSlideshow);
+            var raised = new List<string?>();
+            vm.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+            vm.SelectWallpaperBuiltInCommand.Execute(WallpaperBuiltIns.All.First(b => WallpaperBuiltIns.IsUnlocked(b, [])).Id);
+            Assert.Equal("BuiltIn", vm.WallpaperStyle);
+            Assert.False(vm.HasSlideshow);
+            Assert.Contains(nameof(vm.HasSlideshow), raised);
+            prefs.ResetToDefaults();
+            WallpaperService.Instance.ApplyFrom(prefs.Current);
+            Directory.Delete(Path.GetDirectoryName(image)!, true);
+        });
+    }
+
+    [Fact]
     public Task The_default_audio_output_follows_the_language()
     {
         SettingsViewModel vm = null!;

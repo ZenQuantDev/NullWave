@@ -1,11 +1,15 @@
 using System;
 using System.IO;
+using System.Reflection;
 using System.Threading.Tasks;
+using Avalonia.Controls;
+using Avalonia.Input;
 using NullWave.Helpers;
 using NullWave.Models;
 using NullWave.Services;
 using NullWave.Services.Security;
 using NullWave.ViewModels;
+using NullWave.Views.Dialogs;
 using Xunit;
 
 namespace NullWave.Tests;
@@ -52,6 +56,31 @@ public sealed class ProfileAndDetailTests : IDisposable
 
         Assert.Contains(name, File.ReadAllText(NullWavePaths.ProfilePath));
         Assert.False(profile.IsDirty);
+    }, default);
+
+    [Theory]
+    [InlineData(true)]  // the keyboard moves to another button
+    [InlineData(false)] // Alt+Tab to another window
+    public Task Comparing_a_cover_ends_when_the_key_is_let_go_elsewhere(bool focus) => SettingsViewBindingTests.Session.Dispatch(() =>
+    {
+        using var prefs = Prefs();
+        using var db = new DatabaseService(prefs);
+        var editor = new CoverEditorDialog(new Track { Title = "Song", Artist = "Artist" }, new LibraryService(db, null, prefs, startBackgroundWork: false));
+        editor.Show();
+        bool Comparing() => (bool)typeof(CoverEditorDialog).GetField("_comparing", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(editor)!;
+        var compare = editor.FindControl<Button>("CompareButton")!;
+        compare.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Space });
+        Assert.True(Comparing());
+
+        if (focus) compare.RaiseEvent(new FocusChangedEventArgs(InputElement.LostFocusEvent));
+        else
+        {
+            var system = editor.PlatformImpl!;
+            ((Action?)system.GetType().GetProperty("Deactivated")!.GetValue(system))!();
+        }
+
+        Assert.False(Comparing());
+        editor.Close();
     }, default);
 
     [Fact]

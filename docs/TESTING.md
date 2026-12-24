@@ -56,6 +56,7 @@ Lyrics, equalizer, ReplayGain, output device and mono are shown to everyone sinc
 - [ ] Files: sort by Length, then click "Name": the list is sorted by name.
 - [ ] Profile: type a new name and quit at once; after a restart the name is there. The QR code on the pass gives the new name.
 - [ ] Track details: empty the title and save: the old title comes back.
+- [ ] Settings > Appearance: start a slideshow, then pick a painting: the folder and its Stop button are gone.
 - [ ] A small screen (1366 x 768, or Full HD at 150 %): the main window, Settings, Profile and the radio directory show their title bar and their lower edge.
 - [ ] Settings > Audio, Tab to a slider: arrows move the slider and do not seek the song.
 - [ ] Light theme: the focus outline is easy to see while tabbing.

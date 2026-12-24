@@ -173,6 +173,15 @@ Checked with the real app on Linux in GNOME's window manager without a screen (`
 
 An MP3 that was cut or joined afterwards still shows an estimate until it is played.
 
+**Four small points, found by reading, fixed on Fedora the same day** (after the packages of `2741c50`), each with a test that failed before:
+
+| Area | What was wrong |
+|---|---|
+| Cover editor (still hidden) | "Compare" stayed on when the key was let go in another window (Alt+Tab) or on another button |
+| Wallpaper | a slideshow folder stayed listed, with its Stop button, while a scene or painting was shown. It is kept and comes back with "Custom" |
+| Linux, capital letters | `Song.mp3` and `song.mp3` counted as one file when dropped on the window, in a playlist file and on the Files page. Cleaning up files without a song still ignores capital letters on purpose: too strict there could move a file that is in use |
+| Files page | the bitrate of an MP3 made by FFmpeg 8 or later was half (64 instead of 128 kbps) |
+
 **Left open, for after 0.7.0:**
 - Closing NullWave or "Restart to update" in the first seconds after adding a YouTube link does not ask, and the link is gone (seen once on Windows, 24-Dec-2026). Cause, read in the code: `TrackInputViewModel.AddTrackAsync`
   waits for the lookup (needed for the "split this mix?" question) before the song is in the library, and `MainWindow.MustAsk` knows only downloads. Idea: count a running add as busy too.

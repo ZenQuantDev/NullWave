@@ -69,6 +69,9 @@ public partial class CoverEditorDialog : Window
         CompareButton.AddHandler(PointerReleasedEvent, (_, _) => Compare(false), handledEventsToo: true);
         CompareButton.AddHandler(KeyDownEvent, (_, e) => { if (e.Key is Key.Space or Key.Enter) Compare(true); }, handledEventsToo: true);
         CompareButton.AddHandler(KeyUpEvent, (_, e) => { if (e.Key is Key.Space or Key.Enter) Compare(false); }, handledEventsToo: true);
+        // Let go somewhere else (Tab, Alt+Tab): the button does not hear of it.
+        CompareButton.LostFocus += (_, _) => Compare(false);
+        Deactivated += (_, _) => Compare(false);
         _measureTimer.Tick += async (_, _) => { _measureTimer.Stop(); await MeasureAsync(); };
 
         Opened += async (_, _) => await LoadAsync();

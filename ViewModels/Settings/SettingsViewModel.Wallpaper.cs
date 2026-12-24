@@ -84,7 +84,7 @@ public partial class SettingsViewModel
     {
         if (e.PropertyName is not (nameof(WallpaperService.BuiltInId) or nameof(WallpaperService.Style) or nameof(WallpaperService.SceneId) or nameof(WallpaperService.ShowImage))) return;
         OnPropertyChanged(nameof(IsFocalPickable));
-        OnPropertyChanged(nameof(WallpaperStyle)); OnPropertyChanged(nameof(IsAutoWallpaper));
+        OnPropertyChanged(nameof(WallpaperStyle)); OnPropertyChanged(nameof(IsAutoWallpaper)); OnPropertyChanged(nameof(HasSlideshow));
         OnPropertyChanged(nameof(WallpaperBuiltInId));
         OnPropertyChanged(nameof(WallpaperSelectionKey));
         OnPropertyChanged(nameof(WallpaperStatusLabel));
@@ -109,7 +109,7 @@ public partial class SettingsViewModel
     }
 
     public string WallpaperSlideshowFolder => _prefsService.Current.WallpaperSlideshowFolder;
-    public bool HasSlideshow => !string.IsNullOrEmpty(WallpaperSlideshowFolder);
+    public bool HasSlideshow => WallpaperStyle == "Custom" && !string.IsNullOrEmpty(WallpaperSlideshowFolder); // it rests while a scene or painting is shown
 
     private void SlideshowChanged()
     {

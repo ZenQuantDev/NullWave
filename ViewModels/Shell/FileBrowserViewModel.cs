@@ -47,7 +47,7 @@ public partial class FileBrowserViewModel : ObservableObject
     private CancellationTokenSource? _loadCts;
     private CancellationTokenSource? _enrichCts;
     private CancellationTokenSource? _searchCts;
-    private HashSet<string> _libraryPaths = new(StringComparer.OrdinalIgnoreCase);
+    private HashSet<string> _libraryPaths = new(NullWave.Helpers.PathHelper.Comparer);
     private bool _initialized;
     private DispatcherTimer? _driveWatch;
     private string[] _lastDriveNames = Array.Empty<string>();
@@ -761,7 +761,7 @@ public partial class FileBrowserViewModel : ObservableObject
             var hits = await Task.Run(async () =>
             {
                 var found = new List<FileSystemNode>();
-                var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                var seen = new HashSet<string>(NullWave.Helpers.PathHelper.Comparer);
                 var q = new Queue<(string Path, int Depth)>();
 
                 q.Enqueue((root, 0));
@@ -847,11 +847,8 @@ public partial class FileBrowserViewModel : ObservableObject
 
     private static string L(string key) => LocalizationService.Instance[key];
 
-    private static readonly StringComparison PathComparison =
-        OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
-
     private Track? FindInLibrary(FileSystemNode n) =>
-        _library.GetAll().FirstOrDefault(t => string.Equals(t.FilePath, n.Path, PathComparison));
+        _library.GetAll().FirstOrDefault(t => NullWave.Helpers.PathHelper.Comparer.Equals(t.FilePath, n.Path));
 
     private Track BuildTrack(FileSystemNode node) => new()
     {
@@ -892,7 +889,7 @@ public partial class FileBrowserViewModel : ObservableObject
         => _libraryPaths = _library.GetAll()
             .Where(t => !string.IsNullOrEmpty(t.FilePath))
             .Select(t => t.FilePath!)
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            .ToHashSet(NullWave.Helpers.PathHelper.Comparer);
 
     private void UpdateNavFlags()
     {
