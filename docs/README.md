@@ -21,9 +21,8 @@ Search inside them; the longer ones start with a table of contents.
 | [LINUX.md](LINUX.md) | Packages for Linux, known limits, things learned, the Fedora laptop |
 | [RESEARCH.md](RESEARCH.md) | Results of the studies behind the plans, with sources |
 | [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md) | Colours, type, layout, motion and picture rules for the app and the website |
-| [UX-REVIEW.md](UX-REVIEW.md) | Look and usability rules, and what is still open |
-| [RELEASE-NOTES-0.7.0.md](RELEASE-NOTES-0.7.0.md) | Text of the GitHub release (the Release workflow uses it) |
-| [CODE-SIGNING-POLICY.md](CODE-SIGNING-POLICY.md) | Who may sign releases and how |
+| [SITE-SEASONS.md](SITE-SEASONS.md) | Plan for the website through the year: seasons, holidays, special days, order of work |
+| [UX-REVIEW.md](UX-REVIEW.md) | Look and usability review, what is done and what is next |
 
 Outside docs: [README](../README.md), [ROADMAP](../ROADMAP.md), [CHANGELOG](../CHANGELOG.md), [CONTRIBUTING](../CONTRIBUTING.md),
 [SECURITY](../SECURITY.md), [PRIVACY](../PRIVACY.md), [DISCLAIMER](../DISCLAIMER.md), [THIRD-PARTY-NOTICES](../THIRD-PARTY-NOTICES.md).
