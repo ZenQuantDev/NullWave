@@ -1,0 +1,37 @@
+<!doctype html>
+<!-- Banner of the 0.7.0 release page, 1500 x 500, drawn twice as large. The flower is drawn here, nothing is taken from elsewhere.
+     Serve the repository's site/ and Assets/Logo (as render.mjs does) and take a picture of 3000 x 1000 with Firefox. -->
+<html lang="en"><head><meta charset="utf-8"><title>NullWave 0.7.0</title>
+<style>
+@font-face { font-family: Anton; src: url("../fonts/anton-latin.woff2"); }
+:root { zoom: 2; --page: #0f1a1c; --text: #f3eef0; --link: #e3adbd; --groove: #34515a; --rose: #d4819a; }
+* { box-sizing: border-box; margin: 0; }
+body { position: relative; width: 1500px; height: 500px; overflow: hidden; background: var(--page); color: var(--text); font-family: "Segoe UI", "Noto Sans", sans-serif; font-weight: 600; }
+.brand { position: absolute; left: 80px; top: 52px; display: flex; align-items: center; gap: 16px; font-size: 33px; }
+.brand img { width: 58px; }
+.brand span { color: var(--link); }
+h1 { position: absolute; left: 80px; top: 124px; font: 400 128px/1.12 Anton; white-space: nowrap; }
+p { position: absolute; left: 80px; bottom: 48px; font-size: 31px; }
+#wave { position: absolute; left: 0; top: 306px; }
+#rose { position: absolute; right: 52px; top: 28px; width: 444px; height: 444px; }
+</style></head><body>
+<svg id="wave" width="1500" height="96"></svg>
+<svg id="rose" viewBox="-215 -215 430 430"><defs><radialGradient id="petal" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="190"><stop offset="0" stop-color="#c9d6a8"/><stop offset=".3" stop-color="#f1e6e4"/><stop offset=".72" stop-color="#f7ecef"/><stop offset="1" stop-color="#e3adbd"/></radialGradient></defs><g></g></svg>
+<div class="brand"><img src="../../Assets/Logo/nullwave.svg" alt="">NullWave <span>0.7.0</span></div>
+<h1>Christmas Rose</h1><p>Lyrics, equalizer, track editor and plugins</p>
+<script>
+const petal = 'M0 0C-62 -28 -92 -104 -58 -158C-38 -190 -12 -182 0 -170C12 -182 38 -190 58 -158C92 -104 62 -28 0 0Z';
+let rose = '', wave = '';
+for (const turn of [100, 172, 28]) rose += `<path transform="rotate(${turn}) scale(.62 1.16)" d="${petal}" fill="#274c40"/>`; // leaves
+for (let i = 0; i < 5; i++) rose += `<g transform="rotate(${i * 72 + 6})"><path d="${petal}" fill="url(#petal)" stroke="#c98fa2" stroke-width="1.5"/><path d="M0 -44V-150M-15 -52C-24 -90 -26 -116 -22 -142M15 -52C24 -90 26 -116 22 -142" fill="none" stroke="#d9a9b6" stroke-width="1.6" stroke-linecap="round" opacity=".7"/></g>`;
+for (let i = 0; i < 34; i++) { // stamens
+  const a = i * 2.39996, r = 24 + (i % 5) * 7.5, x = Math.cos(a) * r, y = Math.sin(a) * r;
+  rose += `<path d="M${x * .25} ${y * .25}L${x} ${y}" stroke="#d8c98a" stroke-width="1.6"/><circle cx="${x}" cy="${y}" r="4.6" fill="#e2b04a"/>`;
+}
+document.querySelector('#rose g').innerHTML = rose + '<circle r="11" fill="#9db06a"/>';
+for (let i = 0; i * 21 < 1500; i++) { // the waveform of banner.html
+  const t = 96 * (.1 + .9 * Math.abs(Math.sin(i * .9) * .45 + Math.sin(i * .37 + 1) * .55) * (.45 + .55 * Math.abs(Math.sin(i * .041 + .6))));
+  wave += `<rect x="${i * 21 + 4}" y="${48 - t / 2}" width="11" height="${t}" fill="var(--${i * 21 < 1190 ? 'rose' : 'groove'})"/>`;
+}
+document.getElementById('wave').innerHTML = wave;
+</script></body></html>

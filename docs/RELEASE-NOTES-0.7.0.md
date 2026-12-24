@@ -1,5 +1,7 @@
 ## NullWave v0.7.0 - "Christmas Rose"
 
+![NullWave 0.7.0 Christmas Rose: lyrics, equalizer, track editor and plugins](https://raw.githubusercontent.com/ZenQuantDev/NullWave/v0.7.0/docs/screenshots/release-0.7.0.webp)
+
 Lyrics, a command palette, sound settings, a track editor and a plugin store, in a new winter look.
 
 ### 📥 Which file to download?
