@@ -33,7 +33,7 @@ public partial class MainViewModel
     /// <summary>Shows what will be sent, then offers the list to the device.</summary>
     public async Task SendListAsync(PairedDevice device, string name, string? description, IReadOnlyList<Track> tracks)
     {
-        var songs = tracks.Where(t => !t.IsRadio).Take(SharedList.MaxSongs).ToList();
+        var songs = SharedList.Sendable(tracks).ToList();
         if (songs.Count == 0) return;
         var list = await DialogService.Instance.ShowDialogAsync<SharedList?>(() => new Views.Dialogs.SendListDialog(device.Name, name, description, songs));
         if (list == null) return;

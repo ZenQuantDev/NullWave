@@ -303,24 +303,4 @@ public class HardwareDetector
             return _cachedInfoTask.Result;
         return null;
     }
-
-    /// <summary>True when an NVIDIA or AMD GPU was found.</summary>
-    public static async Task<bool> SupportsFullEffectsTierAsync()
-    {
-        var info = await GetCachedInfoAsync();
-        return info.HasNvidia || info.HasAmd;
-    }
-    
-    /// <summary>
-    /// Synchronous wrapper for EffectsTierResolver. Returns false (safe default) 
-    /// if detection is still running, and triggers it in the background.
-    /// </summary>
-    public static bool SupportsFullEffectsTier()
-    {
-        var info = CachedOrNull();
-        if (info != null) return info.HasNvidia || info.HasAmd;
-        
-        _ = GetCachedInfoAsync(); 
-        return false;
-    }
 }

@@ -411,7 +411,7 @@ public sealed class P2PTests : IDisposable
     public void A_list_carries_no_paths_and_what_arrives_is_cleaned()
     {
         var file = new Track { Title = "T", Artist = "A", FilePath = @"C:\Users\me\song.mp3", Url = @"C:\Users\me\song.mp3", Notes = "private", IsFavorite = true, PlayCount = 9 };
-        var plain = SharedList.From("L", null, [file, new Track { Title = "R", MediaType = MediaType.Radio }], notes: false, favorites: false, covers: true).Songs.Single();
+        var plain = SharedList.From("L", null, [new Track { Title = " " }, file, new Track { Title = "R", MediaType = MediaType.Radio }], notes: false, favorites: false, covers: true).Songs.Single();
         Assert.Equal((null, null, false, false), (plain.Url, plain.Note, plain.Favorite, plain.HasCover));
         Assert.DoesNotContain("Users", JsonSerializer.Serialize(plain));
         Assert.Equal("private", SharedList.From("L", null, [file], notes: true, favorites: true, covers: false).Songs.Single().Note);

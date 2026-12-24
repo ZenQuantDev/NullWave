@@ -39,9 +39,12 @@ public sealed record SharedList(string Name, IReadOnlyList<SharedSong> Songs)
 
     private static readonly JsonSerializerOptions Json = new() { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingDefault };
 
+    /// <summary>The songs that can be sent. Covers are asked for by position, so the list and its covers must both come from this.</summary>
+    public static IEnumerable<Track> Sendable(IEnumerable<Track> tracks) => tracks.Where(t => !t.IsRadio && !string.IsNullOrWhiteSpace(t.Title)).Take(MaxSongs);
+
     /// <summary>What another person may see of these songs. Radio stations are left out; notes, favorite marks and covers only when asked for.</summary>
     public static SharedList From(string name, string? description, IEnumerable<Track> tracks, bool notes, bool favorites, bool covers) =>
-        new(name, tracks.Where(t => !t.IsRadio).Take(MaxSongs).Select(t => new SharedSong(t.Title, t.Artist)
+        new(name, Sendable(tracks).Select(t => new SharedSong(t.Title, t.Artist)
         {
             Album = t.Album,
             Number = t.TrackNumber,

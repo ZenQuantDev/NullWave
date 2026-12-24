@@ -38,7 +38,6 @@ public partial class LocalAIService : IDisposable
     public bool IsReachable => _isReachable;
 
     private volatile bool _isModelLoaded;
-    public bool IsModelLoaded => _isModelLoaded;
 
     public event Action<string>? FallbackNotice;
 

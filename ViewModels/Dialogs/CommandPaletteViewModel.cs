@@ -9,7 +9,6 @@ namespace NullWave.ViewModels.Dialogs;
 public sealed record PaletteItem(string Label, string Hint, Action Run, bool IsTrack = false, string Group = "")
 {
     public bool FirstOfGroup { get; init; }
-    public bool HasHint => Hint.Length > 0;
 }
 
 public sealed partial class CommandPaletteViewModel : ObservableObject

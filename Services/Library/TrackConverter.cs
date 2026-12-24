@@ -26,7 +26,8 @@ public sealed class TrackConverter(LibraryService library, Func<IReadOnlyList<st
 {
     public static readonly string[] Formats = ["mp3", "m4a", "ogg", "opus", "flac"];
 
-    private readonly Func<IReadOnlyList<string>, string, CancellationToken, Task<bool>> _run = run ?? TrackEditor.RunAsync;
+    private readonly Func<IReadOnlyList<string>, string, CancellationToken, Task<bool>> _run = run
+        ?? ((args, output, ct) => TrackEditor.RunAsync(args, output, limit: null, ct)); // a long audiobook takes more than 10 minutes; the user can cancel
     private readonly Lock _naming = new();
 
     public static bool IsLossless(string? path) => Path.GetExtension(path)?.ToLowerInvariant() is ".flac" or ".wav";

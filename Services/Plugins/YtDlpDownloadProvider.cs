@@ -22,8 +22,6 @@ public class YtDlpDownloadProvider : IDownloadProvider
     public PluginState State { get; set; } = PluginState.Unavailable;
     public bool IsEnabled { get; set; } = true;
 
-    public DownloadService Inner => _inner;
-
     public YtDlpDownloadProvider(DownloadService inner, PreferencesService prefs, Func<Task<string?>>? versionProbe = null)
     {
         _inner = inner;

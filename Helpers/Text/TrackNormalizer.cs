@@ -58,6 +58,13 @@ public static partial class TrackNormalizer
     /// <summary>"Artist - Topic" (or its translation) becomes "Artist".</summary>
     public static string StripTopicSuffix(string name) => TopicSuffixRegex().Replace(name, "").Trim();
 
+    [GeneratedRegex(@"(?<=\S)\s+official(?:\s+channel)?\s*$", RegexOptions.IgnoreCase | RegexOptions.Compiled)]
+    private static partial Regex OfficialSuffixRegex();
+
+    /// <summary>The artist behind a channel name, for asking online sources: "Artist Official" and "Artist - Topic" are "Artist".
+    /// Saved names are not changed with it: the songs a library already has would become a second artist.</summary>
+    public static string ArtistOfChannel(string name) => OfficialSuffixRegex().Replace(StripTopicSuffix(name), "").Trim();
+
     // "Bad Bunny x Drake": a lone lowercase x or × between spaces is a collaboration (an upper-case X in a name is not).
     [GeneratedRegex(@"\s*(?:,|&|\bfeat\.?\b|\bft\.?\b|\bfeaturing\b|(?<=\s)(?-i:[x×])(?=\s))\s*", RegexOptions.IgnoreCase | RegexOptions.Compiled)]
     private static partial Regex ArtistSeparatorRegex();
@@ -87,7 +94,6 @@ public static partial class TrackNormalizer
 
     // --- Constants ---
     
-    private static readonly string[] Dividers = { " - ", " – ", " — ", " ~ ", " | ", " // ", " ∞ " };
     private static readonly string[] ClassicSeparators = { " - ", " – ", " — " };
     
     private static readonly HashSet<string> PlaceholderTitles = new(StringComparer.OrdinalIgnoreCase)
@@ -119,13 +125,13 @@ public static partial class TrackNormalizer
         return ApplyScrubbingPasses(cleaned);
     }
 
-    /// <summary>Strips Topic/VEVO/Music suffixes from an artist name.</summary>
+    /// <summary>Strips Topic/VEVO/Music suffixes from an artist name. "Music" only when it is glued on ("AdeleMusic"): "Roxy Music" is a name.</summary>
     public static string CleanArtist(string raw)
     {
         if (string.IsNullOrWhiteSpace(raw)) return string.Empty;
         var artist = raw.Trim();
         
-        if (artist.EndsWith("Music", StringComparison.OrdinalIgnoreCase) && artist.Length > 5)
+        if (artist.EndsWith("Music", StringComparison.OrdinalIgnoreCase) && artist.Length > 5 && !char.IsWhiteSpace(artist[^6]))
             artist = artist[..^5];
         if (artist.EndsWith("VEVO", StringComparison.OrdinalIgnoreCase) && artist.Length > 4)
             artist = artist[..^4];

@@ -45,6 +45,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Listening to a YouTube result in the online search failed, and the player called it radio.
 - The profile shows photos of your top artists instead of a person icon (from Deezer or Last.fm, if that plugin and automatic lookups are on). Photos seen once stay available offline.
 - A search in a playlist that finds nothing no longer says that the playlist is empty.
+- Artist info: songs saved from a channel such as "Crystal Castles official" get the biography, photo and fans of the artist.
+- Artist info: the biography appears at once instead of waiting up to 8 seconds for a slow source (MusicBrainz is often busy).
+- "Roxy Music" and other artists whose name ends in the word "Music" keep their full name. Songs saved before as "Roxy" stay as they are until you edit them.
 
 ### Security
 
