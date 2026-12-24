@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -26,6 +27,7 @@ public static class OnlineSearch
 {
     public const int PerSource = 15;
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan ListenTimeout = TimeSpan.FromMinutes(2); // long mixes
     private static readonly Regex YouTubeId = new("^[0-9A-Za-z_-]{11}$", RegexOptions.Compiled);
 
     /// <summary>The query stays inside one argument after "--", so it is never read as an option or by a shell.</summary>
@@ -38,24 +40,37 @@ public static class OnlineSearch
         return args;
     }
 
-    /// <summary>Builds yt-dlp arguments that only print the best audio stream address for the url, plus the network options and environment from the settings.</summary>
-    internal static List<string> StreamArgs(string url, Preferences prefs, out Dictionary<string, string>? env)
+    /// <summary>yt-dlp arguments that save the sound of <paramref name="url"/> as <paramref name="output"/>, in normal quality: a listen should start soon.</summary>
+    internal static List<string> ListenArgs(string url, string output, Preferences prefs, out Dictionary<string, string>? env)
     {
-        var args = new List<string> { "-g", "-f", "bestaudio[ext=m4a]/best[ext=mp4]/best", "--no-playlist", "--no-warnings" };
+        var args = new List<string> { "-q", "-f", "bestaudio[ext=m4a][abr<=160]/bestaudio[abr<=160]/bestaudio/best", "--no-playlist", "--no-warnings", "-o", output };
         env = YtDlpArgs.AppendNetworkArgs(args, prefs);
         args.Add("--");
         args.Add(url);
         return args;
     }
 
-    /// <summary>A short-lived address the player can stream, to listen without adding. Null when yt-dlp gives none.
-    /// m4a/mp4 first: YouTube answers the webm address with 403 when the player, not yt-dlp, asks for it.</summary>
-    public static async Task<string?> StreamUrlAsync(string url, CancellationToken ct)
+    /// <summary>Saves the sound to a temporary file, to listen without adding; the caller deletes it. Null when that fails.
+    /// A file and not the stream address: YouTube answers most addresses with 403 when anyone but yt-dlp asks for them.</summary>
+    public static async Task<string?> FetchForListeningAsync(string url, CancellationToken ct)
     {
-        var args = StreamArgs(url, PreferencesService.Shared.Current, out var env);
-        var result = await ProcessRunner.RunAsync("yt-dlp", args, Timeout, ct, resolveViaPath: true, environment: env);
-        return result.StandardOutput.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .FirstOrDefault(l => l.StartsWith("http", StringComparison.OrdinalIgnoreCase));
+        var name = "nullwave-listen-" + Guid.NewGuid().ToString("N");
+        var args = ListenArgs(url, Path.Combine(Path.GetTempPath(), name + ".%(ext)s"), PreferencesService.Shared.Current, out var env);
+        var result = await ProcessRunner.RunAsync("yt-dlp", args, ListenTimeout, ct, resolveViaPath: true, environment: env);
+        var files = Directory.GetFiles(Path.GetTempPath(), name + ".*");
+        if (result.ExitCode == 0 && !result.Canceled && files.Length == 1) return files[0];
+
+        foreach (var file in files) DeleteQuietly(file); // stopped half-way
+        if (!result.Canceled) Log.Warning("[OnlineSearch] Nothing to listen to (exit {Exit}, timed out {TimedOut}): {Error}", result.ExitCode, result.TimedOut, LastLine(result.StandardError));
+        return null;
+    }
+
+    // shortcut: a file the player still holds stays in the temp folder until the system clears it.
+    /// <summary>Deletes a file made for listening.</summary>
+    public static void DeleteQuietly(string file)
+    {
+        try { File.Delete(file); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log.Debug(ex, "[OnlineSearch] Listen file left behind"); }
     }
 
     /// <summary>One JSON object per line. Lines that are not a track of this source are skipped.</summary>

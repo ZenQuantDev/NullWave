@@ -10,7 +10,7 @@ public partial class OnlineSearchDialog : Window
     {
         InitializeComponent();
         Opened += (_, _) => QueryBox.Focus();
-        Closed += (_, _) => { Vm?.StopListening(); Vm?.Cancel(); };
+        Closed += async (_, _) => { if (Vm is { } vm) await vm.CloseAsync(); };
         SearchButton.Click += (_, _) => Search();
         AddButton.Click += async (_, _) => { if (Vm is { } vm) await vm.AddSelectedAsync(download: false); };
         DownloadButton.Click += async (_, _) => { if (Vm is { } vm) await vm.AddSelectedAsync(download: true); };

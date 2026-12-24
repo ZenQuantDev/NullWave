@@ -45,6 +45,8 @@ public class TrackInputViewModel : ViewModelBase
     public event Action? RadioCatalogRequested;
     private bool _isFetching;
     private bool _adding;
+    private Task _addRun = Task.CompletedTask;
+    private TaskCompletionSource _hurry = new(); // completed when the app wants to close and the added link must be saved now
     private bool _isUrlInputVisible;
     private readonly HashSet<string> _fetchesInFlight = new();
     private string? _lastFetchedThumbnail;
@@ -200,6 +202,9 @@ public class TrackInputViewModel : ViewModelBase
             if (await _albumArtService.GetArtPathAsync(track) is { Length: > 0 } art) track.AlbumArtPath = art;
             _library.Update(track);
             _library.StampPassport(track, await ToolVersionProbe.GetVersionAsync("yt-dlp"));
+            // The first lookup was cut off (NullWave was closed) or failed: the song still has its stand-in name.
+            if (track.Url is { Length: > 0 } link && NullWave.Helpers.TrackNormalizer.IsPlaceholderTitle(track.Title))
+                Avalonia.Threading.Dispatcher.UIThread.Post(async () => await FetchMetadataAsync(link, track.Id));
         };
 
         AddTrackCommand = new SafeRelayCommand(AddTrackSafeAsync, errorScope: "add-track");
@@ -259,13 +264,45 @@ public class TrackInputViewModel : ViewModelBase
     {
         if (_adding) return; // Add can now take a few seconds; a second press must not add the track twice
         _adding = true;
-        try { await AddTrackAsync(); }
+        _hurry = new();
+        try { await (_addRun = AddTrackAsync()); }
         catch (Exception ex)
         {
             NullActionLogger.Error(nameof(TrackInputViewModel), ex, "AddTrack failed");
             ToastService.Instance.Show(LocalizationService.Instance["Toast_AddTrack_Failed"], ToastType.Warning);
         }
         finally { _adding = false; }
+    }
+
+    /// <summary>True while a link that was added is only being looked up, so it is not in the library yet.</summary>
+    public bool IsLookingUp { get; private set; }
+
+    /// <summary>The app wants to close: saves the link that is being looked up now, without the question about splitting a mix.</summary>
+    public async Task FinishLookupNowAsync()
+    {
+        if (!IsLookingUp) return;
+        _hurry.TrySetResult();
+        try { await _addRun; }
+        catch (Exception ex) { Log.Debug(ex, "[{Source}] Add ended with an error while closing", nameof(TrackInputViewModel)); } // AddTrackSafeAsync tells the user
+    }
+
+    /// <summary>Waits for a lookup, or stops waiting when the app wants to close. The lookup itself goes on.</summary>
+    private async Task<bool> LookupFinishedAsync(Task lookup)
+    {
+        IsLookingUp = true;
+        try
+        {
+            if (await Task.WhenAny(lookup, _hurry.Task) != lookup) return false;
+            await lookup;
+            return true;
+        }
+        finally { IsLookingUp = false; }
+    }
+
+    private async Task WaitForDurationAsync(string url)
+    {
+        if (!_fetchesInFlight.Contains(url)) await FetchMetadataAsync(url);
+        for (var i = 0; i < 150 && _fetchesInFlight.Contains(url); i++) await Task.Delay(100);
     }
 
     private async Task AddTrackAsync()
@@ -494,8 +531,7 @@ public class TrackInputViewModel : ViewModelBase
         if (download && source == TrackSource.YouTube && _settings.OfferMixSplit && _download.DownloadsEnabled && _lastDurationUrl != url)
         {
             _fetchDebounce?.Cancel(); // Add can beat the typing delay, so start the lookup now or wait for the running one
-            if (!_fetchesInFlight.Contains(url)) await FetchMetadataAsync(url);
-            for (var i = 0; i < 150 && _fetchesInFlight.Contains(url); i++) await Task.Delay(100);
+            await LookupFinishedAsync(WaitForDurationAsync(url));
         }
 
         if (download && source == TrackSource.YouTube && _settings.OfferMixSplit && _lastDurationUrl == url
@@ -527,7 +563,9 @@ public class TrackInputViewModel : ViewModelBase
     /// <summary>Asks to split a long chaptered video into one album of tracks. False means: add it as a single track.</summary>
     private async Task<bool> TryOfferMixSplitAsync(string url)
     {
-        var probe = await _download.ProbeChaptersAsync(url);
+        var probing = _download.ProbeChaptersAsync(url);
+        if (!await LookupFinishedAsync(probing)) return false;
+        var probe = await probing;
         if (probe == null || !MixChapters.ShouldOffer(_lastFetchedDuration, probe.Chapters.Count)) return false;
         var loc = LocalizationService.Instance;
         if (!await DialogService.Instance.ShowDialogAsync<bool>(new Views.ConfirmDialog(

@@ -156,6 +156,7 @@ public partial class MainWindow : Window
     {
         Opened -= OnMainWindowOpened;
         StartupTimeline.Mark("MainWindow opened");
+        ScreenFit.Apply(this, onlyWhenTooBig: true); // on a small screen the title bar was above the top edge
         _hangDetector = new UiHangDetector();
         // The Appearance tab is the heaviest settings page: the first build pays for loading its XAML and compiling code.
         // Doing it once here, unseen, while the app is idle, makes the first real open cheap.
@@ -183,6 +184,7 @@ public partial class MainWindow : Window
             {
                 try { await new OnboardingWindow(vm.Settings).ShowDialog(this); }
                 catch (Exception ex) { Log.Warning(ex, "[MainWindow] Onboarding wizard failed to show"); }
+                vm.OfferStarterPlugins(afterSetup: true);
             }
         }
         catch (Exception ex)
@@ -524,7 +526,7 @@ public partial class MainWindow : Window
         
         // Only offered: a link in the box is looked up online, so that waits for a click.
         vm.Input.CopiedLink = null;
-        if (string.IsNullOrWhiteSpace(vm.Input.InputUrl))
+        if (vm.Settings.OfferCopiedText && string.IsNullOrWhiteSpace(vm.Input.InputUrl))
             vm.Input.CopiedLink = ClipboardHelper.WebLink(await ClipboardHelper.GetTextAsync());
     }
 }

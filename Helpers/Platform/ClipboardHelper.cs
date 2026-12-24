@@ -64,12 +64,12 @@ public static class ClipboardHelper
         return null;
     }
 
-    /// <summary>The copied text when it is one web link, otherwise null. Nothing is sent anywhere.</summary>
+    /// <summary>The copied text when it is one web link without a user name or password in it, otherwise null. Nothing is sent anywhere.</summary>
     public static string? WebLink(string? text)
     {
         text = text?.Trim();
         return text is { Length: > 0 and <= 2048 } && !text.Any(char.IsWhiteSpace) && Uri.TryCreate(text, UriKind.Absolute, out var uri)
-            && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps) ? text : null;
+            && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps) && uri.UserInfo.Length == 0 ? text : null;
     }
 
     private static IClipboard? GetClipboard()

@@ -1,9 +1,10 @@
 # Windows Sandbox as a clean test PC and as the second device for pairing. Everything in it is gone when it closes.
 #   pwsh tools/sandbox/Test-Sandbox.ps1 -Share <folder>               start; <folder> is C:\share inside (writable)
 #   pwsh tools/sandbox/Test-Sandbox.ps1 -Share <folder> -Run test.ps1  run <folder>\test.ps1 inside and print its output
+#   pwsh tools/sandbox/Test-Sandbox.ps1 -Share <folder> -Offline      start without any network
 #   pwsh tools/sandbox/Test-Sandbox.ps1 -Stop                         close it
 # Give it a folder made for the test, never the repository or real data: programs inside can write to it.
-param([string]$Share, [string]$Run, [switch]$Stop, [int]$MemoryMB = 16384)
+param([string]$Share, [string]$Run, [switch]$Stop, [switch]$Offline, [int]$MemoryMB = 16384)
 $ErrorActionPreference = 'Stop'
 
 function Get-SandboxId { (wsb list --raw | ConvertFrom-Json).WindowsSandboxEnvironments.Id | Select-Object -First 1 }
@@ -19,7 +20,7 @@ $Share = (Resolve-Path $Share).Path
 
 if (-not $id) {
     # Clipboard off: a test must not replace what is on this PC's clipboard.
-    $config = "<Configuration><MemoryInMB>$MemoryMB</MemoryInMB><VGpu>Enable</VGpu><Networking>Default</Networking>" +
+    $config = "<Configuration><MemoryInMB>$MemoryMB</MemoryInMB><VGpu>Enable</VGpu><Networking>$($Offline ? 'Disable' : 'Default')</Networking>" +
         '<ClipboardRedirection>Disable</ClipboardRedirection><PrinterRedirection>Disable</PrinterRedirection>' +
         '<AudioInput>Disable</AudioInput><VideoInput>Disable</VideoInput></Configuration>'
     wsb start --config $config | Out-Null
@@ -39,7 +40,7 @@ if (-not $id) {
         Start-Sleep 2
     }
     if ($LASTEXITCODE -ne 0) { throw 'Nobody is signed in to the Sandbox' }
-    "Sandbox $id is ready, address $(wsb ip --id $id)"
+    "Sandbox $id is ready, $($Offline ? 'no network' : "address $(wsb ip --id $id)")"
 }
 
 if ($Run) {

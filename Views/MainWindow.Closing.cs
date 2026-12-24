@@ -61,8 +61,9 @@ public partial class MainWindow
     }
 
     // A paused queue does not finish by waiting, so there is nothing to ask.
+    // A link that is still being looked up is saved nowhere yet: it counts as a running download.
     private static bool MustAsk(MainViewModel vm) =>
-        vm.Downloads.IsBusy && !(vm.Downloads.QueuePaused && vm.Downloads.ActiveDownloads == 0);
+        vm.Input.IsLookingUp || vm.Downloads.IsBusy && !(vm.Downloads.QueuePaused && vm.Downloads.ActiveDownloads == 0);
 
     /// <returns>True when the window must stay for now.</returns>
     private bool HoldClosing(WindowClosingEventArgs e)
@@ -83,6 +84,7 @@ public partial class MainWindow
         _asking = true;
         try
         {
+            await vm.Input.FinishLookupNowAsync();
             if (!IsVisible) ShowFromTray(); // a dialog needs its window
             switch (await new DownloadsRunningDialog().ShowDialog<CloseChoice>(this))
             {

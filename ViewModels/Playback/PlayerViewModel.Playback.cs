@@ -31,7 +31,8 @@ public partial class PlayerViewModel
         if (hadList || (!IsShuffle && _library.GetQueue().Any(e => !e.IsManual))) RebuildAutoQueue();
     }
 
-    /// <summary>A clip heard from a dialog: the list that was playing stays.</summary>
+    /// <summary>A clip heard from a dialog: the list that was playing stays. It is not counted, scrobbled or kept in the history,
+    /// has no crossfade, and nothing follows it.</summary>
     public void PlayPreview(Track preview)
     {
         _queueInterrupt = true;
@@ -40,6 +41,7 @@ public partial class PlayerViewModel
     }
 
     private Track? _preview;
+    private bool IsClip => _preview != null && ReferenceEquals(_currentTrack, _preview);
     /// <summary>A clip started with <see cref="PlayPreview"/> reached its end by itself, so its dialog can drop the stop icon.</summary>
     public event Action<Track>? PreviewFinished;
 
@@ -135,7 +137,7 @@ public partial class PlayerViewModel
             if (_currentTrack != null && _currentTrack.Id != track.Id)
             {
                 SaveAudiobookProgress();
-                if (recordHistory) _navigator.RecordPlay(_currentTrack);
+                if (recordHistory && !IsClip) _navigator.RecordPlay(_currentTrack);
             }
             t.Step("history");
 
@@ -320,7 +322,13 @@ public partial class PlayerViewModel
     private void OnTrackFinished()
     {
         if (_isCrossfading) return;
-        if (_preview != null && ReferenceEquals(_currentTrack, _preview)) { var ended = _preview; _preview = null; PreviewFinished?.Invoke(ended); }
+        if (IsClip)
+        {
+            var ended = _preview!;
+            PreviewFinished?.Invoke(ended);
+            EndPreview(ended);
+            return;
+        }
         FinishCurrentTrack();
         if (_navigator.ShouldRepeatCurrent() && _currentTrack != null) PlayTrack(_currentTrack);
         else if (!StopsAtEnd) PlayNext();
@@ -497,7 +505,7 @@ public partial class PlayerViewModel
 
     private void RecordSkipIfEarly()
     {
-        if (_currentTrack?.MediaType is MediaType.Radio or MediaType.Audiobook) return;
+        if (IsClip || _currentTrack?.MediaType is MediaType.Radio or MediaType.Audiobook) return;
         if (_currentTrack == null || _trackStartTime == DateTime.MinValue) return;
         var elapsed = (Environment.TickCount64 - _trackStartedAt) / 1000.0;
         var window = _settings.SkipPenaltyWindowSeconds;
@@ -576,7 +584,7 @@ public partial class PlayerViewModel
     private void CheckCrossfade(float pos)
     {
         _crossfadeTick++;
-        if (_currentTrack?.MediaType is MediaType.Radio or MediaType.Audiobook) return;
+        if (IsClip || _currentTrack?.MediaType is MediaType.Radio or MediaType.Audiobook) return;
         var fadeSeconds = AudioSettings.TransitionSeconds(_settings.CrossfadeEnabled, _settings.CrossfadeDurationSeconds, _settings.GaplessEnabled);
         var gapless = !_settings.CrossfadeEnabled; // fadeSeconds > 0 and no crossfade: the short overlap that hides the gap
         if (fadeSeconds <= 0 || _isCrossfading || _hasTriggeredCrossfade || _currentTrack == null) return;
@@ -704,7 +712,11 @@ public partial class PlayerViewModel
             }
             else
             {
-                if (next != null && !nextFromQueue && hadPlaylist && IsShuffle) _playlistDeckPos--; // draw it again at the end
+                if (next != null && !nextFromQueue && IsShuffle) // draw it again at the end
+                {
+                    if (hadPlaylist) _playlistDeckPos--;
+                    else _navigator.PutBack(next);
+                }
                 _queueInterrupt = false;
                 Log.Debug("[PlayerViewModel] Approaching end of playlist or no valid next track. Crossfade bypassed.");
             }
@@ -736,7 +748,7 @@ public partial class PlayerViewModel
 
     private void CheckPlayRecorded()
     {
-        if (_currentTrack == null) return;
+        if (_currentTrack == null || IsClip) return;
         if (!_isCrossfading) TryScrobble();
         if (_playRecorded) return;
 

@@ -31,6 +31,8 @@ public sealed partial class OnlineSearchRow : ObservableObject
     /// <summary>The cover, once it is saved locally.</summary>
     [ObservableProperty] private string? _thumb;
     [ObservableProperty] private bool _isListening;
+    /// <summary>The sound is being fetched; the button stops that.</summary>
+    [ObservableProperty] private bool _isFetching;
     /// <summary>False while the source chips hide this row. A hidden row stays selected.</summary>
     [ObservableProperty] private bool _isShown = true;
 }
@@ -97,12 +99,17 @@ public sealed partial class OnlineSearchViewModel : ObservableObject
     public Action<Track>? Play { get; init; }
     /// <summary>Stops that track if it is still the one playing.</summary>
     public Action<Track>? Stop { get; init; }
-    public Func<string, CancellationToken, Task<string?>> StreamUrl { get; init; } = OnlineSearch.StreamUrlAsync;
+    /// <summary>Saves a result's sound to a temporary file and returns its path; null when that fails.</summary>
+    public Func<string, CancellationToken, Task<string?>> Fetch { get; init; } = OnlineSearch.FetchForListeningAsync;
     private (OnlineSearchRow Row, Track Track)? _listening;
+    private CancellationTokenSource? _fetching;
+    private readonly List<string> _files = [];
 
-    /// <summary>Ends the preview that is playing.</summary>
+    /// <summary>Ends the preview that is playing or being fetched.</summary>
     public void StopListening()
     {
+        _fetching?.Cancel();
+        _fetching = null;
         if (_listening is not { } now) return;
         _listening = null;
         now.Row.IsListening = false;
@@ -115,25 +122,42 @@ public sealed partial class OnlineSearchViewModel : ObservableObject
         if (_listening is { } now && now.Track.Id == track.Id) { _listening = null; now.Row.IsListening = false; }
     }
 
-    [RelayCommand]
+    /// <summary>The window closed: stops everything and deletes the files made for listening.</summary>
+    public async Task CloseAsync()
+    {
+        StopListening();
+        Cancel();
+        if (_files.Count == 0) return;
+        await Task.Delay(1000); // the player lets go of its file a moment after the stop
+        foreach (var file in _files) OnlineSearch.DeleteQuietly(file);
+        _files.Clear();
+    }
+
+    [RelayCommand(AllowConcurrentExecutions = true)] // a second click stops the first
     private async Task Listen(OnlineSearchRow row)
     {
-        var again = _listening?.Row == row;
+        var again = _listening?.Row == row || row.IsFetching;
         StopListening();
         if (again || !await _consent()) return;
-        var ct = _running?.Token ?? CancellationToken.None;
+        var cts = _fetching = new CancellationTokenSource(); // a stop, another row, a new search or closing cancels it
         ResultText = "";
-        string? stream = null;
-        try { stream = await StreamUrl(row.Track.Url!, ct); }
-        catch (Exception ex) { Serilog.Log.Warning(ex, "[OnlineSearch] No stream for {Url}", row.Track.Url); }
-        if (ct.IsCancellationRequested) return; // closed, or a new search replaced the rows
-        if (stream == null)
+        string? file = null;
+        row.IsFetching = true;
+        try { file = await Fetch(row.Track.Url!, cts.Token); }
+        catch (Exception ex) { Serilog.Log.Warning(ex, "[OnlineSearch] No sound for {Url}", row.Track.Url); }
+        finally { row.IsFetching = false; }
+        if (cts.IsCancellationRequested)
+        {
+            if (file != null) OnlineSearch.DeleteQuietly(file);
+            return;
+        }
+        if (file == null)
         {
             ResultText = LocalizationService.Instance["OnlineSearch_ListenFailed"];
             return;
         }
-        // Marked as radio: it streams, is never scrobbled or counted, and ends without moving on.
-        var track = new Track { Title = row.Track.Title, Artist = row.Track.Artist, Url = stream, Source = TrackSource.Unknown, MediaType = MediaType.Radio, AlbumArtPath = row.Thumb };
+        _files.Add(file);
+        var track = new Track { Title = row.Track.Title, Artist = row.Track.Artist, FilePath = file, Source = row.Track.Source, Duration = row.Track.Duration, AlbumArtPath = row.Thumb };
         _listening = (row, track);
         row.IsListening = true;
         Play?.Invoke(track);

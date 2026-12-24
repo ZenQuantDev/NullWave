@@ -1,5 +1,7 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.VisualTree;
 using NullWave.ViewModels.Dialogs;
 
 namespace NullWave.Views.Dialogs;
@@ -12,7 +14,7 @@ public partial class CommandPaletteDialog : Window
         Opened += (_, _) => QueryBox.Focus();
         Deactivated += (_, _) => { if (IsVisible) Close(); };   // clicking elsewhere dismisses it, like a menu
         AddHandler(KeyDownEvent, OnKeyDown, Avalonia.Interactivity.RoutingStrategies.Tunnel);
-        Rows.DoubleTapped += (_, _) => Run();
+        Rows.Tapped += (_, e) => { if ((e.Source as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true) != null) Run(); };   // a row, not the scroll bar
     }
 
     private void OnKeyDown(object? sender, KeyEventArgs e)

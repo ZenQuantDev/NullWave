@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Threading;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Threading;
@@ -86,9 +88,9 @@ public sealed class OnlineSearchTests : IDisposable
     }
 
     [Fact]
-    public void The_address_to_stream_stays_one_argument_after_the_option_end()
+    public void The_address_to_listen_to_stays_one_argument_after_the_option_end()
     {
-        var args = OnlineSearch.StreamArgs("--exec=calc", new Preferences(), out _);
+        var args = OnlineSearch.ListenArgs("--exec=calc", "out.%(ext)s", new Preferences(), out _);
 
         Assert.Equal("--", args[^2]);
         Assert.Equal("--exec=calc", args[^1]);
@@ -117,6 +119,43 @@ public sealed class OnlineSearchTests : IDisposable
         Assert.True(download);
         Assert.Equal(2, library.GetAll().Count);
         Assert.All(vm.Rows, r => Assert.True(r.InLibrary));
+    }
+
+    [Fact]
+    public async Task Listening_plays_a_file_as_music_and_a_second_click_stops_the_fetch()
+    {
+        var library = new LibraryService(_db, null, new PreferencesService(), startBackgroundWork: false);
+        var played = new List<Track>();
+        var fetch = new TaskCompletionSource<string?>();
+        var file = Path.GetTempFileName();
+        CancellationToken seen = default;
+        var vm = new OnlineSearchViewModel(library,
+            (source, _, _) => Task.FromResult(new SearchOutcome(source == TrackSource.YouTube ? OnlineSearch.Parse(source, YouTube) : [], false)),
+            () => Task.FromResult(true), (_, _) => { }, downloadsEnabled: true)
+        { Query = "x", Play = played.Add, Stop = _ => { }, Fetch = (_, ct) => { seen = ct; return fetch.Task; } };
+        await vm.SearchAsync();
+        var row = vm.Rows[0];
+
+        var first = vm.ListenCommand.ExecuteAsync(row);
+        Assert.True(row.IsFetching);
+        await vm.ListenCommand.ExecuteAsync(row); // the second click
+        Assert.True(seen.IsCancellationRequested);
+        fetch.SetResult(null);
+        await first;
+        Assert.Empty(played);
+        Assert.False(row.IsFetching);
+
+        fetch = new TaskCompletionSource<string?>();
+        fetch.SetResult(file);
+        await vm.ListenCommand.ExecuteAsync(row);
+        var track = Assert.Single(played);
+        Assert.False(track.IsRadio);
+        Assert.Equal(TrackSource.YouTube, track.Source);
+        Assert.Equal(file, track.FilePath);
+        Assert.True(row.IsListening);
+
+        await vm.CloseAsync();
+        Assert.False(File.Exists(file));
     }
 
     [Fact]
