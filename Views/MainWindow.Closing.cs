@@ -94,6 +94,9 @@ public partial class MainWindow
                     await CloseIfIdleAsync();
                     break;
                 case CloseChoice.Stop:
+                    // The updater first: stopping the downloads is final, so nothing may bring the window back after it.
+                    if (_updateOnClose && !vm.Settings.ApplyUpdateAfterExit()) { _updateOnClose = false; break; }
+                    _updateOnClose = false;
                     Hide();
                     if (!await vm.Downloads.StopAllAsync(TimeSpan.FromSeconds(8)))
                         Log.Warning("[MainWindow] A download was still ending when the app closed");

@@ -33,7 +33,8 @@ public static class SettingsSnapshot
             if (names.Count == 0) return true;
             File.Delete(temp);
             using (var zip = ZipFile.Open(temp, ZipArchiveMode.Create))
-                foreach (var name in names) zip.CreateEntryFromFile(Path.Combine(dataDir, name), name);
+                foreach (var name in names) zip.CreateEntryFromFile(Path.Combine(dataDir, name), name,
+                    name.Contains('/') ? CompressionLevel.NoCompression : CompressionLevel.Optimal); // pictures do not get smaller
             File.Move(temp, zipPath, overwrite: true);
             return true;
         }
