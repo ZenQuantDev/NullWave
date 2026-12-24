@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 
 namespace NullWave.Views.Controls;
 
@@ -9,7 +10,8 @@ namespace NullWave.Views.Controls;
 /// Cards in as many equal columns as fit (each at least <see cref="MinColumnWidth"/> wide); each card drops into
 /// the shortest column, so cards of different heights pack without gaps. One column on narrow windows;
 /// never more columns than cards. With <see cref="GroupSections"/>, a "section-label" heading and everything
-/// after it up to the next heading move together as one block, so a settings page needs no extra markup.
+/// after it up to the next heading move together as one block, so a settings page needs no extra markup; settings cards
+/// that follow each other in a block are drawn as one box with a line between them.
 /// With <see cref="EqualRows"/> cards go row by row instead: all in a row get the same height, and a few cards keep
 /// the width they would have in a full row.
 /// </summary>
@@ -54,12 +56,29 @@ public sealed class AutoFitPanel : Panel
         return Blocks(shown, c => c.Classes.Contains("section-label"), GroupSections);
     }
 
+    // The looks are in ControlStyles.axaml (Border.settings-card.joined-above / .joined-below).
+    private static void JoinCards(List<List<Control>> blocks)
+    {
+        // An ItemsControl puts each card in a presenter.
+        static Control? Card(Control c) => (c is ContentPresenter p ? p.Child : c) is Border b && b.Classes.Contains("settings-card") ? b : null;
+        foreach (var block in blocks)
+        {
+            var cards = block.ConvertAll(Card);
+            for (var i = 0; i < cards.Count; i++)
+            {
+                cards[i]?.Classes.Set("joined-above", i > 0 && cards[i - 1] != null);
+                cards[i]?.Classes.Set("joined-below", i + 1 < cards.Count && cards[i + 1] != null);
+            }
+        }
+    }
+
     protected override Size MeasureOverride(Size available)
     {
         var blocks = Blocks();
         // Items that collapse to nothing (a template whose content is hidden) take no column.
         foreach (var b in blocks) foreach (var c in b) c.Measure(new Size(MinColumnWidth, double.PositiveInfinity));
         blocks.RemoveAll(b => b.TrueForAll(c => c.DesiredSize.Height <= 0));
+        if (GroupSections) JoinCards(blocks);
         return Layout(blocks, available.Width, arrange: false);
     }
 
@@ -84,7 +103,7 @@ public sealed class AutoFitPanel : Panel
             var col = 0;
             for (var i = 1; i < cols; i++) if (heights[i] < heights[col]) col = i;
             // A heading's top margin spaces it from the block above; at the top of a column it would only misalign the columns.
-            var y = used[col] ? heights[col] + Spacing : GroupSections ? -block[0].Margin.Top : 0;
+            var y = GroupSections ? used[col] ? heights[col] : -block[0].Margin.Top : used[col] ? heights[col] + Spacing : 0;
             foreach (var c in block)
             {
                 if (!arrange) c.Measure(new Size(colWidth, double.PositiveInfinity));

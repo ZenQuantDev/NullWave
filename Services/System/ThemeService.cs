@@ -479,6 +479,7 @@ public partial class ThemeService : ObservableObject
         ("SidebarNavPadding", T("8,0", "12,0", "12,4", "12,8")),
         ("NavPadding", T("8,4", "12,4", "12,8", "12,12")),
         ("CardPadding", T("12", "16", "20", "24")),
+        ("CardRowPadding", T("12,8", "16,10", "20,14", "24,18")),
         ("CardMargin", T("0,0,0,8", "0,0,0,12", "0,0,0,16", "0,0,0,20")),
         ("SectionLabelMargin", T("0,16,0,8", "0,20,0,8", "0,24,0,12", "0,28,0,16")),
         ("SettingsHeaderHeight", D(64, 72, 84, 96)),

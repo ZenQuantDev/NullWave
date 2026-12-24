@@ -32,6 +32,7 @@ public sealed partial class PluginSettingViewModel : ObservableObject
     public decimal Increment => Field.Step is { } v and > 0 ? (decimal)v : 1m;
 
     /// <summary>Placeholder: the default for text, "saved" for a stored secret (its value is never shown).</summary>
+    public bool HasStoredSecret => _secretStored;
     public string? Placeholder => IsSecret ? (_secretStored ? "••••••••" : null) : Field.Default;
     private bool _secretStored;
 

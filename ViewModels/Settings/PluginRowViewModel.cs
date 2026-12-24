@@ -47,8 +47,14 @@ public partial class PluginRowViewModel : ObservableObject, IDisposable
     public string VersionLabel => Manifest.BuiltIn
         ? LocalizationService.Instance["Settings_Plugins_BuiltIn"]
         : Manifest.Version;
-    public IReadOnlyList<string> KindTags => PluginUi.Tags(Manifest.Kinds);
     public MaterialIconKind PrimaryIcon => PluginUi.IconFor(Manifest.Kinds);
+    /// <summary>What the list of AI apps says next to the name.</summary>
+    public string AiNote => PluginUi.AiRank(Manifest.Id) switch
+    {
+        0 => LocalizationService.Instance["Settings_Smart_Recommended"],
+        1 => LocalizationService.Instance["Settings_Smart_App_Second"],
+        _ => ""
+    };
 
     private PluginState EffectiveState => !IsEnabled ? PluginState.Disabled : State;
 
@@ -71,7 +77,7 @@ public partial class PluginRowViewModel : ObservableObject, IDisposable
         {
             "lastfm" or "openweather" => "ApiKeys",
             "yt-dlp" => "Updates",
-            "ollama" => "SmartFeatures",
+            _ when Manifest.Kinds.Contains(ProviderKind.Mood) => "SmartFeatures", // what is missing is the AI app, not a key
             _ => HasSecretSettings ? "ApiKeys" : null
         };
 
@@ -254,8 +260,8 @@ public partial class PluginRowViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(Name));
         OnPropertyChanged(nameof(Description));
         OnPropertyChanged(nameof(AuthorText));
+        OnPropertyChanged(nameof(AiNote));
         OnPropertyChanged(nameof(VersionLabel));
-        OnPropertyChanged(nameof(KindTags));
         NotifyStatus();
     }
 
@@ -269,7 +275,7 @@ public partial class PluginRowViewModel : ObservableObject, IDisposable
 
     /// <summary>True when the row fits the search text and the chosen group.</summary>
     public bool Matches(string query, string category) =>
-        PluginUi.Matches(Manifest, Name, Description, query, category);
+        PluginUi.Matches(Manifest.Kinds, Manifest.Author, Name, Description, query, category);
 
     /// <summary>The user moved the switch: turns the plugin on or off and saves that.</summary>
     public void UserToggled(bool newValue)

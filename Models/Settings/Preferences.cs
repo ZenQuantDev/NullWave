@@ -94,6 +94,8 @@ public class Preferences
     public List<string> HiddenBadges { get; set; } = new();       // Easter-egg badges unlocked on this PC (local, unsigned)
     public bool StoreUpdateHints { get; set; }                    // off by default: ask the plugin store for updates once a day
     public DateTime? LastStoreCheckUtc { get; set; }
+    public bool StarterPluginsAsked { get; set; }                 // NullWave's own plugins from the store were offered and answered
+    public bool StarterPluginsForNewUser { get; set; }            // that offer came after the setup; the next start asks in the same words
     public bool SeasonalGreetingEnabled { get; set; } = true;   // the Christmas and New Year toast; off = never shown
     public string SeasonalGreetingShown { get; set; } = "";       // id of the last Christmas or New Year greeting toast, so each shows once
     public List<PinnedItemData> PinnedItems { get; set; } = new();
@@ -104,6 +106,8 @@ public class Preferences
     public bool ShowSidebarUnpinned { get; set; } = true;
     /// <summary>Order of the sidebar sections (ids from SidebarSections); empty = the default order.</summary>
     public List<string> SidebarSectionOrder { get; set; } = new();
+    /// <summary>Order of the rows inside a sidebar box: the box id to the row keys (ViewModels/Shell/SidebarRows.cs); a missing box = the default order.</summary>
+    public Dictionary<string, List<string>> SidebarItemOrder { get; set; } = new();
     /// <summary>Sections the user folded up (filters, sources).</summary>
     public List<string> SidebarCollapsedSections { get; set; } = new();
     /// <summary>Animation speed: "system" (follow the OS, the default), "reduced" (none), "normal" or "relaxed" (longer).</summary>
@@ -172,6 +176,7 @@ public class Preferences
     public bool ControllerEnabled { get; set; } = false;
     public string PhoneExportFolder { get; set; } = "";     // where "Send to phone" copied last
     public bool CloseToTray { get; set; } = false;          // closing the window hides it next to the clock
+    public bool OfferCopiedText { get; set; } = true;       // look at the clipboard for a link or profile code to offer
     public DownloaderConsent? DownloaderConsent { get; set; }
     public bool? PackageManagerInstallConsent { get; set; }
     /// <summary>Cover inside audio files: 0 = as it comes, -1 = none, otherwise the widest it may be, in pixels.</summary>

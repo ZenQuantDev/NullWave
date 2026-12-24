@@ -65,6 +65,7 @@ public class AIModelChoiceTests
     {
         var rows = Rows(["my-own:latest"], "my-own:latest", "my-own:latest", canDownload: false);
         Assert.Equal("my-own:latest", Assert.Single(rows).Id);
+        Assert.True(Assert.Single(Rows(["my-own"], "qwen3.5:4b", "my-own", canDownload: false)).CanUse); // the model picked for Ollama is not listed
     }
 
     [Fact]

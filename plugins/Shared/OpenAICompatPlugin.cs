@@ -198,11 +198,14 @@ public abstract class OpenAICompatPlugin : IMoodProvider
         return body;
     }
 
+    // LM Studio and Jan bring a model for searching texts and list it with the others; it cannot answer.
+    private static readonly string[] Embedders = { "embed", "sentence-transformer" };
+
     internal static IReadOnlyList<string> ParseModels(JsonElement root) =>
         root.TryGetProperty("data", out var data) && data.ValueKind == JsonValueKind.Array
             ? data.EnumerateArray()
                 .Select(m => m.TryGetProperty("id", out var id) ? id.GetString() ?? "" : "")
-                .Where(id => id.Length > 0)
+                .Where(id => id.Length > 0 && !Embedders.Any(e => id.Contains(e, StringComparison.OrdinalIgnoreCase)))
                 .ToList()
             : Array.Empty<string>();
 

@@ -1,0 +1,48 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:pvm="using:NullWave.ViewModels.Settings"
+        xmlns:material="using:Material.Icons.Avalonia"
+        xmlns:loc="using:NullWave.Helpers.Localization"
+        x:Class="NullWave.Views.StarterPluginsDialog"
+        Title="{loc:Loc Starter_Title}"
+        Width="600" SizeToContent="Height" MinWidth="420" MinHeight="280" MaxHeight="720"
+        WindowStartupLocation="CenterOwner"
+        Background="{StaticResource BrushBase}">
+    <DockPanel Margin="{DynamicResource DialogPadding}">
+        <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="0,0,0,14">
+            <TextBlock x:Name="Heading" FontSize="{DynamicResource FontSizeXl}" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}" TextWrapping="Wrap"/>
+            <TextBlock Classes="setting-desc" Text="{loc:Loc Starter_Desc}" TextWrapping="Wrap"/>
+        </StackPanel>
+        <StackPanel DockPanel.Dock="Bottom" Spacing="12" Margin="0,14,0,0">
+            <TextBlock Classes="setting-note" Text="{loc:Loc Starter_Note}" TextWrapping="Wrap"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                <Button Classes="secondary" Content="{loc:Loc Starter_NotNow}" Click="OnNotNow" IsCancel="True"/>
+                <Button x:Name="InstallButton" Classes="primary" Content="{loc:Loc Starter_Install}" Click="OnInstall" IsDefault="True"/>
+            </StackPanel>
+        </StackPanel>
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+            <ItemsControl x:Name="Rows">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><StackPanel Spacing="6"/></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="pvm:StarterRowViewModel">
+                        <Border Classes="settings-card" Margin="0" Padding="14,10">
+                            <CheckBox IsChecked="{Binding IsChosen}" AutomationProperties.Name="{Binding Name}"
+                                      HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" Margin="6,0,0,0">
+                                    <material:MaterialIcon Kind="{Binding Icon}" Width="20" Height="20"
+                                                           Foreground="{StaticResource BrushAccent}" VerticalAlignment="Center"/>
+                                    <StackPanel Grid.Column="1" Spacing="2">
+                                        <TextBlock Classes="setting-title" Text="{Binding Name}"/>
+                                        <TextBlock Classes="setting-desc" Text="{Binding Description}" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </Grid>
+                            </CheckBox>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

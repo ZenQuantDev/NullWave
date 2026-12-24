@@ -173,6 +173,11 @@ public sealed class PluginStore(string userRoot, string bundledRoot, string publ
             .GroupBy(p => p.Manifest.Id, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.First().Manifest.Version, StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>Ids of every plugin on this computer: in the app and in the plugins folder, without the ones about to be removed.</summary>
+    public IReadOnlySet<string> PresentIds() =>
+        ManifestsUnder(bundledRoot).Concat(ManifestsUnder(userRoot).Where(p => !File.Exists(Path.Combine(p.Dir, PluginTrust.UninstallMarker))))
+            .Select(p => p.Manifest.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
     /// <summary>The version of a plugin that ships with this NullWave, or null.</summary>
     public string? BundledVersion(string id) => ManifestsUnder(bundledRoot).FirstOrDefault(p => SameId(p.Manifest.Id, id)).Manifest?.Version;
 

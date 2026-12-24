@@ -348,6 +348,8 @@ public partial class SettingsViewModel
         _prefsService.Update(p =>
         {
             p.SidebarSectionOrder = new();
+            p.SidebarItemOrder = new();
+            p.NavOrder = new();
             p.SidebarCollapsedSections = new();
             p.ShowSidebarFilters = p.ShowSidebarSources = p.ShowSidebarFolders = p.ShowSidebarUnpinned = true;
         });
@@ -675,6 +677,13 @@ public partial class SettingsViewModel
     {
         get => _prefsService.Current.CloseToTray;
         set { _prefsService.Update(p => p.CloseToTray = value); OnPropertyChanged(); }
+    }
+
+    /// <summary>Whether NullWave may look at the copied text to offer a link or a profile code. Off: the clipboard is never read by itself.</summary>
+    public bool OfferCopiedText
+    {
+        get => _prefsService.Current.OfferCopiedText;
+        set { _prefsService.Update(p => p.OfferCopiedText = value); OnPropertyChanged(); }
     }
 
     public bool StreakReminder
