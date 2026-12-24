@@ -237,7 +237,7 @@ radio catalog never blocks the UI.
    (loads `<data>/plugins/<name>/plugin.json` in **isolated `AssemblyLoadContext`** instances, with
    manifest validation, a path-traversal guard, an 8 s per-plugin timeout, and a `minHostVersion`
    gate) → `PlaybackService` LibVLC init → `BitmapPrewarm`.
-3. Providers register in `ProviderRegistry` (`yt-dlp` built in; bundled plugins `lastfm`, `openweather`, `ollama`, `radiobrowser`, and, off until switched on, the step 3b providers in [more providers research and implementation guide v066 step 3b](PLUGINS.md#more-providers-research-and-implementation-guide-v066-step-3b)).
+3. Providers register in `ProviderRegistry` (`yt-dlp` built in; bundled plugins `lastfm`, `openweather`, `ollama`, `radiobrowser`, and, off until switched on, the [other bundled providers](PLUGINS.md#bundled-providers)).
    Downloads (every path, through `DownloadService.DownloadsAllowed`) and metadata enrichment
    follow the active provider per kind chosen in Settings → Integrations. A user plugin loads only
    if `PluginTrust` finds a matching approval (SHA-256 of the plugin folder); otherwise it waits
@@ -248,7 +248,7 @@ radio catalog never blocks the UI.
 
 > **Honest caveat:** plugin isolation is an `AssemblyLoadContext`, **not** an OS process sandbox.
 > A misbehaving plugin can still affect the host process; true process isolation is deferred.
-> Store plugins run in a child process. On Windows it is confined in an AppContainer and a Job Object (no network, no files outside its folders, no other processes); elsewhere it is crash isolation only: [research/13](RESEARCH.md#13-plugin-sandboxing-analysis-and-plan-12-dec-2026).
+> Store plugins run in a child process. On Windows it is confined in an AppContainer and a Job Object (no network, no files outside its folders, no other processes); elsewhere it is crash isolation only: [research 13](RESEARCH.md#13-plugin-sandboxing-analysis-and-plan-12-dec-2026).
 
 ### Data layer
 
@@ -428,7 +428,7 @@ On start the app writes `<data dir>/dev-control.json` and deletes it on exit:
 ### Transport
 
 - Named pipe `nullwave-dev-<pid>`, created with `PipeOptions.CurrentUserOnly`: only the same OS user can connect
-  (on Linux/macOS .NET maps it to a Unix domain socket in the temp dir).
+  (on Linux .NET maps it to a Unix domain socket in the temp dir).
 - One client at a time; the next client is accepted when the current one disconnects. A client that drops
   mid-request does not affect the app.
 - Newline-delimited UTF-8 JSON, one request per line, one response line per request, in order.

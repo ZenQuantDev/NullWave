@@ -1,289 +1,135 @@
 # Fedora bugs
 
-Findings from the Fedora 45 laptop (Wayland, .NET 10, system VLC 3.0.24, PipeWire), dev build, scratch data folders.
-One entry per finding: steps, expected, actual, fix status. Branch: `fedora/fixes`.
+Findings from the Fedora 45 laptop (Wayland, .NET 10, system VLC 3.0.24, PipeWire), found with scratch data folders. The item numbers never change: other documents use them.
+The full text of a fixed item (steps, expected, actual) is in git: `git show d6c77f2:docs/FEDORA-BUGS.md`.
 
-Items 1 to 3 were fixed in commit `cd06f13` on `dev/v0.6.6` (pushed 2026-12-18, before the branch rule for this
-session). Item 4 is fixed on this branch. The Windows session gets them with a normal `git pull`; nothing on `fedora/fixes` repeats them.
+## Open
 
-## 1. Mono MP3 length reads about 15 % too long
-
-- **Found on:** Fedora. The cause is shared code (TagLib), so it also affects Windows.
-- **Steps:** `ffmpeg -f lavfi -i "sine=frequency=440:duration=25" -b:a 64k -metadata title=A -metadata artist=B a.mp3`
-  (mono, ID3 tag, Info frame). Put it in the inbox folder or import it. Read the length in the list, the player or
-  `busctl --user get-property org.mpris.MediaPlayer2.NullWave /org/mpris/MediaPlayer2 org.mpris.MediaPlayer2.Player Metadata`.
-- **Expected:** 25 s (`ffprobe` says 25.0002).
-- **Actual:** 28.7 s in the list, the details and `mpris:length`. A 20 s file showed 22.9 s. Seeking by seconds landed
-  at 87 % of the file. Stereo files and files without an Info frame were right.
-- **Cause:** the first frame is the Info frame and declares 56 kbps while the stream is 64 kbps; TagLib divides the file
-  size by that. The player only replaced a stored length when it was zero.
-- **Fix:** `Helpers/Audio/Mp3Header.cs` reads the Xing/Info frame count at import (accepted when within 40 % of TagLib's
-  figure); `PlaybackService` passes on VLC's `LengthChanged`; `PlayerViewModel.ShouldCorrectDuration` replaces a clearly
-  wrong stored length for local files. **Fixed and verified live** (25.1 s and 20 s on a fresh import, nothing played).
-
-## 2. Inbox imports a file that is still being copied (Linux)
-
-- **Steps:** set an inbox folder, copy a large mp3 into it slowly (a file manager, or `cp` of a 36 MB file).
-- **Expected:** nothing is added until the copy is finished.
-- **Actual (found by reading the code, not seen live before the fix):** `IsBeingWritten` relied on the file lock, which
-  Linux does not enforce (advisory locks; `cp` and file managers take none), so a half-copied file would be imported
-  with a partial length and tags.
-- **Fix:** on non-Windows a file changed within the watcher's quiet period (4 s) counts as busy; manual imports do not
-  wait. **Fixed.** Verified with a slow copy: no import during the copy, one 4 s after it ended.
-  *Not tried:* a real file manager copy.
-
-## 3. MPRIS `DesktopEntry` pointed at a hidden entry without an icon
-
-- **Steps:** run the AppImage; open the GNOME or KDE media widget.
-- **Expected:** the widget names NullWave and shows its logo.
-- **Actual:** `DesktopEntry` is `nullwave-url`, whose file had `NoDisplay=true` and no `Icon=`; shells skip such entries.
-- **Fix:** the file is visible, has `Categories` and the logo as `Icon=` (copied to
-  `~/.local/share/icons/hicolor/256x256/apps/nullwave.png`). **Fixed in code.** Verified with a fake `APPIMAGE` and the
-  XDG folders in scratch: the file is valid (`desktop-file-validate`), the icon is a 256 px PNG, `xdg-mime` registered it.
-  *Not verified:* a real AppImage in the GNOME media widget. Side effect: NullWave now shows in the app menu.
-
-## 4. Stream volume does not follow the slider (PipeWire)
-
-- **Found on:** Fedora (PipeWire 1.6, WirePlumber). Linux only.
-- **Steps:** play a track in NullWave and set the volume to 10 %; leave NullWave. Start it again (it does not save its
-  volume; the slider starts at 80 %), set the slider to 60 %, play a track. Look at
-  `pactl list sink-inputs | grep Volume:` and the app's volume.
-- **Expected:** the stream volume equals the slider (60 %).
-- **Actual:** the slider said 60 %, the stream was at 10 % (-60 dB, near silence) for the whole session until the
-  slider was moved. Measured: the same tone at -84 dB instead of about -35 dB.
-- **Cause:** WirePlumber remembers one volume per application, under the key `application.id:org.VideoLAN.VLC`, which
-  NullWave shares with a standalone VLC and with its own earlier sessions, and puts it back when a stream is created.
-  LibVLC ignores a volume set to the value it already holds and never sends its own at stream creation.
-- **Tried and dropped:** `PULSE_PROP=state.restore-props=false` (works, WirePlumber stops restoring) but the stream then
-  starts at 100 % until the first push: measured a 250 ms burst at -21 dB instead of -63 dB at a 20 % slider.
-- **Fix:** at the Playing event the volume is pushed with a one-step nudge (`PushVolume`), and again at 40, 80, 120, 160,
-  200, 300, 400, 600 and 800 ms while the stream appears. Measured with a 10 % remembered value against a 20 % slider:
-  the wrong level lasts about 100 ms, then the stream sits at the slider's value. **Fixed and verified.**
-- **Still true:** the first 100 ms can play at the remembered volume. Saving NullWave's own volume between sessions
-  (a setting, not Linux-only) would remove most mismatches; not done here.
-
-## 5. Open: one UI stall at start
+### 5. One UI stall at start
 
 - **Steps:** start the dev build on an empty scratch folder; read the log.
 - **Expected:** no hang line.
 - **Actual:** `[UiHangDetector] UI thread was busy for 307 ms` right after start, before the first frame (a 1 s stall was
-  seen on an earlier run). It happens while the main window is built (XAML load and JIT in a dev build); `PROJECT.md`
-  records the same for the first Profile and Settings opens. Not reproduced in playback or later.
+  seen on an earlier run). It happens while the main window is built (XAML load and JIT in a dev build); the first
+  Profile and Settings opens show the same. Not reproduced in playback or later.
 - **Status:** **open**, minor; probably not a bug (release builds are ReadyToRun).
   Packed build checked 23-Dec-2026: the line is still there, but shorter (253 ms; the dev build 491 ms the same day).
 
-## 6. Open: Orca does not read Avalonia apps
+### 6. Orca does not read Avalonia apps
 
-- Upstream: AvaloniaUI/Avalonia issue 22697 (reported on 12.1.5, Fedora 45, GNOME 51). The project is on 12.1.4.
+- Upstream: AvaloniaUI/Avalonia issue 22697 (reported on 12.1.5, Fedora 45, GNOME 51). The app is on 12.2.2 now; Orca was not tried again with it.
 - **Status:** **open**, not NullWave's code. Retest after an Avalonia upgrade.
 
-## 7. Russian and Light theme: untranslated and clipped texts
+### 19. The computer's clock jumps: what is left
 
-Found on the Fedora laptop with Light theme and Language set to Russian. Not Linux-only; the code is shared, so the
-Windows session owns the fix. Screens checked: Library, Albums, player bar, Settings > Audio, Settings > Maintenance,
-Ctrl+K palette. All of those were otherwise fine (nothing clipped, plurals right: "2 трека", "5 треков").
+Waits use a timer that does not follow the clock, and a saved date in the future no longer counts as "recent" (`UtcTime.IsRecent`); fixed 23-Dec-2026 with 15 tests. The jump was only tested with a made-up clock, not by changing the clock of a running app.
 
-**7a. Sidebar label cut off.**
-- **Steps:** language Russian, default sidebar width (Normal), look at the Filters block.
-- **Expected:** "Недавно добавленные" fits.
-- **Actual:** the last letter is cut off at the sidebar's right edge. Every time.
-- **Status:** fits on Windows since the sidebar work (seen 22-Dec-2026). Still cut off on Fedora (23-Dec-2026, about half a letter):
-  Fedora has no Inter or Segoe UI, so the text is drawn in Noto Sans, which is wider. **Fixed 23-Dec-2026** with a shorter text,
-  "Недавно добавлено"; seen on Fedora.
-
-**7b. Dates and the "Local" chip stay English.**
-- **Steps:** language Russian, open the library list.
-- **Expected:** the Added column in Russian ("18 дек. 2026") and a Russian source name.
-- **Actual:** "18 Dec 2026" and "Local". Cause: `TrackViewModel.cs:18` and `TrackDetailViewModel.cs:234`, `235`, `255` format
-  dates with `"dd MMM yyyy"` and no culture, so the app's language is not used. `RelativeTimeConverter.cs:29` does pass a culture.
-- **Status:** dates fixed 22-Dec-2026 (month names follow the app language); the source name and "Unknown" fixed 23-Dec-2026 (`LibraryTextConverter`), seen on Windows.
-
-**7c. Slider units.**
-- **Steps:** language Russian, Settings > Audio.
-- **Expected:** "300 мс", "5 с".
-- **Actual:** "300 ms", "5 s".
-- **Status:** fixed in the code 22-Dec-2026; seen on Fedora 23-Dec-2026 ("мс", "с").
-
-**7d. Switching language while the app runs leaves the sort box stale.**
-- **Steps:** with the app open, change the language (Russian to English or back), look at the sort box above the list.
-- **Expected:** it changes with everything else.
-- **Actual:** it keeps the old language ("Date Added" after switching to Russian, "Дата добавления" after switching back)
-  until the next start. Everything else updates.
-- **Status:** fixed 22-Dec-2026 (sort names follow the language); seen on Fedora 23-Dec-2026.
-
-## 8. Tooling note (not a bug in the app)
-
-The dev channel's `screenshot` leaves out the sidebar icons on Linux; the real window draws them. It can also catch a
-page half switched (new header, old body): wait a second and take it again. It also draws boxes with a shadow empty on a scaled screen (the avatar,
-the pass QR; the cause is in item 15): `"scale": 1` draws them. To see the real window, capture its pixels: `import -window <id>`. In the first frame after start the player bar
-shows an empty box where the volume and buttons go; it fills in when the app has loaded.
-
-## 9. A FLAC made by the track editor states the length of the original
-
-- **Found on:** Fedora, 23-Dec-2026, FFmpeg 9.0.3. The code is shared; not tried on Windows.
-- **Steps:** right-click a 60 s FLAC > "Cut or split..." > from 0:10 to 0:25 > Run. Then `ffprobe -show_entries format=duration` on the new file.
-- **Expected:** 15 s.
-- **Actual:** the file holds 15 s of sound, but its header says 60 s and it starts at 9.98 s. NullWave shows 15 s (it writes the length itself);
-  other players, and NullWave after the file is read again, see 60 s. MP3 parts are right. "Join into one track" uses the same copy.
-- **Cause:** `TrackEditor.CutArgs` and `MergeArgs` use `-c copy`. FFmpeg then keeps the FLAC header (number of samples) and the frame numbers of the source.
-- **Fix:** FLAC is written anew with FFmpeg's FLAC encoder, which is lossless (80 cuts at random points compared: identical sound, 16 and 24 bit).
-  A fixed block size is needed: without it the encoder refuses some start points. Other formats are still copied. Test added.
-- **Also found, 23-Dec-2026: joining FLAC files could lose a whole song.** Join two FLAC files where the second has larger blocks than the
-  first (for example 6 s + 2 s). **Expected:** 8 s. **Actual:** 6 s, no error, and the library still says 8 s. The originals are not touched.
-  **Cause:** FFmpeg's concat list keeps the first file's header, and every later block larger than it states is thrown away. Not Fedora-only by
-  its cause; not tried on Windows. **Fix:** FLAC files are joined through FFmpeg's `concat` filter (`MergeFlacArgs`). Test added.
-  Files that differ in sample rate, bit depth or channels are joined in the format of the first one, so that case is not lossless.
-- **Status:** **fixed**. The cut was also tried in the running app; the join only by the test (real service, real FFmpeg).
-
-## 10. Month names keep the old language after a language switch
-
-- **Steps:** open the app in English, switch to Russian in Settings, look at the Added column and at Profile.
-- **Expected:** "23 дек. 2026" and "Участник с декабря 2026".
-- **Actual:** "23 Dec 2026" and "Участник с December 2026" until the next start (the same the other way round). After a restart both are right.
-- **Cause:** `LocalizationService.UseMonthNamesOf` sets only `DefaultThreadCurrentCulture`. Avalonia gives the UI thread a culture of its own
-  as soon as it runs, and then the default no longer counts. Profile also was not told that `MemberSince` changed. Not Linux-only by the code; seen on Fedora.
-- **Fix:** the culture of the calling (UI) thread is set too, and Profile announces the month again. Test added.
-- **Status:** **fixed**, seen on Fedora for Profile. Rows already on screen: see 12a.
-
-## 11. Wipe or "Delete API keys" in one data folder breaks the saved keys of every other one (Linux)
-
-- **Found by reading the code**, 23-Dec-2026. Not run on purpose: it would delete the real master key.
-- **Steps:** save an API key in the normal NullWave. Start NullWave with another folder (`--home /tmp/x`), use "Delete API keys" or "Wipe everything" there.
-- **Expected:** only the folder `/tmp/x` is touched.
-- **Actual (by the code):** the master key in the keyring is deleted. It is the same for all data folders, so the `keys.enc` of the
-  normal folder can no longer be opened, and the keys have to be typed in again. A normal user with one folder is not affected.
-- **Cause:** `SecretServiceProtector` stores the key as `application=dev.nullwave.keystore, purpose=keystore-master`, without the folder;
-  `KeyStoreService` clears it when keys are deleted.
-- **Status:** **fixed 23-Dec-2026.** The normal folder keeps its key. Every other folder gets one of its own; the key's id is part of the encrypted file, so a moved folder
-  still opens. A folder written with the shared key gets its own at the next start. Seen on Ubuntu with the real GNOME keyring: keys deleted in one folder, the normal one still
-  opened; a moved folder too. Limits: a copied folder shares the key with its original, and 0.6.6 cannot read the keys of a folder that is not the normal one any more.
-
-## 12. Added column: months of rows on screen, and the column is cut beside a side panel
-
-- **Steps:** switch the language and look at songs that are on screen. Open the queue or lyrics at the normal window size.
-- **Actual:** (a) after item 10's fix, rows already on screen still show the old month name until they are drawn anew (restart).
-  (b) with the panel open the date is cut ("23 Dec 2("), in Russian the heading "Добавлено" too. Noto Sans is wider than the Windows font.
-- **Status:** **fixed 23-Dec-2026**: rows follow the language at once, and all columns fit beside the queue at 1280 x 780 (seen on Windows, in Russian).
-  Seen on Fedora with Noto Sans too, 23-Dec-2026: nothing is cut beside the queue or the lyrics.
-
-## 13. Tests: language tests fail when only part of the suite is run
-
-- **Steps:** `dotnet test tests/NullWave.Tests --filter "FullyQualifiedName~View|FullyQualifiedName~Dialog|FullyQualifiedName~Window|FullyQualifiedName~Settings|FullyQualifiedName~Language"`
-- **Expected:** all pass, as in the full run and when `LanguageSwitch` runs alone.
-- **Actual:** 8 or 9 fail with "The calling thread cannot access this object because a different thread owns it". Commit `bf234f3` does the same.
-- **Cause (from the stack, not proven further):** controls left from earlier UI tests still follow the language, and these tests switch it from a test thread.
-- **Status:** **fixed 23-Dec-2026**: these tests now switch the language on the UI thread. The run above passes (163 of 163).
-
-## 14. A fresh pairing invite counts as expired when the joining computer's clock is fast
-
-- **Found:** 23-Dec-2026, pairing with the Windows PC. The PC's clock was more than 3 minutes ahead of the laptop's (the laptop is synced); it still worked.
-- **Steps:** set the guest's clock 5 minutes or more ahead, make an invite on the host, join at once.
-- **Expected:** it pairs. **Actual (from the code, not tried):** "The invite has expired. Create a new one on the other device.", for every new invite too.
-- **Cause:** `PeerNode.JoinAsync` compared the invite's end time, made with the host's clock, with the guest's clock.
-  The host checks the time itself (`TryConsumeToken`), so the guest's check added no safety.
-- **Status:** **fixed 23-Dec-2026** in `59d258a` (by the Windows session, with a test for a guest 10 minutes ahead): only the host decides whether an
-  invite is still valid. Not repeated between the two machines. The PC's clock was 229 seconds fast.
-
-## 15. "Save as image" cuts the QR code of the NullWave pass, and the exported profile card has no avatar
-
-- **Found:** 23-Dec-2026. The code is shared; not tried on Windows.
-- **Steps:** Profile > Sharing > "Save as image". Profile > "Export profile card" (without an avatar picture of your own).
-- **Expected:** the picture looks like the window.
-- **Actual:** the pass picture shows only the upper left part of the QR code, twice as large, so it cannot be scanned. On the card the avatar circle is empty.
-  After saving, the pass also jumped to the top left in the window and covered its title.
-  Also: a JPG of the pass had black corners (JPG has no transparency), and the card showed its "..." menu button. Both fixed later that day, seen on Windows.
-- **Cause:** `ProfileWindow.ExportProfileCard` draws at scale 2 with `RenderTargetBitmap` (192 dpi). The contents of a box with a `BoxShadow` are then
-  scaled twice. The same window drawn at 1 is right, at 1.5 the QR is moved and enlarged, at 2 it is out of the picture (Avalonia 12.2.2).
-- **Fix:** the picture is painted with a `VisualBrush` at normal DPI, and the parent lays the element out again afterwards.
-- **Status:** **fixed**, seen on Fedora as PNG and JPG; the saved QR is the same as in the window (similarity 0.999996). It was not scanned with a phone,
-  and there is no automatic test (the headless tests do not draw).
-
-## 16. A radio stream address without a known ending is added as a song
-
-- **Steps:** add `https://kexp.streamguys1.com/kexp160.aac` (done through the dev channel's `import_url`, not typed by hand).
-- **Expected:** a radio station. **Actual:** a song titled "kexp.streamguys1.com/kexp160.aac" by the artist "https:", which did not play. As `.pls` or `.m3u` it works.
-- **Cause:** `TrackInputViewModel.DetectMediaType` knows a stream only by `.m3u8`, `.m3u`, `.pls`, "icecast", "/stream" or a host with "radio" in it.
-- **Status:** **fixed 23-Dec-2026**: for a direct link of an unknown site NullWave asks the server for its headers. "icy-" headers, or sound without a length, mean radio. Seen with the KEXP address (added as radio; not listened to).
-
-## 17. File sizes on the Files page stay English in Russian
-
-- **Steps:** language Russian, open Files. **Expected:** "5,1 МБ". **Actual:** "MB".
-- **Cause:** `FileSizeConverter` (`FileSystemConverters.cs:32`) has fixed units; some texts in `Locales.cs` with a unit were not checked.
-- **Status:** **fixed 23-Dec-2026** (tested, not seen on the Files page). The decimal sign follows the system, as everywhere in the app.
-
-## 18. Linux: an expired invite says "refused" instead of "expired" (one test fails)
-
-- **Found:** 23-Dec-2026, commit `59d258a`. Every time on Fedora, and in the Ubuntu check on GitHub.
-- **Steps:** `dotnet test tests/NullWave.Tests --filter "FullyQualifiedName~A_guest_whose_clock"`, or join with an invite older than 5 minutes.
-- **Expected:** "The invite has expired. Create a new one on the other device." **Actual:** "The other device refused the request." Pairing itself works.
-- **Cause:** the host hangs up. The new code in `PeerNode.JoinAsync` expects an `IOException` then. On Linux the read ends normally instead (an empty answer),
-  and `PeerSession.RequestAsync` turns that into "refused".
-- **Fix:** treat an empty answer (`reply == null`) in `RequestAsync` like a dropped connection (`EndOfStreamException` is an `IOException`).
-- **Status:** **fixed 23-Dec-2026** in `6a8b6b7` (by the Windows session, as proposed); the test passes on Fedora and Arch.
-
-## 19. The computer's clock jumps: buttons stop working, checks and backups stay away
-
-- **Found:** 23-Dec-2026. The laptop woke from sleep with its clock 4 hours ahead and was set right later. Read in the code, then shown by tests.
-- **Steps:** play a song, set the clock back by 4 hours, press Play/Pause, Next or Previous.
-- **Expected:** the buttons work. **Actual:** if they were used shortly before in the same run, they do nothing until the clock has caught up (4 hours).
-- **Also:** a service that is paused after errors stayed paused as much longer; dates saved while the clock was ahead put off the daily backup, the update check, the
-  weekly file check, the store hint and the Last.fm retry until that date; a skip dated in the future raised the skip count instead of lowering it (10 days ahead: 8 became 8192).
-- **Cause:** waits were measured with the time of day.
-- **Fix:** waits use a timer that does not follow the clock (`Environment.TickCount64`, `TimeProvider.GetTimestamp`); a saved date in the future no longer counts as "recent"
-  (`UtcTime.IsRecent`); one shared skip count that never grows (`PlaybackNavigator.EffectiveSkips`).
+- **Still open:** pairing (`PeerNode`): a clock set back while an invite is open makes the invite valid for longer, and the limit on wrong attempts lasts longer. Low risk: the
+  invite works once and the person must press Allow. For 0.7.1.
+- **Fixed 24-Dec-2026:** backups dated in the future pushed out the real ones and won a recovery. They count as the oldest now (item 26).
 - **Left as it is, on purpose:** the month of cover protection after a restore (a future date keeps the protection, the safe side), the artist info cache (only lives longer),
   waiting scrobbles, start and performance logs, the caches in the store plugins. Listening time was already safe.
-- **Still open:** pairing (`PeerNode`): a clock set back while an invite is open makes the invite valid for longer, and the limit on wrong attempts lasts longer. Low risk: the
-  invite works once and the person must press Allow. For 0.7.1. Also: old backups are deleted by the date in their name, so one dated in the future is kept longest; with
-  "keep 1 backup" the new one is then deleted at once.
-- **Status:** fixed in the code on 23-Dec-2026, except the open points; 15 new tests. The jump itself was only tested with a made-up clock, not by changing the clock of a running app.
-  Seen in the running app on Fedora: Next, Previous, pause and resume, one skip counted per song, and a song file dated 4 hours ahead is imported from the inbox at once.
 
-## 20. NullWave opens about 10 seconds late while the keyring is closed or was never set up
+### Without a number
 
-- **Seen on** a fresh Arch with KDE Plasma, 23-Dec-2026 (0.6.6 and 0.7.1): window after 12 s instead of 2 s, at every start until a wallet exists. The same on Ubuntu with automatic login.
-- **Steps:** new user account, never open KWallet, start NullWave. KDE asks to set up a wallet; NullWave shows nothing meanwhile.
-- **Cause:** `IdentityService` made the identity key during start and waited up to 10 s for `secret-tool` on the UI thread.
-- **Status:** **fixed 23-Dec-2026**: the key is made when Profile or pairing first needs it, saved in the background, and reading keys no longer waits for a write.
-  Seen on Arch and Ubuntu with Profile opened at start: window after about 2 s while the keyring did not answer. If it never answers, the key lasts until NullWave closes, as before.
+- Leaving a radio stream took 0.94 s once (laut.fm to SomaFM); the window did not freeze. Not looked into.
+- Settings > Integrations right at the start: the window is busy for 1.4 s (tar.gz) to 2.6 s (Debug). Not looked into.
 
-## 21. GNOME shows a gear instead of the NullWave logo in the dock
+## Fixed
 
-- **Seen on** Ubuntu 26.04 (GNOME 50), 23-Dec-2026. KDE shows the logo.
-- **Cause:** GNOME finds the menu entry of a running window only by `StartupWMClass`, and ours had none.
-- **Status:** **fixed 23-Dec-2026** in the entry the AppImage writes and in the AUR package; tried with a hand-made entry of the same content, not with a new AppImage.
-  Without a menu entry (`tar.gz`, `dotnet run`) GNOME still shows the gear.
+| # | Problem | Cause and fix |
+|---|---|---|
+| 1 | Mono MP3 length about 15 % too long (all systems) | TagLib trusts the bitrate of the Info frame. `Mp3Header` reads the frame count; a clearly wrong stored length is replaced at playback |
+| 2 | Inbox imports a file that is still being copied | Linux does not enforce file locks. A file changed in the last 4 s counts as busy. A real file manager copy was not tried |
+| 3 | MPRIS pointed at a hidden menu entry without an icon | `nullwave-url.desktop` is visible and has the logo, so NullWave shows in the app menu. Not seen in the GNOME media widget |
+| 4 | Stream volume does not follow the slider | WirePlumber remembers one volume per program under `org.VideoLAN.VLC`, shared with VLC itself. `PushVolume` sends it again while the stream appears. The first 100 ms can still play at the old volume. `PULSE_PROP=state.restore-props=false` was tried and dropped: it starts at 100 % |
+| 7 | Russian and Light theme: clipped and untranslated texts (a sidebar label, b dates and "Local", c slider units, d sort box) | Fedora has neither Inter nor Segoe UI; Noto Sans is wider. Shorter text, app language for dates and names |
+| 8 | Tooling: the dev channel's `screenshot` | Not an app bug. It leaves out the sidebar icons on Linux and draws boxes with a shadow empty on a scaled screen: `"scale": 1` draws them. It can catch a page half switched: wait a second. For the real window: `import -window <id>` |
+| 9 | A FLAC cut by the track editor states the length of the original; joining FLAC files could lose a whole song | FFmpeg's `-c copy` keeps the first header. FLAC is written anew (lossless, fixed block size) and joined with the `concat` filter (`MergeFlacArgs`). Files that differ in sample rate, bit depth or channels took the format of the first one; since 24-Dec-2026 they take the best of all (item 28) |
+| 10 | Month names keep the old language after a switch | Avalonia gives the UI thread its own culture, so setting only the default is not enough |
+| 11 | Deleting keys in one data folder broke the keys of every other one | Every folder except the normal one has its own keyring entry. Limits: a copied folder shares the key with its original; 0.6.6 cannot read the keys of a folder that is not the normal one |
+| 12 | Added column: old month names on screen, date cut beside a side panel | Rows follow the language at once; all columns fit at 1280 x 780 |
+| 13 | Language tests fail when only part of the suite runs | They switch the language on the UI thread now |
+| 14 | A fresh invite counts as expired when the guest's clock is fast | Only the host decides whether an invite is valid |
+| 15 | "Save as image" cuts the QR code; the profile card has no avatar | `RenderTargetBitmap` above 96 dpi scales the contents of a box with a `BoxShadow` twice (Avalonia 12.2.2). Painted with a `VisualBrush` at normal DPI. No automatic test; the QR was not scanned with a phone |
+| 16 | A radio address without a known ending is added as a song | NullWave asks the server for its headers: "icy-" headers, or sound without a length, mean radio |
+| 17 | File sizes stay English in Russian | Units are translated. The decimal sign follows the system |
+| 18 | Linux: an expired invite says "refused" | On Linux the read ends with an empty answer instead of an error; treated the same now |
+| 20 | NullWave opens 10 s late while the keyring is closed or missing | The identity key is made when Profile or pairing first needs it. If the keyring never answers, the key lasts until NullWave closes |
+| 21 | GNOME shows a gear instead of the logo in the dock | `StartupWMClass` was missing in the menu entry. Without a menu entry (`tar.gz`, `dotnet run`) GNOME still shows the gear |
+| 22 | "Member since" always shows the current month | The date of the first start is stored again |
+| 23 | Linux: the same for a profile without a date | `Directory.GetCreationTimeUtc` gives the last change on Linux. The date of the first song counts when it is older. Limit: without songs Linux still shows a later month |
+| 24 | A full test run left 7 keys in the real keyring | On Linux the tests run without a D-Bus session. A scratch folder deleted by hand still leaves its key behind (harmless) |
+| 25 | `A_slow_keyring_does_not_hold_up_a_new_identity` failed on Windows | The test waits for `IdentityService.Saving` |
+| 26 | With the clock wrong once, backups from "the future" were kept and every new one was deleted at once | `DatabaseService.IsFromTheFuture`: such files are sorted last when old backups are deleted and when a damaged library is replaced |
+| 27 | Keyring locked or broken: no message, and pairing ran with a temporary identity that was gone after a restart | "Saved keys can't be read" shows, and pairing is refused with the same text until the keyring opens |
+| 28 | Track editor: joining FLAC files that differ lost quality or channels | `TrackEditor.ReadFormatAsync` and `MergeFlacArgs`: best sample rate, bit depth and channel layout of all files |
 
-## 22. "Member since" always shows the current month
+## Code audit of 24-Dec-2026
 
-- **Found** in the code, 23-Dec-2026, all systems. The date of the first start was no longer stored since 0.6, so the month moved on and the Veteran badge could not be earned.
-- **Status:** **fixed 23-Dec-2026**. A profile without a date gets the age of its data folder (on Linux see 23).
+The whole back end was read for bugs. Found: 20 bugs and 15 smaller ones, on all systems, not only Fedora. All are fixed (`5844a49`, `826ceec`, from the Windows PC). Each fix was read against the list on Fedora.
+After that, the fixes themselves were read again and more came up (commits `664720f`, `0f953a8`, `68bf42f`): 29 points in the back end, fixed the same day (second table). A third look found 18 more (third table). A few small ones are left open (below), and 8 on the website, sent to the
+Windows session with a tested patch. Fedora, 24-Dec-2026: Debug and Release without warnings, 2574 of 2574 tests, smoke walk 77 steps, 0 failed (its pictures were not looked through).
 
-## 23. Linux: "Member since" of an existing profile becomes the current month
+| Area | What was wrong |
+|---|---|
+| Playback | shuffled playlist repeated songs and rebuilt its queue; a clicked library song went on from the old place; "Add to queue" ignored songs already lined up; a fade undid Mute; merging duplicates dropped the song from the playing list |
+| Playback, small | Previous in a shuffled playlist; a queued song after an audiobook; removing the playing first song skipped the next; the penalty cap needed a restart |
+| Library | "Re-sync metadata" deleted tags; background tagging overwrote tags typed meanwhile; Undo lost songs on an unplugged drive; a removed inbox song came back; adding many songs saved the playlist once per song; search "Artist - Title" |
+| Library, small | inbox relink with an unplugged drive; double click on a sidebar filter; the cover search at start replaced a picked cover |
+| Data safety | "Wipe everything" went on without its safety copy; backups had no playlist covers or wallpapers; importing a playlist with a used name merged two playlists |
+| Data safety, small | a very old library came back after a wipe (Windows); an emptied API key came back; "Restart to update" skipped the question about downloads |
+| Downloads, files | WAV with a cover failed; long Japanese, Chinese or Korean titles failed on Linux (255 bytes per name); an old cover for a new song at the same path; a folder import hid failures and left half files |
+| Downloads, small | SoundCloud sets added one song; M3U lines starting with `#`; an error page saved as cover; a plugin import called known songs missing |
+| Start | Radio Browser missing from the catalog after a start without internet; Mood Mix on battery changed the sidebar off the UI thread; the AI state stayed "stopped" |
 
-- **Found:** 23-Dec-2026 on Fedora, commit `6a4c3eb`.
-- **Steps:** take a profile without `CreatedAt` in `profile.json` (as 0.6 leaves it) in a folder from an earlier month, start NullWave, open Profile.
-- **Expected:** the month of the first start. **Actual:** the month in which something in the folder last changed, so nearly always the current one. It is then saved.
-- **Cause:** `Directory.GetCreationTimeUtc` in `UserProfileViewModel` gives the last change on Linux, not the creation. Compared here on btrfs and tmpfs with `stat -c %w`:
-  a folder made on 07-Dec-2026 reads as 23-Dec-2026.
-- **Fine before too:** a new profile gets today's date, and a saved date stays ("March 2025").
-- **Status:** **fixed 23-Dec-2026**: the date of the first song added counts when it is older than the folder seems. Seen in the app: first song from March, "March 2026".
-  Limit: without songs, or when the first ones were removed, Linux still shows a later month. A date saved by a test build of `6a4c3eb` stays.
+**Second look, fixed on Fedora the same day.** "New" means caused by a fix of the morning.
 
-## 24. Linux: a full test run leaves 7 keys in the real keyring
+| Area | What was wrong | |
+|---|---|---|
+| Playback | moving or removing songs in the playing playlist lost songs (40 songs: 21 to 39 never played) | new |
+| Playback | removing the playing song together with earlier ones, or merging it into a later one, skipped songs | new |
+| Playback | a song that could not be faded in was skipped at the end of a playlist with Repeat All | new |
+| Playback | shuffle: Next after Previous lost the song that was left; Previous during a crossfade went back two songs; switched on during a song queued by hand, the last song came again | new |
+| Playback | the Repeat button threw away the waiting songs of a shuffled library; clicking a song that still downloads ended the playlist | older |
+| Playback | the volume jumped to full when the slider moved, or on pause, during a fade; the loading sign could stay on after Stop | older |
+| Downloads | "Restart to update", Stop, and an updater that fails: every later download was cancelled until the next start | new |
+| Downloads | SoundCloud sets named songs "47127631"; pages with likes or tracks added one song; ids as long as a title broke the file name; Stop while a list was read deleted its saved failure | mixed |
+| Files | an import with a very long name failed; two threads could write one cover file; the artist of a WAV from FFmpeg was "Unknown" | mixed |
+| Track editor | joining WAV, M4A or OGG files that differ gave noise, a wrong speed or silence. It is refused now. Very long Japanese titles could not be cut | older |
+| Undo | song and playlist removed, then both put back: the song was missing, or a removed song stayed in the list; a playlist from a deleted folder was invisible; "could not be restored" never showed | older |
+| Data safety | the copy before a wipe could be damaged while the app was writing (SQLite makes it now); an API key emptied while the keyring was locked stayed | mixed |
+| Names, covers, speed | "Mix " beside "Mix" merged at the next start; the SoundCloud cover search replaced a picked cover; backups no longer compress pictures (9 wallpapers: 1.1 s before, 0.05 s now) | mixed |
 
-- **Found:** 23-Dec-2026 on Fedora, commit `6a4c3eb`. One entry before `dotnet test`, 8 after it; every run adds 7.
-- **Cause:** tests make a real `KeyStoreService` for a temporary folder (plugin and settings tests). Since item 11 every folder gets a key of its own, and nobody removes it.
-  Users: a scratch folder that is deleted by hand also leaves its key behind (harmless, a few bytes).
-- **Status:** **fixed 23-Dec-2026**: on Linux the tests run without a D-Bus session, as on GitHub, so they cannot reach the keyring; a test guards this. One entry before and after a
-  full run. The plugin tests also shared `/tmp/test-keys.enc` between runs; they use the folder of the run now. The real key was not touched. The entries of 23-Dec-2026 were removed from the laptop.
+**Third look, fixed on Fedora the same day.** The first three rows were caused by the fixes of the second look.
 
-## 25. Tests: `A_slow_keyring_does_not_hold_up_a_new_identity` can fail on Windows
+| Area | What was wrong | |
+|---|---|---|
+| Playback | removing the playing song from its playlist skipped most of the list when the queue had been arranged by hand | new |
+| Playback | adding or removing a song in the playing playlist threw away a queue arranged by hand | new |
+| Playback | shuffle: Previous at the start of a new round put a song in the queue twice; a song removed and put back was left out of the round | new |
+| Playback | shuffle: a song added to the playing playlist was left out of the round; removing the songs not dealt yet started a new round early | older |
+| Playback | starting a playlist whose first song still downloads ended the one that played; a song removed on a sorted or filtered playlist page still played; an emptied playlist filled the queue from the library | older |
+| Playback | "songs filled into the queue" at 0: removing the playing song together with earlier ones skipped songs | older |
+| Downloads | a SoundCloud set could not be stopped while the name of a song was looked up (up to 15 s per song); songs already in the library were asked about again | new |
+| SoundCloud | the cover search at start could replace a title or artist typed while it ran; a person's `/reposts` page added one song | older |
+| Import | a file without an artist but with the album artist "Various Artists" got that as artist, and "Artist - Song" in its title was no longer split. The album artist is used for WAV only now | new |
+| Covers | a cover that could not be written left a `.part` file each time | new |
+| Track editor | joining WMA files with different bit rates gave noise. It is refused now | older |
+| Keyring | keyring reset, or data copied from another computer: the advice "unlock it" could not help. The message now names the way out, and shows on the API keys page too. After "Delete keys", pairing waits for a restart | mixed |
 
-- **Found:** 23-Dec-2026, CI run 51385831998 for `6a4c3eb`, only on Windows. 2510 of 2510 pass on Fedora and on the Windows PC.
-- **Actual:** `IOException`: `keys.enc.tmp` is being used by another process, when the test deletes its folder.
-- **Cause:** the key is still being written in the background at that moment. The app is not affected.
-- **Status:** **fixed 23-Dec-2026**: the test waits for the background write (`IdentityService.Saving`) before it deletes the folder.
+**Left open, for after 0.7.0:**
+- The last song of a playlist plays a second time in its own place when it was queued by hand or moved up in the queue, and comes back when it was taken out of the queue. In library order the
+  songs after the playing one can play again after the end when an earlier song was queued by hand.
+- Moving a song in the playing playlist, or putting one back in the middle, rebuilds the automatic part of the queue, so an order made there by hand is lost.
+- A song added to a playlist does not reach the queue while a sorted or filtered page of it plays. After an emptied playlist, Next goes on in the library.
+- SoundCloud: a short link (`on.soundcloud.com`) to a set and the page `/albums` still add one song.
+- Linux: in 1 of 3 crossfades the next song was heard at full volume for about 0.05 s at its start (measured on a silent sound device). Probably item 4: the system restores the old volume of the stream first.
+- Joining 32-bit FLAC files gives 24 bits. A single picture over 100 MB is put in a backup but not restored. Backups made before an upgrade are never deleted.
+
+**Measured with real sound, 24-Dec-2026** (VLC, silent sound device): moving the volume during a crossfade takes effect at once without a jump; muted during a fade stays silent to the end; pause during a crossfade
+fades from the present volume, and play comes back to the full one.
+**Not tried by hand:** the update path (needs an installed copy and a real update), a real SoundCloud set, a locked real keyring, all of it on Windows.
 
 ## Seen on 23-Dec-2026, but not NullWave bugs
 
@@ -336,11 +182,19 @@ newest commit. Every run used an empty scratch folder. The letters are those of 
 | 22 | "Member since": new, saved date, no date | right; the third only after the fix of item 23 |
 | 7b, 12 | Russian song list beside queue and lyrics, 1280 x 780; language switched with songs on screen | passed |
 | 17 | File sizes on the Files page in Russian | passed (Б, КБ, МБ). Small: "1016.3 КБ" has a point, Russian uses a comma |
-| 21 | Dock icon | not tested, no AppImage of this commit |
+| 21 | Dock icon, AppImage of `613ecf9` | the menu entry it writes is valid and its `StartupWMClass` is the class of the window (`NullWave`), which is what GNOME looks for. Not seen by eye: GNOME lets no program take a picture of the dock |
+| A6 | Plugin store from the real address, commit `db53474`: Refresh, install SomaFM 1.0.0 and laut.fm 1.0.0, play one station of each | passed: signed list loads, website shown before Install, both run in their own process, both stations play, both processes end with the app |
+| A6 | Environment of a plugin process | no `NULLWAVE_*` variables; everything else is passed on, as `docs/PLUGINS.md` says. Idea for 0.7.1: pass only a short list of allowed variables |
+| - | Leaving a radio stream (laut.fm to SomaFM) | plays, but the stop took 0.94 s, once; the window did not freeze. This is the "slow stop" of December that could not be reproduced then. Open, not looked into |
+| - | Removing a store plugin (laut.fm) | passed: process ends at once, Install is offered again, folder gone after the next start. Installed again before the restart: the new copy stays, only the old folder is deleted |
+| A2 | Packages of CI run 51395035237 (`613ecf9`): checksums; AppImage and tar.gz start, play mp3, flac, m4a, exit | passed, exit code 0 (tar.gz), only warnings: MusicBrainz answered 503 |
+| A3 | 0.6.6 AppImage with 50 songs, then this 0.7.0 AppImage on the same folder | 50 songs, Russian, Dark and crossfade of 7 s kept, backup made, schema 13, integrity ok |
+| - | `nullwave://plugin/install?id=...` with `xdg-open`, app open and app closed | passed: opens the question for the right plugin. SomaFM installed from the AppImage and started again with the next AppImage start |
+| - | Settings > Integrations right at the start | window busy for 2.0 to 2.6 s (Debug, twice), 1.4 s (tar.gz). Opening it later was not timed. Open, not looked into |
 
-**Not tested:** wipe (on purpose, item 11); the environment of a plugin process (no plugin could be installed); pairing with Windows as host, Deny, a used
+**Not tested:** wipe (on purpose, item 11); updating a store plugin (there is no newer version yet); password backup and restore; that a second start brings the first window to the front; pairing with Windows as host, Deny, a used
 invite; the rest of section B (listening by ear, media keys and widget, tray, drag and drop, gamepad, battery, real keys in the keyring,
-`nullwave://` from the browser); section C; the fixes on Windows; packages of the newest commit.
+`nullwave://` from the browser); section C; the fixes on Windows.
 
 ## Passed on Fedora, 2026-12-18 (for the record)
 
@@ -357,8 +211,4 @@ for the pages listed in item 7.
 
 ## Not tested (needs a person or hardware)
 
-As of 18-Dec-2026; the section for 23-Dec-2026 above covers some of these since.
-
-Drag and drop from the file manager, listening by ear, output device switch (one sink here), keyring on real keys,
-password backup and restore (file picker; the dev channel refuses password fields), Wipe everything (hold to confirm), pairing, the real AppImage, tar.gz, arm64
-and the release workflow.
+Section B of [FEDORA-CHECKLIST-0.7.0.md](FEDORA-CHECKLIST-0.7.0.md), password backup and restore (the dev channel refuses password fields), Wipe everything (hold to confirm), arm64.

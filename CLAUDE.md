@@ -4,7 +4,7 @@ NullWave is a music player and organizer (Avalonia 12, .NET 10, SQLite, LibVLC) 
 
 ## Start here
 0. `docs/HANDOFF.md`: read its "Start here" block first (state, next steps, what waits for the owner).
-1. `docs/PROJECT.md`, block "Update, 21-Dec-2026": decisions for 0.7.0. The rest of that file is history.
+1. `docs/PROJECT.md`: the maintainer's rules and decisions that still apply.
 2. `ROADMAP.md` ("How to use this roadmap"): release order and every open item.
 3. `docs/FUTURE-DESIGN.md`: written designs (fingerprinting, Subsonic, portable mode, website and plugin hosting, sidebar, badges, Easter eggs, banners).
 Branch: `dev/v0.7.0` (target 2-3 Jan 2027). `main` is protected: changes reach it by pull request only.
@@ -22,7 +22,7 @@ Branch: `dev/v0.7.0` (target 2-3 Jan 2027). `main` is protected: changes reach i
 ## After each task
 `dotnet build NullWave.csproj`, `dotnet build NullWave.csproj -c Release` (analyzer RS0030 bans `DateTime.Now`, use UTC), `dotnet test tests/NullWave.Tests`. Docs dates are DD-Mon-YYYY. `.gitattributes` stores text as LF; `.ps1` files are CRLF.
 
-## Working on the Fedora laptop (not verified on this checkout)
+## Working on the Fedora laptop
 - Needs .NET SDK 10 (`global.json` pins 10.0.100 with roll-forward rules; check `dotnet --version`), system VLC (libvlc) and `ffmpeg`. Known Fedora findings are in `docs/FEDORA-BUGS.md`.
 - Release packaging uses `build-release.ps1` (needs PowerShell 7, `pwsh`); everyday work needs only `dotnet`.
 - Log in to GitHub with `gh auth login` and push with the gh credential helper (the credential manager can hang): `GIT_TERMINAL_PROMPT=0 git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin <branch>`.
