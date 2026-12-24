@@ -65,6 +65,7 @@ public class WaveSeekBar : RangeBase
     private double _p1, _p2, _p3, _p4, _p5;
     private double _amp;
     private bool _dragging;
+    private double _dragValue;
     private DateTime _spellUntil;   // Konami egg: while in the future the bar draws NULL instead of the wave
 
     /// <summary>The value was set from the keyboard or a screen reader (a drag ends with PointerReleased instead).</summary>
@@ -124,6 +125,9 @@ public class WaveSeekBar : RangeBase
         
         if (change.Property == IsPlayingProperty || change.Property == AnimateProperty || change.Property == IsVisibleProperty)
             UpdateTimer();
+
+        // While dragging, the reports of the running song must not pull the bar away from the pointer.
+        if (change.Property == ValueProperty && _dragging && Math.Abs(Value - _dragValue) > 1e-6) Value = _dragValue;
 
         if (change.Property == ValueProperty || change.Property == MinimumProperty ||
             change.Property == MaximumProperty || change.Property == WaveBrushProperty ||
@@ -313,7 +317,7 @@ public class WaveSeekBar : RangeBase
     private void SetFromX(double x)
     {
         var track = Math.Max(1, Bounds.Width - ThumbR * 2);
-        Value = Minimum + Math.Clamp((x - ThumbR) / track, 0, 1) * (Maximum - Minimum);
+        Value = _dragValue = Minimum + Math.Clamp((x - ThumbR) / track, 0, 1) * (Maximum - Minimum);
     }
 
     /// <summary>Left button down: starts a drag and sets the value from the pointer position.</summary>
@@ -321,9 +325,9 @@ public class WaveSeekBar : RangeBase
     {
         base.OnPointerPressed(e);
         if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
-        _dragging = true;
         e.Pointer.Capture(this);
         SetFromX(e.GetPosition(this).X); // not marked handled: MiniPlayerView.OnSeekPressed still fires
+        _dragging = true;
         InvalidateVisual();
     }
 

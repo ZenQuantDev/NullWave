@@ -98,7 +98,7 @@ public partial class MiniPlayerView : Border
 
     private void OnSeekPressed(object? sender, PointerPressedEventArgs e)
     {
-        _isSeeking = true;
+        _isSeeking = e.GetCurrentPoint(null).Properties.IsLeftButtonPressed; // a right click must not jump
     }
 
     private void OnSeekReleased(object? sender, PointerReleasedEventArgs e)
