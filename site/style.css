@@ -32,17 +32,18 @@
 [data-theme="black"] { --page: #000000; --band: #141414; --raised: #1f1f1f; --border: #2e2e2e; --text: #f0f0f0; --muted: #9ba3af; --groove: #333333; --moon: #4c4f55; --star: #8d9299; }
 
 /* The seasons (theme.js sets data-season). A season changes these variables and nothing else: variables also reach the copies made with <use>, rules do not.
-   --tint colours the far hills, --grass the edge of the near one. The names of seasons and special days are switches (0 or 1) for the drawings with "s-", below. */
-[data-season="winter"] { --winter: 1; --cold: 1; --snow: 1; --grass: var(--pile); }
-[data-season="thaw"] { --thaw: 1; --cold: 1; --snow: 1; --bare: 1; --tint: light-dark(#a9b8a0, #56665a); --grass: light-dark(#a9b8a0, #6d7d6c); }
-[data-season="spring"] { --spring: 1; --green: light-dark(#7dbb5e, #74ad5b); --crown: light-dark(#a5cf86, #7fa968); --crown2: light-dark(#e8b8c6, #c993a5); --tint: light-dark(#a8d08d, #5f8f55); --grass: light-dark(#8cc06d, #7fb067); }
-[data-season="summer"] { --summer: 1; --green: light-dark(#4d9a4f, #4a8f52); --crown: light-dark(#6fae68, #4d8757); --crown2: light-dark(#5b9c5a, #437a4d); --tint: light-dark(#7fbb74, #3f7a4c); --grass: light-dark(#63a45c, #5c9c5e); }
-[data-season="autumn"] { --autumn: 1; --green: light-dark(#93934a, #8d8c4e); --crown: var(--fall1); --crown2: var(--fall2); --tint: light-dark(#d9a066, #93663c); --grass: light-dark(#c98f4a, #b3803f); --fog: .8; }
-[data-scene~="radio"] { --radioday: 1; } [data-scene~="valentine"] { --valentine: 1; } [data-scene~="easter"] { --easter: 1; } [data-scene~="birthday"] { --birthday: 1; }
-[data-scene~="music"] { --music: 1; } [data-scene~="linux"] { --linux: 1; } [data-scene~="halloween"] { --halloween: 1; } [data-scene~="release"] { --release: 1; }
+   --tint colours the far hills, --pine the spruces, --grass the edge and top of the near hill. The names of seasons and special days are switches for the drawings with "s-" and "n-", below:
+   "inline" shows them and "none" hides them, so a drawing that is not shown costs nothing. */
+[data-season="winter"] { --winter: inline; --cold: inline; --snow: inline; --no-winter: none; --no-away: none; --tint: light-dark(#ffffff, #d5e3ea); --grass: var(--pile); --rim: var(--pile); --pine: light-dark(#7f9fa6, #3d6066); --crown: light-dark(#e6eef2, #a9bfca); --crown2: light-dark(#d5e2e8, #bccfd8); --pool: var(--ice); --hare: var(--pile); }
+[data-season="thaw"] { --thaw: inline; --cold: inline; --snow: inline; --bare: inline; --leafy: none; --no-away: none; --wet: inline; --tint: light-dark(#a89a80, #6b6250); --grass: light-dark(#b3a78c, #857a62); --rim: var(--pile); --pine: light-dark(#8a9c86, #45594c); }
+[data-season="spring"] { --spring: inline; --wet: inline; --green: light-dark(#7dbb5e, #74ad5b); --crown: light-dark(#f0c3d0, #c993a5); --crown2: light-dark(#a5cf86, #7fa968); --tint: light-dark(#a3d483, #5f9a50); --grass: light-dark(#86c763, #76b85c); --rim: var(--grass); --pine: light-dark(#6ea566, #4a8a55); }
+[data-season="summer"] { --summer: inline; --no-summer: none; --green: light-dark(#4d9a4f, #4a8f52); --crown: light-dark(#6fae68, #4d8757); --crown2: light-dark(#5b9c5a, #437a4d); --tint: light-dark(#c9d06a, #64883c); --grass: light-dark(#6fae52, #5c9c4e); --rim: var(--grass); --pine: light-dark(#4d8a55, #2f7046); }
+[data-season="autumn"] { --autumn: inline; --no-away: none; --wet: inline; --green: light-dark(#93934a, #8d8c4e); --crown: var(--fall1); --crown2: var(--fall2); --tint: light-dark(#dd9a58, #a5622f); --grass: light-dark(#cf8a3f, #c07f38); --rim: var(--grass); --pine: light-dark(#a9743a, #8a5a2c); --fog: .8; }
+[data-scene~="radio"] { --radioday: inline; } [data-scene~="valentine"] { --valentine: inline; } [data-scene~="easter"] { --easter: inline; } [data-scene~="birthday"] { --birthday: inline; --party: inline; } [data-scene~="april"] { --april: inline; } [data-scene~="perseids"] { --perseids: inline; }
+[data-scene~="music"] { --music: inline; } [data-scene~="linux"] { --linux: inline; } [data-scene~="halloween"] { --halloween: inline; } [data-scene~="release"] { --release: inline; --no-release: none; --party: inline; } [data-scene~="sleigh"] { --sleigh: inline; } [data-scene~="lights"] { --lights: inline; } [data-scene~="fireworks"] { --fireworks: inline; }
 /* Days in Georgia. Eggs are plain red there. */
-[data-scene~="flowers"] { --flowers: 1; } [data-scene~="remember"] { --remember: 1; } [data-scene~="pascha"] { --pascha: 1; --egg: light-dark(#a3262a, #c04045); } [data-scene~="trio"] { --trio: 1; } [data-scene~="georgia"] { --georgia: 1; } [data-scene~="church"] { --church: 1; }
-[data-scene~="rtveli"] { --rtveli: 1; } [data-scene~="tbilisoba"] { --tbilisoba: 1; } [data-scene~="alilo"] { --alilo: 1; } [data-scene~="chichilaki"] { --chichilaki: 1; }
+[data-scene~="flowers"] { --flowers: inline; } [data-scene~="remember"] { --remember: inline; --candles: inline; } [data-scene~="letters"] { --letters: inline; } [data-scene~="pascha"] { --pascha: inline; --painted: none; --egg: light-dark(#a3262a, #c04045); } [data-scene~="trio"] { --trio: inline; } [data-scene~="georgia"] { --georgia: inline; } [data-scene~="church"] { --church: inline; --candles: inline; }
+[data-scene~="rtveli"] { --rtveli: inline; } [data-scene~="tbilisoba"] { --tbilisoba: inline; --party: inline; } [data-scene~="alilo"] { --alilo: inline; } [data-scene~="chichilaki"] { --chichilaki: inline; }
 
 /* Browsers from before 2024 do not know light-dark(): they get the light look and no menu. */
 @supports not (color: light-dark(#000000, #ffffff)) {
@@ -59,7 +60,7 @@
   header nav a[aria-current]::after { background: Highlight; }
   body::before, body::after, .hills, .ground, .village { display: none !important; }
 }
-@media print { header.site nav, .look, .toc, .wave, .cut, .hills, .ground, .village, .caps, .air, .pile, .rime, .icicles, .frost, .lights, .demo, .shot video, .plain, .season { display: none !important; } body::before, body::after { display: none !important; } }
+@media print { header.site nav, .look, .toc, .wave, .cut, .hills, .ground, .village, .caps, .air, .pile, .rime, .icicles, .frost, .lights, .demo, .shot video, .plain { display: none !important; } body::before, body::after { display: none !important; } }
 
 * { box-sizing: border-box; }
 html { scroll-padding-top: 1rem; }
@@ -127,9 +128,9 @@ header nav a[aria-current]::after { content: ""; position: absolute; inset: auto
 }
 [data-theme="dark"] .shot .light, [data-theme="black"] .shot .light { display: none; }
 [data-theme="dark"] .shot .dark, [data-theme="black"] .shot .black { display: block; }
-/* Clips of the app lie over the picture (front.js); on phones they show the right side, with the lyrics */
+/* Clips of the app lie over the picture (front.js) and have its shape, so the whole window shows at every size */
 .shot { position: relative; }
-.shot video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 100% 0; border: 1px solid var(--border); border-radius: var(--radius-lg); opacity: 0; transition: opacity var(--open); }
+.shot video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border: 1px solid var(--border); border-radius: var(--radius-lg); opacity: 0; transition: opacity var(--open); }
 .shot video.on { opacity: 1; }
 .plain.clip { display: block; position: absolute; right: 0; top: 100%; margin: 0; }
 .sources { margin: 0; }
@@ -202,9 +203,6 @@ summary::after { content: ""; flex: none; width: .9rem; height: .9rem; color: va
 [data-live] .wave > :not(.live) { display: none !important; }
 .plain { min-height: 44px; margin-right: 1.25rem; padding: 0; border: 0; background: none; color: var(--link); font: inherit; text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
 [data-live] #play, .plain.decorations { display: inline-block; }
-.season { display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; color: var(--muted); }
-@media (min-width: 60rem) { .hero .season { display: flex; } } /* its own row: beside the buttons it would cover the drawings */
-.season select { min-height: 44px; font: inherit; color: var(--text); background: var(--raised); border: 1px solid var(--muted); border-radius: var(--radius); padding: 0 .5rem; max-width: 14rem; text-overflow: ellipsis; }
 .wish { font-weight: 600; margin: 0 0 .5rem; }
 .cut { height: 6rem; margin-top: 2rem; border-radius: var(--radius); background: var(--page); }
 .cut .kept { clip-path: inset(0 30% 0 25%); background: color-mix(in srgb, var(--rose) 18%, transparent); }
@@ -250,45 +248,49 @@ body::after { content: ""; position: absolute; z-index: -1; top: 5.2rem; left: 4
 .text::before { height: 24rem; opacity: .6; }
 .text::after { display: none; }
 .hills { position: absolute; z-index: 0; left: 50%; bottom: 0; width: 5120px; height: 420px; margin-left: -2560px; fill: var(--band); pointer-events: none; }
-.back { --base: color-mix(in srgb, var(--band) 70%, var(--page)); fill: color-mix(in srgb, var(--tint, var(--base)) 24%, var(--base)); }
+.hills .back { --base: color-mix(in srgb, var(--band) 70%, var(--page)); --far: color-mix(in srgb, var(--tint, var(--base)) 32%, var(--base)); fill: var(--far); }
 .m1 { stop-color: color-mix(in srgb, var(--tint, var(--band)) 12%, color-mix(in srgb, var(--band) 38%, var(--page))); } .m2 { stop-color: color-mix(in srgb, var(--tint, var(--band)) 18%, color-mix(in srgb, var(--band) 58%, var(--page))); } .mist { stop-color: var(--page); stop-opacity: var(--fog, .55); }
 /* The land at the bottom of every section. Walls and shapes are quiet; wood, skin and fur are soft natural colours; what is lit or rose stays small (60-30-10).
    The parts used more than once are in scenes/shared.svg. A class on the place gives them their own colour: g1 to g5 windows, p1 to p4 people, b3 to b5 balloons. */
 .defs { position: absolute; }
-:is(.ground, .village, .hills) { --shape: color-mix(in srgb, var(--groove) 80%, var(--muted)); --base: color-mix(in srgb, var(--band) 50%, var(--page)); --far: color-mix(in srgb, var(--tint, var(--base)) 24%, var(--base)); --edge: color-mix(in srgb, var(--groove) 45%, var(--page));
+:is(.ground, .village, .hills) { --shape: color-mix(in srgb, var(--groove) 80%, var(--muted)); --base: color-mix(in srgb, var(--band) 50%, var(--page)); --far: color-mix(in srgb, var(--tint, var(--base)) 36%, var(--base)); --edge: color-mix(in srgb, var(--groove) 45%, var(--page));
   --wood: light-dark(#a98467, #86634a); --woodline: light-dark(#7d5c45, #57402f); --skin: light-dark(#e2b092, #dca98a); --hair: light-dark(#5b4335, #4a352a); --fur: light-dark(#b58d68, #a07b5d); --cream: light-dark(#f5ebdf, #e4d8ca);
   --leaf: var(--green, color-mix(in srgb, var(--local) 30%, #3f8a60)); --tile: color-mix(in srgb, var(--rose) 48%, var(--shape)); --brick: color-mix(in srgb, var(--rose) 20%, var(--shape)); }
 .ground { position: absolute; left: 50%; bottom: -1px; width: calc(var(--land) * 18.963); height: var(--land); margin-left: calc(var(--land) * -9.4815); pointer-events: none; }
 .village { position: absolute; z-index: -1; left: 50%; bottom: calc(100% - 1px); width: 5120px; height: 230px; margin-left: -2560px; pointer-events: none; }
 .home .village { display: none; }
 .far:not(.leg) { fill: var(--far); }
+/* A second copy of a hill or its spruces, a little higher and behind: snow in winter, fresh or dry grass otherwise. The colour of the near hill fades into the next section. */
+.trees { fill: color-mix(in srgb, var(--pine, var(--far)) 55%, var(--far)); } .rim { fill: var(--rim, none); } .rim.trees { display: var(--snow, none); }
+.t1 { stop-color: var(--grass, transparent); stop-opacity: .6; } .t2 { stop-color: var(--grass, transparent); stop-opacity: 0; }
 .near { fill: var(--band); } .band .near { fill: var(--page); } .band:last-child .near { fill: var(--band); }
 .shape, .panel { fill: var(--shape); } .red { fill: var(--rose); } .stripe { fill: var(--balloon, var(--tile)); }
 :is(.wire, .mast, .waves, .antlers, .cuts, .mark, .rain, .arc, .line, .cross, .chain, .twig, .ribbon, .wreath, .rail, .grain, .stitch, .spar, .log, .leg, .arm, .smile, .tail, .collar, .woolline, .leafline, .cloudtop, .notes, .hands, .blade, .toes, .rod, .brass, .tyre, .groovy, .sound, .flagwave) { fill: none; stroke: var(--shape); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.wire { stroke-width: 1.2; } .mast { stroke-width: 2.4; } .thin { stroke-width: 1.8; }
+.wire { stroke: var(--wire, var(--shape)); stroke-width: 1.2; } .mast { stroke-width: 2.4; } .thin { stroke-width: 1.8; }
 .waves { stroke: var(--rose); } .rain { stroke: var(--local); } .cuts, .mark { stroke: var(--page); }
 .wood, .logs { fill: var(--wood); } .grain { stroke: var(--woodline); stroke-width: 1; } .spar, .log { stroke: var(--wood); stroke-width: 3; } .log { stroke-width: 5; } .spar.thin { stroke-width: 1.8; } .bark { fill: var(--wood); }
 .brick { fill: var(--brick); } .tiles, .roofing { fill: var(--tile); } .stone { fill: color-mix(in srgb, var(--shape) 72%, var(--page)); stroke: var(--edge); stroke-width: .8; } .shade { fill: #000000; opacity: .13; }
 .thatch { fill: color-mix(in srgb, var(--wood) 65%, var(--lit)); } .rail { stroke: color-mix(in srgb, var(--shape) 70%, var(--text)); stroke-width: 1.4; } .leaf { fill: var(--leaf); }
-.leaves { fill: var(--crown, color-mix(in srgb, var(--leaf) 60%, var(--shape))); } .other { fill: var(--crown2, color-mix(in srgb, var(--leaf) 60%, var(--shape))); } .crown { opacity: calc(1 - var(--bare, 0)); } .bare { fill: none; stroke: var(--wood); stroke-width: 2; stroke-linecap: round; opacity: var(--bare, 0); } .leafline { stroke: color-mix(in srgb, var(--leaf) 80%, var(--page)); stroke-width: 1.4; } .blade { stroke: var(--leaf); stroke-width: 1.5; }
+.leaves { fill: var(--crown, color-mix(in srgb, var(--leaf) 60%, var(--shape))); } .other { fill: var(--crown2, color-mix(in srgb, var(--leaf) 60%, var(--shape))); } .crown { display: var(--leafy, inline); } .bare { fill: none; stroke: var(--wood); stroke-width: 2; stroke-linecap: round; display: var(--bare, none); } .leafline { stroke: color-mix(in srgb, var(--leaf) 80%, var(--page)); stroke-width: 1.4; } .blade { stroke: var(--leaf); stroke-width: 1.5; }
 .frame, .sill { fill: var(--edge); } .glass { fill: var(--glow, var(--lit)); } .glassy { fill: var(--local); } .stripes, .cream { fill: var(--cream); } .groovy { stroke: var(--muted); stroke-width: .7; } .hands { stroke: #14261f; stroke-width: 1.4; } .soundcloud-dot { fill: var(--lit); }
 .canvas { fill: color-mix(in srgb, var(--rose) 34%, var(--shape)); } .fold { fill: color-mix(in srgb, var(--rose) 55%, var(--shape)); } .stitch { stroke: #000000; stroke-width: 1; stroke-opacity: .25; } .cloth { fill: var(--cream); opacity: .8; }
 .g1 { --glow: var(--local); } .g2 { --glow: var(--youtube); } .g3 { --glow: var(--soundcloud); } .g4 { --glow: var(--bandcamp); } .g5 { --glow: var(--radio); }
-/* Drawings of a season or a special day: seen while its variable is 1 */
-.s-winter { opacity: var(--winter, 0); } .s-thaw { opacity: var(--thaw, 0); } .s-cold { opacity: var(--cold, 0); } .s-spring { opacity: var(--spring, 0); } .s-summer { opacity: var(--summer, 0); } .s-autumn { opacity: var(--autumn, 0); }
-.s-radio { opacity: var(--radioday, 0); } .s-valentine { opacity: var(--valentine, 0); } .s-easter { opacity: var(--easter, 0); } .s-birthday { opacity: var(--birthday, 0); } .s-music { opacity: var(--music, 0); } .s-linux { opacity: var(--linux, 0); } .s-halloween { opacity: var(--halloween, 0); }
-.s-flowers { opacity: var(--flowers, 0); } .s-remember { opacity: var(--remember, 0); } .s-pascha { opacity: var(--pascha, 0); } .s-trio { opacity: var(--trio, 0); } .s-georgia { opacity: var(--georgia, 0); } .s-church { opacity: var(--church, 0); } .s-rtveli { opacity: var(--rtveli, 0); } .s-tbilisoba { opacity: var(--tbilisoba, 0); } .s-alilo { opacity: var(--alilo, 0); } .s-chichilaki { opacity: var(--chichilaki, 0); }
+/* Drawings of a season or a special day, and what goes away for it ("n-") */
+.s-winter { display: var(--winter, none); } .s-thaw { display: var(--thaw, none); } .s-cold { display: var(--cold, none); } .s-wet { display: var(--wet, none); } .s-spring { display: var(--spring, none); } .s-summer { display: var(--summer, none); } .s-autumn { display: var(--autumn, none); }
+.s-radio { display: var(--radioday, none); } .s-valentine { display: var(--valentine, none); } .s-easter { display: var(--easter, none); } .s-birthday { display: var(--birthday, none); } .s-april { display: var(--april, none); } .s-music { display: var(--music, none); } .s-perseids { display: var(--perseids, none); } .s-linux { display: var(--linux, none); } .s-halloween { display: var(--halloween, none); } .s-release { display: var(--release, none); } .s-party { display: var(--party, none); } .s-sleigh { display: var(--sleigh, none); } .s-lights { display: var(--lights, none); } .s-fireworks { display: var(--fireworks, none); }
+.s-flowers { display: var(--flowers, none); } .s-remember { display: var(--remember, none); } .s-candles { display: var(--candles, none); } .s-letters { display: var(--letters, none); } .s-pascha { display: var(--pascha, none); } .s-trio { display: var(--trio, none); } .s-georgia { display: var(--georgia, none); } .s-church { display: var(--church, none); } .s-rtveli { display: var(--rtveli, none); } .s-tbilisoba { display: var(--tbilisoba, none); } .s-alilo { display: var(--alilo, none); } .s-chichilaki { display: var(--chichilaki, none); }
+.n-winter { display: var(--no-winter, inline); } .n-summer { display: var(--no-summer, inline); } .n-away { display: var(--no-away, inline); }
 /* The special day gets the place of what is there otherwise (theme.js: "full", "people"). In the south Christmas is in summer. */
 [data-scene~="lights"] .concert, [data-scene~="full"] :is(.concert, .heap), [data-scene~="people"] .helper, [data-scene~="remember"] .playing { display: none; }
 .violet { fill: light-dark(#7b5fa8, #a48ad0); } .vine { fill: var(--leaf); } .vine.two2 { fill: var(--fall2); } .bark2 { fill: none; stroke: var(--wood); stroke-width: 2.6; stroke-linecap: round; } .clay { fill: light-dark(#b8693f, #a9633f); } .sandstone { fill: light-dark(#dcc7a4, #a08c6e); stroke: var(--edge); stroke-width: .6; } .sod2 { fill: var(--far); } .cypress { fill: color-mix(in srgb, var(--leaf) 75%, #1f3a2c); }
 .carved { fill: light-dark(#4f8a8b, #6ba5a3); } .carvedline { fill: none; stroke: light-dark(#4f8a8b, #6ba5a3); stroke-width: 1.5; } .shavings { fill: var(--cream); stroke: color-mix(in srgb, var(--cream) 70%, #6b5a4a); stroke-width: .8; } .red4 { fill: light-dark(#b3282d, #cc4a4e); } .flagwhite { fill: #ffffff; stroke: #00000040; stroke-width: .3; } .flagred { fill: #ff0000; } .glow { fill: #ffd27a; }
 .c1 { --coat: light-dark(#3a4248, #55626b); } .c2 { --coat: light-dark(#8c2f39, #a8434e); } .c3 { --coat: light-dark(#2f4a6b, #4c6e97); } .gazyr { fill: none; stroke: var(--cream); stroke-width: 3; stroke-dasharray: .800 .600; } .belt, .dagger { fill: none; stroke: light-dark(#8b8f94, #cfd4d8); stroke-width: 1.6; } .papakha { fill: light-dark(#4a4038, #6b5d50); }
-.petal { fill: var(--bloom, var(--rose)); } .egg { fill: var(--egg, var(--bloom, var(--rose))); } .yellow { --bloom: var(--lit); } .blue2 { --bloom: color-mix(in srgb, var(--local) 55%, #b9a3e0); } .blue3 { fill: var(--local); } .pale { fill: var(--pile); stroke: var(--pile-low); stroke-width: .6; } .eggline { opacity: calc(1 - var(--pascha, 0)); fill: none; stroke: var(--cream); stroke-width: 1.1; }
+.petal { fill: var(--bloom, var(--rose)); } .egg { fill: var(--egg, var(--bloom, var(--rose))); } .yellow { --bloom: var(--lit); } .blue2 { --bloom: color-mix(in srgb, var(--local) 55%, #b9a3e0); } .blue3 { fill: var(--local); } .pale { fill: var(--pile); stroke: var(--pile-low); stroke-width: .6; } .eggline { display: var(--painted, inline); fill: none; stroke: var(--cream); stroke-width: 1.1; }
 .rays { fill: none; stroke: var(--lit); stroke-width: 4; stroke-dasharray: 2.2 .941; } .seeds { fill: var(--woodline); } .orange { fill: light-dark(#d9803a, #cc7a3e); } .line2 { fill: none; stroke: #000000; stroke-width: 1; stroke-opacity: .28; stroke-linecap: round; }
 .blossom { fill: var(--petal2); } .red2 { fill: var(--fall3); } .red3 { stroke: var(--rose); stroke-opacity: 1; stroke-width: 1.8; } .straw { fill: color-mix(in srgb, var(--lit) 45%, var(--cream)); } .scarf { fill: none; stroke: var(--hat, var(--lit)); stroke-width: 3.4; stroke-linecap: round; }
 .fallen, .heap1 { fill: var(--fall1); } .two2, .heap2 { fill: var(--fall2); } .spines { fill: var(--woodline); } .puddle { fill: color-mix(in srgb, var(--ice) 70%, var(--page)); } .ghost { fill: var(--pile); stroke: var(--pile-low); stroke-width: 1; }
 .candle1 { opacity: var(--age, 1); } .candle2 { opacity: calc(var(--age, 1) - 1); } .candle3 { opacity: calc(var(--age, 1) - 2); } .candle4 { opacity: calc(var(--age, 1) - 3); } .candle5 { opacity: calc(var(--age, 1) - 4); }
-.rings { fill: none; stroke: var(--rose); stroke-width: 2; stroke-linecap: round; } .flagtext { font: 15px Anton, Impact, sans-serif; fill: #14261f; text-anchor: middle; opacity: var(--release, 0); }
+.rings { fill: none; stroke: var(--rose); stroke-width: 2; stroke-linecap: round; } .flagtext { font: 15px Anton, Impact, sans-serif; fill: #14261f; text-anchor: middle; display: var(--release, none); }
 #pumpkin .lit { fill: #ffe08a; }
 .pupils { translate: var(--eyes-x, 0) var(--eyes-y, 0); } [data-scene~="april"] .turned { rotate: 180deg; }
 /* People and animals */
@@ -302,17 +304,27 @@ body::after { content: ""; position: absolute; z-index: -1; top: 5.2rem; left: 4
 .body { fill: var(--shape); } .inset { fill: var(--page); } .sound { stroke: color-mix(in srgb, var(--shape) 60%, var(--text)); stroke-width: 3.4; } .chosen { --shape: var(--rose); --tile: color-mix(in srgb, var(--rose) 70%, #000000); } .chosen .sound { stroke: var(--rose); }
 .tyre { fill: none; stroke: color-mix(in srgb, var(--groove) 55%, var(--text)); stroke-width: 1.4; } .rod { stroke: var(--lit); stroke-width: 2.4; } .brass { stroke: var(--lit); stroke-width: 1.4; } .boiler { fill: color-mix(in srgb, var(--local) 26%, var(--shape)); } .sheen { fill: #ffffff; opacity: .16; }
 .b3 { --balloon: var(--local); } .b4 { --balloon: var(--lit); } .b5 { --balloon: var(--leaf); }
-.iron { fill: light-dark(#26363c, #3b525b); } .cloud { fill: color-mix(in srgb, var(--shape) 45%, var(--page)); } .cloudtop { stroke: color-mix(in srgb, var(--shape) 75%, var(--page)); } .steam { fill: color-mix(in srgb, var(--shape) 75%, var(--page)); } .soft { opacity: .75; } .flame { fill: var(--soundcloud); } .flagwave { stroke: #14261f; stroke-width: 3; opacity: calc(1 - var(--release, 0)); } .notes { stroke: var(--rose); stroke-width: 1.6; }
+.iron { fill: light-dark(#26363c, #3b525b); } .cloud { fill: color-mix(in srgb, var(--shape) 45%, var(--page)); } .cloudtop { stroke: color-mix(in srgb, var(--shape) 75%, var(--page)); } .steam { fill: color-mix(in srgb, var(--shape) 75%, var(--page)); } .soft { opacity: .75; } .flame { fill: var(--soundcloud); } .flagwave { stroke: #14261f; stroke-width: 3; display: var(--no-release, inline); } .notes { stroke: var(--rose); stroke-width: 1.6; }
 .b1 { stop-color: var(--lit); stop-opacity: .3; } .b2 { stop-color: var(--lit); stop-opacity: 0; }
 .shine { fill: var(--lit); opacity: .14; }
-[data-season] .near { stroke: var(--grass); stroke-width: 3; stroke-opacity: .35; }
+/* scenes/props.svg: water, fields, stalls and what the special days bring */
+:is(.sheen2, .rays2, .dots2, .ripple, .iceline, .spokes, .steamline, .smoke, .flight, .rowline, .dotsrow, .track, .bow1, .bow2, .bow3, .bow4, .sunrays, .wheel2, .wheel3, .frame3, .snowing, .wheat) { fill: none; stroke: var(--shape); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.sheen2 { stroke: #ffffff; stroke-opacity: .55; } .ripple { stroke: #ffffff; stroke-opacity: .45; } .iceline { stroke: var(--pile-low); } .track { stroke: var(--pile-low); stroke-width: 2.4; } .snowwire { --wire: var(--pile); } .snowing { stroke: var(--flake); stroke-width: 3; stroke-dasharray: .1 9; }
+.pool { fill: var(--pool, color-mix(in srgb, var(--local) 45%, var(--page))); } .coal2 { fill: light-dark(#26323a, #506570); } .batwing { fill: light-dark(#3d3148, #9a86ad); } .brown { fill: var(--duck, light-dark(#8a6443, #a47c56)); } .chick { --duck: var(--lit); } .grey { fill: light-dark(#8d9ba3, #92a3ac); } .hare .fur { fill: var(--hare, var(--fur)); }
+.sand { fill: light-dark(#e6cd9c, #bfa574); } /* sun and rainbow only by day, in the light look */ .sunny { fill: light-dark(#f5b83d, transparent); } .sunrays { stroke: light-dark(#f5b83d, transparent); stroke-width: 3; } .flight { stroke: light-dark(#4b5d6b, #a9bac4); stroke-width: 2.2; }
+.rays2, .dots2 { stroke: var(--bloom, var(--rose)); stroke-width: 2.4; } .dots2 { stroke: var(--lit); stroke-width: 4; } .steamline, .smoke { stroke: color-mix(in srgb, var(--text) 45%, var(--page)); stroke-opacity: .7; } .smoke { stroke-width: 4; stroke-opacity: .35; }
+.rowline { stroke: var(--leaf); stroke-width: 3; } .dry { stroke: var(--grass); } .soil { stroke: var(--wood); } .wheat { stroke: light-dark(#d9a93a, #c79b45); stroke-width: 15; stroke-dasharray: 2 2.6; stroke-linecap: butt; }
+.dotsrow { stroke: var(--rose); stroke-width: 7; stroke-dasharray: .1 10; } .d2 { stroke: var(--lit); } .d3 { stroke: color-mix(in srgb, var(--local) 55%, #b9a3e0); } .d4 { stroke: var(--fall3); } .d5 { stroke: var(--cream); } .dotsrow.small { stroke-width: 3.4; stroke-dasharray: .1 4.2; }
+.logends { fill: var(--cream); stroke: var(--wood); stroke-width: 2; } .wheel2 { stroke: var(--wood); stroke-width: 2.4; } .spokes { stroke: var(--wood); } .wheel3 { stroke: light-dark(#3a4954, #a9bac4); } .frame3 { stroke: var(--rose); stroke-width: 2.6; }
+.bow1 { stroke: light-dark(#d9707a, transparent); } .bow2 { stroke: light-dark(#e0b050, transparent); } .bow3 { stroke: light-dark(#6fae78, transparent); } .bow4 { stroke: light-dark(#6a9fd0, transparent); } :is(.bow1, .bow2, .bow3, .bow4) { stroke-width: 6; stroke-opacity: .5; } .letter { font: 700 17px "Noto Sans Georgian", Sylfaen, "Segoe UI", sans-serif; fill: #14261f; text-anchor: middle; }
+[data-season] .near { stroke: var(--grass); stroke-width: 3; stroke-opacity: .6; }
 .text footer.site { position: relative; }
 
 /* What moves, and the special days. theme.js sets data-scene by its calendar: "spring", "winter lights" and so on, or "" when decorations are off; decor.js draws what moves.
    Order from back to front: colours of the sections, hills, what flies, texts and pictures. On text pages all of it is behind the page. */
 .snowman, .tree { display: none; }
 [data-scene~="winter"] .snowman, [data-scene~="lights"] .tree { display: block; }
-.caps { opacity: var(--snow, 0); } [data-season="thaw"] .wave .caps { opacity: 0; }
+.caps { display: var(--snow, none); } [data-season="thaw"] .wave .caps { display: none; }
 [data-scene=""] :is(.air, .pile, .rime, .icicles, .frost, .lights) { display: none; }
 .air { position: fixed; z-index: -1; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .home .air { z-index: 1; }
@@ -394,6 +406,12 @@ footer p { margin: 0 0 .5rem; max-width: 60rem; }
 @media (max-width: 40rem) {
   .village { width: 3584px; height: 161px; margin-left: -1792px; }
   .get .button { flex: 1 1 100%; }
+  /* The two stop buttons share the line under the clip; the one for the decorations is in the footer */
+  .hero > .wrap { gap: 0; }
+  .hero > .wrap > div { display: contents; }
+  .hero .shot { order: 1; margin: 1.5rem 0 44px; }
+  .hero #play { order: 2; justify-self: start; margin-top: -44px; }
+  .hero .plain.decorations { display: none; }
   nav ul { gap: 0 1rem; }
   header nav ul { gap: 0 .4rem; font-size: .92rem; justify-content: space-between; }
   /* Download and plugin tables: one block per row instead of three narrow columns */
@@ -417,6 +435,7 @@ footer p { margin: 0 0 .5rem; max-width: 60rem; }
 }
 @media (min-width: 60rem) {
   .hero > .wrap { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); }
+  .hero .decorations { margin-bottom: 88px; } /* keeps the row of buttons above the trees */
   .home h1 { font-size: clamp(2.5rem, min(5vw, 11vh), 5.5rem); }
   .split { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: center; }
   .split:has(> h2) { align-items: start; }
@@ -425,7 +444,13 @@ footer p { margin: 0 0 .5rem; max-width: 60rem; }
 }
 @media (min-width: 76rem) { .look { width: 23rem; } .look span { position: static; clip-path: none; } }
 @media (max-width: 22rem) { .look { width: 9rem; } header.site nav ul { gap: 0 .1rem; } }
+@media (min-width: 88rem) { .hero .decorations { margin-bottom: 52px; } }
 @media (min-width: 112rem) { .wrap { width: min(100% - 6rem, 96rem); } }
+/* Phones: only what the land is about, the season on it and one thing of the special day. Less in front of it, and no release party beside the Christmas lights. */
+@media (max-width: 40rem), (max-height: 30rem) and (max-width: 60rem) {
+  :is(.ground, .village) .front:not(:has(> [href^="#day"])) { display: none; }
+  [data-scene~="lights"] :is(.ground, .village) { --release: none; --no-release: inline; --party: none; }
+}
 /* A phone held sideways: headline, text and buttons on the first screen */
 @media (max-height: 30rem) and (min-width: 40rem) {
   .hero > .wrap { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }

@@ -80,13 +80,16 @@ Clips begin to load one second after the page. Firefox 162 crashes the tab when 
 ## 6b. Scenery and decorations (website only)
 **Every day, on every page:** a sky behind the top (stars, and on the front page a moon; in Light a pale sun) and hills with spruces. Text pages are quieter: a fainter sky, and the hills stand on the footer. A season is always on; its colours stay even when decorations are off.
 
-**Scenes:** every section of the front page ends in its own land with a small drawing about its topic. The drawings are `site/scenes/*.svg`; `build.ps1` puts them on the hills (`{{ground:name}}` in the page) and keeps spruces away from them. Phones show only the middle, so the main things stand there. They are decoration: hidden from screen readers, never behind text (checked from 360 to 3440 px on 24-Dec-2026; the land is as high as the room below the text, `--land`).
-What appears more than once (houses, people, animals, trees, lamps) is in `site/scenes/shared.svg`, once per page, and is shown with `<use>`. Every drawing has the detail of the cabin: bricks or boards, frames, doors, tiles, faces, clothes. Wood, skin, fur and leaves have soft natural colours of their own (`style.css`, "The land"). A class on the place changes one colour: `g1` to `g5` windows, `p1` to `p4` clothes, `b3` to `b5` balloons. Seasons work through variables such as `--snow` and `--spring` (0 or 1), because rules about the page do not reach into `<use>`: a drawing with the class `s-spring` has the opacity `var(--spring, 0)`.
-Cost, measured in Firefox: no difference in frame time with and without the drawings; the front page is 50 KB compressed, most other pages about 14 KB.
+**Scenes:** every section of the front page ends in its own land with a small drawing about its topic. The drawings are `site/scenes/*.svg`; `build.ps1` puts them on the hills (`{{ground:name}}` in the page) and keeps spruces away from them. Phones show only the middle, so the main things stand there, and leave out what stands in front of them (`class="front"`, set by `build.ps1`) except the one thing of the special day. They are decoration: hidden from screen readers, never behind text (checked from 360 to 3440 px on 24-Dec-2026; the land is as high as the room below the text, `--land`).
+What appears more than once (houses, people, animals, trees, lamps) is in `site/scenes/shared.svg`, once per page, and is shown with `<use>`. Every drawing has the detail of the cabin: bricks or boards, frames, doors, tiles, faces, clothes. Wood, skin, fur and leaves have soft natural colours of their own (`style.css`, "The land"). A class on the place changes one colour: `g1` to `g5` windows, `p1` to `p4` clothes, `b3` to `b5` balloons. Seasons work through variables such as `--snow` and `--spring`, because rules about the page do not reach into `<use>`: a drawing with the class `s-spring` has `display: var(--spring, none)`, so hidden ones cost nothing.
+Cost, measured in Firefox: no difference in frame time with and without the drawings; the front page is 62 KB compressed, most other pages about 19 KB.
+Things on the land in front of a scene use `<g at="2460" front="60" room="0">`: 0 is the line of the far hill, 100 that of the near one.
 
 **Dark Reader and similar:** when the extension marks the page as dark, `theme.js` switches to our own dark look and asks the extension to leave the page alone (`darkreader-lock`). A look chosen in the menu stays. Its filter mode does not mark the page, so it cannot be noticed. Tested with the extension's engine in Firefox, not with the installed extension or others.
 
 **Seasons and special days** are one table in `theme.js` and use the date of the device. All dates, the days of Georgia and their sources: [SITE-SEASONS.md](SITE-SEASONS.md).
+
+Every section has its own scene per season and its own drawing per special day (table in SITE-SEASONS.md, 2b).
 
 | Season | What moves (`decor.js`) | Beside the cabin (`seasons.svg`) |
 |---|---|---|
@@ -96,7 +99,7 @@ Cost, measured in Firefox: no difference in frame time with and without the draw
 | Summer (Jun to Aug) | butterflies in Light, fireflies in the dark looks | a stage with a band |
 | Autumn (Sep to Nov) | leaves; the wind lifts the heap | a rake, a heap of leaves with the cat |
 
-A special day adds to the season (Halloween, World Music Day, Easter and so on). Look at any of them with the "Season" menu or `?day=1224`. Text pages get what moves, the lights and the snow, not the scenes.
+A special day adds to the season (Halloween, World Music Day, Easter and so on). Visitors cannot choose; to test one, add `?day=1224` to the address. Text pages get what moves, the lights and the snow, not the scenes.
 
 - **Lying snow:** on the upper edges of pictures, buttons, cards and the footer. It follows rounded corners, grows with the length of the visit and never covers text.
 - **Wind:** starts by itself when the edges in view are more than 60 % full, and carries most of the snow away; then it piles up again. At least 20 seconds lie between two gusts. With little snow a light one passes every one to two minutes. It also bends the smoke and breaks a few icicles.
@@ -124,7 +127,7 @@ A special day adds to the season (Halloween, World Music Day, Easter and so on).
 ## 7. Pictures
 - Only music and covers that anyone may use. Today: Open Goldberg Variations and the Musopen Chopin Collection (both CC0), covers from The Met Open Access (CC0). Credits: `site/legal.body.html`.
 - No results of an online search in a picture: they show other people's covers.
-- WebP in `site/img`: `<name>-light`, `-dark`, `-black`, and `-phone-` for the crop. Taken with the dev tool (`screenshot` with `scale` 2). At a scale other than the screen's own, icons
+- WebP in `site/img`: `<name>-light`, `-dark`, `-black`. Phones get the same picture and clip, never a crop: the whole window stays visible. Taken with the dev tool (`screenshot` with `scale` 2). At a scale other than the screen's own, icons
   inside rounded tiles are missing in the picture (not in the app); copy them from a normal shot.
 
 - **Clips** instead of GIFs: `site/clips/<name>-<look>.webm` (VP9, silent, 0.08 to 0.28 MB; the same as a GIF is over ten times larger). Recorded from the real app with the demo library, window only

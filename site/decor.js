@@ -16,9 +16,10 @@
     home = document.body.classList.contains('home');
     const all = (list) => list.flatMap(([selector, deep]) => [...document.querySelectorAll(selector)].filter((e) => !e.parentElement.closest('.stage')).map((element) => ({ element, deep })));
     const add = (item, kind) => { item.element.classList.add('ledge'); item.canvas = item.element.appendChild(newCanvas(kind)); item.width = 0; return item; };
+    const small = matchMedia('(max-width: 40rem), (max-height: 30rem) and (max-width: 60rem)').matches; // the clip is small there: no ice over it
     ledges = !has('winter') ? [] : all([['.shot, .stage', 15], ['.button', 5], ['kbd', 2.5], ['.notices section', 9], ['.home footer.site', 12]]).map((l) => add({ ...l, heights: [], wait: age() }, 'pile'));
-    hangers = !has('winter') && !has('thaw') ? [] : all([['.shot, .stage', 24], ...(has('lights') ? [] : [['header.site', 17]])]).map((l) => add(l, 'icicles'));
-    rimes = !has('winter') ? [] : all([['.shot', 0]]).map((l) => add(l, 'rime'));
+    hangers = !has('winter') && !has('thaw') ? [] : all([[small ? '.stage' : '.shot, .stage', 24], ...(has('lights') ? [] : [['header.site', 17]])]).map((l) => add(l, 'icicles'));
+    rimes = !has('winter') || small ? [] : all([['.shot', 0]]).map((l) => add(l, 'rime'));
     lights = has('lights') ? add({ element: document.querySelector('header.site') }, 'lights') : null;
     man = document.querySelector('.snowman');
     owl = has('halloween') ? document.querySelector('.owl') : null;

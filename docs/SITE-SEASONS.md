@@ -6,9 +6,11 @@ State: `built`, `plan` (recommended), `idea` (nice, no hurry), `no` (decided aga
 ## 1. How it works
 - The calendar is one table in `site/theme.js` (`special`). It uses the date of the visitor's device; nothing is sent. A new day is one line there plus its drawing.
 - One season is always on (owner, 24-Dec-2026), so no day is empty.
-- The page gets `data-season` and `data-scene`. `style.css` turns them into variables such as `--spring: 1`, and drawings with the class `s-spring` show themselves. Variables are used because rules about the page do not reach into `<use>`.
-- Drawings: `site/scenes/shared.svg` (houses, people, animals, trees), `seasons.svg` and `georgia.svg` (the places beside the cabin). What moves: `site/decor.js`.
-- **To look at any day:** the "Season" menu at the top and bottom of every page, or `?day=1031`, `?day=easter`, `?day=pascha` (Orthodox Easter), `?day=autumn`.
+- It works by itself; there is no menu to choose a season or a day (owner, 24-Dec-2026). A tab that stayed open over midnight changes when the visitor comes back to it.
+- The page gets `data-season` and `data-scene`. `style.css` turns them into variables such as `--spring: inline`: drawings with the class `s-spring` are shown then, and those with `n-winter` go away in winter. What is hidden has `display: none`, so it costs nothing. Variables are used because rules about the page do not reach into `<use>`.
+- **Every section changes, not only the top** (24-Dec-2026), in three layers: the land (colours, snow on hills and spruces), the shared drawings (doors, windows, lamps, trees, people and animals dress for the season and the day), and a scene of its own in front of every section (section 2b).
+- Drawings: `site/scenes/shared.svg` (houses, people, animals, trees), `props.svg` (water, stalls, fields, what the special days bring), `seasons.svg` and `georgia.svg` (the places beside the cabin). What moves: `site/decor.js`.
+- **To look at any day:** add `?day=1031` to the address, or `?day=easter`, `?day=pascha` (Orthodox Easter), `?day=autumn`.
 - The app itself only has a greeting on 24 to 26 December and at New Year (`SeasonalGreeting.cs`).
 
 ## 2. The four seasons (the base of everything)
@@ -21,6 +23,21 @@ Colours change; at most one large thing moves, and gently.
 | Spring | 1 Mar to 31 May | light green, blossom on the round trees, flowers at the fences, lambs with the sheep | the cabin with open window and a record player on the sill, a kite | petals (the snow code with another shape and colour) | built |
 | Summer | 1 Jun to 31 Aug | deep green, sunflowers, haystacks, washing on a line | a small open-air stage with a band and lights, people on blankets | fireflies in the dark looks, a few butterflies in Light | built |
 | Autumn | 1 Sep to 30 Nov | orange, red and gold trees, pumpkins from October, mushrooms, fog between the hills | the cabin with a rake and a heap of leaves, the cat in it | leaves; the same wind that blows the snow away lifts the heap | built |
+
+### 2b. What changes in each section
+| Section | Winter | Late winter | Spring | Summer | Autumn |
+|---|---|---|---|---|---|
+| Search (harbour) | frozen pond, skater, seal | ice floes, a duck | ducklings, bike | parasol, sandcastle | pumpkins in the boat, leaves on the water |
+| Sources (street) | market stall, sledge | paper boat in a puddle | flower stall, bike | ice-cream stall | pumpkin stall, heap of leaves |
+| Editor (train) | small trees on the roofs, skaters | ice floes | flowers on the roofs | bikes and parasols, picnic | pumpkins on the roofs, apple crate |
+| Lyrics (wires) | snow on the wires, few birds | few birds | stork's nest, swallows | all birds | geese leaving |
+| Listening (camp) | igloo, snow cloud | rain | rain, rainbow in Light | sun in Light, picnic | rain, fire wood |
+| Plugins (field) | sledging hill | brown field, crows | rows of tulips, kites | wheat, scarecrow | pumpkin field |
+| Your files (meadow) | hay rack, white rabbit | patches of snow | bee hives | washing line | apple ladder, fire wood |
+| Questions (bench) | chestnut stall, snowman | puddle | bike | ice-cream stall | heap of leaves, umbrella |
+| Take part (walkers) | sledge, snowman | ice floes | ducklings | picnic, sun in Light | mushrooms, geese |
+
+**Special days** have three drawings each (`dayA`, `dayB`, `dayC` in `props.svg`), used in turn, so neighbours differ. What can fall on the same date as another day (lights, chichilaki, Georgian singers and flags, a release) stands beside it (`moreA` to `moreC`). A new day needs a line in both places. The footer of the text pages uses the "Your files" scene.
 
 More details for later, each only a drawing (state: idea; some are built, such as the hedgehog, the umbrella and the lambs):
 - **People dress for the season:** coat and hat in winter, T-shirt and straw hat in summer, umbrella in autumn.
@@ -61,7 +78,7 @@ A special day adds one thing to the season, it never replaces it. Dates marked *
 **Left out:** elections, remembrance days of other countries, brand days such as Record Store Day (a registered name).
 
 ## 3b. Days in Georgia
-Asked for by the owner on 24-Dec-2026 (the country). Built, with the dates looked up the same day. In the menu they have their own group, "Days in Georgia".
+Asked for by the owner on 24-Dec-2026 (the country). Built, with the dates looked up the same day.
 
 | Date | Day | What the visitor sees |
 |---|---|---|
@@ -104,23 +121,23 @@ Sources: [public holidays](https://en.wikipedia.org/wiki/Public_holidays_in_Geor
 ## 5. Small discoveries (always there, never needed)
 - The fox and the rabbit stand somewhere else every week. State: idea.
 - A press on the lighthouse turns the beam once; on a window, the light goes off. They would need to be reachable by keyboard or stay pure decoration. State: idea.
-- The "Season" menu shows any season or day (built). Until the page is loaded again, nothing is remembered.
 
 ## 6. Rules
 1. One season plus one special day. If two fall together, the first line of the table wins; days with the same dates are shown together (26 May).
 2. At most one large thing moves. Small loops stop in hidden tabs and when out of view. "Reduce motion" gets a still picture, "Turn decorations off" turns off what moves and the special day, not the colours of the season.
-3. Nothing over text, no sound, no pop-up, nothing to buy, no countdown.
-4. Contrast stays: seasons change only the scenery, never text, buttons or links.
-5. Own drawings only. No brand figures, no faces of real people.
-6. Weight: a season is colours and a few shapes in `shared.svg` (measured 24-Dec-2026, compressed: front page 50 KB, plugins page 14 KB, `decor.js` 14 KB, `style.css` 12 KB); moving things are in `decor.js`, loaded unless decorations are off.
-7. Every new day gets a picture check in Light, Dark, True black, on a phone and with "reduce motion", with `?day=`.
+3. Phones show less: the topic of the section, the season on it and one thing of the special day. No release party beside the Christmas lights, no ice over the clip.
+4. Nothing over text, no sound, no pop-up, nothing to buy, no countdown.
+5. Contrast stays: seasons change only the scenery, never text, buttons or links.
+6. Own drawings only. No brand figures, no faces of real people.
+7. Weight: a season is colours and shapes in `shared.svg` and `props.svg`; a page gets only the drawings it uses (measured 24-Dec-2026, compressed: front page 62 KB, plugins page 19 KB, `decor.js` 14 KB, `style.css` 13 KB); moving things are in `decor.js`, loaded unless decorations are off.
+8. Every new day gets a picture check in Light, Dark, True black, on a phone and with "reduce motion", with `?day=`.
 
 ## 7. What is left
 1. Sky by the hour and lights in the evening (section 4).
 2. Advent calendar, to be seen first on 1 December 2027.
 3. The rows marked "idea", when the owner picks some.
 
-Checked on 24-Dec-2026 in Firefox: all seasons and days on the front page, every section in spring, Light, Dark and True black in samples, 360 to 3440 px, the menu without a reload, "decorations off", "reduce motion", 160 pictures a second. Easter dates against known ones from 2024 to 2038.
+Checked on 24-Dec-2026 in Firefox: all seasons and days on the front page, every section in all five seasons and on 18 special days (Dark), Light and True black in samples, 360 to 3440 px, "decorations off", "reduce motion", 160 pictures a second. Easter dates against known ones from 2024 to 2038.
 **Not checked:** Chrome, Safari, a real phone, every day in every look.
 
 ## 8. The app

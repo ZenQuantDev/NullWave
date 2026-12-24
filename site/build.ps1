@@ -46,10 +46,12 @@ $menu = [ordered]@{ 'download.html' = 'Download'; 'plugins.html' = 'Plugins'; 'g
 $template = Get-Content (Join-Path $PSScriptRoot 'template.html') -Raw
 
 # The scenery: hills with spruces and small drawings (scenes/*.svg). Fixed formulas, like the bars.
-# What is drawn more than once (houses, people, animals) is in scenes/shared.svg, once per page; a scene shows it with <use href="#farm"/>.
+# What is drawn more than once is in scenes/shared.svg (houses, people, animals) and scenes/props.svg (things of the seasons and special days), once per page; a scene shows it with <use href="#farm"/>.
 # In a drawing, <g at="2690" room="118"> stands on the hill at that place (0,0 is the ground) and keeps spruces that far away. The middle is 2560:
 # phones show about 2280 to 2840 of it, so the main things stand there. "{{ridge}}" puts the hill in front of what comes before it.
+# <g at="2690" front="60" room="0"> stands on the land in front instead: 0 is the line of the far hill, 100 that of the near one.
 function Get-Hill([int] $y, [double] $length, [double] $shift, [double] $x) { [int]($y + 26 * [math]::Sin($x / $length + $shift) + 12 * [math]::Sin($x / $length * 2.7 + $shift * 2)) }
+function Get-Place([int] $x, $far, $near, [double] $front) { $y = Get-Hill @far $x; [int]($y + $(if ($front) { ((Get-Hill @near $x) - $y) * $front / 100 })) }
 function Get-HillPath([int] $y, [double] $length, [double] $shift, [int] $bottom) { "M0 $bottom$((0..160 | ForEach-Object { "L$($_ * 32) $(Get-Hill $y $length $shift ($_ * 32))" }) -join '')V$($bottom)z" }
 function Get-Spruces([int] $y, [double] $length, [double] $shift, $taken) {
     (0..127 | ForEach-Object {
@@ -59,17 +61,31 @@ function Get-Spruces([int] $y, [double] $length, [double] $shift, $taken) {
         "M$x $((Get-Hill $y $length $shift $x) + 6 - $h)l$w $([int]($h * 0.45))h-$([int]($w / 3))l$w $([int]($h * 0.55))h-$(2 * (2 * $w - [int]($w / 3)))l$w -$([int]($h * 0.55))h-$([int]($w / 3))z"
     }) -join ''
 }
-function Get-Scene([string[]] $names, [int] $y, [double] $length, [double] $shift, [int] $bottom, [string] $class) {
+function Get-Scene([string[]] $names, [object[]] $far, [object[]] $near, [int] $bottom, [string] $class, [string] $id) {
     $text = -join ($names | ForEach-Object { (Get-Content (Join-Path $PSScriptRoot "scenes/$_.svg") -Raw).Replace("`n", '').Replace("`r", '') })
-    $places = '<g at="(\d+)" room="(\d+)"( class="[\w -]+")?>'
-    $taken = [regex]::Matches($text, $places) | ForEach-Object { @{ at = [int]$_.Groups[1].Value; room = [int]$_.Groups[2].Value } }
-    $text = [regex]::Replace($text, $places, { param($m) $x = [int]$m.Groups[1].Value; "<g$($m.Groups[3].Value) transform=`"translate($x $((Get-Hill $y $length $shift $x) + 3))`">" })
-    $ridge = "<path class=`"$class`" d=`"$(Get-HillPath $y $length $shift $bottom)$(Get-Spruces $y $length $shift $taken)`"/>"
+    $places = '<g at="(\d+)"(?: front="(\d+)")? room="(\d+)"(?: class="([\w -]+)")?>'
+    $taken = [regex]::Matches($text, $places) | ForEach-Object { @{ at = [int]$_.Groups[1].Value; room = [int]$_.Groups[3].Value } }
+    $text = [regex]::Replace($text, $places, { param($m) $x = [int]$m.Groups[1].Value; "<g class=`"$($m.Groups[4].Value)$(if ($m.Groups[2].Success) { ' front' })`" transform=`"translate($x $((Get-Place $x $far $near ([double]"0$($m.Groups[2].Value)")) + 3))`">" }).Replace('<g class="" ', '<g ').Replace('" front"', '"front"')
+    $ridge = "<use href=`"#t$id`" class=`"rim trees`" y=`"-4`"/><g class=`"trees`"><path id=`"t$id`" d=`"$(Get-Spruces @far $taken)`"/></g><use href=`"#h$id`" class=`"rim`" y=`"-3`"/><g class=`"$class`"><path id=`"h$id`" d=`"$(Get-HillPath @far $bottom)`"/></g>"
+    if ($class -eq 'back') { $ridge = "<g class=`"back`">$ridge</g>" }
     if ($text.Contains('{{ridge}}')) { $text.Replace('{{ridge}}', $ridge) } else { $ridge + $text }
 }
+# The near hill, with the grass or the snow of the season fading into the colour below.
+function Get-Near([object[]] $near, [int] $bottom, [string] $id) { "<g class=`"near`"><path id=`"n$id`" d=`"$(Get-HillPath @near $bottom)`"/></g><use href=`"#n$id`" fill=`"url(#turf)`"/>" }
+# The drawings that a piece of SVG shows, and those that these show.
+$drawings = @{}
+foreach ($part in ((Get-Content (Join-Path $PSScriptRoot 'scenes/shared.svg'), (Join-Path $PSScriptRoot 'scenes/props.svg') -Raw) -join "`n") -replace '\r' -split '(?m)^(?=<g id=")') { if ($part -match '^<g id="(\w+)"') { $drawings[$Matches[1]] = ($part -replace '\n').Trim() } }
+function Get-Drawings([string] $svg, $known = @()) {
+    $found = [System.Collections.Generic.List[string]]::new(); $rest = [System.Collections.Generic.Queue[string]]::new(); $rest.Enqueue($svg)
+    while ($rest.Count) { foreach ($m in [regex]::Matches($rest.Dequeue(), 'href="#(\w+)"')) { $id = $m.Groups[1].Value; if ($drawings[$id] -and $id -notin $found -and $id -notin $known) { $found.Add($id); $rest.Enqueue($drawings[$id]) } } }
+    $found
+}
+function Get-Defs($ids) { "<svg class=`"defs`" width=`"0`" height=`"0`" aria-hidden=`"true`"><defs>$(-join ($ids | ForEach-Object { $drawings[$_] }))</defs></svg>" }
 # For the other pages: a quiet village on top of the footer. The footer stays when pages change, so the front page has it too, hidden.
-$village = "<svg class=`"village`" viewBox=`"0 0 5120 230`" aria-hidden=`"true`">$(Get-Scene 'yours', 'pages' 130 430 0.5 240 'far')<path class=`"near`" d=`"$(Get-HillPath 185 610 2 240)`"/></svg>"
-$template = $template.Replace('{{released}}', ([datetime]$release.published_at).ToString('yyyy-MM-dd')).Replace('{{village}}', ((Get-Content (Join-Path $PSScriptRoot 'scenes/shared.svg') -Raw) -replace '\r?\n', '') + $village)
+$village = "<svg class=`"village`" viewBox=`"0 0 5120 230`" aria-hidden=`"true`">$(Get-Scene 'pages', 'yours' (130, 430, 0.5) (185, 610, 2) 240 'far' 'v')$(Get-Near (185, 610, 2) 240 'v')</svg>"
+$turf = '<linearGradient id="turf" x2="0" y2="1"><stop class="t1"/><stop offset=".75" class="t2"/></linearGradient>'
+$always = Get-Drawings $village   # on every page, because the footer stays when pages change; the front page brings the others itself
+$template = $template.Replace('{{released}}', ([datetime]$release.published_at).ToString('yyyy-MM-dd')).Replace('{{village}}', (Get-Defs $always).Replace('<defs>', "<defs>$turf") + $village)
 
 
 function Write-Page([string] $file, [string] $title, [string] $description, [string] $body, [string] $kind = 'text', [string] $data = '') {
@@ -188,27 +204,26 @@ $cut = "<div class=`"cut`">$svg<div class=`"kept`">$svg</div></div>"
 # Front page, top: the cabin is always there; the snowman, the tree and the drawings in seasons.svg and georgia.svg show in their time (style.css).
 $mist = -join (1..2 | ForEach-Object { '<linearGradient id="mist{0}" x2="0" y2="1"><stop class="m{0}"/><stop offset=".55" class="mist"/></linearGradient>' -f $_ })   # rows far away fade into mist
 $hills = "<svg class=`"hills`" viewBox=`"0 0 5120 420`" aria-hidden=`"true`"><defs>$mist</defs>" +
-    "<path fill=`"url(#mist1)`" d=`"$(Get-HillPath 160 700 3.1 420)`"/><path fill=`"url(#mist2)`" d=`"$(Get-HillPath 208 520 1.2 420)`"/>$(Get-Scene 'cabin', 'snowman', 'tree', 'seasons', 'georgia' 250 430 0.5 420 'back')<path d=`"$(Get-HillPath 325 610 2 420)`"/></svg>"
+    "<path fill=`"url(#mist1)`" d=`"$(Get-HillPath 160 700 3.1 420)`"/><path fill=`"url(#mist2)`" d=`"$(Get-HillPath 208 520 1.2 420)`"/>$(Get-Scene 'cabin', 'snowman', 'tree', 'seasons', 'georgia' (250, 430, 0.5) (325, 610, 2) 420 'back' 'c')<path d=`"$(Get-HillPath 325 610 2 420)`"/></svg>"
 # {{ground:name}}: the land at the bottom of a section, with its own scene. The near hill has the colour of the next section, so one runs into the other.
 $script:grounds = 0
 function Expand-Grounds([string] $html) {
     [regex]::Replace($html, '\{\{ground:([a-z]+)\}\}', {
         param($m)
         $n = ++$script:grounds   # another line of hills for every section
-        "<svg class=`"ground`" viewBox=`"0 0 5120 270`" aria-hidden=`"true`">$(Get-Scene $m.Groups[1].Value 150 (400 + 23 * $n) (0.9 * $n) 290 'far')<path class=`"near`" d=`"$(Get-HillPath 232 (560 + 31 * $n) (1.7 * $n) 290)`"/></svg>"
+        "<svg class=`"ground`" viewBox=`"0 0 5120 270`" aria-hidden=`"true`">$(Get-Scene $m.Groups[1].Value (150, (400 + 23 * $n), (0.9 * $n)) (232, (560 + 31 * $n), (1.7 * $n)) 290 'far' $n)$(Get-Near (232, (560 + 31 * $n), (1.7 * $n)) 290 $n)</svg>"
     })
 }
-# {{shot:name|width|height|alt|phone|clip}}: one picture per look (light, dark, true black), the CSS shows the right one. "phone" adds a readable crop for small screens,
+# {{shot:name|width|height|alt|clip}}: one picture per look (light, dark, true black), the CSS shows the right one.
 # "clip" a short silent video of the same window (clips/<name>-<look>.webm), which front.js plays over the picture.
 function Expand-Shots([string] $html) {
-    [regex]::Replace($html, '\{\{shot:([a-z]+)\|(\d+)\|(\d+)\|([^|}]+)(\|phone)?(\|clip)?\}\}', {
+    [regex]::Replace($html, '\{\{shot:([a-z]+)\|(\d+)\|(\d+)\|([^|}]+)(\|clip)?\}\}', {
         param($m)
         $name = $m.Groups[1].Value
         $pictures = foreach ($look in 'light', 'dark', 'black') {
-            $small = if ($m.Groups[5].Success) { "<source media=`"(max-width: 40rem)`" srcset=`"img/$name-phone-$look.webp`" width=`"760`" height=`"900`">" } else { '' }
-            "<picture class=`"$look`">$small<img src=`"img/$name-$look.webp`" width=`"$($m.Groups[2].Value)`" height=`"$($m.Groups[3].Value)`" alt=`"$($m.Groups[4].Value)`" loading=`"lazy`"></picture>"
+            "<picture class=`"$look`"><img src=`"img/$name-$look.webp`" width=`"$($m.Groups[2].Value)`" height=`"$($m.Groups[3].Value)`" alt=`"$($m.Groups[4].Value)`" loading=`"lazy`"></picture>"
         }
-        $clip = if ($m.Groups[6].Success) {
+        $clip = if ($m.Groups[5].Success) {
             foreach ($look in 'light', 'dark', 'black') { if (-not (Test-Path (Join-Path $PSScriptRoot "clips/$name-$look.webm"))) { throw "The clip $name-$look.webm is missing." } }
             " data-clip=`"$name`""
         } else { '' }
@@ -223,9 +238,11 @@ $facts = [ordered]@{
     softwareVersion = $version.TrimStart('v'); datePublished = ([datetime]$release.published_at).ToString('yyyy-MM-dd'); downloadUrl = "${address}download.html"
     license = "$repo/blob/main/LICENSE"; sameAs = $repo; offers = [ordered]@{ '@type' = 'Offer'; price = '0'; priceCurrency = 'USD' }
 }
+$front = (Expand-Grounds (Get-Content (Join-Path $PSScriptRoot 'index.body.html') -Raw)).Replace('{{hills}}', $hills)
+$front = (Get-Defs (Get-Drawings $front $always)) + $front
 $data = "<script type=`"application/ld+json`">$($facts | ConvertTo-Json -Compress -EscapeHandling EscapeHtml)</script>`n"
 Write-Page 'index.html' '' 'Free music player and organizer for Windows and Linux: local files, YouTube, SoundCloud and Bandcamp in one library. No accounts, no tracking.' `
-    (Expand-Shots (Expand-Grounds (Get-Content (Join-Path $PSScriptRoot 'index.body.html') -Raw)).Replace('{{cut}}', $cut).Replace('{{version}}', $enc::HtmlEncode($version)).Replace('{{date}}', $date).Replace('{{windows}}', $first.Windows).Replace('{{linux}}', $first.Linux).Replace('{{wave}}', $wave).Replace('{{hills}}', $hills)) 'home' $data
+    (Expand-Shots $front.Replace('{{cut}}', $cut).Replace('{{version}}', $enc::HtmlEncode($version)).Replace('{{date}}', $date).Replace('{{windows}}', $first.Windows).Replace('{{linux}}', $first.Linux).Replace('{{wave}}', $wave)) 'home' $data
 
 Write-Page 'legal.html' 'Legal and safety' 'Terms, privacy, security, licences and safety notices of NullWave in one place.' `
     ((Get-Content (Join-Path $PSScriptRoot 'legal.body.html') -Raw).Replace('{{license}}', $enc::HtmlEncode((Get-Content (Join-Path $root 'LICENSE') -Raw))))

@@ -28,21 +28,20 @@
   const ua = navigator.userAgent;
   root.dataset.os = /Windows/.test(ua) ? 'windows' : /Linux/.test(ua) && !/Android|CrOS/.test(ua) ? 'linux' : 'other';
   // The season and the special days, by the clock of the device. A season is always on: its colours and drawings are in style.css and scenes/, what moves is in decor.js.
-  // To see another day: ?day=1224, ?day=easter, ?day=pascha, ?day=autumn, or the menu at the bottom of the page.
-  const seasons = { winter: 'Winter', thaw: 'Late winter', spring: 'Spring', summer: 'Summer', autumn: 'Autumn' };
+  // For testing only, nothing on the page leads there: ?day=1224, ?day=easter, ?day=pascha, ?day=autumn.
   const byMonth = ['winter', 'thaw', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter'];
-  // Special days: first day, last day, part, name, and "true" for a day of Georgia. A new day is a line here; its drawings are in scenes/ and style.css.
+  // Special days: first day, last day, part and name. A new day is a line here; its drawings are in scenes/ and style.css.
   // The first one that fits is shown, so short ones come first; days with the same dates are shown together. A day that moves is [rule, days after it].
   // "full" and "people": the drawing takes the place beside the cabin, or that of the person there.
   const special = [
-    ['0213', '0213', 'radio', 'World Radio Day'], ['0214', '0214', 'valentine', "Valentine's Day"], ['0303', '0303', 'flowers full', "Mother's Day in Georgia", true], ['0308', '0308', 'flowers full', "International Women's Day"],
-    ['0401', '0401', 'april', 'April Fools'], ['0409', '0409', 'remember people', 'National Unity Day of Georgia', true], ['0414', '0414', 'letters', 'Georgian Language Day', true],
-    [[western, -2], [western, 1], 'easter full', 'Easter'], [[orthodox, -2], [orthodox, 1], 'easter pascha full', 'Orthodox Easter', true],
-    ['0509', '0509', 'remember people', 'Victory Day in Georgia', true], ['0512', '0512', 'church full', "St Andrew's Day in Georgia", true],
-    ['0518', '0518', 'trio people', 'National Dress Day of Georgia', true], ['0526', '0526', 'birthday full', "NullWave's birthday"], ['0526', '0526', 'georgia trio people', 'Independence Day of Georgia', true], ['0621', '0621', 'music', 'World Music Day'],
-    ['0812', '0812', 'perseids georgia people', 'Didgoroba, the Battle of Didgori', true], ['0813', '0813', 'perseids', 'Shooting stars'], ['0825', '0825', 'linux', 'Birthday of Linux'], ['0828', '0828', 'church full', "Mariamoba, St Mary's Day", true], [[firstSaturday, 0], [firstSaturday, 1], 'tbilisoba trio people full', 'Tbilisoba, the day of Tbilisi', true],
-    ['1014', '1014', 'church full', 'Mtskhetoba, day of the cathedral', true], ['0915', '1015', 'rtveli people full', 'Rtveli, the grape harvest', true], ['1025', '1031', 'halloween', 'Halloween'], ['1123', '1123', 'church full', "Giorgoba, St George's Day", true],
-    ['0107', '0107', 'alilo', 'Orthodox Christmas', true], ['0113', '0114', 'fireworks', 'Old New Year', true], ['0119', '0119', 'church full', 'Natlisgeba, Epiphany in Georgia', true], ['1224', '1226', 'sleigh', 'Christmas'], ['0102', '0102', 'fireworks', 'Bedoba, the Day of Fate', true], ['1231', '0102', 'fireworks', 'New Year'],
+    ['0213', '0213', 'radio', 'World Radio Day'], ['0214', '0214', 'valentine', "Valentine's Day"], ['0303', '0303', 'flowers full', "Mother's Day in Georgia"], ['0308', '0308', 'flowers full', "International Women's Day"],
+    ['0401', '0401', 'april', 'April Fools'], ['0409', '0409', 'remember people', 'National Unity Day of Georgia'], ['0414', '0414', 'letters', 'Georgian Language Day'],
+    [[western, -2], [western, 1], 'easter full', 'Easter'], [[orthodox, -2], [orthodox, 1], 'easter pascha full', 'Orthodox Easter'],
+    ['0509', '0509', 'remember people', 'Victory Day in Georgia'], ['0512', '0512', 'church full', "St Andrew's Day in Georgia"],
+    ['0518', '0518', 'trio people', 'National Dress Day of Georgia'], ['0526', '0526', 'birthday full', "NullWave's birthday"], ['0526', '0526', 'georgia trio people', 'Independence Day of Georgia'], ['0621', '0621', 'music', 'World Music Day'],
+    ['0812', '0812', 'perseids georgia people', 'Didgoroba, the Battle of Didgori'], ['0813', '0813', 'perseids', 'Shooting stars'], ['0825', '0825', 'linux', 'Birthday of Linux'], ['0828', '0828', 'church full', "Mariamoba, St Mary's Day"], [[firstSaturday, 0], [firstSaturday, 1], 'tbilisoba trio people full', 'Tbilisoba, the day of Tbilisi'],
+    ['1014', '1014', 'church full', 'Mtskhetoba, day of the cathedral'], ['0915', '1015', 'rtveli people full', 'Rtveli, the grape harvest'], ['1025', '1031', 'halloween', 'Halloween'], ['1123', '1123', 'church full', "Giorgoba, St George's Day"],
+    ['0107', '0107', 'alilo', 'Orthodox Christmas'], ['0113', '0114', 'fireworks', 'Old New Year'], ['0119', '0119', 'church full', 'Natlisgeba, Epiphany in Georgia'], ['1224', '1226', 'sleigh', 'Christmas'], ['0102', '0102', 'fireworks', 'Bedoba, the Day of Fate'], ['1231', '0102', 'fireworks', 'New Year'],
   ];
   const winterParts = [['1201', '0107', 'lights'], ['1231', '0119', 'chichilaki']]; // together with the days above
   // South of the tropics the seasons are the other way round. The time zone of the device says so; it stays in the browser.
@@ -66,10 +65,10 @@
     date.setDate(date.getDate() + point[1]);
     return date;
   }
-  const valueOf = ([first, , part]) => (typeof first === 'string' ? first : part.split(' ').at(first[0] === orthodox ? 1 : 0)); // in the menu and in ?day=
+  const valueOf = ([first, , part]) => (typeof first === 'string' ? first : part.split(' ').at(first[0] === orthodox ? 1 : 0)); // for ?day=
   // What is on. "want" is empty (today), a month and day, the name of a day that moves (both: the next time it comes), or the name of a season.
   function find(want) {
-    if (Object.hasOwn(seasons, want)) return { season: want, parts: [], names: [], year: 0 };
+    if (byMonth.includes(want)) return { season: want, parts: [], names: [], year: 0 };
     const today = new Date();
     today.setHours(12, 0, 0, 0);
     const chosen = special.find((d) => valueOf(d) === want), point = chosen?.[0] ?? (/^\d{4}$/.test(want) ? want : null);
@@ -82,11 +81,12 @@
   }
   // No seasons with "more contrast", with Windows contrast themes, and in browsers from before 2024.
   const plain = matchMedia('(prefers-contrast: more), (forced-colors: active)').matches || !CSS.supports('color', 'light-dark(red, red)');
-  let decorated = true, picked = new URLSearchParams(location.search).get('day') ?? '', now;
+  let decorated = true, now;
+  const wanted = new URLSearchParams(location.search).get('day') ?? '';
   try { decorated = localStorage.getItem('decorations') !== 'off'; } catch { /* as above */ }
   // The season stays when decorations are off; what moves and the special day go.
   function dress() {
-    now = find(picked);
+    now = find(wanted);
     if (!plain) root.dataset.season = now.season;
     root.dataset.scene = decorated && !plain ? [now.season, ...now.parts].join(' ') : '';
     root.style.setProperty('--age', now.year - 2026); // candles on the birthday cake
@@ -144,10 +144,12 @@
       dress();
       decorations();
     });
-    document.addEventListener('change', (e) => {
-      if (!e.target.closest('.season')) return;
-      picked = e.target.value;
-      animate('look', () => { dress(); decorations(); });
+    // A tab that stayed open over midnight: the new day shows when the visitor comes back.
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) return;
+      const before = root.dataset.scene;
+      dress();
+      if (root.dataset.scene !== before) decorations();
     });
     extras();
   });
@@ -223,23 +225,10 @@
     if (window.frontPage) return window.frontPage();
     load('front.js', () => { root.dataset.front = ''; if (document.querySelector('.home')) window.frontPage(); });
   }
-  // "Season: Today" next to the decorations button. It shows any other season or day until the page is loaded again.
-  function seasonMenu() {
-    const label = Object.assign(document.createElement('label'), { className: 'season', textContent: 'Season ' }), menu = document.createElement('select');
-    const group = (name, list) => { const g = Object.assign(document.createElement('optgroup'), { label: name }); g.append(...list.map(([value, text]) => new Option(text, value))); return g; };
-    const list = (georgia) => special.filter((d) => !!d[4] === georgia).map((d) => [valueOf(d), d[3]]), names = find('').names.join(', ');
-    menu.append(new Option(names ? `Today: ${names}` : 'Today', ''), group('Seasons', Object.entries(seasons)), group('Special days', list(false)), group('Days in Georgia', list(true)));
-    if (picked && ![...menu.options].some((o) => o.value === picked)) menu.append(new Option(find(picked).names.join(', ') || `Day ${picked}`, picked)); // from ?day=
-    label.append(menu);
-    return label;
-  }
   function decorations() {
     if (plain) return;
     for (const button of document.querySelectorAll('.decorations')) {
       button.hidden = false; button.textContent = decorated ? 'Turn decorations off' : 'Turn decorations on';
-      if (!button.nextElementSibling?.matches('.season')) button.after(seasonMenu());
-      const menu = button.nextElementSibling.lastChild;
-      if (menu.value !== picked) menu.value = picked; // two days can have the same date: the chosen name stays
     }
     for (const wish of document.querySelectorAll('.wish')) { wish.hidden = !(now.names.includes("NullWave's birthday") && now.year > 2026); wish.textContent = `NullWave is ${now.year - 2026} ${now.year === 2027 ? 'year' : 'years'} old today.`; }
     if (!root.dataset.scene) return;
