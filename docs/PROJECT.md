@@ -49,7 +49,8 @@ same person; it also needs write access and goes through pull requests like any 
 - **Major** releases (0.5.0 Blue Orchid, 0.6.0 Oxeye Daisy, 0.7.0 Christmas Rose) are named after a **flower**, and the flower also gives the signature edition its colors.
 - **Minor** releases (0.7.1, 0.7.2 ...) are named after a **painting** (the wallpapers already in the app: Starry Night, The Great Wave, Impression Sunrise, Starry Rhone, The Fighting
   Temeraire, Earthrise). Topic words like "Foundations" or "Launch Readiness" are not names; 0.6.6 and older keep theirs in the history.
-- Order: 0.7.0 on 2-3 Jan 2027, 0.7.1 pairing and the features still hidden, 0.7.2 fingerprint job, 0.8.0 Subsonic server ([ROADMAP](../ROADMAP.md)).
+- Order: 0.7.0 on 2-3 Jan 2027, 0.7.1 pairing and the features still hidden, 0.7.2 lasting song keys, 0.8.0 phone server (Subsonic), then song recognition ([ROADMAP](../ROADMAP.md)).
+  Changed by the owner on 24-Dec-2026: the server comes before recognition, because the phone is where they listen most.
 
 ## Product decisions
 
@@ -62,7 +63,7 @@ same person; it also needs write access and goes through pull requests like any 
 - Better tags (22-Dec-2026, moved to 0.7.1 on 23-Dec-2026): measure first, then decide; better tags for existing features, no new smart playlists yet; genre and year only as tags, no new columns.
   Reason: smart playlists are often the same or hold 2-5 tracks, because tracks carry too little genre, mood and year.
 - Track identity: AcoustID lookup is opt-in with a plain explanation (what is sent, to whom, when). Only file and download recognition is promised; microphone mode is an experiment.
-  Schema in 0.7.0 (done), working feature about 0.7.2.
+  Schema in 0.7.0 (done), working feature after 0.8.0.
 - Wipe everything wipes everything, without exceptions; songs go to the Recycle Bin, never a hard delete.
 
 **Interface**
@@ -80,7 +81,7 @@ same person; it also needs write access and goes through pull requests like any 
 **Website and signing**
 - `github.io` address, built from `site/` in this repository, docs pages reuse `GUIDE.md`. No custom domain.
 - SignPath (free signing) was put off by the owner on 23-Dec-2026: it wants independent reviews of the project first.
-- Release banners are made by hand by the owner ([FUTURE-DESIGN 5b](FUTURE-DESIGN.md)).
+- Release banners: Claude draws two or three, the owner chooses; no generated images ([FUTURE-DESIGN 5b](FUTURE-DESIGN.md)).
 
 ## Owner answers of 24-Dec-2026
 

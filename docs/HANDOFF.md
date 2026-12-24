@@ -19,7 +19,7 @@ There is no 0.6.7. Schema 13 is in: no more database changes in 0.7.0. Debug and
 | Small points left open | listed in FEDORA-BUGS.md, planned for 0.7.1 (`ROADMAP.md`); none stops the release |
 | Windows, at `f498aa0` | tests, builds, "Wipe everything" and "Restart to update" are fine. One small gap found (FEDORA-BUGS, "Left open": a link that is still looked up) |
 
-Who does what: the Windows session has the website, the front end and `dev/v0.7.1`; the Fedora session has the back end of 0.7.0.
+Who does what: the Windows session has the website, the front end, `dev/v0.7.1` and all testing (owner, 24-Dec-2026: the PC is stronger, and it has the Sandbox and the VMs); the Fedora session has the back end and the docs of 0.7.0.
 
 **Shown to everyone since 23-Dec-2026:** lyrics, plugin store, all audio features, track editor, command palette with online search. To see what users see: `--dev --release-view`.
 **Still hidden (0.7.1):** cover editor, splitting long mixes, cutting non-music parts, "Finish setting up" card, access levels for paired devices.
@@ -31,11 +31,11 @@ Changelog lines to use when two of them are shown:
 1. Owner: the boxes still open in [HOME-TESTS.md](HOME-TESTS.md) (support bundle, laptop battery, audio by ear), section B of
    [FEDORA-CHECKLIST-0.7.0.md](FEDORA-CHECKLIST-0.7.0.md), and Stop once on a real playlist download. Claude's part of the Fedora checklist is done; results and bugs are in [FEDORA-BUGS.md](FEDORA-BUGS.md).
    Open there: the pairing clock (item 19) and the small points under "Left open" of the code audit; none stops the release. 5 and 6 are not ours.
-2. Release banner: drafts are there, the owner chooses (the README screenshots are new since 23-Dec-2026).
+2. Release banner: done (owner, 24-Dec-2026: the drawn flower). Picture `docs/screenshots/release-0.7.0.webp`, source `site/banners/release-0.7.0.html`. It is at the top of the release notes and shows once the tag `v0.7.0` exists.
 3. Release rehearsal: done 23-Dec-2026 after the last fixes (run 51395035237 from `613ecf9`, all green, nothing published). Windows x64: hashes match and the portable build walked
    through every screen without a warning. Linux x64: tar.gz and AppImage start, play and exit, update from 0.6.6 works. Not started by anyone: the ARM64 packages.
    **Do it again before the release:** the fixes of 24-Dec-2026 changed code. The Windows session does this.
-4. Release, 02-Jan-2027 (version, CHANGELOG date and `docs/RELEASE-NOTES-0.7.0.md` are ready; change the date in CHANGELOG if the day moves): banner, PR to `main` ("Rebase and merge"), tag `v0.7.0` on `main`.
+4. Release, 02-Jan-2027 (version, CHANGELOG date and `docs/RELEASE-NOTES-0.7.0.md` are ready; change the date in CHANGELOG if the day moves): PR to `main` ("Rebase and merge"), tag `v0.7.0` on `main`.
    The tag builds a draft and then waits: GitHub asks the owner to approve (Actions > the run > Review deployments, within 30 days). Look at the draft first. Approve publishes it and starts the WinGet workflow; Reject leaves the draft.
    The approval comes from the environment `release` (Settings > Environments, reviewer ZenQuantDev, only `v*` tags). `verify` stops the run if the reviewer is missing.
    A failed smoke walk stops the release too. If the runner was at fault, run the job again.
@@ -49,8 +49,6 @@ Fixes for 0.7.0 go to `dev/v0.7.0` first and are then taken over into `dev/v0.7.
 **Owner answers of 24-Dec-2026** (sync, phone, download button, full-screen player, bugs before a release): [PROJECT.md](PROJECT.md), "Owner answers of 24-Dec-2026".
 
 **Waiting for the owner:**
-- Release banner: choose one of two drafts by Claude (24-Dec-2026, a drawn Christmas rose or the winter print by Hiroshige), or say what to change. They are on the Fedora laptop in `artifacts/banners/release-0.7.0/`, not in git.
-- Order of the versions (proposal by Claude): 0.7.2 only gets the lasting song keys that the phone server needs, then the phone server (0.8.0), then song recognition. Reason: the owner listens mostly on the phone.
 - **Clipboard question.** Reading the clipboard has not worked since Avalonia 12 (`ClipboardHelper.GetTextAsync` looks for methods that no longer exist). The fix is
   one line (`await clipboard.TryGetTextAsync()`), but it was **not** made: opening the Add box would then look up a copied link online without a click, and
   opening Profile would load a copied profile code by itself. `PRIVACY.md` says nothing about it. Proposal: 0.7.1, with a small "Add this link?" message first.
