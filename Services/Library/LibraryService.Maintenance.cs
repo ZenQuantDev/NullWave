@@ -232,6 +232,9 @@ public partial class LibraryService
         var results = new List<(Track Track, string Path)>();
         var metaUpdates = new List<(Track Track, string? Title, string? Artist)>();
 
+        static bool NoTitle(Track t) => t.Title == t.Url || string.IsNullOrWhiteSpace(t.Title);
+        static bool NoArtist(Track t) => t.Artist == "Unknown" || string.IsNullOrWhiteSpace(t.Artist);
+
         foreach (var t in sc)
         {
             if (ct.IsCancellationRequested) break;
@@ -241,8 +244,8 @@ public partial class LibraryService
                 if (!string.IsNullOrEmpty(thumb) && string.IsNullOrEmpty(t.AlbumArtPath)) results.Add((t, thumb));
 
                 string? newTitle = null, newArtist = null;
-                if ((t.Title == t.Url || string.IsNullOrWhiteSpace(t.Title)) && !string.IsNullOrWhiteSpace(title)) newTitle = title;
-                if ((t.Artist == "Unknown" || string.IsNullOrWhiteSpace(t.Artist)) && !string.IsNullOrWhiteSpace(artist)) newArtist = artist;
+                if (NoTitle(t) && !string.IsNullOrWhiteSpace(title)) newTitle = title;
+                if (NoArtist(t) && !string.IsNullOrWhiteSpace(artist)) newArtist = artist;
                 if (newTitle != null || newArtist != null) metaUpdates.Add((t, newTitle, newArtist));
             }
             catch (Exception ex) { Log.Warning(ex, "[LibraryService] SC backfill failed for {Title}", t.Title); }
@@ -252,11 +255,13 @@ public partial class LibraryService
 
         Dispatcher.UIThread.Post(() =>
         {
+            // A cover, title or artist the person set while the search ran stays.
+            results.RemoveAll(r => !string.IsNullOrEmpty(r.Track.AlbumArtPath) && File.Exists(r.Track.AlbumArtPath));
             foreach (var (t, p) in results) t.AlbumArtPath = p;
             foreach (var (t, ti, ar) in metaUpdates)
             {
-                if (ti != null) t.Title = ti;
-                if (ar != null) t.Artist = ar;
+                if (ti != null && NoTitle(t)) t.Title = ti;
+                if (ar != null && NoArtist(t)) t.Artist = ar;
             }
             StateVersion++;
             _ = Task.Run(() => SaveAll(results.Select(r => r.Track).Concat(metaUpdates.Select(m => m.Track))));

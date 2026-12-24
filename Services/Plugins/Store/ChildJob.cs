@@ -8,7 +8,7 @@ namespace NullWave.Services.Plugins;
 /// <summary>
 /// Windows Job Object around a plugin child: it dies with the app, cannot start other processes, and cannot grow past a
 /// memory ceiling. It does not limit files or the network, so it is a first layer, not a sandbox.
-/// Other systems: not applied yet (see docs/research/13-plugin-sandbox.md for Linux and macOS).
+/// Other systems: not applied yet.
 /// </summary>
 internal sealed class ChildJob : IDisposable
 {

@@ -66,7 +66,7 @@ public partial class SettingsViewModel
     public bool IsYouTubeKeyValid => !string.IsNullOrWhiteSpace(YouTubeApiKey) && YouTubeApiKey.StartsWith("AIza", System.StringComparison.OrdinalIgnoreCase) && YouTubeApiKey.Length >= 30;
     public bool IsLastFmKeyValid => !string.IsNullOrWhiteSpace(LastFmApiKey) && LastFmApiKey.Length == 32;
     public bool IsOpenWeatherKeyValid => !string.IsNullOrWhiteSpace(OpenWeatherApiKey) && OpenWeatherApiKey.Length == 32;
-    public bool IsWeakerKeyStorageActive => _keyStore.UsesWeakerFallback;
+    public bool IsWeakerKeyStorageActive => _keyStore.UsesWeakerFallback || _keyStore.IsProtectorMissing;
     public string KeyStorageFallbackNotice => _keyStore.IsProtectorMissing
         ? L("Toast_KeyStoreUnreadable")
         : OperatingSystem.IsLinux()
@@ -116,8 +116,9 @@ public partial class SettingsViewModel
             if (string.IsNullOrWhiteSpace(value))
             {
                 // Emptied by the person. A box that was empty from the start says nothing: the keyring may have been locked.
-                if (value.Length > 0 || !_shownKeys.Remove(name)) return;
+                if (value.Length > 0 || !_shownKeys.Contains(name)) return;
                 _keyStore.DeleteKey(name);
+                _shownKeys.Remove(name); // only now: a locked keyring throws, and the next try must still delete it
             }
             else { _keyStore.SaveKey(name, value); _shownKeys.Add(name); }
             saved.Add(name);

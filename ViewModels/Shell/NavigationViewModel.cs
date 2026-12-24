@@ -378,7 +378,7 @@ public class NavigationViewModel : ViewModelBase
         }
 
         UnpinnedPlaylists.Clear();
-        foreach (var playlist in _playlists.GetAll().Where(p => p.FolderId == null && !pinnedIds.Contains(p.Id)))
+        foreach (var playlist in _playlists.GetAll().Where(p => (p.FolderId is not { } f || _playlists.GetFolderById(f) == null) && !pinnedIds.Contains(p.Id)))
             UnpinnedPlaylists.Add(playlist);
 
         FolderNodes.Clear();

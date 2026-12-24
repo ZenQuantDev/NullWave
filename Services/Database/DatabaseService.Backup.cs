@@ -212,9 +212,10 @@ public partial class DatabaseService
     /// </summary>
     internal static DatabaseRecovery ReplaceDamaged(string dbPath, string backupDir)
     {
-        // Automatic backups by the UTC stamp their names end in; anything else (manual, replaced by a restore) last.
+        // Automatic backups by the UTC stamp their names end in, those from a wrong clock after them; anything else (manual, replaced by a restore) last.
         var all = Directory.Exists(backupDir) ? Directory.GetFiles(backupDir, "*.db") : [];
         var good = all.OrderByDescending(f => IsAutomaticBackup(f))
+            .ThenBy(IsFromTheFuture)
             .ThenByDescending(f => IsAutomaticBackup(f) ? Path.GetFileNameWithoutExtension(f)[^15..] : File.GetLastWriteTimeUtc(f).ToString("yyyyMMdd-HHmmss"), StringComparer.Ordinal)
             .FirstOrDefault(IsValidDatabase);
 
@@ -238,6 +239,10 @@ public partial class DatabaseService
 
     private static bool IsAutomaticBackup(string path) =>
         System.Text.RegularExpressions.Regex.IsMatch(Path.GetFileName(path), @"^(library|before-\d[\w.+-]*)-\d{8}-\d{6}\.db$");
+
+    // Made while the clock was ahead. Not the newest, whatever the name says: real backups come before it.
+    private static bool IsFromTheFuture(string path) =>
+        IsAutomaticBackup(path) && string.CompareOrdinal(Path.GetFileNameWithoutExtension(path)[^15..], UtcTime.FileStamp()) > 0;
 
     // 2: an older library does not know about newer covers, so the sweep would delete them.
     private static string KeepCoversMarker(string dbPath) => Path.Combine(Path.GetDirectoryName(dbPath)!, "keep-covers");
@@ -315,13 +320,15 @@ public partial class DatabaseService
             : null;
     }
 
-    private void PruneOldBackups(string backupDir, int retentionCount)
+    /// <summary>Deletes all but the newest rolling backups. Those dated in the future go first, else they would push out every new one.</summary>
+    internal static void PruneOldBackups(string backupDir, int retentionCount)
     {
         try
         {
             var backupFiles = Directory.GetFiles(backupDir, "library-*.db")
                 .Select(f => new FileInfo(f))
-                .OrderByDescending(f => f.Name, StringComparer.Ordinal)
+                .OrderBy(f => IsFromTheFuture(f.Name))
+                .ThenByDescending(f => f.Name, StringComparer.Ordinal)
                 .ToList();
 
             if (backupFiles.Count > retentionCount)

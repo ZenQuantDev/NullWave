@@ -76,6 +76,9 @@ public class SecureDeleteService
         Directory.CreateDirectory(target);
         try
         {
+            // SQLite writes the copy: the app still has the library open, and a checkpoint between two file copies would tear it.
+            if (files[0].EndsWith("library.db", StringComparison.Ordinal) && VacuumInto(files[0], Path.Combine(target, "library.db")))
+                files.RemoveAll(f => Path.GetFileName(f).StartsWith("library.db", StringComparison.Ordinal));
             foreach (var file in files) File.Copy(file, Path.Combine(target, Path.GetFileName(file)), overwrite: true);
             if (!SettingsSnapshot.Write(dataDir, SettingsSnapshot.PathFor(Path.Combine(target, "library.db"))))
                 throw new IOException("The settings could not be copied to " + target);
@@ -86,6 +89,14 @@ public class SecureDeleteService
             try { Directory.Delete(target, true); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log.Debug(ex, "[SecureDeleteService] Could not remove the half copy"); }
             throw;
         }
+    }
+
+    // False for a damaged library: its files are then copied as they are.
+    private static bool VacuumInto(string from, string to)
+    {
+        try { using var db = new SQLite.SQLiteConnection(from, SQLite.SQLiteOpenFlags.ReadOnly); db.Execute("VACUUM INTO ?", to); return true; }
+        catch (SQLite.SQLiteException ex) when (ex.Result is SQLite.SQLite3.Result.Corrupt or SQLite.SQLite3.Result.NonDBFile) { File.Delete(to); return false; }
+        catch (SQLite.SQLiteException ex) { throw new IOException("The library could not be copied: " + ex.Message, ex); }
     }
 
     /// <summary>The backup made just before a wipe goes to the Documents folder (the home folder on a system without one), which the wipe never touches.</summary>

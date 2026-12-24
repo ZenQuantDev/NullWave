@@ -164,7 +164,7 @@ public class ToastService : INotifyPropertyChanged
             {
                 notification.ShowActionButton = true;
                 notification.ActionButtonText = actionText;
-                notification.ActionCommand = new RelayCommand(() => { actionCallback(); Dismiss(notification); });
+                notification.ActionCommand = new RelayCommand(() => { Dismiss(notification); actionCallback(); });
             }
             else
             {
@@ -230,7 +230,7 @@ public class ToastService : INotifyPropertyChanged
         {
             notification.ShowActionButton = true;
             notification.ActionButtonText = actionText;
-            notification.ActionCommand = new RelayCommand(() => { actionCallback(); Dismiss(notification); });
+            notification.ActionCommand = new RelayCommand(() => { Dismiss(notification); actionCallback(); });
         }
         else
         {
