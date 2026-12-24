@@ -61,7 +61,7 @@ public partial class PlayerViewModel
             _navigator.CycleRepeat();
             OnPropertyChanged(nameof(RepeatMode)); OnPropertyChanged(nameof(RepeatIconKind)); OnPropertyChanged(nameof(RepeatTooltip));
             OnPropertyChanged(nameof(IsRepeat)); OnPropertyChanged(nameof(RepeatForeground));
-            RebuildAutoQueue();
+            if (_activePlaylist == null && !IsShuffle) RebuildAutoQueue(); // only library order wraps round in the queue
         });
 
         ToggleMuteCommand = new RelayCommand(() =>
