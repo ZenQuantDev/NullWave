@@ -7,7 +7,7 @@ The docs were cleaned up on 23-Dec-2026: older records, diaries and full specs o
 ## Start here
 
 **State.** 0.7.0 is feature-complete and in **feature freeze** (owner, 22-Dec-2026): only fixes, texts and docs. New ideas go to `ROADMAP.md` for 0.7.1 or later.
-There is no 0.6.7. Schema 13 is in: no more database changes in 0.7.0. Debug and Release build with 0 warnings, 2603 tests pass (24-Dec-2026, Fedora).
+There is no 0.6.7. Schema 13 is in: no more database changes in 0.7.0. Debug and Release build with 0 warnings, 2608 tests pass (24-Dec-2026, Fedora).
 
 **Code audit, 24-Dec-2026: finished.** The back end was read for bugs, then the fixes and the code around them twice more. The list, with what is left: [FEDORA-BUGS.md](FEDORA-BUGS.md), "Code audit of 24-Dec-2026".
 
@@ -39,13 +39,13 @@ Changelog lines to use when two of them are shown:
 2. Release banner: done (owner, 24-Dec-2026: the drawn flower). Picture `docs/screenshots/release-0.7.0.webp`, source `site/banners/release-0.7.0.html`. It is at the top of the release notes and shows once the tag `v0.7.0` exists.
 3. Release rehearsal: built again 24-Dec-2026 (run 51599235415 from `2741c50`, all green, nothing published). The portable builds for Windows x64,
    Windows ARM64 and Linux ARM64 walked through all 77 steps on GitHub, 0 failed, with an empty library, so no song was played there.
-   The Windows x64 packages passed in the Sandbox (24-Dec-2026, screen 1520 x 823): update from 0.6.6 with 50 songs kept, all windows fit, MP3 length in the library, seek bar, profile name at quit, update schedule after language changes, logo, `nullwave://` link, plugin install, second start, portable. **Left:** four small fixes came after them (FEDORA-BUGS, "Four small points"), so build once more before the release (waits for the owner's yes).
-   The Linux x64 packages passed too (Windows session, 24-Dec-2026): portable and AppImage on Ubuntu 26.04.1 and Arch, 77 of 77 steps each, a 40 s MP3 shows its length before playing and plays. Not tried: length on the Files page, the crossfade setting after an update, an update from 0.6.6 on Linux, sound by ear on Linux.
+   The Windows x64 packages passed in the Sandbox (24-Dec-2026, screen 1520 x 823): update from 0.6.6 with 50 songs kept, all windows fit, MP3 length in the library, seek bar, profile name at quit, update schedule after language changes, logo, `nullwave://` link, plugin install, second start, portable. **Left:** four small fixes came after them (FEDORA-BUGS, "Four small points"), so it was built once more: run 51633644011 from `abed1cc`, 24-Dec-2026, all green, nothing published. **Its x64 packages passed too** (Windows session, 24-Dec-2026; Windows Sandbox, Ubuntu 26.04.1, Arch), no bug found: 0.6.6 to 0.7.0 with 50 songs and the crossfade setting kept, lengths and bitrates on the Files page, the four small fixes, 77 of 77 steps. Not tried: the built-in updater on Linux (the AppImage was replaced by hand), sound by ear. **App code changed after it** (dragging files into the window, message for a missing file; FEDORA-BUGS, "Found by the owner's hand test"), so it has to be built and tried once more.
+   The Linux x64 packages passed too (Windows session, 24-Dec-2026): portable and AppImage on Ubuntu 26.04.1 and Arch, 77 of 77 steps each, a 40 s MP3 shows its length before playing and plays.
    CI of `9a63f18` failed once on Linux (24-Dec-2026) and passed when run again: `EmptiedKeyTests` could not start, "a different thread owns it". Not an app bug: between two UI tests the first thread that asks owns Avalonia's dispatcher, and late background work of an earlier test can be that thread (same error reproduced with a test thread; which test it was on CI is not known). The test setup (`BuildAvaloniaApp` in `SettingsViewBindingTests`) now asks first: much rarer, not impossible. If it comes back, run the job again.
 4. Release, 02-Jan-2027 (version, CHANGELOG date and `docs/RELEASE-NOTES-0.7.0.md` are ready; change the date in CHANGELOG if the day moves): PR to `main`, then tag `v0.7.0` on `main`.
    **Do not count on the "Rebase and merge" button:** GitHub allows it for at most [100 commits](https://docs.github.com/en/repositories/creating-and-managing-repositories/repository-limits), and this branch has more than 130, one of them a merge commit, which `main` refuses.
    **And never open the PR from `dev/v0.7.0` itself:** GitHub deletes the branch of a merged PR by itself (it did so with `dev/v0.6.6`), and this one must stay (step 5).
-   Proposal, needs the owner's yes on the day (0.6.6 with its 192 commits also reached `main` by a push):
+   The way (owner's yes, 24-Dec-2026; ask once more before the last push to `main`; 0.6.6 with its 192 commits also reached `main` by a push):
    `git fetch origin main`, `git switch -c release/v0.7.0 dev/v0.7.0`, `git rebase origin/main`, push that branch, open the PR from it, wait until CI is green, then `git push origin release/v0.7.0:main`. GitHub then shows the PR as merged.
    The owner may push there (exception in the rules of `main`). Tried on 24-Dec-2026 in a throwaway copy, without pushing: 2 seconds, no conflict, 124 commits, the same files.
    The tag builds a draft and then waits: GitHub asks the owner to approve (Actions > the run > Review deployments, within 30 days). Look at the draft first. Approve publishes it and starts the WinGet workflow; Reject leaves the draft.
@@ -55,6 +55,8 @@ Changelog lines to use when two of them are shown:
 
 **0.7.1 (branch `dev/v0.7.1`, target about 18-Jan-2027; owner, 23-Dec-2026):** main topic **pairing**, for own devices and friends: plan, steps and ideas in [PAIRING.md](PAIRING.md) (parts may ship in 0.7.2 or 0.7.3).
 Also: show the features still hidden, better tags (first the owner sends the numbers of the library health button, then decide how much of FUTURE-DESIGN 19), convert songs and covers; the full list is in `ROADMAP.md`.
+**Deadline (owner, 24-Dec-2026): most features are finished by 04-Jan-2027.** After that the owner has no time for big work, so everything that needs them (trying the app, choosing designs, sign-ups, texts) comes before that day.
+**Open, owner decides in January:** does 0.7.1 wait for pairing, or does pairing move to 0.7.2 if it is not tested in time? Not decided on 24-Dec-2026; ask again around 10-Jan-2027.
 **After the present work is checked** (owner, 24-Dec-2026): sync, full-screen player, yearly recap, downloadable wallpapers and system notifications, built in the 0.7.1 branch but hidden until a later version. Plan and start conditions: [FUTURE-DESIGN 27](FUTURE-DESIGN.md). Do not start them yet.
 **New rule:** at most 15 commits a day per session ([PROJECT.md](PROJECT.md), "Standing rules").
 Fixes for 0.7.0 go to `dev/v0.7.0` first and are then taken over into `dev/v0.7.1`.

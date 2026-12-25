@@ -60,6 +60,23 @@ public sealed class ImportCopyTests : IDisposable
     }
 
     [Fact]
+    public async Task Dropping_one_song_that_is_already_there_says_so()
+    {
+        ToastService.Instance.ResetForTests();
+        using var prefs = new PreferencesService(Path.Combine(_root, "prefs.json"));
+        prefs.Update(p => p.ImportMode = "Keep");
+        var import = new ImportViewModel(_library, Metadata(), prefs);
+        string[] song = [Source("Artist - Song.mp3")];
+
+        Assert.Equal(1, (await import.ImportDroppedPathsAsync(song)).Added);
+        Assert.Empty(ToastService.Instance.ActiveToasts);
+        Assert.Equal(1, (await import.ImportDroppedPathsAsync(song)).Skipped);
+
+        Assert.Equal(LocalizationService.Instance["Files_AlreadyInLibrary"], Assert.Single(ToastService.Instance.ActiveToasts).Message);
+        ToastService.Instance.ResetForTests();
+    }
+
+    [Fact]
     public void A_playlist_file_finds_the_song_with_the_same_capital_letters()
     {
         if (OperatingSystem.IsWindows()) return;

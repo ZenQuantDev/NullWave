@@ -38,9 +38,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         _rightPanelTransitions = RightPanelBorder.Transitions;
-        RootPanel.AddHandler(DragDrop.DragEnterEvent, OnGlobalDragOver, RoutingStrategies.Tunnel);
-        RootPanel.AddHandler(DragDrop.DragOverEvent, OnGlobalDragOver, RoutingStrategies.Tunnel);
-        RootPanel.AddHandler(DragDrop.DropEvent, OnGlobalDrop, RoutingStrategies.Tunnel);
+        AcceptDroppedFiles(RootPanel, paths => { if (DataContext is MainViewModel main) _ = main.Import.ImportDroppedPathsAsync(paths); });
         AddHandler(KeyDownEvent, OnAnyKeyDown, RoutingStrategies.Tunnel, handledEventsToo: true);
         AddHandler(KeyDownEvent, OnKeyDownTunnel, RoutingStrategies.Tunnel);
         AddHandler(KeyUpEvent, OnAnyKeyUp, RoutingStrategies.Tunnel, handledEventsToo: true);
@@ -208,27 +206,28 @@ public partial class MainWindow : Window
 
     private void OnTogglePerfOverlayRequested() => PerfOverlayController.Toggle();
 
-    private static bool HasFileNames(DragEventArgs e) =>
-        e.DataTransfer.TryGetFiles() is not null;
-
-    private void OnGlobalDragOver(object? sender, DragEventArgs e)
+    /// <summary>Calls <paramref name="dropped"/> with the files and folders that another program drops anywhere on <paramref name="root"/>.</summary>
+    internal static void AcceptDroppedFiles(Control root, Action<string[]> dropped)
     {
-        if (!HasFileNames(e)) return;
-        e.DragEffects = DragDropEffects.Copy;
-        e.Handled = true;
-    }
+        // Avalonia sends drag events only upwards (Bubble), and the sidebar marks every drop as handled.
+        root.AddHandler(DragDrop.DragEnterEvent, Over, RoutingStrategies.Bubble, handledEventsToo: true);
+        root.AddHandler(DragDrop.DragOverEvent, Over, RoutingStrategies.Bubble, handledEventsToo: true);
+        root.AddHandler(DragDrop.DropEvent, Drop, RoutingStrategies.Bubble, handledEventsToo: true);
 
-    private void OnGlobalDrop(object? sender, DragEventArgs e)
-    {
-        if (!HasFileNames(e)) return;
+        static void Over(object? sender, DragEventArgs e)
+        {
+            if (e.DataTransfer.TryGetFiles() is null) return;
+            e.DragEffects = DragDropEffects.Copy;
+            e.Handled = true;
+        }
 
-        e.Handled = true;
-        var paths = e.DataTransfer.TryGetFiles()?
-            .Select(file => file.Path.LocalPath)
-            .Where(path => !string.IsNullOrWhiteSpace(path))
-            .ToArray();
-        if (paths is { Length: > 0 } && DataContext is MainViewModel vm)
-            _ = vm.Import.ImportDroppedPathsAsync(paths);
+        void Drop(object? sender, DragEventArgs e)
+        {
+            if (e.DataTransfer.TryGetFiles() is not { } files) return;
+            e.Handled = true;
+            var paths = files.Select(file => file.Path.LocalPath).Where(path => !string.IsNullOrWhiteSpace(path)).ToArray();
+            if (paths.Length > 0) dropped(paths);
+        }
     }
 
     private void OnGlobalPointerMoved(object? sender, PointerEventArgs e)

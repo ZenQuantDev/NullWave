@@ -182,7 +182,23 @@ An MP3 that was cut or joined afterwards still shows an estimate until it is pla
 | Linux, capital letters | `Song.mp3` and `song.mp3` counted as one file when dropped on the window, in a playlist file and on the Files page. Cleaning up files without a song still ignores capital letters on purpose: too strict there could move a file that is in use |
 | Files page | the bitrate of an MP3 made by FFmpeg 8 or later was half (64 instead of 128 kbps) |
 
+**Found by the owner's hand test on Fedora, 24-Dec-2026, fixed the same day** (after the packages of `abed1cc`), each with a test that failed before:
+
+| Area | What was wrong |
+|---|---|
+| Dragging files into the window | never worked since 0.6.5, on any system: the handlers waited for the event on its way down (`Tunnel`), Avalonia sends drag events only upwards (`Bubble`). Now `MainWindow.AcceptDroppedFiles`; it also hears drops that the sidebar marked as handled |
+| The same, one song that is already in the library | no message at all; now "Already in your library." |
+| A song whose file is gone | the player stopped without a message |
+| `LinuxRootCurationTests` | failed while a USB stick was plugged in; the app was right, the test was too strict |
+
+Tried with real drags in a second, invisible GNOME session (mutter headless, a GTK window as source): on a page and on the sidebar, two files, one with "ü" in its name. Windows was not tried.
+USB stick (exFAT), same session: songs added from the stick, the drive died while one played (a FUSE mount of its folder was killed, nobody pulled the real stick): the song played on for a few seconds from the buffer, then a message, no crash, all songs stay, and they play again when the drive is back.
+Not tried: starting the portable version from the stick, and pulling the real stick.
+
+**Passed by the owner's hand on Fedora, 24-Dec-2026:** crossfade and equalizer by ear, Stop during a playlist download, media keys and widget, second start, saved keys, smaller model on battery, support bundle, gamepad.
+
 **Left open, for after 0.7.0:**
+- When a song cannot start because its file is gone, the player shows the length of the song before it.
 - Closing NullWave or "Restart to update" in the first seconds after adding a YouTube link does not ask, and the link is gone (seen once on Windows, 24-Dec-2026). Cause, read in the code: `TrackInputViewModel.AddTrackAsync`
   waits for the lookup (needed for the "split this mix?" question) before the song is in the library, and `MainWindow.MustAsk` knows only downloads. Idea: count a running add as busy too.
   Users of 0.7.0 do not have this gap: the question is still hidden, so without `--dev` the song is saved at once (the Windows copy did run in dev mode). Fixed and tried in the 0.7.1 work.

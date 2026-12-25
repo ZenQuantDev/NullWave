@@ -36,6 +36,16 @@ public sealed class PlayerShuffleTests
     });
 
     [Fact]
+    public Task A_song_whose_file_is_gone_says_so() => WithPlayer(_ => { }, (player, _, _, _) =>
+    {
+        ToastService.Instance.ResetForTests();
+        player.PlayTrack(new Track { Title = "On the stick", FilePath = Path.Combine(Path.GetTempPath(), "nw-pulled-out", "a.mp3"), Source = TrackSource.Local });
+        var toast = Assert.Single(ToastService.Instance.ActiveToasts);
+        Assert.Equal(("On the stick", LocalizationService.Instance["Files_FileMissing"]), (toast.Title, toast.Message));
+        ToastService.Instance.ResetForTests();
+    });
+
+    [Fact]
     public Task Shuffled_library_songs_that_cannot_fade_in_all_get_their_turn() => WithPlayer(_ => { }, (player, library, _, _) =>
     {
         var songs = Songs(8).Tracks.ToList(); // no files yet
