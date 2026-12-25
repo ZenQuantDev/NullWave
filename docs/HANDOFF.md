@@ -1,4 +1,4 @@
-# Handoff (24-Dec-2026)
+# Handoff (25-Dec-2026)
 
 The one summary of the current state; other docs point here. Read this, then [PROJECT.md](PROJECT.md) (rules and decisions), then [ROADMAP.md](../ROADMAP.md) (all open work).
 Branch `dev/v0.7.0`, release 02-Jan-2027. Finished work is in [CHANGELOG.md](../CHANGELOG.md).
@@ -7,7 +7,7 @@ The docs were cleaned up on 23-Dec-2026: older records, diaries and full specs o
 ## Start here
 
 **State.** 0.7.0 is feature-complete and in **feature freeze** (owner, 22-Dec-2026): only fixes, texts and docs. New ideas go to `ROADMAP.md` for 0.7.1 or later.
-There is no 0.6.7. Schema 13 is in: no more database changes in 0.7.0. Debug and Release build with 0 warnings, 2608 tests pass (24-Dec-2026, Fedora).
+There is no 0.6.7. Schema 13 is in: no more database changes in 0.7.0. Debug and Release build with 0 warnings, 2619 tests pass (25-Dec-2026, Fedora).
 
 **Code audit, 24-Dec-2026: finished.** The back end was read for bugs, then the fixes and the code around them twice more. The list, with what is left: [FEDORA-BUGS.md](FEDORA-BUGS.md), "Code audit of 24-Dec-2026".
 

@@ -23,13 +23,24 @@ public sealed class TrackNormalizerRuleTests
     [InlineData("Songbird Returns", "Song", "", "", false)]
     [InlineData("Song", "Band Song", "Band", "", true)]                // the extra word is the artist
     [InlineData("Band Song", "Song", "Band", "", true)]                // same, the other way round
+    [InlineData("Song", "Roxy Music - Song", "Roxy", "Roxy Music", true)] // saved before "Roxy Music" kept its name
     public void LooselyMatch_rules(string stored, string embedded, string storedArtist, string embeddedArtist, bool expected)
         => Assert.Equal(expected, TrackNormalizer.LooselyMatch(stored, embedded, storedArtist, embeddedArtist));
+
+    [Theory]
+    [InlineData("Crystal Castles official", "Crystal Castles")]
+    [InlineData("Crystal Castles Official Channel", "Crystal Castles")]
+    [InlineData("Muse - Topic", "Muse")]
+    [InlineData("Official", "Official")]
+    [InlineData("Unofficial", "Unofficial")]
+    [InlineData("Official HIGE DANdism", "Official HIGE DANdism")] // a real band
+    public void ArtistOfChannel_rules(string channel, string expected) => Assert.Equal(expected, TrackNormalizer.ArtistOfChannel(channel));
 
     [Theory]
     [InlineData("Music", "Music")]           // the suffix alone is a name, not a suffix
     [InlineData("VEVO", "VEVO")]
     [InlineData("AMusic", "A")]
+    [InlineData("Roxy Music", "Roxy Music")] // a real band
     [InlineData("AVEVO", "A")]
     [InlineData("BTS (방탄소년단)", "BTS")]
     [InlineData("Кино (Kino)", "Кино (Kino)")]
