@@ -8,7 +8,7 @@
 
 **Tech Stack:** .NET 10, sqlite-net, Avalonia 12, xUnit. No new package.
 
-**Spec:** [NEXT-FEATURES.md, part 1](../NEXT-FEATURES.md#1-song-history). Decided by the owner: in 0.7.1, for everyone, with a switch. Not yet approved: which of the two designs below.
+**Spec:** [NEXT-FEATURES.md, part 1](../NEXT-FEATURES.md#1-song-history). Decided by the owner: for everyone, with a switch; in 0.7.2 (25-Dec-2026). Not yet approved: which of the two designs below.
 
 ## Two designs, one to choose
 
@@ -27,7 +27,7 @@ Both were written on 24 and 25-Dec-2026 by two sessions that did not know of eac
 
 ## Global Constraints
 
-- Branch `dev/v0.7.1`. **No commit per task:** one commit at the end, and only when the owner asks. No AI trailer, no model names.
+- Branch: the one for 0.7.2, which the owner opens. **No commit per task:** one commit at the end, and only when the owner asks. No AI trailer, no model names.
 - The history stays on this PC: no request, no log line with song names, not in profile sharing.
 - A failed write is logged and never stops the music (as `SaveListeningSegment`).
 - UTC only (`DateTime.Now` is banned by RS0030). Day key `yyyy-MM-dd`, a new day starts at 04:00 (`ListeningStreaks.DayKey`).
@@ -266,7 +266,7 @@ Expected: all pass
 ### Task 5: Documents and the full check
 
 **Files:**
-- Modify: `PRIVACY.md` (after the listening streak), `CHANGELOG.md` ([0.7.1], Added), `docs/NEXT-FEATURES.md` (state of part 1), `ROADMAP.md`
+- Modify: `PRIVACY.md` (after the listening streak), `CHANGELOG.md` ([0.7.2], Added), `docs/NEXT-FEATURES.md` (state of part 1), `ROADMAP.md`
 
 - [ ] **Step 1: `PRIVACY.md`**
 

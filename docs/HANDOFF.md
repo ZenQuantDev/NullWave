@@ -6,7 +6,18 @@ The docs were cleaned up on 23-Dec-2026: older records, diaries and full specs o
 
 ## Start here
 
-**State.** 0.7.0 is feature-complete and in **feature freeze** (owner, 22-Dec-2026): only fixes, texts and docs. New ideas go to `ROADMAP.md` for 0.7.1 or later.
+**What goes where (owner, 25-Dec-2026):**
+
+| Version | What | State |
+|---|---|---|
+| 0.7.0, branch `dev/v0.7.0` | nothing more | **closed**: no commits, on either session. Only the release is left (step 4 below) |
+| 0.7.1, branch `dev/v0.7.1` | bug fixes and similar, and what is already built there | open for fixes. No new features |
+| 0.7.2, no branch yet | new features: the 14 in [NEXT-FEATURES.md](NEXT-FEATURES.md), guides in [guides/](guides/README.md) | not started; the owner starts each one |
+
+**What a new session does next:** nothing by itself. Ask the owner. Waiting are the release of 0.7.0 on 02-Jan-2027 (step 4) and what is listed under "Waiting for the owner".
+**Known bugs, the owner deals with them later (25-Dec-2026); do not start on them unasked:** the last song of a playlist can play twice when it was queued by hand, and a few smaller ones. The list: [FEDORA-BUGS.md](FEDORA-BUGS.md), "Left open, for after 0.7.0".
+
+**State.** 0.7.0 is feature-complete.
 There is no 0.6.7. Schema 13 is in: no more database changes in 0.7.0. Debug and Release build with 0 warnings, 2619 tests pass (25-Dec-2026, Fedora).
 
 **Code audit, 24-Dec-2026: finished.** The back end was read for bugs, then the fixes and the code around them twice more. The list, with what is left: [FEDORA-BUGS.md](FEDORA-BUGS.md), "Code audit of 24-Dec-2026".
@@ -29,20 +40,17 @@ Who does what: the Windows session has the website, the front end, `dev/v0.7.1` 
 **Shown to everyone since 23-Dec-2026:** lyrics, plugin store, all audio features, track editor, command palette with online search. To see what users see: `--dev --release-view`.
 **Still hidden in 0.7.0:** cover editor, splitting long mixes, cutting non-music parts, "Finish setting up" card, access levels for paired devices. 0.7.1 shows all but the last.
 
-**`dev/v0.7.0` is closed (owner, 25-Dec-2026):** no more commits there, on either session; what follows for it is only the release (step 4). No features are built on `dev/v0.7.1` for now either, only bug fixes, until the owner says so.
-
 **The list below is for the release of 0.7.0.** What 0.7.1 has and needs comes after it.
 
 **Next, in this order:**
-1. Owner: the boxes still open in [HOME-TESTS.md](HOME-TESTS.md) (support bundle, laptop battery, audio by ear), section B of
-   [FEDORA-CHECKLIST-0.7.0.md](FEDORA-CHECKLIST-0.7.0.md), and Stop once on a real playlist download. Claude's part of the Fedora checklist is done; results and bugs are in [FEDORA-BUGS.md](FEDORA-BUGS.md).
-   Open there: the pairing clock (item 19) and the small points under "Left open" of the code audit; none stops the release. 5 and 6 are not ours.
+1. Owner: the hand test on Fedora of 24-Dec-2026 passed (crossfade and equalizer, Stop during a playlist download, media keys, second start, saved keys, battery model, support bundle, gamepad). What is still unticked is in [HOME-TESTS.md](HOME-TESTS.md)
+   and section B of [FEDORA-CHECKLIST-0.7.0.md](FEDORA-CHECKLIST-0.7.0.md); none of it stops the release.
 2. Release banner: done (owner, 24-Dec-2026: the drawn flower). Picture `docs/screenshots/release-0.7.0.webp`, source `site/banners/release-0.7.0.html`. It is at the top of the release notes and shows once the tag `v0.7.0` exists.
-3. Release rehearsal: built again 24-Dec-2026 (run 51599235415 from `2741c50`, all green, nothing published). The portable builds for Windows x64,
-   Windows ARM64 and Linux ARM64 walked through all 77 steps on GitHub, 0 failed, with an empty library, so no song was played there.
-   The Windows x64 packages passed in the Sandbox (24-Dec-2026, screen 1520 x 823): update from 0.6.6 with 50 songs kept, all windows fit, MP3 length in the library, seek bar, profile name at quit, update schedule after language changes, logo, `nullwave://` link, plugin install, second start, portable. **Left:** four small fixes came after them (FEDORA-BUGS, "Four small points"), so it was built once more: run 51633644011 from `abed1cc`, 24-Dec-2026, all green, nothing published. **Its x64 packages passed too** (Windows session, 24-Dec-2026; Windows Sandbox, Ubuntu 26.04.1, Arch), no bug found: 0.6.6 to 0.7.0 with 50 songs and the crossfade setting kept, lengths and bitrates on the Files page, the four small fixes, 77 of 77 steps. Not tried: the built-in updater on Linux (the AppImage was replaced by hand), sound by ear. **App code changed after it** (dragging files into the window, message for a missing file; FEDORA-BUGS, "Found by the owner's hand test"; then artist biographies and "Roxy Music", taken over from 0.7.1 with the owner's yes).
-   **So it was built once more: run 51749572499 from `a5c3321`, 25-Dec-2026, all green (both ARM64 walks too), nothing published.** **Its Windows x64 packages passed** (25-Dec-2026, Windows Sandbox), no bug found: songs and a folder dragged with the mouse from Explorer onto a page and onto the sidebar, the message for a song that is already in the library and for a missing file, biographies for "Crystal Castles official" and "Roxy Music", 0.6.6 to 0.7.0 with 50 songs kept, 77 of 77 steps. Not tried with these packages: Linux x64 (dragging there too), sound by ear.
-   The Linux x64 packages passed too (Windows session, 24-Dec-2026): portable and AppImage on Ubuntu 26.04.1 and Arch, 77 of 77 steps each, a 40 s MP3 shows its length before playing and plays.
+3. Release rehearsal: **done.** The last build is run 51749572499 from `a5c3321` (25-Dec-2026), all green, nothing published. The app code of 0.7.0 has not changed since, so these packages stand for the release.
+   - **Windows x64** (Windows Sandbox): no bug. Songs and a folder dragged from Explorer onto a page and onto the sidebar, messages for a song already in the library and for a missing file, biographies, 0.6.6 to 0.7.0 with 50 songs kept, 77 of 77 steps.
+   - **Linux x64** (Fedora 45, portable and AppImage, invisible GNOME screen): no bug. Checksums, 77 of 77 steps each, a song and a folder dragged together onto a page and onto the sidebar, the same two messages, a 40 s MP3 shows its length and plays, biographies for "Crystal Castles official" and "Roxy Music".
+   - **ARM64** (GitHub's machines): Windows and Linux portable, 77 of 77 steps, with an empty library, so no song was played.
+   - Not tried with this build: Ubuntu and Arch, and updating from 0.6.6 on Linux (both passed with the build before, run 51633644011 from `abed1cc`); the built-in updater on Linux; sound by ear.
    CI of `9a63f18` failed once on Linux (24-Dec-2026) and passed when run again: `EmptiedKeyTests` could not start, "a different thread owns it". Not an app bug: between two UI tests the first thread that asks owns Avalonia's dispatcher, and late background work of an earlier test can be that thread (same error reproduced with a test thread; which test it was on CI is not known). The test setup (`BuildAvaloniaApp` in `SettingsViewBindingTests`) now asks first: much rarer, not impossible. If it comes back, run the job again.
 4. Release, 02-Jan-2027 (version, CHANGELOG date and `docs/RELEASE-NOTES-0.7.0.md` are ready; change the date in CHANGELOG if the day moves): PR to `main`, then tag `v0.7.0` on `main`.
    **Do not count on the "Rebase and merge" button:** GitHub allows it for at most [100 commits](https://docs.github.com/en/repositories/creating-and-managing-repositories/repository-limits), and this branch has more than 130, one of them a merge commit, which `main` refuses.
@@ -57,10 +65,10 @@ Who does what: the Windows session has the website, the front end, `dev/v0.7.1` 
 
 **0.7.1 (branch `dev/v0.7.1`, target about 18-Jan-2027; owner, 23-Dec-2026):** main topic **pairing**, for own devices and friends: plan, steps and ideas in [PAIRING.md](PAIRING.md) (parts may ship in 0.7.2 or 0.7.3).
 **Deadline (owner, 24-Dec-2026): most features are finished by 04-Jan-2027.** After that the owner has no time for big work, so everything that needs them (trying the app, choosing designs, sign-ups, texts) comes before that day.
-**Open, owner decides in January:** does 0.7.1 wait for pairing, or does pairing move to 0.7.2 if it is not tested in time? Not decided on 24-Dec-2026; ask again around 10-Jan-2027.
-**After the present work is checked** (owner, 24-Dec-2026): sync, full-screen player, yearly recap, downloadable wallpapers and system notifications, built in the 0.7.1 branch but hidden until a later version. Plan and start conditions: [FUTURE-DESIGN 27](FUTURE-DESIGN.md). Designs of these and nine more: [NEXT-FEATURES.md](NEXT-FEATURES.md); how to build each: [guides/](guides/README.md) (25-Dec-2026). Do not start them yet.
+**Open, owner decides in January:** does 0.7.1 wait for pairing, or does pairing move to 0.7.2 if it is not tested in time? Not decided on 24-Dec-2026, and the rule of 25-Dec-2026 (new features to 0.7.2) did not name pairing; ask again around 10-Jan-2027.
+**New features go to 0.7.2** (owner, 25-Dec-2026; before that five of them were to be built hidden in the 0.7.1 branch): song history, sync, full-screen player, yearly recap, downloadable wallpapers, system notifications and eight more. Designs: [NEXT-FEATURES.md](NEXT-FEATURES.md); how to build each: [guides/](guides/README.md); background: [FUTURE-DESIGN 27](FUTURE-DESIGN.md). Not started.
 **New rule:** at most 15 commits a day per session ([PROJECT.md](PROJECT.md), "Standing rules").
-State 25-Dec-2026, pushed, with 0.7.0 up to `2fbe4b8` merged in (Debug and Release without warnings, 2726 tests pass on Fedora); the full list is in `ROADMAP.md`:
+State 25-Dec-2026, pushed, with the app code of 0.7.0 merged in (Debug and Release without warnings, 2727 tests pass on Windows and Fedora); the full list is in `ROADMAP.md`:
 - Shown to everyone since 24-Dec-2026: cover editor, splitting long mixes, cutting non-music parts, "Finish setting up". Tried in the app by Claude, **not yet by the owner**; to hide one again, put `DevMode.ShowV07Features` back.
 - New: convert songs and covers, genre and year from the song's own file, copied links offered by a button, "Other model" box, hints on empty pages (details in `CHANGELOG.md`).
 - Plugin store takes every plugin kind except `Download` and `Search`. 19 plugins are signed and ready in `artifacts/store/`, the list in `artifacts/NullWave-plugins` (branch `feat/bundled-plugins`; neither is in git, only on this PC).
@@ -70,7 +78,6 @@ State 25-Dec-2026, pushed, with 0.7.0 up to `2fbe4b8` merged in (Debug and Relea
   - Fingerprints: `SongIdentifier.AppKey` is empty, so "Identify by sound" is hidden. The owner registers NullWave at acoustid.org/new-application (free) and the key goes there. Never tried with the real service.
   - Plugins leave the package with one switch: `BundlePlugins` in `NullWave.csproj` to `false`, **after** the signed list is published (`artifacts/store/PUBLISH.md`, step 6). New users then get the "Choose your plugins" window.
 - Better tags: genres from MusicBrainz as suggestions wait for the owner's numbers (Settings > Maintenance > Library health > Check).
-Fixes for 0.7.0 go to `dev/v0.7.0` first and are then taken over into `dev/v0.7.1`.
 `main` allows no merge commits. After the release (step 4) move the new branch: `git rebase --onto origin/main dev/v0.7.0 dev/v0.7.1`.
 0.7.1 has 0.7.0 merged in since 24-Dec-2026, so this rebase asks about the same conflicts again. Note the old tip first: at the end `git diff <old tip>` must be empty.
 The owner approves the release by hand.

@@ -671,7 +671,8 @@ Card on top of Library: yes, to try. Preview: left rail.
 
 ## 27. Built ahead and hidden: five features (owner, 24-Dec-2026)
 
-The owner wants these built in the `dev/v0.7.1` branch to save time later, and hidden until a later version: library sync, full-screen player, yearly recap, downloadable wallpapers, system notifications.
+**Changed by the owner on 25-Dec-2026: new features go to 0.7.2, not into the 0.7.1 branch.** Where this section says 0.7.1, the plan of 24-Dec-2026 speaks.
+The owner wanted these built in the `dev/v0.7.1` branch to save time later, and hidden until a later version: library sync, full-screen player, yearly recap, downloadable wallpapers, system notifications.
 This is the plan, not the spec. Each one gets a short spec, approved by the owner, before its code.
 Worked out since (25-Dec-2026): designs in [NEXT-FEATURES.md](NEXT-FEATURES.md), build guides in [guides/](guides/README.md).
 
@@ -692,13 +693,13 @@ What is built now is checked first (owner). As a list (proposal): 0.7.0 is relea
 |---|---|---|---|
 | **System notifications** | `NotificationRouter` with tests, not wired; plan in [PLANS.md](PLANS.md) | sending on Windows and Linux, a switch (off by default), only when the window is not in front | - |
 | **Full-screen player** | lyrics, covers, controls, gamepad | the page itself; it must not change the look of the main window | designs for the owner to choose from |
-| **Yearly recap** | seconds listened per day (`ListeningSegments`, since 0.6.6), play count and last play per song | **which song was played when.** Nothing saves it, so top songs or artists of a year cannot be worked out afterwards | song history first (27d), in 0.7.1 |
+| **Yearly recap** | seconds listened per day (`ListeningSegments`, since 0.6.6), play count and last play per song | **which song was played when.** Nothing saves it, so top songs or artists of a year cannot be worked out afterwards | song history first (27d), in 0.7.2 |
 | **Downloadable wallpapers** | `WallpaperCatalog`: safe download with size and SHA-256 check; the address is a placeholder | a repository with the list, the page, a limit for the cache | pictures with a clear licence, chosen by the owner; the address in `PRIVACY.md` |
 | **Library sync** | the owner's rules ([PAIRING.md](PAIRING.md), "Sync") | step 8 of pairing: change stamps, deletions, preview, backup | pairing steps 5b and 7 first; a spec, because a mistake here can lose data |
 
-### 27d. Song history: the one with a date (owner, 24-Dec-2026: yes, 0.7.1 may save it for everyone)
+### 27d. Song history: the one with a date (owner, 24-Dec-2026: yes, it may be saved for everyone)
 
-A recap for December 2027 can only show songs from the day saving starts. So this part ships switched on in 0.7.1, while the recap itself stays hidden. It is built after the present work is checked, like the rest.
+A recap for December 2027 can only show songs from the day saving starts. So this part ships switched on in 0.7.2 (first planned for 0.7.1), while the recap itself stays hidden. It is built after the present work is checked, like the rest.
 
 **Two designs exist, the owner chooses one:** this one, and an own table with one row per play ([guide 01](guides/01-song-history.md#two-designs-one-to-choose), which compares both). Do not build both.
 

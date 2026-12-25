@@ -51,7 +51,7 @@ same person; it also needs write access and goes through pull requests like any 
 - **Major** releases (0.5.0 Blue Orchid, 0.6.0 Oxeye Daisy, 0.7.0 Christmas Rose) are named after a **flower**, and the flower also gives the signature edition its colors.
 - **Minor** releases (0.7.1, 0.7.2 ...) are named after a **painting** (the wallpapers already in the app: Starry Night, The Great Wave, Impression Sunrise, Starry Rhone, The Fighting
   Temeraire, Earthrise). Topic words like "Foundations" or "Launch Readiness" are not names; 0.6.6 and older keep theirs in the history.
-- Order: 0.7.0 on 2-3 Jan 2027, 0.7.1 pairing and the features still hidden, 0.7.2 lasting song keys, 0.8.0 phone server (Subsonic), then song recognition ([ROADMAP](../ROADMAP.md)).
+- Order: 0.7.0 on 2-3 Jan 2027, 0.7.1 bug fixes, pairing and what is already built there, 0.7.2 new features and lasting song keys, 0.8.0 phone server (Subsonic), then song recognition ([ROADMAP](../ROADMAP.md)).
   Changed by the owner on 24-Dec-2026: the server comes before recognition, because the phone is where they listen most.
 
 ## Product decisions
@@ -109,8 +109,9 @@ playing, playlists. Audiobooks are not used by the owner, but stay.
 | Smaller files for the phone | Yes, but ask the user first |
 | Download button on a song | Yes. Today only a failed download can be tried again |
 | Full-screen player | Yes, like Spotify's; the same thing as TV mode |
-| Built ahead, hidden | Sync, full-screen player, yearly recap, downloadable wallpapers and system notifications are built in the 0.7.1 branch and stay hidden until a later version. First the present work is checked ([FUTURE-DESIGN 27](FUTURE-DESIGN.md)) |
-| Song history | 0.7.1 may save which songs are played, only on the PC, with a switch to turn it off. The yearly recap needs it |
+| Built ahead, hidden | Sync, full-screen player, yearly recap, downloadable wallpapers and system notifications. **Changed on 25-Dec-2026:** not in the 0.7.1 branch but in 0.7.2, like all new features ([NEXT-FEATURES](NEXT-FEATURES.md)). First the present work is checked |
+| What goes where (25-Dec-2026) | `dev/v0.7.0` is closed. Bug fixes and similar go to 0.7.1, new features to 0.7.2 |
+| Song history | NullWave may save (from 0.7.2) which songs are played, only on the PC, with a switch to turn it off. The yearly recap needs it |
 | Yearly recap | Yes, made only on the PC |
 | Languages | Georgian first, then other common ones. Made and checked by the community; AI alone is not enough of a check |
 | Demo of the app | A GIF or short video for README, website and Reddit; Claude helps to make it |
