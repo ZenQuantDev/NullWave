@@ -101,34 +101,36 @@ public sealed class MetadataLookup
     /// <summary>
     /// The active source first, then the other enabled ones for whatever it left empty (a photo, a bio, fans).
     /// Sources are asked together; <paramref name="onPartial"/> gets the merged answer each time one more source has
-    /// answered, so a slow source never holds back the rest. An answer about a differently named artist is dropped:
-    /// search APIs return the closest hit, not "nothing".
+    /// answered, so a slow source never holds back the rest. Wikipedia is asked at the same time; its text is used while
+    /// no source has a full biography. An answer about a differently named artist is dropped: search APIs return the
+    /// closest hit, not "nothing".
     /// </summary>
     public async Task<ArtistDetails?> GetArtistInfoAsync(string artist, CancellationToken ct = default, Action<ArtistDetails>? onPartial = null)
     {
         if (string.IsNullOrWhiteSpace(artist)) return null;
+        artist = TrackNormalizer.ArtistOfChannel(artist); // songs from a YouTube channel can carry its name: "Crystal Castles official"
         var wanted = TrackNormalizer.NormalizeForCompare(artist); // "Beyonce" is "Beyoncé", "Елка" is "Ёлка"
 
-        var running = (_provider() is { } active ? _others().Prepend(active) : _others()).Distinct()
+        var calls = (_provider() is { } active ? _others().Prepend(active) : _others()).Distinct()
             .Where(p => p.Capabilities.HasFlag(MetadataCapabilities.ArtistInfo))
-            .Select((p, i) => (Index: i, Task: ProviderCaller.CallAsync(p, t => p.GetArtistInfoAsync(artist, t), ct: ct)))
-            .ToList();
-        var results = new ArtistDetails?[running.Count]; // kept in priority order: the active source wins a tie
+            .Select(p => ProviderCaller.CallAsync(p, t => p.GetArtistInfoAsync(artist, t), ct: ct))
+            .ToList(); // kept in priority order: the active source wins a tie
+        var wikipedia = _bioFallback?.Invoke(artist, ct) ?? Task.FromResult<string?>(null);
+        var waiting = calls.Append<Task>(wikipedia).ToList();
         ArtistDetails? merged = null;
-        while (running.Count > 0)
+        while (waiting.Count > 0)
         {
-            var done = await Task.WhenAny(running.Select(r => r.Task));
-            var at = running.FindIndex(r => r.Task == done);
-            results[running[at].Index] = Accept(await done, wanted);
-            running.RemoveAt(at);
+            var done = await Task.WhenAny(waiting);
+            await done; // passes on a cancel by the caller
+            waiting.Remove(done);
 
-            merged = Merge(results);
-            if (merged != null && running.Count > 0) onPartial?.Invoke(merged);
+            merged = Merge(calls.Select(c => c.IsCompletedSuccessfully ? Accept(c.Result, wanted) : null));
+            // A one-line description ("American rapper", as MusicBrainz gives) is not a biography: Wikipedia wins when longer.
+            var length = merged?.Bio?.Length ?? 0;
+            if (length < ShortBioLength && wikipedia.IsCompletedSuccessfully && wikipedia.Result is { } bio && bio.Length > length)
+                merged = (merged ?? new ArtistDetails(artist)) with { Bio = bio };
+            if (merged != null && waiting.Count > 0) onPartial?.Invoke(merged);
         }
-        // A one-line description ("American rapper", as MusicBrainz gives) is not a biography: Wikipedia is asked too and wins when longer.
-        if ((merged?.Bio?.Length ?? 0) < ShortBioLength && _bioFallback != null
-            && await _bioFallback(artist, ct) is { Length: > 0 } bio && bio.Length > (merged?.Bio?.Length ?? 0))
-            merged = (merged ?? new ArtistDetails(artist)) with { Bio = bio };
         return merged;
     }
 
@@ -138,7 +140,7 @@ public sealed class MetadataLookup
         return found.ImageUrl is { } url && (url.Length == 0 || url.Contains(LastFmNoPhoto)) ? found with { ImageUrl = null } : found;
     }
 
-    private static ArtistDetails? Merge(ArtistDetails?[] inPriorityOrder)
+    private static ArtistDetails? Merge(IEnumerable<ArtistDetails?> inPriorityOrder)
     {
         ArtistDetails? merged = null;
         foreach (var found in inPriorityOrder)

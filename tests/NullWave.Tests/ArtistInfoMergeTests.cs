@@ -51,6 +51,35 @@ public class ArtistInfoMergeTests
         Assert.Equal("bio", info?.Bio);
     }
 
+    [Theory]
+    [InlineData("Crystal Castles official")] // the YouTube channel's name
+    [InlineData("Crystal Castles - Topic")]
+    public async Task A_channel_name_finds_the_artist(string stored)
+    {
+        var asked = "";
+        var source = new Source("a", new ArtistDetails("Crystal Castles") { Listeners = 5 });
+        var info = await new MetadataLookup(() => source, null, (name, _) => { asked = name; return Task.FromResult<string?>("bio"); }).GetArtistInfoAsync(stored);
+
+        Assert.Equal(5, info?.Listeners);
+        Assert.Equal("Crystal Castles", asked);
+    }
+
+    [Fact]
+    public async Task A_slow_source_does_not_hold_back_the_biography()
+    {
+        var hold = new TaskCompletionSource<ArtistDetails?>();
+        var seen = new TaskCompletionSource<ArtistDetails>();
+        var lookup = new MetadataLookup(() => new Source("a", null, hold), null, (_, _) => Task.FromResult<string?>("wiki text"));
+
+        var final = lookup.GetArtistInfoAsync("Muse", onPartial: d => seen.TrySetResult(d));
+
+        Assert.Same(seen.Task, await Task.WhenAny(seen.Task, Task.Delay(3000))); // shown while "a" is still silent
+        Assert.Equal("wiki text", (await seen.Task).Bio);
+        var full = new string('x', MetadataLookup.ShortBioLength);
+        hold.SetResult(new ArtistDetails("Muse") { Bio = full });
+        Assert.Equal(full, (await final)?.Bio); // a full biography from a source still wins
+    }
+
     [Fact]
     public async Task A_slow_source_does_not_hold_back_the_first_answer()
     {
