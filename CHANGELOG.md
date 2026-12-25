@@ -45,9 +45,6 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Listening to a YouTube result in the online search failed, and the player called it radio.
 - The profile shows photos of your top artists instead of a person icon (from Deezer or Last.fm, if that plugin and automatic lookups are on). Photos seen once stay available offline.
 - A search in a playlist that finds nothing no longer says that the playlist is empty.
-- Artist info: songs saved from a channel such as "Crystal Castles official" get the biography, photo and fans of the artist.
-- Artist info: the biography appears at once instead of waiting up to 8 seconds for a slow source (MusicBrainz is often busy).
-- "Roxy Music" and other artists whose name ends in the word "Music" keep their full name. Songs saved before as "Roxy" stay as they are until you edit them.
 
 ### Security
 
@@ -157,6 +154,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Linux: two files whose names differ only in capital letters are both imported, and a playlist file finds the right one.
 - Dropping songs or folders from the file manager on the window did nothing since 0.6.5, on Windows and Linux. It imports them again, anywhere on the window, and says so when a single song is already in your library.
 - Playing a song whose file is gone (for example on a USB stick that was pulled out) stopped without a word. Now a message says that the file is no longer there.
+- Artist info: songs saved from a channel such as "Crystal Castles official" get the biography, photo and fans of the artist.
+- Artist info: the biography appears at once instead of waiting up to 8 seconds for a slow source (MusicBrainz is often busy).
+- "Roxy Music" and other artists whose name ends in the word "Music" keep their full name. Songs saved before as "Roxy" stay as they are until you edit them.
 - Settings > Appearance: a slideshow folder is no longer listed while a scene or painting is shown.
 - Settings: the wallpaper page no longer shows the "Auto" options after you pick a scene, "System default" in the audio outputs follows the language, and the plugin list is not empty after you remove the last plugin of a category.
 - The menu bar (Alt or F10) never appeared: it was there, but 0 pixels high. File, Library, Settings and Help can be used again.
