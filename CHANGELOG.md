@@ -45,6 +45,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Listening to a YouTube result in the online search failed, and the player called it radio.
 - The profile shows photos of your top artists instead of a person icon (from Deezer or Last.fm, if that plugin and automatic lookups are on). Photos seen once stay available offline.
 - A search in a playlist that finds nothing no longer says that the playlist is empty.
+- A song whose file is gone, or that is still downloading, shows its own length in the player instead of the length of the song before it.
 
 ### Security
 
