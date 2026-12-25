@@ -675,11 +675,23 @@ What is built now is checked first (owner). As a list (proposal): 0.7.0 is relea
 |---|---|---|---|
 | **System notifications** | `NotificationRouter` with tests, not wired; plan in [PLANS.md](PLANS.md) | sending on Windows and Linux, a switch (off by default), only when the window is not in front | - |
 | **Full-screen player** | lyrics, covers, controls, gamepad | the page itself; it must not change the look of the main window | designs for the owner to choose from |
-| **Yearly recap** | seconds listened per day (`ListeningSegments`, since 0.6.6), play count and last play per song | **which song was played when.** Nothing saves it, so top songs or artists of a year cannot be worked out afterwards | song history first (27d) |
+| **Yearly recap** | seconds listened per day (`ListeningSegments`, since 0.6.6), play count and last play per song | **which song was played when.** Nothing saves it, so top songs or artists of a year cannot be worked out afterwards | song history first (27d), in 0.7.1 |
 | **Downloadable wallpapers** | `WallpaperCatalog`: safe download with size and SHA-256 check; the address is a placeholder | a repository with the list, the page, a limit for the cache | pictures with a clear licence, chosen by the owner; the address in `PRIVACY.md` |
 | **Library sync** | the owner's rules ([PAIRING.md](PAIRING.md), "Sync") | step 8 of pairing: change stamps, deletions, preview, backup | pairing steps 5b and 7 first; a spec, because a mistake here can lose data |
 
-### 27d. Song history: the one with a date
+### 27d. Song history: the one with a date (owner, 24-Dec-2026: yes, 0.7.1 may save it for everyone)
 
-A recap for December 2027 can only show songs from the day saving starts. So this small part should not stay hidden for long: one row per play (song, start, seconds), only on this PC, removed by "Wipe everything", and named in `PRIVACY.md`.
-**Open question for the owner:** may 0.7.1 save it for everyone, with a switch to turn it off, although the recap itself is still hidden?
+A recap for December 2027 can only show songs from the day saving starts. So this part ships switched on in 0.7.1, while the recap itself stays hidden. It is built after the present work is checked, like the rest.
+
+**Design (smallest way).** `ListeningSegments` already gets a row for every stretch of listening. Each row also gets the song; no second table.
+
+- Three new nullable columns in `ListeningSegmentRecord`: `TrackId`, `Title`, `Artist`. Title and artist are copied, so the recap can still name a song that was deleted later.
+- `ListeningRecorder.Tick` also gets the song and closes the open row when the song changes, as it already does for a new day or media type.
+- `CreateTable` adds missing columns by itself, so schema 13 stays and old rows keep an empty song. To check: 0.7.0 opens such a library, and a backup made before it can be restored.
+- A switch "Remember which songs I play" under the listening streak in Settings > General, on by default. Off: the three columns stay empty. It has no effect while the streak is off, because then nothing is saved at all.
+- "Delete song history" next to it empties the three columns and keeps the days of the streak.
+- Never sent anywhere, not part of profile sharing. `PRIVACY.md`, the paragraph on the listening streak, says so in the same commit.
+
+**The recap counts** listened seconds per song and artist, not plays: a pause makes two rows. Same song, new id (merged or added again): group by artist and title when the id is gone.
+
+**Tests:** a song change closes the row; crossfade gives one row per song; the switch off leaves the columns empty; the streak shows the same days as before; deleting the history keeps the days; an old database opens and gets the columns.

@@ -110,6 +110,7 @@ playing, playlists. Audiobooks are not used by the owner, but stay.
 | Download button on a song | Yes. Today only a failed download can be tried again |
 | Full-screen player | Yes, like Spotify's; the same thing as TV mode |
 | Built ahead, hidden | Sync, full-screen player, yearly recap, downloadable wallpapers and system notifications are built in the 0.7.1 branch and stay hidden until a later version. First the present work is checked ([FUTURE-DESIGN 27](FUTURE-DESIGN.md)) |
+| Song history | 0.7.1 may save which songs are played, only on the PC, with a switch to turn it off. The yearly recap needs it |
 | Yearly recap | Yes, made only on the PC |
 | Languages | Georgian first, then other common ones. Made and checked by the community; AI alone is not enough of a check |
 | Demo of the app | A GIF or short video for README, website and Reddit; Claude helps to make it |

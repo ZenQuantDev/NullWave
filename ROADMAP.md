@@ -28,11 +28,11 @@ Major releases get flower names, minor ones painting names ([docs/PROJECT.md](do
 | --- | --- | --- |
 | Hand checks | the open boxes in [docs/HOME-TESTS.md](docs/HOME-TESTS.md) and section B of [docs/FEDORA-CHECKLIST-0.7.0.md](docs/FEDORA-CHECKLIST-0.7.0.md) | - |
 | ARM64 | tested 24-Dec-2026 on GitHub's ARM64 machines (job `smoke-arm64`): Windows portable and Linux tar.gz walk through all 77 steps, 0 failed. Left: playing a song, the installer and the AppImage; needs a real ARM64 machine | - |
-| Release rehearsal | built 24-Dec-2026, all green, and the x64 packages passed on Windows (Sandbox) and Linux (Ubuntu, Arch). Left: build once more, because four small fixes came after it ([HANDOFF](docs/HANDOFF.md), step 3) | - |
+| Release rehearsal | built 24-Dec-2026, all green, and the x64 packages passed on Windows (Sandbox) and Linux (Ubuntu, Arch). Built again with the last four fixes, passed as well. Left: once more, because the owner's hand test found a bug in dragging files ([HANDOFF](docs/HANDOFF.md), step 3) | - |
 | Density modes, Christmas Rose | owner review (17e, 18) | 17, 18 |
 | Website | publish it after the release | 21 |
 | Stable or test versions switch | check with a real published beta | 23 |
-| Getting 0.7.0 onto `main` | the "Rebase and merge" button takes at most 100 commits, the branch has more than 130: use the steps in [HANDOFF](docs/HANDOFF.md), step 4; needs the owner's yes | - |
+| Getting 0.7.0 onto `main` | the "Rebase and merge" button takes at most 100 commits, the branch has more than 130: use the steps in [HANDOFF](docs/HANDOFF.md), step 4; the owner agreed to the way, the last push needs one more yes | - |
 | WinGet | [PR 513610](https://github.com/microsoft/winget-pkgs/pull/513610) waits for a moderator; then the README line and the `WINGET_TOKEN` secret | 12c |
 
 ## 0.7.1
@@ -66,7 +66,7 @@ Work starts only when what is built now has been checked. They stay hidden until
 | Order (proposal) | Item | Size |
 | --- | --- | --- |
 | 1 | System notifications | S |
-| 2 | Song history, which the yearly recap needs | S |
+| 2 | Song history, which the yearly recap needs. **Not hidden:** it ships in 0.7.1, with a switch (owner, 24-Dec-2026) | S |
 | 3 | Full-screen player with a big cover and lyrics (this is "TV mode") | M |
 | 4 | Yearly recap with a picture to share, made only on the PC | M |
 | 5 | Downloadable wallpapers | M |
