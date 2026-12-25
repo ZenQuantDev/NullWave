@@ -9,17 +9,29 @@ The docs were cleaned up on 23-Dec-2026: older records, diaries and full specs o
 **State.** 0.7.0 is feature-complete and in **feature freeze** (owner, 22-Dec-2026): only fixes, texts and docs. New ideas go to `ROADMAP.md` for 0.7.1 or later.
 There is no 0.6.7. Schema 13 is in: no more database changes in 0.7.0. Debug and Release build with 0 warnings, 2619 tests pass (25-Dec-2026, Fedora).
 
-**Done 23-Dec-2026** (details in `CHANGELOG.md`):
-- Stop button for a running playlist download. Tried with the fake downloader; owner: try it once with a real playlist.
-- Shown to everyone: lyrics, plugin store, all audio features, track editor, command palette with online search. Tried on a copy of the real library with `--dev --release-view`
-  (shows what users see). Not judged by ear: equalizer, mono, ReplayGain, level loud tracks, output device.
-  Still hidden in 0.7.0: cover editor, splitting long mixes, cutting non-music parts, "Finish setting up" card, access levels for paired devices.
-- Radio directory with the stations of every radio plugin; .pls and .m3u stations play.
-- Settings > Integrations: buttons on the right, "More" menu, cards of equal size, Russian texts, websites of a store plugin shown before Install.
-- Website with its design system (`docs/DESIGN-SYSTEM.md`), store guide (`docs/PUBLISHING.md`).
-- Winter (asked for by the owner): snow on the website's front page from 1 December to 31 January (`docs/DESIGN-SYSTEM.md` 6b), four CC0 winter wallpapers and the scene "Snowy night".
-  Seen in headless Firefox from 320 to 5120 px and in the app on Windows. Not checked: Chrome, Safari, real phones (also how smooth the snow is), Linux.
-- Website, second part: search engine data, `sitemap.xml`, link preview picture, clearer downloads with "Check your download", palette demo, lyrics, questions, "Take part" (`docs/DESIGN-SYSTEM.md` 6c).
+**Code audit, 24-Dec-2026: finished.** The back end was read for bugs, then the fixes and the code around them twice more. The list, with what is left: [FEDORA-BUGS.md](FEDORA-BUGS.md), "Code audit of 24-Dec-2026".
+
+| Part | State |
+|---|---|
+| First look, 35 bugs | fixed on Windows (`5844a49`, `826ceec`), read again on Fedora |
+| Second and third look, 29 + 18 points | fixed on Fedora: library and data `664720f`, downloads and track editor `0f953a8`, playback `68bf42f` |
+| Website, 8 small findings | the Windows session has merged the patch into its 0.7.1 work |
+| Small points left open | listed in FEDORA-BUGS.md, planned for 0.7.1 (`ROADMAP.md`); none stops the release |
+| Windows, at `f498aa0` | tests, builds, "Wipe everything" and "Restart to update" are fine. One small gap found (FEDORA-BUGS, "Left open": a link that is still looked up); it only shows with `--dev`, and is fixed in 0.7.1 |
+| Fourth look, 24-Dec-2026 evening | two small bugs fixed with tests on Fedora (shuffle, "Split into parts"), and two traps in the release plan (step 4 below) |
+| Fifth look, 24-Dec-2026 night | the code behind the windows, read for the first time: four small bugs fixed (seek bar, "Add to playlist", one English text, a file name) |
+| Sixth look, 24-Dec-2026 night | the settings pages and the view models: nine bugs fixed with tests. The worst: changing the language could switch automatic update checks off (0.6.6 has it too) |
+| Packages of `f498aa0` on Linux x64 (Windows session, Ubuntu and Arch VMs) | AppImage, tar.gz, "Installed from", locked and reset keyring, no keyring at all, a SoundCloud set of 50, tray: all pass. Three small bugs found and fixed (FEDORA-BUGS, "Found in the VMs") |
+| Packages of `3d82075` on Windows x64 | WinGet update from 0.6.6, installer, portable, installer without .NET: all pass in the Sandbox. **Found:** on a small screen the title bar was off the screen. Fixed afterwards (FEDORA-BUGS, "Found on Windows"), so look at it again with new packages |
+
+Who does what: the Windows session has the website, the front end, `dev/v0.7.1` and all testing (owner, 24-Dec-2026: the PC is stronger, and it has the Sandbox and the VMs); the Fedora session has the back end and the docs of 0.7.0.
+
+**Shown to everyone since 23-Dec-2026:** lyrics, plugin store, all audio features, track editor, command palette with online search. To see what users see: `--dev --release-view`.
+**Still hidden in 0.7.0:** cover editor, splitting long mixes, cutting non-music parts, "Finish setting up" card, access levels for paired devices. 0.7.1 shows all but the last.
+
+**`dev/v0.7.0` is closed (owner, 25-Dec-2026):** no more commits there, on either session; what follows for it is only the release (step 4). No features are built on `dev/v0.7.1` for now either, only bug fixes, until the owner says so.
+
+**The list below is for the release of 0.7.0.** What 0.7.1 has and needs comes after it.
 
 **Next, in this order:**
 1. Owner: the boxes still open in [HOME-TESTS.md](HOME-TESTS.md) (support bundle, laptop battery, audio by ear), section B of
@@ -43,7 +55,12 @@ There is no 0.6.7. Schema 13 is in: no more database changes in 0.7.0. Debug and
    A failed smoke walk stops the release too. If the runner was at fault, run the job again.
 5. After the release: publish the website (below). **Keep the branch `dev/v0.7.0`:** the commits get new ids on `main`, and the older docs are in git only at `d6c77f2` on this branch.
 
-**0.7.1 (branch `dev/v0.7.1`, target about 18-Jan-2027; owner, 23-Dec-2026).** State 24-Dec-2026, commits only on the owner's PC until the owner says push:
+**0.7.1 (branch `dev/v0.7.1`, target about 18-Jan-2027; owner, 23-Dec-2026):** main topic **pairing**, for own devices and friends: plan, steps and ideas in [PAIRING.md](PAIRING.md) (parts may ship in 0.7.2 or 0.7.3).
+**Deadline (owner, 24-Dec-2026): most features are finished by 04-Jan-2027.** After that the owner has no time for big work, so everything that needs them (trying the app, choosing designs, sign-ups, texts) comes before that day.
+**Open, owner decides in January:** does 0.7.1 wait for pairing, or does pairing move to 0.7.2 if it is not tested in time? Not decided on 24-Dec-2026; ask again around 10-Jan-2027.
+**After the present work is checked** (owner, 24-Dec-2026): sync, full-screen player, yearly recap, downloadable wallpapers and system notifications, built in the 0.7.1 branch but hidden until a later version. Plan and start conditions: [FUTURE-DESIGN 27](FUTURE-DESIGN.md). Designs of these and nine more: [NEXT-FEATURES.md](NEXT-FEATURES.md); how to build each: [guides/](guides/README.md) (25-Dec-2026). Do not start them yet.
+**New rule:** at most 15 commits a day per session ([PROJECT.md](PROJECT.md), "Standing rules").
+State 25-Dec-2026, pushed, with 0.7.0 up to `2fbe4b8` merged in (Debug and Release without warnings, 2726 tests pass on Fedora); the full list is in `ROADMAP.md`:
 - Shown to everyone since 24-Dec-2026: cover editor, splitting long mixes, cutting non-music parts, "Finish setting up". Tried in the app by Claude, **not yet by the owner**; to hide one again, put `DevMode.ShowV07Features` back.
 - New: convert songs and covers, genre and year from the song's own file, copied links offered by a button, "Other model" box, hints on empty pages (details in `CHANGELOG.md`).
 - Plugin store takes every plugin kind except `Download` and `Search`. 19 plugins are signed and ready in `artifacts/store/`, the list in `artifacts/NullWave-plugins` (branch `feat/bundled-plugins`; neither is in git, only on this PC).
