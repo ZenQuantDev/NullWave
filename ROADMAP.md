@@ -28,7 +28,7 @@ Major releases get flower names, minor ones painting names ([docs/PROJECT.md](do
 | --- | --- | --- |
 | Hand checks | the open boxes in [docs/HOME-TESTS.md](docs/HOME-TESTS.md) and section B of [docs/FEDORA-CHECKLIST-0.7.0.md](docs/FEDORA-CHECKLIST-0.7.0.md) | - |
 | ARM64 | tested 24-Dec-2026 on GitHub's ARM64 machines (job `smoke-arm64`): Windows portable and Linux tar.gz walk through all 77 steps, 0 failed. Left: playing a song, the installer and the AppImage; needs a real ARM64 machine | - |
-| Release rehearsal | built 24-Dec-2026, all green, and the x64 packages passed on Windows (Sandbox) and Linux (Ubuntu, Arch). Built again with the last four fixes, passed as well. Left: once more with the fix for dragging files and two fixes for artist names and biographies (run 51749572499, started 25-Dec-2026), then try its packages ([HANDOFF](docs/HANDOFF.md), step 3) | - |
+| Release rehearsal | built 24-Dec-2026, all green, and the x64 packages passed on Windows (Sandbox) and Linux (Ubuntu, Arch). Built again with the last four fixes, passed as well. Built a third time with the fix for dragging files and two fixes for artist names and biographies (run 51749572499, 25-Dec-2026, all green). Its x64 packages passed on Windows; the Linux ones of this build were not tried ([HANDOFF](docs/HANDOFF.md), step 3) | - |
 | Density modes, Christmas Rose | owner review (17e, 18) | 17, 18 |
 | Website | publish it after the release | 21 |
 | Stable or test versions switch | check with a real published beta | 23 |
@@ -97,6 +97,7 @@ Work starts only when what is built now has been checked. They stay hidden until
 | Sources | Discord Rich Presence, portable mode | 4 | not planned now |
 | Platform | macOS build | - | decided against |
 
+**Worked-out designs (25-Dec-2026):** 14 features, among them the five hidden ones and the song history, with order and limits in [docs/NEXT-FEATURES.md](docs/NEXT-FEATURES.md), and one build guide each in [docs/guides/](docs/guides/README.md). None is started.
 More ideas without a date: the parking lot in [docs/PROJECT.md](docs/PROJECT.md).
 
 ## Never tried or measured

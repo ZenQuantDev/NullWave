@@ -7,6 +7,8 @@ Search inside them; the longer ones start with a table of contents.
 | [GUIDE.md](GUIDE.md) | For users and developers: install, sources and API keys, Mood Mix, architecture, troubleshooting, dev control channel |
 | [HANDOFF.md](HANDOFF.md) | **Start here:** current state, next steps, what waits for the maintainer, what was already checked |
 | [FUTURE-DESIGN.md](FUTURE-DESIGN.md) | Written designs for later versions, and what was decided for the parts already built |
+| [NEXT-FEATURES.md](NEXT-FEATURES.md) | 14 worked-out ideas of 25-Dec-2026: what each does, its rules, limits and steps, the order, questions for the owner |
+| [guides/](guides/README.md) | How to build those 14, one guide each: files, names, tests, order of work, texts. Shared rules first. Nothing is started |
 | [PROJECT.md](PROJECT.md) | The maintainer's rules and decisions that still apply |
 | [PUBLISHING.md](PUBLISHING.md) | Stores and package managers: their rules, what is ready, steps, sources |
 | [FEDORA-BUGS.md](FEDORA-BUGS.md) | Bugs found on Fedora with their status, and what was tested there |
