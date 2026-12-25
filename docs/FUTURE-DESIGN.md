@@ -657,6 +657,7 @@ Card on top of Library: yes, to try. Preview: left rail.
 
 The owner wants these built in the `dev/v0.7.1` branch to save time later, and hidden until a later version: library sync, full-screen player, yearly recap, downloadable wallpapers, system notifications.
 This is the plan, not the spec. Each one gets a short spec, approved by the owner, before its code.
+Worked out since (25-Dec-2026): designs in [NEXT-FEATURES.md](NEXT-FEATURES.md), build guides in [guides/](guides/README.md).
 
 ### 27a. When it starts
 
@@ -682,6 +683,8 @@ What is built now is checked first (owner). As a list (proposal): 0.7.0 is relea
 ### 27d. Song history: the one with a date (owner, 24-Dec-2026: yes, 0.7.1 may save it for everyone)
 
 A recap for December 2027 can only show songs from the day saving starts. So this part ships switched on in 0.7.1, while the recap itself stays hidden. It is built after the present work is checked, like the rest.
+
+**Two designs exist, the owner chooses one:** this one, and an own table with one row per play ([guide 01](guides/01-song-history.md#two-designs-one-to-choose), which compares both). Do not build both.
 
 **Design (smallest way).** `ListeningSegments` already gets a row for every stretch of listening. Each row also gets the song; no second table.
 
