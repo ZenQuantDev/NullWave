@@ -191,13 +191,13 @@ An MP3 that was cut or joined afterwards still shows an estimate until it is pla
 | A song whose file is gone | the player stopped without a message |
 | `LinuxRootCurationTests` | failed while a USB stick was plugged in; the app was right, the test was too strict |
 
-Tried with real drags in a second, invisible GNOME session (mutter headless, a GTK window as source): on a page and on the sidebar, two files, one with "ü" in its name. Windows was not tried.
+Tried with real drags in a second, invisible GNOME session (mutter headless, a GTK window as source): on a page and on the sidebar, two files, one with "ü" in its name. Tried again on 25-Dec-2026 with the packages of run 51749572499: on Windows by mouse, on Fedora with the portable version and the AppImage, songs and folders. All pass.
 USB stick (exFAT), same session: songs added from the stick, the drive died while one played (a FUSE mount of its folder was killed, nobody pulled the real stick): the song played on for a few seconds from the buffer, then a message, no crash, all songs stay, and they play again when the drive is back.
 Not tried: starting the portable version from the stick, and pulling the real stick.
 
 **Passed by the owner's hand on Fedora, 24-Dec-2026:** crossfade and equalizer by ear, Stop during a playlist download, media keys and widget, second start, saved keys, smaller model on battery, support bundle, gamepad.
 
-**Left open, for after 0.7.0:**
+**Left open, for after 0.7.0** (the owner deals with these later, 25-Dec-2026; fixes go to 0.7.1):
 - When a song cannot start because its file is gone, the player shows the length of the song before it. **Fixed in 0.7.1**: it shows the length saved with the song, also while a song is still downloading.
 - Closing NullWave or "Restart to update" in the first seconds after adding a YouTube link does not ask, and the link is gone (seen once on Windows, 24-Dec-2026). Cause, read in the code: `TrackInputViewModel.AddTrackAsync`
   waits for the lookup (needed for the "split this mix?" question) before the song is in the library, and `MainWindow.MustAsk` knows only downloads. Idea: count a running add as busy too.

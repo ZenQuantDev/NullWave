@@ -117,4 +117,4 @@ public static class RecapBuilder
 
 ## Not in this plan
 
-Comparing with friends, video, a recap per month, sharing by link, old plays from before 0.7.1 (they were never saved).
+Comparing with friends, video, a recap per month, sharing by link, old plays from before 0.7.2 (they were never saved).

@@ -1,6 +1,6 @@
 # Next features: 14 worked-out designs (25-Dec-2026)
 
-From the brainstorm of 25-Dec-2026, checked against the code of `dev/v0.7.1` (`7aad2e8`). **Nothing here is built.** Only the song history (1) is decided.
+From the brainstorm of 25-Dec-2026, checked against the code of `dev/v0.7.1` (`7aad2e8`). **Nothing here is built.** They are planned for **0.7.2** (owner, 25-Dec-2026: 0.7.1 gets bug fixes, new features go to 0.7.2). Only the song history (1) is decided.
 This file says what each feature does and why. **How to build it, task by task: [guides/](guides/README.md)**, one guide per feature. Each part is approved by the owner before its code. Numbers are names, not the order; the order is in the table.
 
 Sizes: S = small, M = medium, L = large. **(memory)** = not checked on 25-Dec-2026. **(proposal)** = Claude's choice, the owner can change it.
@@ -30,7 +30,7 @@ Sizes: S = small, M = medium, L = large. **(memory)** = not checked on 25-Dec-20
 
 | Order (proposal) | Feature | Size | Needs first | State | Guide |
 |---|---|---|---|---|---|
-| 1st | 1. Song history | S | - | **Decided** (owner): in 0.7.1 for everyone, with a switch. Open: which of two designs | [01](guides/01-song-history.md) |
+| 1st | 1. Song history | S | - | **Decided** (owner): for everyone, with a switch; in 0.7.2. Open: which of two designs | [01](guides/01-song-history.md) |
 | 2nd | 2. Follow a YouTube playlist | M-L | - | idea | [02](guides/02-follow-playlist.md) |
 | 3rd | 4. Phone folder that updates itself | M | a test with the phone | idea | [04](guides/04-phone-folder.md) |
 | 4th | 5. System notifications | S-M | a test on Windows | one of the five hidden features | [05](guides/05-system-notifications.md) |
@@ -46,7 +46,7 @@ Sizes: S = small, M = medium, L = large. **(memory)** = not checked on 25-Dec-20
 | 14th | 14. Library sync | L | pairing steps 1, 2, 5b, 7, tested on two real devices; lasting song keys (0.7.2) | one of the five | [14](guides/14-library-sync.md) |
 
 **Three to start with:** 1, 2 and 4. They fit how the owner listens: songs from YouTube, mostly on the phone.
-**When:** apart from 1, building starts only after what 0.7.1 has now is tested (owner, 24-Dec-2026).
+**When:** for 0.7.2, after what 0.7.1 has now is tested; the owner starts each one (24 and 25-Dec-2026).
 
 What reading the code changed since the first list:
 
@@ -161,7 +161,7 @@ One answer each is enough. Without an answer the proposal is used in the spec.
 - Shown only when at least 10 songs qualify, so there is no empty list for months.
 - "Forgotten Favorites" stays: it covers what is older than 90 days, and it works without the history.
 
-**Limits.** History starts with 0.7.1 (about 18-Jan-2027), so the first real list comes about the middle of March 2027. **Songs heard only on the phone look forgotten** until 0.8.0 brings the phone's plays. For the owner, who listens mostly on the phone, that is a real weakness: another reason not to build it first.
+**Limits.** History starts with 0.7.2 (no date yet), so the first real list comes about two months after that release. **Songs heard only on the phone look forgotten** until 0.8.0 brings the phone's plays. For the owner, who listens mostly on the phone, that is a real weakness: another reason not to build it first.
 
 **Build.** `DatabaseService`: plays and different days per song between two dates. `SmartPlaylistService`: one more definition whose filter reads those numbers; a fixed id in `SmartPlaylistIds`, a name and an icon. Sidebar and playlist page already show everything in `All`. Tests with a fixed clock: 29, 30, 120 and 121 days ago, all plays on one day, a removed song.
 
@@ -365,7 +365,7 @@ A  Cover and lyrics            B  Lyrics first                C  Calm
 - Fewer than 50 plays: no recap, but a friendly line that says why.
 - Shown from 1 December to 31 January; "So far this year" can be opened at any time.
 - It says "played on this PC" as long as the phone is missing.
-- 2027 starts on the day the user gets 0.7.1, not on 1 January. The recap says from which day it counts.
+- 2027 starts on the day the user gets 0.7.2, not on 1 January. The recap says from which day it counts.
 
 **Limits.** The owner listens mostly on the phone, so without the phone server (0.8.0) the recap shows a small part of the truth. The server receives the phone's plays and writes them into the same history. **That is why it should not be shown before 0.8.0.**
 

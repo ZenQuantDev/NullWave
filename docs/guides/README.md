@@ -2,7 +2,7 @@
 
 One guide per feature of [NEXT-FEATURES.md](../NEXT-FEATURES.md). That file says **what** a feature does and why (the design). The guides say **how** to build it: files, names, tests, order of work.
 
-**Nothing here is built, and nothing may be started yet.** The owner starts each one (24-Dec-2026: first what 0.7.1 has now is checked). Written against `dev/v0.7.1` at `7aad2e8`.
+**Nothing here is built, and nothing may be started yet.** They are for **0.7.2** (owner, 25-Dec-2026). The owner starts each one, after what 0.7.1 has now is checked. There is no `dev/v0.7.2` branch yet: ask the owner before making one. Written against `dev/v0.7.1` at `7aad2e8`.
 
 ## Index
 
@@ -25,7 +25,7 @@ The number is the feature's name. The order is a proposal.
 | 13th | [13 Your own transition](13-own-transition.md) | M | 4 | - | - |
 | 14th | [14 Library sync](14-library-sync.md) | L | 7 | a spec the owner approves | pairing steps 5b and 7, song keys (0.7.2) |
 
-`ROADMAP.md` lists the five hidden features and the history in an order of its own. Both orders are proposals; the owner decides.
+The order is a proposal; the owner decides.
 
 ## How to use a guide
 

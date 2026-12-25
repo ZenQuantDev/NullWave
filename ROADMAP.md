@@ -1,15 +1,15 @@
 # NullWave - Roadmap
 
-> Last updated: 24-Dec-2026. This file lists open work only. What is finished is in [CHANGELOG.md](CHANGELOG.md); the old list of phases 1 to 34 is in git at commit `d6c77f2`.
+> Last updated: 25-Dec-2026. This file lists open work only. What is finished is in [CHANGELOG.md](CHANGELOG.md); the old list of phases 1 to 34 is in git at commit `d6c77f2`.
 
 ## Release plan
 
 | Version | Name | What |
 | --- | --- | --- |
 | v0.5.0 to v0.6.6 | "Blue Orchid" (0.5.0), "Oxeye Daisy" (0.6.0) | Shipped, 0.6.6 on 20-Dec-2026. See [CHANGELOG.md](CHANGELOG.md) |
-| **v0.7.0** | "Christmas Rose", target 2-3 Jan 2027 | Feature-complete, **feature freeze** since 22-Dec-2026: fixes, texts and docs only |
-| **v0.7.1** | "The Great Wave", target about 18 Jan 2027, end of January is fine too | **Pairing** for own devices and friends is the main topic ([docs/PAIRING.md](docs/PAIRING.md); parts may move to 0.7.2 or 0.7.3). Also: finish and show what is still hidden behind `--dev`, better tags, convert songs and covers, saved fingerprints, more plugins in the store |
-| **v0.7.2** | a painting | Lasting song keys (computed on the PC, no network), which the phone server needs; quality-of-life items |
+| **v0.7.0** | "Christmas Rose", target 2-3 Jan 2027 | Feature-complete and **closed** since 25-Dec-2026: no more commits, only the release is left |
+| **v0.7.1** | "The Great Wave", target about 18 Jan 2027, end of January is fine too | **Bug fixes and similar, no new features** (owner, 25-Dec-2026). Already planned or built: **pairing** for own devices and friends, the main topic ([docs/PAIRING.md](docs/PAIRING.md); parts may move to 0.7.2 or 0.7.3). Also: finish and show what is still hidden behind `--dev`, better tags, convert songs and covers, saved fingerprints, more plugins in the store |
+| **v0.7.2** | a painting | **New features**: the 14 in [docs/NEXT-FEATURES.md](docs/NEXT-FEATURES.md) (parts may come later). Also lasting song keys (computed on the PC, no network), which the phone server needs; quality-of-life items |
 | **v0.8.0** | a flower | **Phone server** (Subsonic, without accounts). After it: opt-in file recognition (AcoustID), then portable mode and microphone recognition if still wanted |
 
 Major releases get flower names, minor ones painting names ([docs/PROJECT.md](docs/PROJECT.md), "Releases and names").
@@ -28,7 +28,7 @@ Major releases get flower names, minor ones painting names ([docs/PROJECT.md](do
 | --- | --- | --- |
 | Hand checks | the open boxes in [docs/HOME-TESTS.md](docs/HOME-TESTS.md) and section B of [docs/FEDORA-CHECKLIST-0.7.0.md](docs/FEDORA-CHECKLIST-0.7.0.md) | - |
 | ARM64 | tested 24-Dec-2026 on GitHub's ARM64 machines (job `smoke-arm64`): Windows portable and Linux tar.gz walk through all 77 steps, 0 failed. Left: playing a song, the installer and the AppImage; needs a real ARM64 machine | - |
-| Release rehearsal | built 24-Dec-2026, all green, and the x64 packages passed on Windows (Sandbox) and Linux (Ubuntu, Arch). Built again with the last four fixes, passed as well. Built a third time with the fix for dragging files and two fixes for artist names and biographies (run 51749572499, 25-Dec-2026, all green). Its x64 packages passed on Windows; the Linux ones of this build were not tried ([HANDOFF](docs/HANDOFF.md), step 3) | - |
+| Release rehearsal | **done** 25-Dec-2026 (run 51749572499, all green): the x64 packages passed on Windows and on Fedora, the ARM64 ones walked through all steps on GitHub ([HANDOFF](docs/HANDOFF.md), step 3) | - |
 | Density modes, Christmas Rose | owner review (17e, 18) | 17, 18 |
 | Website | publish it after the release | 21 |
 | Stable or test versions switch | check with a real published beta | 23 |
@@ -47,7 +47,7 @@ Major releases get flower names, minor ones painting names ([docs/PROJECT.md](do
 | Add | Download button on a song that is only a link | [PROJECT](docs/PROJECT.md) |
 | Website | GIF or short video of the app, also for README and Reddit | - |
 | Website | **The website through the year**: seasons, holidays, special days and the days of Georgia, with a "Season" menu, built 24-Dec-2026. Left: sky by the hour, advent calendar (Dec 2027), the ideas the owner picks | [SITE-SEASONS](docs/SITE-SEASONS.md) |
-| Back end | Small points left open by the code audit: a song queued by hand that plays twice, short SoundCloud links to sets, a loud start of 0.05 s in some crossfades on Linux, and others | [FEDORA-BUGS](docs/FEDORA-BUGS.md), "Left open" |
+| Back end | Small points left open by the code audit: a song queued by hand that plays twice, short SoundCloud links to sets, a loud start of 0.05 s in some crossfades on Linux, and others. The owner deals with them later (25-Dec-2026) | [FEDORA-BUGS](docs/FEDORA-BUGS.md), "Left open" |
 | Plugins | **Own plugins in the store.** Built 24-Dec-2026: the store takes every kind except `Download` and `Search`, and a plugin's process gets only a short list of environment variables. **Next:** publish the 19 signed packages with 0.7.1, then stop bundling them (`BundlePlugins`) | [HANDOFF](docs/HANDOFF.md) |
 | Plugins | Unverified plugin install with warning and no-liability agreement (`StoreSafety.ConsentKey` is ready) | [PLUGINS.md](docs/PLUGINS.md) |
 | Plugins | `IMusicSearchProvider` interface, search ranking | [research 14](docs/RESEARCH.md#14-online-search-and-import-17-dec-2026) |
@@ -59,20 +59,14 @@ Major releases get flower names, minor ones painting names ([docs/PROJECT.md](do
 
 Not everything here has to fit into 0.7.1.
 
-### Built ahead in the 0.7.1 branch, hidden (owner, 24-Dec-2026)
-
-Work starts only when what is built now has been checked. They stay hidden until the owner shows them, in a later version. Start conditions, what exists and open questions: [FUTURE-DESIGN 27](docs/FUTURE-DESIGN.md).
-
-| Order (proposal) | Item | Size |
-| --- | --- | --- |
-| 1 | System notifications | S |
-| 2 | Song history, which the yearly recap needs. **Not hidden:** it ships in 0.7.1, with a switch (owner, 24-Dec-2026) | S |
-| 3 | Full-screen player with a big cover and lyrics (this is "TV mode") | M |
-| 4 | Yearly recap with a picture to share, made only on the PC | M |
-| 5 | Downloadable wallpapers | M |
-| 6 | Library sync between your own devices | L |
-
 ## 0.7.2 and later
+
+### New features (owner, 25-Dec-2026: they go to 0.7.2)
+
+Nothing is started; the owner starts each one. All 14 with order, size and open questions: [NEXT-FEATURES.md](docs/NEXT-FEATURES.md). How to build each: [guides](docs/guides/README.md).
+Among them are the five the owner asked for on 24-Dec-2026: system notifications, full-screen player ("TV mode"), yearly recap, downloadable wallpapers and library sync. The song history comes first, because the recap needs it.
+
+### The rest
 
 | Area | Item | Design | When |
 | --- | --- | --- | --- |
