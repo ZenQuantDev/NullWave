@@ -219,6 +219,8 @@ public class ImportViewModel : ViewModelBase
             NullActionLogger.ImportStarted(string.Join("; ", droppedPaths), nameof(ImportViewModel));
             var stopwatch = Stopwatch.StartNew();
             var result = await ImportFilesAsync(files, "DragAndDrop");
+            if (files.Count == 1 && result.Skipped == 1) // several files have a summary, one had no message at all
+                ToastService.Instance.Show(LocalizationService.Instance["Files_AlreadyInLibrary"], ToastType.Info);
             stopwatch.Stop();
             ImportCompleted?.Invoke();
             NullActionLogger.ImportCompleted(

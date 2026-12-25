@@ -668,3 +668,46 @@ Mood prompt, 6 rankings of 10 from 40 known songs without tags. "Opposite" = an 
 
 ### 26d. Decided by the owner (22-Dec-2026)
 Card on top of Library: yes, to try. Preview: left rail.
+
+## 27. Built ahead and hidden: five features (owner, 24-Dec-2026)
+
+The owner wants these built in the `dev/v0.7.1` branch to save time later, and hidden until a later version: library sync, full-screen player, yearly recap, downloadable wallpapers, system notifications.
+This is the plan, not the spec. Each one gets a short spec, approved by the owner, before its code.
+
+### 27a. When it starts
+
+What is built now is checked first (owner). As a list (proposal): 0.7.0 is released; the owner has tried what is new in 0.7.1; pairing has been tried between two real machines.
+
+### 27b. Rules (proposal)
+
+- **An own switch.** 0.7.1 will drop `DevMode.ShowV07Features` when pairing is shown, and that would show these too. They get a second one, for example `DevMode.ShowFutureFeatures`, on only with `--dev`.
+- **Hidden means switched off:** no network request, no timer and no notification for normal users.
+- **A database change cannot be hidden.** It reaches every user with the release, so it goes in only when its feature needs it and with the usual backup.
+- They never hold up a release. If 0.7.1 is ready first, it ships with them hidden.
+
+### 27c. The five
+
+| Feature | Exists | Missing | Needs |
+|---|---|---|---|
+| **System notifications** | `NotificationRouter` with tests, not wired; plan in [PLANS.md](PLANS.md) | sending on Windows and Linux, a switch (off by default), only when the window is not in front | - |
+| **Full-screen player** | lyrics, covers, controls, gamepad | the page itself; it must not change the look of the main window | designs for the owner to choose from |
+| **Yearly recap** | seconds listened per day (`ListeningSegments`, since 0.6.6), play count and last play per song | **which song was played when.** Nothing saves it, so top songs or artists of a year cannot be worked out afterwards | song history first (27d), in 0.7.1 |
+| **Downloadable wallpapers** | `WallpaperCatalog`: safe download with size and SHA-256 check; the address is a placeholder | a repository with the list, the page, a limit for the cache | pictures with a clear licence, chosen by the owner; the address in `PRIVACY.md` |
+| **Library sync** | the owner's rules ([PAIRING.md](PAIRING.md), "Sync") | step 8 of pairing: change stamps, deletions, preview, backup | pairing steps 5b and 7 first; a spec, because a mistake here can lose data |
+
+### 27d. Song history: the one with a date (owner, 24-Dec-2026: yes, 0.7.1 may save it for everyone)
+
+A recap for December 2027 can only show songs from the day saving starts. So this part ships switched on in 0.7.1, while the recap itself stays hidden. It is built after the present work is checked, like the rest.
+
+**Design (smallest way).** `ListeningSegments` already gets a row for every stretch of listening. Each row also gets the song; no second table.
+
+- Three new nullable columns in `ListeningSegmentRecord`: `TrackId`, `Title`, `Artist`. Title and artist are copied, so the recap can still name a song that was deleted later.
+- `ListeningRecorder.Tick` also gets the song and closes the open row when the song changes, as it already does for a new day or media type.
+- `CreateTable` adds missing columns by itself, so schema 13 stays and old rows keep an empty song. To check: 0.7.0 opens such a library, and a backup made before it can be restored.
+- A switch "Remember which songs I play" under the listening streak in Settings > General, on by default. Off: the three columns stay empty. It has no effect while the streak is off, because then nothing is saved at all.
+- "Delete song history" next to it empties the three columns and keeps the days of the streak.
+- Never sent anywhere, not part of profile sharing. `PRIVACY.md`, the paragraph on the listening streak, says so in the same commit.
+
+**The recap counts** listened seconds per song and artist, not plays: a pause makes two rows. Same song, new id (merged or added again): group by artist and title when the id is gone.
+
+**Tests:** a song change closes the row; crossfade gives one row per song; the switch off leaves the columns empty; the streak shows the same days as before; deleting the history keeps the days; an old database opens and gets the columns.

@@ -208,7 +208,7 @@ public class LinuxRootCurationTests
         Assert.DoesNotContain(names, n => n.StartsWith("/proc", StringComparison.Ordinal));
         Assert.DoesNotContain(names, n => n.StartsWith("/sys", StringComparison.Ordinal));
         Assert.DoesNotContain(names, n => n.StartsWith("/dev", StringComparison.Ordinal));
-        Assert.DoesNotContain(names, n => n.StartsWith("/run", StringComparison.Ordinal));
+        Assert.DoesNotContain(names, n => n.StartsWith("/run", StringComparison.Ordinal) && !n.StartsWith("/run/media/", StringComparison.Ordinal)); // a USB stick is there
         Assert.True(names.Length <= 12);
     }
 }
