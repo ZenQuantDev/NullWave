@@ -260,6 +260,7 @@ public partial class PlayerViewModel
 
                 _playback.Stop();
                 t.Step("stop");
+                _nothingLoaded = true;
                 Position = 0;
                 t.Step("state");
                 NullActionLogger.ImportStarted(track.Url, nameof(PlayerViewModel));
@@ -272,6 +273,7 @@ public partial class PlayerViewModel
 
             Log.Warning("[PlayerViewModel] PlayTrack failed: FilePath='{FilePath}', Exists={Exists}, Url='{Url}'", track.FilePath, File.Exists(track.FilePath), track.Url);
             _playback.Stop();
+            _nothingLoaded = true;
             Position = 0;
             ToastService.Instance.Show(LocalizationService.Instance["Files_FileMissing"], ToastType.Warning, title: track.Title, scope: "playback"); // a pulled USB stick, a deleted file
         }

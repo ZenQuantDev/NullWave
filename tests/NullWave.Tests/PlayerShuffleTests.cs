@@ -46,6 +46,14 @@ public sealed class PlayerShuffleTests
     });
 
     [Fact]
+    public Task A_song_whose_file_is_gone_shows_its_own_length() => WithPlayer(_ => { }, (player, _, _, _) =>
+    {
+        player.PlayTrack(new Track { Title = "On the stick", Duration = TimeSpan.FromMinutes(3), FilePath = Path.Combine(Path.GetTempPath(), "nw-pulled-out", "b.mp3"), Source = TrackSource.Local });
+        Assert.Equal("03:00", player.DurationDisplay);
+        ToastService.Instance.ResetForTests();
+    });
+
+    [Fact]
     public Task Shuffled_library_songs_that_cannot_fade_in_all_get_their_turn() => WithPlayer(_ => { }, (player, library, _, _) =>
     {
         var songs = Songs(8).Tracks.ToList(); // no files yet
@@ -380,6 +388,7 @@ public sealed class PlayerShuffleTests
         var list = Songs(3);
         Get<PlaybackNavigator>(player, "_navigator").RepeatMode = RepeatMode.All;
         player.PlayPlaylist(list, list.Tracks[2]);
+        Set(player, "_nothingLoaded", false); // as if its file were there and playing
         Set(player, "_durationCache", TimeSpan.FromSeconds(100));
         Set(player, "_durationCacheAt", Environment.TickCount64);
         CheckCrossfade(player);

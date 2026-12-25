@@ -69,6 +69,7 @@ public partial class PlayerViewModel : ViewModelBase, IDisposable
     // Patch A: cached duration
     private TimeSpan _durationCache;
     private long _durationCacheAt;
+    private bool _nothingLoaded; // this song's file is gone or still downloading: the engine only knows the song before it
 
     private static string L(string key) => LocalizationService.Instance[key];
 
@@ -77,6 +78,7 @@ public partial class PlayerViewModel : ViewModelBase, IDisposable
         get
         {
             if (_currentTrack == null) return TimeSpan.Zero; // the engine still knows the length of what was stopped
+            if (_nothingLoaded) return _currentTrack.Duration;
             var now = Environment.TickCount64;
             if (_durationCache <= TimeSpan.Zero || now - _durationCacheAt > 5000)
             {
@@ -340,6 +342,7 @@ public partial class PlayerViewModel : ViewModelBase, IDisposable
         {
             _currentTrack = value; 
             _durationCache = TimeSpan.Zero; // Patch A: force duration re-read
+            _nothingLoaded = false;
             
             OnPropertyChanged(); OnPropertyChanged(nameof(CurrentTrackId)); OnPropertyChanged(nameof(CurrentTrackDisplay)); OnPropertyChanged(nameof(CurrentArtistDisplay));
             OnPropertyChanged(nameof(CurrentArtistOrNowPlayingDisplay)); OnPropertyChanged(nameof(HasAlbumArt)); OnPropertyChanged(nameof(AlbumArtPath));
