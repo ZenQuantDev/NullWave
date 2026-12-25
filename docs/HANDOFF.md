@@ -85,6 +85,9 @@ The owner approves the release by hand.
 **Owner answers of 24-Dec-2026** (sync, phone, download button, full-screen player, bugs before a release): [PROJECT.md](PROJECT.md), "Owner answers of 24-Dec-2026".
 
 **Waiting for the owner:**
+- **Release reminder:** a scheduled task ("NullWave 0.7.0 release day") writes to the owner on 02-Jan-2027 at 10:00 (UTC+4). The PC has to be on with Remote Control running. It only reads.
+  Its text still names the "Rebase and merge" button: follow step 4 above instead.
+- **Song history (0.7.2):** own table (A) or columns in the streak's table (B)? Proposed: A. This and the other questions on the new features: [NEXT-FEATURES.md](NEXT-FEATURES.md), "Questions for the owner".
 - **Copied links** (0.7.1): the Add box and Profile offer what you copied, and nothing is looked up before you press the button. `PRIVACY.md` says so. In 0.7.0 reading the clipboard does nothing.
 - **Website:** `pwsh site/build.ps1 -Out site-out`, look at it, best also on the S25. The changed legal texts (`PRIVACY.md`, `DISCLAIMER.md`, `SECURITY.md`, `site/legal.body.html`) need the owner's eye.
   **After** the 0.7.0 release: Settings > Pages > GitHub Actions, run the Website workflow on `main` with "publish". It refuses while the newest release is older than the source.
@@ -131,7 +134,6 @@ The owner approves the release by hand.
   no connect-time guard in `UrlGuard` (reason in the file); `LoudnessScanner` measures files without a result again on each scan (`shortcut:` comment in the code).
 
 ## Not checked by anyone yet
-- The fixes of 24-Dec-2026: on any system a real SoundCloud set and a real keyring that is locked or was reset.
 - Settings > Integrations in true black, and an outside author on a card in the running app (needs an outside plugin).
 - Linux: the tray and its menu (GNOME shows no tray icons without an extension; starting NullWave again brings the window back); the dock icon of the 0.7.0 AppImage, by eye.
 - Owner, 24-Dec-2026: there is no ARM64 machine and no SignPath licence. ARM64 was started on GitHub's machines only: playing a song, the installer and the AppImage are not tried. SignPath stays untested. A USB stick is there for the test below.
