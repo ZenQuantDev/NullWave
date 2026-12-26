@@ -70,7 +70,8 @@ public sealed class P2PTests : IDisposable
             () => Task.FromResult(ProfileShareService.Encode(new ProfileSharePayload { Name = name }, id)), clock ?? _clock, name)
         { Timeout = TimeSpan.FromSeconds(5), RetryWaits = [TimeSpan.FromMilliseconds(100)], ConfirmTimeout = confirmTimeout ?? TimeSpan.FromSeconds(5), ConfirmPair = r => _confirm(r),
             RunCommand = c => { _ran.Add(c); return Task.FromResult(true); }, ConfirmCommand = (_, c, ct) => _askCommand(c, ct),
-            NowPlaying = () => Task.FromResult<PeerNow?>(new PeerNow("Song", "Band", 200, 20, true, 70, ["A - B"])), SetVolume = v => { _ran.Add($"volume {v}"); return Task.FromResult(true); } };
+            NowPlaying = () => Task.FromResult<PeerNow?>(new PeerNow("Song", "Band", 200, 20, true, 70, ["A - B"])), SetVolume = v => { _ran.Add($"volume {v}"); return Task.FromResult(true); },
+            GiveSync = _giveSync == null ? null : key => _giveSync(name, key) };
         _owned.Add(prefs);
         _owned.Add(node);
         if (listen) node.Start(IPAddress.Loopback, 0);
@@ -427,6 +428,86 @@ public sealed class P2PTests : IDisposable
         Assert.Throws<InvalidDataException>(() => SharedList.Decode(new SharedList("L", []).Encode()));
         Assert.Throws<InvalidDataException>(() => SharedList.Decode(new SharedList("L", [new("t", new string('a', 17 * 1024 * 1024))]).Encode())); // tiny when packed
         Assert.Null(SharedList.CleanCover([1, 2, 3]));
+    }
+
+    // ---- Library sync ----
+
+    private Func<string, string, Task<byte[]?>>? _giveSync = (_, _) => Task.FromResult<byte[]?>(null);
+
+    [Fact]
+    public async Task Sync_data_arrives_whole_and_only_at_an_own_device()
+    {
+        var data = RandomNumberGenerator.GetBytes(300_000);
+        _giveSync = (_, _) => Task.FromResult<byte[]?>(data);
+        var (host, guest) = await LinkedPair();
+        Assert.True(guest.Node.Can(host.Id.PublicKeyHash, PeerProtocol.CanSync));
+        Assert.Null(await guest.Node.FetchSyncAsync(host.Id.PublicKeyHash)); // a friend's device
+
+        host.Node.SetMine(guest.Id.PublicKeyHash, true);
+        Assert.Equal(data, await guest.Node.FetchSyncAsync(host.Id.PublicKeyHash));
+
+        _giveSync = (_, _) => Task.FromResult<byte[]?>(null); // switched off there
+        Assert.Null(await guest.Node.FetchSyncAsync(host.Id.PublicKeyHash));
+    }
+
+    [Fact]
+    public async Task A_part_of_an_older_answer_is_refused_and_a_cut_connection_only_means_try_again()
+    {
+        var data = RandomNumberGenerator.GetBytes(200_000);
+        var (cut, asked) = (0, 0);
+        _giveSync = (_, _) => { asked++; return Task.FromResult<byte[]?>(data); };
+        var (host, guest) = await LinkedPair();
+        host.Node.SetMine(guest.Id.PublicKeyHash, true);
+        var link = guest.Node.LinkOf(host.Id.PublicKeyHash)!;
+        var first = await link.RequestAsync(new(PeerProtocol.SyncGet) { Part = 0 }, TimeSpan.FromSeconds(5));
+        Assert.Equal(5, first.Count);
+        await link.RequestAsync(new(PeerProtocol.SyncGet) { Part = 0 }, TimeSpan.FromSeconds(5));
+        Assert.Equal(PeerProtocol.Denied, (await link.RequestAsync(new(PeerProtocol.SyncGet) { Part = 1, List = first.List }, TimeSpan.FromSeconds(5))).Type);
+        Assert.Equal(PeerProtocol.Denied, (await link.RequestAsync(new(PeerProtocol.SyncGet) { Part = 99, List = "x" }, TimeSpan.FromSeconds(5))).Type);
+
+        for (var parts = 0; parts < 4; parts++) // after the first, second, third and fourth of five
+        {
+            await Until(() => Online(guest, host), "online again");
+            var before = guest.Node.LinkOf(host.Id.PublicKeyHash)!;
+            var left = parts;
+            await Assert.ThrowsAnyAsync<IOException>(() => guest.Node.FetchSyncAsync(host.Id.PublicKeyHash, onPart: () => { if (left-- == 0) { before.Close(); cut++; } }));
+        }
+        Assert.Equal(4, cut);
+        await Until(() => Online(guest, host), "online again");
+        Assert.Equal(data, await guest.Node.FetchSyncAsync(host.Id.PublicKeyHash));
+        Assert.Equal(7, asked);
+    }
+
+    [Fact]
+    public async Task A_device_says_that_something_changed_but_a_friend_is_not_heard()
+    {
+        var (host, guest) = await LinkedPair();
+        var heard = new System.Collections.Generic.List<string>();
+        host.Node.SyncWanted += heard.Add;
+        await guest.Node.TellSyncAsync(host.Id.PublicKeyHash);
+        Assert.Empty(heard);
+        host.Node.SetMine(guest.Id.PublicKeyHash, true);
+        await guest.Node.TellSyncAsync(host.Id.PublicKeyHash);
+        Assert.Equal([guest.Id.PublicKeyHash], heard);
+    }
+
+    [Fact]
+    public async Task A_version_without_sync_is_never_asked()
+    {
+        _giveSync = null;
+        var (host, guest) = await LinkedPair();
+        host.Node.SetMine(guest.Id.PublicKeyHash, true);
+        Assert.False(guest.Node.Can(host.Id.PublicKeyHash, PeerProtocol.CanSync));
+        await Assert.ThrowsAsync<IOException>(() => guest.Node.FetchSyncAsync(host.Id.PublicKeyHash));
+    }
+
+    [Fact]
+    public async Task Pairing_again_keeps_what_is_synced()
+    {
+        var (host, guest) = await LinkedPair();
+        host.Prefs.Update(p => p.PairedDevices = [.. p.PairedDevices.Select(d => d with { IsMine = true, Sync = NullWave.Services.Sync.SyncKinds.Favorites, SyncAccepted = "me", EndedByPeer = true })]);
+        await guest.Node.JoinAsync(host.Node.CreateInvite());
+        Assert.Equal((true, NullWave.Services.Sync.SyncKinds.Favorites, "me", false), (Saved(host).IsMine, Saved(host).Sync, Saved(host).SyncAccepted, Saved(host).EndedByPeer));
     }
 
     [Fact]

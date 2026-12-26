@@ -31,7 +31,6 @@
     <Project Path="plugins/NullWave.Plugins.ListenBrainz/NullWave.Plugins.ListenBrainz.csproj" />
     <Project Path="plugins/NullWave.Plugins.LibreFm/NullWave.Plugins.LibreFm.csproj" />
     <Project Path="plugins/NullWave.Plugins.MusicBrainz/NullWave.Plugins.MusicBrainz.csproj" />
-    <Project Path="plugins/NullWave.Plugins.Deezer/NullWave.Plugins.Deezer.csproj" />
     <Project Path="plugins/NullWave.Plugins.Lrclib/NullWave.Plugins.Lrclib.csproj" />
   </Folder>
   <Project Path="NullWave.csproj" />

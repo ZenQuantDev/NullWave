@@ -17,31 +17,38 @@ public partial class DatabaseService
         {
             try
             {
-                var record = PlaylistRecord.FromPlaylist(playlist);
-
-                _db.RunInTransaction(() =>
-                {
-                    _db.InsertOrReplace(record);
-                    _db.Execute("DELETE FROM PlaylistTracks WHERE PlaylistId = ?", record.Id);
-
-                    int sortOrder = 0;
-                    foreach (var track in playlist.Tracks)
-                    {
-                        _db.Insert(new PlaylistTrackRecord
-                        {
-                            PlaylistId = record.Id,
-                            TrackId = track.Id.ToString(),
-                            SortOrder = sortOrder++,
-                            DateAdded = playlist.GetDateAdded(track.Id)
-                        });
-                    }
-                });
+                _db.RunInTransaction(() => WritePlaylist(playlist));
             }
             catch (Exception ex)
             {
                 Log.Error(ex, "[DatabaseService] Failed to save playlist {Name}", playlist.Name);
             }
         }
+    }
+
+    private void WritePlaylist(Playlist playlist)
+    {
+        var record = PlaylistRecord.FromPlaylist(playlist);
+        _db.InsertOrReplace(record);
+        _db.Execute("DELETE FROM PlaylistTracks WHERE PlaylistId = ?", record.Id);
+
+        int sortOrder = 0;
+        foreach (var track in playlist.Tracks)
+        {
+            _db.Insert(new PlaylistTrackRecord
+            {
+                PlaylistId = record.Id,
+                TrackId = track.Id.ToString(),
+                SortOrder = sortOrder++,
+                DateAdded = playlist.GetDateAdded(track.Id)
+            });
+        }
+    }
+
+    private void RemovePlaylist(Guid id)
+    {
+        _db.Delete<PlaylistRecord>(id.ToString());
+        _db.Execute("DELETE FROM PlaylistTracks WHERE PlaylistId = ?", id.ToString());
     }
 
     /// <summary>Loads all playlists in track order, matching tracks against the given library; tracks no longer in the library are skipped.</summary>
@@ -79,6 +86,7 @@ public partial class DatabaseService
             }
             catch (Exception ex)
             {
+                LoadFailed = true; // sync must not take the missing ones for deleted
                 Log.Error(ex, "[DatabaseService] Failed to load playlists from database.");
             }
         }
@@ -143,9 +151,7 @@ public partial class DatabaseService
         {
             try
             {
-                var strId = id.ToString();
-                _db.Delete<PlaylistRecord>(strId);
-                _db.Execute("DELETE FROM PlaylistTracks WHERE PlaylistId = ?", strId);
+                RemovePlaylist(id);
             }
             catch (Exception ex) { Log.Error(ex, "Failed to delete playlist from database."); }
         }

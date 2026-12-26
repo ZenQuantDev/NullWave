@@ -114,6 +114,7 @@
                                 </StackPanel>
                                 <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Center">
                                 <Button Classes="secondary" Content="{loc:Loc Remote_Open}" IsVisible="{Binding CanRemote}" HorizontalAlignment="Stretch" Click="OnRemote"/>
+                                <Button Classes="secondary" Content="{loc:Loc Sync_Open}" IsVisible="{Binding CanSync}" HorizontalAlignment="Stretch" Click="OnSync"/>
                                 <Button Classes="ghost" Content="{loc:Loc Settings_Devices_Remove}" HorizontalAlignment="Stretch"
                                         Command="{Binding $parent[ItemsControl].((pvm:DevicesViewModel)DataContext).RemoveCommand}"
                                         CommandParameter="{Binding Device}"/>

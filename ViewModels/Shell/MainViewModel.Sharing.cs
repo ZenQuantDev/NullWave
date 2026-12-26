@@ -8,6 +8,7 @@ using NullWave.Helpers;
 using NullWave.Models;
 using NullWave.Services;
 using NullWave.Services.P2P;
+using NullWave.Services.Sync;
 using Serilog;
 
 namespace NullWave.ViewModels;
@@ -15,6 +16,25 @@ namespace NullWave.ViewModels;
 // What paired devices do with this library and player (docs/PAIRING.md, steps 4 and 5a). The network part is PeerNode.
 public partial class MainViewModel
 {
+    private void WireSync(DatabaseService db)
+    {
+        Settings.Devices.SyncFactory = key =>
+        {
+            var sync = new SyncService(db, _library, _playlists, _prefsService, key) { UseSettings = Settings.UseSettings };
+            sync.Changed += () =>
+            {
+                Playlist.Refresh();
+                Nav.RefreshPlaylistLists();
+                Library.Refresh();
+            };
+            return sync;
+        };
+        Settings.Devices.OpenSync = device =>
+        {
+            if (Settings.Devices.Sync is { } sync) DialogService.Instance.ShowModal(new Views.Dialogs.SyncWindow(new ViewModels.Settings.SyncViewModel(Settings.Devices, sync, device.KeyHash)));
+        };
+    }
+
     private void WireDevices()
     {
         Settings.Devices.NowPlaying = () => Dispatcher.UIThread.InvokeAsync(BuildNow).GetTask();

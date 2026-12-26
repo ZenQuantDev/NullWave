@@ -155,6 +155,7 @@ Song history and settings as a file are for everyone; the others need `--dev`. S
 - [ ] New songs: follow 5 to 10 artists, small and Georgian ones too, and look at the Artists page after a few days.
 - [ ] Music for games: start a Steam game: the offer comes once; play music in it, and the next start offers that music. A full-screen game and Linux (Proton) once.
 - [ ] Quieter while friends talk: in a real Discord call the music goes down and comes back; the game stays as loud as it is. Compare with Discord's own Attenuation.
+- [ ] Library sync, **two real devices, after a backup of both libraries:** pair them, mark each as "My device", press Sync on both, tick the same things, read the preview, start. Then a normal week with "by itself": favorites, a playlist changed on both, one deleted, plays. Nothing is missing at the end.
 
 ## Test links
 

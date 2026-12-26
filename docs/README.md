@@ -8,7 +8,7 @@ Search inside them; the longer ones start with a table of contents.
 | [HANDOFF.md](HANDOFF.md) | **Start here:** current state, next steps, what waits for the maintainer, what was already checked |
 | [FUTURE-DESIGN.md](FUTURE-DESIGN.md) | Written designs for later versions, and what was decided for the parts already built |
 | [NEXT-FEATURES.md](NEXT-FEATURES.md) | 14 worked-out ideas of 25-Dec-2026: planned for 0.7.2; what each does, its rules, limits and steps, the order, questions for the owner |
-| [guides/](guides/README.md) | How to build those 14 and two smaller things, one guide each: files, names, tests, order of work, texts. Shared rules first |
+| [guides/](guides/README.md) | How to build those 14, two smaller things and a Spotify plugin, one guide each: files, names, tests, order of work, texts. Shared rules first |
 | [PLAN-0.7.2.md](PLAN-0.7.2.md) | State of 0.7.2: what is built, what was decided while building, what waits for the maintainer |
 | [OWNER-LIST-24-DEC.md](OWNER-LIST-24-DEC.md) | What the maintainer asked for on 24-Dec-2026 (website, app, 0.7.1), with the state of each point. Its line about website changes on `dev/v0.7.0` no longer applies: that branch is closed |
 | [PROJECT.md](PROJECT.md) | The maintainer's rules and decisions that still apply |

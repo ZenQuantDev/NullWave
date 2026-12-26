@@ -41,7 +41,7 @@ Each step is useful alone and can be released alone. S, M, L = small, medium, la
 | 5b | **Send music files** (own devices only). The receiver accepts and gets only what is missing | M | 5a |
 | 6 | **Continue on this device.** Same song, same second, same queue | S | 4, 5b |
 | 7 | **Compare libraries.** What each side lacks; copy with one click (own devices) | M | 5b |
-| 8 | **Sync** favorites, playlists, play counts. Needs a database change (change stamps and deletions). Preview and backup before the first run | L | 7 |
+| 8 | **Sync** favorites, playlists, play counts. Needs a database change (change stamps and deletions). Preview and backup before the first run. **Built 26-Dec-2026 for 0.7.2, hidden** ([guide 14](guides/14-library-sync.md)); music files not included | L | 7 |
 | 9 | **Listen together.** Same song at the same time, guests add songs | L | 4, 5a |
 
 D15 said "library sync over the internet first". Changed 23-Dec-2026: sync is step 8, on parts that are tested by then.
@@ -244,7 +244,7 @@ Always also: an older NullWave on the other side, the connection cut in the midd
 4. **A song was deleted on one side:** always ask before it is deleted on the other side. (Proposal: without an answer nothing is deleted.)
 5. The rules of the plan stay: preview and backup before the first run, own devices only.
 
-To settle in the spec: how long "no answer" is, and which clock decides what is newer (a wrong clock must not win, see FEDORA-BUGS 19). Proposal: keep the older version as a copy, so a wrong winner can be undone.
+Settled on 26-Dec-2026 (owner): "no answer" is 7 days, the version that lost is kept for 30 days, and with clocks more than 2 minutes apart nothing is decided by time. A deletion is never decided by time. All rules: [guide 14](guides/14-library-sync.md).
 
 Friends of the owner are interested in pairing, but none of them has or knows Tailscale. So the steps on the Sharing page must be simple, and lists must also work as a file through any chat.
 

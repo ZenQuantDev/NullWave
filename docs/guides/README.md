@@ -19,15 +19,16 @@ The number is the feature's name. The order is a proposal.
 | 5th | [09 Album version](09-album-version.md) | M | 6 | count how many songs it would help | the owner's library |
 | 6th | [03 "A month ago" mix](03-month-ago-mix.md) | S | 3 | - | 01 and two months of history |
 | 7th | [08 Full-screen player](08-full-screen-player.md) | M | 5 | the owner picks design A, B or C | the owner |
-| 8th | [06 New songs from your artists](06-new-songs-from-artists.md) | M | 5 | ask Deezer about 20 of the owner's artists | - |
+| 8th | [06 New songs from your artists](06-new-songs-from-artists.md) | M | 5 | ask MusicBrainz about 20 of the owner's artists | - |
 | 9th | [07 Quieter while friends talk](07-quieter-while-talking.md) | M | 4 | try Discord's own setting | the owner |
 | 10th | [11 Yearly recap](11-yearly-recap.md) | M | 4 | - | 01; shown only after 0.8.0 |
 | 11th | [10 Music that learns your game](10-game-music.md) | M | 5 | watch the Steam value during a game | 01, better with 05 |
 | 12th | [12 Downloadable wallpapers](12-wallpapers.md) | M | 5 | 40 pictures, the owner picks | the owner, a repository |
 | 13th | [13 Your own transition](13-own-transition.md) | M | 4 | - | - |
-| 14th | [14 Library sync](14-library-sync.md) | L | 7 | a spec the owner approves | pairing steps 5b and 7, song keys (0.7.2) |
+| 14th | [14 Library sync](14-library-sync.md) | L | 7 | done | two real devices |
 | - | [15 Lasting song keys](15-song-keys.md) | S | 1 | - | - |
 | - | [16 Settings as a file](16-settings-file.md) | S | 1 | - | - |
+| - | [17 Spotify as a plugin](17-spotify-plugin.md) | L | 6 | the owner's answers | designed only; then Premium |
 
 The order is a proposal; the owner decides.
 

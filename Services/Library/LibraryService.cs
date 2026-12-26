@@ -373,6 +373,18 @@ public partial class LibraryService : IDisposable
         StateVersion++;
     }
 
+    /// <summary>Shows what sync has already saved.</summary>
+    public void UseSynced(IReadOnlyCollection<SyncedSong> songs)
+    {
+        foreach (var (track, favorite, plays, last) in songs)
+        {
+            (track.IsFavorite, track.PlayCount, track.LastPlayed) = (favorite, plays, last);
+            _db.UpdateAsync(track); // a save from before the sync may still be on its way
+        }
+        StateVersion++;
+        OnLibraryChanged();
+    }
+
     /// <summary>Counts one play, stamps the last-played time and adds a row to the song history when that is on. Unknown id: nothing happens.</summary>
     /// <returns>The id of the history row, for <see cref="UpdatePlaySeconds"/>; null when none was saved.</returns>
     public string? RecordPlay(Guid id, DateTime? startedUtc = null, double seconds = 0)

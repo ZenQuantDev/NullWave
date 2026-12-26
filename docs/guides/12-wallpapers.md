@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: superpowers:subagent-driven-development or superpowers:executing-plans, task by task. Read [the shared rules](README.md) first; they are part of every task.
 
-**The code is built (26-Dec-2026), hidden and without a use:** there are no pictures, no repository and no address yet (`CatalogUrl` is still `catalog.invalid`), so the card does not appear. Tasks that need the owner are open: choosing the pictures, making the repository, signing the list. **What differs from the text below:**
+**The code is built (26-Dec-2026), hidden and without a use:** there are no pictures, no repository and no address yet (`CatalogUrl` is still `catalog.invalid`), so the card does not appear. The owner chose 39 pictures (Task 1, step 2). The full-size files, their previews, `SOURCES.md` and the unsigned list are in `Desktop\NullWave-wallpapers` on the laptop (66 MB). Still open, with the owner: the repository and signing the list. **What differs from the text below:**
 
 - The list is loaded on a click, not when the page opens. All small previews of the list load, four at a time.
 - The wallpaper in use cannot be removed. Removed downloads are deleted, not put into the recycle bin: they can be downloaded again.
@@ -39,9 +39,9 @@
 ### Task 1: The pictures (with the owner)
 
 - [ ] **Step 1:** 40 candidates from The Met, Cleveland, Chicago, the National Gallery of Art and NASA; the 12 in RESEARCH.md first. At least 2560 px wide, dark or calm enough for text, no signature or frame in the picture. One page in the scratchpad: preview, title, artist, year, licence, link, how it looks behind NullWave's window.
-- [ ] **Step 2:** The owner picks.
-- [ ] **Step 3:** For each picked one: open the museum's own page once more, save the licence line, the date and the link in a table `SOURCES.md` of the new repository. No clear licence: out.
-- [ ] **Step 4:** Files: JPEG, at most 3840 px wide, at most 3 MB, cut to 16:9 only where nothing important is lost; preview 320 px. File names as `SafeFileName` allows.
+- [x] **Step 2:** The owner picked 39 on 26-Dec-2026: all except number 15 (Daubigny, Sunset on the River Oise). Shown on [this private page](https://claude.ai/artifact/GopDGyRfdU4aGvk4kJVhw6) (made on 26-Dec-2026; the same 40 are listed in [RESEARCH.md](../RESEARCH.md#wallpaper-sources)).
+- [x] **Step 3** (26-Dec-2026, read from the catalogues' own data, not by eye on each page): for each picked one: open the museum's own page once more, save the licence line, the date and the link in a table `SOURCES.md` of the new repository. No clear licence: out.
+- [x] **Step 4** (26-Dec-2026; not cut to 16:9, but 1.5 % off every side of the paintings, because the scans show the frame): Files: JPEG, at most 3840 px wide, at most 3 MB, cut to 16:9 only where nothing important is lost; preview 320 px. File names as `SafeFileName` allows.
 
 ---
 
@@ -99,7 +99,7 @@
 
 ### Task 5: Publishing, documents, full check
 
-- [ ] **The owner** makes the repository (proposal: `NullWave-wallpapers`), signs the list with `-KeyFile`, publishes. Pictures from GitHub's raw address or a release; check the real address and its redirects, then set `CatalogUrl`.
+- [ ] **The owner** makes the repository (proposal: `NullWave-wallpapers`), signs `wallpapers.json` with `-KeyFile`, publishes. The list already names the address of that repository; with another name, change it before signing. The pictures lie in `pictures/`, each preview beside its picture. Pictures from GitHub's raw address or a release; check the real address and its redirects, then set `CatalogUrl`.
 - [ ] `NetworkHosts`: the purpose of `raw.githubusercontent.com` (and `objects.githubusercontent.com` or `github.com`, whatever the redirect really uses). `PRIVACY.md`: what is loaded and when. `LICENSES` or the repository's `SOURCES.md`: credits.
 - [ ] By hand: slow network, offline, 1366 x 768 and 4K, every picture once behind the real window in the light and dark theme.
 - [ ] [The checks at the end](README.md#checks-at-the-end-of-every-feature). Proposed commit: `feat: free paintings and space photos as wallpapers`

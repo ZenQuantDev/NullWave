@@ -101,7 +101,7 @@ public sealed class AlbumVersionViewModelTests : IDisposable
 
     [Theory]
     [InlineData(null, "Version_Unknown")]
-    [InlineData(0, "Version_OldPlugin")]
+    [InlineData(0, "Version_Unknown")]
     [InlineData(240, "Version_Already")]
     [InlineData(200, "Version_None")]
     public async Task It_says_why_there_is_nothing(int? albumSeconds, string text)

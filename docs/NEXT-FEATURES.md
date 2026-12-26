@@ -34,16 +34,16 @@ Sizes: S = small, M = medium, L = large. **(memory)** = not checked on 25-Dec-20
 | 2nd | 2. Follow a YouTube playlist | M-L | - | **Built**, hidden | [02](guides/02-follow-playlist.md) |
 | 3rd | 4. Phone folder that updates itself | M | a test with the phone | **Built**, hidden; not tried with a phone | [04](guides/04-phone-folder.md) |
 | 4th | 5. System notifications | S-M | a click on a message, by hand | **Built**, hidden | [05](guides/05-system-notifications.md) |
-| 5th | 9. Album version instead of the video | M | a decision about Deezer's terms | **Built**, hidden | [09](guides/09-album-version.md) |
+| 5th | 9. Album version instead of the video | M | - | **Built**, hidden | [09](guides/09-album-version.md) |
 | 6th | 3. "A month ago" mix | S | 1, and two months of history | **Built**, hidden | [03](guides/03-month-ago-mix.md) |
 | 7th | 8. Full-screen player | M | - | **Built**, hidden | [08](guides/08-full-screen-player.md) |
 | 8th | 6. New songs from your artists | M | - | **Built**, hidden, with MusicBrainz | [06](guides/06-new-songs-from-artists.md) |
 | 9th | 7. Quieter while friends talk | M | try Discord's own setting first | **Built**, hidden; not tried with a call | [07](guides/07-quieter-while-talking.md) |
 | 10th | 11. Yearly recap | M | 1; phone plays (0.8.0) | **Built**, hidden until 0.8.0 | [11](guides/11-yearly-recap.md) |
 | 11th | 10. Music that learns your game | M | 1, 5 | **Built**, hidden; not tried with a real game | [10](guides/10-game-music.md) |
-| 12th | 12. Downloadable wallpapers | M | pictures the owner picks, a repository | **Code built**, hidden, without pictures | [12](guides/12-wallpapers.md) |
+| 12th | 12. Downloadable wallpapers | M | a repository | **Code built**, hidden; 39 pictures chosen, files not made yet | [12](guides/12-wallpapers.md) |
 | 13th | 13. Your own transition | M | listening to it | **Built**, hidden | [13](guides/13-own-transition.md) |
-| 14th | 14. Library sync | L | pairing steps 1, 2, 5b, 7, tested on two real devices; lasting song keys (0.7.2) | not built, one of the five | [14](guides/14-library-sync.md) |
+| 14th | 14. Library sync | L | pairing steps 1, 2, 5b, 7, tested on two real devices; lasting song keys (0.7.2) | built 26-Dec-2026, hidden, one of the five | [14](guides/14-library-sync.md) |
 
 **Three to start with:** 1, 2 and 4. They fit how the owner listens: songs from YouTube, mostly on the phone.
 **When:** for 0.7.2, after what 0.7.1 has now is tested; the owner starts each one (24 and 25-Dec-2026).
@@ -304,7 +304,7 @@ A  Cover and lyrics            B  Lyrics first                C  Calm
 **Today.** Built on 26-Dec-2026, hidden (see the top of [guide 09](guides/09-album-version.md)). Before that: "Cut non-music parts" removes what SponsorBlock users marked, so only for marked videos. Nothing compares lengths; the Deezer plugin throws the length away (`ParseTrack`).
 
 **Logic.**
-1. **Is it a video version?** Ask Deezer for artist and title. The names must match after normalising, or the answer is ignored. The file must be at least **15 s longer** than the album version.
+1. **Is it a video version?** Ask MusicBrainz (first design: Deezer) for artist and title. The names must match after normalising, or the answer is ignored. The file must be at least **15 s longer** than the album version.
 2. **Find it.** Online search gives 15 hits with their lengths. Keep those within 3 s of the album length, drop *live, karaoke, cover, remix, sped up, slowed, 8D, nightcore*, and prefer "Artist - Topic" channels and "Official Audio".
 3. **Prove it.** Download it to a temporary file and compare the sound with `SoundMatcher` (0.91 or more = same recording). Below that it is only shown as "maybe".
 4. **The user decides.** Both can be heard before the swap.
@@ -418,6 +418,8 @@ A  Cover and lyrics            B  Lyrics first                C  Calm
 
 ## 14. Library sync
 
+**Built on 26-Dec-2026, hidden.** The owner agreed to the proposals below. Two things became different while building: a table that is compared with the library instead of a journal of changes (b), and the language is not synced (f). How it works now: [guide 14](guides/14-library-sync.md).
+
 **What the user gets.** Two of their own devices with the same favorites, playlists and play counts. The owner's rules are in [PAIRING.md](PAIRING.md), "Sync": the user chooses what is synced, all devices are equal, a conflict asks and otherwise the newer change wins, deleting always asks, preview and backup before the first run.
 
 **The hard parts, and a proposal for each.**
@@ -450,7 +452,7 @@ A  Cover and lyrics            B  Lyrics first                C  Calm
 
 **Tests that decide whether it may ship.** Two libraries in one test, with thousands of random changes on both sides in random order: afterwards both must be equal and nothing lost. The connection cut after every message. A full disk. A clock one year off. Three devices in a ring. An older version on the other side. Then two real devices for a week.
 
-**Start condition.** Pairing itself was never tried on two real devices with these steps. Without that, no sync.
+**Before anyone sees it:** two real devices for a week. Pairing itself was never tried on two real devices either.
 
 ---
 

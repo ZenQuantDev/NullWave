@@ -198,7 +198,7 @@ public class SecureDeleteService
     private static readonly Regex OwnedFile = new(
         @"^(library\.db|keys\.enc|prefs\.json|profile\.json|badges\.json|badges-override\.json|keymap\.json|avatar\.png|loudness\.json" +
         @"|enrich-tried\.json|file-ops\.json|weather_cache\.json|scrobble-backlog\.json|thumb-404-cache\.json|dev-control\.json|download-queue\.json" +
-        @"|settings\.restoring\.zip|keep-covers|last-version\.txt|removed-files\.txt|wipe\.pending|single\.instance\.lock)" +
+        @"|settings\.restoring\.zip|keep-covers|sync-counter|last-version\.txt|removed-files\.txt|wipe\.pending|single\.instance\.lock)" +
         @"(-wal|-shm|-journal|\.restoring|\.recovering|\.pre-restore|\.v1\.bak|\.v\d+-backup|\.(bad|damaged|rejected)-\d{8}-\d{6}|(\.[0-9a-f]{32})?\.tmp)*\z",
         RegexOptions.IgnoreCase);
 

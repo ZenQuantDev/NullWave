@@ -28,7 +28,7 @@ public sealed record PeerMessage(string Type, string? Name = null, string? Token
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? Id { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? Re { get; init; }
 
-    /// <summary>Lists: the offer's id, how many songs (for the volume command: 0 to 100), which part or song (in an offer: how many parts), and its bytes as base64.</summary>
+    /// <summary>Sync uses the same fields for its parts. Lists: the offer's id, how many songs (for the volume command: 0 to 100), which part or song (in an offer: how many parts), and its bytes as base64.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? List { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? Count { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? Part { get; init; }
@@ -50,13 +50,17 @@ public static class PeerProtocol
         Control = "control", Ok = "ok", Denied = "denied",
         Link = "link", Ping = "ping", Bye = "bye",
         ListOffer = "list_offer", ListGet = "list_get", ListCover = "list_cover", ListData = "list_data",
-        GetNow = "get_now", Now = "now";
+        GetNow = "get_now", Now = "now",
+        SyncGet = "sync_get", SyncData = "sync_data", SyncGo = "sync_go";
 
     /// <summary>In <see cref="PeerMessage.Can"/>: keeps a lasting connection (<see cref="PeerLink"/>).</summary>
     public const string CanLink = "link";
 
     /// <summary>Takes lists of songs, and tells and takes what a remote needs. Both only over a lasting connection.</summary>
     public const string CanList = "list", CanRemote = "remote";
+
+    /// <summary>Syncs the library with an own device (docs/guides/14-library-sync.md).</summary>
+    public const string CanSync = "sync1";
 
     /// <summary>The only commands a remote device can send. Anything else is refused.</summary>
     public static readonly string[] Commands = ["play", "pause", "next", "previous", Volume];

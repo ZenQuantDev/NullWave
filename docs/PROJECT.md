@@ -60,7 +60,7 @@ same person; it also needs write access and goes through pull requests like any 
 - Source ranking: 1 YouTube, 2 SoundCloud, then Archive.org for audiobooks and songs not found elsewhere; other sources exist so users have the choice. Local files are the core: NullWave
   turns online songs into local files and sorts them every way possible, "a local Spotify with more functions".
 - The library is the source of truth for title and artist: a file with both swapped is repaired from the library, never copied into it.
-- Metadata: MusicBrainz is the default source, with Deezer and Wikipedia as free fallbacks. **Last.fm** stays an optional plugin, off by default and never the default source: since
+- Metadata: MusicBrainz is the default source, with Wikipedia as a free fallback. Deezer was removed in 0.7.2 because of its terms (owner, 26-Dec-2026). **Last.fm** stays an optional plugin, off by default and never the default source: since
   1 Dec 2026 it refuses an API key from an account without Last.fm Pro.
 - Better tags (22-Dec-2026, moved to 0.7.1 on 23-Dec-2026): measure first, then decide; better tags for existing features, no new smart playlists yet; genre and year only as tags, no new columns.
   Reason: smart playlists are often the same or hold 2-5 tracks, because tracks carry too little genre, mood and year.
@@ -109,7 +109,7 @@ playing, playlists. Audiobooks are not used by the owner, but stay.
 | Smaller files for the phone | Yes, but ask the user first |
 | Download button on a song | Yes. Today only a failed download can be tried again |
 | Full-screen player | Yes, like Spotify's; the same thing as TV mode |
-| Built ahead, hidden | Sync, full-screen player, yearly recap, downloadable wallpapers and system notifications. **Changed on 25-Dec-2026:** not in the 0.7.1 branch but in 0.7.2, like all new features ([NEXT-FEATURES](NEXT-FEATURES.md)). All built on 26-Dec-2026 except sync; wallpapers only as code ([PLAN-0.7.2](PLAN-0.7.2.md)) |
+| Built ahead, hidden | Sync, full-screen player, yearly recap, downloadable wallpapers and system notifications. **Changed on 25-Dec-2026:** not in the 0.7.1 branch but in 0.7.2, like all new features ([NEXT-FEATURES](NEXT-FEATURES.md)). All built on 26-Dec-2026; wallpapers only as code ([PLAN-0.7.2](PLAN-0.7.2.md)) |
 | What goes where (25-Dec-2026) | `dev/v0.7.0` is closed. Bug fixes and similar go to 0.7.1, new features to 0.7.2 |
 | Song history | NullWave may save (from 0.7.2) which songs are played, only on the PC, with a switch to turn it off and a button to clear it, in its own table (26-Dec-2026). The yearly recap needs it |
 | New features, answers of 26-Dec-2026 | All proposals in [NEXT-FEATURES](NEXT-FEATURES.md) are used. Full-screen player: cover and lyrics |
@@ -167,7 +167,7 @@ line, no machine-derived key, full key hash as trust value). All done; tests in 
 - An authenticated **geo proxy password** is on the yt-dlp command line (yt-dlp has no variable for it). Fix when needed: pass the options on stdin with `--config-locations -`.
 - Plugins that ship with NullWave and ones installed from a folder run inside the app with its rights. Store plugins run in a separate process, confined on Windows; on Linux they only have
   the separate process ([research 13](RESEARCH.md#13-plugin-sandboxing-analysis-and-plan-12-dec-2026)).
-- **MusicBrainz** often answers 503: its shared limit (`X-RateLimit-Zone: global` or `search-shed`, `Retry-After: 1`), whatever the client sends. Lookups fall back to Deezer and Wikipedia.
+- **MusicBrainz** often answers 503: its shared limit (`X-RateLimit-Zone: global` or `search-shed`, `Retry-After: 1`), whatever the client sends. The plugin asks up to five times, about a second apart (0.7.2); after that the song counts as not known.
 - "Song - Artist (Lyrics)" uploads are unswapped only when the library already has another song by that artist. Tracks imported earlier are not rewritten.
 - "Roses" stayed at 0:00 after an import: not reproduced, needs a fresh log from a failing import.
 - `LocalTagCache` may be stale on FAT's 2 s timestamps.

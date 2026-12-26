@@ -19,7 +19,6 @@ public static class StarterPlugins
     public static readonly IReadOnlyList<StarterPlugin> All =
     [
         new("musicbrainz", "MusicBrainz", ProviderKind.Metadata),
-        new("deezer", "Deezer", ProviderKind.Metadata),
         new("lrclib", "LRCLIB", ProviderKind.Lyrics),
         new("radiobrowser", "Radio Browser", ProviderKind.Radio),
         new("openmeteo", "Open-Meteo", ProviderKind.Weather),
@@ -39,7 +38,7 @@ public static class StarterPlugins
 
     // Free, without a key and useful to everybody.
     private static readonly HashSet<string> FirstSet = new(StringComparer.OrdinalIgnoreCase)
-        { "musicbrainz", "deezer", "lrclib", "radiobrowser", "openmeteo" };
+        { "musicbrainz", "lrclib", "radiobrowser", "openmeteo" };
 
     /// <summary>The plugins to offer, and whether each starts ticked. Empty when nothing useful is missing.</summary>
     /// <param name="present">Ids that are on this computer already, in the app or in the plugins folder.</param>

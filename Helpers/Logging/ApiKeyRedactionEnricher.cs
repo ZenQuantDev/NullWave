@@ -8,7 +8,7 @@ namespace NullWave.Helpers.Logging;
 public class ApiKeyRedactionEnricher : ILogEventEnricher
 {
     // Bare keys: YouTube/Google (AIza...) and the 32-hex keys/secrets of Last.fm and OpenWeather. A 32-hex URL path
-    // segment is a picture's checksum (Deezer, Last.fm), not a key: no provider here takes a key in the path.
+    // segment is a picture's checksum (Last.fm), not a key: no provider here takes a key in the path.
     private static readonly Regex KeyPattern = new(
         @"\b(AIzaSy[A-Za-z0-9_-]{33}|(?<!/)[a-f0-9]{32})(?=\s|$|[^a-f0-9])",
         RegexOptions.Compiled | RegexOptions.IgnoreCase);

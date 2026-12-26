@@ -206,7 +206,7 @@ public sealed partial class PeerNode
     // Who we are, where we can be reached and what we are able to do. Only ever sent to a paired device.
     private PeerMessage Hello()
     {
-        var hello = new PeerMessage(PeerProtocol.Hello, Name: _name) { Can = KeepsLinks ? [PeerProtocol.CanLink, PeerProtocol.CanList, PeerProtocol.CanRemote] : null };
+        var hello = new PeerMessage(PeerProtocol.Hello, Name: _name) { Can = KeepsLinks ? [PeerProtocol.CanLink, PeerProtocol.CanList, PeerProtocol.CanRemote, .. GiveSync != null ? [PeerProtocol.CanSync] : Array.Empty<string>()] : null };
         if (LocalEndpoint is not { } endpoint) return hello;
         return hello with { Port = endpoint.Port, Hosts = endpoint.Address.Equals(IPAddress.Any) ? OwnAddresses() : null };
     }

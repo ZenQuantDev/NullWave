@@ -19,14 +19,15 @@ What is being built on `dev/v0.7.2`, in which order, what was found while checki
 | 8 | Your own transition | [13](guides/13-own-transition.md) | hidden | **done.** 2912 tests pass, both builds without warnings. Tried in the app: window in English dark and Russian light, Listen, Save, the mark in the list, and a real change at 0:37 of a song set to end at 0:40, 5.5 s into the next one; nothing with `--release-view`. Not tried: how it sounds (the volume was 0), Linux, two songs with very different loudness |
 | 9 | Yearly recap | [11](guides/11-yearly-recap.md) | hidden | **done.** 2943 tests pass, both builds without warnings; tried in the app with made-up plays: page and both pictures in Russian light and English dark, Georgian, Japanese and very long names, the playlist, Esc, gone with `--release-view`. The profile card saves the very same file as before. Not tried: a song with a cover on the picture, the other themes, Linux |
 | 10 | Phone folder | [04](guides/04-phone-folder.md) | hidden | **done.** Tried in the app with a copy of a real library (100 songs copied, titles and lists changed). Not tried: a phone with Syncthing, Russian and dark |
-| 11 | Album version | [09](guides/09-album-version.md) | hidden | **done, but see "Deezer" below.** Tried in the app with public songs: swap while playing, undo, dark, Russian, the count in Maintenance. Not tried: the owner's library |
+| 11 | Album version | [09](guides/09-album-version.md) | hidden | **done, lengths from MusicBrainz since 26-Dec-2026** (right for 7 of 9 public songs, two got only "busy"). Tried in the app with public songs: swap while playing, undo, dark, Russian, the count in Maintenance. Not tried: the owner's library |
 | 12 | Music that learns your game | [10](guides/10-game-music.md) | hidden | **done.** Tried in the app with Steam's number set by hand. Not tried: a real game, Linux, "Start with the game" with a real start |
 | 13 | Quieter while friends talk | [07](guides/07-quieter-while-talking.md) | hidden, Windows | **done.** Tried in the app with a quiet tone from another program: down, and back after 1.5 s; no measurable load. Not tried: a real call, two sound devices, unplugging, sleep |
 | 14 | New songs from your artists | [06](guides/06-new-songs-from-artists.md) | hidden | **done, with MusicBrainz.** Tried in the app with public artists: the question which one is meant, two real new releases with covers, "Not interested", "Listen or add". Not tried: dark, Russian, small artists |
 | 15 | Downloadable wallpapers | [12](guides/12-wallpapers.md) | nowhere yet | **only the code.** Tried in a throwaway copy of the app with a made-up signed list: list, previews, download, set, remove. Pictures, repository, address and signature are missing |
-| - | Library sync | [14](guides/14-library-sync.md) | - | **not built**, see "Waits for the owner" |
+| 16 | Library sync | [14](guides/14-library-sync.md) | hidden | **done.** Tried with two copies of NullWave on this PC: pairing, preview, first sync both ways, by itself within a minute, a conflict in the settings, a playlist deleted on one side, one of them offline, Russian, black theme, nothing with `--release-view`. A look for changes takes 30 to 60 ms with 5,000 songs, the first sync under a second. Not tried: two real devices, Linux |
+| - | Spotify plugin | [17](guides/17-spotify-plugin.md) | - | **only designed** (owner's wish of 26-Dec-2026) |
 
-After 10 to 15 and the fixes of the review: 3169 tests pass, Debug and Release without warnings.
+After 16: 3222 tests pass, Debug and Release without warnings.
 
 With `--dev --release-view`, every switch of 10 to 14 on and an artist due: nothing in the settings, no request, no file, no line in the log.
 
@@ -54,17 +55,19 @@ One per feature, when the owner says so.
 | 13 | `feat: quieter music while friends talk, Windows (hidden)` |
 | 14 | `feat: new songs from artists you follow (hidden)` |
 | 15 | `feat: downloadable wallpapers, code only (hidden)` |
+| 16 | `feat: library sync between your own devices (hidden)` |
 
-These are 16; the rule is at most 10 to 12 a day. Either over two days, or put together: 3 with 2, 4 with 1, 7 with 5, 12 with 13, 15 with 6.
+These are 17; the rule is at most 10 to 12 a day. Either over two days, or put together: 3 with 2, 4 with 1, 7 with 5, 12 with 13, 15 with 6.
 
 ## Waits for the owner
 
-1. **Deezer.** [Its terms](https://developers.deezer.com/termsofuse) (read on 26-Dec-2026) allow access only to developers Deezer approved, only without earning money, and no own database of its content. This touches the Deezer plugin NullWave **already has**, not only the new features. Ask Deezer, or drop the plugin? "Album version" needs it for the lengths; MusicBrainz has lengths too. The changed plugin (1.1.0) is not published.
+1. **Deezer is out** (owner, 26-Dec-2026; before: its [terms](https://developers.deezer.com/termsofuse) allow only approved developers). Left for the owner: 0.7.0 and 0.7.1 still have the plugin. Take it out of the signed store list **before** it is published with 0.7.1, or it goes out once more. Without it, artist photos come only from Last.fm (Pro key); Wikipedia could give free ones, not decided.
 2. **Try by hand:** `TESTING.md`, part 9. First the phone folder, a real Discord call and a real game.
 3. **Quieter while friends talk:** is Discord's own Attenuation enough? Then this one can go.
-4. **Wallpapers:** choose the pictures, make the repository, sign the list.
-5. **Library sync:** a spec to approve, and pairing tried on two real devices.
-6. **Commits** (above), and everything under "Decisions made while building", which was decided without the owner.
+4. **Wallpapers:** 39 are chosen (all of [the 40](https://claude.ai/artifact/GopDGyRfdU4aGvk4kJVhw6) except number 15). Ready in `Desktop\NullWave-wallpapers`: files, previews, `SOURCES.md` and the list. Left for the owner: make the repository, sign the list.
+5. **Library sync:** the rules are approved and it is built. Left: two real devices for a week, with a backup of both libraries before.
+6. **Spotify:** three questions at the end of [the guide](guides/17-spotify-plugin.md). Do not start the free months before the plugin is built.
+7. **Commits** (above), and everything under "Decisions made while building", which was decided without the owner.
 
 ## Decided by the owner (26-Dec-2026)
 
@@ -77,6 +80,10 @@ These are 16; the rule is at most 10 to 12 a day. Either over two days, or put t
 Each one with its reason; the owner can change them. How 10 to 15 differ from their guides is at the top of each guide. The ones that matter most:
 
 - The six "waiting" features were built although their first step (phone, call, game, count) was still open, because the owner asked for all of them (26-Dec-2026). They stay hidden, so nobody gets them untested.
+- Library sync: a song taken out of a playlist, or a favorite removed, on one device only is a normal change and is made on the other one too, without a question. Of two new places in a playlist the newer one counts. A song that was moved here and taken out there stays.
+- Library sync: "Delete here too" puts NullWave's own downloads into the recycle bin; the user's own files stay where they are. There is "Keep all as they are here", but no button for the opposite, because it could delete a lot at once.
+- Library sync: the language, song history, folders, covers and pins of playlists are not synced. Settings go in four groups. A change made here is noticed after at most a minute.
+- Library sync: songs without a known length are asked about, one by one.
 - Phone folder: up to 10 songs that left the library leave the folder without a question, as the design says. On a stick without a recycle bin they are deleted for good.
 - Phone folder: a playlist deleted in NullWave also leaves the folder, unless its file was changed there.
 - Album version: "Maybe another recording" can be used after listening, or with a second click.
@@ -181,4 +188,4 @@ Each one with its reason; the owner can change them. How 10 to 15 differ from th
 
 ## Not now
 
-Library sync (14), and what stands under "Waits for the owner".
+The Spotify plugin, and what stands under "Waits for the owner".

@@ -63,7 +63,7 @@ Not everything here has to fit into 0.7.1.
 
 ### New features (owner, 25-Dec-2026: they go to 0.7.2)
 
-Begun on 26-Dec-2026: 13 of the 14 are built (12 only its code), all but the song history hidden; library sync is not. State: [PLAN-0.7.2.md](docs/PLAN-0.7.2.md). All 14 with order, size and open questions: [NEXT-FEATURES.md](docs/NEXT-FEATURES.md). How to build each: [guides](docs/guides/README.md).
+Begun on 26-Dec-2026: all 14 are built (12 only its code), all but the song history hidden. Designed next: [Spotify as a plugin](docs/guides/17-spotify-plugin.md). State: [PLAN-0.7.2.md](docs/PLAN-0.7.2.md). All 14 with order, size and open questions: [NEXT-FEATURES.md](docs/NEXT-FEATURES.md). How to build each: [guides](docs/guides/README.md).
 Among them are the five the owner asked for on 24-Dec-2026: system notifications, full-screen player ("TV mode"), yearly recap, downloadable wallpapers and library sync. The song history comes first, because the recap needs it.
 
 ### The rest
