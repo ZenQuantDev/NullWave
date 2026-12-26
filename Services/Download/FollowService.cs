@@ -47,7 +47,8 @@ public sealed class FollowService : IDisposable
     public void Start()
     {
         if (!DevMode.ShowFutureFeatures) return;
-        foreach (var list in _db.GetFollowedLists().Where(l => PlaylistOf(l) == null)) _db.DeleteFollow(list.Id);
+        if (!_db.LoadFailed) // or every playlist looks deleted
+            foreach (var list in _db.GetFollowedLists().Where(l => PlaylistOf(l) == null)) _db.DeleteFollow(list.Id);
         _ = RunAsync();
     }
 
@@ -202,7 +203,9 @@ public sealed class FollowService : IDisposable
             if (await IsAvailable(url, ct) is { } available) states[url] = available ? FollowedState.NotInList : FollowedState.Gone;
 
         if (ct.IsCancellationRequested || Fresh(list) is not { } still) return; // stopped following while YouTube was asked
-        (still.LastTriedUtcMs, still.LastCheckedUtcMs, still.ShortDays, still.FailedDays) = (now, now, 0, 0);
+        // A list that was believed stays believed until all its missing songs were asked about.
+        var shortDays = changes.Missing.All(states.ContainsKey) ? 0 : still.ShortDays;
+        (still.LastTriedUtcMs, still.LastCheckedUtcMs, still.ShortDays, still.FailedDays) = (now, now, shortDays, 0);
         var listed = read.Entries.Select(e => e.Url).ToHashSet(StringComparer.Ordinal);
         var items = _db.GetFollowedItems(list.Id);
         foreach (var item in items)

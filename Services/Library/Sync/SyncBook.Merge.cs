@@ -99,6 +99,7 @@ public sealed partial class SyncBook
     {
         var there = theirs.Songs.Select(c => c.Id).ToHashSet();
         var all = Links.All().Where(l => l.Key.Device == device).ToDictionary(l => l.Key.Theirs, l => l.Value);
+        var gone = all.Where(l => !there.Contains(l.Key)).ToLookup(l => l.Value, l => l.Key); // our song → the ids it had there
         var known = new Dictionary<Guid, Guid>();
         var taken = new HashSet<Guid>();
         foreach (var (their, our) in all)
@@ -110,13 +111,13 @@ public sealed partial class SyncBook
         foreach (var pair in sure) Link(pair.Theirs, pair.Ours);
         (result.Matched, result.Unsure) = (known.Count, unsure);
         var asked = unsure.Select(p => p.Theirs).ToHashSet();
-        foreach (var card in theirs.Songs.Where(c => asked.Contains(c.Id))) result.Names[card.Id] = $"{card.Artist} - {card.Title} ({TimeSpan.FromSeconds(card.Seconds):m\\:ss})";
+        foreach (var card in theirs.Songs.Where(c => asked.Contains(c.Id))) result.Names[card.Id] = $"{card.Artist} - {card.Title} ({TrackEditor.FormatTime(TimeSpan.FromSeconds(card.Seconds))})";
         return all;
 
         void Link(Guid their, Guid our)
         {
             // The song had another id there, and that one is gone: it was deleted and added again.
-            foreach (var (old, _) in all.Where(l => l.Value == our && !there.Contains(l.Key)).ToList())
+            foreach (var old in gone[our])
             {
                 all.Remove(old);
                 Links.Remove((device, old));

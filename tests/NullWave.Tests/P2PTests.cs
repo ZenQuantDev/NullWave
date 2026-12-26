@@ -7,6 +7,7 @@ using System.Net;
 using System.Net.Security;
 using System.Net.Sockets;
 using System.Security.Authentication;
+using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -474,6 +475,7 @@ public sealed class P2PTests : IDisposable
         }
         Assert.Equal(4, cut);
         await Until(() => Online(guest, host), "online again");
+        Assert.Empty((System.Collections.IDictionary)typeof(PeerNode).GetField("_syncData", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(host.Node)!); // up to 16 MB for each device
         Assert.Equal(data, await guest.Node.FetchSyncAsync(host.Id.PublicKeyHash));
         Assert.Equal(7, asked);
     }

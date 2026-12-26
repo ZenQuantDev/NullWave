@@ -1623,7 +1623,7 @@ public static partial class Locales
         ["Settings_Audio_Duck_Discord"] = "Если в Discord включено приглушение, музыка станет тише дважды.",
         ["Settings_Games_Title"] = "Музыка для ваших игр",
         ["Settings_Games_Desc"] = "NullWave видит, какая игра Steam запущена, и запоминает, что вы под неё слушаете. Это остаётся на вашем ПК.",
-        ["Settings_Games_NeedsHistory"] = "Включите историю песен выше: NullWave учится по ней.",
+        ["Settings_Games_NeedsHistory"] = "Включите историю прослушивания выше: NullWave учится по ней.",
         ["Settings_Games_None"] = "Игр пока не было. Запустите игру из Steam.",
         ["Settings_Games_Choice"] = "Музыка для этой игры",
         ["Settings_Games_Learned"] = "Подобранный микс",

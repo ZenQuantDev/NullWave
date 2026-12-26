@@ -82,6 +82,7 @@ public class SongFinderTests
     {
         Assert.Null(Best("Hurt", "Johnny Cash", Hit("Hurt", "Nine Inch Nails - Topic"), Hit("Nine Inch Nails - Hurt", "Nine Inch Nails")));
         Assert.Null(Best("Time", "NF", Hit("Time", "Confetti"), Hit("Confetti - Time", "Confetti")));
+        Assert.Null(Best("Time", "The Band", Hit("Time", "The Music Channel"))); // nothing is left of either name
         Assert.Null(Best("", "NF", Hit("NF", "NF")));
         Assert.Null(Best("Time", " ", Hit("Time", "NF")));
     }

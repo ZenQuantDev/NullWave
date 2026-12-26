@@ -69,7 +69,7 @@ public partial class ExportService
         void Save() { WritePhoneFile(listPath, list); WritePhoneFile(statePath, state); }
         try
         {
-            var artists = wanted.GroupBy(TrackCollections.ArtistKey).ToDictionary(g => g.Key, PhoneArtist);
+            var artists = wanted.GroupBy(TrackCollections.ArtistKey).ToDictionary(g => g.Key, g => PhoneArtist(g.First()));
             var taken = new HashSet<string>(list.Values, StringComparer.OrdinalIgnoreCase);
             foreach (var (t, isCopied) in plan.Copy.Select(t => (t, false)).Concat(plan.Refresh.Select(t => (t, true))))
             {
@@ -79,7 +79,7 @@ public partial class ExportService
                 var id = t.Id.ToString();
                 try
                 {
-                    var artist = artists[TrackCollections.ArtistKey(t)];
+                    var artist = artists.GetValueOrDefault(TrackCollections.ArtistKey(t)) ?? PhoneArtist(t); // the artist can be changed while the copying runs
                     var known = list.GetValueOrDefault(id);
                     var relative = PhonePath(t, PhoneFolderOf(t, artist, options.AlbumFolders), dir, known, taken, isCopied);
                     if (!isCopied && File.Exists(Path.Combine(dir, relative)))
@@ -92,12 +92,13 @@ public partial class ExportService
                     }
 
                     var source = Probe(t.FilePath!) ?? throw new FileNotFoundException(null, t.FilePath);
+                    var tags = PhoneFolderPlan.TagText(t, options.AlbumFolders); // before the copying: a change during it is then seen the next time
                     PlaceCopy(CopyForPhone(t, dir, relative, artist, albumWins: true), dir, relative, isCopied ? known : null);
                     if (isCopied) { taken.Remove(known!); RemoveEmptyFolders(dir, known!); }
                     list[id] = relative;
                     taken.Add(relative);
                     var made = Probe(Path.Combine(dir, relative)) ?? throw new FileNotFoundException(null, relative);
-                    state[id] = new PhoneCopy(source.Bytes, source.WriteUtcMs, PhoneFolderPlan.TagText(t, options.AlbumFolders), made.Bytes, made.WriteUtcMs);
+                    state[id] = new PhoneCopy(source.Bytes, source.WriteUtcMs, tags, made.Bytes, made.WriteUtcMs);
                     if (isCopied) refreshed++; else copied++;
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

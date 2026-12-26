@@ -47,6 +47,20 @@ public sealed class PhoneFolderPlanTests
         Assert.Equal(songs[..3], Make(songs).Refresh);
     }
 
+    [Theory]
+    [InlineData(3_600_000)]
+    [InlineData(-3_600_000)]
+    [InlineData(3_601_500)]
+    public void After_the_clock_change_the_files_of_a_FAT_stick_are_still_the_same(int shift)
+    {
+        var (renamed, gone, same) = (Copied("Renamed"), Copied("Gone"), Copied("Same"));
+        foreach (var file in _files.Keys.ToList()) _files[file] = (_files[file]!.Value.Item1, _files[file]!.Value.Item2 + shift);
+        renamed.Title = "Other";
+        var plan = Make(renamed, same);
+        Assert.Equal([renamed], plan.Refresh);
+        Assert.Equal([gone.Id.ToString()], plan.Remove);
+    }
+
     [Fact]
     public void A_copy_the_user_changed_is_neither_refreshed_nor_removed()
     {

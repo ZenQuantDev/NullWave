@@ -72,8 +72,6 @@ public partial class DatabaseService
                         .ToList();
                     rows += ptRecords.Count;
 
-                    _shown[plRecord.Id] = ptRecords.Select(pt => pt.TrackId).Where(trackMap.ContainsKey).ToHashSet();
-
                     foreach (var pt in ptRecords)
                     {
                         if (trackMap.TryGetValue(pt.TrackId, out var track))

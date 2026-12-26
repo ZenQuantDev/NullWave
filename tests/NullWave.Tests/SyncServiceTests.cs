@@ -2,11 +2,17 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Net;
+using System.Reflection;
+using System.Security.Cryptography;
 using System.Threading.Tasks;
 using NullWave.Helpers;
 using NullWave.Models;
 using NullWave.Services;
+using NullWave.Services.P2P;
+using NullWave.Services.Security;
 using NullWave.Services.Sync;
+using NullWave.ViewModels.Settings;
 using SQLite;
 using Xunit;
 
@@ -276,6 +282,73 @@ public sealed class SyncServiceTests : IDisposable
         Assert.Equal("ab", SyncBook.ReadList(clean.Items.First(i => i.Key.StartsWith("list")).Value.Value)!.Value.Name);
         Assert.Equal(4, Assert.Single(clean.Plays).Count);
         Assert.Throws<InvalidDataException>(() => SyncSnapshot.Decode([1, 2, 3]));
+    }
+
+    [Theory]
+    [InlineData(4500, "1:15:00")]
+    [InlineData(1e300, "0:00")]
+    [InlineData(-1e300, "0:00")]
+    public void Any_length_from_the_other_device_can_be_shown(double seconds, string shown)
+    {
+        Song("a");
+        var id = Guid.NewGuid();
+        _theirs.Songs[id] = new SyncSong(new SongCard(id, "a", "Band", seconds), false, 0);
+        Assert.Equal($"Band - a ({shown})", _sync.Preview(Peer, Sent()).Names[id]);
+    }
+
+    [Fact]
+    public async Task What_changes_there_while_the_preview_is_open_comes_after_the_yes()
+    {
+        IdentityService Identity() => new(new KeyStoreService(Path.Combine(_dir, Guid.NewGuid().ToString("N") + ".enc"), RandomNumberGenerator.GetBytes(32)));
+        var (shown, future, hostId, id) = (DevMode.ShowV07Features, DevMode.ShowFutureFeatures, Identity(), Identity());
+        (DevMode.ShowV07Features, DevMode.ShowFutureFeatures) = (true, true);
+        _prefs.Update(p => p.PairedDevices = []);
+        using var hostPrefs = new PreferencesService(Path.Combine(_dir, "host.json"));
+        using var host = new PeerNode(hostId, hostPrefs, () => Task.FromResult(""), name: "host") { ConfirmPair = _ => Task.FromResult(true), GiveSync = _ => Task.FromResult<byte[]?>(Sent().Encode()) };
+        using var node = new PeerNode(id, _prefs, () => Task.FromResult(""), name: "guest");
+        using var vm = new DevicesViewModel(_prefs, () => id) { SyncFactory = _ => _sync };
+        try
+        {
+            var key = hostId.PublicKeyHash;
+            host.Start(IPAddress.Loopback, 0);
+            await node.JoinAsync(host.CreateInvite());
+            host.SetMine(id.PublicKeyHash, true);
+            _sync.Update(key, d => d with { IsMine = true, Sync = SyncKinds.All, SyncByItself = true });
+            host.StartLinks();
+            node.StartLinks();
+            typeof(DevicesViewModel).GetField("_node", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(vm, node);
+            async Task Until(Func<bool> done, string what) { for (var i = 0; i < 100 && !done(); i++) await Task.Delay(50); Assert.True(done(), what); }
+            await Until(() => node.Can(key, PeerProtocol.CanSync), "online");
+
+            Song("a");
+            TheirList("Early", Theirs("a"));
+            var preview = await vm.SyncNowAsync(key);
+            Assert.NotNull(preview.Waiting);
+            TheirList("Late", _theirs.Songs.Keys.Single()); // their note about it comes before the yes, and is not acted on
+            await vm.AcceptSyncAsync(key, preview.Waiting);
+            await Until(() => _playlists.GetAll().Count == 2, "the later list");
+        }
+        finally { (DevMode.ShowV07Features, DevMode.ShowFutureFeatures) = (shown, future); }
+    }
+
+    [Fact]
+    public async Task Keeping_everything_answers_all_questions_at_once()
+    {
+        foreach (var title in (string[])["a", "b", "c", "d", "e", "f"]) Song(title);
+        await _sync.AcceptAsync(Peer);
+        var gone = new[] { Theirs("a"), Theirs("b"), Theirs("c") };
+        foreach (var title in (string[])["d", "e", "f"]) Theirs(title);
+        _sync.Run(Peer, Sent());
+        _there.Merge(SyncSnapshot.Decode((await _sync.GiveAsync(Peer))!), "me", _theirs, SyncKinds.All, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+        foreach (var id in gone) _theirs.Songs.Remove(id);
+        _sync.Run(Peer, Sent());
+        Assert.Equal(3, _sync.Questions.Count);
+        var changed = 0;
+        _sync.Changed += () => changed++;
+        _sync.KeepMine(_sync.Questions.Select(q => q.Id).ToList());
+        Assert.Equal((0, 6, 1), (_sync.Questions.Count, _library.GetAll().Count, changed));
+        _sync.Run(Peer, Sent());
+        Assert.Empty(_sync.Questions); // and they do not come back
     }
 
     [Fact]

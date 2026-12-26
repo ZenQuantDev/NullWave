@@ -170,7 +170,11 @@ public sealed partial class PeerNode
         {
             bool current;
             lock (_gate)
-                if (current = _links.GetValueOrDefault(keyHash) == link) _links.Remove(keyHash);
+                if (current = _links.GetValueOrDefault(keyHash) == link)
+                {
+                    _links.Remove(keyHash);
+                    _syncData.Remove(keyHash); // the next connection asks from the start
+                }
             if (current) _received.TryRemove(keyHash, out _); // an offer ends with the connection
             if (link.SaidBye) UpdateDevice(keyHash, d => d with { EndedByPeer = true });
             else if (current) UpdateDevice(keyHash, d => d with { LastSeenUtc = link.LastHeardUtc }); // not "now": the silence before the end was no sign of life

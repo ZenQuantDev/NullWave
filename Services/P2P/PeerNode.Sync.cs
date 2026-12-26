@@ -65,7 +65,7 @@ public sealed partial class PeerNode
         {
             var data = await GiveSync(peer);
             lock (_gate)
-                if (data == null) _syncData.Remove(peer); else _syncData[peer] = (Guid.NewGuid().ToString("N"), data);
+                if (data == null || !_links.ContainsKey(peer)) _syncData.Remove(peer); else _syncData[peer] = (Guid.NewGuid().ToString("N"), data);
         }
         (string Id, byte[] Data) now;
         lock (_gate)

@@ -238,7 +238,7 @@ public partial class DatabaseService
     }
 
     private static bool IsAutomaticBackup(string path) =>
-        System.Text.RegularExpressions.Regex.IsMatch(Path.GetFileName(path), @"^(library|before-\d[\w.+-]*)-\d{8}-\d{6}\.db$");
+        System.Text.RegularExpressions.Regex.IsMatch(Path.GetFileName(path), @"^(library|before-sync|before-\d[\w.+-]*)-\d{8}-\d{6}\.db$");
 
     // Made while the clock was ahead. Not the newest, whatever the name says: real backups come before it.
     private static bool IsFromTheFuture(string path) =>

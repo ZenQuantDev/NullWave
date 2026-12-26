@@ -52,7 +52,7 @@ public static partial class SongFinder
         bool IsTheirs(SearchHit hit)
         {
             var channel = Plain(TrackNormalizer.ArtistOfChannel(hit.Uploader));
-            return channel == by || ChannelNoise().Replace(channel, "") == ChannelNoise().Replace(by, "");
+            return channel == by || (ChannelNoise().Replace(channel, "") is { Length: > 0 } name && name == ChannelNoise().Replace(by, ""));
         }
 
         bool IsSong(SearchHit hit)

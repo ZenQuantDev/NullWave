@@ -79,7 +79,12 @@ public sealed partial class WallpaperStoreViewModel(WallpaperCatalogClient clien
             IsLoading = false;
             await Task.WhenAll(_all.Select(row => LoadPreviewAsync(row, ct)));
         }
-        catch (OperationCanceledException) { }
+        catch (OperationCanceledException)
+        {
+            _all = []; // small pictures are missing: "Show" comes back and loads the rest
+            OnPropertyChanged(nameof(Rows));
+            OnPropertyChanged(nameof(IsOpen));
+        }
         finally { IsLoading = false; }
     }
 

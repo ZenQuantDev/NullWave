@@ -25,13 +25,14 @@ internal sealed class WallpaperServer : HttpMessageHandler
     public List<string> Asked { get; } = [];
     public bool Offline { get; set; }
     public TaskCompletionSource? Hold { get; set; }
+    public string HoldFile { get; init; } = "/a.jpg";
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
     {
         var url = request.RequestUri!.ToString();
         lock (Asked) Asked.Add(url[(url.LastIndexOf('/') + 1)..]);
         if (Offline) throw new HttpRequestException("offline");
-        if (Hold != null && url.EndsWith("a.jpg", StringComparison.Ordinal)) await Hold.Task.WaitAsync(token);
+        if (Hold != null && url.EndsWith(HoldFile, StringComparison.Ordinal)) await Hold.Task.WaitAsync(token);
         return Files.TryGetValue(url, out var body) ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(body), RequestMessage = request } : new HttpResponseMessage(HttpStatusCode.NotFound);
     }
 
@@ -193,6 +194,27 @@ public sealed class WallpaperStoreViewModelTests : IDisposable
     public void Dispose() { _vm.Close(); if (Directory.Exists(_dir)) Directory.Delete(_dir, true); }
     private static string L(string key) => LocalizationService.Instance[key];
     private WallpaperStoreRow Row(string id) => _vm.Rows.Single(r => r.Image.Id == id);
+
+    [Fact]
+    public async Task Leaving_while_the_small_pictures_load_lets_the_user_load_the_list_again()
+    {
+        var server = new WallpaperServer { HoldFile = "/a-small.jpg", Hold = new() };
+        server.Publish(1, server.Entry("a"), server.Entry("b"));
+        var vm = new WallpaperStoreViewModel(new(new HttpClient(server), _dir, WallpaperServer.ListUrl, server.Key.Public), _ => { }, () => new HashSet<string>(), (_, _) => { });
+        var loading = vm.ShowCommand.ExecuteAsync(null);
+        for (var i = 0; i < 500 && !vm.IsOpen; i++) await Task.Delay(10);
+        Assert.True(vm.IsOpen);
+
+        vm.Close();
+        await loading;
+        Assert.False(vm.IsOpen); // the button is there again
+
+        server.Hold = null;
+        await vm.ShowCommand.ExecuteAsync(null);
+        Assert.All(vm.Rows, r => Assert.NotNull(r.Preview));
+        vm.Close();
+        Assert.True(vm.IsOpen); // a finished list stays
+    }
 
     [Fact]
     public async Task Nothing_is_asked_before_the_user_wants_the_list()

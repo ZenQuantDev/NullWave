@@ -54,7 +54,7 @@ public partial class ExportService
             var taken = new HashSet<string>(list.Values, StringComparer.OrdinalIgnoreCase);
             foreach (var group in tracks.GroupBy(TrackCollections.ArtistKey))
             {
-                var artist = PhoneArtist(group);
+                var artist = PhoneArtist(group.First());
                 foreach (var t in group)
                 {
                     ct.ThrowIfCancellationRequested();
@@ -106,7 +106,7 @@ public partial class ExportService
         }
     }
 
-    private static string PhoneArtist(IGrouping<string, Track> songs) => songs.Key.Length == 0 ? "Unknown Artist" : TrackCollections.MainArtist(songs.First().Artist);
+    private static string PhoneArtist(Track song) => TrackCollections.ArtistKey(song).Length == 0 ? "Unknown Artist" : TrackCollections.MainArtist(song.Artist);
 
     private static string PhoneFolderOf(Track t, string artist, bool albumFolders) =>
         albumFolders && !string.IsNullOrWhiteSpace(t.Album) ? $"{FolderName(artist)}/{FolderName(t.Album)}" : FolderName(artist);

@@ -54,6 +54,9 @@ public sealed partial class AlbumVersionViewModel(Track song, Func<string, strin
     /// <summary>A file is being loaded or swapped: one at a time.</summary>
     [ObservableProperty] private bool _isWorking;
 
+    /// <summary>The song is getting its new file: a window closed now would lose the message with "Undo".</summary>
+    public bool IsSwapping { get; private set; }
+
     public Action<Track>? Play { get; init; }
     public Action<Track>? Stop { get; init; }
     /// <summary>The song has its new file: the dialog can close.</summary>
@@ -130,7 +133,11 @@ public sealed partial class AlbumVersionViewModel(Track song, Func<string, strin
             if (!await LoadAsync(row)) return;
             if (row.IsSame != true && !row.Known) { row.Known = true; Status = Text("Version_Maybe"); return; }
             StopListening();
-            if (await use(row.File!, row.Url)) Finished?.Invoke();
+            bool done;
+            IsSwapping = true;
+            try { done = await use(row.File!, row.Url); }
+            finally { IsSwapping = false; }
+            if (done) Finished?.Invoke();
             else Status = Text("Version_Failed");
         }
         finally { IsWorking = false; }

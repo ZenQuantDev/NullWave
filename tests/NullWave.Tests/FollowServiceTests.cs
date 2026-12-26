@@ -160,6 +160,22 @@ public sealed class FollowServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Playlists_that_could_not_be_read_do_not_end_the_following()
+    {
+        await Followed("a");
+        using var other = new SQLite.SQLiteConnection(_db.DbPath);
+        other.Execute("ALTER TABLE Playlists RENAME TO Unreadable");
+        PlaylistService none;
+        try { none = new PlaylistService(_db, _library); }
+        finally { other.Execute("ALTER TABLE Unreadable RENAME TO Playlists"); }
+        Assert.Empty(none.GetAll());
+        Assert.True(_db.LoadFailed);
+        using var next = new FollowService(_download, _library, none, _db, _clock);
+        next.Start();
+        Assert.Single(_db.GetFollowedLists());
+    }
+
+    [Fact]
     public async Task A_list_whose_playlist_was_deleted_can_be_followed_again()
     {
         var first = await Followed("ab");
@@ -323,6 +339,23 @@ public sealed class FollowServiceTests : IDisposable
         Assert.Equal(3, Saved.ShortDays);
         await NextDay(); // the same for three days: the user really shortened it
         Assert.Equal((6, 0), (Items().Values.Count(i => i.State == (int)FollowedState.NotInList), Saved.ShortDays));
+    }
+
+    [Fact]
+    public async Task A_list_that_became_much_shorter_is_done_a_part_each_day_and_not_doubted_again()
+    {
+        await Followed("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ01234567"); // 60
+        _follow.IsAvailable = (_, _) => Task.FromResult<bool?>(true);
+        Listed("abcdefghij");
+        for (var day = 0; day < 3; day++) await NextDay();
+        int Left() => Items().Values.Count(i => i.State == (int)FollowedState.NotInList);
+        Assert.Equal(0, Left());
+        await NextDay();
+        Assert.Equal(20, Left()); // YouTube is asked about 20 a day
+        await NextDay();
+        Assert.Equal(40, Left());
+        await NextDay();
+        Assert.Equal((50, 0), (Left(), Saved.ShortDays));
     }
 
     [Fact]
