@@ -51,6 +51,31 @@ public sealed class LyricsService(ProviderRegistry registry, string cacheDir)
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log.Debug(ex, "[Lyrics] could not drop cache entry"); }
     }
 
+    /// <summary>How much sooner this song's lines are shown; negative is later. The user's own correction, so reloading keeps it.</summary>
+    public TimeSpan Offset(string cacheKey)
+    {
+        try
+        {
+            var path = OffsetPath(cacheKey);
+            return File.Exists(path) && int.TryParse(File.ReadAllText(path), out var ms) ? TimeSpan.FromMilliseconds(ms) : TimeSpan.Zero;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return TimeSpan.Zero; }
+    }
+
+    /// <summary>Saves the correction; zero removes it.</summary>
+    public void SetOffset(string cacheKey, TimeSpan offset)
+    {
+        try
+        {
+            if (offset == TimeSpan.Zero) { File.Delete(OffsetPath(cacheKey)); return; }
+            Directory.CreateDirectory(cacheDir);
+            File.WriteAllText(OffsetPath(cacheKey), ((int)offset.TotalMilliseconds).ToString());
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log.Debug(ex, "[Lyrics] could not save the timing"); }
+    }
+
+    private string OffsetPath(string cacheKey) => Path.Combine(cacheDir, Path.ChangeExtension(CacheName(cacheKey), ".offset"));
+
     /// <summary>Picks the best lyrics: the better kind first (synced beats unsynced), then the one with more lines; null if there are none.</summary>
     internal static Lyrics? Best(params Lyrics?[] answers) =>
         answers.Where(a => a != null).OrderByDescending(a => a!.Kind).ThenByDescending(a => a!.Lines.Count).FirstOrDefault();

@@ -144,4 +144,20 @@ public sealed class ArtistWatchViewModelTests : IDisposable
         await silent.StartAsync(default);
         Assert.Equal(L("Artist_Watch_Failed"), silent.Status);
     }
+
+    // The service is often busy for a moment; the question must not be asked from the start again.
+    [Fact]
+    public async Task No_answer_can_be_tried_again_in_the_same_question()
+    {
+        var asked = 0;
+        var vm = new ArtistPickViewModel("Band", (_, _) => Task.FromResult<IReadOnlyList<ArtistHit>?>(++asked == 1 ? null : [new("1", "Band")]));
+        await vm.StartAsync(default);
+        Assert.True(vm.CanRetry);
+
+        await vm.RetryCommand.ExecuteAsync(null);
+
+        Assert.False(vm.CanRetry);
+        Assert.Null(vm.Status);
+        Assert.Single(vm.Artists);
+    }
 }

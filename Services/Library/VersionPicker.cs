@@ -58,10 +58,14 @@ public static partial class VersionPicker
     {
         var title = Bare(song.Title);
         var own = Words(song.Title);
+        var artist = song.Artist ?? "";
+        var artistWords = VersionWords(artist); // a band can be called "Live"
         return hits
             .Where(h => (h.Duration - albumLength).Duration() <= LengthGap && Words(h.Title) <= own
-                && TrackNormalizer.NormalizeForCompare(h.Title).Contains(title) && !IsLinkOf(song, h))
+                && TrackNormalizer.NormalizeForCompare(h.Title).Contains(title) && !IsLinkOf(song, h)
+                && !VersionWords(h.Uploader).Except(artistWords).Any()) // "Someone Acoustic"
             .OrderByDescending(h => h.Uploader.EndsWith(" - Topic", StringComparison.OrdinalIgnoreCase))
+            .ThenByDescending(h => SongFinder.IsTheirs(h, artist))
             .ThenByDescending(h => h.Title.Contains("official audio", StringComparison.OrdinalIgnoreCase))
             .ThenBy(h => (h.Duration - albumLength).Duration())
             .ToList();

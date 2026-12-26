@@ -9,6 +9,7 @@ using CommunityToolkit.Mvvm.Input;
 using NullWave.Models;
 using NullWave.Plugins.Contracts;
 using NullWave.Services;
+using NullWave.Services.Plugins;
 using Serilog;
 
 namespace NullWave.ViewModels.Dialogs;
@@ -75,7 +76,10 @@ public sealed partial class AlbumVersionViewModel(Track song, Func<string, strin
 
     private async Task<string> FindAsync()
     {
+        var failures = ProviderCaller.Failures;
         var found = await ask(song.Title, song.Artist, _stop.Token);
+        // Nothing came back and a call failed meanwhile: the source was busy, not without an answer.
+        if (found == null && ProviderCaller.Failures != failures) return "Version_Busy";
         if (!VersionPicker.IsSameSong(song, found) || found?.Duration is not { } albumLength) return "Version_Unknown";
         LengthText = string.Format(Text("Version_Now"), TrackEditor.FormatTime(song.Duration), TrackEditor.FormatTime(albumLength));
         if (VersionPicker.AlbumLength(song, found) is not { } length) return "Version_Already";

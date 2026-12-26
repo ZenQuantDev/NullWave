@@ -202,6 +202,7 @@ public class TrackInputViewModel : ViewModelBase
             if (await _albumArtService.GetArtPathAsync(track) is { Length: > 0 } art) track.AlbumArtPath = art;
             _library.Update(track);
             _library.StampPassport(track, await ToolVersionProbe.GetVersionAsync("yt-dlp"));
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => Hints.Show("maintenance", LocalizationService.Instance["Hint_Maintenance"]));
             // The first lookup was cut off (NullWave was closed) or failed: the song still has its stand-in name.
             if (track.Url is { Length: > 0 } link && NullWave.Helpers.TrackNormalizer.IsPlaceholderTitle(track.Title))
                 Avalonia.Threading.Dispatcher.UIThread.Post(async () => await FetchMetadataAsync(link, track.Id));

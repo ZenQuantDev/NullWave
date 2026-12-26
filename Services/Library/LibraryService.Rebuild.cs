@@ -54,8 +54,7 @@ public partial class LibraryService
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                 {
-                    // No path in the log: it has the song name in it.
-                    Log.Warning("[Rebuild] could not move a file back (track {Id}): {Reason}", track.Id, ex.GetType().Name);
+                    Log.Warning("[Rebuild] could not move {Path} back: {Reason}", from, ex.Message);
                 }
             }
         }

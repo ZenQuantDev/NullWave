@@ -59,25 +59,38 @@
         <Style Selector="ItemsControl.synced Button.lyric-line:pointerover /template/ ContentPresenter">
             <Setter Property="Background" Value="{StaticResource BrushSurface2}"/>
         </Style>
+        <!-- The timing buttons are there when asked for: the pointer over the lyrics, or the keyboard on them. -->
+        <Style Selector="StackPanel#TimingRow">
+            <Setter Property="Opacity" Value="0"/>
+            <Setter Property="Transitions">
+                <Transitions><DoubleTransition Property="Opacity" Duration="{DynamicResource DurationProgress}"/></Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="UserControl:pointerover StackPanel#TimingRow"><Setter Property="Opacity" Value="1"/></Style>
+        <Style Selector="StackPanel#TimingRow:focus-within"><Setter Property="Opacity" Value="1"/></Style>
         <!-- On the full-screen player: large and white on a dark picture (see IsStage). -->
         <Style Selector="ItemsControl.stage TextBlock.lyric">
             <Setter Property="FontSize" Value="{Binding $parent[UserControl].FontSize}"/>
             <Setter Property="Foreground" Value="White"/>
             <Setter Property="Margin" Value="0,0,72,0"/>
-            <Setter Property="Opacity" Value="0.65"/>
+            <Setter Property="Opacity" Value="0.5"/>
+            <Setter Property="FontWeight" Value="Bold"/>
         </Style>
-        <Style Selector="ItemsControl.stage TextBlock.lyric.past"><Setter Property="Opacity" Value="0.5"/></Style>
+        <Style Selector="ItemsControl.stage Button.lyric-line"><Setter Property="Padding" Value="8,9"/></Style>
+        <Style Selector="ItemsControl.stage TextBlock.lyric.past"><Setter Property="Opacity" Value="0.3"/></Style>
         <Style Selector="ItemsControl.stage TextBlock.lyric.current">
-            <Setter Property="RenderTransform" Value="scale(1.06)"/>
+            <Setter Property="RenderTransform" Value="scale(1.08)"/>
             <Setter Property="Opacity" Value="1"/>
+            <Setter Property="Effect" Value="drop-shadow(0 0 16 #66FFFFFF)"/>
         </Style>
+        <Style Selector="ItemsControl.stage.synced Button.lyric-line:pointerover TextBlock.lyric"><Setter Property="Opacity" Value="1"/></Style>
         <Style Selector="ItemsControl.stage:not(.synced) TextBlock.lyric"><Setter Property="Opacity" Value="1"/></Style>
         <Style Selector="ItemsControl.stage.synced Button.lyric-line:pointerover /template/ ContentPresenter">
             <Setter Property="Background" Value="#22FFFFFF"/>
         </Style>
     </UserControl.Styles>
 
-    <Grid x:Name="Rows" RowDefinitions="Auto,Auto,*,Auto">
+    <Grid x:Name="Rows" RowDefinitions="Auto,Auto,*,Auto,Auto">
         <!-- Header, like Queue -->
         <StackPanel x:Name="HeaderRow" Grid.Row="0" Classes="panel-header">
             <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto">
@@ -148,8 +161,18 @@
                     IsVisible="{Binding Lyrics.IsNoSource}"/>
         </StackPanel>
 
+        <!-- Timing: stays on the full-screen player too -->
+        <StackPanel x:Name="TimingRow" Grid.Row="3" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" Margin="8,4"
+                    IsVisible="{Binding Lyrics.CanTime}">
+            <Button Classes="chip" Content="{loc:Loc Lyrics_Later}" Command="{Binding Lyrics.LaterCommand}"
+                    AutomationProperties.Name="{loc:Loc Lyrics_Later_Tip}" ToolTip.Tip="{loc:Loc Lyrics_Later_Tip}"/>
+            <TextBlock x:Name="TimingLabel" Text="{Binding Lyrics.TimingText}" VerticalAlignment="Center" FontSize="{DynamicResource FontSizeXs}" MinWidth="44" TextAlignment="Center"/>
+            <Button Classes="chip" Content="{loc:Loc Lyrics_Sooner}" Command="{Binding Lyrics.SoonerCommand}"
+                    AutomationProperties.Name="{loc:Loc Lyrics_Sooner_Tip}" ToolTip.Tip="{loc:Loc Lyrics_Sooner_Tip}"/>
+        </StackPanel>
+
         <!-- Credit -->
-        <Border x:Name="CreditRow" Grid.Row="3" BorderBrush="{StaticResource BrushBorder}" BorderThickness="0,1,0,0" Padding="16,8" IsVisible="{Binding Lyrics.HasLines}">
+        <Border x:Name="CreditRow" Grid.Row="4" BorderBrush="{StaticResource BrushBorder}" BorderThickness="0,1,0,0" Padding="16,8" IsVisible="{Binding Lyrics.HasLines}">
             <TextBlock Text="{Binding Lyrics.Credit}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
         </Border>
     </Grid>

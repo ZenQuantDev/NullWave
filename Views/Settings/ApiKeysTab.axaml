@@ -138,8 +138,14 @@
                                         <DataTemplate x:DataType="pvm:PluginSettingViewModel">
                                             <StackPanel Spacing="4" Margin="0,0,0,8">
                                                 <TextBlock Classes="setting-desc" Text="{Binding Label}"/>
-                                                <TextBox PasswordChar="●" Text="{Binding Text, UpdateSourceTrigger=LostFocus}"
-                                                         PlaceholderText="{Binding Placeholder}" AutomationProperties.Name="{Binding Label}"/>
+                                                <Grid ColumnDefinitions="*,8,Auto">
+                                                    <TextBox PasswordChar="●" Text="{Binding Text, UpdateSourceTrigger=LostFocus}"
+                                                             PlaceholderText="{Binding Placeholder}" AutomationProperties.Name="{Binding Label}"/>
+                                                    <Border Grid.Column="2" Background="{StaticResource BrushGreenDim}" CornerRadius="{StaticResource RadiusSm}" Padding="8,6"
+                                                            IsVisible="{Binding HasStoredSecret}" ToolTip.Tip="{loc:Loc Settings_ApiKeys_KeySaved}">
+                                                        <TextBlock Text="✓" Foreground="{StaticResource BrushGreen}" FontWeight="SemiBold"/>
+                                                    </Border>
+                                                </Grid>
                                                 <TextBlock Classes="setting-note" Text="{Binding Description}" IsVisible="{Binding HasDescription}"/>
                                             </StackPanel>
                                         </DataTemplate>

@@ -3,10 +3,12 @@ using System.ComponentModel;
 using System.IO;
 using System.Threading.Tasks;
 using Avalonia;
+using Avalonia.Animation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media.Imaging;
+using Avalonia.Styling;
 using NullWave.Helpers;
 using NullWave.Models;
 using NullWave.Services;
@@ -27,7 +29,18 @@ public partial class NowPlayingView : UserControl
     private PlayerViewModel _player = null!; // both from the DataContext, which is set before the page is shown
     private LyricsViewModel _lyrics = null!;
     private TopLevel? _top;
-    private Bitmap? _cover;
+    private Bitmap? _cover, _back;
+    private Bitmap? _coverBefore, _backBefore; // still on screen under the new one
+    private bool _motion;
+    private static readonly Animation Appear = new()
+    {
+        Duration = TimeSpan.FromMilliseconds(450),
+        Children =
+        {
+            new KeyFrame { Cue = new Cue(0), Setters = { new Setter(OpacityProperty, 0d) } },
+            new KeyFrame { Cue = new Cue(1), Setters = { new Setter(OpacityProperty, 1d) } },
+        },
+    };
     private Size? _picture;     // the cover file's own size
     private int _coverLoad;
     private bool _hasLyrics, _seeking;
@@ -37,9 +50,9 @@ public partial class NowPlayingView : UserControl
     public NowPlayingView()
     {
         InitializeComponent();
-        var motion = EffectsTierResolver.Shared.Current != EffectsTier.Minimal;
-        Classes.Set("motion", motion);
-        Back.IsVisible = motion;
+        _motion = EffectsTierResolver.Shared.Current != EffectsTier.Minimal;
+        Classes.Set("motion", _motion);
+        BackLayer.IsVisible = _motion;
 
         _idle.Changed += ShowOrHideControls;
         AddHandler(PointerMovedEvent, (_, e) => _idle.MovedTo(e.GetPosition(this)), RoutingStrategies.Tunnel, true);
@@ -76,7 +89,8 @@ public partial class NowPlayingView : UserControl
         _top?.RemoveHandler(KeyDownEvent, OnAnyKey);
         _idle.Dispose();
         _coverLoad++;
-        ShowCover(null, null);
+        ShowCover(null, null, null);
+        ShowCover(null, null, null); // the second lets go of the one before
         DataContext = null; // the lyrics below stop listening too
     }
 
@@ -107,6 +121,12 @@ public partial class NowPlayingView : UserControl
     private void OnPlayerChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(PlayerViewModel.AlbumArtPath)) _ = LoadCoverAsync();
+        if (e.PropertyName == nameof(PlayerViewModel.CurrentTrackDisplay)) FadeIn(Names);
+    }
+
+    private void FadeIn(Visual what)
+    {
+        if (_motion) _ = Appear.RunAsync((Animatable)what);
     }
 
     private void OnLyricsChanged(object? sender, PropertyChangedEventArgs e)
@@ -115,6 +135,7 @@ public partial class NowPlayingView : UserControl
         if (e.PropertyName != nameof(LyricsViewModel.State) || _lyrics.State == LyricsPanelState.Loading) return;
         _hasLyrics = _lyrics.HasLines;
         Arrange();
+        FadeIn(Words);
     }
 
     private void Arrange()
@@ -140,21 +161,31 @@ public partial class NowPlayingView : UserControl
     {
         var load = ++_coverLoad;
         var path = _player.AlbumArtPath;
-        var (bitmap, size) = await Task.Run(() => ReadCover(path));
-        if (load == _coverLoad) ShowCover(bitmap, size);
-        else bitmap?.Dispose();
+        var (bitmap, back, size) = await Task.Run(() => ReadCover(path));
+        if (load == _coverLoad) ShowCover(bitmap, back, size);
+        else { bitmap?.Dispose(); back?.Dispose(); }
     }
 
-    private void ShowCover(Bitmap? bitmap, Size? size)
+    private void ShowCover(Bitmap? bitmap, Bitmap? back, Size? size)
     {
-        var old = _cover;
+        var gone = (_coverBefore, _backBefore);
+        (_coverBefore, _backBefore) = (_cover, _back);
+        // With no new cover the old one must not shine through behind the placeholder.
+        CoverOld.Source = bitmap == null ? null : _coverBefore;
+        BackOld.Source = back == null ? null : _backBefore;
         Cover.Source = _cover = bitmap;
+        Back.Source = _back = back;
         _picture = size;
-        old?.Dispose();
+        gone._coverBefore?.Dispose();
+        gone._backBefore?.Dispose();
         Arrange();
+        if (bitmap == null) return;
+        FadeIn(Cover);
+        FadeIn(Back);
     }
 
-    private static (Bitmap?, Size?) ReadCover(string? path)
+    // The background is a tiny copy of the cover, stretched: as soft as a blur, without the cost of one.
+    private static (Bitmap?, Bitmap?, Size?) ReadCover(string? path)
     {
         if (string.IsNullOrEmpty(path) || !File.Exists(path)) return default;
         try
@@ -168,7 +199,9 @@ public partial class NowPlayingView : UserControl
                 (width, height) = (codec.Info.Width, codec.Info.Height);
             }
             file.Position = 0;
-            return (Bitmap.DecodeToWidth(file, Math.Min(width, MaxCoverPixels)), new Size(width, height));
+            var cover = Bitmap.DecodeToWidth(file, Math.Min(width, MaxCoverPixels));
+            file.Position = 0;
+            return (cover, Bitmap.DecodeToWidth(file, 24), new Size(width, height));
         }
         catch (Exception ex)
         {

@@ -27,15 +27,18 @@
             <Setter Property="Background" Value="#33FFFFFF"/>
             <Setter Property="Foreground" Value="White"/>
         </Style>
+        <!-- Shuffle and repeat that are on: marked and in the accent colour. -->
+        <Style Selector="Button.stage-btn.on, Button.stage-btn.smart"><Setter Property="Foreground" Value="{DynamicResource BrushAccent}"/></Style>
+        <Style Selector="Button.stage-btn.on /template/ ContentPresenter, Button.stage-btn.smart /template/ ContentPresenter"><Setter Property="Background" Value="#33FFFFFF"/></Style>
         <Style Selector="Button.stage-btn.play">
             <Setter Property="Width" Value="64"/>
             <Setter Property="Height" Value="64"/>
-            <Setter Property="Background" Value="White"/>
-            <Setter Property="Foreground" Value="Black"/>
+            <Setter Property="Background" Value="{DynamicResource BrushAccent}"/>
+            <Setter Property="Foreground" Value="{DynamicResource BrushTextOnAccent}"/>
         </Style>
         <Style Selector="Button.stage-btn.play:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="#DDDDDD"/>
-            <Setter Property="Foreground" Value="Black"/>
+            <Setter Property="Background" Value="{DynamicResource BrushAccentHover}"/>
+            <Setter Property="Foreground" Value="{DynamicResource BrushTextOnAccent}"/>
         </Style>
         <Style Selector="UserControl.motion :is(Control).fades">
             <Setter Property="Transitions">
@@ -46,8 +49,11 @@
 
     <Panel Background="Black">
         <!-- A tiny copy of the cover, stretched: as soft as a blur, without the cost of one. -->
-        <Image x:Name="Back" attached:AsyncImage.DecodeWidth="24" attached:AsyncImage.SourcePath="{Binding Player.AlbumArtPath}"
-               Stretch="UniformToFill" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+        <!-- The one before stays underneath while the new one fades in. -->
+        <Panel x:Name="BackLayer">
+            <Image x:Name="BackOld" Stretch="UniformToFill" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+            <Image x:Name="Back" Stretch="UniformToFill" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+        </Panel>
         <Border Background="#B3000000"/>
 
         <Grid RowDefinitions="*,Auto" attached:PixelShiftBehavior.IsEnabled="True">
@@ -55,15 +61,18 @@
                 <StackPanel x:Name="Song" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
                     <Border x:Name="CoverBox" HorizontalAlignment="Center" CornerRadius="12" ClipToBounds="True" Background="#22FFFFFF" Margin="0,0,0,12">
                         <Panel>
+                            <Image x:Name="CoverOld" Stretch="UniformToFill"/>
                             <Image x:Name="Cover" Stretch="UniformToFill"/>
                             <material:MaterialIcon Kind="{Binding Player.ArtPlaceholderKind}" IsVisible="{Binding !Player.HasAlbumArt}"
                                                    Width="96" Height="96" Foreground="#99FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Panel>
                     </Border>
+                    <StackPanel x:Name="Names" Spacing="8">
                     <TextBlock x:Name="SongTitle" Classes="on-stage" Text="{Binding Player.CurrentTrackDisplay}" FontWeight="SemiBold"
                                TextAlignment="Center" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"/>
                     <TextBlock x:Name="SongArtist" Classes="on-stage" Text="{Binding Player.CurrentArtistOrNowPlayingDisplay}" Opacity="0.8"
                                TextAlignment="Center" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
                 </StackPanel>
                 <controls:LyricsView x:Name="Words" IsStage="True" MaxWidth="1100"/>
             </Grid>
@@ -74,7 +83,7 @@
                     <TextBlock Classes="on-stage" Text="{Binding Player.PositionDisplay}" MinWidth="52" TextAlignment="Right" FontSize="16" VerticalAlignment="Center"/>
                     <controls:WaveSeekBar x:Name="Seek" Grid.Column="1" Height="44" Minimum="0" Maximum="1" Value="{Binding Player.Position, Mode=OneWay}"
                                           IsPlaying="{Binding Player.IsPlaying}" FrameIntervalMs="{Binding WaveFrameIntervalMs}"
-                                          WaveBrush="White" GrooveBrush="#55FFFFFF" ThumbBrush="White"
+                                          WaveBrush="{DynamicResource BrushAccent}" GrooveBrush="#55FFFFFF" ThumbBrush="{DynamicResource BrushAccent}"
                                           AutomationProperties.Name="{loc:Loc MiniPlayer_Seek_Name}"/>
                     <TextBlock Grid.Column="2" Classes="on-stage" Text="{Binding Player.DurationDisplay}" MinWidth="52" FontSize="16" VerticalAlignment="Center"/>
                 </Grid>
@@ -83,18 +92,42 @@
                     <TextBlock Classes="on-stage" Text="{loc:Loc MiniPlayer_LiveStream}" FontSize="16" IsVisible="{Binding !Player.IsBuffering}"/>
                     <TextBlock Classes="on-stage" Text="{loc:Loc Player_Status_Buffering}" FontSize="16" IsVisible="{Binding Player.IsBuffering}"/>
                 </StackPanel>
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="20">
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="16">
+                    <Button Classes="stage-btn" Classes.on="{Binding Player.IsShuffleNormal}" Classes.smart="{Binding Player.IsSmartShuffle}" Command="{Binding Player.CycleShuffleCommand}" VerticalAlignment="Center"
+                            ToolTip.Tip="{Binding Player.ShuffleTooltip}" AutomationProperties.Name="{Binding Player.ShuffleTooltip}">
+                        <material:MaterialIcon Kind="{Binding Player.ShuffleIconKind}" Width="24" Height="24"/>
+                    </Button>
                     <Button Classes="stage-btn" Command="{Binding Player.PreviousTrackCommand}" VerticalAlignment="Center"
                             ToolTip.Tip="{loc:Loc MiniPlayer_Tooltip_Previous}" AutomationProperties.Name="{loc:Loc MiniPlayer_Tooltip_Previous}">
                         <material:MaterialIcon Kind="SkipPrevious" Width="32" Height="32"/>
+                    </Button>
+                    <Button Classes="stage-btn" IsVisible="{Binding Player.Show10sSeek}" Command="{Binding Player.SeekBackwardCommand}" VerticalAlignment="Center"
+                            ToolTip.Tip="{loc:Loc MiniPlayer_Tooltip_Back10s}" AutomationProperties.Name="{loc:Loc MiniPlayer_Tooltip_Back10s}">
+                        <material:MaterialIcon Kind="Rewind10" Width="28" Height="28"/>
+                    </Button>
+                    <Button Classes="stage-btn" IsVisible="{Binding Player.IsAudiobook}" Command="{Binding Player.SkipBack30Command}" VerticalAlignment="Center"
+                            ToolTip.Tip="{loc:Loc MiniPlayer_Tooltip_Back30s}" AutomationProperties.Name="{loc:Loc MiniPlayer_Tooltip_Back30s}">
+                        <material:MaterialIcon Kind="Rewind30" Width="28" Height="28"/>
                     </Button>
                     <Button x:Name="Play" Classes="stage-btn play" Command="{Binding Player.PlayPauseCommand}"
                             ToolTip.Tip="{loc:Loc MiniPlayer_Tooltip_PlayPause}" AutomationProperties.Name="{loc:Loc MiniPlayer_Tooltip_PlayPause}">
                         <material:MaterialIcon Kind="{Binding Player.PlayPauseIconKind}" Width="36" Height="36"/>
                     </Button>
+                    <Button Classes="stage-btn" IsVisible="{Binding Player.Show10sSeek}" Command="{Binding Player.SeekForwardCommand}" VerticalAlignment="Center"
+                            ToolTip.Tip="{loc:Loc MiniPlayer_Tooltip_Forward10s}" AutomationProperties.Name="{loc:Loc MiniPlayer_Tooltip_Forward10s}">
+                        <material:MaterialIcon Kind="FastForward10" Width="28" Height="28"/>
+                    </Button>
+                    <Button Classes="stage-btn" IsVisible="{Binding Player.IsAudiobook}" Command="{Binding Player.SkipForward30Command}" VerticalAlignment="Center"
+                            ToolTip.Tip="{loc:Loc MiniPlayer_Tooltip_Forward30s}" AutomationProperties.Name="{loc:Loc MiniPlayer_Tooltip_Forward30s}">
+                        <material:MaterialIcon Kind="FastForward30" Width="28" Height="28"/>
+                    </Button>
                     <Button Classes="stage-btn" Command="{Binding Player.NextTrackCommand}" VerticalAlignment="Center"
                             ToolTip.Tip="{loc:Loc MiniPlayer_Tooltip_Next}" AutomationProperties.Name="{loc:Loc MiniPlayer_Tooltip_Next}">
                         <material:MaterialIcon Kind="SkipNext" Width="32" Height="32"/>
+                    </Button>
+                    <Button Classes="stage-btn" Classes.on="{Binding Player.IsRepeat}" Command="{Binding Player.CycleRepeatCommand}" VerticalAlignment="Center"
+                            ToolTip.Tip="{Binding Player.RepeatTooltip}" AutomationProperties.Name="{Binding Player.RepeatTooltip}">
+                        <material:MaterialIcon Kind="{Binding Player.RepeatIconKind}" Width="24" Height="24"/>
                     </Button>
                 </StackPanel>
             </StackPanel>

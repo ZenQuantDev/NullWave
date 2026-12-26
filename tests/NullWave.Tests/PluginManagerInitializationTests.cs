@@ -11,7 +11,7 @@ namespace NullWave.Tests.Plugins;
 
 public class PluginManagerInitializationTests
 {
-    private sealed class FakePlugin : IPlugin
+    internal sealed class FakePlugin : IPlugin
     {
         private readonly Func<IPluginHost?, CancellationToken, Task<bool>> _init;
         private readonly Func<CancellationToken, Task> _shutdown;

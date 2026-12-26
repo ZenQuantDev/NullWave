@@ -22,8 +22,9 @@ public static class ThumbnailCropper
     private const double FlatRatio = 0.985;  // sampled pixels that must be uniform
     private const int MaxBarLuma = 140;      // bars are dark; protects white/light-bg art
 
-    /// <summary>Trims letterbox/pillarbox bars in place, keeping the original aspect. Returns true if rewritten.</summary>
-    public static bool TrimLetterboxInPlace(string path)
+    /// <summary>Trims letterbox/pillarbox bars in place, keeping the original aspect. Returns true if rewritten.
+    /// With <paramref name="onlyToSquare"/> the file is left alone unless what remains is square.</summary>
+    public static bool TrimLetterboxInPlace(string path, bool onlyToSquare = false)
     {
         try
         {
@@ -33,8 +34,9 @@ public static class ThumbnailCropper
             using var src = ImageLoad.Upright(path, SKColors.White);
             if (src == null || src.Width < 8 || src.Height < 8) return false;
 
-            var content = ContentBounds(src);
+            var content = SquareIfNearly(ContentBounds(src));
             if (content.Width >= src.Width && content.Height >= src.Height) return false; // nothing to trim
+            if (onlyToSquare && content.Width != content.Height) return false;
 
             using var cropped = new SKBitmap(content.Width, content.Height);
             using (var canvas = new SKCanvas(cropped))
@@ -59,6 +61,15 @@ public static class ThumbnailCropper
             try { if (File.Exists(path + ".crop.tmp")) File.Delete(path + ".crop.tmp"); } catch { }
             return false;
         }
+    }
+
+    // A square cover inside a video frame keeps a few uneven dark lines that no bar test accepts. Wide art is far from square.
+    private static SKRectI SquareIfNearly(SKRectI r)
+    {
+        int side = Math.Min(r.Width, r.Height);
+        if (Math.Max(r.Width, r.Height) - side > side / 50) return r;
+        int left = r.Left + (r.Width - side) / 2, top = r.Top + (r.Height - side) / 2;
+        return new SKRectI(left, top, left + side, top + side);
     }
 
     /// <summary>The part of the picture without the plain bars around it.</summary>
@@ -116,12 +127,12 @@ public static class ThumbnailCropper
 
     private static bool IsBarColumn(SKBitmap bmp, int x, int top, int bottom, int tolerance)
     {
-        var refPix = bmp.GetPixel(x, top);
+        // From the middle: a dark edge line along the frame's top would otherwise stand for the whole column.
+        var refPix = bmp.GetPixel(x, (top + bottom) / 2);
         int matched = 0, sampled = 0;
         for (int y = top; y <= bottom; y += SampleStep)
         {
             var p = bmp.GetPixel(x, y);
-            if (sampled == 0) refPix = p;
             sampled++;
             if (Math.Abs(p.Red - refPix.Red) <= tolerance &&
                 Math.Abs(p.Green - refPix.Green) <= tolerance &&

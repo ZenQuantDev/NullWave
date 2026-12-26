@@ -33,7 +33,7 @@ public sealed class LyricsViewModel : ViewModelBase
     private Track? _track;
     private Lyrics? _current;
     private int _currentIndex = -1;
-    private TimeSpan _position;
+    private TimeSpan _position, _offset;
     private LyricsPanelState _state = LyricsPanelState.NoTrack;
     private CancellationTokenSource? _load;
 
@@ -46,9 +46,12 @@ public sealed class LyricsViewModel : ViewModelBase
         {
             if (line == null || !IsSynced) return; // plain lyrics have no times
             IsFollowing = true;
-            SeekRequested?.Invoke(line.Time);
+            var at = line.Time - _offset;
+            SeekRequested?.Invoke(at > TimeSpan.Zero ? at : TimeSpan.Zero);
         });
         FollowCommand = new RelayCommand(() => IsFollowing = true);
+        SoonerCommand = new RelayCommand(() => Retime(Step));
+        LaterCommand = new RelayCommand(() => Retime(-Step));
         ToggleTextSizeCommand = new RelayCommand(() =>
         {
             PreferencesService.Shared.Update(p => p.LyricsLargeText = !p.LyricsLargeText);
@@ -69,6 +72,25 @@ public sealed class LyricsViewModel : ViewModelBase
     public ICommand SeekCommand { get; }
     public ICommand FollowCommand { get; }
     public ICommand ToggleTextSizeCommand { get; }
+    public ICommand SoonerCommand { get; }
+    public ICommand LaterCommand { get; }
+    public bool CanTime => IsSynced && HasLines;
+    /// <summary>"+0.5 s" when the words are shown sooner; empty while the timing is untouched.</summary>
+    public string TimingText => _offset == TimeSpan.Zero ? ""
+        : _offset.TotalSeconds.ToString("+0.0;-0.0", System.Globalization.CultureInfo.InvariantCulture) + " s";
+
+    private static readonly TimeSpan Step = TimeSpan.FromSeconds(0.5), Most = TimeSpan.FromSeconds(60);
+
+    private void Retime(TimeSpan by)
+    {
+        if (_track == null || !IsSynced) return;
+        var next = _offset + by;
+        if (next.Duration() > Most) return;
+        _offset = next;
+        _lyrics.SetOffset(TimingKey(_track), _offset);
+        OnPropertyChanged(nameof(TimingText));
+        SetPosition(_position);
+    }
     public event Action<TimeSpan>? SeekRequested;
     public bool IsSynced => _current?.Kind == LyricsKind.Synced;
     public bool IsLargeText => PreferencesService.Shared.Current.LyricsLargeText;
@@ -84,6 +106,8 @@ public sealed class LyricsViewModel : ViewModelBase
     public bool ShowFollow => !IsFollowing && IsSynced && HasLines;
     public bool CanReload => State is LyricsPanelState.Lines or LyricsPanelState.NotFound or LyricsPanelState.Instrumental;
     private static string CacheKey(Track t) => t.FilePath ?? t.Id.ToString();
+    // Not the path, which changes when the song is sorted into folders. The link says which recording the timing was made for.
+    private static string TimingKey(Track t) => $"{t.Id}|{t.Url}";
 
     public bool IsOpen
     {
@@ -124,6 +148,8 @@ public sealed class LyricsViewModel : ViewModelBase
             OnPropertyChanged(nameof(Credit));
             OnPropertyChanged(nameof(IsSynced));
             OnPropertyChanged(nameof(ShowFollow));
+            OnPropertyChanged(nameof(CanTime));
+            OnPropertyChanged(nameof(TimingText));
             OnPropertyChanged(nameof(IsNoSource));
             OnPropertyChanged(nameof(CanReload));
             OnPropertyChanged(nameof(EmptyTitle));
@@ -174,18 +200,24 @@ public sealed class LyricsViewModel : ViewModelBase
         else Clear(LyricsPanelState.NoTrack); // loaded again when opened
     }
 
+    /// <summary>The song got another recording: its words and timing are looked up again.</summary>
+    public void Reload(Track song) { if (ReferenceEquals(song, _track) && Wanted) _ = LoadAsync(); }
+
     /// <summary>A source may have been turned on in Settings: look again if the panel still says none is on.</summary>
     public void RefreshIfNoSource()
     {
         if (Wanted && State == LyricsPanelState.NoSource && _lyrics.IsAvailable) _ = LoadAsync();
     }
 
+    // The position arrives a few times a second and the line takes 0.3 s to light up: without this it reads as late.
+    private static readonly TimeSpan Lead = TimeSpan.FromSeconds(0.35);
+
     /// <summary>Called with the playback position; moves the highlight for synced lyrics.</summary>
     public void SetPosition(TimeSpan position)
     {
         _position = position; // remembered for lyrics that arrive while paused
         if (_current == null || !Wanted) return;
-        var index = LyricsService.CurrentLine(_current, position);
+        var index = LyricsService.CurrentLine(_current, position + Lead + _offset);
         if (index == CurrentIndex) return;
         for (var i = 0; i < Lines.Count; i++) { Lines[i].IsCurrent = i == index; Lines[i].IsPast = i < index; }
         CurrentIndex = index;
@@ -209,6 +241,7 @@ public sealed class LyricsViewModel : ViewModelBase
 
         // Started on the UI thread, so this resumes there.
         _current = found;
+        _offset = _lyrics.Offset(TimingKey(track));
         Lines.ReplaceAll((found?.Lines ?? []).Select(l => new LyricsLineItem(l.Text, l.Time))); // one list update, not one per line
         if (_position > TimeSpan.Zero) SetPosition(_position);
         State = found switch
@@ -217,6 +250,7 @@ public sealed class LyricsViewModel : ViewModelBase
             { Kind: LyricsKind.Instrumental } => LyricsPanelState.Instrumental,
             _ => LyricsPanelState.Lines,
         };
+        if (CanTime) Hints.Show("lyrics-timing", L("Hint_LyricsTiming"));
     }
 
     private void Clear(LyricsPanelState state)

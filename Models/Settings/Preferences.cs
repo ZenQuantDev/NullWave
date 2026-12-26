@@ -89,6 +89,7 @@ public class Preferences
     public List<PluginConfig> PluginConfigs { get; set; } = new();
     public List<string> NavOrder { get; set; } = new();
     public List<string> SavedSearches { get; set; } = new();   // search-box menu, newest first, at most 20
+    public List<string> ShownHints { get; set; } = new();   // tips already shown once
     public List<string> AnnouncedBadges { get; set; } = new();   // earned badges already shown in a toast
     public bool AnnouncedBadgesSeeded { get; set; }               // first run records the badges already earned without a toast
     public List<string> HiddenBadges { get; set; } = new();       // Easter-egg badges unlocked on this PC (local, unsigned)

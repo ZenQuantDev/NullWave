@@ -173,6 +173,21 @@ public sealed class PluginFixTests : IDisposable
         new(_prefs, new KeyStoreService(Path.Combine(_root, "keys.enc")), manifest);
 
     [Fact]
+    public void A_secret_box_says_when_it_has_just_saved()
+    {
+        var field = new PluginSettingField("token", PluginSettingKind.Secret, "Token");
+        var box = new PluginSettingViewModel(field, Host(Manifest(field)));
+        var told = new System.Collections.Generic.List<string?>();
+        box.PropertyChanged += (_, e) => told.Add(e.PropertyName);
+        Assert.False(box.HasStoredSecret);
+
+        box.Text = "abc";
+
+        Assert.True(box.HasStoredSecret);
+        Assert.Contains(nameof(PluginSettingViewModel.HasStoredSecret), told);
+    }
+
+    [Fact]
     public void Spaces_in_a_secret_box_keep_the_stored_secret()
     {
         var field = new PluginSettingField("token", PluginSettingKind.Secret, "Token");

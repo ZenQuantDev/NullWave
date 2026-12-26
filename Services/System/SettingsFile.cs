@@ -95,7 +95,7 @@ public static class SettingsFile
         // Folders, places, people, devices, songs
         nameof(Preferences.DownloadDirectory), nameof(Preferences.InboxFolder), nameof(Preferences.PhoneExportFolder), nameof(Preferences.PhoneFolderAuto), nameof(Preferences.PhoneFolderPath), nameof(Preferences.PhoneFolderMode), nameof(Preferences.PhoneFolderChosen), nameof(Preferences.PhoneFolderAlbums), nameof(Preferences.LastBrowsedPath), nameof(Preferences.PinnedFolders),
         nameof(Preferences.WallpaperPath), nameof(Preferences.WallpaperSlideshowFolder), nameof(Preferences.RecentWallpapers), nameof(Preferences.Latitude), nameof(Preferences.Longitude),
-        nameof(Preferences.LocationName), nameof(Preferences.AudioOutputDevice), nameof(Preferences.PairedDevices), nameof(Preferences.SavedSearches), nameof(Preferences.PinnedItems),
+        nameof(Preferences.LocationName), nameof(Preferences.AudioOutputDevice), nameof(Preferences.PairedDevices), nameof(Preferences.SavedSearches), nameof(Preferences.PinnedItems), nameof(Preferences.ShownHints),
         nameof(Preferences.NavOrder), nameof(Preferences.SidebarItemOrder), nameof(Preferences.ProfileBannerColor), nameof(Preferences.Language),
         // Network, plugins, AI, sharing, recording
         nameof(Preferences.YtDlpProxy), nameof(Preferences.YtDlpGeoProxy), nameof(Preferences.ProxyMode), nameof(Preferences.ProxyUrl), nameof(Preferences.ProxyBypass), nameof(Preferences.YtDlpBrowserCookies),
