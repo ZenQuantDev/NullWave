@@ -12,7 +12,7 @@ Contents:
 
 ## Writing a NullWave plugin
 
-Plugin API **1.3** (what each version added: [CHANGELOG](../plugins/NullWave.Plugins.Contracts/CHANGELOG.md)). This guide describes what the app does today.
+Plugin API **1.4** (what each version added: [CHANGELOG](../plugins/NullWave.Plugins.Contracts/CHANGELOG.md)). This guide describes what the app does today.
 
 > A plugin installed from a folder or zip runs inside NullWave with its full rights. The permissions in `plugin.json` are shown to the user
 > and limit the `host` services; they are not a sandbox. Plugins from the store run in their own process (section 8).
@@ -155,7 +155,7 @@ such a plugin is not loaded. To use yours instead of a built-in one, switch the 
 | `author`, `description` | no | Fill them in: shown to the user and searched. |
 | `kinds` | yes | At least one of `Download`, `Metadata`, `Search`, `PlaylistImport`, `Radio`, `Mood`, `Weather`, `Scrobble`, `Lyrics`, `Discovery`. |
 | `entryPoint` | yes | `Namespace.Type, AssemblyName`; the file must be `AssemblyName.dll` in the plugin folder. |
-| `apiVersion` | no | `1.0` to `1.3`; missing means 1.0. Use `1.1` for lyrics, `1.2` for playlist import and discovery, `1.3` for `allowsHost`. A newer one is refused. |
+| `apiVersion` | no | `1.0` to `1.4`; missing means 1.0. Use `1.1` for lyrics, `1.2` for playlist import and discovery, `1.3` for `allowsHost`, `1.4` for a song's length and new releases. A newer one is refused. |
 | `minHostVersion` | no | Oldest NullWave version, as `major.minor.patch`. |
 | `enabledByDefault` | no | `false` makes the plugin start switched off. |
 | `permissions` | no | See below. |
@@ -179,7 +179,7 @@ What your class implements decides what it is used for, not `kinds`.
 |---|---|
 | `IPlugin` | Life cycle only (every plugin). |
 | `IRadioProvider` | Station search, top stations, one station, stream address. |
-| `IMetadataProvider` | Track search, track and artist details; say what you can do in `Capabilities`. |
+| `IMetadataProvider` | Track search, track and artist details; say what you can do in `Capabilities`. API 1.4: `TrackDetails.Duration`, and with the flag `Releases` also `FindArtistsAsync` and `GetReleasesAsync` (null means "no answer", an empty list "nothing new"). |
 | `ILyricsProvider` | Lyrics for a track (API 1.1). |
 | `IWeatherProvider` | Current weather for a place. |
 | `IScrobbleProvider` | Account connection and sending listens. |
@@ -297,8 +297,8 @@ Open-Meteo and MET responses were checked live on 2026-12-06.
 |---|---|---|---|---|
 | ListenBrainz | Scrobble | user token (listenbrainz.org → Settings) | `GET api.listenbrainz.org/1/validate-token` (`valid`, `user_name`); `POST /1/submit-listens` `{listen_type:"single", payload:[{listened_at, track_metadata:{artist_name, track_name, release_name?, additional_info}}]}` with `Authorization: Token <t>` | No browser sign-in; the token is the account |
 | Libre.fm | Scrobble | none from the user | Last.fm 2.0 API at `libre.fm/2.0/`, browser approval at `libre.fm/api/auth/` | Live check: `auth.getToken` works with any made-up key; `track.getInfo` returned an error page, so scrobble only |
-| MusicBrainz | Metadata | no | `GET musicbrainz.org/ws/2/recording?query=…&fmt=json&inc=tags`, `/ws/2/artist?query=…&fmt=json` | 1 request/s per IP and an identifying User-Agent, or 503. Cover art: `coverartarchive.org/release/{mbid}/front-500` |
-| Deezer | Metadata | no | `GET api.deezer.com/search?q=artist title&limit=1`, `/search/artist?q=` | ~50 requests / 5 s. The `artist:"…" track:"…"` filter returned nothing in a live check; plain `q` works. No per-track genre tags, so no Tags capability |
+| MusicBrainz | Metadata | no | `GET musicbrainz.org/ws/2/recording?query=…&fmt=json&inc=tags`, `/ws/2/artist?query=…&fmt=json`; new releases of an artist: `/ws/2/release-group?query=arid:…` | 1 request/s per IP and an identifying User-Agent, or 503. Cover art: `coverartarchive.org/release/{mbid}/front-500` |
+| Deezer | Metadata | no | `GET api.deezer.com/search?q=artist title&limit=1`, `/search/artist?q=` | ~50 requests / 5 s. The `artist:"…" track:"…"` filter returned nothing in a live check; plain `q` works. No per-track genre tags, so no Tags capability. Its [terms](https://developers.deezer.com/termsofuse) allow only approved developers and no own database of its content (read 26-Dec-2026) |
 
 Sources: [ListenBrainz JSON](https://listenbrainz.readthedocs.io/en/latest/users/json.html),
 [ListenBrainz core API](https://listenbrainz.readthedocs.io/en/latest/users/api/core.html),

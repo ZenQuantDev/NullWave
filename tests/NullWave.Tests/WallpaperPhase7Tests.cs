@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Net;
@@ -123,6 +124,30 @@ public sealed class WallpaperCatalogTests : IDisposable
         using var http = new HttpClient(handler);
         await Assert.ThrowsAsync<InvalidDataException>(() => WallpaperCatalog.DownloadAsync(http, Entry(file, url), _dir));
         Assert.Equal(0, handler.Calls);
+    }
+
+    [Fact]
+    public void The_limit_removes_the_oldest_pictures_but_not_the_one_in_use()
+    {
+        Directory.CreateDirectory(_dir);
+        string File100(string name, int hour)
+        {
+            var file = Path.Combine(_dir, name);
+            File.WriteAllBytes(file, new byte[100]);
+            File.SetLastWriteTimeUtc(file, new DateTime(2027, 1, 1, hour, 0, 0, DateTimeKind.Utc));
+            return file;
+        }
+        var set = File100("a.jpg", 1);
+        File100("b.jpg", 2);
+        File100("c.png", 3);
+        File100("d.jpg", 4);
+        File100("wallpapers.json", 0); // the list is not a picture
+        File100("b.jpg.nws.jpg", 2); // NullWave's own small copy goes with its picture
+        WallpaperCatalog.Prune(_dir, 250, new HashSet<string> { set });
+        Assert.Equal(["a.jpg", "d.jpg", "wallpapers.json"], Directory.GetFiles(_dir).Select(Path.GetFileName).Order());
+        WallpaperCatalog.Prune(_dir, 0, new HashSet<string> { "", _dir.Replace('\\', '/') + "/a.jpg" }); // written another way
+        Assert.Equal(["a.jpg", "wallpapers.json"], Directory.GetFiles(_dir).Select(Path.GetFileName).Order());
+        WallpaperCatalog.Prune(Path.Combine(_dir, "none"), 250, new HashSet<string>());
     }
 
     [Fact]

@@ -533,6 +533,14 @@ public sealed class PlayerShuffleTests
     });
 
     [Fact]
+    public Task A_pair_that_starts_as_late_as_possible_still_counts() => WithPair(_ => { }, (player, _, a, b) =>
+    {
+        player.Transitions!.Save(a, b, new Transition(TimeSpan.FromSeconds(60), TimeSpan.FromSeconds(200), TimeSpan.FromSeconds(2)));
+        b.Duration = TimeSpan.FromSeconds(199.5); // the same file, measured again
+        Assert.Same(b, At(player, 58.1));
+    });
+
+    [Fact]
     public Task A_pair_wins_over_the_album_rule() => WithPair(_ => { }, (player, _, a, b) =>
     {
         (a.Album, a.TrackNumber, b.Album, b.TrackNumber) = ("Live", 1, "Live", 2);

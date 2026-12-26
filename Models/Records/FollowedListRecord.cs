@@ -40,6 +40,8 @@ public class FollowedItemRecord
     public int State { get; set; }
     /// <summary>Found, and neither added nor dismissed yet.</summary>
     public bool Pending { get; set; }
+    /// <summary>Pending, and in the list: a song that left it is offered again when it comes back.</summary>
+    [Ignore] public bool Offered => Pending && State == (int)NullWave.Services.FollowedState.There;
     /// <summary>Failed downloads; after 3 it is not tried by itself any more.</summary>
     public int Tries { get; set; }
 }

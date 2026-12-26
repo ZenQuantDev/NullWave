@@ -28,21 +28,25 @@ public static class SongKeys
     public static async Task<int> FillAsync(LibraryService library, Func<string, CancellationToken, Task<string?>> hash, CancellationToken ct)
     {
         var saved = 0;
-        var group = new List<(Guid Id, string File, string Hash)>();
+        var group = new List<(Guid Id, string File, string Hash, DateTime Written)>();
         try
         {
             foreach (var (id, file) in library.GetAll().Where(t => t.ContentHash == null && !string.IsNullOrEmpty(t.FilePath)).Select(t => (t.Id, t.FilePath!)).ToList())
             {
                 ct.ThrowIfCancellationRequested();
                 if (!File.Exists(file)) continue;
+                var written = File.GetLastWriteTimeUtc(file);
                 if (await hash(file, ct) is not { } key) continue;
-                group.Add((id, file, key));
+                group.Add((id, file, key, written));
                 if (group.Count < GroupSize) continue;
-                saved += library.SaveSongKeys(group);
+                saved += Save();
                 group.Clear();
             }
         }
         catch (OperationCanceledException) { }
-        return saved + library.SaveSongKeys(group);
+        return saved + Save();
+
+        // A file that was written since (downloaded again to the same path) has another sound by now; its key comes at the next start.
+        int Save() => library.SaveSongKeys(group.Where(g => File.GetLastWriteTimeUtc(g.File) == g.Written).Select(g => (g.Id, g.File, g.Hash)).ToList());
     }
 }

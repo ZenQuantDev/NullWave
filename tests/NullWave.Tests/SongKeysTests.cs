@@ -129,6 +129,14 @@ public sealed class SongKeysTests : IDisposable
     }
 
     [Fact]
+    public async Task A_file_replaced_meanwhile_gets_no_old_key()
+    {
+        var song = Song("song"); // downloaded again to the same path, after its sound was read
+        await SongKeys.FillAsync(_library, async (file, ct) => { var key = await Named(file, ct); File.SetLastWriteTimeUtc(file, DateTime.UtcNow.AddMinutes(1)); return key; }, default);
+        Assert.Null(song.ContentHash);
+    }
+
+    [Fact]
     public async Task Stopping_keeps_what_was_done()
     {
         for (var i = 0; i < 120; i++) Song($"s{i}");

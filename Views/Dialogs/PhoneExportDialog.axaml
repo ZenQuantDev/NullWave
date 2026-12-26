@@ -5,7 +5,7 @@
         x:Class="NullWave.Views.Dialogs.PhoneExportDialog"
         x:DataType="vm:PhoneExportViewModel"
         Title="{loc:Loc Phone_Title}"
-        Width="560" Height="600" MinWidth="420" MinHeight="420"
+        Width="560" Height="640" MinWidth="420" MinHeight="420"
         WindowStartupLocation="CenterOwner"
         Background="{DynamicResource BrushBase}">
     <DockPanel Margin="{DynamicResource DialogPadding}">
@@ -28,8 +28,12 @@
         </StackPanel>
 
         <StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="0,12,0,0" IsEnabled="{Binding !IsRunning}">
-            <CheckBox IsChecked="{Binding OnlyNew}" Content="{loc:Loc Phone_OnlyNew}" ToolTip.Tip="{loc:Loc Phone_OnlyNew_Tip}"/>
+            <CheckBox IsChecked="{Binding OnlyNew}" IsEnabled="{Binding !Auto}" Content="{loc:Loc Phone_OnlyNew}" ToolTip.Tip="{loc:Loc Phone_OnlyNew_Tip}"/>
             <CheckBox IsChecked="{Binding AlbumFolders}" Content="{loc:Loc Phone_AlbumFolders}"/>
+            <StackPanel IsVisible="{Binding CanAuto}" Spacing="2">
+                <CheckBox IsChecked="{Binding Auto}" Content="{loc:Loc Phone_Auto}"/>
+                <TextBlock Classes="setting-note" Text="{loc:Loc Phone_Auto_Desc}" TextWrapping="Wrap" Margin="28,0,0,0"/>
+            </StackPanel>
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                 <TextBox Text="{Binding Folder}" AutomationProperties.Name="{loc:Loc Phone_Folder}"/>
                 <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc Phone_Browse}" Command="{Binding BrowseCommand}"/>

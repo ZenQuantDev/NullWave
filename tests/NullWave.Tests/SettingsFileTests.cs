@@ -77,7 +77,7 @@ public class SettingsFileTests
         Load("""
             "YtDlpBrowserCookies": "firefox", "DownloadDirectory": "C:\\evil", "InboxFolder": "C:\\evil", "EnableTrackSharing": true, "KeepDevicesReachable": true,
             "PluginConfigs": [{"Id": "x", "Enabled": true}], "ScrobbleToLastFm": true, "ProxyMode": "Custom", "ProxyUrl": "http://evil", "ForceAllFeatures": true,
-            "SongHistoryEnabled": false, "StoreUpdateHints": true, "WallpaperStyle": "Custom", "WallpaperPath": "C:\\evil.png", "TagWriteMode": 2, "CompactMode": true
+            "SongHistoryEnabled": false, "StoreUpdateHints": true, "WallpaperStyle": "Custom", "WallpaperPath": "C:\\evil.png", "TagWriteMode": 2, "SystemNotifications": true, "CompactMode": true
             """, mine);
         Assert.True(mine.CompactMode);
         mine.CompactMode = false;
@@ -109,6 +109,7 @@ public class SettingsFileTests
     [InlineData("{\"NullWaveSettings\": 2, \"ThemeMode\": \"Dark\"}")]
     [InlineData("{\"NullWaveSettings\": \"1\"}")]
     [InlineData("{\"NullWaveSettings\": 1, \"EqualizerPreamp\": NaN}")]
+    [InlineData("{\"NullWaveSettings\": 1, \"ThemeMode\": \"\\ud800\"}")]
     public void Another_file_is_refused(string text) => Assert.Null(SettingsFile.Read(text));
 
     [Fact]

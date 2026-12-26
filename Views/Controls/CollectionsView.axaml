@@ -22,6 +22,36 @@
             </Grid>
         </StackPanel>
     </Border>
+    <Border DockPanel.Dock="Top" Classes="chrome" Margin="16,12,16,0" Padding="12,8" CornerRadius="{StaticResource RadiusControl}" BorderThickness="1"
+            BorderBrush="{DynamicResource BrushBorder}" IsVisible="{Binding Watch.HasNew, FallbackValue=False, TargetNullValue=False}">
+        <StackPanel Spacing="6">
+            <TextBlock Classes="setting-title" Text="{loc:Loc Artist_New}"/>
+            <ScrollViewer MaxHeight="190" HorizontalScrollBarVisibility="Disabled">
+                <ItemsControl ItemsSource="{Binding Watch.New}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ReleaseRow">
+                            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12" Margin="0,4,12,4">
+                                <Border Width="44" Height="44" CornerRadius="6" ClipToBounds="True" Background="{DynamicResource BrushSurface2}">
+                                    <Panel>
+                                        <material:MaterialIcon Kind="MusicNote" Width="22" Height="22" Foreground="{DynamicResource BrushTextMuted}"/>
+                                        <Image attached:AsyncImage.SourcePath="{Binding Cover}" Stretch="UniformToFill"/>
+                                    </Panel>
+                                </Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Title}"/>
+                                    <TextBlock Classes="setting-note" Text="{Binding Line}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
+                                <Button Grid.Column="2" Classes="secondary" VerticalAlignment="Center" Content="{loc:Loc Artist_New_Open}"
+                                        Command="{Binding $parent[ItemsControl].((vm:CollectionsViewModel)DataContext).Watch.OpenCommand}" CommandParameter="{Binding}"/>
+                                <Button Grid.Column="3" Classes="ghost" VerticalAlignment="Center" Content="{loc:Loc Artist_New_Hide}"
+                                        Command="{Binding $parent[ItemsControl].((vm:CollectionsViewModel)DataContext).Watch.HideCommand}" CommandParameter="{Binding}"/>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </StackPanel>
+    </Border>
     <Panel>
         <!-- Empty state (same look as TrackListView) -->
         <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" Margin="24"

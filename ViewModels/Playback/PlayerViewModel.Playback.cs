@@ -736,8 +736,9 @@ public partial class PlayerViewModel
                 _library.TryRelink(next);
 
             // A song that would end while still fading in is left to the normal end-of-track path.
+            // An own transition was checked when it was saved; asking for the same room again would refuse it for a rounding.
             var lead = own?.ToStart.TotalSeconds ?? (trim ? _edges.Get(next?.FilePath).Lead : 0);
-            var tooShort = next != null && next.Duration > TimeSpan.Zero && next.Duration.TotalSeconds - lead < 2 * fadeSeconds;
+            var tooShort = next != null && next.Duration > TimeSpan.Zero && next.Duration.TotalSeconds - lead < (own != null ? 1 : 2) * fadeSeconds;
 
             if (next != null && !tooShort && !string.IsNullOrEmpty(next.FilePath)
                 && File.Exists(next.FilePath) && PlaybackService.CanOpenLocal(next.FilePath))

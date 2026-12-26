@@ -61,6 +61,13 @@ public partial class SettingsViewModel
     [RelayCommand] private void PreviewDuplicates() { DedupeStatus = L("Settings_Maintenance_Status_ScanningDuplicates"); RemoveDuplicatesRequested?.Invoke(true); }
     [RelayCommand] private void RemoveDuplicates() { DedupeStatus = L("Settings_Maintenance_Status_RemovingDuplicates"); RemoveDuplicatesRequested?.Invoke(false); }
     [RelayCommand] private void ReviewDuplicates() => ReviewDuplicatesRequested?.Invoke();
+    [ObservableProperty] private string _musicVideosStatus = string.Empty;
+    public bool ShowMusicVideos => DevMode.ShowFutureFeatures;
+    public event Action? CountMusicVideosRequested;
+    [RelayCommand] private void CountMusicVideos() => CountMusicVideosRequested?.Invoke();
+    /// <summary>Progress or result of the look for music videos.</summary>
+    public void ReportMusicVideos(string text) => MusicVideosStatus = text;
+
     public event Action? CompareBySoundRequested;
     [RelayCommand] private void CompareBySound() => CompareBySoundRequested?.Invoke();
     public event Action? SortArtistFoldersRequested;

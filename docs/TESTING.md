@@ -139,6 +139,23 @@ Lyrics, equalizer, ReplayGain, output device and mono are shown to everyone sinc
 - [ ] Playlist, album and artist headers: maximized and small window, both themes, wallpaper on, collapsed sidebar.
 - [ ] With another accent in NullWave, the radio directory tags and duplicate choices follow it, not Windows.
 
+### 9. New features of 0.7.2 (26-Dec-2026)
+
+Song history and settings as a file are for everyone; the others need `--dev`. State and what Claude tried: [PLAN-0.7.2.md](PLAN-0.7.2.md).
+
+- [ ] Settings > General: "Clear song history", hold Yes: the message says it is cleared. In Russian and dark once.
+- [ ] Settings > Maintenance: save the settings to a file, change the theme, load the file, then Undo.
+- [ ] Follow a YouTube playlist of your own: new songs show the next day; "Add" gets them.
+- [ ] Full-screen player: 30 minutes on a TV or second screen, with a gamepad; closing it brings the window back as it was.
+- [ ] System notification: click one while NullWave is minimised. On Fedora: one message arrives at all.
+- [ ] Your own transition: set one between two songs you know well and listen to it.
+- [ ] Yearly recap: open it and save the picture; look at a song with a cover.
+- [ ] Phone folder: "Send to phone" into a **new** folder with "Keep this folder up to date", Syncthing to the phone. Add, correct and remove a song: the phone follows. Do the playlists work in Samsung Music?
+- [ ] Album version: on a song from a music video, look for the album version, listen, swap, then Undo. Plays, playlists and cover stay.
+- [ ] New songs: follow 5 to 10 artists, small and Georgian ones too, and look at the Artists page after a few days.
+- [ ] Music for games: start a Steam game: the offer comes once; play music in it, and the next start offers that music. A full-screen game and Linux (Proton) once.
+- [ ] Quieter while friends talk: in a real Discord call the music goes down and comes back; the game stays as loud as it is. Compare with Discord's own Attenuation.
+
 ## Test links
 
 Real links from the maintainer (2026-12-07) for manual and dev-channel testing (`import_url`, see [dev control channel and start up flags](GUIDE.md#dev-control-channel-and-start-up-flags)).

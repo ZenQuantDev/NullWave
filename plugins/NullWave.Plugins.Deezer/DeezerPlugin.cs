@@ -92,7 +92,8 @@ public sealed class DeezerPlugin : IMetadataProvider
 
         var cover = track.TryGetProperty("album", out var album) ? Text(album, "cover_xl") ?? Text(album, "cover_big") : null;
         var albumName = track.TryGetProperty("album", out var al) ? Text(al, "title") : null;
-        return new TrackDetails(title, artist) { AlbumArtUrl = cover, Album = albumName };
+        var seconds = track.TryGetProperty("duration", out var d) && d.ValueKind == JsonValueKind.Number && d.TryGetInt32(out var n) && n > 0 ? n : (int?)null;
+        return new TrackDetails(title, artist) { AlbumArtUrl = cover, Album = albumName, Duration = seconds is { } s ? TimeSpan.FromSeconds(s) : null };
     }
 
     internal static (long Id, ArtistDetails Details)? ParseArtist(JsonElement root)

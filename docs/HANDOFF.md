@@ -1,4 +1,4 @@
-# Handoff (25-Dec-2026)
+# Handoff (26-Dec-2026)
 
 The one summary of the current state; other docs point here. Read this, then [PROJECT.md](PROJECT.md) (rules and decisions), then [ROADMAP.md](../ROADMAP.md) (all open work).
 Branches: `dev/v0.7.0` (release 02-Jan-2027), `dev/v0.7.1` (about 18-Jan-2027) and `dev/v0.7.2` (new features). Finished work is in [CHANGELOG.md](../CHANGELOG.md).
@@ -12,9 +12,9 @@ The docs were cleaned up on 23-Dec-2026: older records, diaries and full specs o
 |---|---|---|
 | 0.7.0, branch `dev/v0.7.0` | nothing more | **closed**: no commits, on either session. Only the release is left (step 4 below) |
 | 0.7.1, branch `dev/v0.7.1` | bug fixes and similar, and what is already built there | open for fixes. No new features |
-| 0.7.2, branch `dev/v0.7.2` | new features: the 14 in [NEXT-FEATURES.md](NEXT-FEATURES.md), guides in [guides/](guides/README.md) | begun on 26-Dec-2026 on the Windows laptop; state: [PLAN-0.7.2.md](PLAN-0.7.2.md) |
+| 0.7.2, branch `dev/v0.7.2` | new features: the 14 in [NEXT-FEATURES.md](NEXT-FEATURES.md), guides in [guides/](guides/README.md) | 13 of the 14 are built (26-Dec-2026, Windows laptop), most hidden behind `--dev`; library sync is not. 3169 tests pass on Windows, not run on Fedora. **Nothing is committed yet:** the changes are in the working folder of the laptop, with a patch per feature. State and what to look at first: [PLAN-0.7.2.md](PLAN-0.7.2.md) |
 
-**What a new session does next:** nothing by itself. Ask the owner. Waiting are the release of 0.7.0 on 02-Jan-2027 (step 4) and what is listed under "Waiting for the owner".
+**What a new session does next:** nothing by itself. Ask the owner. Waiting are the owner's look at 0.7.2 and its commits ([PLAN-0.7.2.md](PLAN-0.7.2.md), "Waits for the owner"), the release of 0.7.0 on 02-Jan-2027 (step 4) and what is listed under "Waiting for the owner".
 **Known bugs, the owner deals with them later (25-Dec-2026); do not start on them unasked:** the last song of a playlist can play twice when it was queued by hand, and a few smaller ones. The list: [FEDORA-BUGS.md](FEDORA-BUGS.md), "Left open, for after 0.7.0".
 
 **State.** 0.7.0 is feature-complete.

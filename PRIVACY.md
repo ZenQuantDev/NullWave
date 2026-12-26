@@ -8,6 +8,10 @@ The listening streak (Settings > General, on by default, can be switched off) ke
 
 The song history (Settings > General, on by default, can be switched off) keeps a local list of the songs you played: title, artist, when, and for how long. It is stored in the library database on your device and is never sent anywhere or included in profile sharing. Songs you remove from the library stay in the list. Switching it off stops the recording; "Clear song history" deletes the list. Backups of the library contain it. The yearly recap is worked out from it on your PC, and its picture is only saved where you choose.
 
+"Music that learns your game" (in development, shown only with `--dev`; off by default) reads which Steam game is running: on Windows the value `RunningAppID` that Steam keeps in the registry, on Linux the `SteamAppId` of running programs. The number and name of the game are saved with the songs you play, in the library database on your device, so backups of the library contain them. Nothing is sent. "Forget this game" deletes them.
+
+"Quieter while friends talk" (in development, shown only with `--dev`; Windows only, off by default) reads only how loud the apps you chose are. Nothing is recorded, saved or sent.
+
 Backups stay on your device. Each has a `.settings.zip` beside it with your settings, profile, badges, shortcuts, profile pictures and chosen covers, never your saved keys. A backup made with a password is one encrypted file; automatic backups are not encrypted.
 
 ## Third-Party Network Contacts
@@ -24,12 +28,12 @@ When you use certain features, NullWave may contact these external services:
 - **www.googleapis.com**: YouTube Data API for video metadata (requires your API key)
 - **img.youtube.com**: YouTube video thumbnails
 - **youtube.com** (via yt-dlp): a YouTube playlist you follow is read about once a day while NullWave runs, and a song that is missing from it is looked up once. Only the address of the playlist or the video is sent
-- **api.deezer.com**: Deezer track matches and artwork, only when the Deezer plugin is on (no key)
+- **api.deezer.com**: Deezer track matches and artwork, only when the Deezer plugin is on (no key). Looking for the album version of a song also sends its title and artist, to learn how long that version is
 - **lrclib.net**: LRCLIB lyrics, only when the LRCLIB plugin is on (no key; off by default). Sends the playing track's title, artist, album and length
 - **open.spotify.com**: Spotify page metadata (public scraping, no API key)
-- **musicbrainz.org**: MusicBrainz track and artist lookups (no key). On by default, used when Last.fm is not set up; turn it off in Settings → Integrations
+- **musicbrainz.org**: MusicBrainz track and artist lookups (no key). On by default, used when Last.fm is not set up; turn it off in Settings → Integrations. If you follow an artist, the artist's name is sent once so that you can choose the right one, and after that the new releases of that artist are asked for about once a day while NullWave runs
 - **en.wikipedia.org / ru.wikipedia.org**: Artist biography from Wikipedia (no key), asked together with the other metadata sources and shown when none of them has a full one. Sends the artist name only (the Russian site when the name is written in Cyrillic)
-- **coverartarchive.org**: Album covers for MusicBrainz matches
+- **coverartarchive.org**: Album covers for MusicBrainz matches, and for new releases of artists you follow
 - **api.acoustid.org**: Only when you press "Identify by sound" on a song, and only after you entered your own AcoustID key. Sends a fingerprint of the first two minutes (numbers that describe the sound; it cannot be played), the length of the song and the key. No file name, title or path. You see the answer before anything is changed
 - **api.listenbrainz.org**: ListenBrainz scrobbling, only when the plugin is on (your user token)
 - **libre.fm**: Libre.fm scrobbling, only when the plugin is on and connected

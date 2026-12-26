@@ -22,6 +22,7 @@ public static class SoundMatcher
     // Measured on 575 real songs: the same recording 0.92-1.00, a remake with another singer 0.90, different songs up to 0.72.
     internal const double SameRecording = 0.91;
     private const int MaxShift = 120;   // about 15 s of silence or intro before one of the two
+    internal const int VideoShift = 730;  // about 90 s: a music video can start with a scene
     private static readonly TimeSpan MaxLengthGap = TimeSpan.FromSeconds(45);
 
     /// <summary>One 32-bit value for about each 0.12 s of sound; null when FFmpeg cannot read the file or has no Chromaprint.</summary>
@@ -125,14 +126,16 @@ public static class SoundMatcher
     }
 
     /// <summary>Share of equal bits (0-1) at the best alignment of the two; unrelated songs sit near 0.5-0.7.</summary>
-    internal static double Similarity(uint[] a, uint[] b)
+    internal static double Similarity(uint[] a, uint[] b) => Similarity(a, b, MaxShift);
+
+    internal static double Similarity(uint[] a, uint[] b, int maxShift)
     {
         double best = 0;
-        for (var shift = -MaxShift; shift <= MaxShift; shift++)
+        for (var shift = -maxShift; shift <= maxShift; shift++)
         {
             var from = Math.Max(0, -shift);
             var to = Math.Min(a.Length, b.Length - shift);
-            if (to - from < 80) continue; // under 10 s in common proves nothing
+            if (to - from < Math.Max(80, Math.Min(a.Length, b.Length) / 2)) continue; // under 10 s, or only the end of one and the start of the other, proves nothing
             // A few values from the middle first: most pairs are different songs and end here.
             if (Share(a, b, from + (to - from) / 4, to - (to - from) / 4, shift, Math.Max(1, (to - from) / 60)) < 0.65) continue;
             best = Math.Max(best, Share(a, b, from, to, shift, 2));

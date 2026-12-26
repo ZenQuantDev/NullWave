@@ -6,6 +6,17 @@
 
 - "In the library" is asked only for kind `single`. For an album it would hide a new album whose title song the user has.
 
+**Built on 26-Dec-2026, hidden, with MusicBrainz instead of Deezer.** [Deezer's terms](https://developers.deezer.com/termsofuse) (read on 26-Dec-2026) allow access only to developers Deezer approved, and no own database of its content. MusicBrainz needs no key and is already in the app. **What differs from the text below:**
+
+- Contracts 1.4: `FindArtistsAsync(name, limit, ct)` and `GetReleasesAsync(artistId, DateOnly since, ct)`; null means "no answer". `ArtistHit` has `About` (country, kind) instead of a picture and fans. MusicBrainz plugin 1.1.0.
+- Live, remix, compilation, DJ mix and demo releases are left out, and so are releases with only a year. "(Taylor's Version)" counts as new.
+- One button "Listen or add" (opens the online search) instead of two that would do the same.
+- The button is on the artist's page, the "New" card on the Artists page.
+- Following shows nothing at that moment, only what comes out later. Stopping takes one click and forgets what was found.
+- An artist without an answer is asked again an hour later, not the next day. Three silent answers in a row end the round: MusicBrainz is often busy (503).
+- A cover that is not there yet at the first look is not looked for again.
+- **Open for the owner:** follow a few real artists for some weeks, small and Georgian ones too.
+
 **Goal:** A "New" list with fresh releases of artists the user chose, each with "Listen" and "Add".
 
 **Architecture:** The Deezer plugin answers two new questions (which artists have this name, what did this artist release). `ReleaseFilter` (pure) keeps what is really new. `ArtistWatchService` asks once a day and saves what was shown.

@@ -27,6 +27,9 @@ public partial class AppearanceWallpaperView : UserControl
             Grid.SetRow(options, stacked ? 2 : 0);
         };
         WireFocalPicker();
+        SettingsViewModel? shown = null;
+        AttachedToVisualTree += (_, _) => shown = DataContext as SettingsViewModel;
+        DetachedFromVisualTree += (_, _) => shown?.WallpaperStore?.Close(); // no download goes on without its page
     }
 
     private void WireFocalPicker()

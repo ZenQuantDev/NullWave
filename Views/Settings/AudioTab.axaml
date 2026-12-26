@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:NullWave.ViewModels"
+             xmlns:pvm="using:NullWave.ViewModels.Settings"
              xmlns:material="using:Material.Icons.Avalonia"
              xmlns:loc="using:NullWave.Helpers.Localization"
              xmlns:controls="using:NullWave.Views.Controls"
@@ -206,6 +207,42 @@
             <ToggleSwitch Grid.Column="1" IsChecked="{Binding MonoAudio}" VerticalAlignment="Center"
                           AutomationProperties.Name="{loc:Loc Settings_Audio_Mono_Title}"/>
           </Grid>
+        </StackPanel>
+      </Border>
+
+      <!-- QUIETER WHILE FRIENDS TALK: Windows only -->
+      <Border Classes="settings-card" DataContext="{Binding VoiceDuck}" IsVisible="{Binding Converter={x:Static ObjectConverters.IsNotNull}}">
+        <StackPanel Spacing="12">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
+              <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Audio_Duck_Title}"/>
+              <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Audio_Duck_Desc}" TextWrapping="Wrap"/>
+            </StackPanel>
+            <ToggleSwitch Grid.Column="1" IsChecked="{Binding IsOn, Mode=TwoWay}" VerticalAlignment="Center" AutomationProperties.Name="{loc:Loc Settings_Audio_Duck_Title}"/>
+          </Grid>
+          <StackPanel Spacing="8" IsVisible="{Binding IsOn}">
+            <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Audio_Duck_Apps}"/>
+              <ItemsControl ItemsSource="{Binding VoiceApps}">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="pvm:DuckAppRow">
+                    <CheckBox Content="{Binding Name}" IsChecked="{Binding IsChosen, Mode=TwoWay}" Margin="0,0,16,0"/>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Audio_Duck_Discord}" TextWrapping="Wrap" IsVisible="{Binding DiscordChosen}"/>
+            <StackPanel Spacing="8" IsVisible="{Binding HasOtherApps}">
+              <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Audio_Duck_Others}"/>
+              <ItemsControl ItemsSource="{Binding OtherApps}">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="pvm:DuckAppRow">
+                    <CheckBox Content="{Binding Name}" IsChecked="{Binding IsChosen, Mode=TwoWay}" Margin="0,0,16,0"/>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </StackPanel>
         </StackPanel>
       </Border>
 

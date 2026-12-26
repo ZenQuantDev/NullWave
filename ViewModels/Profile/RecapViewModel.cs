@@ -51,10 +51,13 @@ public sealed partial class RecapViewModel(LibraryService library, PlaylistServi
     public RecapRow? Discovery { get; private set; }
     public RecapRow? Comeback { get; private set; }
 
+    private int _request; // closing while the recap is worked out drops it
+
     [RelayCommand]
     private async Task OpenAsync()
     {
         if (!DevMode.ShowFutureFeatures) return;
+        var request = ++_request;
         var year = Year;
         var songs = library.GetAll().ToDictionary(t => t.Id);
         var (recap, plays) = await Task.Run(() =>
@@ -62,12 +65,13 @@ public sealed partial class RecapViewModel(LibraryService library, PlaylistServi
             var all = library.GetPlays();
             return (RecapBuilder.Build(year, all, library.GetListeningDays(), songs.GetValueOrDefault), RecapBuilder.CountMusic(year, all));
         });
+        if (request != _request) return;
         Show(recap, plays, songs);
         IsOpen = true;
     }
 
     [RelayCommand]
-    private void Close() => IsOpen = false;
+    private void Close() { _request++; IsOpen = false; }
 
     [RelayCommand]
     private void MakePlaylist()

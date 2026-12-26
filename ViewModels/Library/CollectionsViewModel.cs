@@ -45,6 +45,8 @@ public partial class CollectionsViewModel : ObservableObject
     [ObservableProperty] private string _missingText = "";
     [ObservableProperty] private bool _hasMissing;
     public bool HasNotices => HasMissing || HasSwaps;
+    /// <summary>New releases of followed artists; null on the Albums page and while the feature is hidden.</summary>
+    [ObservableProperty] private ArtistWatchViewModel? _watch;
     [ObservableProperty] private string _swapText = "";
     [ObservableProperty] private bool _hasSwaps;
 

@@ -96,6 +96,15 @@ public abstract partial class OutOfProcessProvider
             ? a with { ImageUrl = WebUrl(a.ImageUrl), SimilarArtists = Texts(a.SimilarArtists) }
             : null;
 
+    /// <summary>Asks the plugin for artists with a name.</summary>
+    public async Task<IReadOnlyList<ArtistHit>?> FindArtistsAsync(string name, int limit, CancellationToken ct = default) =>
+        (await CallAsync<List<ArtistHit>>("artists", new { artist = name, limit }, ct))?.Where(a => a is { Id: not null, Name: not null }).Take(limit).ToList();
+
+    /// <summary>Asks the plugin what an artist released since a day.</summary>
+    public async Task<IReadOnlyList<ReleaseInfo>?> GetReleasesAsync(string artistId, DateOnly since, CancellationToken ct = default) =>
+        (await CallAsync<List<ReleaseInfo>>("releases", new { text = artistId, since }, ct))?.Where(r => r is { Id: not null, Title: not null, Kind: not null }).Take(100)
+            .Select(r => r with { CoverUrl = WebUrl(r.CoverUrl) }).ToList();
+
     // --- Weather ---
 
     /// <summary>Asks the plugin for the weather at a place.</summary>

@@ -22,4 +22,8 @@ public class PlayRecord
     public double Seconds { get; set; }
     public string DayKey { get; set; } = string.Empty;
     public string Kind { get; set; } = string.Empty;
+
+    /// <summary>The game that ran while it was played ("steam:805550"), or null.</summary>
+    [Indexed]
+    public string? GameId { get; set; }
 }

@@ -7,6 +7,16 @@
 - The old file waits as `~old-{id}{ext}.bak`. With a music ending "Rebuild from files" would import it as a new song.
 - The new link can already belong to another song in the library: do not swap, offer that song.
 
+**Built on 26-Dec-2026, hidden. What differs from the text below:**
+
+- **Deezer's terms** (see [guide 06](06-new-songs-from-artists.md)) also touch this feature: the lengths come from the Deezer plugin 1.1.0, which is not published. MusicBrainz knows lengths too and could replace it. **The owner decides before this is shown.**
+- The count over the real library was not made: it would have sent the owner's song names to Deezer.
+- The sound is loaded once, in the format and quality of a normal download; the same file is for listening and for the swap.
+- After a crash in the middle of a swap the next start gives the song its old file back.
+- The old file waits as `~old-<id><ending>.bak` for about a minute (Undo), then goes to the recycle bin; also when NullWave closes, or at the next start.
+- A result that belongs to another song of the library is shown but cannot be used.
+- "Maybe another recording" can be used only after listening or with a second click.
+
 **Goal:** Find songs whose file is the longer music video, and swap the file for the clean version. Everything else about the song stays.
 
 **Architecture:** The Deezer plugin also returns the length of a song. `VersionPicker` (pure) decides whether a file is a video version and which search hit fits. The sound is compared before anything is swapped. `SongFileSwap` changes the file and can undo it.

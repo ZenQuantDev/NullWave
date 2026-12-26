@@ -125,6 +125,8 @@ public static class PluginHostProcess
             "match" => await ((IMetadataProvider)plugin).SearchTrackAsync(Text("title"), Text("artist"), ct),
             "track" => await ((IMetadataProvider)plugin).GetTrackInfoAsync(Text("title"), Text("artist"), ct),
             "artist" => await ((IMetadataProvider)plugin).GetArtistInfoAsync(Text("artist"), ct),
+            "artists" => await ((IMetadataProvider)plugin).FindArtistsAsync(Text("artist"), Limit(), ct),
+            "releases" => await ((IMetadataProvider)plugin).GetReleasesAsync(Text(), Read<DateOnly>("since"), ct),
             "weather" => await ((IWeatherProvider)plugin).GetCurrentWeatherAsync(Read<double>("latitude"), Read<double>("longitude"), ct),
             "connect" => await ((IScrobbleProvider)plugin).BeginConnectAsync(ct),
             "connected" => await ((IScrobbleProvider)plugin).CompleteConnectAsync(Text(), ct),

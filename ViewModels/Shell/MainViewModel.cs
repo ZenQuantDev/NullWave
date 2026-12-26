@@ -400,6 +400,11 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     {
         _songKeysStop.Cancel();
         _follow.Dispose();
+        _phoneFolder.Dispose();
+        _swap.Dispose();
+        _games.Dispose();
+        _artistWatch?.Dispose();
+        _ducker?.Dispose();
         _systemNotifications?.Dispose();
         Profile.SaveNow();
         Player.Dispose();
@@ -438,6 +443,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
 
         WirePlaybackEventsForPlugins();
 
+        WireVoiceDucking();
         var awake = new KeepAwake();
         void UpdateAwake() => awake.Update(_prefsService.Current.KeepAwakeWhilePlaying, Player.State, screen: IsNowPlayingOpen);
         _nowPlayingChanged = UpdateAwake;

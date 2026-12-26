@@ -15,6 +15,11 @@ public class PlaylistService
 
     /// <summary>(playlist, song): taken out of one playlist. The player may be playing a sorted copy of it.</summary>
     public event Action<Guid, Guid>? TrackTakenOut;
+    /// <summary>A playlist was saved or deleted.</summary>
+    public event Action? Changed;
+
+    private void Save(Playlist playlist) { _db.SavePlaylist(playlist); Changed?.Invoke(); }
+    private void Delete(Guid id) { _db.DeletePlaylist(id); Changed?.Invoke(); }
 
     /// <summary>Loads playlists and folders from the database, matching each playlist's tracks to the live library objects, and removes duplicate playlists.</summary>
     public PlaylistService(DatabaseService db, LibraryService library)
@@ -35,7 +40,7 @@ public class PlaylistService
     {
         var playlist = new Playlist { Name = name, Description = description, FolderId = folderId };
         _playlists.Add(playlist);
-        _db.SavePlaylist(playlist);
+        Save(playlist);
         return playlist;
     }
 
@@ -49,7 +54,7 @@ public class PlaylistService
             playlist.TrackDateAdded[track.Id] = DateTime.UtcNow;
         }
         _playlists.Add(playlist);
-        _db.SavePlaylist(playlist);
+        Save(playlist);
         return playlist;
     }
 
@@ -73,7 +78,7 @@ public class PlaylistService
         {
             _playlists.Remove(playlist);
             _deleted.Add(playlist);
-            _db.DeletePlaylist(id);
+            Delete(id);
         }
     }
 
@@ -89,7 +94,7 @@ public class PlaylistService
             foreach (var playlist in _playlists.Where(p => p.FolderId == id).ToList())
             {
                 playlist.FolderId = null;
-                _db.SavePlaylist(playlist);
+                Save(playlist);
             }
         }
     }
@@ -99,7 +104,7 @@ public class PlaylistService
     public PlaylistFolder? GetFolderById(Guid id) => _folders.FirstOrDefault(f => f.Id == id);
 
     /// <summary>Persist metadata changes (rename, cover, folder move).</summary>
-    public void UpdatePlaylist(Playlist playlist) => _db.SavePlaylist(playlist);
+    public void UpdatePlaylist(Playlist playlist) => Save(playlist);
 
     /// <summary>NEW: persist folder metadata (expanded/collapsed state, name edits).</summary>
     public void UpdateFolder(PlaylistFolder folder) => _db.SavePlaylistFolder(folder);
@@ -114,7 +119,7 @@ public class PlaylistService
         playlist.Tracks.Add(track);
         // NEW: Track the exact time it was added to this specific playlist
         playlist.TrackDateAdded[track.Id] = DateTime.UtcNow;
-        _db.SavePlaylist(playlist);
+        Save(playlist);
         return true;
     }
 
@@ -129,7 +134,7 @@ public class PlaylistService
             playlist.Tracks.Add(track);
             playlist.TrackDateAdded[track.Id] = DateTime.UtcNow;
         }
-        if (added.Count > 0) _db.SavePlaylist(playlist);
+        if (added.Count > 0) Save(playlist);
         return added.Count;
     }
 
@@ -144,7 +149,7 @@ public class PlaylistService
             playlist.TrackDateAdded.Remove(playlist.Tracks[i].Id);
             playlist.Tracks.RemoveAt(i);
         }
-        _db.SavePlaylist(playlist);
+        Save(playlist);
         foreach (var id in gone) TrackTakenOut?.Invoke(playlistId, id);
     }
 
@@ -159,7 +164,7 @@ public class PlaylistService
 
         playlist.Tracks.Remove(track);
         playlist.TrackDateAdded.Remove(trackId); // Clean up dictionary
-        _db.SavePlaylist(playlist);
+        Save(playlist);
         TrackTakenOut?.Invoke(playlistId, trackId);
         return true;
     }
@@ -179,7 +184,7 @@ public class PlaylistService
         for (var i = 0; i < order.Count; i++)
             if (playlist.Tracks.IndexOf(order[i]) is var from && from != i) playlist.Tracks.Move(from, i);
 
-        _db.SavePlaylist(playlist);
+        Save(playlist);
         return true;
     }
 
@@ -189,7 +194,7 @@ public class PlaylistService
         var playlist = GetById(id);
         if (playlist == null) return false;
         playlist.Name = newName;
-        _db.SavePlaylist(playlist);
+        Save(playlist);
         return true;
     }
 
@@ -210,7 +215,7 @@ public class PlaylistService
         if (playlist != null)
         {
             playlist.FolderId = folderId;
-            _db.SavePlaylist(playlist);
+            Save(playlist);
         }
     }
 
@@ -228,7 +233,7 @@ public class PlaylistService
         playlist.Name = FreeName(playlist.Name);
         _deleted.Remove(playlist);
         _playlists.Add(playlist);
-        _db.SavePlaylist(playlist);
+        Save(playlist);
     }
 
     /// <summary>Puts a deleted folder back (for Undo) and moves its playlists into it again.</summary>
@@ -242,7 +247,7 @@ public class PlaylistService
         foreach (var id in memberPlaylistIds)
         {
             var pl = GetById(id);
-            if (pl != null) { pl.FolderId = folder.Id; _db.SavePlaylist(pl); }
+            if (pl != null) { pl.FolderId = folder.Id; Save(pl); }
         }
     }
 
@@ -267,7 +272,7 @@ public class PlaylistService
                 foreach (var pl in _playlists.Where(p => p.FolderId == dup.Id).ToList())
                 {
                     pl.FolderId = keep.Id;
-                    _db.SavePlaylist(pl);
+                    Save(pl);
                 }
                 _folders.Remove(dup);
                 _db.DeletePlaylistFolder(dup.Id);
@@ -298,13 +303,13 @@ public class PlaylistService
                 }
                 
                 _playlists.Remove(dup);
-                _db.DeletePlaylist(dup.Id);
+                Delete(dup.Id);
                 removedPlaylists++;
             }
             
             if (mergedInGroup > 0)
             {
-                _db.SavePlaylist(keep);
+                Save(keep);
                 Log.Information("[PlaylistService] Merged {Count} unique tracks from duplicate playlist '{Name}' into the primary copy.", mergedInGroup, keep.Name);
             }
         }
@@ -341,7 +346,7 @@ public class PlaylistService
                 playlist.Tracks.Insert(Math.Min(place.Index, playlist.Tracks.Count), track);
                 playlist.TrackDateAdded[track.Id] = place.Added;
             }
-            if (!_deleted.Contains(playlist)) _db.SavePlaylist(playlist);
+            if (!_deleted.Contains(playlist)) Save(playlist);
         }
     }
 
@@ -370,7 +375,7 @@ public class PlaylistService
                 playlist.TrackDateAdded.Remove(id);
                 changed.Add(playlist);
             }
-        foreach (var playlist in changed.Except(_deleted)) _db.SavePlaylist(playlist);
+        foreach (var playlist in changed.Except(_deleted)) Save(playlist);
         return changed.Count > 0;
     }
 }

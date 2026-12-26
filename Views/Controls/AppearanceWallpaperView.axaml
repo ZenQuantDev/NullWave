@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:NullWave.ViewModels"
+             xmlns:settings="using:NullWave.ViewModels.Settings"
              xmlns:attached="using:NullWave.Helpers.Attached"
              xmlns:converters="using:NullWave.Helpers.Converters"
              xmlns:loc="using:NullWave.Helpers.Localization"
@@ -425,6 +426,71 @@
                                  Foreground="{StaticResource BrushAmberDark}" VerticalAlignment="Center"/>
           <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Appearance_Scenes_LowPowerHint}" TextWrapping="Wrap"/>
         </StackPanel>
+      </StackPanel>
+    </Border>
+
+    <!-- DOWNLOAD MORE: not there while there is no list to load. -->
+    <Border x:Name="WallpaperStoreCard" Classes="settings-card" Margin="0,12,0,0" DataContext="{Binding WallpaperStore}" x:DataType="settings:WallpaperStoreViewModel"
+            IsVisible="{Binding Converter={x:Static ObjectConverters.IsNotNull}}">
+      <StackPanel Spacing="10">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+          <StackPanel Spacing="2">
+            <TextBlock Classes="setting-title" Text="{loc:Loc Wallpaper_More}"/>
+            <TextBlock Classes="setting-desc" Text="{loc:Loc Wallpaper_More_Desc}" TextWrapping="Wrap"/>
+          </StackPanel>
+          <Button Grid.Column="1" Classes="secondary" VerticalAlignment="Center" Content="{loc:Loc Wallpaper_Show}" Command="{Binding ShowCommand}" IsVisible="{Binding !IsOpen}"/>
+        </Grid>
+        <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsLoading}" AutomationProperties.Name="{loc:Loc Wallpaper_More}"/>
+        <TextBlock Classes="setting-note" Text="{Binding Status}" TextWrapping="Wrap" IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+        <WrapPanel IsVisible="{Binding IsOpen}">
+          <Button Classes="chip" Command="{Binding SetFilterCommand}" CommandParameter="All" Content="{loc:Loc Settings_Appearance_Gallery_All}" Margin="0,0,6,0">
+            <attached:PseudoClass.Active><Binding Path="Filter" Converter="{StaticResource StrEq}" ConverterParameter="All"/></attached:PseudoClass.Active>
+          </Button>
+          <Button Classes="chip" Command="{Binding SetFilterCommand}" CommandParameter="dark" Content="{loc:Loc Wallpaper_Dark}" Margin="0,0,6,0">
+            <attached:PseudoClass.Active><Binding Path="Filter" Converter="{StaticResource StrEq}" ConverterParameter="dark"/></attached:PseudoClass.Active>
+          </Button>
+          <Button Classes="chip" Command="{Binding SetFilterCommand}" CommandParameter="bright" Content="{loc:Loc Wallpaper_Bright}" Margin="0,0,6,0">
+            <attached:PseudoClass.Active><Binding Path="Filter" Converter="{StaticResource StrEq}" ConverterParameter="bright"/></attached:PseudoClass.Active>
+          </Button>
+          <Button Classes="chip" Command="{Binding SetFilterCommand}" CommandParameter="oled" Content="{loc:Loc Wallpaper_Oled}">
+            <attached:PseudoClass.Active><Binding Path="Filter" Converter="{StaticResource StrEq}" ConverterParameter="oled"/></attached:PseudoClass.Active>
+          </Button>
+        </WrapPanel>
+        <ItemsControl ItemsSource="{Binding Rows}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate><UniformGrid Columns="4"/></ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="settings:WallpaperStoreRow">
+              <Panel>
+                <Button Classes="card-select" Margin="4" Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                        Command="{Binding $parent[ItemsControl].((settings:WallpaperStoreViewModel)DataContext).GetCommand}" CommandParameter="{Binding}"
+                        AutomationProperties.Name="{Binding Title}" ToolTip.Tip="{Binding Source}">
+                  <Grid RowDefinitions="100,Auto">
+                    <Border CornerRadius="{StaticResource RadiusSm}" ClipToBounds="True" Background="{DynamicResource BrushSurface2}">
+                      <Panel>
+                        <Image attached:AsyncImage.SourcePath="{Binding Preview}" attached:AsyncImage.DecodeWidth="320" Stretch="UniformToFill"/>
+                        <ProgressBar IsIndeterminate="True" VerticalAlignment="Bottom" IsVisible="{Binding IsBusy}" AutomationProperties.Name="{Binding Title}"/>
+                      </Panel>
+                    </Border>
+                    <StackPanel Grid.Row="1" Spacing="2" Margin="8,6">
+                      <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="{DynamicResource FontSizeSm}" TextTrimming="CharacterEllipsis"/>
+                      <TextBlock Classes="setting-note" Text="{Binding By}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                  </Grid>
+                </Button>
+                <Button Classes="secondary" Padding="6" Margin="10" HorizontalAlignment="Right" VerticalAlignment="Top" IsVisible="{Binding IsDownloaded}"
+                        Command="{Binding $parent[ItemsControl].((settings:WallpaperStoreViewModel)DataContext).RemoveCommand}" CommandParameter="{Binding}"
+                        ToolTip.Tip="{loc:Loc Wallpaper_Remove}" AutomationProperties.Name="{loc:Loc Wallpaper_Remove}">
+                  <StackPanel Orientation="Horizontal" Spacing="4">
+                    <material:MaterialIcon Kind="Check" Width="14" Height="14"/>
+                    <material:MaterialIcon Kind="TrashCanOutline" Width="14" Height="14"/>
+                  </StackPanel>
+                </Button>
+              </Panel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
       </StackPanel>
     </Border>
   </StackPanel>

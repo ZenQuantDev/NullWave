@@ -71,14 +71,14 @@ public sealed class FollowService : IDisposable
     public FollowedListRecord? For(Guid playlistId) => _db.GetFollowedLists().FirstOrDefault(l => l.PlaylistId == playlistId.ToString());
 
     /// <summary>How many songs were found and neither added nor dismissed.</summary>
-    public int PendingCount(Guid playlistId) => For(playlistId) is { } list ? _db.GetFollowedItems(list.Id).Count(i => i.Pending) : 0;
+    public int PendingCount(Guid playlistId) => For(playlistId) is { } list ? _db.GetFollowedItems(list.Id).Count(i => i.Offered) : 0;
 
     /// <summary>Links of the songs YouTube does not have any more.</summary>
     public IReadOnlyList<string> GoneFrom(Guid playlistId) =>
         For(playlistId) is { } list ? _db.GetFollowedItems(list.Id).Where(i => i.State == (int)FollowedState.Gone).Select(i => i.Url).ToList() : [];
 
     /// <summary>May "Follow this playlist" be offered for this link?</summary>
-    public bool CanOffer(string url) => DevMode.ShowFutureFeatures && ListIdOf(url, out _) is { } id && _db.GetFollowedLists().All(l => l.ListId != id);
+    public bool CanOffer(string url) => DevMode.ShowFutureFeatures && ListIdOf(url, out _) is { } id && !_db.GetFollowedLists().Any(l => l.ListId == id && PlaylistOf(l) != null);
 
     /// <summary>YouTube's id of a public playlist, or null with the reason.</summary>
     private static string? ListIdOf(string url, out string reason)
@@ -97,7 +97,7 @@ public sealed class FollowService : IDisposable
     public async Task<string?> FollowAsync(string url, Guid? playlistId, CancellationToken ct)
     {
         if (ListIdOf(url, out var reason) is not { } listId) return reason;
-        bool Taken() => _db.GetFollowedLists().Any(l => l.ListId == listId || (playlistId is { } p && l.PlaylistId == p.ToString()));
+        bool Taken() => _db.GetFollowedLists().Any(l => PlaylistOf(l) != null && (l.ListId == listId || (playlistId is { } p && l.PlaylistId == p.ToString())));
         if (Taken()) return L("Follow_Already");
         if (!_download.DownloadsEnabled) return L("Main_DownloadsDisabled");
         if (!await _download.EnsureConsentAsync()) return L("Toast_Download_Terms");
@@ -107,6 +107,8 @@ public sealed class FollowService : IDisposable
         if (read.Error != null || read.Canceled || read.Entries.Count == 0) return L("Follow_CannotRead");
         if (Taken()) return L("Follow_Already"); // followed twice while the list was being read
 
+        // Its playlist was deleted, so nobody follows it any more; it was only kept for Undo.
+        foreach (var old in _db.GetFollowedLists().Where(l => l.ListId == listId).ToList()) _db.DeleteFollow(old.Id);
         var playlist = playlistId is { } id ? _playlists.GetById(id) : _playlists.Create(_playlists.FreeName(string.IsNullOrWhiteSpace(read.Title) ? L("Follow_DefaultName") : read.Title));
         if (playlist == null) return L("Follow_CannotRead");
         var now = Now.ToUnixTimeMilliseconds();
@@ -138,7 +140,7 @@ public sealed class FollowService : IDisposable
     public void DismissPending(Guid playlistId)
     {
         if (For(playlistId) is not { } list) return;
-        var items = _db.GetFollowedItems(list.Id).Where(i => i.Pending).ToList();
+        var items = _db.GetFollowedItems(list.Id).Where(i => i.Offered).ToList();
         foreach (var item in items) item.Pending = false;
         _db.SaveFollow(list, items);
         Changed?.Invoke(playlistId);
@@ -206,7 +208,6 @@ public sealed class FollowService : IDisposable
         foreach (var item in items)
         {
             if (states.TryGetValue(item.Url, out var state)) item.State = (int)state;
-            if (item.State != (int)FollowedState.There) item.Pending = false; // cannot or need not be added any more
             if (listed.Contains(item.Url)) item.LastSeenUtcMs = now;
         }
         items.AddRange(changes.New.Select(e => NewItem(still, e, now)));
@@ -220,13 +221,14 @@ public sealed class FollowService : IDisposable
     public async Task AddPendingAsync(Guid playlistId, CancellationToken ct)
     {
         if (For(playlistId) is not { } list || PlaylistOf(list) is not { } playlist) return;
+        if (!_download.DownloadsEnabled) { ToastService.Instance.Show(L("Main_DownloadsDisabled"), ToastType.Warning, scope: "follow"); return; }
         if (await _download.EnsureConsentAsync()) await AddAsync(list, playlist, byItself: false, ct);
     }
 
     // The list is not saved in the download queue: after a crash that would import all of it, removed songs too. What is left stays pending.
     private async Task AddAsync(FollowedListRecord list, Playlist playlist, bool byItself, CancellationToken ct)
     {
-        var items = _db.GetFollowedItems(list.Id).Where(i => i.Pending && (!byItself || i.Tries < MaxTries)).ToList();
+        var items = _db.GetFollowedItems(list.Id).Where(i => i.Offered && (!byItself || i.Tries < MaxTries)).ToList();
         JoinKnown(playlist, items);
         _db.SaveFollow(list, items);
         var todo = items.Where(i => i.Pending).ToList();
@@ -280,7 +282,7 @@ public sealed class FollowService : IDisposable
     /// <summary>Pending songs the library has, also under another link, join the playlist in the order of the list.</summary>
     private void JoinKnown(Playlist playlist, IEnumerable<FollowedItemRecord> items)
     {
-        var pending = items.Where(i => i.Pending).ToList();
+        var pending = items.Where(i => i.Offered).ToList();
         if (pending.Count == 0) return;
         var known = new List<Track>();
         foreach (var (item, track) in pending.Zip(_download.FindInLibrary(pending.Select(EntryOf))))

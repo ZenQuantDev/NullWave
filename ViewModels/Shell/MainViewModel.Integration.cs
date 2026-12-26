@@ -126,6 +126,7 @@ public partial class MainViewModel
         _downloadService = new DownloadService(_library, _prefsService, albumArtService, _downloadQueue);
         _follow = new FollowService(_downloadService, _library, _playlists, dbService, TimeProvider.System);
         _transitions = new TransitionService(dbService, _library);
+        if (DevMode.ShowFutureFeatures) _artistWatch = new ArtistWatchService(dbService, _library, () => _metadataLookup.ReleaseSource, TimeProvider.System);
         _downloadService.UpdateConcurrencyLimit(_prefsService.Current.MaxConcurrentDownloads);
         _downloadService.UpdatePerSiteLimit(_prefsService.Current.MaxDownloadsPerSite);
 
@@ -156,6 +157,7 @@ public partial class MainViewModel
 
         _pluginHosts = new PluginHostFactory(_prefsService, _keyStore, _library);
         Settings = new SettingsViewModel(_keyStore, _secureDelete, _prefsService, _localAI, _plugins, _providerRegistry, _pluginHosts);
+        WireGames(dbService);
         Settings.DownloadQueuePausedChanged += paused => { if (paused) _downloadService.PauseQueue(); else _downloadService.ResumeQueue(); };
         Settings.PluginRuntime = _pluginRuntime = new PluginRuntime(_plugins, _providerRegistry, _discoveredPlugins, _pluginHosts,
             manifest => PluginEnabledState.Resolve(_prefsService.Current, manifest.Id, manifest.EnabledByDefault),
@@ -235,6 +237,7 @@ public partial class MainViewModel
         Library.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(LibraryViewModel.IsCollectionView)) OnPropertyChanged(nameof(HasTrackSort)); };
         Albums = new CollectionsViewModel(true, _library, OpenCollection, _metadataLookup, ConfirmAlbumsAsync);
         Artists = new CollectionsViewModel(false, _library, OpenCollection);
+        WireArtistWatch();
         foreach (var page in new[] { Albums, Artists })
         {
             page.Review = ReviewMislabelledAsync;
@@ -297,7 +300,9 @@ public partial class MainViewModel
             var dialog = new Views.Dialogs.CreateFolderDialog();
             return await DialogService.Instance.ShowDialogAsync<string?>(dialog);
         };
-        Export = new ExportViewModel(_library, _export, _playlists, _prefsService);
+        _swap = new SongFileSwap(_library);
+        _phoneFolder = new PhoneFolderSync(_library, _playlists, _export, _prefsService, OnPhoneFolderDone);
+        Export = new ExportViewModel(_library, _export, _playlists, _prefsService) { PhoneSync = _phoneFolder };
         Detail = new TrackDetailViewModel(_library, _metadataLookup, _identity, _prefsService);
         Import = new ImportViewModel(_library, _metadata, _prefsService);
         Settings.ImportExistingLibraryRequested += () => Import.ImportFolderCommand.Execute(null);
@@ -561,6 +566,32 @@ public partial class MainViewModel
     }
 
     private readonly CancellationTokenSource _songKeysStop = new();
+    private PhoneFolderSync _phoneFolder = null!;
+    private (bool Missing, int Waiting, bool Failed) _phoneTold; // each is said once, until it is over
+
+    private void OnPhoneFolderDone(PhoneSyncResult r)
+    {
+        var (l, told) = (LocalizationService.Instance, _phoneTold);
+        _phoneTold = (r.FolderMissing, r.FolderMissing ? told.Waiting : r.Waiting.Count, r.Failed > 0);
+        if (r.FolderMissing && !told.Missing) ToastService.Instance.Show(l["Phone_FolderMissing"], ToastType.Warning, 8000, scope: "phone-folder");
+        if (r.Failed > 0 && !told.Failed) ToastService.Instance.Show(string.Format(l["Phone_Auto_Failed"], r.Failed), ToastType.Warning, 8000, scope: "phone-folder", important: true);
+        if (r.Waiting.Count > 0 && r.Waiting.Count != told.Waiting)
+            ToastService.Instance.Show(string.Format(l["Phone_Waiting"], r.Waiting.Count), ToastType.Warning, 15000, actionText: l["Phone_Waiting_Show"], actionCallback: () => _ = AskPhoneRemovalAsync(r.Waiting), scope: "phone-waiting", important: true);
+    }
+
+    private async Task AskPhoneRemovalAsync(IReadOnlyList<string> waiting)
+    {
+        var l = LocalizationService.Instance;
+        var names = string.Join('\n', waiting.Take(15)) + (waiting.Count > 15 ? "\n…" : "");
+        try
+        {
+            if (await DialogService.Instance.ShowDialogAsync<bool>(new Views.ConfirmDialog(l["Phone_Title"], string.Format(l["Phone_Waiting"], waiting.Count) + "\n\n" + names, holdToConfirm: true)))
+                await _phoneFolder.RunNowAsync(PhoneRemoval.All);
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex) { ErrorReporter.Report(ex, l["Phone_Failed"], "phone-export"); }
+    }
+
     private FollowService _follow = null!;
     private TransitionService _transitions = null!;
 
@@ -1077,6 +1108,8 @@ public partial class MainViewModel
         StartLoudnessScan(_prefsService.Current.LoudnessLeveling);
         StartSongKeys();
         Dispatcher.UIThread.Post(_follow.Start); // it belongs to the UI thread, like the playlists
+        Dispatcher.UIThread.Post(_phoneFolder.Start);
+        if (DevMode.ShowFutureFeatures) _ = Task.Run(() => _swap.CleanUp(_downloadService.DownloadDirectory));
         StartStreakReminder();
 
         // A changed AI backend setting (e.g. its address) is checked at once, not on the next 5-minute retry.

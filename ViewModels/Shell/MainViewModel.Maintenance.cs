@@ -117,6 +117,21 @@ public partial class MainViewModel
             };
         });
 
+        Settings.CountMusicVideosRequested += async () =>
+        {
+            var strings = LocalizationService.Instance;
+            if (_metadataLookup.LengthSource == null) { ToastService.Instance.Show(strings["Version_NoSource"], ToastType.Warning, scope: "maintenance"); return; }
+            var songs = _library.GetAll().Where(t => VersionPicker.CanCheck(t) && TrackEditService.CanEdit(t)).ToList();
+            if (!await DialogService.Instance.ShowDialogAsync<bool>(new Views.ConfirmDialog(strings["Version_Count_Title"],
+                string.Format(strings["Version_Count_Ask"], songs.Count, Math.Max(1, (int)Math.Ceiling(songs.Count / 120.0)))))) return;
+            RunMaintenanceTask("MusicVideos", false, async ct =>
+            {
+                var progress = new Progress<int>(n => Settings.ReportMusicVideos($"{n} / {songs.Count}"));
+                var (videos, unknown) = await VersionPicker.CountAsync(songs, _metadataLookup.AskLengthAsync, t => Task.Delay(500, t), progress, ct);
+                return () => Settings.ReportMusicVideos(string.Format(strings["Version_Count_Result"], videos, unknown));
+            });
+        };
+
         Settings.ForceCleanTitlesRequested += () => RunMaintenanceTask("ForceCleanTitles", false, async () =>
         {
             var plan = await Task.Run(() => _library.PlanTitleCleanup());

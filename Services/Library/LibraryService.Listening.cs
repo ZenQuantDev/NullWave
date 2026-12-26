@@ -16,6 +16,9 @@ public partial class LibraryService
     /// <summary>How many days in a row music was played, up to today.</summary>
     public ListeningStreaks.Result GetListeningStreak() => ListeningStreaks.Compute(GetListeningDays(), DateTime.UtcNow);
 
+    /// <summary>The id of the game that runs now. Null: nobody looks for games.</summary>
+    public Func<string?>? CurrentGame { get; set; }
+
     private string? SavePlay(Track track, DateTime startUtc, double seconds)
     {
         if (_prefs?.Current.SongHistoryEnabled == false) return null;
@@ -29,6 +32,7 @@ public partial class LibraryService
             Seconds = seconds,
             DayKey = ListeningStreaks.DayKey(startUtc, TimeZoneInfo.Local).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             Kind = track.MediaType.ToString(),
+            GameId = CurrentGame?.Invoke(),
         };
         return _db.SavePlay(play) ? play.Id : null;
     }

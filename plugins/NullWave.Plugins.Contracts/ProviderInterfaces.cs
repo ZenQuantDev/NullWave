@@ -40,7 +40,9 @@ public enum MetadataCapabilities
     TrackInfo = 2,
     ArtistInfo = 4,
     Tags = 8,
-    Artwork = 16
+    Artwork = 16,
+    /// <summary>Knows what an artist released, and when. Since 1.4.</summary>
+    Releases = 32
 }
 
 /// <summary>Track and artist information. Callers check <see cref="Capabilities"/> before calling.</summary>
@@ -50,6 +52,14 @@ public interface IMetadataProvider : IProvider
     Task<TrackMatch?> SearchTrackAsync(string title, string artist, CancellationToken ct = default);
     Task<TrackDetails?> GetTrackInfoAsync(string title, string artist, CancellationToken ct = default);
     Task<ArtistDetails?> GetArtistInfoAsync(string artist, CancellationToken ct = default);
+
+    /// <summary>Artists with this name, best match first; null when the source did not answer. Called only with <see cref="MetadataCapabilities.Releases"/>. Since 1.4.</summary>
+    Task<IReadOnlyList<ArtistHit>?> FindArtistsAsync(string name, int limit, CancellationToken ct = default) => Task.FromResult<IReadOnlyList<ArtistHit>?>(null);
+
+    /// <summary>What the artist released from <paramref name="since"/> until today, without live recordings, remixes and collections as far as the source knows; null when it did not answer.
+    /// Called only with <see cref="MetadataCapabilities.Releases"/>. Since 1.4.</summary>
+    /// <param name="artistId">An <see cref="ArtistHit.Id"/> of this source.</param>
+    Task<IReadOnlyList<ReleaseInfo>?> GetReleasesAsync(string artistId, DateOnly since, CancellationToken ct = default) => Task.FromResult<IReadOnlyList<ReleaseInfo>?>(null);
 }
 
 /// <summary>Current weather for a location. The host caches answers.</summary>

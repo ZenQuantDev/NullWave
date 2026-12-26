@@ -2,6 +2,8 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: superpowers:subagent-driven-development or superpowers:executing-plans, task by task. Read [the shared rules](README.md) first; they are part of every task.
 
+**Not built (26-Dec-2026):** it needs a spec the owner approves and two real devices, and a mistake here loses data.
+
 **Goal:** Two of the user's own devices with the same favorites, playlists and play counts, without losing anything.
 
 **Architecture:** Every device numbers its own changes in a journal. When two meet, each asks for what came after the last number it saw. `SyncMerge` (pure, no database, no network) decides; a preview shows it; one transaction writes it.

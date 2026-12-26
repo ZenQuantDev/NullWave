@@ -1,0 +1,38 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:NullWave.ViewModels"
+        xmlns:contracts="using:NullWave.Plugins.Contracts"
+        xmlns:loc="using:NullWave.Helpers.Localization"
+        x:Class="NullWave.Views.Dialogs.ArtistPickDialog"
+        x:DataType="vm:ArtistPickViewModel"
+        Title="{loc:Loc Artist_Watch}"
+        Width="440" SizeToContent="Height" MinWidth="320"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False"
+        ShowInTaskbar="False"
+        Background="{DynamicResource BrushBase}">
+    <StackPanel Margin="{DynamicResource DialogPadding}" Spacing="12">
+        <StackPanel Spacing="2">
+            <TextBlock Classes="setting-title" Text="{loc:Loc Artist_Watch_Pick}" TextWrapping="Wrap"/>
+            <TextBlock Classes="setting-desc" Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+        </StackPanel>
+        <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" AutomationProperties.Name="{loc:Loc Artist_Watch_Searching}"/>
+        <ItemsControl ItemsSource="{Binding Artists}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="contracts:ArtistHit">
+                    <Button Classes="secondary" Margin="0,0,0,8" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Click="OnPick" AutomationProperties.Name="{Binding Name}">
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Classes="setting-note" Text="{Binding About}" TextWrapping="Wrap" IsVisible="{Binding About, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                        </StackPanel>
+                    </Button>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock Classes="setting-desc" Text="{Binding Status}" TextWrapping="Wrap" IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+        <Panel HorizontalAlignment="Right">
+            <Button Classes="ghost" Content="{loc:Loc Artist_Watch_None}" IsCancel="True" IsVisible="{Binding Artists.Count}" Click="OnNone"/>
+            <Button Classes="ghost" Content="{loc:Loc Dialog_Cancel}" IsCancel="True" IsVisible="{Binding !Artists.Count}" Click="OnNone"/>
+        </Panel>
+    </StackPanel>
+</Window>

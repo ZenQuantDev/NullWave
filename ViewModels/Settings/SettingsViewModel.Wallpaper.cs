@@ -68,10 +68,24 @@ public partial class SettingsViewModel
     }
     [RelayCommand] private void SetWallpaperRotation(string mode) => WallpaperRotationMode = mode;
 
-    private WallpaperImage? CurrentPainting =>
-        WallpaperStyle == "BuiltIn" ? WallpaperManifest.Bundled.Find(WallpaperBuiltInId) : null;
+    private WallpaperImage? CurrentPainting => WallpaperStyle switch
+    {
+        "BuiltIn" => WallpaperManifest.Bundled.Find(WallpaperBuiltInId),
+        "Custom" => WallpaperStore?.Of(WallpaperPath),
+        _ => null
+    };
+
+    /// <summary>Downloadable wallpapers; null while there is no list to load.</summary>
+    public Settings.WallpaperStoreViewModel? WallpaperStore => _wallpaperStore.Value;
+    private readonly Lazy<Settings.WallpaperStoreViewModel?> _wallpaperStore;
+
+    private Settings.WallpaperStoreViewModel? CreateWallpaperStore() => !DevMode.ShowFutureFeatures || !WallpaperCatalog.IsAvailable ? null
+        : new(new WallpaperCatalogClient(new System.Net.Http.HttpClient { Timeout = TimeSpan.FromMinutes(2) }, System.IO.Path.Combine(NullWavePaths.DataDir, "wallpapers"), WallpaperCatalog.CatalogUrl, Services.Plugins.Store.StoreSignature.PublicKey),
+            UseCustomWallpaper, () => WallpaperSlideshow.Images(WallpaperSlideshowFolder).Append(WallpaperPath).ToHashSet(StringComparer.OrdinalIgnoreCase), (text, type) => ToastService.Instance.Show(text, type),
+            () => { OnPropertyChanged(nameof(RecentWallpapers)); OnPropertyChanged(nameof(HasRecentWallpapers)); });
+
     public string WallpaperAttribution => CurrentPainting is { } art
-        ? $"{WallpaperBuiltIns.Find(art.Id)?.Name} · {art.Author}, {art.Year} · {art.Licence}"
+        ? $"{WallpaperBuiltIns.Find(art.Id)?.Name ?? art.Title} · {art.Author}, {art.Year} · {art.Licence}"
         : string.Empty;
     public string WallpaperAttributionSource => CurrentPainting is { } art
         ? string.Format(L("Settings_Appearance_Wallpaper_SourceFmt"), art.Title, art.SourceUrl)
@@ -376,6 +390,7 @@ public partial class SettingsViewModel
             WallpaperService.PruneWallpaperCache([.. _prefsService.Current.RecentWallpapers]);
         OnPropertyChanged(nameof(RecentWallpapers)); OnPropertyChanged(nameof(HasRecentWallpapers));
         SlideshowChanged();
+        OnPropertyChanged(nameof(WallpaperAttribution)); OnPropertyChanged(nameof(WallpaperAttributionSource)); OnPropertyChanged(nameof(HasWallpaperAttribution));
     }
 
     /// <summary>The scene on screen: Auto's pick (not saved) or the chosen scene.</summary>

@@ -128,6 +128,8 @@ public partial class MainViewModel
             open.Activate();
             return;
         }
+        if (DevMode.ShowFutureFeatures) Settings.Games?.Refresh();
+        if (Settings.VoiceDuck is { IsOn: true } duck) _ = duck.RefreshAsync();
         var win = new Views.Windows.SettingsWindow { DataContext = Settings };
         DialogService.Instance.ShowModal(win);
     }
