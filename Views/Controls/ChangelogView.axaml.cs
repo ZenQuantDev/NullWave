@@ -195,7 +195,6 @@ public partial class ChangelogView : UserControl
                     Flush();
                     target.Inlines?.Add(new Run(text[(i + 1)..end])
                     {
-                        FontFamily = (FontFamily)(Avalonia.Application.Current!.FindResource("FontFamilyMono") ?? FontFamily.Default),
                         FontWeight = FontWeight.SemiBold,
                         Foreground = codeFg
                     });

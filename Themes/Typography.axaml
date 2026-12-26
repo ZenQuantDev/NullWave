@@ -8,10 +8,8 @@
     Small/Medium/Large - so XAML references survive with correct base values.
   -->
 
-  <!-- Two typefaces for the whole app: Inter for text, a monospace for code, ids and paths.
-       The tail of the UI stack is only for scripts and emoji that Inter does not have. -->
-  <FontFamily x:Key="FontFamilyUi">Inter, Segoe UI, Roboto, Noto Sans, Microsoft YaHei, Apple Color Emoji, Segoe UI Emoji</FontFamily>
-  <FontFamily x:Key="FontFamilyMono">Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, monospace</FontFamily>
+  <!-- One font for the whole app: the packed Inter. It is the default of FluentTheme (Program.cs, WithInterFont), so nothing here or in a view names a font.
+       The system supplies the letters Inter does not have (Georgian, Japanese, emoji...). -->
 
   <!-- Body scale (Xs..3xl) -->
   <x:Double x:Key="FontSizeXs">11</x:Double>
