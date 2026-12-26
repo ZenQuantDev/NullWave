@@ -20,6 +20,16 @@ public sealed class NativeToastQueue(INativeToastSink sink, TimeProvider clock, 
 - `Dispose` sends what is waiting at once, not after 10 s.
 - `Toast_Native_Failed`: "{0} failed" / "Ошибок: {0}"; with both: "4 finished, 1 failed".
 
+**Built on 26-Dec-2026, hidden. What differs from the text below:**
+
+- `NativeToastQueue.Offer(title, text, failed, inWindow)` and `ToastService.Native` (title, text, failed, inWindow): the queue has to know whether the window shows a message already, or a refused one would come twice or not at all.
+- The app id is not a constant. `WindowsToastSink` asks Windows for the id of the running process: the installer's start code sets `velopack.NullWave`, `WindowsAppName` the portable and development ones, a run with `NULLWAVE_HOME` has none.
+- Before sending, it looks for the shortcut in `shell:AppsFolder`. The setting alone does not help: Windows answers "Element not found" for an app without a shortcut and also for one that never sent a message.
+- Shown for: every running activity that ends (imports, scans, lists), a finished single download, updated song details, a downloaded update, a playlist that could not be read, a followed list that could not be read for a week, the streak reminder, and all errors.
+- Not shown for new songs in a followed list: those have no message at all, only their place on the page.
+- Linux: the D-Bus connection stays open, because GNOME takes the messages of an app away when its connection closes. **Written and compiled, not tried on Linux.**
+- **Open for the owner:** what a click does. Built is "shows only". When it is shown to everyone, add the paragraph in `GUIDE.md`.
+
 **Goal:** A message from Windows or Linux when something finished or failed while NullWave was not in front.
 
 **Architecture:** `ToastService` stays the only place that shows messages. It asks `NotificationRouter.Decide` (built, tested, unused) where a message goes. A small queue in front of an `INativeToastSink` limits how many leave the app.

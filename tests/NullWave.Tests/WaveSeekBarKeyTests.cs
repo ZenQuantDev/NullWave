@@ -31,4 +31,25 @@ public sealed class WaveSeekBarKeyTests
         ((IPseudoClasses)bar.Classes).Add(":focus-visible");
         Assert.True(MainWindow.ControlOwnsKey(bar, Key.Left));
     }, System.Threading.CancellationToken.None);
+
+    // The full-screen player hides the main window's bar; a song that starts meanwhile must still move it afterwards.
+    [Fact]
+    public System.Threading.Tasks.Task The_wave_moves_again_when_its_page_comes_back() => SettingsViewBindingTests.Session.Dispatch(() =>
+    {
+        var bar = new WaveSeekBar { Width = 200, Height = 28 };
+        var page = new Panel { Children = { bar }, IsVisible = false };
+        var window = new Window { Content = page };
+        window.Show();
+        var timer = (Avalonia.Threading.DispatcherTimer)typeof(WaveSeekBar)
+            .GetField("_timer", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(bar)!;
+        try
+        {
+            bar.IsPlaying = true;
+            page.IsVisible = true;
+            Assert.True(timer.IsEnabled);
+            page.Children.Clear();
+            Assert.False(timer.IsEnabled); // gone for good: no timer stays behind
+        }
+        finally { window.Close(); }
+    }, System.Threading.CancellationToken.None);
 }

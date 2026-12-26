@@ -390,12 +390,17 @@ public partial class LibraryService : IDisposable
     }
 
     /// <summary>True if another track already has the same identity key (see <see cref="Add"/>).</summary>
-    public bool IsDuplicate(Track newTrack)
+    public bool IsDuplicate(Track newTrack) => FindExisting(newTrack) != null;
+
+    /// <summary>Another track of the library with the same link, file, or artist and title; null when there is none.</summary>
+    public Track? FindExisting(Track probe)
     {
         lock (_tracksLock)
         {
             EnsureIdentityIndex();
-            return GetIdentityKeys(newTrack).Any(k => _identityIndex.TryGetValue(k, out var id) && id != newTrack.Id);
+            foreach (var key in GetIdentityKeys(probe))
+                if (_identityIndex.TryGetValue(key, out var id) && id != probe.Id) return _tracks.FirstOrDefault(t => t.Id == id);
+            return null;
         }
     }
 

@@ -9,6 +9,16 @@
 - There are no silent files in the existing tests; make two short ones with FFmpeg, as `EdgeSilenceTests` does.
 - One more test: `A_pair_whose_next_song_cannot_be_opened_plays_the_first_to_its_end`.
 
+**Built on 26-Dec-2026, hidden. What differs from the text below:**
+
+- The overlap is also at most half of the shorter song, or the player would refuse the change.
+- The mark is a small icon in the "Status" column of the first song, not a sign between two rows.
+- The menu entry shows only where it can work: the playlist's own order, no search, two songs with a file.
+- The overlap has a slider (arrow keys move it by 0.1 s), the two moments have boxes. A click in a picture sets the moment; nothing is dragged.
+- The preview does not level the volume of the two songs, the player does.
+- Player tests use empty files, which is enough there; only the preview test makes real ones with FFmpeg.
+- **Open for the owner:** Task 4, by ear. When it is shown to everyone, add it to `GUIDE.md`: only on the PC, not on the phone.
+
 **Goal:** The user sets once how song A goes into song B; it sounds like that whenever B follows A.
 
 **Architecture:** A saved pair is only three numbers. `CheckCrossfade` already works with exactly these three (length of the fade, what is skipped at the end of A, where B starts), so a pair replaces the values and the rest of the path stays.

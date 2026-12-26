@@ -248,7 +248,7 @@ public partial class PlayerViewModel : ViewModelBase, IDisposable
                 if (PlaysFinishedDownloads && (_currentTrack?.Id == id || _state != PlaybackState.Playing)) 
                     PlayTrack(fresh);
                 else 
-                    ToastService.Instance.Show(string.Format(LocalizationService.Instance["Toast_Download_Done"], fresh.Title), ToastType.Success, scope: "download");
+                    ToastService.Instance.Show(string.Format(LocalizationService.Instance["Toast_Download_Done"], fresh.Title), ToastType.Success, scope: "download", important: true);
             });
         }
         catch (Exception ex)

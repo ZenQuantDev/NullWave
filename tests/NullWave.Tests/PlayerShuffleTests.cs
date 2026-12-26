@@ -494,6 +494,88 @@ public sealed class PlayerShuffleTests
         finally { library.Remove(playing.Id); }
     });
 
+    // The first song (100 s) ends at 60 s and overlaps 2 s with the second one, which starts at 5 s.
+    private static Task WithPair(Action<Preferences> setup, Action<PlayerViewModel, LibraryService, Track, Track> test) => WithPlayer(setup, (player, library, a, b) =>
+    {
+        var (shown, file) = (DevMode.ShowFutureFeatures, Path.GetTempFileName());
+        using var db = new DatabaseService();
+        DevMode.ShowFutureFeatures = true;
+        (a.FilePath, a.Duration, b.FilePath, b.Duration) = (file, TimeSpan.FromSeconds(100), file, TimeSpan.FromSeconds(200));
+        library.Add(a); // the file of b is the same one, which the library would not take
+        try
+        {
+            player.Transitions = new TransitionService(db, library);
+            player.Transitions.Save(a, b, new Transition(TimeSpan.FromSeconds(60), TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(2)));
+            test(player, library, a, b);
+        }
+        finally
+        {
+            DevMode.ShowFutureFeatures = shown;
+            library.Remove(a.Id);
+            File.Delete(file);
+        }
+    });
+
+    private static Track At(PlayerViewModel player, double seconds)
+    {
+        Set(player, "_durationCacheAt", Environment.TickCount64);
+        typeof(PlayerViewModel).GetMethod("CheckCrossfade", Private)!.Invoke(player, [(float)(seconds / 100)]);
+        return player.CurrentTrack!;
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)] // crossfade and gapless off: the pair still counts
+    public Task A_pair_changes_the_song_early(bool crossfade) => WithPair(p => (p.CrossfadeEnabled, p.GaplessEnabled) = (crossfade, false), (player, _, a, b) =>
+    {
+        Assert.Same(a, At(player, 57.9));
+        Assert.Same(b, At(player, 58.1));
+    });
+
+    [Fact]
+    public Task A_pair_wins_over_the_album_rule() => WithPair(_ => { }, (player, _, a, b) =>
+    {
+        (a.Album, a.TrackNumber, b.Album, b.TrackNumber) = ("Live", 1, "Live", 2);
+        Assert.Same(b, At(player, 58.1));
+    });
+
+    [Fact]
+    public Task Jumping_past_the_end_of_a_pair_changes_at_once() => WithPair(_ => { }, (player, _, _, b) => Assert.Same(b, At(player, 80)));
+
+    [Fact]
+    public Task Another_next_song_uses_no_pair() => WithPair(_ => { }, (player, library, a, _) =>
+    {
+        Get<List<QueueEntry>>(library, "_queue").Insert(0, new QueueEntry(new Track { Title = "Other", FilePath = a.FilePath, Duration = TimeSpan.FromSeconds(200) }, IsManual: true));
+        Assert.Same(a, At(player, 58.1));
+        Assert.Equal("Other", At(player, 99).Title); // the general crossfade
+    });
+
+    [Fact]
+    public Task Repeating_a_song_uses_no_pair() => WithPair(_ => { }, (player, _, a, _) =>
+    {
+        Get<PlaybackNavigator>(player, "_navigator").RepeatMode = RepeatMode.One;
+        Assert.Same(a, At(player, 58.1));
+    });
+
+    [Fact]
+    public Task Heard_seconds_do_not_count_what_a_pair_cut_off() => WithPair(_ => { }, (player, _, _, b) =>
+    {
+        ClearRows();
+        Set(player, "_heardSeconds", 58d);
+        Call(player, "CheckPlayRecorded");
+        Assert.Same(b, At(player, 58.1));
+        Assert.Equal(60, Assert.Single(Rows()).Seconds, 0.01); // and the 2 s of the overlap
+    });
+
+    [Fact]
+    public Task A_pair_whose_next_song_cannot_be_opened_plays_the_first_to_its_end() => WithPair(_ => { }, (player, _, a, b) =>
+    {
+        b.FilePath = Path.Combine(Path.GetTempPath(), "nw-pulled-out", "b.mp3");
+        Assert.Same(a, At(player, 58.1));
+        Assert.Same(a, At(player, 99));
+        Assert.False(Get<bool>(player, "_isCrossfading"));
+    });
+
     private static void Call(PlayerViewModel player, string method) => typeof(PlayerViewModel).GetMethod(method, Private)!.Invoke(player, null);
 
     private static List<PlayRecord> Rows()

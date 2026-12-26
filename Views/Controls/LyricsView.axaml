@@ -59,11 +59,27 @@
         <Style Selector="ItemsControl.synced Button.lyric-line:pointerover /template/ ContentPresenter">
             <Setter Property="Background" Value="{StaticResource BrushSurface2}"/>
         </Style>
+        <!-- On the full-screen player: large and white on a dark picture (see IsStage). -->
+        <Style Selector="ItemsControl.stage TextBlock.lyric">
+            <Setter Property="FontSize" Value="{Binding $parent[UserControl].FontSize}"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Margin" Value="0,0,72,0"/>
+            <Setter Property="Opacity" Value="0.65"/>
+        </Style>
+        <Style Selector="ItemsControl.stage TextBlock.lyric.past"><Setter Property="Opacity" Value="0.5"/></Style>
+        <Style Selector="ItemsControl.stage TextBlock.lyric.current">
+            <Setter Property="RenderTransform" Value="scale(1.06)"/>
+            <Setter Property="Opacity" Value="1"/>
+        </Style>
+        <Style Selector="ItemsControl.stage:not(.synced) TextBlock.lyric"><Setter Property="Opacity" Value="1"/></Style>
+        <Style Selector="ItemsControl.stage.synced Button.lyric-line:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#22FFFFFF"/>
+        </Style>
     </UserControl.Styles>
 
-    <Grid RowDefinitions="Auto,Auto,*,Auto">
+    <Grid x:Name="Rows" RowDefinitions="Auto,Auto,*,Auto">
         <!-- Header, like Queue -->
-        <StackPanel Grid.Row="0" Classes="panel-header">
+        <StackPanel x:Name="HeaderRow" Grid.Row="0" Classes="panel-header">
             <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto">
                 <TextBlock Classes="panel-title" Text="{loc:Loc Lyrics_Title}" Margin="0" VerticalAlignment="Center"/>
                 <Button Grid.Column="1" Classes="icon-btn" Command="{Binding Lyrics.ToggleTextSizeCommand}" IsVisible="{Binding Lyrics.HasLines}"
@@ -86,7 +102,7 @@
             <Separator Classes="panel-header-sep"/>
         </StackPanel>
 
-        <Grid Grid.Row="1" ColumnDefinitions="Auto,*" ColumnSpacing="10" Margin="16,10,16,8" IsVisible="{Binding Lyrics.HasLines}">
+        <Grid x:Name="SongRow" Grid.Row="1" ColumnDefinitions="Auto,*" ColumnSpacing="10" Margin="16,10,16,8" IsVisible="{Binding Lyrics.HasLines}">
             <Border Width="44" Height="44" CornerRadius="{StaticResource RadiusArt}" ClipToBounds="True" Background="{StaticResource BrushSurface2}">
                 <Image attached:AsyncImage.SourcePath="{Binding Lyrics.ArtPath}" attached:AsyncImage.DecodeWidth="96" Stretch="UniformToFill"/>
             </Border>
@@ -122,7 +138,7 @@
                 IsVisible="{Binding Lyrics.ShowFollow}" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,12"/>
 
         <!-- Empty states -->
-        <StackPanel Grid.Row="1" Grid.RowSpan="2" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="24" Spacing="10" MaxWidth="260"
+        <StackPanel x:Name="EmptyState" Grid.Row="1" Grid.RowSpan="2" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="24" Spacing="10" MaxWidth="260"
                     IsVisible="{Binding !Lyrics.HasLines}">
             <material:MaterialIcon Kind="MusicNoteOutline" Width="36" Height="36" Foreground="{StaticResource BrushTextMuted}"
                                    IsVisible="{Binding Lyrics.IsNoSource}"/>
@@ -133,7 +149,7 @@
         </StackPanel>
 
         <!-- Credit -->
-        <Border Grid.Row="3" BorderBrush="{StaticResource BrushBorder}" BorderThickness="0,1,0,0" Padding="16,8" IsVisible="{Binding Lyrics.HasLines}">
+        <Border x:Name="CreditRow" Grid.Row="3" BorderBrush="{StaticResource BrushBorder}" BorderThickness="0,1,0,0" Padding="16,8" IsVisible="{Binding Lyrics.HasLines}">
             <TextBlock Text="{Binding Lyrics.Credit}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
         </Border>
     </Grid>

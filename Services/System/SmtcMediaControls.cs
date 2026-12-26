@@ -5,6 +5,7 @@ using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Threading;
 using Serilog;
+using static NullWave.Helpers.WinRt;
 
 namespace NullWave.Services;
 
@@ -209,40 +210,6 @@ internal sealed unsafe partial class SmtcMediaControls : IMediaControlsBackend
         _timeline = _updater = _smtc2 = _smtc = _buttonHandler = _positionHandler = 0;
     }
 
-    // ---- COM helpers ----
-
-    private static void* Slot(nint obj, int index) => (*(void***)obj)[index];
-
-    private static void Check(int hr, string what)
-    {
-        if (hr < 0) throw new COMException($"{what} failed (0x{hr:X8})", hr);
-    }
-
-    private static void Release(nint obj)
-    {
-        if (obj != 0) ((delegate* unmanaged[Stdcall]<nint, uint>)Slot(obj, 2))(obj);
-    }
-
-    private static nint QueryInterface(nint obj, Guid iid)
-    {
-        nint result;
-        return ((delegate* unmanaged[Stdcall]<nint, Guid*, nint*, int>)Slot(obj, 0))(obj, &iid, &result) < 0 ? 0 : result;
-    }
-
-    private static int Call(nint obj, int slot) => ((delegate* unmanaged[Stdcall]<nint, int>)Slot(obj, slot))(obj);
-    private static int SetInt(nint obj, int slot, int value) => ((delegate* unmanaged[Stdcall]<nint, int, int>)Slot(obj, slot))(obj, value);
-    private static int SetPtr(nint obj, int slot, nint value) => ((delegate* unmanaged[Stdcall]<nint, nint, int>)Slot(obj, slot))(obj, value);
-    private static void SetLong(nint obj, int slot, long value) => Check(((delegate* unmanaged[Stdcall]<nint, long, int>)Slot(obj, slot))(obj, value), "Timeline");
-    // WinRT Boolean is one byte.
-    private static void SetBool(nint obj, int slot, bool value) => Check(((delegate* unmanaged[Stdcall]<nint, byte, int>)Slot(obj, slot))(obj, value ? (byte)1 : (byte)0), "Enable flag");
-
-    private static nint GetPtr(nint obj, int slot)
-    {
-        nint result;
-        Check(((delegate* unmanaged[Stdcall]<nint, nint*, int>)Slot(obj, slot))(obj, &result), "Property get");
-        return result;
-    }
-
     private static long AddHandler(nint obj, int slot, nint handler)
     {
         long token; // EventRegistrationToken
@@ -250,37 +217,6 @@ internal sealed unsafe partial class SmtcMediaControls : IMediaControlsBackend
         return token;
     }
 
-    private static void SetString(nint obj, int slot, string value)
-    {
-        nint h;
-        fixed (char* p = value) Check(WindowsCreateString(p, (uint)value.Length, &h), "WindowsCreateString");
-        try { Check(SetPtr(obj, slot, h), "String property"); }
-        finally { WindowsDeleteString(h); }
-    }
-
-    private static nint ActivationFactory(string className, Guid iid)
-    {
-        nint h, factory;
-        fixed (char* p = className) Check(WindowsCreateString(p, (uint)className.Length, &h), "WindowsCreateString");
-        try { Check(RoGetActivationFactory(h, &iid, &factory), "RoGetActivationFactory " + className); }
-        finally { WindowsDeleteString(h); }
-        return factory;
-    }
-
-    private static nint ActivateInstance(string className, Guid iid)
-    {
-        nint h, inspectable;
-        fixed (char* p = className) Check(WindowsCreateString(p, (uint)className.Length, &h), "WindowsCreateString");
-        try { Check(RoActivateInstance(h, &inspectable), "RoActivateInstance " + className); }
-        finally { WindowsDeleteString(h); }
-        try { return QueryInterface(inspectable, iid) is var r and not 0 ? r : throw new InvalidOperationException(className + " QI failed"); }
-        finally { Release(inspectable); }
-    }
-
-    [LibraryImport("combase.dll")] private static partial int WindowsCreateString(char* source, uint length, nint* hstring);
-    [LibraryImport("combase.dll")] private static partial int WindowsDeleteString(nint hstring);
-    [LibraryImport("combase.dll")] private static partial int RoGetActivationFactory(nint classId, Guid* iid, nint* factory);
-    [LibraryImport("combase.dll")] private static partial int RoActivateInstance(nint classId, nint* instance);
     [LibraryImport("shlwapi.dll")] private static partial nint SHCreateMemStream(byte* data, uint size);
     [LibraryImport("shcore.dll")] private static partial int CreateRandomAccessStreamOverStream(nint stream, int options, Guid* iid, nint* result);
 

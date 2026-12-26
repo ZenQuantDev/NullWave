@@ -644,35 +644,44 @@ public partial class PlayerViewModel
         if (tick == _crossfadeTick && ReferenceEquals(track, _currentTrack) && State == PlaybackState.Playing) CheckCrossfade(pos);
     }
 
+    /// <summary>The user's own transitions between two songs; null in tests that do not need them.</summary>
+    public TransitionService? Transitions { get; set; }
+
+    // Without side effects: the queue head, or the next track of an unshuffled playlist or library. The normal
+    // end-of-track path then plays it. shortcut: shuffled next tracks are not peeked; they rarely continue an album,
+    // and silence at their start is not skipped.
+    private Track? PeekNext() => _library.GetQueue() is { Count: > 0 } q ? q[0].Track
+        : _activePlaylist is not { Tracks.Count: > 0 } pl ? _navigator.PeekNext(_currentTrack!)
+        : !IsShuffle && PlaylistPosition() is var i && i < pl.Tracks.Count - 1 ? pl.Tracks[i + 1]
+        : null;
+
     private void CheckCrossfade(float pos)
     {
         _crossfadeTick++;
         if (IsClip || _currentTrack?.MediaType is MediaType.Radio or MediaType.Audiobook) return;
-        var fadeSeconds = AudioSettings.TransitionSeconds(_settings.CrossfadeEnabled, _settings.CrossfadeDurationSeconds, _settings.GaplessEnabled);
-        var gapless = !_settings.CrossfadeEnabled; // fadeSeconds > 0 and no crossfade: the short overlap that hides the gap
-        if (fadeSeconds <= 0 || _isCrossfading || _hasTriggeredCrossfade || _currentTrack == null) return;
+        if (_isCrossfading || _hasTriggeredCrossfade || _currentTrack == null) return;
         if (_navigator.ShouldRepeatCurrent() || StopsAtEnd) return;
+        // The user's own transition wins over the settings, also when crossfade is off.
+        var own = Transitions?.StartsAt(_currentTrack) == true && PeekNext() is { } after ? Transitions.Find(_currentTrack, after) : null;
+        var fadeSeconds = own?.Fade.TotalSeconds ?? AudioSettings.TransitionSeconds(_settings.CrossfadeEnabled, _settings.CrossfadeDurationSeconds, _settings.GaplessEnabled);
+        var gapless = !_settings.CrossfadeEnabled; // fadeSeconds > 0 and no crossfade: the short overlap that hides the gap
+        if (fadeSeconds <= 0) return;
         
         // Patch A: use cached duration.
         var duration = TrackDuration.TotalSeconds;
         if (duration <= 0 || duration < 2 * fadeSeconds) return; // too short to fade
         var remaining = duration - (pos * duration);
-        if (remaining > fadeSeconds + EdgeSilence.MaxSeconds + 10) return; // the 10 s are for measuring the silence
-        // Peek without side effects (queue head, or the next track of an unshuffled playlist or library); the normal
-        // end-of-track path then plays it. shortcut: shuffled next tracks are not peeked; they rarely continue an album,
-        // and silence at their start is not skipped.
-        var peek = _library.GetQueue() is { Count: > 0 } q ? q[0].Track
-            : _activePlaylist is not { Tracks.Count: > 0 } pl ? _navigator.PeekNext(_currentTrack)
-            : !IsShuffle && PlaylistPosition() is var i && i < pl.Tracks.Count - 1 ? pl.Tracks[i + 1]
-            : null;
+        if (remaining > fadeSeconds + (own != null ? duration - own.FromEnd.TotalSeconds : EdgeSilence.MaxSeconds) + 10) return; // the 10 s are for measuring the silence
+        var peek = PeekNext();
         var sameAlbum = peek != null && AudioSettings.ContinuesAlbum(_currentTrack.Album, _currentTrack.TrackNumber, peek.Album, peek.TrackNumber);
-        var trim = !sameAlbum; // a pause inside an album is meant to be there
+        var trim = !sameAlbum && own == null; // a pause inside an album is meant to be there
         if (trim)
         {
             _edges.Prepare(_currentTrack.FilePath);
             _edges.Prepare(peek?.FilePath);
         }
-        var tail = trim ? Math.Min(_edges.Get(_currentTrack.FilePath).Tail, duration - 2 * fadeSeconds) : 0; // a short song is still heard
+        var tail = trim ? Math.Min(_edges.Get(_currentTrack.FilePath).Tail, duration - 2 * fadeSeconds) // a short song is still heard
+            : own != null ? duration - own.FromEnd.TotalSeconds : 0;
         tail = Math.Max(tail, AudioSettings.EndLossSeconds);
         var wait = remaining - fadeSeconds - tail;
         if (wait is > 0 and < 1.5) _ = CheckCrossfadeLaterAsync(wait, (float)((duration - fadeSeconds - tail + 0.01) / duration)); // a hair past the moment, for rounding
@@ -680,7 +689,7 @@ public partial class PlayerViewModel
         {
             _hasTriggeredCrossfade = true;
             // A crossfade would cut into an album meant to run on; the gapless overlap is made for exactly that case.
-            if (!gapless && sameAlbum)
+            if (!gapless && sameAlbum && own == null)
             {
                 Log.Debug("[Crossfade] Skipped: {Next} continues the album", peek!.Title);
                 return;
@@ -727,7 +736,7 @@ public partial class PlayerViewModel
                 _library.TryRelink(next);
 
             // A song that would end while still fading in is left to the normal end-of-track path.
-            var lead = trim ? _edges.Get(next?.FilePath).Lead : 0;
+            var lead = own?.ToStart.TotalSeconds ?? (trim ? _edges.Get(next?.FilePath).Lead : 0);
             var tooShort = next != null && next.Duration > TimeSpan.Zero && next.Duration.TotalSeconds - lead < 2 * fadeSeconds;
 
             if (next != null && !tooShort && !string.IsNullOrEmpty(next.FilePath)
@@ -737,7 +746,7 @@ public partial class PlayerViewModel
                     _library.DequeueNext();
                 if (_activePlaylist != null && !byHand) FollowList(next);
 
-                _heardSeconds += remaining; // the outgoing track is finishing, and the fade-out is still heard
+                _heardSeconds += own != null ? Math.Min(remaining, fadeSeconds) : remaining; // the outgoing track is finishing, and the fade-out is still heard
                 TryScrobble();
                 ResetHeard(); // here, not after the fade: the fade-in is already listening to the next one
                 _isCrossfading = true;

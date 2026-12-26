@@ -39,6 +39,9 @@ public partial class LibraryService
     /// <summary>How often and on how many days each song was played between two moments (the start included, the end not). Music only.</summary>
     public IReadOnlyDictionary<Guid, (int Plays, int Days)> CountPlays(DateTime fromUtc, DateTime toUtc) => _db.CountPlays(fromUtc, toUtc);
 
+    /// <summary>The whole song history, oldest first.</summary>
+    public List<PlayRecord> GetPlays() => _db.GetPlays(DateTime.UnixEpoch, DateTime.MaxValue);
+
     /// <summary>Deletes the song history; songs and their play counts stay. False when that failed.</summary>
     public bool ClearPlays() => _db.ClearPlays();
 }

@@ -116,6 +116,8 @@ public class Preferences
     public bool ShowInfoToasts { get; set; } = true;
     public bool ShowSuccessToasts { get; set; } = true;
     public bool ShowWarningToasts { get; set; } = true;
+    /// <summary>Finished work and errors also as messages of the operating system, when NullWave is not in front.</summary>
+    public bool SystemNotifications { get; set; }
     public int QueueAutoFillSize { get; set; } = 20;
     public bool QueueManualInsertAtBlockEnd { get; set; } = true;
     public bool KeepPlayingSimilar { get; set; }

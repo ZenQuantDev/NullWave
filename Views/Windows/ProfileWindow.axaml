@@ -8,6 +8,7 @@
         xmlns:material="using:Material.Icons.Avalonia"
         xmlns:loc="using:NullWave.Helpers.Localization"
         xmlns:attached="using:NullWave.Helpers.Attached"
+        xmlns:helpers="using:NullWave.Helpers"
         x:Class="NullWave.Views.Windows.ProfileWindow"
         x:DataType="vm:UserProfileViewModel"
         Title="NullWave - Profile"
@@ -75,6 +76,7 @@
         <Border Classes="wallpaper-scrim"/>
         <!-- Overlay: the editor slides over the profile, so the card never shifts or squeezes; a click outside closes it. -->
         <SplitView IsPaneOpen="{Binding IsEditorOpen, Mode=TwoWay}"
+                   IsVisible="{Binding !Recap.IsOpen, FallbackValue=True}"
                    DisplayMode="Overlay"
                    OpenPaneLength="380"
                    PanePlacement="Left"
@@ -611,6 +613,20 @@
                         <TabItem Header="{loc:Loc Profile_Tab_Activity}" AutomationProperties.AutomationId="ProfileActivityTab">
                             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,8,0">
                                 <StackPanel Spacing="16" MaxWidth="1700">
+                                    <Button Classes="flat" Command="{Binding Recap.OpenCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" AutomationProperties.AutomationId="RecapOpen"
+                                            IsVisible="{Binding Source={x:Static helpers:DevMode.ShowFutureFeatures}}">
+                                        <Border Classes="settings-card" Margin="0">
+                                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                                <material:MaterialIcon Kind="CalendarStar" Width="22" Height="22" Foreground="{StaticResource BrushAccent}" VerticalAlignment="Center"/>
+                                                <StackPanel Grid.Column="1" Spacing="2">
+                                                    <TextBlock Text="{Binding Recap.CardTitle}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeLg}" FontWeight="SemiBold"/>
+                                                    <TextBlock Text="{loc:Loc Recap_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" TextWrapping="Wrap"/>
+                                                </StackPanel>
+                                                <material:MaterialIcon Grid.Column="2" Kind="ChevronRight" Width="20" Height="20" Foreground="{StaticResource BrushTextMuted}" VerticalAlignment="Center"/>
+                                            </Grid>
+                                        </Border>
+                                    </Button>
+
                                     <Border Background="{StaticResource BrushSurface2}" CornerRadius="{StaticResource RadiusMd}" Padding="12,14">
                                         <Grid ColumnDefinitions="Auto,12,*">
                                             <material:MaterialIcon Kind="ClockOutline" Width="22" Height="22" Foreground="{StaticResource BrushAccent}" VerticalAlignment="Center"/>
@@ -822,6 +838,7 @@
                 </Border>
             </Grid>
         </SplitView>
+        <controls:RecapView DataContext="{Binding Recap}" IsVisible="{Binding IsOpen, FallbackValue=False}" x:DataType="vm:RecapViewModel"/>
 
         <Border HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,16" ZIndex="99"
                 Background="{StaticResource BrushGreen}" CornerRadius="{StaticResource RadiusFull}"

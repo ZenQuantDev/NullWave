@@ -106,6 +106,9 @@ public partial class UserProfileViewModel : ViewModelBase, IDisposable
     public event Action<string>? TagClickedRequested;
     public event Action<Guid>? PlayTrackByIdRequested;
 
+    /// <summary>The yearly recap, opened from the Activity tab.</summary>
+    public RecapViewModel? Recap { get; set; }
+
     public string TotalListeningTimeDisplay => DurationFormatter.FormatListeningTime(_totalListeningTime);
     public string LongestTrack => _longestTrack;
     public string ShortestTrack => _shortestTrack;

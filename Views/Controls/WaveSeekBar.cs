@@ -6,6 +6,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 
 namespace NullWave.Views.Controls;
 
@@ -151,7 +152,8 @@ public class WaveSeekBar : RangeBase
 
     private void UpdateTimer()
     {
-        if (!Animate || !IsEffectivelyVisible)
+        // A hidden parent does not count: nothing tells when it is shown again. OnTick draws nothing meanwhile.
+        if (!Animate || !IsVisible || !this.IsAttachedToVisualTree())
         {
             _timer.Stop();
             if (!Animate) { _amp = 0; InvalidateVisual(); }

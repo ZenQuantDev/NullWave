@@ -16,7 +16,7 @@ using Serilog;
 
 namespace NullWave.ViewModels;
 
-public class PlaylistViewModel : ViewModelBase
+public partial class PlaylistViewModel : ViewModelBase
 {
     private readonly PlaylistService _playlists;
     private readonly SmartPlaylistService _smartPlaylists;
@@ -188,6 +188,7 @@ public class PlaylistViewModel : ViewModelBase
                 // The page is hidden while this is false; without it the first click showed an empty page.
             OnPropertyChanged(nameof(HasActivePlaylist));
             OnPropertyChanged(nameof(ActivePlaylistId));
+            RefreshFollow();
             RefreshFilteredTracks();
         }
     }
@@ -227,6 +228,7 @@ public class PlaylistViewModel : ViewModelBase
         _playlists = playlists;
         _smartPlaylists = smartPlaylists;
         _selectedTracks.CollectionChanged += SelectedTracks_CollectionChanged;
+        CreateFollowCommands();
 
         CreatePlaylistCommand = new SafeRelayCommand(async () => await CreatePlaylistAsync(), errorScope: "playlist");
         CreateFolderCommand = new SafeRelayCommand(async () => await CreateFolderAsync(), errorScope: "folder");
@@ -509,6 +511,7 @@ public class PlaylistViewModel : ViewModelBase
         FilteredTracks.ReplaceAll(sorted);
         OnPropertyChanged(nameof(HeaderMeta));
         OnPropertyChanged(nameof(IsDragReorderEnabled));
+        RefreshTransitions();
     }
 
     /// <summary>Sorts tracks by the chosen field, with a second key to break ties (usually the title). Custom keeps the playlist order, and for Length tracks with no duration always go last.</summary>

@@ -691,9 +691,9 @@ What is built now is checked first (owner). As a list (proposal): 0.7.0 is relea
 
 | Feature | Exists | Missing | Needs |
 |---|---|---|---|
-| **System notifications** | `NotificationRouter` with tests, not wired; plan in [PLANS.md](PLANS.md) | sending on Windows and Linux, a switch (off by default), only when the window is not in front | - |
-| **Full-screen player** | lyrics, covers, controls, gamepad | the page itself; it must not change the look of the main window | designs for the owner to choose from |
-| **Yearly recap** | seconds listened per day (`ListeningSegments`, since 0.6.6), play count and last play per song | **which song was played when.** Nothing saves it, so top songs or artists of a year cannot be worked out afterwards | song history first (27d), in 0.7.2 |
+| **System notifications** | built on 26-Dec-2026, hidden: [guide 05](guides/05-system-notifications.md) | a click on a message; a try on Linux | - |
+| **Full-screen player** | built on 26-Dec-2026, hidden: [guide 08](guides/08-full-screen-player.md) | - | - |
+| **Yearly recap** | built on 26-Dec-2026, hidden: [guide 11](guides/11-yearly-recap.md) | the plays of the phone | 0.8.0 |
 | **Downloadable wallpapers** | `WallpaperCatalog`: safe download with size and SHA-256 check; the address is a placeholder | a repository with the list, the page, a limit for the cache | pictures with a clear licence, chosen by the owner; the address in `PRIVACY.md` |
 | **Library sync** | the owner's rules ([PAIRING.md](PAIRING.md), "Sync") | step 8 of pairing: change stamps, deletions, preview, backup | pairing steps 5b and 7 first; a spec, because a mistake here can lose data |
 

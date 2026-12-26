@@ -45,6 +45,23 @@ switch (mode)
         }
         if (args[^1].Contains("bbbbbbbbbbb")) goto case "partial";
         goto case "success";
+    case "playlist_file": // the list comes from a file the test changes; a song whose id is in FAKE_YTDLP_BROKEN fails, one in FAKE_YTDLP_SLOW never ends
+        var question = Array.IndexOf(args, "--flat-playlist") >= 0;
+        File.AppendAllText(Path.Combine(outDir, "asked.log"), (question ? "list" : args[^1]) + "\n");
+        if (question)
+        {
+            var text = File.ReadAllText(Path.Combine(outDir, "list.txt"));
+            if (!text.StartsWith("ERROR")) { Console.Write(text); break; }
+            Console.Error.WriteLine(text);
+            Environment.Exit(1);
+        }
+        var song = args[^1][(args[^1].IndexOf("v=") + 2)..];
+        if ((Environment.GetEnvironmentVariable("FAKE_YTDLP_BROKEN") ?? "").Contains(song)) goto case "error";
+        if ((Environment.GetEnvironmentVariable("FAKE_YTDLP_SLOW") ?? "").Contains(song)) goto case "hang";
+        var songFile = Path.Combine(outDir, song + ".mp3");
+        File.WriteAllText(songFile, "fake audio data");
+        Console.WriteLine(songFile);
+        break;
     case "error":
         Console.Error.WriteLine("ERROR: Video unavailable");
         Environment.Exit(1);

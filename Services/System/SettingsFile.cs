@@ -85,6 +85,7 @@ public static class SettingsFile
         [nameof(Preferences.ShowInfoToasts)] = null,
         [nameof(Preferences.ShowSuccessToasts)] = null,
         [nameof(Preferences.ShowWarningToasts)] = null,
+        [nameof(Preferences.SystemNotifications)] = null,
         [nameof(Preferences.SeasonalGreetingEnabled)] = null,
     };
 

@@ -10,6 +10,16 @@
 
 **Interface that differs:** `Recap? Build(int year, IReadOnlyList<PlayRecord> plays, IReadOnlyDictionary<DateOnly, double> streakDays, Func<Guid, Track?> find)`. `Seconds`, `Days` and `BusiestDay` come from the music plays of the year; `streakDays` (`LibraryService.GetListeningDays`) only gives `LongestStreak`, 0 when empty (the card is then left out).
 
+**Built on 26-Dec-2026, hidden. What differs from the text below:**
+
+- `TopSongs` holds up to 50 songs, for the playlist; the page and the picture show the first five.
+- "Minutes" and "Days with music" are two headings with a number below, not one sentence: that needs no plural forms.
+- The picture is part of the page, shown small, so the user sees what is saved. When long names do not fit, both lists get a little smaller.
+- The logo is drawn with `LogoMark`; the picture files in `Assets/Logo` are not packed into the app.
+- "Make a playlist" is missing when none of the songs is in the library any more.
+- 50,000 plays: 130 to 290 ms.
+- `The_page_loads` is new: a fault in the recap page keeps the whole profile window from opening, for everyone.
+
 **Goal:** "Your 2027": top songs and artists, minutes, busiest day, and a picture to share. Made on the PC, sent nowhere.
 
 **Architecture:** `RecapBuilder` (pure) turns saved rows and a year into one record. One page shows it. The picture export of the profile window becomes a shared helper.

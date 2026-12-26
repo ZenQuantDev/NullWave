@@ -16,13 +16,13 @@
             <Button Content="{loc:Loc Dialog_Cancel}"
                     Click="OnCancel"
                     Classes="secondary"/>
-            <Button Content="{loc:Loc Dialog_Create}"
+            <Button Name="CreateButton" Content="{loc:Loc Dialog_Create}"
                     Click="OnCreate"
                     Classes="primary"/>
         </StackPanel>
 
         <StackPanel Spacing="8" VerticalAlignment="Center">
-            <TextBlock Text="{loc:Loc Dialog_CreatePlaylist_NameLabel}"
+            <TextBlock Name="NameLabel" Text="{loc:Loc Dialog_CreatePlaylist_NameLabel}"
                        Foreground="{StaticResource BrushTextPrimary}"
                        FontSize="{DynamicResource FontSizeBody}"/>
             <TextBox Name="NameInput"

@@ -226,7 +226,7 @@ public partial class SettingsViewModel
                 case StageOutcome.Staged:
                     UpdateStaged = true;
                     UpdateStatus = string.Format(CultureInfo.CurrentCulture, L("Settings_Updates_Ready"), LatestVersion);
-                    ToastService.Instance.Show(L("Settings_Updates_Toast_Downloaded"), ToastType.Success);
+                    ToastService.Instance.Show(L("Settings_Updates_Toast_Downloaded"), ToastType.Success, important: true);
                     break;
                 case StageOutcome.NoUpdate:
                     UpdateAvailable = false;

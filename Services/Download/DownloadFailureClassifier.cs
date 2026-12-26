@@ -56,6 +56,7 @@ public static class DownloadFailureClassifier
 
         // Video permanently unavailable
         if (Has(stderr, "Video unavailable") ||
+            Has(stderr, "This video is unavailable") ||
             Has(stderr, "Private video") ||
             Has(stderr, "has been removed"))
         {

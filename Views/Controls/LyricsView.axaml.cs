@@ -7,6 +7,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using NullWave.Services;
 using NullWave.Models;
@@ -27,6 +28,19 @@ public partial class LyricsView : UserControl
         {
             if ((e.Source as Visual)?.FindAncestorOfType<ScrollBar>(includeSelf: true) != null) PauseFollowing();
         }, RoutingStrategies.Tunnel, true);
+    }
+
+    /// <summary>Only the lines, white and in the FontSize of this view: for the full-screen player. Set once, never taken back.</summary>
+    public bool IsStage
+    {
+        get => LinesList.Classes.Contains("stage");
+        set
+        {
+            if (!value) return;
+            LinesList.Classes.Add("stage");
+            BorderThickness = default;
+            Rows.Children.RemoveAll([HeaderRow, SongRow, EmptyState, CreditRow]);
+        }
     }
 
     private void PauseFollowing()
@@ -80,11 +94,23 @@ public partial class LyricsView : UserControl
         {
             LinesScroll.Transitions = null;
             LinesScroll.Offset = default;
+            // Lyrics that arrive in the middle of a song start at its line, once the lines have their places.
+            Dispatcher.UIThread.Post(() => ScrollToCurrent(animate: false), DispatcherPriority.Loaded);
         }
-        if (e.PropertyName is not (nameof(LyricsViewModel.CurrentIndex) or nameof(LyricsViewModel.IsFollowing))) return;
+        if (e.PropertyName is nameof(LyricsViewModel.CurrentIndex) or nameof(LyricsViewModel.IsFollowing)) ScrollToCurrent(animate: true);
+    }
+
+    protected override void OnLoaded(RoutedEventArgs e)
+    {
+        base.OnLoaded(e);
+        ScrollToCurrent(animate: false);
+    }
+
+    private void ScrollToCurrent(bool animate)
+    {
         if (_lyrics is not { IsFollowing: true, CurrentIndex: >= 0 } lyrics) return;
         if (LinesList.ContainerFromIndex(lyrics.CurrentIndex) is not Control line) return;
-        var motion = EffectsTierResolver.Shared.Current != EffectsTier.Minimal;
+        var motion = animate && EffectsTierResolver.Shared.Current != EffectsTier.Minimal;
         LinesList.Classes.Set("motion", motion);
         LinesScroll.Transitions = motion
             ? [new VectorTransition { Property = ScrollViewer.OffsetProperty, Duration = System.TimeSpan.FromMilliseconds(450), Easing = new CubicEaseOut() }]

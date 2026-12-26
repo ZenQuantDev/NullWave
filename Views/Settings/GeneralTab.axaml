@@ -3,6 +3,7 @@
              xmlns:vm="using:NullWave.ViewModels"
              xmlns:pvm="using:NullWave.ViewModels.Settings"
              xmlns:material="using:Material.Icons.Avalonia"
+             xmlns:helpers="using:NullWave.Helpers"
              xmlns:loc="using:NullWave.Helpers.Localization"
              xmlns:controls="using:NullWave.Views.Controls"
              x:Class="NullWave.Views.Settings.GeneralTab"
@@ -305,6 +306,15 @@
                         <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Notifications_Warning_Desc}" TextWrapping="Wrap"/>
                     </StackPanel>
                     <ToggleSwitch Grid.Column="1" IsChecked="{Binding ShowWarningToasts, Mode=TwoWay}" VerticalAlignment="Center" AutomationProperties.Name="{loc:Loc Settings_Notifications_Warning_Title}"/>
+                </Grid>
+            </Border>
+            <Border Classes="settings-card" IsVisible="{Binding Source={x:Static helpers:DevMode.ShowFutureFeatures}}">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
+                        <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Notifications_System_Title}"/>
+                        <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Notifications_System_Desc}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <ToggleSwitch Grid.Column="1" IsChecked="{Binding SystemNotifications, Mode=TwoWay}" VerticalAlignment="Center" AutomationProperties.Name="{loc:Loc Settings_Notifications_System_Title}"/>
                 </Grid>
             </Border>
             <Border Classes="settings-card">

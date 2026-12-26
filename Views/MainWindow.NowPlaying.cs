@@ -1,0 +1,55 @@
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Threading;
+using NullWave.Helpers;
+using NullWave.Services;
+using NullWave.ViewModels;
+using NullWave.Views.Controls;
+
+namespace NullWave.Views;
+
+// The full-screen player: a page over the whole window, made when it opens and gone when it closes.
+public partial class MainWindow
+{
+    private NowPlayingView? _nowPlaying;
+    private WindowState _stateBeforeNowPlaying;
+    private IInputElement? _focusBeforeNowPlaying;
+
+    public bool IsNowPlayingOpen => _nowPlaying != null;
+
+    public void OpenNowPlaying()
+    {
+        if (IsNowPlayingOpen || DataContext is not MainViewModel { Player: not null, Lyrics: not null } vm) return;
+        _focusBeforeNowPlaying = FocusManager?.GetFocusedElement();
+        _stateBeforeNowPlaying = WindowState;
+        vm.IsNowPlayingOpen = true;
+
+        _nowPlaying = new NowPlayingView { DataContext = vm };
+        _nowPlaying.CloseRequested += CloseNowPlaying;
+        RootPanel.Children.Insert(RootPanel.Children.IndexOf(Toasts), _nowPlaying);
+        MainLayer.IsVisible = false; // Tab and the gamepad stay on the page
+        WindowState = WindowState.FullScreen;
+    }
+
+    public void CloseNowPlaying()
+    {
+        if (_nowPlaying is not { } page || DataContext is not MainViewModel vm) return;
+        _nowPlaying = null;
+        page.CloseRequested -= CloseNowPlaying;
+        RootPanel.Children.Remove(page);
+        MainLayer.IsVisible = true;
+        vm.IsNowPlayingOpen = false;
+        // Someone may have left full screen with the system's own keys: then the window stays as they made it.
+        if (WindowState == WindowState.FullScreen) WindowState = _stateBeforeNowPlaying;
+        var focus = _focusBeforeNowPlaying;
+        _focusBeforeNowPlaying = null;
+        Dispatcher.UIThread.Post(() => focus?.Focus(), DispatcherPriority.Loaded); // it can take the focus once it is laid out again
+    }
+
+    /// <summary>The keys and gamepad buttons that make sense on the page; the others would change something behind it.</summary>
+    private static bool WorksInNowPlaying(KeyAction action) => action is
+        KeyAction.PlayPause or KeyAction.NextTrack or KeyAction.PreviousTrack
+        or KeyAction.SeekBack or KeyAction.SeekForward or KeyAction.SeekBack30 or KeyAction.SeekForward30
+        or KeyAction.VolumeUp or KeyAction.VolumeDown or KeyAction.Mute
+        or KeyAction.Fullscreen or KeyAction.PerfOverlay;
+}
