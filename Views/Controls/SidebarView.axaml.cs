@@ -36,6 +36,13 @@ public partial class SidebarView : Border
         _sidebarTransitions = Transitions;
         DataContextChanged += (_, _) => AttachToViewModel();
         AttachedToVisualTree += (_, _) => ScheduleBead();
+        UnpinnedList.ContainerPrepared += (_, e) =>
+        {
+            // The list guesses 25 px a row until it measures again with a real one: the scroll bar would be wrong, and the first scroll would jump.
+            if (e.Index == 0) Dispatcher.UIThread.Post(() => UnpinnedList.ItemsPanelRoot?.InvalidateMeasure(), DispatcherPriority.Loaded);
+            // The open playlist scrolled into sight.
+            if (_mainViewModel is { } vm && e.Index < vm.Nav.UnpinnedPlaylists.Count && vm.Nav.UnpinnedPlaylists[e.Index].Id == vm.SidebarActivePlaylistId) ScheduleBead();
+        };
         ResourcesChanged += (_, _) => ScheduleBead();   // a density change moves the rows
         SetUpDragging();
     }
@@ -45,6 +52,7 @@ public partial class SidebarView : Border
         if (_mainViewModel != null)
         {
             _mainViewModel.Nav.Items.CollectionChanged -= OnNavItemsChanged;
+            _mainViewModel.Nav.RowsChanged -= ScheduleBead;
             _mainViewModel.Playlist.PropertyChanged -= OnPlaylistPropertyChanged;
             _mainViewModel.Library.PropertyChanged -= OnLibraryPropertyChanged;
             _mainViewModel.Library.SourceFilters.CollectionChanged -= OnSourceFiltersChanged;
@@ -63,6 +71,7 @@ public partial class SidebarView : Border
         if (_mainViewModel != null)
         {
             _mainViewModel.Nav.Items.CollectionChanged += OnNavItemsChanged;
+            _mainViewModel.Nav.RowsChanged += ScheduleBead;
             _mainViewModel.Playlist.PropertyChanged += OnPlaylistPropertyChanged;
             _mainViewModel.Library.PropertyChanged += OnLibraryPropertyChanged;
             _mainViewModel.Library.SourceFilters.CollectionChanged += OnSourceFiltersChanged;
@@ -213,7 +222,7 @@ public partial class SidebarView : Border
         Control? active = (Control?)descendants.OfType<Button>()
             .FirstOrDefault(button => button.Classes.Contains("sidebar_nav") && button.Classes.Contains("active"))
             ?? descendants.OfType<Border>()
-                .FirstOrDefault(border => border.Classes.Contains("playlist-row") && border.Classes.Contains("active"));
+                .FirstOrDefault(border => border.Classes.Contains("playlist-row") && border.Classes.Contains("active") && border.IsEffectivelyVisible);
 
         if (active == null)
         {

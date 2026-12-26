@@ -109,13 +109,12 @@ public class NavigationViewModel : ViewModelBase
             ? $"pin:{item.TargetPlaylistId.Value}"
             : item.Key;
 
-    /// <summary>Rebuilds the sidebar list from the saved pins, keeping the currently active item active.</summary>
+    /// <summary>The rows or their places may have changed.</summary>
+    public event Action? RowsChanged;
+
+    /// <summary>Brings the sidebar in line with the saved pins and playlists. Rows that stay are kept, with their highlight.</summary>
     public void Rebuild()
     {
-        var activeKey = Items.FirstOrDefault(i => i.IsActive) is { } active
-            ? NavKey(active)
-            : null;
-
         var pinnedData = _prefs.Current.PinnedItems;
         var pinnedItems = pinnedData.Select(ToNavItem).Where(i => i != null).Cast<NavItem>().ToList();
 
@@ -127,18 +126,17 @@ public class NavigationViewModel : ViewModelBase
 
         // Core + pinned only. Smart playlists live inside the AI Playlists folder (see RefreshPlaylistLists).
         var all = BuildCoreItems().Concat(pinnedItems).Append(BuildFilesItem());
-
-        Items.Clear();
-        foreach (var item in all) Items.Add(item);
-        SidebarRows.Sort(Items, _prefs.Current.NavOrder);
-
-        if (activeKey != null)
-        {
-            foreach (var item in Items)
-                item.IsActive = NavKey(item) == activeKey;
-        }
+        SidebarRows.Sync(Items, SidebarRows.Sorted(all.DistinctBy(NavKey).Select(Kept), _prefs.Current.NavOrder));
 
         RefreshPlaylistLists();
+    }
+
+    /// <summary>The row that already shows this item, with the new texts; the item itself when there is none.</summary>
+    private NavItem Kept(NavItem item)
+    {
+        if (Items.FirstOrDefault(i => NavKey(i) == NavKey(item) && i.TargetQuery == item.TargetQuery) is not { } row) return item;
+        (row.Label, row.IconKind, row.IsAutoSuggested) = (item.Label, item.IconKind, item.IsAutoSuggested);
+        return row; // RefreshPlaylistLists sets what comes from the playlist
     }
 
     /// <summary>Rebuilds the sidebar so labels follow the new language.</summary>
@@ -358,25 +356,22 @@ public class NavigationViewModel : ViewModelBase
                 pinnedIds.Add(item.TargetPlaylistId.Value);
         }
 
-        UnpinnedPlaylists.Clear();
-        foreach (var playlist in _playlists.GetAll().Where(p => (p.FolderId is not { } f || _playlists.GetFolderById(f) == null) && !pinnedIds.Contains(p.Id)))
-            UnpinnedPlaylists.Add(playlist);
-
-        FolderNodes.Clear();
-        foreach (var folder in _playlists.GetAllFolders())
-        {
-            var node = new SidebarFolderNode(folder);
-            foreach (var pl in _playlists.GetAll().Where(p => p.FolderId == folder.Id))
-                node.Playlists.Add(pl);
-            FolderNodes.Add(node);
-        }
-
-        InjectSmartPlaylistsIntoFolder();
-
         var order = _prefs.Current.SidebarItemOrder;
-        SidebarRows.Sort(UnpinnedPlaylists, order.GetValueOrDefault(SidebarSections.Unpinned));
-        SidebarRows.Sort(FolderNodes, order.GetValueOrDefault(SidebarSections.Folders));
-        foreach (var node in FolderNodes) SidebarRows.Sort(node.Playlists, order.GetValueOrDefault(SidebarRows.FolderBox(node.Folder)));
+        var all = _playlists.GetAll();
+        SidebarRows.Sync(UnpinnedPlaylists, SidebarRows.Sorted(
+            all.Where(p => (p.FolderId is not { } f || _playlists.GetFolderById(f) == null) && !pinnedIds.Contains(p.Id)),
+            order.GetValueOrDefault(SidebarSections.Unpinned)));
+
+        var nodes = _playlists.GetAllFolders().Select(f => FolderNodes.FirstOrDefault(n => n.Folder == f) ?? new SidebarFolderNode(f)).ToList();
+        var smart = SmartFolder(nodes);
+        foreach (var node in nodes)
+        {
+            var rows = all.Where(p => p.FolderId == node.Folder.Id);
+            if (node == smart) rows = rows.Concat(SmartPlaylists(node));
+            SidebarRows.Sync(node.Playlists, SidebarRows.Sorted(rows, order.GetValueOrDefault(SidebarRows.FolderBox(node.Folder))));
+        }
+        SidebarRows.Sync(FolderNodes, SidebarRows.Sorted(nodes, order.GetValueOrDefault(SidebarSections.Folders)));
+        foreach (var playlist in all) playlist.CoverChanged(); // worked out from the songs
 
         foreach (var item in Items)
         {
@@ -401,6 +396,15 @@ public class NavigationViewModel : ViewModelBase
             var updatedPins = _prefs.Current.PinnedItems.ToList();
             _prefs.Update(p => p.PinnedItems = updatedPins);
         }
+        RowsChanged?.Invoke();
+    }
+
+    /// <summary>The folder that shows the smart playlists, added when there are no folders at all. Null (other folders, but none for them): they stay hidden rather than misfiled.</summary>
+    private SidebarFolderNode? SmartFolder(List<SidebarFolderNode> nodes)
+    {
+        if (nodes.Count == 0)
+            nodes.Add(FolderNodes.FirstOrDefault(n => n.Folder.Id == SmartFolderId) ?? new SidebarFolderNode(new PlaylistFolder { Id = SmartFolderId, Name = "AI Playlists" }));
+        return nodes.FirstOrDefault(n => string.Equals(n.Folder.Name, "AI Playlists", StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>
@@ -408,25 +412,19 @@ public class NavigationViewModel : ViewModelBase
     /// Playlist objects inside the "AI Playlists" folder so they collapse/expand like
     /// normal playlists and are never pinned to the top level.
     /// </summary>
-    private void InjectSmartPlaylistsIntoFolder()
+    private IEnumerable<Playlist> SmartPlaylists(SidebarFolderNode node)
     {
-        var node = FolderNodes.FirstOrDefault(n => string.Equals(n.Folder.Name, "AI Playlists", StringComparison.OrdinalIgnoreCase));
-        if (node == null)
-        {
-            if (FolderNodes.Count == 0)
-            {
-                node = new SidebarFolderNode(new PlaylistFolder { Id = SmartFolderId, Name = "AI Playlists" });
-                FolderNodes.Add(node);
-            }
-            else return; // no AI folder and other folders exist: leave smart playlists hidden rather than misfiled
-        }
-
         foreach (var def in _smartPlaylists.All)
         {
             var virtualId = SmartPlaylistIds.ToGuid(def.Id);
             if (virtualId == Guid.Empty) continue;
             var tracks = _smartPlaylists.Resolve(def);
             if (tracks.Count < def.MinimumSongs) continue;
+            if (node.Playlists.FirstOrDefault(p => p.Id == virtualId) is { } shown && shown.Name == GetSmartDisplayName(def) && shown.Tracks.SequenceEqual(tracks))
+            {
+                yield return shown;
+                continue;
+            }
 
             var placeholder = new Playlist
             {
@@ -438,7 +436,7 @@ public class NavigationViewModel : ViewModelBase
             foreach (var track in tracks)
                 placeholder.Tracks.Add(track);
 
-            node.Playlists.Add(placeholder);
+            yield return placeholder;
         }
     }
 

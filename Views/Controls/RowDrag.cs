@@ -101,12 +101,12 @@ internal sealed class RowDrag
         return 0;
     }
 
-    private void ScrollStep()
+    internal void ScrollStep()
     {
+        FadeDragged(); // every frame: after a scroll, also with the wheel, a row shows another item
         if (_step == 0 || Scroller is not { } s) return;
         var y = Math.Clamp(s.Offset.Y + _step, 0, Math.Max(0, s.Extent.Height - s.Viewport.Height));
         if (y == s.Offset.Y) return;
         s.Offset = new Vector(s.Offset.X, y);
-        FadeDragged();
     }
 }

@@ -1,5 +1,6 @@
 <DockPanel xmlns="https://github.com/avaloniaui"
            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:NullWave.Views.Controls"
            xmlns:vm="using:NullWave.ViewModels"
            xmlns:models="using:NullWave.Models"
            xmlns:converters="using:NullWave.Helpers.Converters"
@@ -140,7 +141,7 @@
 
     <!-- List + floating bulk bar -->
     <Panel>
-        <ListBox AutomationProperties.Name="{loc:Loc A11y_Tracks}" x:Name="TrackList"
+        <controls:KeptList AutomationProperties.Name="{loc:Loc A11y_Tracks}" x:Name="TrackList"
                  ItemsSource="{Binding Tracks}"
                  SelectedItem="{Binding SelectedTrack}"
                  SelectionMode="Multiple"
@@ -161,7 +162,7 @@
                 <Style Selector="Border.track-row:pointerover">
                     <Setter Property="Background" Value="{StaticResource BrushRowHover}"/>
                 </Style>
-                <Style Selector="ListBoxItem:selected Border.track-row">
+                <Style Selector="Border.track-row.selected">
                     <Setter Property="Background" Value="{StaticResource BrushAccentDim}"/>
                 </Style>
             </ListBox.Styles>
@@ -365,7 +366,7 @@
                     </Border>
                 </DataTemplate>
             </ListBox.ItemTemplate>
-        </ListBox>
+        </controls:KeptList>
         
         <!-- Empty state: nothing in the list (new library, or a search or filter that matches nothing) -->
         <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" Margin="24"

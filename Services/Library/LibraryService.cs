@@ -27,6 +27,7 @@ public partial class LibraryService : IDisposable
     private readonly List<QueueEntry> _queue = new();
 
     private readonly Dictionary<string, Guid> _identityIndex = new();
+    private readonly Dictionary<Guid, string[]> _identityKeys = new(); // what is in the index for each track
     private int _identityIndexVersion = -1;
 
     private System.Threading.Timer? _changeTimer;
@@ -108,9 +109,28 @@ public partial class LibraryService : IDisposable
     {
         if (_identityIndexVersion == StateVersion) return;
         _identityIndex.Clear();
-        foreach (var t in _tracks)
-            foreach (var k in GetIdentityKeys(t)) _identityIndex.TryAdd(k, t.Id);
+        _identityKeys.Clear();
+        foreach (var t in _tracks) Index(t);
         _identityIndexVersion = StateVersion;
+    }
+
+    private void Index(Track track)
+    {
+        var keys = _identityKeys[track.Id] = GetIdentityKeys(track).ToArray();
+        foreach (var k in keys) _identityIndex.TryAdd(k, track.Id);
+    }
+
+    /// <summary>Puts the changed track in the list. The index stays good when nothing in it changed: an import saves every new song again for its cover and album.</summary>
+    private void Replace(Track track)
+    {
+        lock (_tracksLock)
+        {
+            var idx = _tracks.FindIndex(t => t.Id == track.Id);
+            if (idx >= 0) _tracks[idx] = track;
+            var good = _identityIndexVersion == StateVersion && _identityKeys.TryGetValue(track.Id, out var keys) && keys.SequenceEqual(GetIdentityKeys(track));
+            StateVersion++;
+            _identityIndexVersion = good ? StateVersion : -1;
+        }
     }
 
     private static IEnumerable<string> GetIdentityKeys(Track t)
@@ -167,7 +187,7 @@ public partial class LibraryService : IDisposable
                 return false;
 
             _tracks.Add(track);
-            foreach (var k in GetIdentityKeys(track)) _identityIndex.TryAdd(k, track.Id);
+            Index(track);
             StateVersion++;
             _identityIndexVersion = StateVersion;
         }
@@ -283,13 +303,7 @@ public partial class LibraryService : IDisposable
     public void Update(Track track)
     {
         _db.UpdateAsync(track);
-        lock (_tracksLock)
-        {
-            var idx = _tracks.FindIndex(t => t.Id == track.Id);
-            if (idx >= 0) _tracks[idx] = track;
-            StateVersion++;
-            _identityIndexVersion = -1;
-        }
+        Replace(track);
         OnLibraryChanged();
     }
 
@@ -299,13 +313,7 @@ public partial class LibraryService : IDisposable
         return Task.Run(() =>
         {
             _db.UpdateAsync(track);
-            lock (_tracksLock)
-            {
-                var idx = _tracks.FindIndex(t => t.Id == track.Id);
-                if (idx >= 0) _tracks[idx] = track;
-                StateVersion++;
-                _identityIndexVersion = -1;
-            }
+            Replace(track);
         });
     }
 

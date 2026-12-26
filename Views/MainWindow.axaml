@@ -235,7 +235,7 @@
                          CrossFade.Duration is a plain CLR property, so it cannot bind to a resource;
                          and this XAML value was overwritten on startup by the code path anyway.
                          Leaving it unset here makes the token the single source of truth. -->
-                    <TransitioningContentControl x:Name="PageHost" Grid.Row="2"
+                    <controls:KeptPages x:Name="PageHost" Grid.Row="2"
                                                  HorizontalContentAlignment="Stretch"
                                                  VerticalContentAlignment="Stretch"/>
                 </Grid>

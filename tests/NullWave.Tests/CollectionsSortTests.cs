@@ -13,7 +13,11 @@ public sealed class CollectionsSortTests : IDisposable
     private readonly DatabaseService _db = new();
     private readonly LibraryService _library;
 
-    public CollectionsSortTests() => _library = new LibraryService(_db, null, null, startBackgroundWork: false);
+    public CollectionsSortTests()
+    {
+        foreach (var track in _db.LoadAll()) _db.Delete(track.Id); // left by other tests
+        _library = new LibraryService(_db, null, null, startBackgroundWork: false);
+    }
 
     public void Dispose()
     {

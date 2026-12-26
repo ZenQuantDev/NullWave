@@ -57,6 +57,29 @@ public sealed class DialogAndSeekTests
         public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
     }
 
+    // Music mostly plays behind other windows: nobody sees these 30 pictures a second.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task The_wave_stands_still_while_the_window_is_minimized(bool openedMinimized) => SettingsViewBindingTests.Session.Dispatch(() =>
+    {
+        var bar = new WaveSeekBar { Width = 400, Height = 28, Minimum = 0, Maximum = 1, IsPlaying = true };
+        var window = new Window { Width = 400, Height = 100, Content = bar, WindowState = openedMinimized ? WindowState.Minimized : WindowState.Normal };
+        bool Moves() => ((DispatcherTimer)typeof(WaveSeekBar).GetField("_timer", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(bar)!).IsEnabled;
+        window.Show();
+        Assert.Equal(!openedMinimized, Moves());
+        window.WindowState = WindowState.Minimized;
+        Assert.False(Moves());
+        window.WindowState = WindowState.Normal;
+        Assert.True(Moves());
+        window.Content = null;
+        window.WindowState = WindowState.Minimized;
+        window.WindowState = WindowState.Normal;
+        Assert.False(Moves()); // a bar that left the window does not start again
+        window.Close();
+        return true;
+    }, CancellationToken.None);
+
     [Fact]
     public Task Dragging_the_volume_does_not_go_back_and_forth_with_the_player() => SettingsViewBindingTests.Session.Dispatch(() =>
     {

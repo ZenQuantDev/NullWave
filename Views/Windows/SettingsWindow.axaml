@@ -354,7 +354,7 @@
                     </Panel>
                 </Border>
                 
-                <TransitioningContentControl x:Name="PageHost" Grid.Row="1"
+                <controls:KeptPages x:Name="PageHost" Grid.Row="1"
                                              HorizontalContentAlignment="Stretch"
                                              VerticalContentAlignment="Stretch"/>
             </Grid>

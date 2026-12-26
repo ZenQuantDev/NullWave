@@ -1,5 +1,6 @@
 <DockPanel xmlns="https://github.com/avaloniaui"
            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:NullWave.Views.Controls"
            xmlns:vm="using:NullWave.ViewModels"
            xmlns:models="using:NullWave.Models"
            xmlns:converters="using:NullWave.Helpers.Converters"
@@ -183,7 +184,7 @@
 
         <!-- Track list -->
         <Grid>
-            <ListBox x:Name="TrackList" AutomationProperties.Name="{loc:Loc A11y_Tracks}" ItemsSource="{Binding Playlist.FilteredTracks}" Background="Transparent"
+            <controls:KeptList x:Name="TrackList" AutomationProperties.Name="{loc:Loc A11y_Tracks}" ItemsSource="{Binding Playlist.FilteredTracks}" Background="Transparent"
                      Margin="8,0,8,8" HorizontalAlignment="Stretch"
                      SelectionMode="Multiple"
                      SelectedItems="{Binding Playlist.SelectedTracks}"
@@ -196,7 +197,7 @@
                     <Style Selector="Border.track-row:pointerover">
                         <Setter Property="Background" Value="{StaticResource BrushRowHover}"/>
                     </Style>
-                    <Style Selector="ListBoxItem:selected Border.track-row">
+                    <Style Selector="Border.track-row.selected">
                         <Setter Property="Background" Value="{StaticResource BrushAccentDim}"/>
                     </Style>
                 </ListBox.Styles>
@@ -407,7 +408,7 @@
                         </Border>
                     </DataTemplate>
                 </ListBox.ItemTemplate>
-            </ListBox>
+            </controls:KeptList>
 
             <!-- Floating bulk bar (Library styling) -->
             <Border HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,12"

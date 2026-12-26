@@ -77,7 +77,13 @@ public static class TagTaxonomy
     /// <summary>For each group of tags, the share of songs (0 to 1) that have at least one of its tags. Songs without tags do not count.</summary>
     public static Dictionary<string, double> ComputeDistribution(IEnumerable<Track> tracks, Dictionary<string, string[]> axes)
     {
-        var counts = axes.Keys.ToDictionary(k => k, _ => 0);
+        var names = axes.Keys.ToArray();
+        var counts = new int[names.Length];
+        var last = new int[names.Length]; // the last song counted for this axis
+        var axesOf = new Dictionary<string, List<int>>(StringComparer.OrdinalIgnoreCase);
+        for (var i = 0; i < names.Length; i++)
+            foreach (var keyword in axes[names[i]])
+                (axesOf.TryGetValue(keyword, out var list) ? list : axesOf[keyword] = []).Add(i);
         int trackCount = 0;
 
         foreach (var t in tracks)
@@ -85,15 +91,12 @@ public static class TagTaxonomy
             if (t.Tags == null || t.Tags.Count == 0) continue;
             trackCount++;
 
-            foreach (var (axis, keywords) in axes)
-            {
-                bool matchedThisAxis = t.Tags.Any(tag => keywords.Any(k => string.Equals(tag.Trim(), k, StringComparison.OrdinalIgnoreCase)));
-                if (matchedThisAxis) counts[axis]++;
-            }
+            foreach (var tag in t.Tags)
+                if (axesOf.TryGetValue(tag.Trim(), out var matched))
+                    foreach (var i in matched)
+                        if (last[i] != trackCount) { last[i] = trackCount; counts[i]++; }
         }
-        
-        return trackCount == 0
-            ? axes.Keys.ToDictionary(k => k, _ => 0.0)
-            : counts.ToDictionary(kv => kv.Key, kv => (double)kv.Value / trackCount);
+
+        return names.Zip(counts).ToDictionary(p => p.First, p => trackCount == 0 ? 0.0 : (double)p.Second / trackCount);
     }
 }

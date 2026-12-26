@@ -1,6 +1,7 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:attached="using:NullWave.Helpers.Attached"
+        xmlns:controls="using:NullWave.Views.Controls"
         xmlns:material="using:Material.Icons.Avalonia">
 
   <!--  DANGER BUTTON  -->
@@ -506,6 +507,18 @@
       <Transitions>
         <DoubleTransition Property="Opacity" Duration="{DynamicResource DurationFast}" Easing="CubicEaseOut"/>
       </Transitions>
+    </Setter>
+  </Style>
+  <!-- Long lists: a row that leaves the screen hands its controls to the next item (KeptRow). -->
+  <Style Selector="ListBox.keep-rows > ListBoxItem">
+    <Setter Property="Template">
+      <ControlTemplate TargetType="ListBoxItem">
+        <Panel>
+          <!-- Stays empty: it only paints the background of a selected row, as in the usual template. -->
+          <ContentPresenter Name="PART_ContentPresenter" Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}"/>
+          <controls:KeptRow Item="{TemplateBinding Content}" RowTemplate="{TemplateBinding ContentTemplate}" IsSelected="{TemplateBinding IsSelected}" Padding="{TemplateBinding Padding}"/>
+        </Panel>
+      </ControlTemplate>
     </Setter>
   </Style>
   <Style Selector="ListBoxItem:pointerover /template/ ContentPresenter">
