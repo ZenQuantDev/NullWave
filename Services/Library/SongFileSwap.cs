@@ -129,6 +129,7 @@ public sealed class SongFileSwap(LibraryService library) : IDisposable
     /// <summary>Clears away what a crash left in the folders of the songs and in <paramref name="downloads"/>. A song whose file was just moved aside gets it back.</summary>
     public void CleanUp(string downloads)
     {
+        if (library.LoadFailed) return; // nobody knows which of the files belong to a song
         foreach (var folder in library.LinkedFiles().Select(f => Path.GetDirectoryName(f)!).Append(downloads).Distinct(StringComparer.OrdinalIgnoreCase))
         {
             _files.Wait();

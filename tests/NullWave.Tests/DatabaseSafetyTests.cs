@@ -143,6 +143,31 @@ public class DatabaseSafetyTests : IDisposable
     }
 
     [Fact]
+    public void Playlists_with_the_same_name_are_not_merged_when_the_songs_could_not_be_read()
+    {
+        using var db = new DatabaseService();
+        Track one = new() { Title = "One" }, two = new() { Title = "Two" };
+        db.Insert(one);
+        db.Insert(two);
+        db.SavePlaylist(new Playlist { Name = "Mix", Tracks = new([one]) });
+        db.SavePlaylist(new Playlist { Name = "Mix", Tracks = new([two]) });
+        using var other = new SQLiteConnection(db.DbPath);
+        other.Execute("ALTER TABLE Tracks RENAME TO Unreadable");
+        try
+        {
+            using var library = new LibraryService(db, null, null, startBackgroundWork: false);
+            _ = new PlaylistService(db, library);
+        }
+        finally { other.Execute("ALTER TABLE Unreadable RENAME TO Tracks"); }
+
+        Assert.Equal(2, other.ExecuteScalar<int>("SELECT COUNT(*) FROM Playlists WHERE Name = 'Mix'"));
+        Assert.Equal(2, other.ExecuteScalar<int>("SELECT COUNT(*) FROM PlaylistTracks WHERE TrackId IN (?, ?)", one.Id.ToString(), two.Id.ToString()));
+        foreach (var list in db.LoadPlaylists([]).Where(p => p.Name == "Mix")) db.DeletePlaylist(list.Id);
+        db.Delete(one.Id);
+        db.Delete(two.Id);
+    }
+
+    [Fact]
     public void A_damaged_library_is_set_aside_and_the_newest_good_backup_opens()
     {
         var backups = NullWavePaths.BackupsDir;
@@ -244,6 +269,26 @@ public class DatabaseSafetyTests : IDisposable
 
             using var conn = new SQLiteConnection(db);
             Assert.Equal("Automatic", conn.Table<TrackRecord>().Single().Title);
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    [Fact]
+    public void Recovery_takes_the_copy_made_before_the_first_sync_when_it_is_the_newest()
+    {
+        var dir = Directory.CreateTempSubdirectory("nw-presync-").FullName;
+        try
+        {
+            var db = Path.Combine(dir, "library.db");
+            var backups = Directory.CreateDirectory(Path.Combine(dir, "backups")).FullName;
+            CreateDbWithTrack(Path.Combine(backups, "before-0.7.1-schema13-20260118-120000.db"), "January");
+            CreateDbWithTrack(Path.Combine(backups, "before-sync-20260301-120000.db"), "March");
+            File.WriteAllText(db, "damaged");
+
+            Assert.True(DatabaseService.ReplaceDamaged(db, backups).FromBackup);
+
+            using var conn = new SQLiteConnection(db);
+            Assert.Equal("March", conn.Table<TrackRecord>().Single().Title);
         }
         finally { Directory.Delete(dir, true); }
     }

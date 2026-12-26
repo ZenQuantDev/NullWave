@@ -20,6 +20,7 @@ public sealed class AlbumVersionViewModelTests : IDisposable
     private TrackDetails? _found = new("Paper Boats", "The Lanterns") { Duration = TimeSpan.FromSeconds(213) };
     private bool _consent = true;
     private Track? _playing;
+    private Task<bool> _swapping = Task.FromResult(true);
 
     public void Dispose() => Directory.Delete(_dir, true);
 
@@ -33,7 +34,7 @@ public sealed class AlbumVersionViewModelTests : IDisposable
         (url, _) => { _fetched.Add(url); var file = Path.Combine(_dir, url[^11..] + ".m4a"); File.WriteAllText(file, ""); return Task.FromResult<string?>(file); },
         (file, _) => Task.FromResult<uint[]?>(Sound(file.EndsWith("other000000.m4a") ? 2 : 1)),
         url => url.EndsWith("taken000000") ? new Track() : null,
-        (file, url) => { _used.Add(url[^11..]); return Task.FromResult(true); })
+        (file, url) => { _used.Add(url[^11..]); return _swapping; })
     { Play = t => _playing = t, Stop = _ => _playing = null };
 
     [Fact]
@@ -85,6 +86,24 @@ public sealed class AlbumVersionViewModelTests : IDisposable
         Assert.Single(_fetched);
         await vm.CloseAsync();
         Assert.Empty(Directory.GetFiles(_dir));
+    }
+
+    [Fact]
+    public async Task The_window_stays_open_only_while_the_file_is_being_swapped()
+    {
+        var swap = new TaskCompletionSource<bool>();
+        _swapping = swap.Task;
+        var vm = Make(Hit("same0000000", 213, "A"));
+        await vm.StartAsync();
+        var closable = false;
+        vm.Finished += () => closable = !vm.IsSwapping;
+        Assert.False(vm.IsSwapping);
+        var use = vm.UseCommand.ExecuteAsync(vm.Rows[0]);
+        for (var i = 0; i < 200 && _used.Count == 0; i++) await Task.Delay(10);
+        Assert.True(vm.IsSwapping); // closing now would lose the message with "Undo"
+        swap.SetResult(true);
+        await use;
+        Assert.True(closable);
     }
 
     [Fact]

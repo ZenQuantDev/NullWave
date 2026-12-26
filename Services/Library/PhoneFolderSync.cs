@@ -69,15 +69,19 @@ public sealed class PhoneFolderSync : IDisposable
     private void OnQuiet()
     {
         // On battery the next change, or the next start, tries again.
-        if (!IsOn || _stop.IsCancellationRequested || _onBattery()) return;
+        if (!IsOn || _stop.IsCancellationRequested || _library.LoadFailed || _onBattery()) return;
         if (!Running.IsCompleted) { Kick(); return; }
-        if (Describe(Wanted()) == _last) return; // LibraryChanged also comes with every counted play
         Running = RunQuietlyAsync();
     }
 
     private async Task RunQuietlyAsync()
     {
-        try { await RunNowAsync(PhoneRemoval.Few); }
+        try
+        {
+            var wanted = Wanted();
+            if (await Task.Run(() => Describe(wanted)) == _last) return; // LibraryChanged also comes with every counted play
+            await RunNowAsync(PhoneRemoval.Few);
+        }
         catch (OperationCanceledException) { }
         catch (Exception ex) { Log.Warning("[Phone] The folder could not be updated: {Error}", ex.GetType().Name); Log.Debug(ex, "[Phone]"); }
     }
@@ -89,11 +93,13 @@ public sealed class PhoneFolderSync : IDisposable
         var wanted = Wanted();
         var prefs = _prefs.Current;
         // Without a chosen playlist or artist nobody knows whether its songs should go: ask.
-        if (removal == PhoneRemoval.Few && wanted.Missing.Count > 0) removal = PhoneRemoval.None;
+        // Songs that could not be read are not gone, and the playlists on the phone still have them.
+        if (_library.LoadFailed || (removal == PhoneRemoval.Few && wanted.Missing.Count > 0)) removal = PhoneRemoval.None;
+        var described = await Task.Run(() => Describe(wanted), CancellationToken.None); // before the copying: what is changed during it belongs to the next run
         using var both = CancellationTokenSource.CreateLinkedTokenSource(ct, _stop.Token);
-        var result = await _export.SyncPhoneFolderAsync(wanted.Songs, wanted.Lists, prefs.PhoneFolderPath, new PhoneSyncOptions(prefs.PhoneFolderAlbums, removal, create) { SongFiles = _library.LinkedFiles() }, progress, both.Token);
+        var result = await _export.SyncPhoneFolderAsync(wanted.Songs, _library.LoadFailed ? [] : wanted.Lists, prefs.PhoneFolderPath, new PhoneSyncOptions(prefs.PhoneFolderAlbums, removal, create) { SongFiles = _library.LinkedFiles() }, progress, both.Token);
         if (removal == PhoneRemoval.All && wanted.Missing.Count > 0) _prefs.Update(p => p.PhoneFolderChosen = p.PhoneFolderChosen.Except(wanted.Missing).ToList());
-        _last = result.Failed == 0 && !result.FolderMissing ? Describe(wanted) : ""; // otherwise the next change, whatever it is, tries again
+        _last = result.Failed == 0 && !result.FolderMissing ? described : ""; // otherwise the next change, whatever it is, tries again
         _done(result);
         return result;
     }
@@ -123,7 +129,7 @@ public sealed class PhoneFolderSync : IDisposable
     private string Describe(Choice wanted)
     {
         var text = new StringBuilder(_prefs.Current.PhoneFolderPath).Append(_prefs.Current.PhoneFolderAlbums);
-        foreach (var t in wanted.Songs) text.Append('\n').Append(t.Id).Append(t.FilePath).Append(PhoneFolderPlan.TagText(t, false));
+        foreach (var t in wanted.Songs) text.Append('\n').Append(t.Id).Append(t.FilePath).Append((int)t.Duration.TotalSeconds).Append(PhoneFolderPlan.TagText(t, false)); // another length: another file, also under the same name
         foreach (var (name, tracks) in wanted.Lists) text.Append('\n').Append(name).AppendJoin(',', tracks.Select(t => t.Id));
         return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(text.ToString())));
     }

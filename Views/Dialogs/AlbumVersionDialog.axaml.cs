@@ -14,6 +14,7 @@ public partial class AlbumVersionDialog : Window
         DataContext = vm;
         vm.Finished += () => Close(true);
         Opened += (_, _) => _ = vm.StartAsync();
+        Closing += (_, e) => e.Cancel = vm.IsSwapping; // a moment
         Closed += (_, _) => _ = vm.CloseAsync();
     }
 

@@ -669,7 +669,7 @@ public partial class PlayerViewModel
         
         // Patch A: use cached duration.
         var duration = TrackDuration.TotalSeconds;
-        if (duration <= 0 || duration < 2 * fadeSeconds) return; // too short to fade
+        if (duration <= 0 || duration < (own != null ? 1 : 2) * fadeSeconds) return; // too short to fade; an own transition was checked when it was saved
         var remaining = duration - (pos * duration);
         if (remaining > fadeSeconds + (own != null ? duration - own.FromEnd.TotalSeconds : EdgeSilence.MaxSeconds) + 10) return; // the 10 s are for measuring the silence
         var peek = PeekNext();

@@ -60,6 +60,7 @@ public partial class DatabaseService
             try
             {
                 var trackMap = entireLibrary.ToDictionary(t => t.Id.ToString());
+                var rows = 0;
 
                 foreach (var plRecord in _db.Table<PlaylistRecord>().ToList())
                 {
@@ -69,6 +70,7 @@ public partial class DatabaseService
                         .Where(pt => pt.PlaylistId == plRecord.Id)
                         .OrderBy(pt => pt.SortOrder)
                         .ToList();
+                    rows += ptRecords.Count;
 
                     foreach (var pt in ptRecords)
                     {
@@ -83,6 +85,9 @@ public partial class DatabaseService
 
                     playlists.Add(playlist);
                 }
+                // As in LoadAll: a read error only shows as a short list.
+                if (playlists.Count < _db.ExecuteScalar<int>("SELECT COUNT(*) FROM Playlists")
+                    || rows < _db.ExecuteScalar<int>("SELECT COUNT(*) FROM PlaylistTracks WHERE PlaylistId IN (SELECT Id FROM Playlists)")) LoadFailed = true;
             }
             catch (Exception ex)
             {

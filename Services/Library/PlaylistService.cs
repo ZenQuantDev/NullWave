@@ -27,7 +27,7 @@ public class PlaylistService
         _db = db;
         _playlists = _db.LoadPlaylists(library.GetAll().ToList());
         _folders = _db.LoadPlaylistFolders();
-        Deduplicate();
+        if (!_db.LoadFailed) Deduplicate(); // it saves and deletes: what could not be read would be lost
     }
 
     /// <summary>All playlists, read-only. Meant for the UI thread: the list is not locked.</summary>

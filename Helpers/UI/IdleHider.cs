@@ -23,7 +23,15 @@ public sealed class IdleHider : IDisposable
         post ??= work => Dispatcher.UIThread.Post(work);
         (_clock, _delay, _since) = (clock, delay, clock.GetTimestamp());
         // Moved() may come between the timer and its turn on the UI thread, so the time is asked again there.
-        _timer = clock.CreateTimer(_ => post(() => { if (!_held && _clock.GetElapsedTime(_since) >= _delay) Set(true); }), null, delay, Timeout.InfiniteTimeSpan);
+        _timer = clock.CreateTimer(_ => post(OnTime), null, delay, Timeout.InfiniteTimeSpan);
+    }
+
+    private void OnTime()
+    {
+        if (_held || _disposed) return;
+        var left = _delay - _clock.GetElapsedTime(_since);
+        if (left <= TimeSpan.Zero) Set(true);
+        else _timer.Change(left + TimeSpan.FromMilliseconds(1), Timeout.InfiniteTimeSpan); // timers can come a little early
     }
 
     public bool Hidden { get; private set; }

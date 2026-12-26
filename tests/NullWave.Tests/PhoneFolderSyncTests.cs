@@ -187,6 +187,73 @@ public sealed class PhoneFolderSyncTests : IDisposable
     }
 
     [Fact]
+    public async Task Another_recording_under_the_same_file_name_reaches_the_phone()
+    {
+        var t = Song("One");
+        t.Duration = TimeSpan.FromSeconds(260);
+        await First();
+        File.WriteAllText(t.FilePath!, "the album version"); // as "Find the album version" does when the file type stays the same
+        t.Duration = TimeSpan.FromSeconds(214);
+        _sync.Kick();
+        _clock.Advance(TimeSpan.FromMinutes(3));
+        await _sync.Running;
+        Assert.Equal("the album version", File.ReadAllText(Directory.GetFiles(Out, "One.mp3", SearchOption.AllDirectories).Single()));
+    }
+
+    [Fact]
+    public async Task A_library_that_was_read_only_in_part_takes_nothing_off_the_phone()
+    {
+        Song("One"); Song("Two"); Song("Three"); Song("Four");
+        var unread = Song("Unread");
+        await First();
+        _results.Clear();
+        _library.Remove(unread.Id); // stands for a row that could not be read
+        typeof(DatabaseService).GetProperty(nameof(DatabaseService.LoadFailed))!.SetValue(_db, true);
+        _sync.Kick();
+        _clock.Advance(TimeSpan.FromMinutes(3));
+        await _sync.Running;
+        Assert.Empty(_results);
+        await _sync.RunNowAsync(PhoneRemoval.All);
+        Assert.Equal(["Unread.mp3"], Assert.Single(_results).Waiting.Select(w => Path.GetFileName(w)));
+        Assert.Contains("Unread.mp3", Files());
+    }
+
+    [Fact]
+    public async Task A_library_that_was_read_only_in_part_keeps_the_playlists_on_the_phone_whole()
+    {
+        var (one, unread) = (Song("One"), Song("Unread"));
+        var list = _playlists.CreateFrom("Whole mix", [one, unread]);
+        await First();
+        var m3u = Directory.GetFiles(Out, "Whole mix.m3u*").Single();
+        var before = File.ReadAllText(m3u);
+        Assert.Contains("Unread", before);
+
+        _playlists.RemoveTrack(list.Id, unread.Id); // stands for a row that could not be read
+        typeof(DatabaseService).GetProperty(nameof(DatabaseService.LoadFailed))!.SetValue(_db, true);
+        await _sync.RunNowAsync(PhoneRemoval.Few);
+        Assert.Equal(before, File.ReadAllText(m3u));
+    }
+
+    private sealed class Direct(Action<int> report) : IProgress<int> { public void Report(int value) => report(value); }
+
+    [Fact]
+    public async Task Tags_changed_during_the_copying_do_not_end_it_and_reach_the_phone_later()
+    {
+        var (one, two) = (Song("One"), Song("Two"));
+        await _sync.RunNowAsync(PhoneRemoval.Few, create: true, new Direct(n =>
+        {
+            if (n == 2) one.Artist = two.Artist = "Somebody"; // one of them is copied already, the other one is next
+        }));
+        Assert.Equal((2, 0), (Assert.Single(_results).Copied, _results[0].Failed));
+
+        _sync.Kick();
+        _clock.Advance(TimeSpan.FromMinutes(3));
+        await _sync.Running;
+        Assert.Equal(["One.mp3", "Two.mp3"], Directory.GetFiles(Path.Combine(Out, "Somebody")).Select(f => Path.GetFileName(f)).Order());
+        Assert.Equal(2, Files().Length);
+    }
+
+    [Fact]
     public async Task A_failed_run_is_tried_again_without_a_change()
     {
         var t = Song("One");

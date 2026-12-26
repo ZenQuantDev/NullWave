@@ -80,7 +80,7 @@ public partial class SettingsViewModel
     private readonly Lazy<Settings.WallpaperStoreViewModel?> _wallpaperStore;
 
     private Settings.WallpaperStoreViewModel? CreateWallpaperStore() => !DevMode.ShowFutureFeatures || !WallpaperCatalog.IsAvailable ? null
-        : new(new WallpaperCatalogClient(new System.Net.Http.HttpClient { Timeout = TimeSpan.FromMinutes(2) }, System.IO.Path.Combine(NullWavePaths.DataDir, "wallpapers"), WallpaperCatalog.CatalogUrl, Services.Plugins.Store.StoreSignature.PublicKey),
+        : new(new WallpaperCatalogClient(new System.Net.Http.HttpClient { Timeout = TimeSpan.FromMinutes(2) }, NullWavePaths.WallpaperCatalogDir, WallpaperCatalog.CatalogUrl, Services.Plugins.Store.StoreSignature.PublicKey),
             UseCustomWallpaper, () => WallpaperSlideshow.Images(WallpaperSlideshowFolder).Append(WallpaperPath).ToHashSet(StringComparer.OrdinalIgnoreCase), (text, type) => ToastService.Instance.Show(text, type),
             () => { OnPropertyChanged(nameof(RecentWallpapers)); OnPropertyChanged(nameof(HasRecentWallpapers)); });
 

@@ -100,6 +100,9 @@ public partial class LibraryService
         return true;
     }
 
+    /// <summary>The library was not read, or only in part: a song that is missing here may still exist.</summary>
+    internal bool LoadFailed => _db.LoadFailed;
+
     /// <summary>Full paths of every file a track points at.</summary>
     internal HashSet<string> LinkedFiles() =>
         GetAll().Where(t => !string.IsNullOrEmpty(t.FilePath)).Select(t => Path.GetFullPath(t.FilePath!)).ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -107,6 +110,7 @@ public partial class LibraryService
     /// <summary>Downloaded audio that no track points at: a file belongs to one track.</summary>
     private IEnumerable<string> EnumerateUnlinkedAudio()
     {
+        if (LoadFailed) return []; // a file may belong to a song that could not be read
         var linked = LinkedFiles();
         return EnumerateDownloadedAudio().Where(f => !linked.Contains(Path.GetFullPath(f)));
     }
@@ -624,9 +628,9 @@ public partial class LibraryService
 
         var known = LinkedFiles();
 
-        if (known.Count == 0)
+        if (known.Count == 0 || LoadFailed)
         {
-            Log.Warning("[LibraryService] SweepOrphanedFiles aborted: Database has 0 linked files. Refusing to delete downloads.");
+            Log.Warning("[LibraryService] SweepOrphanedFiles aborted: the library has no linked files or could not be read completely.");
             return (0, -1, 0, 0); 
         }
 

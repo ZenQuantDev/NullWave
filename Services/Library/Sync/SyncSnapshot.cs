@@ -64,7 +64,7 @@ public sealed record SyncSnapshot(SyncKinds Kinds, long Now)
 
         return new SyncSnapshot((SyncKinds)sent.Kinds & SyncKinds.All, sent.Now)
         {
-            Songs = (sent.Songs ?? []).Where(s => s != null && s.Id != Guid.Empty).DistinctBy(s => s.Id).Select(s => new SongCard(s.Id, SharedList.Clean(s.Title, 300) ?? "", SharedList.Clean(s.Artist, 300) ?? "", double.IsFinite(s.Seconds) ? s.Seconds : 0)
+            Songs = (sent.Songs ?? []).Where(s => s != null && s.Id != Guid.Empty).DistinctBy(s => s.Id).Select(s => new SongCard(s.Id, SharedList.Clean(s.Title, 300) ?? "", SharedList.Clean(s.Artist, 300) ?? "", s.Seconds is >= 0 and < 10_000_000 ? s.Seconds : 0)
             {
                 Hash = Short(s.Hash), Recording = Short(s.Recording), Acoust = Short(s.Acoust), Url = s.Url is { Length: <= 2000 } ? s.Url : null, Last = Math.Clamp(s.Last, 0, LastMs),
             }).ToList(),

@@ -153,6 +153,24 @@ public sealed class SongFileSwapTests : IDisposable
     }
 
     [Fact]
+    public async Task A_library_that_could_not_be_read_does_not_cost_the_song()
+    {
+        var song = await Song();
+        File.Move(song.FilePath!, Path.Combine(_dir, "~old-Band - Song.mp3.bak")); // a crash in the middle of a swap
+        File.WriteAllText(Path.Combine(_dir, "~new-Other.m4a.part"), "the only copy");
+        using var other = new SQLite.SQLiteConnection(_db.DbPath);
+        other.Execute("ALTER TABLE Tracks RENAME TO Unreadable");
+        LibraryService empty;
+        try { empty = new LibraryService(_db, null, null, startBackgroundWork: false); }
+        finally { other.Execute("ALTER TABLE Unreadable RENAME TO Tracks"); }
+        using (empty)
+        using (var swap = new SongFileSwap(empty) { Recycle = file => { _recycled.Add(file); File.Delete(file); return true; } })
+            swap.CleanUp(_dir);
+        Assert.Empty(_recycled);
+        Assert.Equal(["~new-Other.m4a.part", "~old-Band - Song.mp3.bak"], Files());
+    }
+
+    [Fact]
     public async Task Tags_that_cannot_be_written_stop_the_swap()
     {
         if (!OperatingSystem.IsWindows()) return; // elsewhere an open file can be written

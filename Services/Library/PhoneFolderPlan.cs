@@ -9,10 +9,13 @@ namespace NullWave.Services;
 public sealed record PhoneCopy(long SourceBytes, long SourceWriteUtcMs, string Tags, long CopyBytes, long CopyWriteUtcMs)
 {
     private const long TimeGapMs = 2000; // FAT and exFAT round times
+    private const long HourMs = 3_600_000; // FAT keeps local time: after the clock change Windows reads every file an hour off
 
-    public bool SameSource((long Bytes, long WriteUtcMs) file) => file.Bytes == SourceBytes && Math.Abs(file.WriteUtcMs - SourceWriteUtcMs) <= TimeGapMs;
+    private static bool SameTime(long a, long b) => Math.Abs(a - b) is <= TimeGapMs or (>= HourMs - TimeGapMs and <= HourMs + TimeGapMs);
+
+    public bool SameSource((long Bytes, long WriteUtcMs) file) => file.Bytes == SourceBytes && SameTime(file.WriteUtcMs, SourceWriteUtcMs);
     /// <summary>The copy is still the file NullWave wrote. Only then may it be replaced or deleted.</summary>
-    public bool Untouched((long Bytes, long WriteUtcMs) file) => file.Bytes == CopyBytes && Math.Abs(file.WriteUtcMs - CopyWriteUtcMs) <= TimeGapMs;
+    public bool Untouched((long Bytes, long WriteUtcMs) file) => file.Bytes == CopyBytes && SameTime(file.WriteUtcMs, CopyWriteUtcMs);
 }
 
 /// <summary>What has to happen in a phone folder so that it matches the wanted songs. Decides only; <see cref="ExportService"/> carries it out.</summary>

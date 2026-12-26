@@ -133,16 +133,16 @@ public partial class SyncViewModel : ObservableObject, IDisposable
 
     /// <summary>Keeps everything as it is on this device. There is no button for the opposite, because that could delete a lot at once.</summary>
     [RelayCommand]
-    private void KeepAllMine()
+    private void KeepAllMine() => Save(() => _sync.KeepMine(Questions.Select(q => q.Id).ToList()));
+
+    private void Answer(SyncQuestionRow? row, bool takeTheirs)
     {
-        foreach (var row in Questions.ToList()) Answer(row, false, tell: false);
-        _devices.Answered();
+        if (row != null) Save(() => _sync.Answer(row.Id, takeTheirs));
     }
 
-    private void Answer(SyncQuestionRow? row, bool takeTheirs, bool tell = true)
+    private void Save(Action answer)
     {
-        if (row == null) return;
-        try { _sync.Answer(row.Id, takeTheirs); }
+        try { answer(); }
         catch (Exception ex)
         {
             Log.Error(ex, "[Sync] The answer was not saved");
@@ -150,7 +150,7 @@ public partial class SyncViewModel : ObservableObject, IDisposable
             return;
         }
         Details = ""; // it still counted this question
-        if (tell) _devices.Answered();
+        _devices.Answered();
     }
 
     public bool HasQuestions => Questions.Count > 0;

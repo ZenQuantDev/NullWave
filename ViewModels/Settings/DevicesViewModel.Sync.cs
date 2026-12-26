@@ -142,7 +142,11 @@ public partial class DevicesViewModel
             Log.Error(ex, "[Sync] The first sync failed, nothing was changed");
             return new SyncOutcome(L("Sync_Failed"));
         }
-        finally { _syncing.Remove(keyHash); }
+        finally
+        {
+            _syncing.Remove(keyHash);
+            _ = SyncByItselfAsync(keyHash); // the preview may be old, and changes made there since then were not looked at before the yes
+        }
     }
 
     /// <summary>Changes what is synced with a device.</summary>

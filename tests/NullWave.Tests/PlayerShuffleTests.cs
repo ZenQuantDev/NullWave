@@ -541,6 +541,15 @@ public sealed class PlayerShuffleTests
     });
 
     [Fact]
+    public Task A_pair_over_half_of_a_short_song_still_counts_when_it_is_measured_a_hair_shorter() => WithPair(p => (p.CrossfadeEnabled, p.GaplessEnabled) = (false, false), (player, _, a, b) =>
+    {
+        a.Duration = TimeSpan.FromSeconds(20);
+        player.Transitions!.Save(a, b, new Transition(TimeSpan.FromSeconds(20), TimeSpan.Zero, TimeSpan.FromSeconds(10)));
+        Set(player, "_durationCache", TimeSpan.FromSeconds(19.9));
+        Assert.Same(b, At(player, 52)); // per cent of the song
+    });
+
+    [Fact]
     public Task A_pair_wins_over_the_album_rule() => WithPair(_ => { }, (player, _, a, b) =>
     {
         (a.Album, a.TrackNumber, b.Album, b.TrackNumber) = ("Live", 1, "Live", 2);

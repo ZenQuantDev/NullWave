@@ -205,6 +205,18 @@ public sealed class SyncService
     /// <summary>What this device has for a question; null = deleted here.</summary>
     public string? OursFor(SyncQuestion question) => Book.Items.Find(question.Key)?.Value;
 
+    /// <summary>Answers these questions with "keep it as it is here", in one go. Nothing in the library changes.</summary>
+    public void KeepMine(IReadOnlyCollection<string> ids)
+    {
+        var live = Live();
+        Change(book =>
+        {
+            foreach (var id in ids) book.Answer(id, takeTheirs: false, live, Now);
+            return new SyncResult();
+        }, live);
+        Changed?.Invoke();
+    }
+
     public void Answer(string id, bool takeTheirs)
     {
         var live = Live();
