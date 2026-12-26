@@ -1,0 +1,52 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="using:NullWave.Helpers.Localization"
+        xmlns:controls="using:NullWave.Views.Controls"
+        x:Class="NullWave.Views.Dialogs.TransitionDialog"
+        Title="{loc:Loc Transition_Title}"
+        Width="560" SizeToContent="Height" MinWidth="340"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False"
+        Background="{StaticResource BrushBase}">
+    <StackPanel Margin="{DynamicResource DialogPadding}" Spacing="10">
+        <TextBlock x:Name="OldText" IsVisible="False" Text="{loc:Loc Transition_Old}" TextWrapping="Wrap" Foreground="{StaticResource BrushAmber}"/>
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+            <TextBlock x:Name="EndLabel" Classes="setting-title" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+            <TextBox x:Name="EndBox" Grid.Column="1" Width="96" AutomationProperties.Name="{Binding #EndLabel.Text}"/>
+        </Grid>
+        <Border Height="80" CornerRadius="{StaticResource RadiusMd}" Background="{StaticResource BrushSurface}" ClipToBounds="True">
+            <controls:WaveformPicker x:Name="EndWave" Cursor="Hand" AutomationProperties.Name="{Binding #EndLabel.Text}"/>
+        </Border>
+        <Grid ColumnDefinitions="*,*" Margin="0,-6,0,0">
+            <TextBlock x:Name="EndFrom" Classes="setting-note"/>
+            <TextBlock x:Name="EndTo" Grid.Column="1" Classes="setting-note" HorizontalAlignment="Right"/>
+        </Grid>
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+            <TextBlock x:Name="StartLabel" Classes="setting-title" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+            <TextBox x:Name="StartBox" Grid.Column="1" Width="96" AutomationProperties.Name="{Binding #StartLabel.Text}"/>
+        </Grid>
+        <Border Height="80" CornerRadius="{StaticResource RadiusMd}" Background="{StaticResource BrushSurface}" ClipToBounds="True">
+            <controls:WaveformPicker x:Name="StartWave" Cursor="Hand" AutomationProperties.Name="{Binding #StartLabel.Text}"/>
+        </Border>
+        <Grid ColumnDefinitions="*,*" Margin="0,-6,0,0">
+            <TextBlock x:Name="StartFrom" Classes="setting-note"/>
+            <TextBlock x:Name="StartTo" Grid.Column="1" Classes="setting-note" HorizontalAlignment="Right"/>
+        </Grid>
+        <TextBlock Classes="setting-note" Text="{loc:Loc Transition_Hint}" TextWrapping="Wrap"/>
+        <CheckBox x:Name="WholeBox" Content="{loc:Loc Transition_Whole}"/>
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+            <TextBlock Classes="setting-title" Text="{loc:Loc Transition_Fade}" VerticalAlignment="Center"/>
+            <Slider x:Name="FadeSlider" Grid.Column="1" TickFrequency="0.1" IsSnapToTickEnabled="True" SmallChange="0.1" LargeChange="1" AutomationProperties.Name="{loc:Loc Transition_Fade}"/>
+            <TextBlock x:Name="FadeText" Grid.Column="2" Classes="setting-note" MinWidth="44" TextAlignment="Right" VerticalAlignment="Center"/>
+        </Grid>
+        <TextBlock x:Name="ErrorText" IsVisible="False" TextWrapping="Wrap" Foreground="{StaticResource BrushAmber}"/>
+        <WrapPanel>
+            <Button x:Name="ListenButton" Classes="secondary" Margin="0,0,8,0" Content="{loc:Loc Transition_Listen}" Click="OnListen"/>
+            <Button x:Name="ResetButton" Classes="secondary" IsVisible="False" Content="{loc:Loc Transition_Reset}" Click="OnReset"/>
+        </WrapPanel>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+            <Button Classes="secondary" Content="{loc:Loc Dialog_Cancel}" Click="OnCancel"/>
+            <Button x:Name="SaveButton" Classes="primary" Content="{loc:Loc Dialog_Save}" Click="OnSave" IsDefault="True"/>
+        </StackPanel>
+    </StackPanel>
+</Window>

@@ -1,0 +1,117 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:NullWave.ViewModels"
+             xmlns:controls="using:NullWave.Views.Controls"
+             xmlns:material="using:Material.Icons.Avalonia"
+             xmlns:loc="using:NullWave.Helpers.Localization"
+             x:Class="NullWave.Views.Controls.RecapView"
+             x:DataType="vm:RecapViewModel">
+    <UserControl.DataTemplates>
+        <DataTemplate DataType="vm:RecapRow">
+            <Grid Margin="0,4">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="Label"/>
+                    <ColumnDefinition/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding Label}" MinWidth="18" Margin="0,0,10,0" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeBody}"
+                           IsVisible="{Binding Label, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                <StackPanel Grid.Column="1">
+                    <TextBlock Text="{Binding Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeBody}" FontWeight="Medium"
+                               TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Text="{Binding Sub}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" TextTrimming="CharacterEllipsis"
+                               IsVisible="{Binding Sub, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                </StackPanel>
+                <TextBlock Grid.Column="2" Text="{Binding Plays}" Margin="10,0,0,0" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" VerticalAlignment="Center"/>
+            </Grid>
+        </DataTemplate>
+    </UserControl.DataTemplates>
+    <UserControl.Styles>
+        <Style Selector="TextBlock.fact">
+            <Setter Property="Foreground" Value="{StaticResource BrushTextPrimary}"/>
+            <Setter Property="FontSize" Value="{DynamicResource FontSizeLg}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+        <Style Selector="Border.settings-card"><Setter Property="Margin" Value="0"/></Style>
+        <Style Selector="TextBlock.section-label"><Setter Property="Margin" Value="0,0,0,4"/></Style>
+    </UserControl.Styles>
+
+    <Border Classes="chrome-heavy" Padding="20">
+        <DockPanel>
+            <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Margin="0,0,0,16">
+                <StackPanel Spacing="2">
+                    <TextBlock Text="{Binding Title}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSize2xl}" FontWeight="SemiBold"/>
+                    <TextBlock Text="{Binding Since}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}" TextWrapping="Wrap" IsVisible="{Binding HasRecap}"/>
+                </StackPanel>
+                <Button Grid.Column="1" Classes="primary" Command="{Binding MakePlaylistCommand}" IsVisible="{Binding CanMakePlaylist}" VerticalAlignment="Top" Content="{loc:Loc Recap_Playlist}"/>
+                <Button x:Name="CloseButton" Grid.Column="2" Classes="icon-btn" Command="{Binding CloseCommand}" VerticalAlignment="Top"
+                        ToolTip.Tip="{loc:Loc Profile_Close}" AutomationProperties.Name="{loc:Loc Profile_Close}" AutomationProperties.AutomationId="RecapClose">
+                    <material:MaterialIcon Kind="Close" Width="18" Height="18"/>
+                </Button>
+            </Grid>
+
+            <Panel>
+                <TextBlock Text="{Binding TooFew}" IsVisible="{Binding !HasRecap}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeMd}"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center"/>
+
+                <ScrollViewer IsVisible="{Binding HasRecap}" HorizontalScrollBarVisibility="Disabled" Padding="0,0,8,0">
+                    <StackPanel Spacing="16" MaxWidth="1700">
+                        <controls:AutoFitPanel MinColumnWidth="170" Spacing="8" EqualRows="True">
+                            <Border Classes="settings-card"><StackPanel>
+                                <TextBlock Classes="section-label" Text="{loc:Loc Recap_Minutes}"/>
+                                <TextBlock Classes="fact" Text="{Binding Minutes}"/>
+                            </StackPanel></Border>
+                            <Border Classes="settings-card"><StackPanel>
+                                <TextBlock Classes="section-label" Text="{loc:Loc Recap_Days}"/>
+                                <TextBlock Classes="fact" Text="{Binding Days}"/>
+                            </StackPanel></Border>
+                            <Border Classes="settings-card"><StackPanel>
+                                <TextBlock Classes="section-label" Text="{loc:Loc Recap_Busiest}" TextWrapping="Wrap"/>
+                                <TextBlock Classes="fact" Text="{Binding BusiestDay}"/>
+                            </StackPanel></Border>
+                            <Border Classes="settings-card" IsVisible="{Binding Streak, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"><StackPanel>
+                                <TextBlock Classes="section-label" Text="{loc:Loc Profile_Stat_LongestStreak}"/>
+                                <TextBlock Classes="fact" Text="{Binding Streak}"/>
+                            </StackPanel></Border>
+                        </controls:AutoFitPanel>
+
+                        <controls:AutoFitPanel MinColumnWidth="320" Spacing="16">
+                            <Border Classes="settings-card"><StackPanel>
+                                <TextBlock Classes="section-label" Text="{loc:Loc Recap_TopSongs}"/>
+                                <ItemsControl Grid.IsSharedSizeScope="True" ItemsSource="{Binding TopSongs}"/>
+                            </StackPanel></Border>
+                            <Border Classes="settings-card" IsVisible="{Binding TopArtists.Count}"><StackPanel>
+                                <TextBlock Classes="section-label" Text="{loc:Loc Recap_TopArtists}"/>
+                                <ItemsControl Grid.IsSharedSizeScope="True" ItemsSource="{Binding TopArtists}"/>
+                            </StackPanel></Border>
+                            <Border Classes="settings-card" IsVisible="{Binding Months.Count}"><StackPanel>
+                                <TextBlock Classes="section-label" Text="{loc:Loc Recap_Month}"/>
+                                <ItemsControl Grid.IsSharedSizeScope="True" ItemsSource="{Binding Months}"/>
+                            </StackPanel></Border>
+                            <Border Classes="settings-card" IsVisible="{Binding Discovery, Converter={x:Static ObjectConverters.IsNotNull}}"><StackPanel>
+                                <TextBlock Classes="section-label" Text="{loc:Loc Recap_Discovery}"/>
+                                <ContentControl Content="{Binding Discovery}"/>
+                            </StackPanel></Border>
+                            <Border Classes="settings-card" IsVisible="{Binding Comeback, Converter={x:Static ObjectConverters.IsNotNull}}"><StackPanel>
+                                <TextBlock Classes="section-label" Text="{loc:Loc Recap_Comeback}"/>
+                                <ContentControl Content="{Binding Comeback}"/>
+                            </StackPanel></Border>
+                            <Border Classes="settings-card"><StackPanel Spacing="10">
+                                <TextBlock Classes="section-label" Text="{loc:Loc Recap_Picture}"/>
+                                <Viewbox MaxHeight="420" HorizontalAlignment="Center">
+                                    <controls:RecapPicture x:Name="Picture" IsTall="{Binding IsTall}"/>
+                                </Viewbox>
+                                <StackPanel Orientation="Horizontal" Spacing="16" HorizontalAlignment="Center">
+                                    <RadioButton GroupName="RecapSize" IsChecked="{Binding IsTall}" Content="1080 × 1920"/>
+                                    <RadioButton GroupName="RecapSize" IsChecked="{Binding !IsTall}" Content="1080 × 1350"/>
+                                </StackPanel>
+                                <Button Classes="primary" HorizontalAlignment="Center" Click="OnSaveClicked" Content="{loc:Loc Recap_Save}"/>
+                            </StackPanel></Border>
+                        </controls:AutoFitPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </Panel>
+        </DockPanel>
+    </Border>
+</UserControl>

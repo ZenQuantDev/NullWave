@@ -124,6 +124,8 @@ public partial class MainViewModel
         var albumArtService = new AlbumArtService(_metadataLookup, () => _prefsService.Current.AutoFetchMetadata);
         _downloadQueue = new DownloadQueueStore(System.IO.Path.Combine(NullWavePaths.DataDir, "download-queue.json"));
         _downloadService = new DownloadService(_library, _prefsService, albumArtService, _downloadQueue);
+        _follow = new FollowService(_downloadService, _library, _playlists, dbService, TimeProvider.System);
+        _transitions = new TransitionService(dbService, _library);
         _downloadService.UpdateConcurrencyLimit(_prefsService.Current.MaxConcurrentDownloads);
         _downloadService.UpdatePerSiteLimit(_prefsService.Current.MaxDownloadsPerSite);
 
@@ -282,6 +284,15 @@ public partial class MainViewModel
             return await DialogService.Instance.ShowDialogAsync<string?>(dialog);
         };
 
+        Playlist.RequestPlaylistLink = () => DialogService.Instance.ShowDialogAsync<string?>(Views.Dialogs.CreatePlaylistDialog.ForLink());
+        _follow.FailedForLong += playlist => ToastService.Instance.Show(string.Format(LocalizationService.Instance["Follow_FailedLong"], playlist.Name), ToastType.Warning, important: true);
+        _follow.SongAdded += track =>
+        {
+            if (_metadataLookup.IsAvailable) _enrichment.EnrichAsync(track);
+            Library.Refresh();
+        };
+        Playlist.AttachFollow(_follow);
+
         Playlist.RequestCreateFolderName = async () =>
         {
             var dialog = new Views.Dialogs.CreateFolderDialog();
@@ -299,12 +310,19 @@ public partial class MainViewModel
         };
         Settings.OpenPageRequested += page => { Settings.CurrentSettingsPage = page; OpenSettings(); };
         
-        Player = new PlayerViewModel(_playbackService, _downloadService, _library, Settings, _metadata);
+        Player = new PlayerViewModel(_playbackService, _downloadService, _library, Settings, _metadata) { Transitions = _transitions };
+        Playlist.AttachTransitions(_transitions);
 
         FileBrowser = new FileBrowserViewModel(_fileBrowserService, _library, _prefsService, Import);
         FileBrowser.PlayTrackRequested += track => Player.PlayTrack(track);
 
-        Profile = new UserProfileViewModel(_library, _prefsService, _identity, _metadataLookup);
+        Profile = new UserProfileViewModel(_library, _prefsService, _identity, _metadataLookup) { Recap = new RecapViewModel(_library, _playlists, TimeProvider.System) };
+        Profile.Recap.PlaylistMade += playlist =>
+        {
+            Playlist.Refresh();
+            Nav.RefreshPlaylistLists();
+            ToastService.Instance.Show(string.Format(LocalizationService.Instance["Queue_Save_Done"], playlist.Name, playlist.Tracks.Count), ToastType.Success, scope: "playlist");
+        };
         Settings.Devices.ProfileProvider = Profile.BuildSharePayload;
         Settings.Devices.RunCommand = command => Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() =>
         {
@@ -329,6 +347,7 @@ public partial class MainViewModel
             ToastType.Warning => _prefsService.Current.ShowWarningToasts,
             _ => true
         };
+        WireSystemNotifications();
 
         Nav = new NavigationViewModel(
             _prefsService, _playlists, smartPlaylistService,
@@ -493,6 +512,27 @@ public partial class MainViewModel
         CheckStreakReminder();
     }
 
+    private NativeToastQueue? _systemNotifications;
+
+    private void WireSystemNotifications()
+    {
+        INativeToastSink? sink = OperatingSystem.IsWindows() ? new WindowsToastSink() : OperatingSystem.IsLinux() ? new LinuxToastSink() : null;
+        if (!DevMode.ShowFutureFeatures || sink == null) return;
+        // A refused message was allowed already, so it passes the switches with High.
+        _systemNotifications = new NativeToastQueue(sink, TimeProvider.System, SystemSummary,
+            (title, text) => ToastService.Instance.Show(text, ToastType.Info, title: title, priority: ToastPriority.High));
+        ToastService.Instance.Native = _systemNotifications.Offer;
+        ToastService.Instance.NativeEnabled = () => _prefsService.Current.SystemNotifications;
+        ToastService.Instance.AppFocused = () =>
+            Avalonia.Application.Current?.ApplicationLifetime is not Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop
+            || desktop.Windows.Any(w => w.IsActive);
+    }
+
+    /// <summary>"4 finished, 1 failed", without a part that is zero.</summary>
+    internal static string SystemSummary(int finished, int failed) => string.Join(", ",
+        new[] { ("Toast_Native_Summary", finished), ("Toast_Native_Failed", failed) }.Where(p => p.Item2 > 0)
+            .Select(p => string.Format(LocalizationService.Instance[p.Item1], p.Item2)));
+
     private void OnStreakReminderTick(object? sender, EventArgs e) => CheckStreakReminder();
 
     private void CheckStreakReminder()
@@ -506,7 +546,7 @@ public partial class MainViewModel
             Avalonia.Threading.Dispatcher.UIThread.Post(() =>
             {
                 _prefsService.Update(x => x.StreakReminderLastDay = day);
-                ToastService.Instance.Show(string.Format(LocalizationService.Instance["Toast_StreakReminder"], streak.Current), ToastType.Info, 12000);
+                ToastService.Instance.Show(string.Format(LocalizationService.Instance["Toast_StreakReminder"], streak.Current), ToastType.Info, 12000, important: true);
             });
         });
     }
@@ -522,6 +562,8 @@ public partial class MainViewModel
     }
 
     private readonly CancellationTokenSource _songKeysStop = new();
+    private FollowService _follow = null!;
+    private TransitionService _transitions = null!;
 
     /// <summary>Gives songs without a lasting key one, slowly and not on battery. What is left waits for the next start.</summary>
     private void StartSongKeys() => _ = Task.Run(async () =>
@@ -866,11 +908,15 @@ public partial class MainViewModel
                 return;
             }
 
+            var wasRead = false;
             await _downloadService.DownloadPlaylistAsync(playlistUrl, mixLimit: mixCount ?? Views.Dialogs.MixImport.Default, onTrackReady: (downloadedTrack) =>
             {
                 if (_metadataLookup.IsAvailable) _enrichment.EnrichAsync(downloadedTrack);
                 Dispatcher.UIThread.Post(() => Library.Refresh());
-            });
+            }, onTrackStarted: (_, _, _) => wasRead = true);
+            if (wasRead && _follow.CanOffer(playlistUrl))
+                ToastService.Instance.Show(LocalizationService.Instance["Follow_Offer"], ToastType.Info, durationMs: 10000, actionText: LocalizationService.Instance["Follow_AfterImport"],
+                    actionCallback: () => _ = Playlist.FollowAsync(playlistUrl, null), scope: "playlist-follow");
         }
         finally
         {
@@ -1032,6 +1078,7 @@ public partial class MainViewModel
         _ = Settings.CheckSetupListAsync();
         StartLoudnessScan(_prefsService.Current.LoudnessLeveling);
         StartSongKeys();
+        Dispatcher.UIThread.Post(_follow.Start); // it belongs to the UI thread, like the playlists
         StartStreakReminder();
 
         // A changed AI backend setting (e.g. its address) is checked at once, not on the next 5-minute retry.

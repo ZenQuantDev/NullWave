@@ -6,7 +6,7 @@ NullWave is a local-first application. Your music library, playlists, listening 
 
 The listening streak (Settings > General, on by default, can be switched off) keeps a local table of when music actually played and for how long. It is stored in the library database on your device and is never sent anywhere or included in profile sharing. Switching it off stops the recording; days already stored are kept.
 
-The song history (Settings > General, on by default, can be switched off) keeps a local list of the songs you played: title, artist, when, and for how long. It is stored in the library database on your device and is never sent anywhere or included in profile sharing. Songs you remove from the library stay in the list. Switching it off stops the recording; "Clear song history" deletes the list. Backups of the library contain it.
+The song history (Settings > General, on by default, can be switched off) keeps a local list of the songs you played: title, artist, when, and for how long. It is stored in the library database on your device and is never sent anywhere or included in profile sharing. Songs you remove from the library stay in the list. Switching it off stops the recording; "Clear song history" deletes the list. Backups of the library contain it. The yearly recap is worked out from it on your PC, and its picture is only saved where you choose.
 
 Backups stay on your device. Each has a `.settings.zip` beside it with your settings, profile, badges, shortcuts, profile pictures and chosen covers, never your saved keys. A backup made with a password is one encrypted file; automatic backups are not encrypted.
 
@@ -23,6 +23,7 @@ When you use certain features, NullWave may contact these external services:
 - **ws.audioscrobbler.com**: Last.fm scrobbling and metadata (requires your API key). A scrobble that fails (for example while offline) is kept in `scrobble-backlog.json` in the data folder, for up to 14 days, and sent again later; the same applies to ListenBrainz and Libre.fm
 - **www.googleapis.com**: YouTube Data API for video metadata (requires your API key)
 - **img.youtube.com**: YouTube video thumbnails
+- **youtube.com** (via yt-dlp): a YouTube playlist you follow is read about once a day while NullWave runs, and a song that is missing from it is looked up once. Only the address of the playlist or the video is sent
 - **api.deezer.com**: Deezer track matches and artwork, only when the Deezer plugin is on (no key)
 - **lrclib.net**: LRCLIB lyrics, only when the LRCLIB plugin is on (no key; off by default). Sends the playing track's title, artist, album and length
 - **open.spotify.com**: Spotify page metadata (public scraping, no API key)

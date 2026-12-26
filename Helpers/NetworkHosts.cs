@@ -12,6 +12,7 @@ public static class NetworkHosts
         new("ws.audioscrobbler.com", "Last.fm metadata and scrobbling", "lastfm", RequiresKey: true),
         new("www.googleapis.com", "YouTube metadata", "youtube", RequiresKey: true),
         new("img.youtube.com", "YouTube thumbnails", "youtube"),
+        new("youtube.com", "Playlists you follow (read by yt-dlp)", "yt-dlp"),
         new("api.deezer.com", "Deezer metadata and artwork", "deezer"),
         new("lrclib.net", "LRCLIB lyrics", "lrclib"),
         new("musicbrainz.org", "MusicBrainz metadata", "musicbrainz"),

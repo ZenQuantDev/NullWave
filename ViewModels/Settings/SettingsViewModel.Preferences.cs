@@ -657,9 +657,16 @@ public partial class SettingsViewModel
     public bool ShowSuccessToasts { get => _prefsService.Current.ShowSuccessToasts; set { _prefsService.Update(p => p.ShowSuccessToasts = value); OnPropertyChanged(); } }
     public bool ShowWarningToasts { get => _prefsService.Current.ShowWarningToasts; set { _prefsService.Update(p => p.ShowWarningToasts = value); OnPropertyChanged(); } }
 
+    public bool SystemNotifications { get => _prefsService.Current.SystemNotifications; set { _prefsService.Update(p => p.SystemNotifications = value); OnPropertyChanged(); } }
+
     /// <summary>Shows one toast whatever the switches say, so the user sees where they appear.</summary>
     [CommunityToolkit.Mvvm.Input.RelayCommand]
-    private void TestNotification() => ToastService.Instance.Show(L("Settings_Notifications_TestMessage"), ToastType.Info, priority: ToastPriority.High);
+    private async System.Threading.Tasks.Task TestNotification()
+    {
+        // Time to click another window: the system's message only comes when NullWave is not in front.
+        if (ToastService.Instance.NativeEnabled()) await System.Threading.Tasks.Task.Delay(3000);
+        ToastService.Instance.Show(L("Settings_Notifications_TestMessage"), ToastType.Info, priority: ToastPriority.High, important: true);
+    }
 
     /// <summary>Off stops measuring listening time and hides the streak. Stored days are kept.</summary>
     public bool ListeningStreakEnabled

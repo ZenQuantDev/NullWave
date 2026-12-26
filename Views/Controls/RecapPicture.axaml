@@ -1,0 +1,91 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:NullWave.ViewModels"
+             xmlns:loc="using:NullWave.Helpers.Localization"
+             xmlns:controls="using:NullWave.Views.Controls"
+             xmlns:attached="using:NullWave.Helpers.Attached"
+             x:Class="NullWave.Views.Controls.RecapPicture"
+             x:DataType="vm:RecapViewModel"
+             Width="1080" Height="1920">
+    <!-- Fixed sizes on purpose: this is a picture, not a page. RecapPicture.axaml.cs moves the parts for the short format. -->
+    <UserControl.Styles>
+        <Style Selector="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource BrushTextPrimary}"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        </Style>
+        <Style Selector="TextBlock.head">
+            <Setter Property="FontSize" Value="34"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{StaticResource BrushAccentText}"/>
+            <Setter Property="Margin" Value="0,0,0,18"/>
+        </Style>
+        <Style Selector="TextBlock.rank">
+            <Setter Property="FontSize" Value="36"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="{StaticResource BrushTextMuted}"/>
+        </Style>
+        <Style Selector="TextBlock.name">
+            <Setter Property="FontSize" Value="34"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="MaxLines" Value="2"/>
+        </Style>
+        <Style Selector="TextBlock.sub">
+            <Setter Property="FontSize" Value="26"/>
+            <Setter Property="Foreground" Value="{StaticResource BrushTextMuted}"/>
+        </Style>
+    </UserControl.Styles>
+    <UserControl.DataTemplates>
+        <DataTemplate DataType="vm:RecapRow">
+            <Grid ColumnDefinitions="52,*" Margin="0,0,0,16">
+                <TextBlock Classes="rank" Text="{Binding Label}"/>
+                <StackPanel Grid.Column="1">
+                    <TextBlock Classes="name" Text="{Binding Title}"/>
+                    <TextBlock Classes="sub" Text="{Binding Sub}" IsVisible="{Binding Sub, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
+    </UserControl.DataTemplates>
+
+    <Border Background="{StaticResource BrushBase}" Padding="72">
+        <Grid RowDefinitions="Auto,Auto,*,Auto">
+            <TextBlock Text="{Binding Title}" FontSize="96" FontWeight="Bold" Margin="0,-24,0,32"/>
+
+            <Grid Grid.Row="1" ColumnDefinitions="Auto,*" ColumnSpacing="48" Margin="0,0,0,48">
+                <Border x:Name="CoverBox" Width="420" Height="420" CornerRadius="24" ClipToBounds="True" Background="{StaticResource BrushSurface2}">
+                    <Panel>
+                        <controls:LogoMark Width="160" Height="160"
+                               IsVisible="{Binding CoverPath, Converter={x:Static ObjectConverters.IsNull}}"/>
+                        <Image attached:AsyncImage.DecodeWidth="840" attached:AsyncImage.SourcePath="{Binding CoverPath}" Stretch="UniformToFill"
+                               RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                    </Panel>
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock Classes="sub" Text="{loc:Loc Recap_Minutes}"/>
+                    <TextBlock Text="{Binding Minutes}" FontSize="88" FontWeight="Bold" Foreground="{StaticResource BrushAccentText}"/>
+                    <TextBlock Classes="sub" Text="{loc:Loc Recap_Days}" Margin="0,20,0,0"/>
+                    <TextBlock Text="{Binding Days}" FontSize="56" FontWeight="Bold"/>
+                </StackPanel>
+            </Grid>
+
+            <!-- Five long titles do not fit: then both lists get a little smaller. -->
+            <Viewbox Grid.Row="2" StretchDirection="DownOnly" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,0,0,32">
+            <Grid x:Name="Lists" Width="936" ColumnSpacing="48" RowSpacing="32">
+                <StackPanel>
+                    <TextBlock Classes="head" Text="{loc:Loc Recap_TopSongs}"/>
+                    <ItemsControl ItemsSource="{Binding TopSongs}"/>
+                </StackPanel>
+                <StackPanel x:Name="Artists">
+                    <TextBlock Classes="head" Text="{loc:Loc Recap_TopArtists}"/>
+                    <ItemsControl ItemsSource="{Binding TopArtists}"/>
+                </StackPanel>
+            </Grid>
+            </Viewbox>
+
+            <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="16">
+                <controls:LogoMark Width="48" Height="48"/>
+                <TextBlock Classes="sub" Text="{loc:Loc Recap_MadeWith}" VerticalAlignment="Center"/>
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>

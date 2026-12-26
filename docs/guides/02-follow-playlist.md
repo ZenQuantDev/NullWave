@@ -10,6 +10,8 @@
 - `AddPendingAsync` never calls `_queue.AddPlaylist`: after a crash the whole list would be imported.
 - After 3 failed downloads (`Tries`) only the button tries a song again.
 
+**Built on 26-Dec-2026, hidden.** What real lists showed: about 2,790 entries of public lists had no deleted or private one, so YouTube seems to leave them out, and the title `[Deleted video]` is not checked against YouTube. A video blocked in this country stays in the list and answers "This video is not available": that is not "gone". A video that does not exist answers "This video is unavailable". Not in the menu of the sidebar: the button is on the playlist's page.
+
 **Interfaces that differ from the guide:**
 - `PlaylistDiff.Compare(IReadOnlyList<FollowedEntry> before, IReadOnlyList<PlaylistEntry> now, int shortDays)`
 - `FollowedLists` also has `int ShortDays`, `long LastTriedUtcMs`, `long LastFailedDayUtcMs`; `FollowedItems` also has `int Tries`

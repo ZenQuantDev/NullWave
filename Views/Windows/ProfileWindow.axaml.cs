@@ -1,16 +1,10 @@
 using System;
 using System.IO;
-using System.Linq;
 using System.Threading.Tasks;
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using Avalonia.Layout;
-using Avalonia.Media;
-using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
-using Avalonia.VisualTree;
 using NullWave.Helpers;
 using NullWave.Helpers.Diagnostics;
 using NullWave.Models;
@@ -27,6 +21,7 @@ public partial class ProfileWindow : Window
         InitializeComponent();
         WallpaperChromeSync.Attach(this);
         Loaded += OnWindowLoaded;
+        Closed += (_, _) => (DataContext as UserProfileViewModel)?.Recap?.CloseCommand.Execute(null); // the next profile window starts with the profile
     }
 
     private async void OnWindowLoaded(object? sender, RoutedEventArgs e)
@@ -62,7 +57,12 @@ public partial class ProfileWindow : Window
 
     private void OnWindowKeyDown(object? sender, KeyEventArgs e)
     {
-        if (e.Key == Key.E && e.KeyModifiers == KeyModifiers.Control)
+        if (DataContext is UserProfileViewModel { Recap: { IsOpen: true } recap } && e.Key is Key.Escape or Key.E)
+        {
+            if (e.Key == Key.Escape) recap.CloseCommand.Execute(null); // Ctrl+E would save the profile card behind it
+            e.Handled = true;
+        }
+        else if (e.Key == Key.E && e.KeyModifiers == KeyModifiers.Control)
         {
             ExportProfileCard(ProfileCard, "Picker_ExportProfileCard", "NullWave");
             e.Handled = true;
@@ -86,82 +86,18 @@ public partial class ProfileWindow : Window
     private void OnSavePassClicked(object? sender, RoutedEventArgs e) => ExportProfileCard(PassTile, "Picker_SavePass", "NullWave-pass");
 
 
-    // Renders a part of the window (the profile card, or the pass) to a JPEG or PNG the user picks.
+    // Saves a part of the window (the profile card, or the pass) as a JPEG or PNG the user picks.
     private async void ExportProfileCard(Control target, string titleKey, string suffix)
     {
         if (DataContext is not UserProfileViewModel vm) return;
         vm.EnsureShareAssets();
         vm.ShowArtistPhotos();
-        var topLevel = GetTopLevel(this);
-        if (topLevel == null) return;
-        var file = await topLevel.StorageProvider.SaveFileAsync(new FilePickerSaveOptions
-        {
-            Title = LocalizationService.Instance[titleKey],
-            SuggestedFileName = $"{NullWave.Helpers.FileNamer.ReplaceInvalid(vm.Username)}_{suffix}.jpg",
-            DefaultExtension = "jpg",
-            FileTypeChoices = new[]
-            {
-                new FilePickerFileType(LocalizationService.Instance["Picker_Type_Jpeg"]) { Patterns = new[] { "*.jpg", "*.jpeg" } },
-                new FilePickerFileType(LocalizationService.Instance["Picker_Type_Png"]) { Patterns = new[] { "*.png" } }
-            }
-        });
-
-        if (file == null) return;
-
+        CardMenuButton.IsVisible = false; // a button makes no sense in a picture (its opacity is animated, so that would come too late)
         try
         {
-            var liveSize = target.Bounds.Size;
-
-            target.Measure(new Size(liveSize.Width, double.PositiveInfinity));
-            target.Arrange(new Rect(new Point(0, 0), target.DesiredSize));
-            target.UpdateLayout();
-
-            const double scale = 2.0;
-            var pixelSize = new PixelSize(
-                Math.Max(1, (int)(target.DesiredSize.Width * scale)),
-                Math.Max(1, (int)(target.DesiredSize.Height * scale)));
-
-            // Enlarged by a brush, not by the bitmap's DPI: with a DPI, Avalonia scales what is inside a box with a shadow twice.
-            var ext = Path.GetExtension(file.Path.LocalPath).ToLowerInvariant();
-            var isJpeg = ext is ".jpg" or ".jpeg";
-            var area = new Rect(pixelSize.ToSize(1));
-            using var bitmap = new RenderTargetBitmap(pixelSize);
-            CardMenuButton.IsVisible = false; // a button makes no sense in a picture (its opacity is animated, so that would come too late)
-            try
-            {
-                using var context = bitmap.CreateDrawingContext();
-                if (isJpeg && Background is { } background) context.FillRectangle(background, area); // JPEG has no transparency: round corners would be black
-                context.FillRectangle(new VisualBrush(target) { Stretch = Stretch.Fill }, area);
-            }
-            finally { CardMenuButton.IsVisible = true; }
-
-            // Back to its own place: the parent lays it out again.
-            target.InvalidateMeasure();
-            (target.GetVisualParent() as Layoutable)?.InvalidateArrange();
-
-            await using var outStream = await file.OpenWriteAsync();
-
-            if (isJpeg)
-            {
-                using var pngMs = new MemoryStream();
-                bitmap.Save(pngMs, PngBitmapEncoderOptions.Default);
-                pngMs.Position = 0;
-                using var sk = SkiaSharp.SKBitmap.Decode(pngMs);
-                using var jpg = sk.Encode(SkiaSharp.SKEncodedImageFormat.Jpeg, 92);
-                jpg.SaveTo(outStream);
-            }
-            else
-            {
-                bitmap.Save(outStream, PngBitmapEncoderOptions.Default);
-            }
-
-            vm.TriggerExportSuccessToast();
+            if (await ControlPicture.SaveWithPicker(this, target, titleKey, $"{FileNamer.ReplaceInvalid(vm.Username)}_{suffix}")) vm.TriggerExportSuccessToast();
         }
-        catch (Exception ex)
-        {
-            Log.Error(ex, "Failed to export profile card.");
-            ToastService.Instance.Show(LocalizationService.Instance["Toast_Export_Failed"], ToastType.Error);
-        }
+        finally { CardMenuButton.IsVisible = true; }
     }
 
     private void OnImportShareClicked(object? sender, RoutedEventArgs e)

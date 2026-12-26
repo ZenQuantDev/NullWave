@@ -342,4 +342,71 @@ public class LyricsPanelTests : IDisposable
         Assert.Equal((true, false, true), (vm.Lines[0].IsPast, vm.Lines[1].IsPast, vm.Lines[1].IsCurrent));
         Assert.Equal("Synced lyrics from Fake", vm.Credit);
     }
+
+    private static readonly Lyrics TwoLines = new(LyricsKind.Synced, [new(TimeSpan.FromSeconds(1), "one"), new(TimeSpan.FromSeconds(3), "two")], "Fake");
+    private static NullWave.Models.Track AnySong() => new() { Title = "t", Artist = "a", FilePath = "C:/" + Guid.NewGuid() + ".mp3" };
+
+    [Fact]
+    public async Task Lyrics_load_for_the_full_screen_page_without_opening_the_panel()
+    {
+        var (vm, registry) = Make();
+        registry.Register(new OneAnswer(TwoLines));
+        vm.SetTrack(AnySong());
+
+        vm.IsShownElsewhere = true; // the page opens during a song
+        await Settle(vm);
+        Assert.Equal((NullWave.ViewModels.LyricsPanelState.Lines, false), (vm.State, vm.IsOpen));
+
+        vm.SetTrack(AnySong()); // and the next song starts
+        await Settle(vm);
+        Assert.Equal((NullWave.ViewModels.LyricsPanelState.Lines, false), (vm.State, vm.IsOpen));
+    }
+
+    [Fact]
+    public async Task The_line_moves_for_the_full_screen_page()
+    {
+        var (vm, registry) = Make();
+        registry.Register(new OneAnswer(TwoLines));
+        vm.IsShownElsewhere = true;
+        vm.SetTrack(AnySong());
+        await Settle(vm);
+
+        vm.SetPosition(TimeSpan.FromSeconds(4));
+        Assert.Equal(1, vm.CurrentIndex);
+    }
+
+    [Fact]
+    public async Task Opening_the_page_over_the_open_panel_keeps_the_lyrics_and_closing_both_stops_loading()
+    {
+        var (vm, registry) = Make();
+        registry.Register(new OneAnswer(TwoLines));
+        vm.IsOpen = true;
+        vm.SetTrack(AnySong());
+        await Settle(vm);
+        var line = vm.Lines[0];
+
+        vm.IsShownElsewhere = true;
+        Assert.Same(line, vm.Lines[0]); // not loaded a second time
+        vm.IsShownElsewhere = false;
+        vm.IsOpen = false;
+
+        vm.SetTrack(AnySong());
+        Assert.Equal(NullWave.ViewModels.LyricsPanelState.NoTrack, vm.State);
+    }
+
+    [Fact]
+    public async Task A_panel_that_opens_again_shows_the_line_of_now()
+    {
+        var (vm, registry) = Make();
+        registry.Register(new OneAnswer(TwoLines));
+        vm.IsOpen = true;
+        vm.SetTrack(AnySong());
+        await Settle(vm);
+        vm.IsOpen = false;
+        vm.SetPosition(TimeSpan.FromSeconds(4));
+
+        vm.IsShownElsewhere = true;
+        await Settle(vm);
+        Assert.Equal(1, vm.CurrentIndex);
+    }
 }

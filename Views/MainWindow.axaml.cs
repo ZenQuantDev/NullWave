@@ -259,6 +259,7 @@ public partial class MainWindow : Window
 
     private void OnMainWindowClosing(object? sender, WindowClosingEventArgs e)
     {
+        CloseNowPlaying(); // else the screen would stay on for a window that hides in the tray
         if (HoldClosing(e)) { e.Cancel = true; return; }
         (DataContext as MainViewModel)?.Downloads.StopNow();
         _hangDetector?.Dispose();
@@ -319,6 +320,7 @@ public partial class MainWindow : Window
 
     private void OnKeyDownTunnel(object? sender, KeyEventArgs e)
     {
+        if (e.Key == Key.Escape && IsNowPlayingOpen) { CloseNowPlaying(); e.Handled = true; return; } // before the search and the menus
         // A held key repeats KeyDown; one press of Space must toggle once (arrows keep repeating: seek, volume).
         if (e.Key == Key.Space && _swallowSpaceUp) { e.Handled = true; return; }
         if (IsContestedKey(e.Key) && !ControlOwnsKey(e.Source, e.Key)) HandleShortcut(e);
@@ -368,6 +370,7 @@ public partial class MainWindow : Window
 
     private bool RunShortcut(MainViewModel vm, KeyAction action, Key key)
     {
+        if (IsNowPlayingOpen && !WorksInNowPlaying(action)) return true; // nothing may move behind the page
         var player = vm.Player;
         switch (action)
         {
@@ -399,7 +402,7 @@ public partial class MainWindow : Window
                     SetMenuBarVisible(vm.IsMenuBarVisible);
                 }
                 break;
-            case KeyAction.Fullscreen: ToggleFullscreen(); break;
+            case KeyAction.Fullscreen: if (IsNowPlayingOpen) CloseNowPlaying(); else ToggleFullscreen(); break;
             case KeyAction.PerfOverlay: OnTogglePerfOverlayRequested(); break;
             case KeyAction.OpenSettings: vm.OpenSettingsCommand.Execute(null); break;
             case KeyAction.ShowShortcuts:
@@ -458,6 +461,8 @@ public partial class MainWindow : Window
             yield return new NullWave.ViewModels.Dialogs.PaletteItem(string.Format(loc["Palette_SearchOnline"], q), "", () => OpenOnlineSearch(vm, q), Group: loc["Palette_Group_Online"]);
         }
         commands.Add(new NullWave.ViewModels.Dialogs.PaletteItem(loc["OnlineSearch_Title"], "", () => OpenOnlineSearch(vm), Group: loc["Palette_Group_App"]));
+        if (DevMode.ShowFutureFeatures)
+            commands.Add(new NullWave.ViewModels.Dialogs.PaletteItem(loc["Player_NowPlaying"], "", OpenNowPlaying, Group: loc["Palette_Group_Playback"]));
         var dialog = new NullWave.Views.Dialogs.CommandPaletteDialog { DataContext = new NullWave.ViewModels.Dialogs.CommandPaletteViewModel(commands, Tracks) };
         await dialog.ShowDialog(this);
     }

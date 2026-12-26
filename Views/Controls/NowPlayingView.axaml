@@ -1,0 +1,110 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:NullWave.ViewModels"
+             xmlns:material="using:Material.Icons.Avalonia"
+             xmlns:loc="using:NullWave.Helpers.Localization"
+             xmlns:attached="using:NullWave.Helpers.Attached"
+             xmlns:controls="using:NullWave.Views.Controls"
+             x:Class="NullWave.Views.Controls.NowPlayingView"
+             x:DataType="vm:MainViewModel"
+             AutomationProperties.Name="{loc:Loc Player_NowPlaying}">
+    <!-- Always white on dark, whatever the theme: a white page is a lamp in a dark room, and the text lies on a picture. -->
+    <UserControl.Styles>
+        <Style Selector="TextBlock.on-stage"><Setter Property="Foreground" Value="White"/></Style>
+        <Style Selector="Button.stage-btn">
+            <Setter Property="Width" Value="48"/>
+            <Setter Property="Height" Value="48"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="CornerRadius" Value="{StaticResource RadiusFull}"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.stage-btn:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#33FFFFFF"/>
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
+        <Style Selector="Button.stage-btn.play">
+            <Setter Property="Width" Value="64"/>
+            <Setter Property="Height" Value="64"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="Foreground" Value="Black"/>
+        </Style>
+        <Style Selector="Button.stage-btn.play:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#DDDDDD"/>
+            <Setter Property="Foreground" Value="Black"/>
+        </Style>
+        <Style Selector="UserControl.motion :is(Control).fades">
+            <Setter Property="Transitions">
+                <Transitions><DoubleTransition Property="Opacity" Duration="{DynamicResource DurationProgress}"/></Transitions>
+            </Setter>
+        </Style>
+    </UserControl.Styles>
+
+    <Panel Background="Black">
+        <!-- A tiny copy of the cover, stretched: as soft as a blur, without the cost of one. -->
+        <Image x:Name="Back" attached:AsyncImage.DecodeWidth="24" attached:AsyncImage.SourcePath="{Binding Player.AlbumArtPath}"
+               Stretch="UniformToFill" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+        <Border Background="#B3000000"/>
+
+        <Grid RowDefinitions="*,Auto" attached:PixelShiftBehavior.IsEnabled="True">
+            <Grid x:Name="Body" Margin="36,40,36,0" ColumnSpacing="24" RowSpacing="16">
+                <StackPanel x:Name="Song" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
+                    <Border x:Name="CoverBox" HorizontalAlignment="Center" CornerRadius="12" ClipToBounds="True" Background="#22FFFFFF" Margin="0,0,0,12">
+                        <Panel>
+                            <Image x:Name="Cover" Stretch="UniformToFill"/>
+                            <material:MaterialIcon Kind="{Binding Player.ArtPlaceholderKind}" IsVisible="{Binding !Player.HasAlbumArt}"
+                                                   Width="96" Height="96" Foreground="#99FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Panel>
+                    </Border>
+                    <TextBlock x:Name="SongTitle" Classes="on-stage" Text="{Binding Player.CurrentTrackDisplay}" FontWeight="SemiBold"
+                               TextAlignment="Center" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock x:Name="SongArtist" Classes="on-stage" Text="{Binding Player.CurrentArtistOrNowPlayingDisplay}" Opacity="0.8"
+                               TextAlignment="Center" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+                <controls:LyricsView x:Name="Words" IsStage="True" MaxWidth="1100"/>
+            </Grid>
+
+            <StackPanel x:Name="Controls" Classes="fades" Grid.Row="1" MaxWidth="1000" Margin="36,12,36,28" Spacing="12"
+                        IsEnabled="{Binding Player.CurrentTrack, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" IsVisible="{Binding !Player.IsRadio}">
+                    <TextBlock Classes="on-stage" Text="{Binding Player.PositionDisplay}" MinWidth="52" TextAlignment="Right" FontSize="16" VerticalAlignment="Center"/>
+                    <controls:WaveSeekBar x:Name="Seek" Grid.Column="1" Height="44" Minimum="0" Maximum="1" Value="{Binding Player.Position, Mode=OneWay}"
+                                          IsPlaying="{Binding Player.IsPlaying}" FrameIntervalMs="{Binding WaveFrameIntervalMs}"
+                                          WaveBrush="White" GrooveBrush="#55FFFFFF" ThumbBrush="White"
+                                          AutomationProperties.Name="{loc:Loc MiniPlayer_Seek_Name}"/>
+                    <TextBlock Grid.Column="2" Classes="on-stage" Text="{Binding Player.DurationDisplay}" MinWidth="52" FontSize="16" VerticalAlignment="Center"/>
+                </Grid>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="8" IsVisible="{Binding Player.IsRadio}">
+                    <Ellipse Width="8" Height="8" Fill="{StaticResource BrushRed}" VerticalAlignment="Center" IsVisible="{Binding !Player.IsBuffering}"/>
+                    <TextBlock Classes="on-stage" Text="{loc:Loc MiniPlayer_LiveStream}" FontSize="16" IsVisible="{Binding !Player.IsBuffering}"/>
+                    <TextBlock Classes="on-stage" Text="{loc:Loc Player_Status_Buffering}" FontSize="16" IsVisible="{Binding Player.IsBuffering}"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="20">
+                    <Button Classes="stage-btn" Command="{Binding Player.PreviousTrackCommand}" VerticalAlignment="Center"
+                            ToolTip.Tip="{loc:Loc MiniPlayer_Tooltip_Previous}" AutomationProperties.Name="{loc:Loc MiniPlayer_Tooltip_Previous}">
+                        <material:MaterialIcon Kind="SkipPrevious" Width="32" Height="32"/>
+                    </Button>
+                    <Button x:Name="Play" Classes="stage-btn play" Command="{Binding Player.PlayPauseCommand}"
+                            ToolTip.Tip="{loc:Loc MiniPlayer_Tooltip_PlayPause}" AutomationProperties.Name="{loc:Loc MiniPlayer_Tooltip_PlayPause}">
+                        <material:MaterialIcon Kind="{Binding Player.PlayPauseIconKind}" Width="36" Height="36"/>
+                    </Button>
+                    <Button Classes="stage-btn" Command="{Binding Player.NextTrackCommand}" VerticalAlignment="Center"
+                            ToolTip.Tip="{loc:Loc MiniPlayer_Tooltip_Next}" AutomationProperties.Name="{loc:Loc MiniPlayer_Tooltip_Next}">
+                        <material:MaterialIcon Kind="SkipNext" Width="32" Height="32"/>
+                    </Button>
+                </StackPanel>
+            </StackPanel>
+        </Grid>
+
+        <Button x:Name="CloseButton" Classes="stage-btn fades" Click="OnCloseClick" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="16"
+                ToolTip.Tip="{loc:Loc NowPlaying_Close}" AutomationProperties.Name="{loc:Loc NowPlaying_Close}">
+            <material:MaterialIcon Kind="Close" Width="28" Height="28"/>
+        </Button>
+        <!-- Over everything while the controls are hidden: no pointer, and the first click only brings them back. -->
+        <Panel x:Name="Curtain" Background="Transparent" Cursor="None" IsVisible="False"/>
+    </Panel>
+</UserControl>

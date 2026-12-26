@@ -288,6 +288,21 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     public NavigationViewModel Nav { get; private set; } = null!;
     public QueueViewModel Queue { get; private set; } = null!;
     public LyricsViewModel Lyrics { get; private set; } = null!;
+
+    private Action? _nowPlayingChanged;
+    private bool _isNowPlayingOpen;
+
+    /// <summary>The full-screen player is open: it needs the lyrics, and the screen stays on while music plays.</summary>
+    public bool IsNowPlayingOpen
+    {
+        get => _isNowPlayingOpen;
+        set
+        {
+            if (_isNowPlayingOpen == value) return;
+            _isNowPlayingOpen = Lyrics.IsShownElsewhere = value;
+            _nowPlayingChanged?.Invoke();
+        }
+    }
     public FileBrowserViewModel FileBrowser { get; private set; } = null!;
     public LibraryService LibraryService => _library;
     internal (int Downloads, bool Backfill) BackgroundWork => (_downloadService?.ActiveDownloads ?? 0, _enrichment?.IsBackfilling ?? false);
@@ -384,6 +399,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     public void SaveOnExit()
     {
         _songKeysStop.Cancel();
+        _follow.Dispose();
+        _systemNotifications?.Dispose();
         Profile.SaveNow();
         Player.Dispose();
         // Flushes the queued position write. Bounded: a backup holding the database must not hang the quit.
@@ -422,7 +439,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         WirePlaybackEventsForPlugins();
 
         var awake = new KeepAwake();
-        void UpdateAwake() => awake.Update(_prefsService.Current.KeepAwakeWhilePlaying, Player.State);
+        void UpdateAwake() => awake.Update(_prefsService.Current.KeepAwakeWhilePlaying, Player.State, screen: IsNowPlayingOpen);
+        _nowPlayingChanged = UpdateAwake;
         Player.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(PlayerViewModel.State)) UpdateAwake(); };
         _prefsService.Changed += changed =>
         {

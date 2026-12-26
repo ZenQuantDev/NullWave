@@ -31,18 +31,18 @@ Sizes: S = small, M = medium, L = large. **(memory)** = not checked on 25-Dec-20
 | Order (proposal) | Feature | Size | Needs first | State | Guide |
 |---|---|---|---|---|---|
 | 1st | 1. Song history | S | - | **Decided** (owner): for everyone, with a switch; in 0.7.2, own table. **Built**, not released | [01](guides/01-song-history.md) |
-| 2nd | 2. Follow a YouTube playlist | M-L | - | idea | [02](guides/02-follow-playlist.md) |
+| 2nd | 2. Follow a YouTube playlist | M-L | - | **Built**, hidden | [02](guides/02-follow-playlist.md) |
 | 3rd | 4. Phone folder that updates itself | M | a test with the phone | idea | [04](guides/04-phone-folder.md) |
-| 4th | 5. System notifications | S-M | a test on Windows | one of the five hidden features | [05](guides/05-system-notifications.md) |
+| 4th | 5. System notifications | S-M | a click on a message, by hand | **Built**, hidden | [05](guides/05-system-notifications.md) |
 | 5th | 9. Album version instead of the video | M | a count on the owner's library | idea | [09](guides/09-album-version.md) |
 | 6th | 3. "A month ago" mix | S | 1, and two months of history | **Built**, hidden | [03](guides/03-month-ago-mix.md) |
-| 7th | 8. Full-screen player | M | the owner picks a design | one of the five | [08](guides/08-full-screen-player.md) |
+| 7th | 8. Full-screen player | M | - | **Built**, hidden | [08](guides/08-full-screen-player.md) |
 | 8th | 6. New songs from your artists | M | - | idea | [06](guides/06-new-songs-from-artists.md) |
 | 9th | 7. Quieter while friends talk | M | try Discord's own setting first | idea | [07](guides/07-quieter-while-talking.md) |
-| 10th | 11. Yearly recap | M | 1; phone plays (0.8.0) | one of the five | [11](guides/11-yearly-recap.md) |
+| 10th | 11. Yearly recap | M | 1; phone plays (0.8.0) | **Built**, hidden until 0.8.0 | [11](guides/11-yearly-recap.md) |
 | 11th | 10. Music that learns your game | M | 1, 5 | idea; the simple version is [research 16](RESEARCH.md) | [10](guides/10-game-music.md) |
 | 12th | 12. Downloadable wallpapers | M | pictures the owner picks, a repository | one of the five | [12](guides/12-wallpapers.md) |
-| 13th | 13. Your own transition | M | - | idea | [13](guides/13-own-transition.md) |
+| 13th | 13. Your own transition | M | listening to it | **Built**, hidden | [13](guides/13-own-transition.md) |
 | 14th | 14. Library sync | L | pairing steps 1, 2, 5b, 7, tested on two real devices; lasting song keys (0.7.2) | one of the five | [14](guides/14-library-sync.md) |
 
 **Three to start with:** 1, 2 and 4. They fit how the owner listens: songs from YouTube, mostly on the phone.
@@ -199,7 +199,7 @@ What reading the code changed since the first list:
 
 **What the user gets.** A message from Windows or Linux when something finished while NullWave was not in front: a playlist was imported, a download failed, a followed list has new songs.
 
-**Today.** `NotificationRouter.Decide` holds the rules and has tests, but nothing calls it. `ToastService` shows messages only in the window.
+**Today.** Built on 26-Dec-2026, hidden (see the top of [guide 05](guides/05-system-notifications.md)). Open: what a click does, and a try on Linux.
 
 **Logic.**
 - One switch, "Also show as system notifications", **off by default**, under the three switches that exist.
@@ -396,7 +396,7 @@ A  Cover and lyrics            B  Lyrics first                C  Calm
 
 **What the user gets.** They decide how song A goes into song B, once, and hear it like that every time. Spotify added [custom transitions](https://newsroom.spotify.com/2025-12-29/year-in-features) in 2025.
 
-**Today.** Crossfade with silence skipping exists for all songs alike. `PlaybackService.CrossfadeToAsync(next, duration, startSeconds)` can already start the next song in the middle. The track editor draws a waveform.
+**Today.** Built on 26-Dec-2026, hidden (see the top of [guide 13](guides/13-own-transition.md)); how it sounds is for the owner to judge. Before that: crossfade with silence skipping exists for all songs alike. `PlaybackService.CrossfadeToAsync(next, duration, startSeconds)` can already start the next song in the middle. The track editor draws a waveform.
 
 **Logic.**
 - Three numbers per pair: where A stops, where B starts, how long they overlap (0 to 12 s).

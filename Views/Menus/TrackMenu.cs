@@ -59,6 +59,8 @@ public static class TrackMenu
         }
         if (!many && TrackEditService.CanEdit(track) && track.Duration > TimeSpan.Zero)
             entries.Add(AppMenu.Action(L["ContextMenu_CutSplit"], MaterialIconKind.ContentCut, () => _ = CutAsync(root, track)));
+        if (!many && onPlaylist && root.Playlist.NextForTransition(track) is { } next)
+            entries.Add(AppMenu.Action(L["Transition_Menu"], MaterialIconKind.Transition, () => _ = TransitionAsync(root, track, next)));
         if (many && targets.All(TrackEditService.CanEdit))
             entries.Add(AppMenu.Action(L["ContextMenu_Merge"], MaterialIconKind.CallMerge, () => _ = MergeAsync(root, targets)));
         if (targets.Any(TrackEditService.CanEdit) || targets.Any(t => File.Exists(t.AlbumArtPath)))
@@ -126,6 +128,20 @@ public static class TrackMenu
         }
         finally { root.Player.PreviewFinished -= Ended; }
         if (made is > 0) ToastService.Instance.Show(string.Format(LocalizationService.Instance["TrackEdit_Done"], made), Models.ToastType.Success);
+    }
+
+    private static async System.Threading.Tasks.Task TransitionAsync(MainViewModel root, Track track, Track next)
+    {
+        Dialogs.TransitionDialog? dialog = null;
+        void Ended(Track t) => dialog?.PreviewEnded(t);
+        root.Player.PreviewFinished += Ended;
+        try
+        {
+            var fade = root.Settings.CrossfadeEnabled ? root.Settings.CrossfadeDurationSeconds : 3;
+            await DialogService.Instance.ShowDialogAsync<bool?>(() => dialog = new Dialogs.TransitionDialog(track, next, root.Player.Transitions!, fade,
+                root.Player.PlayPreview, root.Player.EndPreview));
+        }
+        finally { root.Player.PreviewFinished -= Ended; }
     }
 
     private static async System.Threading.Tasks.Task MergeAsync(MainViewModel root, IReadOnlyList<Track> tracks)

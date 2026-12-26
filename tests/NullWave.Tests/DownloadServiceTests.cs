@@ -335,6 +335,38 @@ public class DownloadServiceTests : IDisposable
         Assert.Equal(source == TrackSource.YouTube, found.Thumbnail != null);
     }
 
+    private async Task<PlaylistReading> ReadListed(string text)
+    {
+        Environment.SetEnvironmentVariable("FAKE_YTDLP_MODE", "playlist_file");
+        File.WriteAllText(Path.Combine(_downloadDir, "list.txt"), text);
+        using var db = new DatabaseService();
+        using var library = new LibraryService(db, null, _prefs, startBackgroundWork: false);
+        return await new DownloadService(library, _prefs, null!).ReadPlaylistAsync("https://www.youtube.com/playlist?list=PLx", 0, default);
+    }
+
+    [Fact]
+    public async Task A_list_is_read_with_its_gone_videos()
+    {
+        var read = await ReadListed("""
+            {"id":"aaaaaaaaaaa","title":"Listed Song","channel":"Artist","playlist_title":"A list"}
+            {"id":"bbbbbbbbbbb","title":"[Deleted video]","channel":null}
+            {"id":"ccccccccccc","title":"[Private video]"}
+            {"id":"ddddddddddd","title":"[Deleted video]","channel":"A band that calls a song so"}
+            """);
+        Assert.Null(read.Error);
+        Assert.Equal("A list", read.Title);
+        Assert.Equal([false, true, true, false], read.Entries.Select(e => e.Gone));
+        Assert.EndsWith("aaaaaaaaaaa", read.Entries[0].Url);
+    }
+
+    [Fact]
+    public async Task A_missing_list_is_an_error_and_not_an_empty_list()
+    {
+        var read = await ReadListed("ERROR: [youtube:tab] PLx: YouTube said: The playlist does not exist.");
+        Assert.Contains("does not exist", read.Error);
+        Assert.Empty(read.Entries);
+    }
+
     [Fact]
     public async Task Playlist_listing_uses_the_browser_cookies()
     {

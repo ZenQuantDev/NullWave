@@ -10,36 +10,38 @@ namespace NullWave.Services;
 /// request by themselves when NullWave ends, so a crash cannot leave the PC awake.</summary>
 public sealed class KeepAwake
 {
-    private readonly Action<bool> _apply;
-    private bool _held;
+    private readonly Action<bool, bool> _apply;
+    private bool _held, _screenHeld;
     private DBusConnection? _inhibitor;
 
-    public KeepAwake() => _apply = OperatingSystem.IsWindows() ? ApplyWindows : OperatingSystem.IsLinux() ? ApplyLinux : _ => { };
-    internal KeepAwake(Action<bool> apply) => _apply = apply;
+    public KeepAwake() => _apply = OperatingSystem.IsWindows() ? ApplyWindows : OperatingSystem.IsLinux() ? ApplyLinux : (_, _) => { };
+    internal KeepAwake(Action<bool, bool> apply) => _apply = apply;
 
     /// <summary>Call on the UI thread only: Windows ties the request to the calling thread.</summary>
-    public void Update(bool enabled, PlaybackState state)
+    /// <param name="screen">The full-screen player is open: the screen stays on too, whatever the setting says.</param>
+    public void Update(bool enabled, PlaybackState state, bool screen = false)
     {
-        var hold = enabled && state == PlaybackState.Playing;
-        if (hold == _held) return;
-        _held = hold;
-        _apply(hold);
-        Log.Debug("[KeepAwake] {State}", hold ? "on" : "off");
+        var playing = state == PlaybackState.Playing;
+        var (hold, holdScreen) = (playing && (enabled || screen), playing && screen);
+        if (hold == _held && holdScreen == _screenHeld) return;
+        (_held, _screenHeld) = (hold, holdScreen);
+        _apply(hold, holdScreen);
+        Log.Debug("[KeepAwake] {State}", holdScreen ? "on, with the screen" : hold ? "on" : "off");
     }
 
-    private const uint Continuous = 0x80000000, SystemRequired = 0x00000001;
+    private const uint Continuous = 0x80000000, SystemRequired = 0x00000001, DisplayRequired = 0x00000002;
 
     [DllImport("kernel32.dll")]
     private static extern uint SetThreadExecutionState(uint flags);
 
-    private static void ApplyWindows(bool hold)
+    private static void ApplyWindows(bool hold, bool screen)
     {
-        // Without ES_DISPLAY_REQUIRED the screen may still turn off.
-        if (SetThreadExecutionState(hold ? Continuous | SystemRequired : Continuous) == 0)
+        // Without DisplayRequired the screen may still turn off.
+        if (SetThreadExecutionState(Continuous | (hold ? SystemRequired : 0) | (screen ? DisplayRequired : 0)) == 0)
             Log.Warning("[KeepAwake] Windows refused the request");
     }
 
-    private void ApplyLinux(bool hold)
+    private void ApplyLinux(bool hold, bool screen) // the desktop keeps the screen on with every request
     {
         _inhibitor?.Dispose(); // the desktop ends the inhibition when its connection closes
         _inhibitor = null;

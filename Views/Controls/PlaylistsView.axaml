@@ -84,6 +84,29 @@
                                 <TextBlock Text="{loc:Loc Playlist_ImportM3u}"/>
                             </StackPanel>
                         </Button>
+                        <Button Classes="icon-btn" ToolTip.Tip="{loc:Loc Follow_Menu}" AutomationProperties.Name="{loc:Loc Follow_Menu}"
+                                Command="{Binding Playlist.FollowLinkCommand}" IsVisible="{Binding Playlist.ShowFollowButton}">
+                            <material:MaterialIcon Kind="Youtube" Width="18" Height="18"/>
+                        </Button>
+                    </StackPanel>
+                    <!-- Only for a playlist that follows a YouTube playlist -->
+                    <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding Playlist.IsFollowed}">
+                        <material:MaterialIcon Kind="Youtube" Width="16" Height="16" Foreground="{StaticResource BrushTextSecondary}" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding Playlist.FollowStatus}" IsVisible="{Binding !Playlist.HasNewSongs}" VerticalAlignment="Center"
+                                   Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeSm}"/>
+                        <TextBlock Text="{Binding Playlist.NewSongsText}" IsVisible="{Binding Playlist.HasNewSongs}" VerticalAlignment="Center"
+                                   Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeSm}" FontWeight="SemiBold"/>
+                        <Button Classes="secondary" Content="{loc:Loc Follow_Add}" Command="{Binding Playlist.AddNewSongsCommand}" IsVisible="{Binding Playlist.HasNewSongs}"/>
+                        <Button Classes="ghost" Content="{loc:Loc Follow_Dismiss}" Command="{Binding Playlist.DismissNewSongsCommand}" IsVisible="{Binding Playlist.HasNewSongs}"/>
+                        <Button Classes="icon-btn" ToolTip.Tip="{loc:Loc Follow_Options}" AutomationProperties.Name="{loc:Loc Follow_Options}">
+                            <material:MaterialIcon Kind="DotsVertical" Width="18" Height="18"/>
+                            <Button.Flyout>
+                                <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                                    <MenuItem Header="{loc:Loc Follow_Auto}" ToggleType="CheckBox" IsChecked="{Binding Playlist.AutoAddNewSongs, Mode=TwoWay}"/>
+                                    <MenuItem Header="{loc:Loc Follow_Stop}" Command="{Binding Playlist.StopFollowingCommand}"/>
+                                </MenuFlyout>
+                            </Button.Flyout>
+                        </Button>
                     </StackPanel>
                 </StackPanel>
             </Grid>
@@ -321,6 +344,25 @@
                                           Fill="{StaticResource BrushGreen}" IsVisible="{Binding FilePath, Converter={x:Static ObjectConverters.IsNotNull}}"/>
                                     <Path Data="{x:Static helpers:RowIcons.CloudOff16}" Stretch="None" Width="16" Height="16"
                                           Fill="{StaticResource BrushTextMuted}" IsVisible="{Binding FilePath, Converter={x:Static ObjectConverters.IsNull}}"/>
+                                    <Border Background="Transparent" ToolTip.Tip="{loc:Loc Follow_Gone}" AutomationProperties.Name="{loc:Loc Follow_Gone}">
+                                        <Border.IsVisible>
+                                            <MultiBinding Converter="{x:Static converters:GoneOnlineConverter.Instance}">
+                                                <Binding Path="Url"/>
+                                                <Binding Path="FilePath"/>
+                                                <Binding Path="$parent[ListBox].((vm:MainViewModel)DataContext).Playlist.GoneLinks"/>
+                                            </MultiBinding>
+                                        </Border.IsVisible>
+                                        <Path Data="{x:Static helpers:RowIcons.LinkOff16}" Stretch="None" Width="16" Height="16" Fill="{StaticResource BrushTextSecondary}"/>
+                                    </Border>
+                                    <Border Background="Transparent" ToolTip.Tip="{loc:Loc Transition_Mark}" AutomationProperties.Name="{loc:Loc Transition_Mark}">
+                                        <Border.IsVisible>
+                                            <MultiBinding Converter="{x:Static converters:IdListedConverter.Instance}">
+                                                <Binding Path="Id"/>
+                                                <Binding Path="$parent[ListBox].((vm:MainViewModel)DataContext).Playlist.OwnTransitions"/>
+                                            </MultiBinding>
+                                        </Border.IsVisible>
+                                        <Path Data="{x:Static helpers:RowIcons.Transition16}" Stretch="None" Width="16" Height="16" Fill="{StaticResource BrushTextSecondary}"/>
+                                    </Border>
                                 </StackPanel>
                             </StackPanel>
 

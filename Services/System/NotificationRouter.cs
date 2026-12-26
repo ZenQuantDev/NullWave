@@ -6,8 +6,7 @@ namespace NullWave.Services;
 public readonly record struct NotificationRoute(bool InApp, bool Native);
 
 /// <summary>
-/// Foundation for ROADMAP Phase 25 (not wired in yet; <see cref="ToastService"/> still decides alone).
-/// Rules: errors always show in the app; a switched-off type shows nowhere; a native toast is only for a window the person
+/// Asked by <see cref="ToastService"/> for finished work, reminders and errors. Rules: errors always show in the app; a switched-off type shows nowhere; a native toast is only for a window the person
 /// is not looking at, and only if the native sink is on; with the app in focus the in-app toast is enough.
 /// </summary>
 public static class NotificationRouter

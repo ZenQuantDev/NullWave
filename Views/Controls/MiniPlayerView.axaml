@@ -230,6 +230,9 @@
             <Button Classes="player-btn" Classes.active="{Binding Lyrics.IsOpen}" Command="{Binding ToggleLyricsCommand}" VerticalAlignment="Center" ToolTip.Tip="{loc:Loc MiniPlayer_Tooltip_Lyrics}" AutomationProperties.Name="{loc:Loc MiniPlayer_Tooltip_Lyrics}">
                 <material:MaterialIcon Kind="CommentQuoteOutline" Width="20" Height="20"/>
             </Button>
+            <Button Classes="player-btn" Click="OnNowPlayingClick" IsVisible="{Binding Source={x:Static helpers:DevMode.ShowFutureFeatures}}" VerticalAlignment="Center" ToolTip.Tip="{loc:Loc Player_NowPlaying}" AutomationProperties.Name="{loc:Loc Player_NowPlaying}">
+                <material:MaterialIcon Kind="ArrowExpandAll" Width="20" Height="20"/>
+            </Button>
             <Button Classes="player-btn" Classes.active="{Binding Queue.IsOpen}" Command="{Binding ToggleQueueCommand}" VerticalAlignment="Center" ToolTip.Tip="{loc:Loc MiniPlayer_Tooltip_Queue}">
                 <material:MaterialIcon Kind="PlaylistPlay" Width="20" Height="20"/>
             </Button>

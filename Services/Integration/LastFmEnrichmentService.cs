@@ -203,7 +203,7 @@ public partial class LastFmEnrichmentService
 
                 timer.Stop();
                 Log.Information("[LastFmEnrichment] Batch backfill complete in {ElapsedMs}ms.", timer.ElapsedMilliseconds);
-                ToastService.Instance.Show(string.Format(LocalizationService.Instance["Toast_Enrich_Done"], enrichedCount), ToastType.Success, 5000);
+                ToastService.Instance.Show(string.Format(LocalizationService.Instance["Toast_Enrich_Done"], enrichedCount), ToastType.Success, 5000, important: true);
             }
             catch (OperationCanceledException)
             {

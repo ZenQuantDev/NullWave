@@ -8,6 +8,7 @@ using Avalonia.Animation.Easings;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Styling;
 using NullWave.Models;
@@ -132,6 +133,8 @@ public partial class MiniPlayerView : Border
         if (sender is RangeBase bar && DataContext is MainViewModel vm && vm.Player != null)
             vm.Player.SeekTo((float)bar.Value);
     }
+
+    private void OnNowPlayingClick(object? sender, RoutedEventArgs e) => (TopLevel.GetTopLevel(this) as MainWindow)?.OpenNowPlaying();
 
     private void OnVolumeWheelChanged(object? sender, PointerWheelEventArgs e)
     {

@@ -9,6 +9,8 @@
 - F11 and Alt+Enter close the page as Esc does.
 - The page keeps the window state it found, `Maximized` too, in its own field, not in `_lastNonFullscreenState`.
 
+**Built on 26-Dec-2026, hidden.** Differences from the text below: `Views/MainWindow.NowPlaying.cs` opens and closes it, and the page is made new each time. The layers below are hidden (`MainLayer.IsVisible`), not disabled: Tab cannot reach them and nothing is drawn. `NowPlayingLayout` (with tests) decides form and cover size. Covers do not go through `BitmapCacheService`: it counts pictures, not megabytes. `LyricsView.IsStage` in place of `ShowHeader`: only the lines, white, in the view's `FontSize`. The gamepad needed no code: Back sends Escape. No `IdleHider.SetHeld` for menus: the page has none.
+
 **Goal:** A page only for the playing song, over the whole screen, for a TV, a second screen or the sofa.
 
 **Architecture:** `NowPlayingView` is one more layer in `RootPanel` of the main window, above everything but toasts and the gamepad hints. It uses the player's and the lyrics' view models that exist, so nothing is loaded or played twice.

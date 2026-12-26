@@ -31,6 +31,13 @@ public class ToastService : INotifyPropertyChanged
     /// <summary>Says whether a kind of toast may appear; set from the notification settings. Errors and High priority always pass.</summary>
     public Func<ToastType, bool> IsTypeEnabled { get; set; } = _ => true;
 
+    /// <summary>Hands a message to the operating system: title, text, failed, also shown in the window. False when the system does not take it. Null: not available.</summary>
+    public Func<string, string, bool, bool, bool>? Native { get; set; }
+    /// <summary>The user wants system notifications.</summary>
+    public Func<bool> NativeEnabled { get; set; } = () => false;
+    /// <summary>The user is looking at NullWave (any of its windows). Asked on the UI thread.</summary>
+    public Func<bool> AppFocused { get; set; } = () => true;
+
     public const int MaxVisibleToasts = 4;
     public const int MaxQueuedToasts = 8;
 
@@ -85,6 +92,9 @@ public class ToastService : INotifyPropertyChanged
         lock (_overflowLock) _overflow.Clear();
         lock (_toastsLock) ActiveToasts.Clear();
         IsTypeEnabled = _ => true;
+        Native = null;
+        NativeEnabled = () => false;
+        AppFocused = () => true;
     }
 
     //  Live activity (scope = reuse existing instead of stacking)
@@ -177,6 +187,7 @@ public class ToastService : INotifyPropertyChanged
         // carry the linger time so DisplayToast schedules it when it finally shows.
         RunOnUiThread(() =>
         {
+            if (OnlyInSystem(notification, IsTypeEnabled(finalType))) { Dismiss(notification); return; }
             notification.DurationMs = lingerMs;
             if (ActiveToasts.Contains(notification)) ScheduleDismiss(notification, lingerMs);
         });
@@ -184,11 +195,12 @@ public class ToastService : INotifyPropertyChanged
 
     //  Pathway 3: grouped + actionable toast
     /// <summary>Shows a toast. Switched-off kinds (see the notification settings) are skipped unless they are errors or high priority; at most a few are visible and the rest wait in a queue. A call with a scope updates the toast already showing for that scope instead of adding another.</summary>
+    /// <param name="important">Work that took a while, or a reminder: goes to the system when NullWave is not in front. Errors do so by themselves.</param>
     public LiveNotification Show(
         string message, ToastType type = ToastType.Info, int durationMs = 4000,
         string title = "", string detailedMessage = "",
         string? actionText = null, Action? actionCallback = null, string? scope = null,
-        ToastPriority priority = ToastPriority.Normal)
+        ToastPriority priority = ToastPriority.Normal, bool important = false)
     {
         // Muted kind: hand back a detached toast so callers that update the result keep working.
         if (type != ToastType.Error && priority != ToastPriority.High && !IsTypeEnabled(type))
@@ -236,9 +248,29 @@ public class ToastService : INotifyPropertyChanged
             notification.ActionCommand = null;
         }
 
-        if (existing == null) AddToast(notification);
-        else ScheduleDismiss(notification, durationMs); // resets countdown on reuse
+        void ShowInWindow()
+        {
+            if (existing == null) AddToast(notification);
+            else ScheduleDismiss(notification, durationMs); // resets countdown on reuse
+        }
+
+        if (!important && type != ToastType.Error) ShowInWindow();
+        else RunOnUiThread(() =>
+        {
+            if (!OnlyInSystem(notification, typeEnabled: true)) ShowInWindow();
+            else if (existing != null) Dismiss(existing);
+        });
         return notification;
+    }
+
+    /// <summary>Offers a message to the system. True when the system took it and the window does not have to show it.</summary>
+    private bool OnlyInSystem(LiveNotification n, bool typeEnabled)
+    {
+        var route = NotificationRouter.Decide(n.Type, typeEnabled, NativeEnabled(), AppFocused());
+        if (!route.Native || Native is not { } native) return false;
+        var inWindow = route.InApp || n.ShowActionButton; // the system's message has no button
+        // Never DetailedMessage: it can hold paths.
+        return native(n.Title, n.Message, n.Type == ToastType.Error, inWindow) && !inWindow;
     }
 
     //  Hover-pause

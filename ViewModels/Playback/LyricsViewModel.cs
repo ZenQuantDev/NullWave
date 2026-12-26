@@ -29,7 +29,7 @@ public sealed class LyricsLineItem(string text, TimeSpan time = default) : ViewM
 public sealed class LyricsViewModel : ViewModelBase
 {
     private readonly LyricsService _lyrics;
-    private bool _isOpen;
+    private bool _isOpen, _isShownElsewhere;
     private Track? _track;
     private Lyrics? _current;
     private int _currentIndex = -1;
@@ -91,11 +91,27 @@ public sealed class LyricsViewModel : ViewModelBase
         set
         {
             if (_isOpen == value) return;
+            var wanted = Wanted;
             _isOpen = value;
             OnPropertyChanged();
-            if (value) _ = LoadAsync(); // a source may have been turned on since last time
+            if (!wanted) _ = LoadAsync(); // a source may have been turned on since last time
         }
     }
+
+    /// <summary>The full-screen player shows the lyrics too, without opening the side panel.</summary>
+    public bool IsShownElsewhere
+    {
+        get => _isShownElsewhere;
+        set
+        {
+            if (_isShownElsewhere == value) return;
+            var wanted = Wanted;
+            _isShownElsewhere = value;
+            if (!wanted) _ = LoadAsync();
+        }
+    }
+
+    private bool Wanted => IsOpen || IsShownElsewhere;
 
     public LyricsPanelState State
     {
@@ -145,7 +161,7 @@ public sealed class LyricsViewModel : ViewModelBase
         private set { if (_currentIndex == value) return; _currentIndex = value; OnPropertyChanged(); }
     }
 
-    /// <summary>Switches to another song. The lyrics are only fetched while the panel is open.</summary>
+    /// <summary>Switches to another song. The lyrics are only fetched while something shows them.</summary>
     public void SetTrack(Track? track)
     {
         if (ReferenceEquals(track, _track)) return;
@@ -154,21 +170,21 @@ public sealed class LyricsViewModel : ViewModelBase
         OnPropertyChanged(nameof(Title));
         OnPropertyChanged(nameof(Artist));
         OnPropertyChanged(nameof(ArtPath));
-        if (IsOpen) _ = LoadAsync();
+        if (Wanted) _ = LoadAsync();
         else Clear(LyricsPanelState.NoTrack); // loaded again when opened
     }
 
     /// <summary>A source may have been turned on in Settings: look again if the panel still says none is on.</summary>
     public void RefreshIfNoSource()
     {
-        if (IsOpen && State == LyricsPanelState.NoSource && _lyrics.IsAvailable) _ = LoadAsync();
+        if (Wanted && State == LyricsPanelState.NoSource && _lyrics.IsAvailable) _ = LoadAsync();
     }
 
     /// <summary>Called with the playback position; moves the highlight for synced lyrics.</summary>
     public void SetPosition(TimeSpan position)
     {
         _position = position; // remembered for lyrics that arrive while paused
-        if (_current == null || !IsOpen) return;
+        if (_current == null || !Wanted) return;
         var index = LyricsService.CurrentLine(_current, position);
         if (index == CurrentIndex) return;
         for (var i = 0; i < Lines.Count; i++) { Lines[i].IsCurrent = i == index; Lines[i].IsPast = i < index; }

@@ -19,6 +19,17 @@
             NameInput.AttachedToVisualTree += (_, _) => NameInput.SelectAll();
         }
 
+        /// <summary>The same small window, asking for the link of a YouTube playlist to follow.</summary>
+        public static CreatePlaylistDialog ForLink()
+        {
+            var l = Services.LocalizationService.Instance;
+            var dialog = new CreatePlaylistDialog { Title = l["Follow_LinkTitle"] };
+            dialog.NameLabel.Text = l["Follow_LinkLabel"];
+            dialog.NameInput.PlaceholderText = "https://www.youtube.com/playlist?list=…";
+            dialog.CreateButton.Content = l["Follow_Button"];
+            return dialog;
+        }
+
         private void OnCreate(object? sender, RoutedEventArgs e) => CloseWithResult();
 
         private void OnCancel(object? sender, RoutedEventArgs e) => Close(null);

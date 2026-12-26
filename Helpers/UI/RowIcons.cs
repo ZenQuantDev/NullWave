@@ -41,6 +41,8 @@ public static class RowIcons
     public static Geometry Podcast18      => Get(MaterialIconKind.Podcast, 18);
     public static Geometry CheckCircle16  => Get(MaterialIconKind.CheckCircle, 16);
     public static Geometry CloudOff16     => Get(MaterialIconKind.CloudOff, 16);
+    public static Geometry LinkOff16      => Get(MaterialIconKind.LinkOff, 16);
+    public static Geometry Transition16   => Get(MaterialIconKind.Transition, 16);
     public static Geometry AccessPoint16  => Get(MaterialIconKind.AccessPoint, 16);
     public static Geometry DotsVertical18 => Get(MaterialIconKind.DotsVertical, 18);
 }

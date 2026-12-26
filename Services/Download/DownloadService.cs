@@ -1027,16 +1027,7 @@ public class DownloadService
         
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, _stop.Token);
         var import = new PlaylistImport(key, linked) { Status = LocalizationService.Instance["Toast_Batch_Reading"] };
-        lock (ActivePlaylists)
-        {
-            if (ActivePlaylists.Any(p => p.Key == key))
-            {
-                Log.Information("[DownloadService] Playlist {Key} is already importing; ignoring", key);
-                ToastService.Instance.Show(LocalizationService.Instance["Toast_Download_PlaylistBusy"], ToastType.Info, scope: "download");
-                return;
-            }
-            ActivePlaylists.Add(import);
-        }
+        if (!AddActive(import)) return;
 
         _queue?.AddPlaylist(new QueuedPlaylist(playlistUrl, mixLimit));
         try
@@ -1058,6 +1049,25 @@ public class DownloadService
             RaiseIfIdle();
         }
     }
+
+    /// <summary>False, with a message, when this list is being imported already.</summary>
+    private bool AddActive(PlaylistImport import)
+    {
+        lock (ActivePlaylists)
+        {
+            if (ActivePlaylists.Any(p => p.Key == import.Key))
+            {
+                Log.Information("[DownloadService] Playlist {Key} is already importing; ignoring", import.Key);
+                ToastService.Instance.Show(LocalizationService.Instance["Toast_Download_PlaylistBusy"], ToastType.Info, scope: "download");
+                return false;
+            }
+            ActivePlaylists.Add(import);
+            return true;
+        }
+    }
+
+    /// <summary>The cover picture of a YouTube video, from its watch link.</summary>
+    internal static string YouTubeThumbnail(string watchUrl) => $"https://img.youtube.com/vi/{watchUrl[(watchUrl.IndexOf("v=", StringComparison.Ordinal) + 2)..]}/hqdefault.jpg";
 
     /// <summary>Where one entry of a flat playlist listing lives. The thumbnail is known up front for YouTube only.</summary>
     internal static (string Url, TrackSource Source, string? Thumbnail)? PlaylistEntryLink(System.Text.Json.JsonElement entry, TrackSource listSource)
@@ -1108,12 +1118,36 @@ public class DownloadService
         }
 
         Log.Information("Starting playlist download: {Url}", playlistUrl);
-        var started = false;
-        int completedCount = 0, failedCount = 0, skippedCount = 0;
+        try
+        {
+            var read = await ReadPlaylistAsync(playlistUrl, mixLimit, ct);
+            if (read.Canceled) return null;
+            if (read.Error != null)
+            {
+                PostToUiThread(() => ToastService.Instance.Show(LocalizationService.Instance["Toast_Download_PlaylistFailed"], ToastType.Warning, scope: "download", important: true));
+                return read.Error;
+            }
+            return await DownloadEntriesAsync(import, read.Entries, onTrackReady, onTrackStarted, onTrackCompleted, onTrackFailed, ct);
+        }
+        catch (OperationCanceledException)
+        {
+            Log.Warning("Playlist download cancelled");
+            return null;
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Playlist download failed");
+            return ex.Message;
+        }
+    }
+
+    /// <summary>What a playlist lists now, songs the library has included. Downloads nothing.</summary>
+    internal async Task<PlaylistReading> ReadPlaylistAsync(string playlistUrl, int mixLimit, CancellationToken ct)
+    {
         try
         {
             var metaArgs = new List<string> { "--flat-playlist", "--dump-json", "--ignore-errors", "--no-download" };
-            if (isMix && mixLimit > 0)
+            if (mixLimit > 0 && YouTubeListLink.IsMix(playlistUrl))
             {
                 metaArgs.AddRange(new[] { "--playlist-end", mixLimit.ToString(System.Globalization.CultureInfo.InvariantCulture) });
             }
@@ -1140,17 +1174,17 @@ public class DownloadService
                 metadataResult = await list();
             }
 
-            if (metadataResult.Canceled) return null;
+            if (metadataResult.Canceled) return new([], Canceled: true);
             if (metadataResult.ExitCode != 0 || metadataResult.TimedOut)
             {
                 Log.Error("Failed to fetch playlist metadata: {Error}", metadataResult.StandardError);
-                PostToUiThread(() => ToastService.Instance.Show(LocalizationService.Instance["Toast_Download_PlaylistFailed"], ToastType.Warning, scope: "download"));
-                return metadataResult.TimedOut ? "Timed out"
-                    : metadataResult.StandardError.Split('\n').LastOrDefault(l => l.Contains("ERROR", StringComparison.OrdinalIgnoreCase))?.Trim() ?? "The playlist could not be read";
+                return new([], metadataResult.TimedOut ? "Timed out"
+                    : metadataResult.StandardError.Split('\n').LastOrDefault(l => l.Contains("ERROR", StringComparison.OrdinalIgnoreCase))?.Trim() ?? "The playlist could not be read");
             }
 
             var metadataOutput = metadataResult.StandardOutput;
-            var tracks = new List<(string Title, string Artist, string Url, TrackSource Source, string? Thumbnail, bool Named)>();
+            var tracks = new List<PlaylistEntry>();
+            string? listTitle = null;
             var listSource = SourceDetector.Detect(playlistUrl);
             string[] lines = metadataOutput.Split(new[] { '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries);
 
@@ -1171,6 +1205,10 @@ public class DownloadService
                     }
 
                     var (trackUrl, trackSource, thumbnail) = entry;
+                    if (listTitle == null && root.TryGetProperty("playlist_title", out var listProp) && listProp.ValueKind == System.Text.Json.JsonValueKind.String) listTitle = listProp.GetString();
+                    // From yt-dlp's code, not seen in a real list (26-Dec-2026: about 2,800 entries of public lists had none). A song may be called so, but then it has a channel.
+                    var gone = rawTitle is "[Deleted video]" or "[Private video]"
+                        && !(root.TryGetProperty("channel", out var goneChannel) && !string.IsNullOrWhiteSpace(goneChannel.GetString()));
 
                     // Some sites list only links. A shared "Unknown Track" would make every entry a duplicate of the first.
                     var named = !string.IsNullOrWhiteSpace(rawTitle);
@@ -1207,7 +1245,7 @@ public class DownloadService
                             (artist, cleanTitle) = TrackNormalizer.ResolveArtistTitle(rawTitle, null, libraryArtists);
                     }
 
-                    tracks.Add((cleanTitle, artist, trackUrl, trackSource, thumbnail, named));
+                    tracks.Add(new(cleanTitle, artist, trackUrl, trackSource, thumbnail, named, gone));
                 }
                 catch (Exception ex)
                 {
@@ -1215,6 +1253,86 @@ public class DownloadService
                 }
             }
 
+            return new(tracks, Title: listTitle);
+        }
+        catch (OperationCanceledException) { return new([], Canceled: true); }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Reading the playlist failed");
+            return new([], ex.Message);
+        }
+    }
+
+    /// <summary>The song an entry becomes, with the same cleaning as an import.</summary>
+    private Track TrackOf(PlaylistEntry entry, IReadOnlySet<string> libraryArtists)
+    {
+        var track = new Track { Title = entry.Title, Artist = entry.Artist, Url = entry.Url, Source = entry.Source, AlbumArtPath = entry.Thumbnail, DateAdded = DateTime.UtcNow };
+        if (_prefsService.Current.AutoCleanMetadata)
+            (track.Artist, track.Title) = TrackNormalizer.ResolveArtistTitle(track.Title, track.Artist, libraryArtists);
+        return track;
+    }
+
+    /// <summary>The library's song for each entry, by link or by artist and title; null where it has none.</summary>
+    internal List<Track?> FindInLibrary(IEnumerable<PlaylistEntry> entries)
+    {
+        var artists = TrackNormalizer.ArtistKeys(_libraryService.GetAll().Select(t => t.Artist)); // once: it goes through the whole library
+        return entries.Select(e => _libraryService.FindExisting(TrackOf(e, artists))).ToList();
+    }
+
+    /// <summary>Downloads these entries of a list and nothing else of it. The list is not remembered for the next start. Needs consent.</summary>
+    /// <returns>True when it was stopped before the end.</returns>
+    internal async Task<bool> DownloadListedAsync(string key, IReadOnlyList<PlaylistEntry> entries, CancellationToken ct, Action<Track>? onTrackReady = null, Action<string, int, int>? onTrackStarted = null)
+    {
+        if (!HasConsent()) return true;
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, _stop.Token);
+        var import = new PlaylistImport(key, linked);
+        if (!AddActive(import)) return true;
+        try
+        {
+            await DownloadEntriesAsync(import, entries, onTrackReady, onTrackStarted, null, null, linked.Token);
+            return linked.IsCancellationRequested;
+        }
+        finally
+        {
+            lock (ActivePlaylists) ActivePlaylists.Remove(import);
+            RaiseIfIdle();
+        }
+    }
+
+    /// <summary>Is this video still on YouTube? Null when that could not be found out.</summary>
+    internal async Task<bool?> IsVideoAvailableAsync(string url, CancellationToken ct)
+    {
+        var args = new List<string> { "--no-download", "--no-playlist", "--print", "id" };
+        var env = await AppendSpeedAndAuthArgsAsync(args, false);
+        args.Add("--");
+        args.Add(url);
+        var run = await ProcessRunner.RunAsync("yt-dlp", args, TimeSpan.FromSeconds(60), ct, true, env);
+        return run.TimedOut || run.Canceled ? null : StillOnline(run.ExitCode, run.StandardError);
+    }
+
+    internal static bool? StillOnline(int exitCode, string error)
+    {
+        // "is not available" and "in your country": blocked here, but not gone. A video that does not exist "is unavailable".
+        if (exitCode == 0 || error.Contains("This video is not available", StringComparison.OrdinalIgnoreCase) || error.Contains("country", StringComparison.OrdinalIgnoreCase)) return true;
+        return DownloadFailureClassifier.Classify(error, hasJsRuntime: true) == DownloadFailureKind.Unavailable ? false : null;
+    }
+
+    /// <summary>Downloads the entries one after the other; songs the library has are skipped.</summary>
+    /// <returns>Null when the list was worked through (single tracks may have failed), else why it stopped.</returns>
+    private async Task<string?> DownloadEntriesAsync(
+        PlaylistImport import,
+        IReadOnlyList<PlaylistEntry> tracks,
+        Action<Track>? onTrackReady,
+        Action<string, int, int>? onTrackStarted,
+        Action<string, string, string>? onTrackCompleted,
+        Action<string, string>? onTrackFailed,
+        CancellationToken ct)
+    {
+        var started = false;
+        int completedCount = 0, failedCount = 0, skippedCount = 0;
+        try
+        {
+            var libraryArtists = TrackNormalizer.ArtistKeys(_libraryService.GetAll().Select(t => t.Artist));
             Log.Information("Playlist has {Count} tracks", tracks.Count);
             started = true;
             PlaylistBatchStarted?.Invoke(import, tracks.Count);
@@ -1226,7 +1344,7 @@ public class DownloadService
             {
                 if (ct.IsCancellationRequested) break;
 
-                var (title, artist, cleanUrl, trackSource, thumbnail, named) = tracks[i];
+                var (title, artist, cleanUrl, trackSource, thumbnail, named, _) = tracks[i];
                 // A set lists only links, some of them just a number. A song the library has is skipped below, so it is not asked about.
                 if (!named && trackSource == TrackSource.SoundCloud && !_libraryService.IsDuplicate(new Track { Url = cleanUrl }))
                 {
@@ -1241,20 +1359,9 @@ public class DownloadService
                 var trackId = Guid.NewGuid();
                 string? finalFilePath = null;
 
-                var newTrack = new Track
-                {
-                    Id = trackId,
-                    Title = title ?? "Unknown Track",
-                    Artist = artist ?? "Unknown Artist",
-                    Url = cleanUrl,
-                    Source = trackSource,
-                    AlbumArtPath = thumbnail,
-                    DateAdded = DateTime.UtcNow
-                };
-
-                // --- PATCH 1: Clean metadata BEFORE duplicate check ---
-                if (_prefsService.Current.AutoCleanMetadata)
-                    (newTrack.Artist, newTrack.Title) = TrackNormalizer.ResolveArtistTitle(newTrack.Title, newTrack.Artist, libraryArtists);
+                // Cleaned before the duplicate check
+                var newTrack = TrackOf(tracks[i] with { Title = title, Artist = artist, Thumbnail = thumbnail }, libraryArtists);
+                newTrack.Id = trackId;
 
                 if (_prefsService.Current.PreventDuplicateDownloads && _libraryService.IsDuplicate(newTrack))
                 {
