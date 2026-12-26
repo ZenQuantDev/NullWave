@@ -194,8 +194,17 @@ public sealed class PhoneExportTests : IDisposable
         var a = Song("A", "One");
         await Sync([a]);
         a.Title = "Two";
-        using (new FileStream(Path.Combine(Out, "A", "One.m4a"), FileMode.Open, FileAccess.Read, FileShare.None))
-            Assert.Equal(1, (await Sync([a])).Failed);
+        var folder = Path.Combine(Out, "A");
+        if (OperatingSystem.IsWindows())
+            using (new FileStream(Path.Combine(folder, "One.m4a"), FileMode.Open, FileAccess.Read, FileShare.None))
+                Assert.Equal(1, (await Sync([a])).Failed);
+        else // Linux deletes a file that is in use, so there the folder is write-protected
+        {
+            var mode = File.GetUnixFileMode(folder);
+            File.SetUnixFileMode(folder, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+            try { Assert.Equal(1, (await Sync([a])).Failed); }
+            finally { File.SetUnixFileMode(folder, mode); }
+        }
         Assert.Equal(["A/One.m4a"], Files());
         Assert.Equal(1, (await Sync([a])).Refreshed);
         Assert.Equal(["A/Two.m4a"], Files());
