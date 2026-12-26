@@ -364,12 +364,19 @@ public class PlaylistService
     public readonly record struct Place(Guid PlaylistId, int Index, DateTime Added);
 
     /// <summary>Where this track is: every playlist that has it, with its place and the date it was added.</summary>
-    public List<Place> GetPlaces(Guid trackId)
+    public List<Place> GetPlaces(Guid trackId) => GetPlaces([trackId])[trackId];
+
+    /// <summary>The same for many tracks, going through each playlist only once.</summary>
+    public Dictionary<Guid, List<Place>> GetPlaces(IReadOnlyCollection<Guid> trackIds)
     {
-        var places = new List<Place>();
+        var places = trackIds.Distinct().ToDictionary(id => id, _ => new List<Place>());
         foreach (var playlist in _playlists.Concat(_deleted))
             for (var i = 0; i < playlist.Tracks.Count; i++)
-                if (playlist.Tracks[i].Id == trackId) { places.Add(new Place(playlist.Id, i, playlist.GetDateAdded(trackId))); break; }
+            {
+                var id = playlist.Tracks[i].Id;
+                if (places.TryGetValue(id, out var found) && (found.Count == 0 || found[^1].PlaylistId != playlist.Id))
+                    found.Add(new Place(playlist.Id, i, playlist.GetDateAdded(id)));
+            }
         return places;
     }
 

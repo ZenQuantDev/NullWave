@@ -87,16 +87,18 @@ public partial class LibraryService
 
     private bool WasRemoved(string file) { lock (_removedLock) return LoadRemoved().Contains(file); }
 
-    private void RememberRemoved(string? file, bool removed)
+    private void RememberRemoved(string? file, bool removed) => RememberRemoved([file], removed);
+
+    private void RememberRemoved(IEnumerable<string?> files, bool removed)
     {
-        if (string.IsNullOrEmpty(file)) return;
         lock (_removedLock)
         {
             var set = LoadRemoved();
-            if (!(removed ? set.Add(file) : set.Remove(file))) return;
+            var changed = files.Where(f => !string.IsNullOrEmpty(f) && (removed ? set.Add(f) : set.Remove(f))).Select(f => f!).ToList();
+            if (changed.Count == 0) return;
             try
             {
-                if (removed) File.AppendAllLines(RemovedFilesPath, [file]); // a bulk remove must not rewrite the list per track
+                if (removed) File.AppendAllLines(RemovedFilesPath, changed); // added at the end: the list is not rewritten
                 else File.WriteAllLines(RemovedFilesPath, set);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log.Warning(ex, "[Library] Could not save the removed-files list"); }

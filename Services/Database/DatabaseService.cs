@@ -130,17 +130,27 @@ public partial class DatabaseService : IDisposable
 
     private async Task WriterLoop()
     {
-        await foreach (var id in _writeSignal.Reader.ReadAllAsync())
+        var reader = _writeSignal.Reader;
+        var ids = new List<Guid>(WriteBatch);
+        while (await reader.WaitToReadAsync())
         {
-            lock (_dbLock)
-            {
-                Track? track;
-                lock (_writeLock) _pendingWrites.Remove(id, out track);
-                if (track == null) continue;
-                try { UpdateTrackRecord(TrackRecord.FromTrack(track)); }
-                catch (Exception ex) { Log.Error(ex, "[DatabaseService] Queued write failed for {Id}", id); }
-            }
+            // What is waiting goes into one transaction: a commit for each song made bulk changes about ten times slower.
+            // Not all of it at once, so that others get the database in between.
+            ids.Clear();
+            while (ids.Count < WriteBatch && reader.TryRead(out var next)) ids.Add(next);
+            RunInTransaction(() => { foreach (var id in ids) WriteQueued(id); });
         }
+    }
+
+    private const int WriteBatch = 500;
+
+    private void WriteQueued(Guid id)
+    {
+        Track? track;
+        lock (_writeLock) _pendingWrites.Remove(id, out track);
+        if (track == null) return;
+        try { UpdateTrackRecord(TrackRecord.FromTrack(track)); }
+        catch (Exception ex) { Log.Error(ex, "[DatabaseService] Queued write failed for {Id}", id); }
     }
 
     /// <summary>Blocks until every queued save has reached the database. Call before reading back or closing.</summary>

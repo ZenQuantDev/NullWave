@@ -28,6 +28,8 @@ public partial class LibraryService
         var mislabelled = SwappedTags.Find(all.Where(t => t.MediaType == MediaType.Music).ToList())
             .SelectMany(g => g.Tracks).Select(t => t.Id).ToHashSet();
         var folders = new Dictionary<(string Root, string Artist), string>();
+        // Listed once: for every artist anew, a download folder with thousands of files made this take seconds.
+        var onDisk = new Dictionary<string, List<string>>();
         var moves = new List<ArtistFolderMove>();
         int noArtist = 0, suspect = 0, notOurs = 0, missing = 0, sorted = 0;
 
@@ -45,7 +47,11 @@ public partial class LibraryService
             if (root == null) { sorted++; continue; }
 
             if (!folders.TryGetValue((root, key), out var folder))
-                folders[(root, key)] = folder = ArtistFolder(root, key, TrackCollections.MainArtist(t.Artist));
+            {
+                if (!onDisk.TryGetValue(root, out var names))
+                    onDisk[root] = names = Directory.EnumerateDirectories(root).Select(d => Path.GetFileName(d)).ToList();
+                folders[(root, key)] = folder = ArtistFolder(names, key, TrackCollections.MainArtist(t.Artist));
+            }
             moves.Add(new ArtistFolderMove(t, from, Path.Combine(root, folder, Path.GetFileName(from))));
         }
         Log.Debug("[Library] Artist folders plan: {Moves} to move; left out: {NoArtist} without artist, {Suspect} mislabelled, {NotOurs} not downloaded by NullWave, {Missing} without a file, {Sorted} already in a folder",
@@ -72,7 +78,7 @@ public partial class LibraryService
                     {
                         if (string.Equals(from, playing, StringComparison.OrdinalIgnoreCase) || !File.Exists(from)
                             || !string.Equals(Path.GetFullPath(track.FilePath ?? "."), from, StringComparison.OrdinalIgnoreCase)
-                            || !GetAll().Contains(track))
+                            || !StillHere(track))
                         { skipped++; continue; }
 
                         var directory = Path.GetDirectoryName(planned)!;
@@ -109,11 +115,13 @@ public partial class LibraryService
         return new ArtistFolderResult(moved, skipped, failed);
     }
 
+    private bool StillHere(Track track) { lock (_tracksLock) return _tracks.Contains(track); }
+
     // A folder that is already there for this artist is used, so Linux does not get both "Eminem" and "EMINEM".
-    private static string ArtistFolder(string root, string key, string artist)
+    private static string ArtistFolder(IReadOnlyList<string> folders, string key, string artist)
     {
         var name = ExportService.FolderName(artist);
-        var existing = Directory.EnumerateDirectories(root).Select(d => Path.GetFileName(d))
+        var existing = folders
             .Where(d => d != OrphansFolder && (string.Equals(d, name, StringComparison.OrdinalIgnoreCase) || TrackNormalizer.NormalizeArtistKey(d) == key))
             .OrderBy(d => d, StringComparer.Ordinal)
             .FirstOrDefault();

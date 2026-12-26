@@ -708,7 +708,7 @@ public partial class MainViewModel
         Settings.RemoveSeededRequested += () =>
         {
             var ids = _library.GetAll().Where(t => t.Tags != null && t.Tags.Contains("dev-seed")).Select(t => t.Id).ToList();
-            foreach (var id in ids) _library.Remove(id);
+            _library.Remove(ids);
             ToastService.Instance.Show($"Removed {ids.Count} seeded tracks.", ToastType.Success);
         };
     }
