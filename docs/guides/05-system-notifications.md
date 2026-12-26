@@ -28,7 +28,7 @@ public sealed class NativeToastQueue(INativeToastSink sink, TimeProvider clock, 
 - Shown for: every running activity that ends (imports, scans, lists), a finished single download, updated song details, a downloaded update, a playlist that could not be read, a followed list that could not be read for a week, the streak reminder, and all errors.
 - Not shown for new songs in a followed list: those have no message at all, only their place on the page.
 - Linux: the D-Bus connection stays open, because GNOME takes the messages of an app away when its connection closes. **Written and compiled, not tried on Linux.**
-- **Open for the owner:** what a click does. Built is "shows only". When it is shown to everyone, add the paragraph in `GUIDE.md`.
+- **A click** brings NullWave to the front (added 26-Dec-2026); **open for the owner:** try it with a real message. When it is shown to everyone, add the paragraph in `GUIDE.md`.
 
 **Goal:** A message from Windows or Linux when something finished or failed while NullWave was not in front.
 

@@ -1,8 +1,8 @@
-# Plan and state of 0.7.2 (26-Dec-2026)
+# Plan and state of 0.7.2 (27-Dec-2026)
 
 What is being built on `dev/v0.7.2`, in which order, what was found while checking the designs, and what is left. The designs are in [NEXT-FEATURES.md](NEXT-FEATURES.md), the steps in [guides/](guides/README.md).
 
-**Committed on 26-Dec-2026** in 9 commits and pushed: 5 with the features, 4 with the fixes of the [seven audits](#audit-of-the-five-commits-26-dec-2026), the font, the speed work and the documents. For each finished feature a patch with only that feature is also in `Desktop\NullWave-0.7.2-patches`.
+**Committed and pushed:** 10 commits on 26-Dec-2026 (the features and the [seven audits](#audit-of-the-five-commits-26-dec-2026)), 3 on 27-Dec-2026 (the fixes of the owner's hand tests, the second speed round, the documents). What comes next: [Next](#next-27-dec-2026). For each finished feature a patch with only that feature is also in `Desktop\NullWave-0.7.2-patches`.
 
 ## State
 
@@ -18,13 +18,13 @@ What is being built on `dev/v0.7.2`, in which order, what was found while checki
 | 7 | System notifications | [05](guides/05-system-notifications.md) | hidden | **done.** 2881 tests pass, both builds without warnings. One real message shown by Windows and read back from its history, sent with the code of the app from a small test program. In the app: the switch, the message in front, the fallback into the window when Windows cannot show it, nothing with `--release-view`, media keys still register. A message from NullWave itself: shown in the Sandbox. Not tried: a click, Linux |
 | 8 | Your own transition | [13](guides/13-own-transition.md) | hidden | **done.** 2912 tests pass, both builds without warnings. Tried in the app: window in English dark and Russian light, Listen, Save, the mark in the list, and a real change at 0:37 of a song set to end at 0:40, 5.5 s into the next one; nothing with `--release-view`. Not tried: how it sounds (the volume was 0), Linux, two songs with very different loudness |
 | 9 | Yearly recap | [11](guides/11-yearly-recap.md) | hidden | **done.** 2943 tests pass, both builds without warnings; tried in the app with made-up plays: page and both pictures in Russian light and English dark, Georgian, Japanese and very long names, the playlist, Esc, gone with `--release-view`. The profile card saves the very same file as before. Not tried: a song with a cover on the picture, the other themes, Linux |
-| 10 | Phone folder | [04](guides/04-phone-folder.md) | hidden | **done.** Tried in the app with a copy of a real library (100 songs copied, titles and lists changed). Not tried: a phone with Syncthing, Russian and dark |
+| 10 | Phone folder | [04](guides/04-phone-folder.md) | hidden | **implemented, not properly verified** (owner, 26-Dec-2026): one first try with the owner's phone and Syncthing, playlists did not work ([what comes next](#phone-what-comes-next-26-dec-2026)). **done.** Tried in the app with a copy of a real library (100 songs copied, titles and lists changed). Not tried: a phone with Syncthing, Russian and dark |
 | 11 | Album version | [09](guides/09-album-version.md) | hidden | **done, lengths from MusicBrainz since 26-Dec-2026** (right for 7 of 9 public songs, two got only "busy"). Tried in the app with public songs: swap while playing, undo, dark, Russian, the count in Maintenance. Not tried: the owner's library |
 | 12 | Music that learns your game | [10](guides/10-game-music.md) | hidden | **done.** Tried in the app with Steam's number set by hand. Not tried: a real game, Linux, "Start with the game" with a real start |
-| 13 | Quieter while friends talk | [07](guides/07-quieter-while-talking.md) | hidden, Windows | **done.** Tried in the app with a quiet tone from another program: down, and back after 1.5 s; no measurable load. Not tried: a real call, two sound devices, unplugging, sleep |
+| 13 | Quieter while friends talk | [07](guides/07-quieter-while-talking.md) | hidden, Windows | **implemented, not properly verified** (owner, 26-Dec-2026): never run with a real Discord call. **done.** Tried in the app with a quiet tone from another program: down, and back after 1.5 s; no measurable load. Not tried: a real call, two sound devices, unplugging, sleep |
 | 14 | New songs from your artists | [06](guides/06-new-songs-from-artists.md) | hidden | **done, with MusicBrainz.** Tried in the app with public artists: the question which one is meant, two real new releases with covers, "Not interested", "Listen or add". Not tried: dark, Russian, small artists |
 | 15 | Downloadable wallpapers | [12](guides/12-wallpapers.md) | nowhere yet | **only the code.** Tried in a throwaway copy of the app with a made-up signed list: list, previews, download, set, remove. Pictures, repository, address and signature are missing |
-| 16 | Library sync | [14](guides/14-library-sync.md) | hidden | **done.** Tried with two copies of NullWave on this PC: pairing, preview, first sync both ways, by itself within a minute, a conflict in the settings, a playlist deleted on one side, one of them offline, Russian, black theme, nothing with `--release-view`. A look for changes takes 30 to 60 ms with 5,000 songs, the first sync under a second. Not tried: two real devices, Linux |
+| 16 | Library sync | [14](guides/14-library-sync.md) | hidden | **implemented, not properly verified** (owner, 26-Dec-2026): never run with two real devices. **done.** Tried with two copies of NullWave on this PC: pairing, preview, first sync both ways, by itself within a minute, a conflict in the settings, a playlist deleted on one side, one of them offline, Russian, black theme, nothing with `--release-view`. A look for changes takes 30 to 60 ms with 5,000 songs, the first sync under a second. Not tried: two real devices, Linux |
 | - | Spotify plugin | [17](guides/17-spotify-plugin.md) | - | **dropped** by the owner (26-Dec-2026), replaced by 18 |
 | 17 | Free sources instead of Last.fm | [18](guides/18-free-sources.md) | yes | **done** (26-Dec-2026), all 4 tasks. 20 public songs: 19 with tags. Tried in the app: photos with credit (light, dark, Russian, offline), similar artists, Spotify song and album link. Also fixed: no Spotify link worked at all. Not checked: the tooltip in the profile by hand, a run over a large library. |
 | 18 | Playlists from Spotify's data file | [19](guides/19-spotify-playlists-file.md) | hidden | **done except the real file** (26-Dec-2026), tasks 1 to 3. 30 new public songs: 27 found, none wrong. Tried in the app with made-up files: 3 playlists with search, 30 playlists with 3,000 songs, Stop, consent refused, dark, Russian. Not checked: a real file, hundreds of searches in one go. |
@@ -37,7 +37,7 @@ With `--dev --release-view`, every switch of 10 to 14 on and an artist due: noth
 
 ## Commits
 
-Committed on 26-Dec-2026 in 9 commits and pushed to `dev/v0.7.2`, as the owner asked.
+Pushed to `dev/v0.7.2`, as the owner asked: 10 commits on 26-Dec-2026 (CI passed on Windows and Linux) and the last 3 rows on 27-Dec-2026.
 
 | Commit | Rows of the table above |
 |---|---|
@@ -50,6 +50,10 @@ Committed on 26-Dec-2026 in 9 commits and pushed to `dev/v0.7.2`, as the owner a
 | `style: one font everywhere, no cut-off texts after a language change` | [Speed](#speed-26-dec-2026), "One font" |
 | `perf: faster start, sidebar, song lists, pages and imports` | [Speed](#speed-26-dec-2026) |
 | `docs: state of 0.7.2, audits and measurements` | the documents |
+| `test: the phone folder test blocks the copy on Linux too` | 10 |
+| `fix: what the owner's hand tests of 0.7.2 found` | [First hand test](#first-hand-test-26-dec-2026), [second](#owner-feedback-second-hand-test-26-dec-2026), [code review](#code-review-of-the-hand-test-fixes-26-dec-2026) |
+| `perf: remove, undo and sort thousands of songs at once` | [Speed, second round](#speed-second-round-many-songs-at-once-27-dec-2026) |
+| `docs: state of 0.7.2 and what to check by hand` | the documents |
 
 ## Waits for the owner
 
@@ -60,6 +64,50 @@ Committed on 26-Dec-2026 in 9 commits and pushed to `dev/v0.7.2`, as the owner a
 5. **Library sync:** the rules are approved and it is built. Left: two real devices for a week, with a backup of both libraries before.
 6. **Order "Account data" at Spotify** (free, takes some days) and give Claude the ZIP: the last task of [guide 19](guides/19-spotify-playlists-file.md). Then decide whether everybody gets it.
 7. **Take a look** at everything under "Decisions made while building", which was decided without the owner.
+
+## Next (27-Dec-2026)
+
+In this order. Nothing here is started without the owner's word.
+
+1. **The owner tries the last fixes:** [TESTING.md](TESTING.md), part 9, "Check these first".
+2. **02-Jan-2027: release 0.7.0** (the only fixed date): [HANDOFF.md](HANDOFF.md), "Next, in this order", step 4.
+3. **Before 04-Jan-2027**, while the owner has time: order the Spotify "Account data" file now (it takes days); then the phone folder with Samsung Music, a real Discord call, a real game, library sync on two devices (backups first), the wallpapers repository, and signing MusicBrainz 1.2.0 and Last.fm 1.0.1 (after that, take `nullwave-store.key` out of the project folder again).
+4. **Left to build in 0.7.2:** `.m3u` playlists for the phone (after the phone test) and a short Syncthing page in Help.
+5. **Left to look into:** the window stops answering for 2 to 6 s during several downloads; the MusicBrainz plugin's `JsonReaderException`; games outside Steam; a choice of full-screen backgrounds; Fedora.
+6. **0.7.1, about 18-Jan-2027:** Deezer out of the signed list before it is published; decide about pairing around 10-Jan.
+7. **0.7.3:** send songs straight to a phone over USB.
+
+## First hand test (26-Dec-2026)
+
+The owner tried the full-screen player, song history, notifications and speed. Fixed or added after it (the layout stays):
+
+| Finding | What was done |
+|---|---|
+| A cover changed while its song played stayed old in the player and the full-screen player | The player follows the song's cover. Everyone |
+| Lyric lines changed late | They light up 0.35 s earlier. A song whose lyrics have wrong times stays wrong. Everyone |
+| "Tell me about new songs" gave up when MusicBrainz was busy | A "Try again" button in the same question |
+| Full-screen player: no animation in or out, or between songs | The page fades in and out; cover, background, names and lyrics fade from song to song |
+| Found while testing: new lyrics stayed scrolled where the last song was | The list starts at the top. A removed scroll animation kept holding its position. Everyone |
+| Full-screen player: shuffle, 10 s skips and repeat missing | Added |
+| Full-screen player: plain lyric lines | Bold, more room, a soft glow on the sung line, sung lines fainter |
+| A warning in the log on the Artists page | Gone |
+
+On the Minimal effects level (NullWave picks it on battery) there is still no motion and no background, as everywhere else.
+
+**Seen in the log, not fixed yet:** the window stopped answering for 2 to 6 seconds a few times while several downloads ran (Debug build); the YouTube API answered "BadRequest" to every request (probably the saved key).
+**Open:** games outside Steam are not detected; a choice of backgrounds for the full-screen player.
+
+## Full test (26-Dec-2026)
+
+On the owner's development library (backup first) and a throwaway copy, after the first hand test.
+
+**Worked:** the app's smoke test (78 steps); full-screen player (every button, fades between two covers, mouse wheel on the lyrics); game detection with a real start of tModLoader; settings as a file with Undo; "Send to phone" (231 songs); artist photos and "Fans also like"; quieter while another program makes sound; recap (too few plays, says so); follow a playlist, also from the message after an import; album version with swap and Undo; follow an artist; Spotify's file (made up).
+
+**Found and fixed:** the album version list offered a stranger's "Acoustic" channel first and the artist's own upload last; a busy MusicBrainz was reported as "does not know how long this song is".
+
+**Seen, not changed:** while many new songs are looked up, MusicBrainz answers "busy" and other questions to it wait longer than the 8 s limit.
+
+**Not run again:** library sync, your own transition, "A month ago", clearing the song history (their code has not changed since they were tried). Linux.
 
 ## Decided by the owner (26-Dec-2026)
 
@@ -86,7 +134,7 @@ Each one with its reason; the owner can change them. How 10 to 15 differ from th
 - Yearly recap: one card at the top of the profile's Activity tab, all year. It says "Your 2026" in December and January (in January for the year before), else "So far this year". "By itself" means only that name: no message, no window.
 - Yearly recap: a song that exists counts under its name of today, a removed one under its saved name. A song added in the year counts as a discovery, also when the whole library was added that year.
 - Own transition: removing a song from the library deletes its transitions, also when the removal is undone. A pair of a merged song goes to the one that stays, unless that one has its own.
-- System notifications: a click only does what Windows does by itself; nothing is built for it. New songs in a followed list give no message, as decided for following. If a collected message is refused, the window shows the collected text, not every single one.
+- System notifications: a click brings NullWave to the front (added after the owner's second hand test; not tried with a real click). New songs in a followed list give no message, as decided for following. If a collected message is refused, the window shows the collected text, not every single one.
 - Full-screen player: always white on dark, also in the light theme. The soft back is a very small copy of the cover, stretched, instead of a blur, which costs more. While it is open, only playback, volume and closing work from the keyboard and gamepad; the rest would change something behind it.
 - Full-screen player: after Tab or the gamepad moved the focus, the controls stay until a click (the rule "never hidden while a control has the focus").
 - The wave on the player bar now also starts when its window part is hidden at that moment; without this it stood still after the full-screen player closed.
@@ -192,6 +240,22 @@ Measured on the Windows laptop with a made-up library of 5,000 songs and 60 play
 
 **One font (owner, 26-Dec-2026):** everything in the app is Inter now, also codes, paths, logs and keys. It was packed before but never used: the name "Inter" was not found, so Windows showed Segoe UI. No file names a font any more (`OneFontTests`); the default of the theme is the packed Inter. Its digits get one width (`tnum`), so a running clock does not move. Letters Inter does not have (Georgian, Arabic, Japanese, Korean, emoji) still come from the system. The website keeps its own fonts.
 
+## Speed, second round: many songs at once (27-Dec-2026)
+
+The first round did not measure bulk actions. Measured with a Release build, 5,000 made-up songs with real small files and 60 playlists; "500 / all" is how many songs were picked.
+
+| What | Before | After | Cause and fix |
+|---|---|---|---|
+| Undo after removing songs: window frozen | 0.7 s / 6.6 s | 0.14 s / 0.17 s | Each song was saved by itself and the list of removed files was rewritten for each one. Now one transaction, off the window's thread; what is left is saving the playlists |
+| Remove from the library (background) | 365 ms / 2.5 s | 28 ms / 0.3 s | One save and one file write per song; now one of each (`LibraryService.Remove(ids)`) |
+| Before the removal, noting where the songs sit in playlists (window frozen) | 66 / 228 ms | 6 / 15 ms | Every playlist was read once per song; now once (`PlaylistService.GetPlaces(ids)`) |
+| "Sort into artist folders": the preview | 1.2 to 1.7 s | 0.2 s | The download folder was listed again for every artist |
+| Saving after "favorite" or "mark as" many songs (background) | 140 ms / 1.1 s | 40 ms / 0.4 s | The background writer saved one song per transaction; now what is waiting goes together, at most 500 |
+
+**No gain:** carrying out "Sort into artist folders" takes 5.8 to 6.5 s for 5,000 songs, as before (only less memory, 238 MB to 47 MB). The time is the disk moving files, and each song is saved right after its own move, so that a crash cannot lose it.
+
+**Not measured again:** start, scrolling and pages; nothing they use changed.
+
 ## Bugs found on the way, not touched
 
 - Lyrics panel: the line being sung should be 18 % larger (`LyricsView.axaml`, `scale(1.18)`), but it has the same size as the others; only the colour changes. It is so in the side panel too, not only on the new page. For 0.7.1.
@@ -254,3 +318,44 @@ Measured on the Windows laptop with a made-up library of 5,000 songs and 60 play
 ## Not now
 
 What stands under "Waits for the owner". The Spotify plugin is dropped.
+
+## Owner feedback, second hand test (26-Dec-2026)
+
+Read from the code, the dev log and the dev data folder. Fixed the same evening: 1, 3, 4, 5, 7 and 9, plus lyrics timing.
+The full FFmpeg build was installed on the laptop (2). Not fixed: 6 (download again) and 8 (an extra lookup, only logged).
+Not tried: a real click on a notification, the hints after an import.
+
+| # | Finding | Cause | Proposed fix |
+|---|---|---|---|
+| 1 | Songs can live inside `downloads/_orphans` (25 on the dev data) | Rebuild scans every download folder, `_orphans` included, so it brings swept files back and leaves them there | Rebuild does not add from `_orphans`; a file relinked from there is moved out; move the existing ones back |
+| 2 | Compare by sound, the same-recording check and AcoustID do nothing on this PC | The installed FFmpeg "essentials" build has no Chromaprint (`Unrecognized option 'fp_format'`) | Install the full build; say in System dependencies what is missing and how to get it |
+| 3 | Thin dark lines beside some square covers in the full-screen player | The border trim leaves covers such as 726x720: edge columns a little over `DimLuma` | A trimmed cover within 2 % of square is cut to square; trim the saved covers once. 16:9 art stays as it is |
+| 4 | A saved plugin token looks lost | It is saved. Plugin key cards show faint dots and no check mark | Same check mark as the built-in keys |
+| 5 | A click on a Windows notification does nothing | The sink only calls `Show`; no click handler | Handle `Activated`: restore and focus the window |
+| 6 | One song was not cut | Parts are cut only while downloading; its download is older than the log | Download it again |
+| 7 | YouTube API answers `BadRequest`; the key card still shows a check mark | The mark means "not empty" | Test the key on save and say when it is refused |
+| 8 | `ListenBrainz did not answer: JsonReaderException` (MusicBrainz plugin) | Not looked into | Look into it |
+| 9 | Users do not find the maintenance tools | No hint at the moment they would help | Owner to choose (hints, a results summary, a Help page) |
+
+No NullWave logo on the full-screen cover (recommendation). Phone folder with Syncthing, tried 26-Dec-2026 on the owner's phone: songs arrive and play, renames and removals follow. The first copy was slow (about 1.4 MB/s). Samsung Music did not take the `.m3u8` playlist. The test setup was removed from the laptop afterwards.
+
+Third round (26-Dec-2026): texts in the "Add track" panel were black on the dark theme (the accent button's text rule reached into its panel). Saved covers that are a square picture in a 16:9 frame, black or coloured, lose the frame at start (82 on the owner's dev data, checked by eye; 16:9 art is not cut). The repasted YouTube key works.
+
+## Code review of the hand test fixes (26-Dec-2026)
+
+Read by Claude before committing (own review, no second reader). Three faults, each shown by a failing test first, then fixed.
+
+| Fault | Fix |
+|---|---|
+| Every start decoded every wide cover again (measured: 302 of 551 covers, 2.5 s of one processor core, growing with the library) | Only covers newer than the last pass are read (`covers-squared` in the data folder) |
+| After "Find the album version" the new recording kept the lyrics timing set for the old one | The timing belongs to the song and its link; the open lyrics panel is read again. A timing saved before this change is forgotten and must be set once more |
+| With "Info" messages switched off, a tip was marked as seen without ever showing | It is kept until it can be shown |
+
+## Phone: what comes next (26-Dec-2026)
+
+Recommended after the test with the owner's phone; the owner asked to keep it as the plan.
+
+1. **For now:** "Send to phone" into a folder on the laptop, then drag it to the phone over the cable.
+2. **0.7.2, after a test on the owner's phone:** also write the playlists as `.m3u`, which Samsung Music may read (it refused `.m3u8`).
+3. **0.7.2:** Syncthing stays the advanced way, for a folder that updates by itself, with a short Help page.
+4. **0.7.3, the biggest improvement:** NullWave sends straight to a phone on a USB cable and remembers what it sent, with no Syncthing. Not looked into yet: Windows shows such a phone without a drive letter, so this needs its own way of writing to it.

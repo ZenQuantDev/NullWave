@@ -14,11 +14,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Artist photos and similar artists without a key**: photos come from Wikipedia, with their author and licence under them (a click opens the page of the photo);
   "Fans also like" and missing genre tags come from ListenBrainz.
 
+- **Lyrics timing**: words early or late? point at the lyrics and "Sooner" or "Later" move them by half a second; NullWave remembers it for that song.
+- **Tips**: a few short tips show once, and Help has a new "Good to know" part.
+
 ### Changed
 
 - **MusicBrainz finds the album version of a song** instead of a concert recording, tells its album, and is asked again when it is busy.
 - **Faster**: on Windows NullWave starts in about half the time. With many playlists, making, renaming, moving or deleting one no longer freezes the window for up to a second.
   Long song lists scroll about three times as fast, the library and the pages of artists and albums open sooner, and adding many songs at once no longer makes the window stutter.
+- **Many songs at once**: removing them, undoing that and the preview of "Sort into artist folders" are five to ten times faster, and Undo no longer freezes the window for seconds.
 - **One font everywhere**: Inter, on Windows and Linux alike, also for codes, paths and logs. Before, Windows showed Segoe UI. Digits have one width, so running times no longer jump.
 
 ### Removed
@@ -27,6 +31,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
+- Rebuilding the library brought files back from the "_orphans" folder and left them there, so emptying that folder deleted songs.
+  It no longer adds from there, and library songs found there are moved back.
+- Covers with a few dark lines beside them are cut square, the saved ones too. Wide pictures stay as they are.
+- Saved covers that are a square picture inside a wide video frame lose the frame.
+- Dark theme: texts in the "Add track" panel ("Use the copied link", the link box) were black.
+- A saved plugin key (ListenBrainz) shows the same check mark as the other keys.
+- A YouTube API key that YouTube refuses is now said so when you save it.
+- A cover you changed while its song was playing stayed the old one in the player until the next song.
+- Synced lyrics light up a moment earlier; before, a line could change after it was already sung.
+- Lyrics start at the top again after a song change or a jump back to the intro. They could stay scrolled where the last line was.
 - **Spotify links work again**: Spotify gave NullWave an empty page, so every link was "not found on YouTube". A link to an album or playlist now says that only single songs can be looked up.
 - Texts about Last.fm: a key you already have still sends your plays for free; only its tags, photos and biographies need Last.fm Pro.
 - The guest in "Artist feat. Guest" was called ". Guest" in the song details and in the tags written into music files.

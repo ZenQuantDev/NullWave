@@ -7,9 +7,11 @@
 - Ask not only above 10 songs, but also when **all** copies or **more than half** of them would go. Tests: 8 of 8, 5 of 8, 4 of 8 (not asked).
 - The song is in the library, but its file cannot be reached (network drive off): leave the copy as it is, and do not count it as failed.
 
+**Tried with the owner's phone on 26-Dec-2026:** songs arrive and play, renames and removals follow. The first copy was slow (about 1.4 MB/s) and Samsung Music refused the `.m3u8` playlist. What comes next: [PLAN-0.7.2.md](../PLAN-0.7.2.md), "Phone: what comes next".
+
 **Built on 26-Dec-2026, hidden. What differs from the text below:**
 
-- Built without the first step (a day with the real phone): **that is still open for the owner.**
+- Built without the first step (a day with the real phone). A first try followed (above); **playlists on the phone are still open.**
 - Songs of an older export are never touched; the window says to use a new folder.
 - A chosen playlist or artist that is gone: NullWave asks, nothing is removed by itself. A playlist deleted in NullWave also leaves the folder, unless you changed its file.
 - The folder of "keep up to date" is its own setting. Taking the tick away counts at once; setting it counts only with "Copy songs".

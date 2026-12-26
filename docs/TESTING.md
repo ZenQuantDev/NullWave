@@ -139,9 +139,21 @@ Lyrics, equalizer, ReplayGain, output device and mono are shown to everyone sinc
 - [ ] Playlist, album and artist headers: maximized and small window, both themes, wallpaper on, collapsed sidebar.
 - [ ] With another accent in NullWave, the radio directory tags and duplicate choices follow it, not Windows.
 
-### 9. New features of 0.7.2 (26-Dec-2026)
+### 9. New features of 0.7.2 (26 and 27-Dec-2026)
 
 Song history and settings as a file are for everyone; the others need `--dev`. State and what Claude tried: [PLAN-0.7.2.md](PLAN-0.7.2.md).
+
+**Check these first** (the newest fixes). Start in the project folder: `dotnet run --project NullWave.csproj -- --dev` (this Debug build keeps its data in `~\NullWaveDev`).
+
+- [ ] Remove many songs: in the library click one song, Shift+click about a hundred below, right-click, "Remove 100 tracks", confirm. Press **Undo** within 6 seconds. The window never freezes, the songs are back, and in their playlists they sit where they sat.
+- [ ] Settings > Maintenance > "Sort downloads into artist folders" > "Preview & sort": the list comes almost at once. Cancel moves nothing.
+- [ ] Add track (File menu) on the dark theme: every text in the panel can be read.
+- [ ] Lyrics timing you set before 26-Dec-2026 is forgotten: set it once more, restart, it is still there.
+- [ ] Settings > API keys: save, close NullWave, open again: every saved key has a check mark, ListenBrainz too.
+- [ ] Full-screen player (mini player button): pick another accent in Settings > Appearance, its buttons follow. Cover, names and lyrics fade from song to song; shuffle, 10 s skips and repeat work.
+- [ ] Tips (start with an empty folder: add `--home "$env:TEMP\nw-tips"`): after the first download and at the first timed lyrics one tip appears, once. "Open Help" opens Help.
+
+**The rest:**
 
 - [ ] Settings > General: "Clear song history", hold Yes: the message says it is cleared. In Russian and dark once.
 - [ ] Settings > Maintenance: save the settings to a file, change the theme, load the file, then Undo.
@@ -162,6 +174,8 @@ Song history and settings as a file are for everyone; the others need `--dev`. S
 - [ ] Playlists from Spotify (`--dev`, "+" in the sidebar): with your own file. First without the search, then one list with it. Are the songs the right ones?
 - [ ] Sidebar with many playlists (for everyone): drag one far down and into a folder, use the arrows behind the pencil, scroll, and walk through it with Tab. Song lists: scroll fast with covers on; select, drag and right-click songs. On Fedora once.
 - [ ] One font (Inter): look through the app once, also in Russian and with the large text size. Is anything cut off? On Fedora once.
+- [ ] Lyrics that come late or early: point at them, press "Sooner" or "Later", play another song and come back: the timing is still there.
+- [ ] Covers (for everyone): look through the library for dark lines or frames beside square pictures; real wide pictures must stay wide.
 
 ## Test links
 
