@@ -1,10 +1,10 @@
 {
   "id": "musicbrainz",
   "name": "MusicBrainz",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "apiVersion": "1.4",
   "author": "NullWave Team",
-  "description": "Open music encyclopedia: correct names, genre tags and cover art, no key needed",
+  "description": "Open music encyclopedia: correct names, genre tags, similar artists and cover art, no key needed",
   "kinds": ["Metadata"],
   "entryPoint": "NullWave.Plugins.MusicBrainz.MusicBrainzPlugin, NullWave.Plugins.MusicBrainz",
   "homepage": "https://musicbrainz.org",
@@ -12,7 +12,7 @@
   "permissions": {
     "network": true,
     "accessApiKeys": false,
-    "allowedDomains": ["musicbrainz.org"]
+    "allowedDomains": ["musicbrainz.org", "api.listenbrainz.org", "labs.api.listenbrainz.org"]
   },
   "minHostVersion": "0.7.1",
   "license": "MIT"

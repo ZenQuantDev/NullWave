@@ -12,6 +12,7 @@ public sealed record M3uEntry(string Target, bool IsUrl, string? Title, string? 
 {
     /// <summary>What the sender of a list wrote about the song (paired devices only).</summary>
     public string? Note { get; init; }
+    public string? Album { get; init; }
 }
 public sealed record M3uParseResult(IReadOnlyList<M3uEntry> Entries, string? PlaylistName, string? Error)
 {

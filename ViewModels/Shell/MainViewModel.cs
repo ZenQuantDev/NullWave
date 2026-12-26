@@ -334,6 +334,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     public ICommand NavigateToFileBrowserCommand { get; private set; } = null!;
     public ICommand NavigateToPlaylistCommand { get; private set; } = null!;
     public ICommand ImportM3uCommand { get; private set; } = null!;
+    public ICommand ImportSpotifyCommand { get; private set; } = null!;
     public ICommand ToggleQueueCommand { get; private set; } = null!;
     public ICommand ToggleLyricsCommand { get; private set; } = null!;
     public ICommand OpenLyricsSourcesCommand { get; private set; } = null!;

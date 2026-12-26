@@ -4,6 +4,7 @@ The API version is in `ContractsInfo.ApiVersion`. A minor version only adds memb
 
 ## 1.4
 - `TrackDetails.Duration`: the song's length.
+- `ArtistDetails.ImageCredit` and `ImagePage`: author and licence of the picture, and its web page.
 - `MetadataCapabilities.Releases` with `IMetadataProvider.FindArtistsAsync` and `GetReleasesAsync` (`ArtistHit`, `ReleaseInfo`): new releases of an artist. Both have an empty default, so older plugins keep working.
 
 ## 1.3

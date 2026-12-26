@@ -22,18 +22,18 @@ public sealed class MetadataLookup
 
     private readonly Func<IEnumerable<IMetadataProvider>> _others;
 
-    private readonly Func<string, CancellationToken, Task<string?>>? _bioFallback;
+    private readonly Func<string, CancellationToken, Task<ArtistDetails?>>? _wikipedia;
 
     public MetadataLookup(Func<IMetadataProvider?> provider, Func<IEnumerable<IMetadataProvider>>? others = null,
-        Func<string, CancellationToken, Task<string?>>? bioFallback = null)
+        Func<string, CancellationToken, Task<ArtistDetails?>>? wikipedia = null)
     {
         _provider = provider;
         _others = others ?? (() => []);
-        _bioFallback = bioFallback;
+        _wikipedia = wikipedia;
     }
 
     public MetadataLookup(ProviderRegistry registry)
-        // Wikipedia answers for the biography when no provider has one (Last.fm refuses keys without Pro).
+        // Wikipedia answers for the biography and the photo when no provider has them (Last.fm refuses keys without Pro).
         : this(() => Usable(registry), () => Working(registry), WikipediaBio.FetchAsync) { }
 
     private static IEnumerable<IMetadataProvider> Working(ProviderRegistry registry) =>
@@ -112,7 +112,7 @@ public sealed class MetadataLookup
     /// The active source first, then the other enabled ones for whatever it left empty (a photo, a bio, fans).
     /// Sources are asked together; <paramref name="onPartial"/> gets the merged answer each time one more source has
     /// answered, so a slow source never holds back the rest. Wikipedia is asked at the same time; its text is used while
-    /// no source has a full biography. An answer about a differently named artist is dropped: search APIs return the
+    /// no source has a full biography, its photo while no source has one. An answer about a differently named artist is dropped: search APIs return the
     /// closest hit, not "nothing".
     /// </summary>
     public async Task<ArtistDetails?> GetArtistInfoAsync(string artist, CancellationToken ct = default, Action<ArtistDetails>? onPartial = null)
@@ -125,7 +125,7 @@ public sealed class MetadataLookup
             .Where(p => p.Capabilities.HasFlag(MetadataCapabilities.ArtistInfo))
             .Select(p => ProviderCaller.CallAsync(p, t => p.GetArtistInfoAsync(artist, t), ct: ct))
             .ToList(); // kept in priority order: the active source wins a tie
-        var wikipedia = _bioFallback?.Invoke(artist, ct) ?? Task.FromResult<string?>(null);
+        var wikipedia = _wikipedia?.Invoke(artist, ct) ?? Task.FromResult<ArtistDetails?>(null);
         var waiting = calls.Append<Task>(wikipedia).ToList();
         ArtistDetails? merged = null;
         while (waiting.Count > 0)
@@ -137,12 +137,20 @@ public sealed class MetadataLookup
             merged = Merge(calls.Select(c => c.IsCompletedSuccessfully ? Accept(c.Result, wanted) : null));
             // A one-line description ("American rapper", as MusicBrainz gives) is not a biography: Wikipedia wins when longer.
             var length = merged?.Bio?.Length ?? 0;
-            if (length < ShortBioLength && wikipedia.IsCompletedSuccessfully && wikipedia.Result is { } bio && bio.Length > length)
-                merged = (merged ?? new ArtistDetails(artist)) with { Bio = bio };
+            if (wikipedia.IsCompletedSuccessfully && wikipedia.Result is { } wiki)
+            {
+                merged = WithPhotoOf(merged ?? new ArtistDetails(artist), wiki);
+                if (length < ShortBioLength && wiki.Bio?.Length > length) merged = merged with { Bio = wiki.Bio };
+            }
             if (merged != null && waiting.Count > 0) onPartial?.Invoke(merged);
         }
         return merged;
     }
+
+    /// <summary>Fills a missing photo; it always comes together with its own credit.</summary>
+    internal static ArtistDetails WithPhotoOf(ArtistDetails info, ArtistDetails? other) =>
+        info.ImageUrl != null || other?.ImageUrl == null ? info
+            : info with { ImageUrl = other.ImageUrl, ImageCredit = other.ImageCredit, ImagePage = other.ImagePage };
 
     private static ArtistDetails? Accept(ArtistDetails? found, string wanted)
     {
@@ -156,10 +164,9 @@ public sealed class MetadataLookup
         foreach (var found in inPriorityOrder)
         {
             if (found == null) continue;
-            merged = merged == null ? found : merged with
+            merged = merged == null ? found : WithPhotoOf(merged, found) with
             {
                 Bio = string.IsNullOrWhiteSpace(merged.Bio) ? found.Bio : merged.Bio,
-                ImageUrl = merged.ImageUrl ?? found.ImageUrl,
                 Listeners = merged.Listeners ?? found.Listeners,
                 SimilarArtists = merged.SimilarArtists.Count > 0 ? merged.SimilarArtists : found.SimilarArtists
             };

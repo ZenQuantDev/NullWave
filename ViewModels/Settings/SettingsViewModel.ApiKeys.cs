@@ -41,15 +41,6 @@ public partial class SettingsViewModel
     [ObservableProperty] private string _acoustIdKey = string.Empty;
     public bool HasAcoustId => SongIdentifier.AppKey.Length > 0;
 
-    private string _spotifyClientId = string.Empty;
-    public string SpotifyClientId { get => _spotifyClientId; set => SetProperty(ref _spotifyClientId, value); }
-
-    private string _spotifyClientSecret = string.Empty;
-    public string SpotifyClientSecret { get => _spotifyClientSecret; set => SetProperty(ref _spotifyClientSecret, value); }
-
-    private string _soundCloudClientId = string.Empty;
-    public string SoundCloudClientId { get => _soundCloudClientId; set => SetProperty(ref _soundCloudClientId, value); }
-
     private string _lastFmApiKey = string.Empty;
     public string LastFmApiKey
     {
@@ -132,9 +123,6 @@ public partial class SettingsViewModel
         {
             Save("YouTube", YouTubeApiKey);
             Save(SongIdentifier.KeyName, AcoustIdKey);
-            Save("Spotify:ClientId", SpotifyClientId);
-            Save("Spotify:ClientSecret", SpotifyClientSecret);
-            Save("SoundCloud", SoundCloudClientId);
             Save("LastFm", LastFmApiKey);
             Save("LastFm:Secret", LastFmApiSecret);
             Save("OpenWeather", OpenWeatherApiKey);
@@ -153,7 +141,7 @@ public partial class SettingsViewModel
     [RelayCommand] private void DeleteApiKeys()
     {
         _secureDelete.DeleteApiKeys();
-        YouTubeApiKey = AcoustIdKey = SpotifyClientId = SpotifyClientSecret = SoundCloudClientId = LastFmApiKey = LastFmApiSecret = OpenWeatherApiKey = string.Empty;
+        YouTubeApiKey = AcoustIdKey = LastFmApiKey = LastFmApiSecret = OpenWeatherApiKey = string.Empty;
         RefreshKeyStorageNotice();
         ReinitializeKeyedPlugins();
         ToastService.Instance.Show(L("Settings_ApiKeys_Deleted"), ToastType.Success);
@@ -190,7 +178,7 @@ public partial class SettingsViewModel
         }
         var (moved, failed) = await Task.Run(() => _secureDelete.DeleteEverything(options, [musicDir]));
         _secureDelete.ScheduleLeftoverWipe(failed > 0 ? options with { KeepMusic = true } : options);   // what the running app still holds open goes at the next start
-        YouTubeApiKey = AcoustIdKey = SpotifyClientId = SpotifyClientSecret = SoundCloudClientId = LastFmApiKey = LastFmApiSecret = OpenWeatherApiKey = string.Empty;
+        YouTubeApiKey = AcoustIdKey = LastFmApiKey = LastFmApiSecret = OpenWeatherApiKey = string.Empty;
         RefreshKeyStorageNotice();
         ReinitializeKeyedPlugins();
         var text = backup == null ? L("Settings_Advanced_Wipe_Done") : string.Format(L("Settings_Advanced_Wipe_BackedUp"), backup);

@@ -93,15 +93,14 @@ auto-next cascade). Radio streams self-heal on failure via their `radiobrowser:<
 
 ## Sources & API keys
 
-NullWave downloads from many sites through a single **yt-dlp** provider and enriches/scrobbles
-through **Last.fm**. External radio comes from radio plugins: **Radio Browser**, SomaFM, laut.fm or any other from the store. The source
+NullWave downloads from many sites through a single **yt-dlp** provider, takes tags and artist info from
+**MusicBrainz**, **ListenBrainz** and **Wikipedia**, and can send your plays to Last.fm, ListenBrainz or Libre.fm. External radio comes from radio plugins: **Radio Browser**, SomaFM, laut.fm or any other from the store. The source
 chips in the sidebar are driven by `SupportedSites`, so what you see reflects what's registered.
 
 ### What needs a key, and what happens without one
 
 A missing key **disables that provider; it never crashes the app.** The startup log proves it:
-`Key: YouTube → missing`, `Key: LastFm → missing`, `Key: SoundCloud → missing`,
-`Key: Spotify:ClientId → missing`, and `[com.nullwave.openweather] OpenWeather API key not
+`Key: YouTube → missing`, `Key: LastFm → missing`, and `[com.nullwave.openweather] OpenWeather API key not
 configured` → the plugin reports `state=Unavailable` and is simply inactive. Your local library,
 keyless radio browsing, and already-downloaded tracks keep working. Configure keys in
 **Settings → Integrations**.
@@ -109,9 +108,10 @@ keyless radio browsing, and already-downloaded tracks keep working. Configure ke
 | Provider | Needs a key | Covers |
 | -------- | ----------- | ------ |
 | yt-dlp (download) | no (the binary is probed, not a key) | YouTube, SoundCloud, Bandcamp, Audiomack, Archive.org, Mixcloud |
-| Last.fm (metadata + scrobble) | yes | tag/art backfill; scrobbles a track once it's >50% played |
+| MusicBrainz, ListenBrainz tags, Wikipedia | **no** | tags, album, cover, length, similar artists, artist text and photo |
+| Last.fm (scrobble + metadata) | yes | scrobbles a track once it's >50% played, free with a key made before 1 Dec 2026; its tags and artist info need Last.fm Pro |
 | YouTube Data API | optional | richer metadata; falls back to yt-dlp embedded metadata on a BadRequest |
-| Spotify | optional (`Spotify:ClientId`) | metadata bridge via `SpotifyPageParser` |
+| Spotify | **no** | a link to one song: name and artist from its public page, then the song from YouTube |
 | OpenWeather (mood hints) | yes | powers the Smart-Sorting weather→mood pipeline |
 | Radio Browser (radio) | **no** | live station search + top stations, no account |
 
@@ -363,7 +363,8 @@ OpenWeather specifically: no key → no weather-based mood hints, everything els
 ### No tags or artist info, log says "Lookups paused"
 
 Last.fm refused the API key 5 times in a row. The log line carries Last.fm's own reason (a wrong or suspended key,
-or "Pro Required"). Fix the key in Settings and save it again, or pick another metadata source.
+or "Pro Required"). Your plays are still sent. Tags and artist info come from MusicBrainz, ListenBrainz and Wikipedia
+without a key; for those of Last.fm, fix the key in Settings and save it again.
 
 ### Getting logs / a support bundle
 

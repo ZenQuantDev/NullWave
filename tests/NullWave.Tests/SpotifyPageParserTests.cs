@@ -38,6 +38,19 @@ public class SpotifyPageParserTests
     }
 
     [Fact]
+    public void Spotify_is_asked_under_NullWaves_own_name() => // a browser's name gets a page without title and artist
+        Assert.Equal(NullWave.Helpers.AppVersionInfo.UserAgent, SpotifyBridgeService.Http.DefaultRequestHeaders.UserAgent.ToString());
+
+    [Fact]
+    public void An_album_link_is_named_as_such()
+    {
+        Assert.True(SpotifyBridgeService.ReadPage(AlbumHtml).IsList);
+        var song = SpotifyBridgeService.ReadPage(TrackHtml);
+        Assert.Equal((false, "Axolotl", "C418"), (song.IsList, song.SpotifyTitle, song.SpotifyArtist));
+        Assert.False(SpotifyBridgeService.ReadPage("<html></html>").IsList);
+    }
+
+    [Fact]
     public void Album_page_strips_suffix_and_lists_tracks()
     {
         var page = SpotifyPageParser.Parse(AlbumHtml);

@@ -1,0 +1,49 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:NullWave.ViewModels.Dialogs"
+        xmlns:loc="using:NullWave.Helpers.Localization"
+        x:Class="NullWave.Views.Dialogs.SpotifyImportDialog"
+        x:DataType="vm:SpotifyImportViewModel"
+        Title="{loc:Loc SpotifyFile_Title}"
+        Width="560" Height="640" MinWidth="420" MinHeight="420"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource BrushBase}">
+    <DockPanel Margin="{DynamicResource DialogPadding}">
+        <StackPanel DockPanel.Dock="Top" Spacing="12">
+            <TextBlock Classes="setting-desc" Text="{loc:Loc SpotifyFile_How}" TextWrapping="Wrap"/>
+            <WrapPanel ItemSpacing="8" LineSpacing="8" IsEnabled="{Binding !IsBusy}">
+                <Button Classes="secondary" Content="{loc:Loc SpotifyFile_Page}" Command="{Binding OpenPageCommand}"/>
+                <Button x:Name="ChooseButton" Classes="secondary" Content="{loc:Loc SpotifyFile_Choose}" Command="{Binding ChooseCommand}"/>
+            </WrapPanel>
+            <TextBlock Text="{Binding Problem}" TextWrapping="Wrap" IsVisible="{Binding Problem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" AutomationProperties.LiveSetting="Polite"/>
+        </StackPanel>
+
+        <StackPanel DockPanel.Dock="Bottom" Spacing="12" Margin="0,12,0,0">
+            <CheckBox x:Name="FindBox" AutomationProperties.Name="{Binding FindText}" IsChecked="{Binding AddMissing}" IsVisible="{Binding CanFind}" IsEnabled="{Binding !IsBusy}">
+                <TextBlock Text="{Binding FindText}" TextWrapping="Wrap"/>
+            </CheckBox>
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12" IsVisible="{Binding IsSearching}">
+                <ProgressBar Value="{Binding Searched}" Maximum="{Binding Missing}" MinWidth="0" Height="4" VerticalAlignment="Center" AutomationProperties.Name="{loc:Loc SpotifyFile_Title}"/>
+                <TextBlock Grid.Column="1" Text="{Binding SearchText}" VerticalAlignment="Center" Foreground="{DynamicResource BrushTextSecondary}"/>
+                <Button Grid.Column="2" x:Name="StopButton" Classes="secondary" Content="{loc:Loc SpotifyFile_Stop}" Command="{Binding StopCommand}"/>
+            </Grid>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                <Button Classes="secondary" Content="{loc:Loc M3uImport_Cancel}" Command="{Binding CancelCommand}" IsCancel="True"/>
+                <Button x:Name="ImportButton" Classes="primary" Content="{loc:Loc M3uImport_Import}" Command="{Binding ImportCommand}" IsEnabled="{Binding CanImport}" IsDefault="True"/>
+            </StackPanel>
+        </StackPanel>
+
+        <ListBox AutomationProperties.Name="{loc:Loc SpotifyFile_Title}" ItemsSource="{Binding Rows}" IsVisible="{Binding HasRows}" IsEnabled="{Binding !IsBusy}" Margin="0,12,0,0" Background="Transparent">
+            <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:SpotifyListRow">
+                    <CheckBox IsChecked="{Binding IsChecked}" HorizontalAlignment="Stretch" AutomationProperties.Name="{Binding Name}">
+                        <StackPanel Margin="0,4">
+                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Classes="setting-note" Text="{Binding Info}"/>
+                        </StackPanel>
+                    </CheckBox>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+    </DockPanel>
+</Window>

@@ -24,10 +24,12 @@ public static class ImportTally
         string.IsNullOrWhiteSpace(title) ? address ?? "" : string.IsNullOrWhiteSpace(artist) ? title : $"{artist} - {title}";
 
     /// <summary>Shows the counts; with missing songs the message stays longer and offers to copy their names.</summary>
-    public static void Show(string playlist, int added, int had, IReadOnlyList<string> missing)
+    public static void Show(string playlist, int added, int had, IReadOnlyList<string> missing) =>
+        Show(string.Format(LocalizationService.Instance["Import_Tally_Done"], playlist, Counts(added, had, missing.Count)), missing);
+
+    public static void Show(string text, IReadOnlyList<string> missing)
     {
         var loc = LocalizationService.Instance;
-        var text = string.Format(loc["Import_Tally_Done"], playlist, Counts(added, had, missing.Count));
         if (missing.Count == 0) { ToastService.Instance.Show(text, ToastType.Success, scope: "import"); return; }
         ToastService.Instance.Show(text, ToastType.Warning, 12000, scope: "import",
             actionText: loc["Import_Tally_Copy"],

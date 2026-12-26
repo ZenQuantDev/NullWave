@@ -20,9 +20,76 @@ public class WikipediaBioTests
     [Fact]
     public void Takes_the_page_named_like_the_artist_that_talks_about_music()
     {
-        var bio = WikipediaBio.Pick(Pages, "NF");
-        Assert.StartsWith("Nathan Feuerstein", bio);
+        var page = WikipediaBio.Pick(Pages, "NF");
+        Assert.StartsWith("Nathan Feuerstein", page?.Bio);
+        Assert.Null(page?.PhotoUrl);
     }
+
+    private static string Page(string title, string extract, string file) => $$"""
+    {"query":{"pages":{"1":{"title":"{{title}}","extract":"{{extract}}","pageimage":"{{file}}",
+      "thumbnail":{"source":"https://thumb.wikimedia.org/x/500px-{{file}}?utm_source=en.wikipedia.org&utm_campaign=api","width":500,"height":375} } } } }
+    """;
+
+    [Fact]
+    public void The_page_gives_text_and_photo()
+    {
+        var page = WikipediaBio.Pick(Page("Daft Punk", "Daft Punk were a French electronic music duo.", "Daft_Punk_in_2013.jpg"), "Daft Punk");
+        Assert.Equal("Daft Punk were a French electronic music duo.", page?.Bio);
+        Assert.Equal("Daft_Punk_in_2013.jpg", page?.PhotoFile);
+        Assert.Equal("https://thumb.wikimedia.org/x/500px-Daft_Punk_in_2013.jpg", page?.PhotoUrl); // without the counting part
+    }
+
+    [Fact]
+    public void A_page_without_music_gives_no_photo() =>
+        Assert.Null(WikipediaBio.Pick(Page("NF", "A football league.", "Team.jpg"), "NF"));
+
+    [Theory]
+    [InlineData("Nujabes_sig.svg")]
+    [InlineData("Muse_logo.png")]
+    [InlineData("Someone_Signature.jpg")]
+    [InlineData("Dancing.gif")]
+    public void A_drawing_is_not_a_photo(string file)
+    {
+        var page = WikipediaBio.Pick(Page("Nujabes", "Nujabes was a Japanese music producer.", file), "Nujabes");
+        Assert.NotNull(page);
+        Assert.Null(page.PhotoFile);
+        Assert.Null(page.PhotoUrl);
+    }
+
+    [Fact]
+    public void A_russian_band_is_known_by_its_title() => // its text says "одна из рок-групп", which no word list has
+        Assert.Equal("Viktor.jpg", WikipediaBio.Pick(Page("Кино (группа)", "«Кино» — одна из самых популярных советских рок-групп.", "Viktor.jpg"), "Кино")?.PhotoFile);
+
+    private static string Commons(string info) =>
+        """{"query":{"pages":{"7":{"imageinfo":[{"descriptionurl":"https://commons.wikimedia.org/wiki/File:A.jpg","extmetadata":INFO}]}}}}""".Replace("INFO", info);
+
+    [Fact]
+    public void The_credit_names_author_and_licence()
+    {
+        var credit = WikipediaBio.ReadCredit(Commons("""{"Artist":{"value":"<a href=\"//x\">Jane &amp; Doe</a>\n"},"LicenseShortName":{"value":"CC BY 2.0"}}"""));
+        Assert.Equal(("Jane & Doe, CC BY 2.0", "https://commons.wikimedia.org/wiki/File:A.jpg"), credit);
+        Assert.Equal("Public domain", WikipediaBio.ReadCredit(Commons("""{"LicenseShortName":{"value":"Public domain"}}"""))?.Credit);
+        var longName = WikipediaBio.ReadCredit(Commons("""{"Artist":{"value":"LONG"},"LicenseShortName":{"value":"CC0"}}""".Replace("LONG", new string('a', 200))))?.Credit;
+        Assert.Equal(new string('a', 80) + "…, CC0", longName);
+    }
+
+    [Fact]
+    public void Without_a_licence_there_is_no_credit()
+    {
+        Assert.Null(WikipediaBio.ReadCredit(Commons("""{"Artist":{"value":"Jane"}}""")));
+        Assert.Null(WikipediaBio.ReadCredit("""{"query":{"pages":{"-1":{"missing":""}}}}"""));
+        Assert.Null(WikipediaBio.ReadCredit("""{"query":{"pages":{"7":{"imageinfo":[{"descriptionurl":"http://evil.test/a","extmetadata":{"LicenseShortName":{"value":"CC0"}}}]}}}}"""));
+    }
+
+    [Fact]
+    public void Requests_name_NullWave_and_an_address()
+    {
+        Assert.Matches(@"^NullWave/\d+\.\d+\.\d+\S* \(\+https://github\.com/ZenQuantDev/NullWave\)$", NullWave.Helpers.AppVersionInfo.UserAgent);
+        using var http = NullWave.Helpers.UrlGuard.CreateImageClient();
+        Assert.Equal(NullWave.Helpers.AppVersionInfo.UserAgent, http.DefaultRequestHeaders.UserAgent.ToString());
+    }
+
+    private static Task<ArtistDetails?> Wiki(string artist) => Task.FromResult<ArtistDetails?>(new ArtistDetails(artist) { Bio = "wiki text" });
 
     [Fact]
     public void A_page_of_another_name_or_without_music_words_is_not_taken()
@@ -48,14 +115,14 @@ public class WikipediaBioTests
     [Fact]
     public async Task Fallback_fills_a_missing_bio_even_when_no_source_answers()
     {
-        var lookup = new MetadataLookup(() => new Fake(), null, (_, _) => Task.FromResult<string?>("wiki text"));
+        var lookup = new MetadataLookup(() => new Fake(), null, (a, _) => Wiki(a));
         Assert.Equal("wiki text", (await lookup.GetArtistInfoAsync("Eminem"))?.Bio);
     }
 
     [Fact]
     public async Task Fallback_does_not_replace_a_bio_a_source_gave()
     {
-        var lookup = new MetadataLookup(() => new Fake("Muse", "UK rock band"), null, (_, _) => Task.FromResult<string?>("wiki text"));
+        var lookup = new MetadataLookup(() => new Fake("Muse", "UK rock band"), null, (a, _) => Wiki(a));
         Assert.Equal("UK rock band", (await lookup.GetArtistInfoAsync("Muse"))?.Bio);
     }
 

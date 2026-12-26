@@ -85,6 +85,13 @@ public partial class PlaylistViewModel : ViewModelBase
             .Select(m => ImportTally.Line(m.Entry.Artist, m.Entry.Title, m.Entry.Target)).ToList());
     }
 
+    /// <summary>Makes several playlists at once and stays on the page that is open.</summary>
+    public void AddLists(IReadOnlyList<(string Name, IReadOnlyList<Track> Songs)> lists)
+    {
+        foreach (var (name, songs) in lists) Playlists.Add(_playlists.CreateFrom(_playlists.FreeName(name), songs));
+        PlaylistsChanged?.Invoke();
+    }
+
     public bool HasActivePlaylist => SelectedPlaylist != null || IsSmartPlaylistActive;
 
     public string SearchQuery

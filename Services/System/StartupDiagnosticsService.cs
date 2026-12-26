@@ -21,7 +21,6 @@ namespace NullWave.Services;
 ///   [STARTUP] Library: 42 tracks | DB: ...\library.db | Load: 18ms
 ///   [STARTUP] Key: YouTube      → loaded
 ///   [STARTUP] Key: LastFm       → loaded
-///   [STARTUP] Key: SoundCloud   → missing
 ///   [STARTUP] VLC               → 3.0.23
 ///   [STARTUP] yt-dlp            → 2026.08.19
 ///   [STARTUP] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -36,7 +35,7 @@ public class StartupDiagnosticsService
     private readonly LibraryService _library;
 
     private static readonly string[] KeyNames =
-        { "YouTube", "LastFm", "SoundCloud", "Spotify:ClientId" };
+        { "YouTube", "LastFm" };
 
     public StartupDiagnosticsService(KeyStoreService keyStore, LibraryService library)
     {

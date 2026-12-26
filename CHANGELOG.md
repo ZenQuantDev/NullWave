@@ -11,6 +11,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   Settings > General switches it off or clears it.
 - **Settings as a file** (Settings > Maintenance): save look, sound, playback and sidebar to a file and load them on another PC or give them to a friend.
   Keys, folders, devices, songs and everything that goes online are never in it. Your current settings are saved before a file is loaded.
+- **Artist photos and similar artists without a key**: photos come from Wikipedia, with their author and licence under them (a click opens the page of the photo);
+  "Fans also like" and missing genre tags come from ListenBrainz.
 
 ### Changed
 
@@ -18,7 +20,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Removed
 
-- **The Deezer plugin**: Deezer allows its service only to developers it approved. Photos of artists now need the Last.fm plugin; photos seen before stay.
+- **The Deezer plugin**: Deezer allows its service only to developers it approved. Photos of artists now come from Wikipedia; photos seen before stay.
+
+### Fixed
+
+- **Spotify links work again**: Spotify gave NullWave an empty page, so every link was "not found on YouTube". A link to an album or playlist now says that only single songs can be looked up.
+- Texts about Last.fm: a key you already have still sends your plays for free; only its tags, photos and biographies need Last.fm Pro.
 
 ## [0.7.1] - 18-Jan-2027
 

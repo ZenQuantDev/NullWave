@@ -8,6 +8,9 @@ public static class AppVersionInfo
 {
     public static string Current { get; } = Resolve();
 
+    /// <summary>How NullWave names itself to web servers. The address lets a server's owner ask, and Wikimedia allows more requests with it.</summary>
+    public static string UserAgent { get; } = $"NullWave/{Current} (+https://github.com/ZenQuantDev/NullWave)";
+
     private static string Resolve()
     {
         var assembly = typeof(AppVersionInfo).Assembly;

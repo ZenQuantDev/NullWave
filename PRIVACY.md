@@ -24,17 +24,19 @@ When you use certain features, NullWave may contact these external services:
 
 ### Music Metadata & Streaming
 
-- **ws.audioscrobbler.com**: Last.fm scrobbling and metadata (requires your API key). A scrobble that fails (for example while offline) is kept in `scrobble-backlog.json` in the data folder, for up to 14 days, and sent again later; the same applies to ListenBrainz and Libre.fm
+- **ws.audioscrobbler.com**: Last.fm scrobbling, and metadata if your key is from a Last.fm Pro account (requires your API key). A scrobble that fails (for example while offline) is kept in `scrobble-backlog.json` in the data folder, for up to 14 days, and sent again later; the same applies to ListenBrainz and Libre.fm
 - **www.googleapis.com**: YouTube Data API for video metadata (requires your API key)
 - **img.youtube.com**: YouTube video thumbnails
 - **youtube.com** (via yt-dlp): a YouTube playlist you follow is read about once a day while NullWave runs, and a song that is missing from it is looked up once. Only the address of the playlist or the video is sent
 - **lrclib.net**: LRCLIB lyrics, only when the LRCLIB plugin is on (no key; off by default). Sends the playing track's title, artist, album and length
 - **open.spotify.com**: Spotify page metadata (public scraping, no API key)
-- **musicbrainz.org**: MusicBrainz track and artist lookups (no key). Looking for the album version of a song also sends its title and artist, to learn how long that version is. On by default, used when Last.fm is not set up; turn it off in Settings → Integrations. If you follow an artist, the artist's name is sent once so that you can choose the right one, and after that the new releases of that artist are asked for about once a day while NullWave runs
-- **en.wikipedia.org / ru.wikipedia.org**: Artist biography from Wikipedia (no key), asked together with the other metadata sources and shown when none of them has a full one. Sends the artist name only (the Russian site when the name is written in Cyrillic)
+- **musicbrainz.org**: MusicBrainz track and artist lookups (no key). Looking for the album version of a song also sends its title and artist, to learn how long that version is. On by default; turn it off in Settings → Integrations. If you follow an artist, the artist's name is sent once so that you can choose the right one, and after that the new releases of that artist are asked for about once a day while NullWave runs
+- **commons.wikimedia.org / upload.wikimedia.org / thumb.wikimedia.org**: the photo of an artist whose Wikipedia page has a free one, and its author and licence. Sends the file name of the picture
+- **en.wikipedia.org / ru.wikipedia.org**: Artist biography and photo from Wikipedia (no key), asked together with the other metadata sources and shown when none of them has them. Sends the artist name only (the Russian site when the name is written in Cyrillic)
 - **coverartarchive.org**: Album covers for MusicBrainz matches, and for new releases of artists you follow
 - **api.acoustid.org**: Only when you press "Identify by sound" on a song, and only after you entered your own AcoustID key. Sends a fingerprint of the first two minutes (numbers that describe the sound; it cannot be played), the length of the song and the key. No file name, title or path. You see the answer before anything is changed
 - **api.listenbrainz.org**: ListenBrainz scrobbling, only when the plugin is on (your user token)
+- **labs.api.listenbrainz.org / api.listenbrainz.org**: genre tags and similar artists, asked together with musicbrainz.org while that plugin is on (no key, no account). Sends the title and artist of the song, then the public number the song or artist has there
 - **libre.fm**: Libre.fm scrobbling, only when the plugin is on and connected
 
 Albums > "Find albums" sends the title and artist of each track without an album to the music info sources above that are on. Nothing is saved until you accept the matches.

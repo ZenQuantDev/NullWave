@@ -282,11 +282,127 @@ public class ProviderPluginsTests
     public async Task MusicBrainz_is_asked_again_only_when_it_was_busy(System.Net.HttpStatusCode first, int requests, bool found)
     {
         var calls = 0;
-        var stub = new NullWave.Plugins.Testing.StubHandler(_ => ++calls == 1 ? new(first) : new() { Content = new StringContent(ManyRecordings) });
-        var plugin = new MusicBrainzPlugin();
-        await plugin.InitializeAsync(new NullWave.Plugins.Testing.FakePluginHost(http: stub));
+        var plugin = await MusicBrainz(_ => Interlocked.Increment(ref calls) == 1 ? new(first) : Answer(ManyRecordings), _ => new(System.Net.HttpStatusCode.InternalServerError));
         Assert.Equal(found, await plugin.GetTrackInfoAsync("Creep", "Radiohead") != null);
-        Assert.Equal(requests, stub.Requests.Count);
+        Assert.Equal(requests, calls);
+    }
+
+    private const string Lookup = """[{"artist_credit_name":"Radiohead","recording_name":"Creep","recording_mbid":"rec-1","release_name":"Pablo Honey","artist_mbids":["art-1"]}]""";
+    private const string SongTags = """{"rec-1":{"recording":{"length":236666},"release":{"name":"Pablo Honey"},"tag":{"recording":[{"tag":"alternative rock","count":16,"genre_mbid":"g1"},{"tag":"90s","count":30}]}}}""";
+    private const string OneSong = """{"recordings":[{"title":"Creep","length":237000,"artist-credit":[{"name":"Radiohead"}],"releases":[{"id":"r9","title":"Pablo Honey","status":"Official","release-group":{"id":"g9","primary-type":"Album"}}]}]}""";
+
+    private static HttpResponseMessage Answer(string json) => new() { Content = new StringContent(json) };
+
+    private static async Task<MusicBrainzPlugin> MusicBrainz(Func<Uri, HttpResponseMessage> musicBrainz, Func<Uri, HttpResponseMessage> listenBrainz)
+    {
+        var plugin = new MusicBrainzPlugin();
+        await plugin.InitializeAsync(new NullWave.Plugins.Testing.FakePluginHost(http: new NullWave.Plugins.Testing.StubHandler(r =>
+            r.RequestUri!.Host == "musicbrainz.org" ? musicBrainz(r.RequestUri) : listenBrainz(r.RequestUri))));
+        return plugin;
+    }
+
+    private static HttpResponseMessage ListenBrainz(Uri url) => Answer(url.AbsolutePath.StartsWith("/acr-lookup") ? Lookup : SongTags);
+
+    [Theory]
+    [InlineData("""{"r":{"tag":{"recording":[{"tag":"grunge","count":1}],"release_group":[{"tag":"rock","count":9}],"artist":[{"tag":"british","count":9}]}}}""", "grunge")]
+    [InlineData("""{"r":{"tag":{"recording":[],"release_group":[{"tag":"rock","count":9}],"artist":[{"tag":"british","count":9}]}}}""", "rock")]
+    [InlineData("""{"r":{"tag":{"artist":[{"tag":"british","count":9}]}}}""", "british")]
+    [InlineData("""{"r":{"tag":{}}}""", null)]
+    [InlineData("""{"other":{"tag":{"recording":[{"tag":"grunge","count":1}]}}}""", null)]
+    [InlineData("""{"r":{"tag":{"recording":[{"tag":7},{"tag":" "},"text",{"count":1}]}}}""", null)]
+    [InlineData("[]", null)]
+    public void Tags_come_from_the_song_then_the_album_then_the_artist(string json, string? expected) =>
+        Assert.Equal(expected == null ? [] : [expected], ListenBrainzData.ParseTags(Json(json), "r"));
+
+    [Fact]
+    public void Genres_come_before_other_tags() => Assert.Equal(["techno", "house", "seen by me", "old"], ListenBrainzData.ParseTags(Json("""
+        {"r":{"tag":{"recording":[{"tag":"old","count":1},{"tag":"seen by me","count":9},{"tag":"house","count":1,"genre_mbid":"g1"},{"tag":"techno","count":2,"genre_mbid":"g2"}]}}}
+        """), "r"));
+
+    [Theory]
+    [InlineData("Creep", "Radiohead", true)]
+    [InlineData("creep (Remastered)", "radiohead", true)]
+    [InlineData("Creep", "Radiohead feat. Somebody", true)]
+    [InlineData("Creeping", "Radiohead", false)]
+    [InlineData("Creep", "TLC", false)]
+    [InlineData("Creep", "Radio", false)]
+    [InlineData("!!!", "Radiohead", false)]
+    [InlineData("Creep", "", false)]
+    public void A_song_with_another_name_is_not_taken(string title, string artist, bool taken) =>
+        Assert.Equal(taken ? "rec-1" : null, ListenBrainzData.ParseLookup(Json(Lookup), title, artist));
+
+    [Fact]
+    public void Names_are_compared_without_accents()
+    {
+        Assert.Equal("r", ListenBrainzData.ParseLookup(Json("""[{"artist_credit_name":"Beyoncé","recording_name":"Halo","recording_mbid":"r"}]"""), "Halo", "Beyonce"));
+        Assert.Equal("r", ListenBrainzData.ParseLookup(Json("""[{"artist_credit_name":"Кино","recording_name":"Группа крови","recording_mbid":"r"}]"""), "Группа крови", "КИНО"));
+        Assert.Null(ListenBrainzData.ParseLookup(Json("[]"), "Halo", "Beyonce"));
+        Assert.Null(ListenBrainzData.ParseLookup(Json("{}"), "Halo", "Beyonce"));
+    }
+
+    [Fact]
+    public async Task A_song_without_tags_gets_them_from_ListenBrainz()
+    {
+        var plugin = await MusicBrainz(_ => Answer(OneSong), ListenBrainz);
+        var found = (await plugin.GetTrackInfoAsync("Creep", "Radiohead"))!;
+        Assert.Equal(["alternative rock", "90s"], found.Tags);
+        Assert.Equal(("Pablo Honey", "https://coverartarchive.org/release-group/g9/front-500", TimeSpan.FromSeconds(237)), (found.Album, found.AlbumArtUrl, found.Duration));
+    }
+
+    [Fact]
+    public async Task Tags_of_MusicBrainz_win()
+    {
+        var plugin = await MusicBrainz(_ => Answer(OneSong.Replace("\"length\"", "\"tags\":[{\"count\":1,\"name\":\"grunge\"}],\"length\"")), ListenBrainz);
+        Assert.Equal(["grunge"], (await plugin.GetTrackInfoAsync("Creep", "Radiohead"))!.Tags);
+    }
+
+    [Fact]
+    public async Task A_busy_MusicBrainz_does_not_lose_the_tags()
+    {
+        var plugin = await MusicBrainz(_ => new(System.Net.HttpStatusCode.ServiceUnavailable), ListenBrainz);
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        var found = (await plugin.GetTrackInfoAsync("Creep", "Radiohead"))!;
+        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(7), $"took {clock.Elapsed}"); // the app waits 8 seconds
+        // Its song may be another version, so ListenBrainz never names an album, a cover or a length.
+        Assert.Equal(("Creep", "Radiohead", null, null, null), (found.Title, found.Artist, found.Album, found.AlbumArtUrl, found.Duration));
+        Assert.Equal(["alternative rock", "90s"], found.Tags);
+    }
+
+    [Theory]
+    [InlineData(500, "")]
+    [InlineData(200, "<html>")]
+    [InlineData(200, "[]")]
+    [InlineData(200, "[{\"recording_mbid\":5}]")]
+    public async Task A_failing_ListenBrainz_changes_nothing(int status, string body)
+    {
+        var plugin = await MusicBrainz(url => Answer(url.AbsolutePath.EndsWith("/artist") ? """{"artists":[{"id":"art-1","name":"Radiohead","disambiguation":"band"}]}""" : OneSong),
+            _ => new((System.Net.HttpStatusCode)status) { Content = new StringContent(body) });
+        var found = (await plugin.GetTrackInfoAsync("Creep", "Radiohead"))!;
+        Assert.Equal(("Pablo Honey", 0), (found.Album, found.Tags.Count));
+        var artist = (await plugin.GetArtistInfoAsync("Radiohead"))!;
+        Assert.Equal(("band", 0), (artist.Bio, artist.SimilarArtists.Count));
+    }
+
+    [Fact]
+    public async Task A_broken_MusicBrainz_is_still_reported_when_ListenBrainz_knows_nothing()
+    {
+        var plugin = await MusicBrainz(_ => throw new HttpRequestException("down"), _ => Answer("[]"));
+        await Assert.ThrowsAsync<HttpRequestException>(() => plugin.GetTrackInfoAsync("Creep", "Radiohead")); // the app counts failures to tell "unknown" from "down"
+        plugin = await MusicBrainz(_ => throw new HttpRequestException("down"), ListenBrainz);
+        Assert.Equal(2, (await plugin.GetTrackInfoAsync("Creep", "Radiohead"))!.Tags.Count);
+    }
+
+    [Fact]
+    public async Task Six_similar_artists_best_first()
+    {
+        const string similar = """[{"name":"C","score":3},{"name":"A","score":9},{"name":"B","score":5},{"name":"H","score":1},{"name":"D","score":3},{"name":"a","score":2},{"name":" ","score":99},{"score":98},{"name":"E","score":2},{"name":"F","score":2},{"name":"G","score":1}]""";
+        Assert.Equal(["A", "B", "C", "D", "E", "F"], ListenBrainzData.ParseSimilar(Json(similar)));
+        Assert.Empty(ListenBrainzData.ParseSimilar(Json("{}")));
+
+        Uri? asked = null;
+        var plugin = await MusicBrainz(_ => Answer("""{"artists":[{"id":"art-1","name":"Radiohead"}]}"""), url => { asked = url; return Answer(similar); });
+        Assert.Equal(6, (await plugin.GetArtistInfoAsync("Radiohead"))!.SimilarArtists.Count);
+        Assert.Contains("artist_mbids=art-1&", asked!.Query);
     }
 }
 
@@ -351,6 +467,23 @@ public sealed class ScrobbleSiteTests : IDisposable
         Assert.Equal(MetadataCapabilities.None, plugin.Capabilities); // lookups move to another source
         await plugin.BeginConnectAsync();
         Assert.Equal(6, server.Calls); // signing in is still tried
+    }
+
+    [Fact]
+    public async Task Refused_lookups_do_not_stop_the_plays() // a key without Last.fm Pro
+    {
+        var stub = new NullWave.Plugins.Testing.StubHandler(r => r.Method == HttpMethod.Post
+            ? new(HttpStatusCode.OK) { Content = new StringContent("{}") }
+            : new(HttpStatusCode.Forbidden) { Content = new StringContent("""{"error":26,"message":"Pro Required"}""") });
+        var host = new NullWave.Plugins.Testing.FakePluginHost(http: stub);
+        foreach (var key in new[] { "LastFm", "LastFm:Secret", "LastFm:SessionKey", "LastFm:Username" }) host.SetApiKey(key, "x");
+        var plugin = new LastFmPlugin();
+        await plugin.InitializeAsync(host);
+
+        for (var i = 0; i < 6; i++) Assert.Null(await plugin.GetTrackInfoAsync("t", "a"));
+
+        Assert.Equal(MetadataCapabilities.None, plugin.Capabilities);
+        Assert.True(await plugin.ScrobbleAsync(new TrackInfo("t", "a"), DateTime.UtcNow));
     }
 
     [Fact]

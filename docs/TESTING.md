@@ -156,6 +156,9 @@ Song history and settings as a file are for everyone; the others need `--dev`. S
 - [ ] Music for games: start a Steam game: the offer comes once; play music in it, and the next start offers that music. A full-screen game and Linux (Proton) once.
 - [ ] Quieter while friends talk: in a real Discord call the music goes down and comes back; the game stays as loud as it is. Compare with Discord's own Attenuation.
 - [ ] Library sync, **two real devices, after a backup of both libraries:** pair them, mark each as "My device", press Sync on both, tick the same things, read the preview, start. Then a normal week with "by itself": favorites, a playlist changed on both, one deleted, plays. Nothing is missing at the end.
+- [ ] Artist photos: open the profile of a few artists you like (photo with its credit, "Fans also like") and click the credit.
+- [ ] Tags: Settings, Maintenance, "Re-sync metadata"; look at some songs that had none.
+- [ ] Playlists from Spotify (`--dev`, "+" in the sidebar): with your own file. First without the search, then one list with it. Are the songs the right ones?
 
 ## Test links
 

@@ -247,7 +247,7 @@ public class TrackInputViewModel : ViewModelBase
         }
     }
 
-    private async Task CacheCoverAsync(Track track)
+    internal async Task CacheCoverAsync(Track track)
     {
         try
         {
@@ -833,7 +833,7 @@ public class TrackInputViewModel : ViewModelBase
         var result = await _spotifyBridge.BridgeAsync(spotifyUrl);
         if (!result.Found)
         {
-            ToastService.Instance.Show(LocalizationService.Instance["Spotify_NoMatch"], ToastType.Warning, scope: "spotify");
+            ToastService.Instance.Show(LocalizationService.Instance[result.IsList ? "Spotify_OnlySongs" : "Spotify_NoMatch"], ToastType.Warning, scope: "spotify");
             return;
         }
 

@@ -12,7 +12,8 @@ using NullWave.Plugins.Contracts;
 namespace NullWave.Plugins.MusicBrainz;
 
 /// <summary>
-/// Canonical names and community tags from MusicBrainz, cover art from the Cover Art Archive. No key; the service
+/// Canonical names and community tags from MusicBrainz, cover art from the Cover Art Archive, missing tags and
+/// similar artists from ListenBrainz. No key; the service
 /// allows one request per second per IP and needs an identifying User-Agent (the host's plugin User-Agent).
 /// </summary>
 public sealed class MusicBrainzPlugin : IMetadataProvider
@@ -21,13 +22,16 @@ public sealed class MusicBrainzPlugin : IMetadataProvider
     private static readonly TimeSpan MinGap = TimeSpan.FromMilliseconds(1100);
     // It answers "busy, try again in a second" to about every second request. Five fit into the 8 seconds the app waits.
     private const int Attempts = 5;
+    // The app waits 8 seconds for everything: a busy MusicBrainz must leave time for what ListenBrainz knows.
+    private static readonly TimeSpan OwnLimit = TimeSpan.FromSeconds(6), SimilarLimit = TimeSpan.FromSeconds(1.5);
     private static readonly SemaphoreSlim Gate = new(1, 1);
     private static DateTime _lastCall = DateTime.MinValue;
     private IPluginHost? _host;
+    private ListenBrainzData? _listenBrainz;
 
     public string Id => "musicbrainz";
     public string Name => "MusicBrainz";
-    public string Description => "Open music encyclopedia: correct names, genre tags and cover art, no key needed";
+    public string Description => "Open music encyclopedia: correct names, genre tags, similar artists and cover art, no key needed";
     public PluginState State { get; set; } = PluginState.Unavailable;
     public bool IsEnabled { get; set; } = true;
 
@@ -40,6 +44,7 @@ public sealed class MusicBrainzPlugin : IMetadataProvider
     public Task<bool> InitializeAsync(IPluginHost host, CancellationToken ct = default)
     {
         _host = host;
+        _listenBrainz = new ListenBrainzData(host);
         State = IsEnabled ? PluginState.Available : PluginState.Disabled;
         return Task.FromResult(IsEnabled);
     }
@@ -55,7 +60,36 @@ public sealed class MusicBrainzPlugin : IMetadataProvider
 
     public async Task<TrackDetails?> GetTrackInfoAsync(string title, string artist, CancellationToken ct = default)
     {
-        if (string.IsNullOrWhiteSpace(title)) return null;
+        if (string.IsNullOrWhiteSpace(title) || _listenBrainz == null || State != PluginState.Available) return null;
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        var other = _listenBrainz.FindSongAsync(title, artist, stop.Token); // asked at the same time, never throws
+        try
+        {
+            var song = await Within(OwnLimit, t => FindRecordingAsync(title, artist, t), ct);
+            if (song?.Tags.Count > 0) return song;
+            var tagged = await other;
+            return song == null || tagged == null ? song ?? tagged : song with { Tags = tagged.Tags };
+        }
+        catch (Exception) when (!ct.IsCancellationRequested)
+        {
+            if (await other is { } tagged) return tagged;
+            throw;
+        }
+        finally
+        {
+            stop.Cancel();
+        }
+    }
+
+    private static async Task<T> Within<T>(TimeSpan limit, Func<CancellationToken, Task<T>> ask, CancellationToken ct)
+    {
+        using var timer = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timer.CancelAfter(limit);
+        return await ask(timer.Token);
+    }
+
+    private async Task<TrackDetails?> FindRecordingAsync(string title, string artist, CancellationToken ct)
+    {
         // A famous song has hundreds of recordings with the same score, most of them concerts: the weights bring the released ones to the front.
         var query = $"+recording:{Phrase(title)}" + (string.IsNullOrWhiteSpace(artist) ? "" : $" +artist:{Phrase(artist)}")
             + " -video:true -comment:live status:official^50 primarytype:album^20 primarytype:single^10";
@@ -66,9 +100,11 @@ public sealed class MusicBrainzPlugin : IMetadataProvider
     public async Task<ArtistDetails?> GetArtistInfoAsync(string artist, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(artist)) return null;
-        using var doc = await GetJsonAsync(
-            $"{Api}/artist?query={Uri.EscapeDataString($"artist:{Phrase(artist)}")}&limit=1&fmt=json", ct);
-        return doc == null ? null : ParseArtist(doc.RootElement);
+        using var doc = await Within(OwnLimit, t => GetJsonAsync(
+            $"{Api}/artist?query={Uri.EscapeDataString($"artist:{Phrase(artist)}")}&limit=1&fmt=json", t), ct);
+        if (doc == null || ParseArtist(doc.RootElement) is not { } found) return null;
+        return Text(List(doc.RootElement, "artists").First(), "id") is not { } id ? found
+            : found with { SimilarArtists = await Within(SimilarLimit, t => _listenBrainz!.SimilarArtistsAsync(id, t), ct) };
     }
 
     public async Task<IReadOnlyList<ArtistHit>?> FindArtistsAsync(string name, int limit, CancellationToken ct = default)
@@ -169,10 +205,10 @@ public sealed class MusicBrainzPlugin : IMetadataProvider
         return new ArtistDetails(name) { Bio = string.IsNullOrWhiteSpace(about) ? null : about };
     }
 
-    private static string? Text(JsonElement el, string name) =>
+    internal static string? Text(JsonElement el, string name) =>
         el.ValueKind == JsonValueKind.Object && el.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String && v.GetString() is { } s && !string.IsNullOrWhiteSpace(s) ? s : null;
 
-    private static IEnumerable<JsonElement> List(JsonElement el, string name) =>
+    internal static IEnumerable<JsonElement> List(JsonElement el, string name) =>
         el.ValueKind == JsonValueKind.Object && el.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Array ? v.EnumerateArray() : [];
 
     internal static IReadOnlyList<ArtistHit> ParseArtists(JsonElement root) =>

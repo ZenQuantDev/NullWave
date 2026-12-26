@@ -93,6 +93,7 @@ public partial class MainViewModel
         });
 
         ImportM3uCommand = new SafeRelayCommand(ImportM3uAsync, errorScope: "import");
+        ImportSpotifyCommand = new SafeRelayCommand(ImportSpotifyAsync, errorScope: "import");
 
         ToggleQueueCommand = new RelayCommand(() => { Queue.IsOpen = !Queue.IsOpen; LogNav("Queue"); });
         ToggleLyricsCommand = new RelayCommand(() => { Lyrics.IsOpen = !Lyrics.IsOpen; LogNav("Lyrics"); });
@@ -118,6 +119,21 @@ public partial class MainViewModel
             Log.Warning(ex, "[MainViewModel] M3U import failed");
             ToastService.Instance.Show(LocalizationService.Instance["Toast_M3uImport_Failed"], ToastType.Error);
         }
+    }
+
+    /// <summary>Makes playlists from Spotify's data file; songs that were found online are added as links.</summary>
+    private async Task ImportSpotifyAsync()
+    {
+        if (!DevMode.ShowFutureFeatures) return;
+        var import = new Dialogs.SpotifyImportViewModel(_library, (query, ct) => OnlineSearch.RunAsync(TrackSource.YouTube, query, ct), _downloadService.EnsureConsentAsync, _downloadService.DownloadsEnabled);
+        await DialogService.Instance.ShowDialogAsync(new Views.Dialogs.SpotifyImportDialog(import));
+        if (import.DialogResult is not { } result) return;
+
+        Playlist.AddLists(result.Lists);
+        ImportTally.Show(string.Format(LocalizationService.Instance["SpotifyFile_Lists"], result.Lists.Count) + ". " + ImportTally.Counts(result.Added.Count, result.Had, result.Missing.Count), result.Missing);
+        // One after the other: hundreds of pictures at once would look like an attack.
+        foreach (var track in result.Added) await Input.CacheCoverAsync(track);
+        Nav.RefreshPlaylistLists();
     }
 
     private void OpenSettings()
