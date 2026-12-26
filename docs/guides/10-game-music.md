@@ -6,6 +6,16 @@
 
 - A toast has one button: "Play". "Never for this game" is only on the settings card.
 
+**Built on 26-Dec-2026, hidden. What differs from the text below:**
+
+- Built without the first step. Tried with the Steam value set by hand, **not with a real running game, and not on Linux: open for the owner.**
+- Steam's number counts only while Steam runs: after a crash the number can stay behind.
+- A chosen playlist that was deleted falls back to the learned list.
+- "Never" stops the offers; the plays still remember the game.
+- The number of days per song is dropped: the list ranks by plays.
+- The offer stays 30 s. Forgetting a game asks first and also deletes its settings.
+- Without the song history the card only says that it is needed; there is no button.
+
 **Goal:** NullWave notices a running Steam game, learns what the user plays with it, and offers that music.
 
 **Architecture:** `IGameDetector` says which game runs. The song history gets the game's number with each play. `GameMix` (pure) makes a list from those plays. `GameWatcher` offers it once per start of a game.

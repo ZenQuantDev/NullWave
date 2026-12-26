@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Text;
 using System.Text.Json;
@@ -31,7 +32,7 @@ public sealed class MusicBrainzPlugin : IMetadataProvider
 
     public MetadataCapabilities Capabilities =>
         MetadataCapabilities.Search | MetadataCapabilities.TrackInfo | MetadataCapabilities.ArtistInfo |
-        MetadataCapabilities.Tags | MetadataCapabilities.Artwork;
+        MetadataCapabilities.Tags | MetadataCapabilities.Artwork | MetadataCapabilities.Releases;
 
     public Task<bool> InitializeAsync(IPluginHost host, CancellationToken ct = default)
     {
@@ -65,6 +66,20 @@ public sealed class MusicBrainzPlugin : IMetadataProvider
         using var doc = await GetJsonAsync(
             $"{Api}/artist?query={Uri.EscapeDataString($"artist:{Phrase(artist)}")}&limit=1&fmt=json", ct);
         return doc == null ? null : ParseArtist(doc.RootElement);
+    }
+
+    public async Task<IReadOnlyList<ArtistHit>?> FindArtistsAsync(string name, int limit, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return [];
+        using var doc = await GetJsonAsync($"{Api}/artist?query={Uri.EscapeDataString($"artist:{Phrase(name)}")}&limit={limit}&fmt=json", ct);
+        return doc == null ? null : ParseArtists(doc.RootElement);
+    }
+
+    public async Task<IReadOnlyList<ReleaseInfo>?> GetReleasesAsync(string artistId, DateOnly since, CancellationToken ct = default)
+    {
+        if (ReleasesUrl(artistId, since, DateOnly.FromDateTime(DateTime.UtcNow)) is not { } url) return null;
+        using var doc = await GetJsonAsync(url, ct);
+        return doc == null ? null : ParseReleases(doc.RootElement);
     }
 
     private async Task<JsonDocument?> GetJsonAsync(string url, CancellationToken ct)
@@ -129,6 +144,39 @@ public sealed class MusicBrainzPlugin : IMetadataProvider
         // MusicBrainz has no biography; its short "disambiguation" (e.g. "UK rock band") is the closest.
         var about = a.TryGetProperty("disambiguation", out var d) ? d.GetString() : null;
         return new ArtistDetails(name) { Bio = string.IsNullOrWhiteSpace(about) ? null : about };
+    }
+
+    private static string? Text(JsonElement el, string name) =>
+        el.ValueKind == JsonValueKind.Object && el.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String && v.GetString() is { } s && !string.IsNullOrWhiteSpace(s) ? s : null;
+
+    private static IEnumerable<JsonElement> List(JsonElement el, string name) =>
+        el.ValueKind == JsonValueKind.Object && el.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Array ? v.EnumerateArray() : [];
+
+    internal static IReadOnlyList<ArtistHit> ParseArtists(JsonElement root) =>
+        List(root, "artists").Where(a => Text(a, "id") != null && Text(a, "name") != null)
+            .Select(a => new ArtistHit(Text(a, "id")!, Text(a, "name")!) { About = Text(a, "disambiguation") ?? (a.TryGetProperty("area", out var area) ? Text(area, "name") : null) })
+            .ToList();
+
+    // Old music in a new cover. A film song or a mixtape is new music.
+    private static readonly HashSet<string> OldMusic = ["Live", "Remix", "Compilation", "DJ-mix", "Demo", "Interview", "Spokenword", "Audiobook", "Audio drama", "Field recording"];
+
+    // A release group is dated by its first release, so a new edition of an old album is not among the new ones.
+    internal static string? ReleasesUrl(string artistId, DateOnly since, DateOnly today) => !Guid.TryParseExact(artistId, "D", out var id) ? null
+        : $"{Api}/release-group?query={Uri.EscapeDataString($"arid:{id} AND firstreleasedate:[{since:yyyy-MM-dd} TO {today:yyyy-MM-dd}]")}&limit=100&fmt=json";
+
+    internal static IReadOnlyList<ReleaseInfo> ParseReleases(JsonElement root)
+    {
+        var releases = new List<ReleaseInfo>();
+        foreach (var group in List(root, "release-groups"))
+        {
+            var kind = Text(group, "primary-type") ?? "Album";
+            if (Text(group, "id") is not { } id || Text(group, "title") is not { } title || kind is not ("Album" or "EP" or "Single")
+                || List(group, "secondary-types").Any(t => t.ValueKind == JsonValueKind.String && OldMusic.Contains(t.GetString()!))
+                || !DateOnly.TryParseExact(Text(group, "first-release-date"), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)) // often only a year
+                continue;
+            releases.Add(new ReleaseInfo(id, title, date, kind.ToLowerInvariant()) { CoverUrl = $"https://coverartarchive.org/release-group/{id}/front-250" });
+        }
+        return releases;
     }
 
     // "artist-credit": [{ name, joinphrase }] -> "Artist A feat. Artist B"

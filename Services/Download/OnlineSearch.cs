@@ -41,9 +41,9 @@ public static class OnlineSearch
     }
 
     /// <summary>yt-dlp arguments that save the sound of <paramref name="url"/> as <paramref name="output"/>, in normal quality: a listen should start soon.</summary>
-    internal static List<string> ListenArgs(string url, string output, Preferences prefs, out Dictionary<string, string>? env)
+    internal static List<string> ListenArgs(string url, string output, Preferences prefs, out Dictionary<string, string>? env, IReadOnlyList<string>? format = null)
     {
-        var args = new List<string> { "-q", "-f", "bestaudio[ext=m4a][abr<=160]/bestaudio[abr<=160]/bestaudio/best", "--no-playlist", "--no-warnings", "-o", output };
+        List<string> args = ["-q", .. format ?? ["-f", "bestaudio[ext=m4a][abr<=160]/bestaudio[abr<=160]/bestaudio/best"], "--no-playlist", "--no-warnings", "-o", output];
         env = YtDlpArgs.AppendNetworkArgs(args, prefs);
         args.Add("--");
         args.Add(url);
@@ -52,10 +52,19 @@ public static class OnlineSearch
 
     /// <summary>Saves the sound to a temporary file, to listen without adding; the caller deletes it. Null when that fails.
     /// A file and not the stream address: YouTube answers most addresses with 403 when anyone but yt-dlp asks for them.</summary>
-    public static async Task<string?> FetchForListeningAsync(string url, CancellationToken ct)
+    public static Task<string?> FetchForListeningAsync(string url, CancellationToken ct) => FetchAsync(url, null, ct);
+
+    /// <summary>The same in the format and quality of a normal download, for a file that may stay.</summary>
+    public static async Task<string?> FetchForKeepingAsync(string url, CancellationToken ct)
+    {
+        var prefs = PreferencesService.Shared.Current;
+        return await FetchAsync(url, DownloadService.SoundFormatArgs(await DownloadService.IsFfmpegAvailableAsync(), prefs.AudioFormat, prefs.AudioQuality, OperatingSystem.IsWindows()), ct);
+    }
+
+    private static async Task<string?> FetchAsync(string url, IReadOnlyList<string>? format, CancellationToken ct)
     {
         var name = "nullwave-listen-" + Guid.NewGuid().ToString("N");
-        var args = ListenArgs(url, Path.Combine(Path.GetTempPath(), name + ".%(ext)s"), PreferencesService.Shared.Current, out var env);
+        var args = ListenArgs(url, Path.Combine(Path.GetTempPath(), name + ".%(ext)s"), PreferencesService.Shared.Current, out var env, format);
         var result = await ProcessRunner.RunAsync("yt-dlp", args, ListenTimeout, ct, resolveViaPath: true, environment: env);
         var files = Directory.GetFiles(Path.GetTempPath(), name + ".*");
         if (result.ExitCode == 0 && !result.Canceled && files.Length == 1) return files[0];

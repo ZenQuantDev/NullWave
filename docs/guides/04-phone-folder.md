@@ -7,6 +7,17 @@
 - Ask not only above 10 songs, but also when **all** copies or **more than half** of them would go. Tests: 8 of 8, 5 of 8, 4 of 8 (not asked).
 - The song is in the library, but its file cannot be reached (network drive off): leave the copy as it is, and do not count it as failed.
 
+**Built on 26-Dec-2026, hidden. What differs from the text below:**
+
+- Built without the first step (a day with the real phone): **that is still open for the owner.**
+- Songs of an older export are never touched; the window says to use a new folder.
+- A chosen playlist or artist that is gone: NullWave asks, nothing is removed by itself. A playlist deleted in NullWave also leaves the folder, unless you changed its file.
+- The folder of "keep up to date" is its own setting. Taking the tick away counts at once; setting it counts only with "Copy songs".
+- The album saved in NullWave wins over the one in the file. Changing "album folders" copies everything again.
+- A copy that the library itself plays (linked by "Import folder") is never replaced, moved or removed.
+- Folders inside the inbox or the download folder are refused.
+- Removed copies go to the recycle bin; on a drive without one they are deleted.
+
 **Goal:** After one "Send to phone", the folder follows the library by itself; Syncthing carries it to the phone.
 
 **Architecture:** `PhoneFolderPlan` (pure) compares what should be in the folder with what is there. `ExportService` carries the plan out with the code it has. `PhoneFolderSync` starts it after a quiet time.

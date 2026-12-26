@@ -14,8 +14,10 @@ using NullWave.Services;
 namespace NullWave.ViewModels.Dialogs;
 
 /// <summary>An artist or a playlist that can be ticked.</summary>
-public sealed partial class PhoneExportItem(string name, IReadOnlyList<Track> tracks) : ObservableObject
+public sealed partial class PhoneExportItem(string key, string name, IReadOnlyList<Track> tracks) : ObservableObject
 {
+    /// <summary>Artist key or playlist id, to find it again.</summary>
+    public string Key { get; } = key;
     public string Name { get; } = name;
     public IReadOnlyList<Track> Tracks { get; } = tracks;
     public string Label => $"{Name} ({Tracks.Count})";
@@ -27,22 +29,29 @@ public sealed partial class PhoneExportViewModel : ObservableObject
 {
     private readonly ExportService _export;
     private readonly PreferencesService _prefs;
+    private readonly PhoneFolderSync? _sync;
     private readonly IReadOnlyList<Track> _all;
     private CancellationTokenSource? _running;
 
-    public PhoneExportViewModel(IEnumerable<Track> library, IEnumerable<Playlist> playlists, ExportService export, PreferencesService prefs)
+    public PhoneExportViewModel(IEnumerable<Track> library, IEnumerable<Playlist> playlists, ExportService export, PreferencesService prefs, PhoneFolderSync? sync = null)
     {
         _export = export;
         _prefs = prefs;
+        _sync = sync;
         _all = library.Where(HasFile).ToList();
         var unknown = LocalizationService.Instance["Phone_UnknownArtist"];
         Artists = _all.GroupBy(TrackCollections.ArtistKey)
-            .Select(g => new PhoneExportItem(g.Key.Length == 0 ? unknown : TrackCollections.MainArtist(g.First().Artist), g.ToList()))
+            .Select(g => new PhoneExportItem(g.Key, g.Key.Length == 0 ? unknown : TrackCollections.MainArtist(g.First().Artist), g.ToList()))
             .OrderBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
-        Playlists = playlists.Select(p => new PhoneExportItem(p.Name, p.Tracks.Where(HasFile).ToList())).Where(p => p.Tracks.Count > 0).ToList();
+        Playlists = playlists.Select(p => new PhoneExportItem(p.Id.ToString(), p.Name, p.Tracks.Where(HasFile).ToList())).Where(p => p.Tracks.Count > 0).ToList();
         foreach (var item in Artists.Concat(Playlists)) item.PropertyChanged += (_, _) => Recount();
         _folder = prefs.Current.PhoneExportFolder is { Length: > 0 } last ? last
             : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyMusic), "NullWave for phone");
+        if (CanAuto && prefs.Current is { PhoneFolderAuto: true } saved)
+        {
+            (_auto, _mode, _folder, _albumFolders) = (true, saved.PhoneFolderMode, saved.PhoneFolderPath, saved.PhoneFolderAlbums);
+            foreach (var item in Items.Where(i => saved.PhoneFolderChosen.Contains(i.Key))) item.IsChecked = true;
+        }
         Recount();
     }
 
@@ -58,6 +67,9 @@ public sealed partial class PhoneExportViewModel : ObservableObject
     [ObservableProperty] private string _folder;
     [ObservableProperty] private bool _albumFolders;
     [ObservableProperty] private bool _onlyNew = true;
+    /// <summary>This folder follows the library by itself.</summary>
+    [ObservableProperty] private bool _auto;
+    public bool CanAuto => _sync != null && DevMode.ShowFutureFeatures;
     [ObservableProperty] private string _summary = "";
     [ObservableProperty] private bool _isRunning;
     [ObservableProperty] private double _progress;
@@ -81,6 +93,9 @@ public sealed partial class PhoneExportViewModel : ObservableObject
         foreach (var name in new[] { nameof(IsAll), nameof(IsArtists), nameof(IsPlaylists), nameof(Items) }) OnPropertyChanged(name);
         Recount();
     }
+
+    // Switched off at once; switched on only with "Copy songs", when the folder and the choice are final.
+    partial void OnAutoChanged(bool value) { if (!value) _prefs.Update(p => p.PhoneFolderAuto = false); }
 
     private void Recount()
     {
@@ -111,6 +126,7 @@ public sealed partial class PhoneExportViewModel : ObservableObject
     {
         if (IsRunning || string.IsNullOrWhiteSpace(Folder)) return;
         var l = LocalizationService.Instance;
+        if (Auto && CanAuto && IsReadBack(Folder, _prefs.Current)) { ToastService.Instance.Show(l["Phone_Auto_Inside"], ToastType.Warning, 8000, scope: "phone-export"); return; }
         var tracks = Chosen;
         var lists = (IsAll ? Playlists : IsPlaylists ? Playlists.Where(p => p.IsChecked) : []).Select(p => (p.Name, p.Tracks)).ToList();
         _prefs.Update(p => p.PhoneExportFolder = Folder);
@@ -123,14 +139,35 @@ public sealed partial class PhoneExportViewModel : ObservableObject
                 Progress = n * 100.0 / tracks.Count;
                 Summary = string.Format(CultureInfo.CurrentCulture, l["Phone_Copying"], n, tracks.Count);
             });
+            if (Auto && CanAuto)
+            {
+                _prefs.Update(p => (p.PhoneFolderPath, p.PhoneFolderMode, p.PhoneFolderChosen, p.PhoneFolderAlbums) =
+                    (Folder, Mode, IsAll ? [] : Items.Where(i => i.IsChecked).Select(i => i.Key).ToList(), AlbumFolders));
+                var s = await _sync!.RunNowAsync(PhoneRemoval.Few, create: true, progress, cts.Token);
+                _prefs.Update(p => p.PhoneFolderAuto = true);
+                Done(s.Copied + s.Refreshed, Math.Max(0, tracks.Count - s.Copied - s.Refreshed - s.Failed), s.Failed);
+                return;
+            }
             var r = await _export.ExportForPhoneAsync(tracks, lists, Folder, new PhoneExportOptions(AlbumFolders, OnlyNew), progress, cts.Token);
-            ToastService.Instance.Show(string.Format(CultureInfo.CurrentCulture, l["Phone_Done"], r.Copied, r.Already, r.Failed),
-                r.Failed > 0 ? ToastType.Warning : ToastType.Success, 10000, scope: "phone-export");
-            ShellHelper.OpenFolder(Folder);
-            CloseRequested?.Invoke();
+            Done(r.Copied, r.Already, r.Failed);
         }
         catch (OperationCanceledException) { Recount(); }
         catch (Exception ex) { ErrorReporter.Report(ex, l["Phone_Failed"], "phone-export"); Recount(); }
         finally { _running = null; IsRunning = false; Progress = 0; }
+    }
+
+    private void Done(int copied, int already, int failed)
+    {
+        ToastService.Instance.Show(string.Format(CultureInfo.CurrentCulture, LocalizationService.Instance["Phone_Done"], copied, already, failed),
+            failed > 0 ? ToastType.Warning : ToastType.Success, 10000, scope: "phone-export");
+        ShellHelper.OpenFolder(Folder);
+        CloseRequested?.Invoke();
+    }
+
+    /// <summary>The inbox and the download folder are read into the library: copies in there would come back as new songs.</summary>
+    internal static bool IsReadBack(string folder, Preferences prefs)
+    {
+        static string Full(string path) => Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+        return new[] { prefs.InboxFolder, NullWavePaths.ResolveDownloadsDir(prefs.DownloadDirectory) }.Any(w => !string.IsNullOrWhiteSpace(w) && PathHelper.IsInside(Full(folder), Full(w)));
     }
 }

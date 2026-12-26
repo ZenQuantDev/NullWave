@@ -47,6 +47,7 @@ public class PlaybackService : IDisposable
     private int _fadesRunning;   // volume ramps in progress (pause/resume fades, crossfade): the start-of-playback volume push must not fight them
     private int _crossfadeGeneration;
     private int _targetVolume = 80;
+    private volatile float _duck = 1;
     private int _playRequestGeneration;
     private volatile int _mediaGeneration;  // the request whose media is on the player; behind it, reports are the old track's
     private readonly object _playLock = new();
@@ -84,16 +85,33 @@ public class PlaybackService : IDisposable
         get
         {
             if (!_ready) return _targetVolume / 100f;
-            return _isCrossfading ? _targetVolume / 100f : _activePlayer.Volume / 100f;
+            return _isCrossfading || _duck < 1 ? _targetVolume / 100f : _activePlayer.Volume / 100f;
         }
         set
         {
             _targetVolume = (int)Math.Clamp(value * 100, 0, 100);
             // Not ready: applied by Play(). In a fade: its next step uses the new value; set here it would jump to full.
             if (!_ready || Volatile.Read(ref _fadesRunning) > 0) return;
-            _activePlayer.Volume = _targetVolume;
+            _activePlayer.Volume = Effective;
         }
     }
+
+    /// <summary>Lowers the music for a moment without touching the volume the person set: 1 = untouched, down to 0.1.</summary>
+    public float Duck
+    {
+        get => _duck;
+        set
+        {
+            value = Math.Clamp(value, 0.1f, 1f);
+            if (value == _duck) return;
+            _duck = value;
+            // A fade reads the new value in its next step, as with Volume.
+            if (_ready && Volatile.Read(ref _fadesRunning) == 0) _activePlayer.Volume = Effective;
+        }
+    }
+
+    /// <summary>What VLC gets.</summary>
+    internal int Effective => (int)Math.Round(_targetVolume * _duck);
 
     private MediaPlayer PositionSource => _isCrossfading ? _standbyPlayer : _activePlayer;
     public TimeSpan Position => _ready ? TimeSpan.FromMilliseconds(PositionSource.Time) : TimeSpan.Zero;
@@ -491,7 +509,7 @@ public class PlaybackService : IDisposable
             }
             if (!_isCrossfading && Volatile.Read(ref _fadesRunning) == 0)
             {
-                PushVolume(player, _targetVolume);
+                PushVolume(player, Effective);
                 _ = RepushVolumeAsync(player); // the output stream may not exist yet at this event
             }
             StateChanged?.Invoke(PlaybackState.Playing);
@@ -525,7 +543,7 @@ public class PlaybackService : IDisposable
             _uiPost(() =>
             {
                 if (ReferenceEquals(player, _activePlayer) && !_isCrossfading && !_pausePending && Volatile.Read(ref _fadesRunning) == 0 && player.IsPlaying)
-                    PushVolume(player, _targetVolume);
+                    PushVolume(player, Effective);
             });
         }
     }
@@ -667,7 +685,7 @@ public class PlaybackService : IDisposable
 
                 _activePlayer.Media = _currentMedia;
                 _mediaGeneration = playRequest;
-                _activePlayer.Volume = _targetVolume;
+                _activePlayer.Volume = Effective;
                 SetTrackGain(_activePlayer, path);
                 _activePlayer.Play();
                 t.Step("play");
@@ -755,7 +773,7 @@ public class PlaybackService : IDisposable
                 _standbyPlayer = outgoing;
                 _currentMedia = incoming.Media;
                 try { outgoing.Stop(); } catch { }
-                incoming.Volume = _targetVolume;
+                incoming.Volume = Effective;
                 incoming.SetPause(true);
             }
             Log.Debug("Crossfade aborted and paused");
@@ -777,7 +795,7 @@ public class PlaybackService : IDisposable
         if (!_activePlayer.IsPlaying && _activePlayer.Media != null)
         {
             _fadeCts?.Cancel();
-            _activePlayer.Volume = _targetVolume;
+            _activePlayer.Volume = Effective;
             _activePlayer.Play();
             Log.Debug("Playback resumed");
         }
@@ -895,7 +913,7 @@ public class PlaybackService : IDisposable
                 {
                     _fadingOut = false;
                     _activePlayer.SetPause(true);
-                    _activePlayer.Volume = _targetVolume;
+                    _activePlayer.Volume = Effective;
                 }
             }
         }
@@ -990,7 +1008,7 @@ public class PlaybackService : IDisposable
                     var state = incoming.State;
                     failed = state == VLCState.Error || (state == VLCState.Ended && incoming.Length <= 0);
                     playedOut = state == VLCState.Ended && !failed;
-                    incoming.Volume = _targetVolume;
+                    incoming.Volume = Effective;
                     _activePlayer = incoming;
                     _standbyPlayer = outgoing;
                     _currentMedia = incoming.Media;
@@ -1087,7 +1105,7 @@ public class PlaybackService : IDisposable
         return generation;
     }
 
-    private float VolumeShare(MediaPlayer p) => _targetVolume > 0 ? Math.Clamp(p.Volume / (float)_targetVolume, 0f, 1f) : 1f;
+    private float VolumeShare(MediaPlayer p) => Effective > 0 ? Math.Clamp(p.Volume / (float)Effective, 0f, 1f) : 1f;
 
     // start and end are shares of the volume the person set. It is read in every step, so muting during a fade stays muted.
     private async Task FadeVolumeAsync(MediaPlayer p, float start, float end, int durationMs, CancellationToken ct, bool equalPower = false)
@@ -1107,11 +1125,11 @@ public class PlaybackService : IDisposable
                 float current = start + (end - start) * ease;
                 await Task.Delay(stepDelay, ct);
                 if (ct.IsCancellationRequested) return;
-                p.Volume = (int)Math.Clamp(current * _targetVolume, 0, 100);
+                p.Volume = (int)Math.Clamp(current * Effective, 0, 100);
             }
 
             if (ct.IsCancellationRequested) return;
-            p.Volume = (int)Math.Clamp(end * _targetVolume, 0, 100);
+            p.Volume = (int)Math.Clamp(end * Effective, 0, 100);
         }
         finally { Interlocked.Decrement(ref _fadesRunning); }
     }

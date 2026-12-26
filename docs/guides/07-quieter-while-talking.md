@@ -2,6 +2,15 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: superpowers:subagent-driven-development or superpowers:executing-plans, task by task. Read [the shared rules](README.md) first; they are part of every task.
 
+**Built on 26-Dec-2026, hidden. What differs from the text below:**
+
+- Built before the owner tried Discord's own "Attenuation": **if that is good enough, this feature can go.**
+- The app names come from the list of processes; no process is opened.
+- Switched on with no app chosen, it picks Discord.
+- Gaps of up to 0.3 s still count as talking.
+- The next song starts as quiet as the last one ended, when it follows within 2 s. After a pause the music comes back at full volume for about half a second.
+- Tried with a quiet tone from another program, not with a real call. The limit of 0.02 is a first guess: **the owner has to try it in Discord.**
+
 **Goal:** The music goes down while someone talks in a chosen app (Discord), and comes back after. Windows only.
 
 **Architecture:** `AppSoundLevels` reads how loud the chosen apps are, ten times a second. `DuckRule` (pure) turns that into a factor. `PlaybackService` multiplies the user's volume with it.

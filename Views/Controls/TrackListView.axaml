@@ -41,11 +41,17 @@
                 <TextBlock Classes="hero-kind" Text="{loc:Loc Collections_Artist}" IsVisible="{Binding IsArtistView}"/>
                 <TextBlock Classes="hero-title" Text="{Binding CollectionName}"/>
                 <TextBlock Classes="hero-meta" Text="{Binding CollectionMeta}"/>
-                <Button Classes="primary hero-play" HorizontalAlignment="Left" Margin="0,8,0,0"
-                        Command="{Binding PlayCollectionCommand}" ToolTip.Tip="{loc:Loc Collections_Play}"
-                        AutomationProperties.Name="{loc:Loc Collections_Play}">
-                    <material:MaterialIcon Kind="Play" Width="26" Height="26"/>
-                </Button>
+                <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,8,0,0">
+                    <Button Classes="primary hero-play"
+                            Command="{Binding PlayCollectionCommand}" ToolTip.Tip="{loc:Loc Collections_Play}"
+                            AutomationProperties.Name="{loc:Loc Collections_Play}">
+                        <material:MaterialIcon Kind="Play" Width="26" Height="26"/>
+                    </Button>
+                    <Panel IsVisible="{Binding IsArtistView}">
+                        <Button Classes="secondary" VerticalAlignment="Center" DataContext="{Binding Watch}" IsVisible="{Binding Converter={x:Static ObjectConverters.IsNotNull}}"
+                                Content="{Binding ButtonText}" ToolTip.Tip="{Binding ButtonTip}" Command="{Binding ToggleCommand}"/>
+                    </Panel>
+                </StackPanel>
             </StackPanel>
         </Grid>
     </Border>

@@ -109,7 +109,7 @@ playing, playlists. Audiobooks are not used by the owner, but stay.
 | Smaller files for the phone | Yes, but ask the user first |
 | Download button on a song | Yes. Today only a failed download can be tried again |
 | Full-screen player | Yes, like Spotify's; the same thing as TV mode |
-| Built ahead, hidden | Sync, full-screen player, yearly recap, downloadable wallpapers and system notifications. **Changed on 25-Dec-2026:** not in the 0.7.1 branch but in 0.7.2, like all new features ([NEXT-FEATURES](NEXT-FEATURES.md)). Being built since 26-Dec-2026 ([PLAN-0.7.2](PLAN-0.7.2.md)) |
+| Built ahead, hidden | Sync, full-screen player, yearly recap, downloadable wallpapers and system notifications. **Changed on 25-Dec-2026:** not in the 0.7.1 branch but in 0.7.2, like all new features ([NEXT-FEATURES](NEXT-FEATURES.md)). All built on 26-Dec-2026 except sync; wallpapers only as code ([PLAN-0.7.2](PLAN-0.7.2.md)) |
 | What goes where (25-Dec-2026) | `dev/v0.7.0` is closed. Bug fixes and similar go to 0.7.1, new features to 0.7.2 |
 | Song history | NullWave may save (from 0.7.2) which songs are played, only on the PC, with a switch to turn it off and a button to clear it, in its own table (26-Dec-2026). The yearly recap needs it |
 | New features, answers of 26-Dec-2026 | All proposals in [NEXT-FEATURES](NEXT-FEATURES.md) are used. Full-screen player: cover and lyrics |

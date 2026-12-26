@@ -32,18 +32,18 @@ Sizes: S = small, M = medium, L = large. **(memory)** = not checked on 25-Dec-20
 |---|---|---|---|---|---|
 | 1st | 1. Song history | S | - | **Decided** (owner): for everyone, with a switch; in 0.7.2, own table. **Built**, not released | [01](guides/01-song-history.md) |
 | 2nd | 2. Follow a YouTube playlist | M-L | - | **Built**, hidden | [02](guides/02-follow-playlist.md) |
-| 3rd | 4. Phone folder that updates itself | M | a test with the phone | idea | [04](guides/04-phone-folder.md) |
+| 3rd | 4. Phone folder that updates itself | M | a test with the phone | **Built**, hidden; not tried with a phone | [04](guides/04-phone-folder.md) |
 | 4th | 5. System notifications | S-M | a click on a message, by hand | **Built**, hidden | [05](guides/05-system-notifications.md) |
-| 5th | 9. Album version instead of the video | M | a count on the owner's library | idea | [09](guides/09-album-version.md) |
+| 5th | 9. Album version instead of the video | M | a decision about Deezer's terms | **Built**, hidden | [09](guides/09-album-version.md) |
 | 6th | 3. "A month ago" mix | S | 1, and two months of history | **Built**, hidden | [03](guides/03-month-ago-mix.md) |
 | 7th | 8. Full-screen player | M | - | **Built**, hidden | [08](guides/08-full-screen-player.md) |
-| 8th | 6. New songs from your artists | M | - | idea | [06](guides/06-new-songs-from-artists.md) |
-| 9th | 7. Quieter while friends talk | M | try Discord's own setting first | idea | [07](guides/07-quieter-while-talking.md) |
+| 8th | 6. New songs from your artists | M | - | **Built**, hidden, with MusicBrainz | [06](guides/06-new-songs-from-artists.md) |
+| 9th | 7. Quieter while friends talk | M | try Discord's own setting first | **Built**, hidden; not tried with a call | [07](guides/07-quieter-while-talking.md) |
 | 10th | 11. Yearly recap | M | 1; phone plays (0.8.0) | **Built**, hidden until 0.8.0 | [11](guides/11-yearly-recap.md) |
-| 11th | 10. Music that learns your game | M | 1, 5 | idea; the simple version is [research 16](RESEARCH.md) | [10](guides/10-game-music.md) |
-| 12th | 12. Downloadable wallpapers | M | pictures the owner picks, a repository | one of the five | [12](guides/12-wallpapers.md) |
+| 11th | 10. Music that learns your game | M | 1, 5 | **Built**, hidden; not tried with a real game | [10](guides/10-game-music.md) |
+| 12th | 12. Downloadable wallpapers | M | pictures the owner picks, a repository | **Code built**, hidden, without pictures | [12](guides/12-wallpapers.md) |
 | 13th | 13. Your own transition | M | listening to it | **Built**, hidden | [13](guides/13-own-transition.md) |
-| 14th | 14. Library sync | L | pairing steps 1, 2, 5b, 7, tested on two real devices; lasting song keys (0.7.2) | one of the five | [14](guides/14-library-sync.md) |
+| 14th | 14. Library sync | L | pairing steps 1, 2, 5b, 7, tested on two real devices; lasting song keys (0.7.2) | not built, one of the five | [14](guides/14-library-sync.md) |
 
 **Three to start with:** 1, 2 and 4. They fit how the owner listens: songs from YouTube, mostly on the phone.
 **When:** for 0.7.2, after what 0.7.1 has now is tested; the owner starts each one (24 and 25-Dec-2026).
@@ -171,7 +171,7 @@ What reading the code changed since the first list:
 
 **What the user gets.** "Send to phone" once, then never again: the folder stays up to date, and Syncthing carries it to the phone.
 
-**Today.** `ExportService.ExportForPhoneAsync` copies songs into artist folders, writes playlists with relative paths, and keeps a list (`.nullwave-export.json`) of what it copied. The folder is remembered; which artists or playlists were ticked is not.
+**Today.** Built on 26-Dec-2026, hidden (see the top of [guide 04](guides/04-phone-folder.md)). Before that: `ExportService.ExportForPhoneAsync` copies songs into artist folders, writes playlists with relative paths, and keeps a list (`.nullwave-export.json`) of what it copied. The folder is remembered; which artists or playlists were ticked is not.
 
 **Missing.** It runs only by hand. A corrected title or cover never reaches a copy that exists. Removed songs stay forever. "Only new" skips songs that were moved away.
 
@@ -222,7 +222,7 @@ What reading the code changed since the first list:
 
 **What the user gets.** A "New" list with fresh releases of artists they chose, each with "Listen" and "Add".
 
-**Today.** The Deezer plugin finds artists and covers without a key. Online search and "Listen without adding" exist. Nothing looks at release dates.
+**Today.** Built on 26-Dec-2026, hidden (see the top of [guide 06](guides/06-new-songs-from-artists.md)). Before that: The Deezer plugin finds artists and covers without a key. Online search and "Listen without adding" exist. Nothing looks at release dates.
 
 **Logic.**
 - "Tell me about new songs" on an artist. The first time NullWave shows picture and name of what it found, because two artists can share a name. The user confirms once and the id is saved.
@@ -243,7 +243,7 @@ What reading the code changed since the first list:
 
 **What the user gets.** Someone talks in Discord, the music goes down; they stop, it comes back. The game stays as loud as it is.
 
-**Try this first.** Discord has "Attenuation" in Voice & Video ([help page](https://support.discord.com/hc/en-us/articles/206342888-How-do-I-stop-Discord-from-lowering-my-volume-when-someone-else-is-talking)). It lowers **other apps**, so the game too. If that is good enough for the owner, this feature is not needed. [Autogoose](https://zen-ben.itch.io/autogoose) is a separate tool that does it.
+**Try this first.** Discord has "Attenuation" in Voice & Video ([help page](https://support.discord.com/hc/en-us/articles/206342888-How-do-I-stop-Discord-from-lowering-my-volume-when-someone-else-is-talking)). It lowers **other apps**, so the game too. If that is good enough for the owner, this feature is not needed. Built on 26-Dec-2026 all the same, hidden (see the top of [guide 07](guides/07-quieter-while-talking.md)). [Autogoose](https://zen-ben.itch.io/autogoose) is a separate tool that does it.
 
 **Logic.**
 - The user picks the apps, from a list of what makes sound right now. A game is not suggested: it is never silent.
@@ -301,7 +301,7 @@ A  Cover and lyrics            B  Lyrics first                C  Calm
 
 **What the user gets.** Songs taken from music videos often have an intro, talking or a pause. NullWave finds the clean version and swaps the file. Plays, playlists, favourite and cover stay. Lyrics fit better too, because their times are made for the album version.
 
-**Today.** "Cut non-music parts" removes what SponsorBlock users marked, so only for marked videos. Nothing compares lengths; the Deezer plugin throws the length away (`ParseTrack`).
+**Today.** Built on 26-Dec-2026, hidden (see the top of [guide 09](guides/09-album-version.md)). Before that: "Cut non-music parts" removes what SponsorBlock users marked, so only for marked videos. Nothing compares lengths; the Deezer plugin throws the length away (`ParseTrack`).
 
 **Logic.**
 1. **Is it a video version?** Ask Deezer for artist and title. The names must match after normalising, or the answer is ignored. The file must be at least **15 s longer** than the album version.
@@ -322,7 +322,7 @@ A  Cover and lyrics            B  Lyrics first                C  Calm
 
 **What the user gets.** NullWave notices that a game runs and offers what they usually play with it.
 
-**Today.** Nothing is built. [Research 16](RESEARCH.md) has the plan for detection (Steam first: `RunningAppID` on Windows, `SteamAppId` on Linux) and the rule "suggest, never switch by itself".
+**Today.** Built on 26-Dec-2026, hidden (see the top of [guide 10](guides/10-game-music.md)). Before that: only the plan. [Research 16](RESEARCH.md) has the plan for detection (Steam first: `RunningAppID` on Windows, `SteamAppId` on Linux) and the rule "suggest, never switch by itself".
 
 **What the history adds.** The plan let the user pick a mood per game. With the history NullWave can learn it: every play gets the game that was running.
 
@@ -377,7 +377,7 @@ A  Cover and lyrics            B  Lyrics first                C  Calm
 
 **What the user gets.** A gallery of free paintings and space photos; one click downloads and sets a picture.
 
-**Today.** `WallpaperCatalog.DownloadAsync` is finished: https only, at most 8 MB, size and SHA-256 checked, safe file names. The address is a placeholder and no page uses it. 12 candidates with their licences are in [RESEARCH.md](RESEARCH.md), "Wallpaper sources".
+**Today.** The code is built (26-Dec-2026), hidden (see the top of [guide 12](guides/12-wallpapers.md)). Before that: `WallpaperCatalog.DownloadAsync` is finished: https only, at most 8 MB, size and SHA-256 checked, safe file names. The address is a placeholder and no page uses it. 12 candidates with their licences are in [RESEARCH.md](RESEARCH.md), "Wallpaper sources".
 
 **Logic.**
 - The list lives in its own repository, with small previews (320 px wide). It loads only when the gallery is opened.

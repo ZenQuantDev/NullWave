@@ -10,7 +10,7 @@ public static class PathHelper
     /// <summary>Compares file paths as the system does: on Linux "Song.mp3" and "song.mp3" are two files.</summary>
     public static readonly StringComparer Comparer = OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
 
-    private static bool IsInside(string path, string dir)
+    internal static bool IsInside(string path, string dir)
     {
         if (!path.StartsWith(dir, StringComparison.OrdinalIgnoreCase)) return false;
         if (path.Length == dir.Length) return true;

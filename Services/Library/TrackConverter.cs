@@ -110,7 +110,7 @@ public sealed class TrackConverter(LibraryService library, Func<IReadOnlyList<st
     }
 
     /// <summary>Tags, cover and lyrics. The sound is finished by now, so a file with unreadable tags is kept, not thrown away.</summary>
-    private static void CopyTags(Track track, string source, string output)
+    internal static bool CopyTags(Track track, string source, string output)
     {
         try
         {
@@ -139,7 +139,8 @@ public sealed class TrackConverter(LibraryService library, Func<IReadOnlyList<st
             if (to.Tag.Pictures.Length == 0 && File.Exists(track.AlbumArtPath))
                 to.Tag.Pictures = [new TagLib.Picture(new TagLib.ByteVector(LibraryService.EncodeCoverJpeg(track.AlbumArtPath))) { Type = TagLib.PictureType.FrontCover, MimeType = "image/jpeg" }];
             to.Save();
+            return true;
         }
-        catch (Exception ex) { Log.Warning(ex, "[Convert] Tags could not be written to {Path}", output); }
+        catch (Exception ex) { Log.Warning(ex, "[Convert] Tags could not be written to {Path}", output); return false; }
     }
 }

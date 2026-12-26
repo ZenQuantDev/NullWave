@@ -95,6 +95,9 @@ public partial class DatabaseService : IDisposable
             db.CreateTable<FollowedListRecord>();
             db.CreateTable<FollowedItemRecord>();
             db.CreateTable<TransitionRecord>();
+            db.CreateTable<GameRecord>();
+            db.CreateTable<FollowedArtistRecord>();
+            db.CreateTable<SeenReleaseRecord>();
 
             // A half-written file still opens; only reading its pages shows it. Table by table, so that a broken
             // search index (rebuildable) does not send the library back to an older backup.

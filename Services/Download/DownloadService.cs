@@ -339,7 +339,7 @@ public class DownloadService
         return false;
     }
 
-    private static async Task<bool> IsFfmpegAvailableAsync()
+    internal static async Task<bool> IsFfmpegAvailableAsync()
     {
         if (_ffmpegAvailable == true) return true;
         
@@ -1591,6 +1591,16 @@ public class DownloadService
                 Avalonia.Threading.Dispatcher.UIThread.Post(action);
         }
         catch { }
+    }
+
+    /// <summary>The yt-dlp arguments for the format and quality chosen in the settings.</summary>
+    internal static List<string> SoundFormatArgs(bool useFfmpeg, string audioFormat, string audioQuality, bool isWindows)
+    {
+        List<string> args = ["-f", ChooseFormatSelector(useFfmpeg, audioFormat, isWindows)];
+        if (useFfmpeg && !audioFormat.Equals("best", StringComparison.OrdinalIgnoreCase))
+            args.AddRange(["--extract-audio", "--audio-format", audioFormat.Equals("ogg", StringComparison.OrdinalIgnoreCase) ? "vorbis" : audioFormat,
+                "--audio-quality", audioQuality switch { "192" => "2", "128" => "4", "96" => "6", _ => "0" }]);
+        return args;
     }
 
     /// <summary>The yt-dlp format choice: on Windows with the native container it prefers m4a audio, otherwise plain best audio.</summary>

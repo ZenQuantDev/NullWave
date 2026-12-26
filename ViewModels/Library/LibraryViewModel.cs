@@ -125,6 +125,8 @@ public partial class LibraryViewModel : ObservableObject
     /// <summary>"Artist · 12 tracks · 41 min" under the title of an opened album or artist.</summary>
     public string CollectionMeta => TrackCollections.Summary(Tracks, ResultCountLabel,
         CurrentView == LibraryView.Album && Tracks.Count > 0 ? TrackCollections.MainArtist(Tracks[0].Artist) : null);
+    /// <summary>"Tell me about new songs" of the open artist; null while the feature is hidden.</summary>
+    [ObservableProperty] private ArtistWatchViewModel? _watch;
     public bool IsAlbumView => CurrentView == LibraryView.Album;
     public bool IsArtistView => CurrentView == LibraryView.Artist;
     public Avalonia.CornerRadius CollectionCorner => new(IsArtistView ? 100 : 8);
@@ -138,6 +140,7 @@ public partial class LibraryViewModel : ObservableObject
         ActiveSourceFilter = null;
         foreach (var filter in SourceFilters) filter.IsActive = false;
         CurrentView = album ? LibraryView.Album : LibraryView.Artist;
+        if (!album) Watch?.Show(key, name);
         OnPropertyChanged(nameof(IsCollectionView));
         OnPropertyChanged(nameof(CollectionName));
         OnPropertyChanged(nameof(CollectionArt));

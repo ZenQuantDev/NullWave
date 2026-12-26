@@ -23,6 +23,20 @@ public abstract class TestPlugin(string id, ProviderKind kind) : IProvider
     public Task ShutdownAsync(CancellationToken ct = default) => Task.CompletedTask;
 }
 
+/// <summary>Knows releases; gives also entries the app must not use.</summary>
+public sealed class TestReleases() : TestPlugin("testreleases", ProviderKind.Metadata), IMetadataProvider
+{
+    public MetadataCapabilities Capabilities => MetadataCapabilities.Releases;
+    public Task<TrackMatch?> SearchTrackAsync(string title, string artist, CancellationToken ct = default) => Task.FromResult<TrackMatch?>(null);
+    public Task<TrackDetails?> GetTrackInfoAsync(string title, string artist, CancellationToken ct = default) => Task.FromResult<TrackDetails?>(null);
+    public Task<ArtistDetails?> GetArtistInfoAsync(string artist, CancellationToken ct = default) => Task.FromResult<ArtistDetails?>(null);
+    public Task<IReadOnlyList<ArtistHit>?> FindArtistsAsync(string name, int limit, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<ArtistHit>?>([new("1", name) { About = limit.ToString() }, new(null!, name), new("2", null!), null!]);
+    public Task<IReadOnlyList<ReleaseInfo>?> GetReleasesAsync(string artistId, DateOnly since, CancellationToken ct = default) => Task.FromResult<IReadOnlyList<ReleaseInfo>?>(artistId == "many"
+        ? Enumerable.Range(0, 300).Select(i => new ReleaseInfo($"{i}", "S", since, "single")).ToList()
+        : [new("r1", "Song", since, "single") { CoverUrl = "file:///secret.png" }, new(null!, "No id", since, "album"), new("r2", null!, since, "album"), new("r3", "No kind", since, null!), null!]);
+}
+
 /// <summary>Metadata and scrobbling in one plugin, with a login it saves itself, like Last.fm.</summary>
 public sealed class TestAccount() : TestPlugin("lastfm", ProviderKind.Metadata), IMetadataProvider, IScrobbleProvider
 {
@@ -45,7 +59,7 @@ public sealed class TestAccount() : TestPlugin("lastfm", ProviderKind.Metadata),
     public Task<TrackDetails?> GetTrackInfoAsync(string title, string artist, CancellationToken ct = default) =>
         Task.FromResult<TrackDetails?>(new TrackDetails(title, artist)
         {
-            Tags = ["rock", null!], AlbumArtUrl = "file:///secret.png", Album = $"starts {_starts}", Listeners = 5,
+            Tags = ["rock", null!], AlbumArtUrl = "file:///secret.png", Album = $"starts {_starts}", Listeners = 5, Duration = TimeSpan.FromSeconds(213),
             Summary = Host.GetApiKey("NotDeclared") ?? Host.GetSetting<string>("token") ?? "none",
         });
 

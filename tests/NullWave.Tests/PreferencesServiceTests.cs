@@ -43,7 +43,10 @@ public class PreferencesServiceTests
             prefs.Update(p => p.SkipPenaltyCap = 99);
             prefs.Save();
 
+            var told = 0;
+            prefs.Reset += () => told++;
             prefs.ResetToDefaults();
+            Assert.Equal(1, told);
             prefs.Update(p => p.LastPage = "Library"); // navigating after the reset used to write the old settings back
         }
 

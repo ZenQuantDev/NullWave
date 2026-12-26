@@ -58,6 +58,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         // Decode the painting thumbnails a few seconds after start, off the UI thread, so the Appearance tab opens without a stall.
         _ = Task.Delay(TimeSpan.FromSeconds(4)).ContinueWith(_ => NullWave.Helpers.Converters.AssetThumbConverter.Warm(WallpaperBuiltIns.All.Select(b => b.AssetPath)), TaskScheduler.Default);
         IsDevMode = CheckDevAccess();
+        _wallpaperStore = new(CreateWallpaperStore);
         _keyStore = keyStore;
         _hosts = hosts;
         _secureDelete = secureDelete;
@@ -219,6 +220,12 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
 
     #region UI State & Navigation
     public DevicesViewModel Devices { get; }
+
+    /// <summary>Music for games; set by MainViewModel, which has the library.</summary>
+    public GameMusicViewModel? Games { get; set; }
+
+    /// <summary>Quieter music while friends talk; set by MainViewModel, null where it does not work.</summary>
+    public VoiceDuckViewModel? VoiceDuck { get; set; }
     public ObservableCollection<LiveNotification> ActiveToasts => ToastService.Instance.ActiveToasts;
     public ObservableCollection<PluginRowViewModel> PluginRows { get; private set; } = new();
     public SourcesTabViewModel Sources { get; }

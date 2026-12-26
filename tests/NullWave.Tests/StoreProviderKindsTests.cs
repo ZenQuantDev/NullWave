@@ -86,6 +86,7 @@ public sealed class StoreProviderKindsTests : IDisposable
         var info = (await metadata.GetTrackInfoAsync("Song", "Band"))!;
         Assert.Equal(("Song", 5L, "t0ken"), (info.Title, info.Listeners, info.Summary));   // its own secret; the undeclared key stays away
         Assert.Equal(["rock"], info.Tags);
+        Assert.Equal(TimeSpan.FromSeconds(213), info.Duration);
         Assert.Null(info.AlbumArtUrl);   // a cover must be a web address
         Assert.Null(await metadata.GetArtistInfoAsync("Band"));
 
@@ -100,6 +101,22 @@ public sealed class StoreProviderKindsTests : IDisposable
         Assert.Null(_keys.GetKey("LastFm:Username"));
         Assert.Null(_keys.GetKey("Plugin:lastfm:token"));
         Assert.Equal("starts 1", (await metadata.GetTrackInfoAsync("Song", "Band"))!.Album);   // saving did not start it again
+    }
+
+    [Fact]
+    public async Task Releases_come_cleaned_and_a_plugin_that_does_not_know_them_gives_no_answer()
+    {
+        var plugin = await StartAsync<IMetadataProvider>(Folder("plugins", "testreleases", "TestReleases", "\"Metadata\""));
+        Assert.True(plugin.Capabilities.HasFlag(MetadataCapabilities.Releases));
+        Assert.Equal([("1", "Band", "3")], (await plugin.FindArtistsAsync("Band", 3))!.Select(a => (a.Id, a.Name, a.About)));
+        var release = Assert.Single((await plugin.GetReleasesAsync("1", new(2027, 2, 3)))!);
+        Assert.Equal(("r1", "Song", new DateOnly(2027, 2, 3), "single", null), (release.Id, release.Title, release.Date, release.Kind, release.CoverUrl));
+        Assert.Equal(100, (await plugin.GetReleasesAsync("many", new(2027, 2, 3)))!.Count);
+        await _provider!.ShutdownAsync();
+
+        var old = await StartAsync<IMetadataProvider>(Folder("plugins", "lastfm", "TestAccount", "\"Metadata\", \"Scrobble\"", permissions: LastFmKeys));
+        Assert.Null(await old.FindArtistsAsync("Band", 3));
+        Assert.Null(await old.GetReleasesAsync("1", new(2027, 2, 3)));
     }
 
     [Fact]

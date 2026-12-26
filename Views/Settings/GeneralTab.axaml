@@ -347,6 +347,36 @@
                                   AutomationProperties.Name="{loc:Loc Settings_General_History_Title}"/>
                 </Grid>
             </Border>
+            <Border Classes="settings-card" IsVisible="{Binding Source={x:Static helpers:DevMode.ShowFutureFeatures}}" DataContext="{Binding Games}">
+                <StackPanel Spacing="10">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
+                            <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Games_Title}"/>
+                            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Games_Desc}" TextWrapping="Wrap"/>
+                            <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Games_NeedsHistory}" TextWrapping="Wrap" IsVisible="{Binding NeedsHistory}"/>
+                            <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Games_None}" TextWrapping="Wrap" IsVisible="{Binding NoneSeen}"/>
+                        </StackPanel>
+                        <ToggleSwitch Grid.Column="1" IsChecked="{Binding IsOn, Mode=TwoWay}" VerticalAlignment="Center" AutomationProperties.Name="{loc:Loc Settings_Games_Title}"/>
+                    </Grid>
+                    <ItemsControl ItemsSource="{Binding Games}" IsVisible="{Binding IsOn}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="pvm:GameRow">
+                                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="6" Margin="0,8">
+                                    <StackPanel Spacing="3" VerticalAlignment="Center">
+                                        <TextBlock Classes="setting-title" Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Classes="setting-note" Text="{Binding Learning}" IsVisible="{Binding Learning, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                                    </StackPanel>
+                                    <ComboBox Grid.Column="1" ItemsSource="{Binding Choices}" SelectedItem="{Binding Choice, Mode=TwoWay}" DisplayMemberBinding="{Binding Name}"
+                                              MinWidth="200" MaxWidth="260" VerticalAlignment="Center" AutomationProperties.Name="{loc:Loc Settings_Games_Choice}"/>
+                                    <CheckBox Grid.Row="1" Content="{loc:Loc Settings_Games_Start}" IsChecked="{Binding StartByItself, Mode=TwoWay}"/>
+                                    <Button Grid.Row="1" Grid.Column="1" Classes="secondary" HorizontalAlignment="Right" Content="{loc:Loc Settings_Games_Forget}"
+                                            Command="{Binding $parent[ItemsControl].((pvm:GameMusicViewModel)DataContext).ForgetCommand}" CommandParameter="{Binding}"/>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
             <Border Classes="settings-card">
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">

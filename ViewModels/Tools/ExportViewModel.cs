@@ -29,12 +29,14 @@ public class ExportViewModel : ViewModelBase
     public ICommand ExportFolderCommand { get; }
     public ICommand ExportPlaylistsCommand { get; }
     public ICommand ExportPhoneCommand { get; }
+    /// <summary>Keeps a phone folder up to date; null when that is not offered.</summary>
+    public PhoneFolderSync? PhoneSync { get; set; }
 
     public ExportViewModel(LibraryService library, ExportService export, PlaylistService? playlists = null, PreferencesService? prefs = null)
     {
         ExportPhoneCommand = new SafeRelayCommand(async () =>
         {
-            var vm = new Dialogs.PhoneExportViewModel(library.GetAll(), playlists?.GetAll() ?? [], export, prefs ?? PreferencesService.Shared);
+            var vm = new Dialogs.PhoneExportViewModel(library.GetAll(), playlists?.GetAll() ?? [], export, prefs ?? PreferencesService.Shared, PhoneSync);
             await DialogService.Instance.ShowDialogAsync<object?>(new Views.Dialogs.PhoneExportDialog(vm));
         }, errorScope: "phone-export");
         _library = library;

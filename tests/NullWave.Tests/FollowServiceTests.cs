@@ -98,7 +98,7 @@ public sealed class FollowServiceTests : IDisposable
     }
 
     private Dictionary<string, FollowedItemRecord> Items() => _db.GetFollowedItems(_db.GetFollowedLists().Single().Id).ToDictionary(i => i.Title[^1..]);
-    private string Pending() => string.Concat(Items().Values.Where(i => i.Pending).Select(i => i.Title[^1..]));
+    private string Pending() => string.Concat(Items().Values.Where(i => i.Offered).Select(i => i.Title[^1..]));
     private FollowedListRecord Saved => _db.GetFollowedLists().Single();
     private async Task NextDay(int hours = 24) { _clock.Advance(TimeSpan.FromHours(hours)); await _follow.CheckDueAsync(default); }
 
@@ -157,6 +157,41 @@ public sealed class FollowServiceTests : IDisposable
         using var next = Service();
         next.Start();
         Assert.Empty(_db.GetFollowedLists());
+    }
+
+    [Fact]
+    public async Task A_list_whose_playlist_was_deleted_can_be_followed_again()
+    {
+        var first = await Followed("ab");
+        _playlists.Remove(first.Id);
+        Assert.True(_follow.CanOffer(List));
+        var again = await Followed("ab");
+        Assert.NotEqual(first.Id, again.Id);
+        Assert.Equal("ab", Pending());
+    }
+
+    [Fact]
+    public async Task A_song_that_comes_back_is_offered_again()
+    {
+        var playlist = await Followed("abcd");
+        _follow.IsAvailable = (_, _) => Task.FromResult<bool?>(false);
+        Listed("abc");
+        await NextDay();
+        Assert.Equal(3, _follow.PendingCount(playlist.Id));
+        Listed("abcd");
+        await NextDay();
+        Assert.Equal(4, _follow.PendingCount(playlist.Id));
+    }
+
+    [Fact]
+    public async Task With_downloads_switched_off_the_button_does_not_try()
+    {
+        var playlist = await Followed("a");
+        _download.DownloadsAllowed = () => false;
+        await _follow.AddPendingAsync(playlist.Id, default);
+        Assert.Equal(["list"], Asked);
+        Assert.Equal(0, Items()["a"].Tries);
+        Assert.Empty(_library.GetAll());
     }
 
     [Fact]

@@ -112,6 +112,15 @@
                         </StackPanel>
                         <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc Settings_Maintenance_Reimport_Button}" Command="{Binding ReimportAssetsCommand}"/>
                     </Grid>
+                    <Border Height="1" Background="{StaticResource BrushBorder}" Margin="{StaticResource MarginSm}" IsVisible="{Binding ShowMusicVideos}"/>
+                    <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding ShowMusicVideos}">
+                        <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
+                            <TextBlock Classes="setting-title" Text="{loc:Loc Version_Count_Title}"/>
+                            <TextBlock Classes="setting-desc" Text="{loc:Loc Version_Count_Desc}" TextWrapping="Wrap"/>
+                            <TextBlock Classes="setting-desc" Text="{Binding MusicVideosStatus}" TextWrapping="Wrap" IsVisible="{Binding MusicVideosStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                        </StackPanel>
+                        <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc Version_Count_Button}" Command="{Binding CountMusicVideosCommand}" VerticalAlignment="Top"/>
+                    </Grid>
                 </StackPanel>
             </Border>
 

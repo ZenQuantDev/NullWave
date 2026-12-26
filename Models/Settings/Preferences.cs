@@ -178,6 +178,14 @@ public class Preferences
     public string StreakReminderLastDay { get; set; } = "";   // streak day (yyyy-MM-dd) already reminded
     public bool ControllerEnabled { get; set; } = false;
     public string PhoneExportFolder { get; set; } = "";     // where "Send to phone" copied last
+    public bool DuckForVoice { get; set; }                  // quieter music while one of DuckApps makes sound (Windows)
+    public List<string> DuckApps { get; set; } = new();     // exe names without path and ending: "discord"
+    public bool GameMusic { get; set; }                     // looks which Steam game runs and learns what is played with it
+    public bool PhoneFolderAuto { get; set; }               // that folder follows the library by itself
+    public string PhoneFolderPath { get; set; } = "";       // the folder that does; "Send to phone" may copy elsewhere in between
+    public string PhoneFolderMode { get; set; } = "all";    // all, artists or playlists
+    public List<string> PhoneFolderChosen { get; set; } = new(); // artist keys or playlist ids
+    public bool PhoneFolderAlbums { get; set; }
     public bool CloseToTray { get; set; } = false;          // closing the window hides it next to the clock
     public bool OfferCopiedText { get; set; } = true;       // look at the clipboard for a link or profile code to offer
     public DownloaderConsent? DownloaderConsent { get; set; }

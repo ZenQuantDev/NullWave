@@ -73,6 +73,7 @@ internal sealed unsafe partial class WindowsToastSink : INativeToastSink
 
             document = WinRt.ActivateInstance("Windows.Data.Xml.Dom.XmlDocument", IID_XmlDocument);
             io = WinRt.QueryInterface(document, IID_XmlDocumentIO);
+            if (io == 0) return "no XML document";
             WinRt.SetString(io, XmlIO_LoadXml, xml);
             factory = WinRt.ActivationFactory("Windows.UI.Notifications.ToastNotification", IID_ToastFactory);
             WinRt.Check(((delegate* unmanaged[Stdcall]<nint, nint, nint*, int>)WinRt.Slot(factory, Factory_CreateToastNotification))(factory, document, &toast), "CreateToastNotification");

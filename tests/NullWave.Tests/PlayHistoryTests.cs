@@ -174,4 +174,39 @@ public sealed class PlayHistoryTests : IDisposable
         _library.Remove(keep.Id);
         Assert.Equal("Double", Assert.Single(Plays()).Title);
     }
+
+    [Fact]
+    public void A_play_during_a_game_knows_the_game()
+    {
+        var song = Song("Fast");
+        _library.RecordPlay(song.Id);
+        _library.CurrentGame = () => "steam:1";
+        _library.RecordPlay(song.Id);
+        Assert.Equal([null, "steam:1"], Plays().Select(p => p.GameId));
+        var (songs, days) = _db.GetGamePlays("steam:1");
+        Assert.Equal(((song.Id, 1), 1), (Assert.Single(songs), days));
+    }
+
+    [Fact]
+    public void Forgetting_a_game_keeps_its_plays()
+    {
+        _library.CurrentGame = () => "steam:1";
+        _library.RecordPlay(Song("Fast").Id);
+        _db.SaveGame(new GameRecord { Id = "steam:1", Name = "Race" });
+        _db.ForgetGame("steam:1");
+        Assert.Null(Assert.Single(Plays()).GameId);
+        Assert.Null(_db.GetGame("steam:1"));
+        Assert.Empty(_db.GetGamePlays("steam:1").Songs);
+    }
+
+    [Fact]
+    public void A_history_without_games_opens()
+    {
+        using var db = new SQLite.SQLiteConnection(Path.Combine(_dir, "old.db"));
+        db.Execute("CREATE TABLE Plays (Id varchar PRIMARY KEY, TrackId varchar, Title varchar, Artist varchar, StartUtcMs bigint, Seconds float, DayKey varchar, Kind varchar)");
+        db.Execute("INSERT INTO Plays (Id, TrackId, Title) VALUES ('1', '2', 'Old')");
+        db.CreateTable<PlayRecord>();
+        var row = Assert.Single(db.Table<PlayRecord>().ToList());
+        Assert.Equal(("Old", null), (row.Title, row.GameId));
+    }
 }

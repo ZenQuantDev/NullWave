@@ -18,6 +18,17 @@ What is being built on `dev/v0.7.2`, in which order, what was found while checki
 | 7 | System notifications | [05](guides/05-system-notifications.md) | hidden | **done.** 2881 tests pass, both builds without warnings. One real message shown by Windows and read back from its history, sent with the code of the app from a small test program. In the app: the switch, the message in front, the fallback into the window when Windows cannot show it, nothing with `--release-view`, media keys still register. A message from NullWave itself: shown in the Sandbox. Not tried: a click, Linux |
 | 8 | Your own transition | [13](guides/13-own-transition.md) | hidden | **done.** 2912 tests pass, both builds without warnings. Tried in the app: window in English dark and Russian light, Listen, Save, the mark in the list, and a real change at 0:37 of a song set to end at 0:40, 5.5 s into the next one; nothing with `--release-view`. Not tried: how it sounds (the volume was 0), Linux, two songs with very different loudness |
 | 9 | Yearly recap | [11](guides/11-yearly-recap.md) | hidden | **done.** 2943 tests pass, both builds without warnings; tried in the app with made-up plays: page and both pictures in Russian light and English dark, Georgian, Japanese and very long names, the playlist, Esc, gone with `--release-view`. The profile card saves the very same file as before. Not tried: a song with a cover on the picture, the other themes, Linux |
+| 10 | Phone folder | [04](guides/04-phone-folder.md) | hidden | **done.** Tried in the app with a copy of a real library (100 songs copied, titles and lists changed). Not tried: a phone with Syncthing, Russian and dark |
+| 11 | Album version | [09](guides/09-album-version.md) | hidden | **done, but see "Deezer" below.** Tried in the app with public songs: swap while playing, undo, dark, Russian, the count in Maintenance. Not tried: the owner's library |
+| 12 | Music that learns your game | [10](guides/10-game-music.md) | hidden | **done.** Tried in the app with Steam's number set by hand. Not tried: a real game, Linux, "Start with the game" with a real start |
+| 13 | Quieter while friends talk | [07](guides/07-quieter-while-talking.md) | hidden, Windows | **done.** Tried in the app with a quiet tone from another program: down, and back after 1.5 s; no measurable load. Not tried: a real call, two sound devices, unplugging, sleep |
+| 14 | New songs from your artists | [06](guides/06-new-songs-from-artists.md) | hidden | **done, with MusicBrainz.** Tried in the app with public artists: the question which one is meant, two real new releases with covers, "Not interested", "Listen or add". Not tried: dark, Russian, small artists |
+| 15 | Downloadable wallpapers | [12](guides/12-wallpapers.md) | nowhere yet | **only the code.** Tried in a throwaway copy of the app with a made-up signed list: list, previews, download, set, remove. Pictures, repository, address and signature are missing |
+| - | Library sync | [14](guides/14-library-sync.md) | - | **not built**, see "Waits for the owner" |
+
+After 10 to 15 and the fixes of the review: 3169 tests pass, Debug and Release without warnings.
+
+With `--dev --release-view`, every switch of 10 to 14 on and an artist due: nothing in the settings, no request, no file, no line in the log.
 
 "Hidden" means `DevMode.ShowFutureFeatures`: only with `--dev`, and not with `--release-view`.
 
@@ -37,6 +48,23 @@ One per feature, when the owner says so.
 | 7 | `feat: system notifications for finished work, off by default (hidden)` |
 | 8 | `feat: your own transition between two songs of a playlist (hidden)` |
 | 9 | `feat: yearly recap with a picture to share (hidden)` |
+| 10 | `feat: phone folder that follows the library by itself (hidden)` |
+| 11 | `feat: swap a music video's sound for the album version (hidden)` |
+| 12 | `feat: music that learns your game (hidden)` |
+| 13 | `feat: quieter music while friends talk, Windows (hidden)` |
+| 14 | `feat: new songs from artists you follow (hidden)` |
+| 15 | `feat: downloadable wallpapers, code only (hidden)` |
+
+These are 16; the rule is at most 10 to 12 a day. Either over two days, or put together: 3 with 2, 4 with 1, 7 with 5, 12 with 13, 15 with 6.
+
+## Waits for the owner
+
+1. **Deezer.** [Its terms](https://developers.deezer.com/termsofuse) (read on 26-Dec-2026) allow access only to developers Deezer approved, only without earning money, and no own database of its content. This touches the Deezer plugin NullWave **already has**, not only the new features. Ask Deezer, or drop the plugin? "Album version" needs it for the lengths; MusicBrainz has lengths too. The changed plugin (1.1.0) is not published.
+2. **Try by hand:** `TESTING.md`, part 9. First the phone folder, a real Discord call and a real game.
+3. **Quieter while friends talk:** is Discord's own Attenuation enough? Then this one can go.
+4. **Wallpapers:** choose the pictures, make the repository, sign the list.
+5. **Library sync:** a spec to approve, and pairing tried on two real devices.
+6. **Commits** (above), and everything under "Decisions made while building", which was decided without the owner.
 
 ## Decided by the owner (26-Dec-2026)
 
@@ -46,8 +74,16 @@ One per feature, when the owner says so.
 
 ## Decisions made while building
 
-Each one with its reason; the owner can change them.
+Each one with its reason; the owner can change them. How 10 to 15 differ from their guides is at the top of each guide. The ones that matter most:
 
+- The six "waiting" features were built although their first step (phone, call, game, count) was still open, because the owner asked for all of them (26-Dec-2026). They stay hidden, so nobody gets them untested.
+- Phone folder: up to 10 songs that left the library leave the folder without a question, as the design says. On a stick without a recycle bin they are deleted for good.
+- Phone folder: a playlist deleted in NullWave also leaves the folder, unless its file was changed there.
+- Album version: "Maybe another recording" can be used after listening, or with a second click.
+- Games: "Never" stops the offers, but the plays still remember the game. Forgetting a game asks first.
+- Quieter: switched on without a chosen app it picks Discord. The limit for "talking" is a first guess.
+- New songs: MusicBrainz instead of Deezer, because of Deezer's terms. At first nothing is shown, only what comes out after following. Stopping needs no question and forgets what was found.
+- Wallpapers: removed downloads do not go to the recycle bin, they can be downloaded again.
 - Yearly recap: one card at the top of the profile's Activity tab, all year. It says "Your 2026" in December and January (in January for the year before), else "So far this year". "By itself" means only that name: no message, no window.
 - Yearly recap: a song that exists counts under its name of today, a removed one under its saved name. A song added in the year counts as a discovery, also when the whole library was added that year.
 - Own transition: removing a song from the library deletes its transitions, also when the removal is undone. A pair of a merged song goes to the one that stays, unless that one has its own.
@@ -67,16 +103,21 @@ Each one with its reason; the owner can change them.
 
 - **Upgrade, in the Windows Sandbox:** a 0.7.1 library with 31 songs opened in the new build: songs, their data, the folder and the settings unchanged, schema still 13, four new empty tables. 0.7.1 opens the same library again afterwards. Not covered: that library had no playlists and no listening time.
 - **A system message from NullWave itself**, also in the Sandbox: shown by Windows and kept in its history, with the window minimised. Not tried: a click, Linux.
-- **Final review: self-review**, by the same author as the code, so weaker than a fresh reviewer. No critical or important finding.
+- **Reviews by a fresh reader** (a second Claude without the history), twice: over 0 to 9 and over 10 to 15.
+  - 0 to 9: one important and eight small findings. All fixed but one, below.
+  - 10 to 15: one critical, four important and nine small ones. Fixed, each with a test that failed first: a crash in the middle of a swap could cost the song its file; a plugin could choose where a cover is saved; the phone folder could remove a copy the library itself had begun to use; the swap ignored the chosen format; Steam's number was believed after Steam had crashed; tags lost without a word; full volume at every song change during a call.
+  - Fixed afterwards, also with tests: an unknown kind of release, "Send to phone" by hand into a folder that updates itself, timers after "Reset preferences", a wallpaper path written with forward slashes, closing the profile while the recap is worked out. Without a test: the recycle bin helper writes paths only at the level Debug. The rest is below.
 
 **Small things found, left as they are:**
 
+- Song history: writing happens on the UI thread and can wait for the database during a backup.
+- New songs: no check for battery (one request per artist a day).
+- Quieter: some Windows sound objects are released late, by the garbage collector.
 - Following: a song that failed counts as a try only when the whole run ends; in a list of 2 or 3 songs, one or two gone at once wait 3 days.
 - Full-screen player: after Tab or the gamepad the controls stay until a click.
 - Own transition: undoing the removal of a song does not bring its transitions back. "Listen" pressed before the waveforms are drawn stops when they appear.
 - System notifications: collected messages that Windows refuses come back as one summary. On Linux, a desktop that needs more than a second to answer could show a message that the window shows too.
 - Song keys: a file FFmpeg cannot read is tried again at every start.
-- Yearly recap: closing the profile while the recap is being worked out opens the recap the next time.
 
 ## Bugs found on the way, not touched
 
@@ -140,12 +181,4 @@ Each one with its reason; the owner can change them.
 
 ## Not now
 
-| Feature | Waits for |
-|---|---|
-| 04 Phone folder | a day with the owner's phone and Syncthing |
-| 06 New songs from artists | Deezer's terms, 20 test artists, contracts 1.4 signed by the owner |
-| 07 Quieter while friends talk | the owner tries Discord's Attenuation first |
-| 09 Album version | the owner's count in the real library |
-| 10 Music for games | the Steam value during a real game |
-| 12 Wallpapers | the owner picks pictures and makes the repository |
-| 14 Library sync | pairing on two real devices, an approved spec |
+Library sync (14), and what stands under "Waits for the owner".

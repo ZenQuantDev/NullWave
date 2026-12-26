@@ -55,6 +55,7 @@ public partial class MainWindow : Window
         vm.Settings.TogglePerfOverlayRequested += OnTogglePerfOverlayRequested;
         vm.PropertyChanged += OnVmPropertyChanged;
         vm.DownloadManager.FindOtherRequested += failed => OpenOnlineSearch(vm, $"{failed.Artist} {failed.Title}", () => vm.DownloadManager.Dismiss(failed));
+        vm.OnlineSearchRequested += (query, added) => OpenOnlineSearch(vm, query, added);
         AttachTray(vm);
 
         Closing += OnMainWindowClosing;

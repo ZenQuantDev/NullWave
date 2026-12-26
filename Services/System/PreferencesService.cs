@@ -27,6 +27,8 @@ public class PreferencesService : IDisposable
     private bool _disposed;
 
     public event Action<HashSet<string>>? Changed;
+    /// <summary>All settings went back to their defaults.</summary>
+    public event Action? Reset;
     private static readonly PropertyInfo[] _prefProps = typeof(Preferences).GetProperties(BindingFlags.Public | BindingFlags.Instance);
 
     public Preferences Current => _prefs;
@@ -142,6 +144,7 @@ public class PreferencesService : IDisposable
             _unreadable = false; // the user asked for defaults
             SaveCore();
         }
+        Reset?.Invoke();
     }
 
     /// <summary>For readers off the UI thread: a list or dictionary must not be read while Update changes it.</summary>

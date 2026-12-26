@@ -2,6 +2,13 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: superpowers:subagent-driven-development or superpowers:executing-plans, task by task. Read [the shared rules](README.md) first; they are part of every task.
 
+**The code is built (26-Dec-2026), hidden and without a use:** there are no pictures, no repository and no address yet (`CatalogUrl` is still `catalog.invalid`), so the card does not appear. Tasks that need the owner are open: choosing the pictures, making the repository, signing the list. **What differs from the text below:**
+
+- The list is loaded on a click, not when the page opens. All small previews of the list load, four at a time.
+- The wallpaper in use cannot be removed. Removed downloads are deleted, not put into the recycle bin: they can be downloaded again.
+- The downloads may take 300 MB; the oldest go first.
+- Tried with a made-up signed list on this PC only. Not checked: whether `Sign-StoreList.ps1` signs a list without `plugins` as it is.
+
 **Goal:** A gallery of free paintings and space photos in the wallpaper settings; one click downloads and sets one.
 
 **Architecture:** A signed list in its own repository. `WallpaperCatalogClient` fetches and checks it like the plugin store's list. `WallpaperCatalog.DownloadAsync` (finished) gets the picture. The existing gallery shows both kinds.

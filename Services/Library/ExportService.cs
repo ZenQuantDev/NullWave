@@ -60,83 +60,81 @@ public partial class ExportService
             int copied = 0, skipped = 0, failed = 0;
             var exportedTracks = new List<Track>();
 
-            using (new Id3v23Scope())
+            for (int i = 0; i < tracks.Count; i++)
             {
-                for (int i = 0; i < tracks.Count; i++)
+                ct.ThrowIfCancellationRequested();
+                progress?.Report(i);
+                var t = tracks[i];
+
+                if (string.IsNullOrEmpty(t.FilePath) || !File.Exists(t.FilePath))
                 {
-                    ct.ThrowIfCancellationRequested();
-                    progress?.Report(i);
-                    var t = tracks[i];
+                    skipped++;
+                    continue;
+                }
 
-                    if (string.IsNullOrEmpty(t.FilePath) || !File.Exists(t.FilePath))
-                    {
-                        skipped++;
-                        continue;
-                    }
+                string? destPath = null;
+                try
+                {
+                    var ext = Path.GetExtension(t.FilePath);
+                    var safeName = FileNamer.Generate(t.Artist, t.Title, t.Id.ToString(), ext);
+                    destPath = FileNamer.FreePath(destDir, safeName); // never an existing file, so the cleanup below is safe
 
-                    string? destPath = null;
+                    // 1. Copy the file (never move or modify the original)
                     try
                     {
-                        var ext = Path.GetExtension(t.FilePath);
-                        var safeName = FileNamer.Generate(t.Artist, t.Title, t.Id.ToString(), ext);
-                        destPath = FileNamer.FreePath(destDir, safeName); // never an existing file, so the cleanup below is safe
+                        File.Copy(t.FilePath, destPath, overwrite: false);
+                    }
+                    catch
+                    {
+                        // Don't leave a half-copied file on the USB if the copy failed.
+                        try { if (File.Exists(destPath)) File.Delete(destPath); } catch { }
+                        throw;
+                    }
+                    FileOperationJournal.Instance.Record(FileOpType.Copy, t.FilePath, destPath, t.Id);
 
-                        // 1. Copy the file (never move or modify the original)
-                        try
-                        {
-                            File.Copy(t.FilePath, destPath, overwrite: false);
-                        }
-                        catch
-                        {
-                            // Don't leave a half-copied file on the USB if the copy failed.
-                            try { if (File.Exists(destPath)) File.Delete(destPath); } catch { }
-                            throw;
-                        }
-                        FileOperationJournal.Instance.Record(FileOpType.Copy, t.FilePath, destPath, t.Id);
-
-                        // 2. Retag the COPY. Skip placeholder artists so we don't write "Unknown" into files.
-                        try
-                        {
-                            using var file = TagLib.File.Create(destPath);
-                            file.Tag.Title = t.Title;
-                            if (!string.IsNullOrWhiteSpace(t.Artist) && !TrackNormalizer.IsPlaceholderArtist(t.Artist))
-                                file.Tag.Performers = new[] { t.Artist };
-                            file.Save();
-                        }
-                        catch (Exception ex)
-                        {
-                            Log.Debug(ex, "[Export] Retag failed for copy {Path}", destPath);
-                        }
-
-                        copied++;
-                        exportedTracks.Add(new Track
-                        {
-                            Title = t.Title,
-                            Artist = t.Artist,
-                            FilePath = destPath,
-                            Duration = t.Duration,
-                            MediaType = t.MediaType
-                        });
+                    // 2. Retag the COPY. Skip placeholder artists so we don't write "Unknown" into files.
+                    try
+                    {
+                        using var file = TagLib.File.Create(destPath);
+                        file.Tag.Title = t.Title;
+                        if (!string.IsNullOrWhiteSpace(t.Artist) && !TrackNormalizer.IsPlaceholderArtist(t.Artist))
+                            file.Tag.Performers = new[] { t.Artist };
+                        UseId3v23(file);
+                        file.Save();
                     }
                     catch (Exception ex)
                     {
-                        Log.Warning(ex, "[ExportService] Failed to export {Title}", t.Title);
-                        failed++;
+                        Log.Debug(ex, "[Export] Retag failed for copy {Path}", destPath);
                     }
-                }
 
-                // 3. Generate relative M3U8 playlist
-                string? m3uPath = null;
-                if (exportedTracks.Count > 0)
+                    copied++;
+                    exportedTracks.Add(new Track
+                    {
+                        Title = t.Title,
+                        Artist = t.Artist,
+                        FilePath = destPath,
+                        Duration = t.Duration,
+                        MediaType = t.MediaType
+                    });
+                }
+                catch (Exception ex)
                 {
-                    m3uPath = FileNamer.FreePath(destDir, "playlist.m3u8");
-                    var result = M3uWriter.Build(exportedTracks, m3uPath,
-                        new M3uWriteOptions(RelativePaths: true, PlaylistName: "Exported Playlist"));
-                    M3uWriter.WriteFile(m3uPath, result.Text);
+                    Log.Warning(ex, "[ExportService] Failed to export {Title}", t.Title);
+                    failed++;
                 }
-
-                return new ExportFolderResult(copied, skipped, failed, m3uPath);
             }
+
+            // 3. Generate relative M3U8 playlist
+            string? m3uPath = null;
+            if (exportedTracks.Count > 0)
+            {
+                m3uPath = FileNamer.FreePath(destDir, "playlist.m3u8");
+                var result = M3uWriter.Build(exportedTracks, m3uPath,
+                    new M3uWriteOptions(RelativePaths: true, PlaylistName: "Exported Playlist"));
+                M3uWriter.WriteFile(m3uPath, result.Text);
+            }
+
+            return new ExportFolderResult(copied, skipped, failed, m3uPath);
         }, ct);
     }
 

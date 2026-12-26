@@ -71,6 +71,17 @@ public sealed class RecapViewModelTests : IDisposable
     }
 
     [Fact]
+    public Task Closed_while_it_is_worked_out_it_stays_closed() => Ui(async () =>
+    {
+        var open = _recap.OpenCommand.ExecuteAsync(null);
+        _recap.CloseCommand.Execute(null);
+        await open;
+        Assert.False(_recap.IsOpen);
+        await _recap.OpenCommand.ExecuteAsync(null);
+        Assert.True(_recap.IsOpen);
+    });
+
+    [Fact]
     public Task Too_few_plays_say_how_many_are_missing() => Ui(async () =>
     {
         Play(12, "Song", "2027-06-01");

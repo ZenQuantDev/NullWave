@@ -97,6 +97,17 @@ public sealed class OnlineSearchTests : IDisposable
     }
 
     [Fact]
+    public void A_file_to_keep_uses_the_format_from_the_settings()
+    {
+        Assert.Equal(["-f", "bestaudio/best", "--extract-audio", "--audio-format", "vorbis", "--audio-quality", "2"], DownloadService.SoundFormatArgs(true, "ogg", "192", isWindows: true));
+        Assert.Equal(["-f", "bestaudio[ext=m4a]/bestaudio/best"], DownloadService.SoundFormatArgs(true, "best", "best", isWindows: true));
+        Assert.Equal(["-f", "bestaudio[ext=m4a]/bestaudio/best"], DownloadService.SoundFormatArgs(false, "mp3", "320", isWindows: true)); // no FFmpeg: nothing to convert with
+        var args = OnlineSearch.ListenArgs("https://example.com/a", "out.%(ext)s", new Preferences(), out _, ["-f", "chosen"]);
+        Assert.Equal(["-q", "-f", "chosen"], args.Take(3));
+        Assert.Single(args, "-f");
+    }
+
+    [Fact]
     public async Task Adding_skips_what_the_library_already_has()
     {
         var library = new LibraryService(_db, null, new PreferencesService(), startBackgroundWork: false); // not disposed: it closes _db

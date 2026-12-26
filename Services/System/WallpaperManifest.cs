@@ -6,14 +6,20 @@ using System.Text.Json;
 
 namespace NullWave.Services;
 
-/// <summary>One image of a wallpaper manifest. Url, Sha256 and Bytes are used by downloaded catalog entries only.</summary>
+/// <summary>One image of a wallpaper manifest. Url, Sha256, Bytes and the preview are used by downloaded catalog entries only; there, Theme is "dark", "bright" or "oled".</summary>
+/// <param name="PreviewFile">A small picture beside <paramref name="Url"/>.</param>
 public sealed record WallpaperImage(
     string Id, string File, int Width, int Height, string Theme,
     string Title, string Author, string Year, string Licence, string SourceUrl,
-    string? Url = null, string? Sha256 = null, long Bytes = 0);
+    string? Url = null, string? Sha256 = null, long Bytes = 0, string? PreviewFile = null, string? PreviewSha256 = null);
 
 public sealed record WallpaperManifest(int Schema, IReadOnlyList<WallpaperImage> Images)
 {
+    /// <summary>What the list is for; the downloadable one says "wallpapers", so that another signed list cannot stand in for it.</summary>
+    public string? Kind { get; init; }
+    /// <summary>Grows with every published list: an older one is refused.</summary>
+    public long Serial { get; init; }
+
     private static readonly JsonSerializerOptions Options = new() { PropertyNameCaseInsensitive = true };
     private static readonly Lazy<WallpaperManifest> _bundled = new(() =>
     {

@@ -199,6 +199,47 @@ public class ProviderPluginsTests
     }
 
     [Fact]
+    public void MusicBrainz_artists_with_one_name_can_be_told_apart()
+    {
+        var artists = MusicBrainzPlugin.ParseArtists(Json("""
+            {"artists":[{"id":"a1","name":"Nova","disambiguation":"Danish duo","area":{"name":"Denmark"}},{"id":"a2","name":"Nova","area":{"name":"Japan"}},{"id":"a3","name":"Nova"},{"name":"No id"},{"id":"a4","name":" "}]}
+            """));
+        Assert.Equal([("a1", "Danish duo"), ("a2", "Japan"), ("a3", null)], artists.Select(a => (a.Id, a.About)));
+        Assert.Empty(MusicBrainzPlugin.ParseArtists(Json("{}")));
+    }
+
+    [Fact]
+    public void MusicBrainz_releases_leave_out_old_music_and_half_dates()
+    {
+        var releases = MusicBrainzPlugin.ParseReleases(Json("""
+            {"release-groups":[
+              {"id":"g1","title":"Album","primary-type":"Album","first-release-date":"2027-02-20"},
+              {"id":"g2","title":"Song","primary-type":"Single","first-release-date":"2027-02-21"},
+              {"id":"g3","title":"Film song","primary-type":"EP","secondary-types":["Soundtrack"],"first-release-date":"2027-02-22"},
+              {"id":"g4","title":"Concert","primary-type":"Album","secondary-types":["Live"],"first-release-date":"2027-02-22"},
+              {"id":"g5","title":"Hits","primary-type":"Album","secondary-types":["Soundtrack","Compilation"],"first-release-date":"2027-02-22"},
+              {"id":"g6","title":"Some day","primary-type":"Album","first-release-date":"2027"},
+              {"id":"g7","title":"Never","primary-type":"Album","first-release-date":""},
+              {"id":"g8","title":"Radio show","primary-type":"Broadcast","first-release-date":"2027-02-22"},
+              {"id":"g9","title":"No kind","first-release-date":"2027-02-22"},
+              {"title":"No id","primary-type":"Album","first-release-date":"2027-02-22"}]}
+            """));
+        Assert.Equal([("g1", "album"), ("g2", "single"), ("g3", "ep"), ("g9", "album")], releases.Select(r => (r.Id, r.Kind)));
+        Assert.Equal(new DateOnly(2027, 2, 20), releases[0].Date);
+        Assert.Equal("https://coverartarchive.org/release-group/g1/front-250", releases[0].CoverUrl);
+        Assert.Empty(MusicBrainzPlugin.ParseReleases(Json("{}")));
+    }
+
+    [Fact]
+    public void MusicBrainz_is_asked_for_releases_only_with_one_of_its_ids()
+    {
+        var url = MusicBrainzPlugin.ReleasesUrl("20244d07-534f-4eff-b4d4-930878889970", new(2027, 1, 5), new(2027, 3, 1))!;
+        Assert.Equal("arid:20244d07-534f-4eff-b4d4-930878889970 AND firstreleasedate:[2027-01-05 TO 2027-03-01]", Uri.UnescapeDataString(url.Split("query=")[1].Split('&')[0]));
+        Assert.Null(MusicBrainzPlugin.ReleasesUrl("399", new(2027, 1, 5), new(2027, 3, 1)));
+        Assert.Null(MusicBrainzPlugin.ReleasesUrl("x OR artist:*", new(2027, 1, 5), new(2027, 3, 1)));
+    }
+
+    [Fact]
     public void Deezer_live_shapes_parse()
     {
         var track = DeezerPlugin.ParseTrack(Json("""
@@ -207,6 +248,8 @@ public class ProviderPluginsTests
             """))!;
         Assert.Equal(("Creep", "Radiohead", "xl.jpg"), (track.Title, track.Artist, track.AlbumArtUrl));
         Assert.Null(DeezerPlugin.ParseTrack(Json("""{"data":[],"total":0}""")));
+        foreach (var (length, seconds) in new (string, double?)[] { (""", "duration":213""", 213), ("", null), (""", "duration":0""", null), (""", "duration":"213" """, null), (""", "duration":1e300""", null) })
+            Assert.Equal(seconds, DeezerPlugin.ParseTrack(Json("""{"data":[{"title":"Creep","artist":{"name":"Radiohead"}""" + length + "}]}"))!.Duration?.TotalSeconds);
 
         var artist = DeezerPlugin.ParseArtist(Json("""{"data":[{"id":399,"name":"Radiohead","picture_big":"p.jpg","nb_fan":3000000}]}"""))!.Value;
         Assert.Equal(399, artist.Id);

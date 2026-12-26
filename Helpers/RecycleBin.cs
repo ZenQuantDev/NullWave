@@ -66,7 +66,7 @@ public static class RecycleBin
     private const int FOF_SILENT = 0x0004;
 
     // Windows has no Recycle Bin on USB sticks and network drives: there the call below deletes for good, without a word.
-    private static bool HasRecycleBin(string filePath) =>
+    internal static bool HasRecycleBin(string filePath) =>
         !filePath.StartsWith(@"\\", StringComparison.Ordinal) && new DriveInfo(filePath).DriveType == DriveType.Fixed;
 
     private static bool SendToRecycleBinWindows(string filePath)
@@ -88,7 +88,7 @@ public static class RecycleBin
             int result = SHFileOperation(ref fileOp);
             if (result == 0 && !fileOp.fAnyOperationsAborted)
             {
-                Log.Information("[RecycleBin] Successfully recycled (Windows): {Path}", filePath);
+                Log.Debug("[RecycleBin] Successfully recycled (Windows): {Path}", filePath);
                 return true;
             }
             Log.Warning("[RecycleBin] Windows SHFileOperation failed with code {Code}", result);
@@ -108,17 +108,17 @@ public static class RecycleBin
             // ArgumentList avoids shell injection (titles with " ' ` $ etc).
             if (RunProcess("gio", new[] { "trash", filePath }) == 0)
             {
-                Log.Information("[RecycleBin] Successfully recycled (gio): {Path}", filePath);
+                Log.Debug("[RecycleBin] Successfully recycled (gio): {Path}", filePath);
                 return true;
             }
             if (RunProcess("kioclient5", new[] { "move", filePath, "trash:/" }) == 0)
             {
-                Log.Information("[RecycleBin] Successfully recycled (KDE): {Path}", filePath);
+                Log.Debug("[RecycleBin] Successfully recycled (KDE): {Path}", filePath);
                 return true;
             }
             if (RunProcess("trash-put", new[] { filePath }) == 0)
             {
-                Log.Information("[RecycleBin] Successfully recycled (trash-cli): {Path}", filePath);
+                Log.Debug("[RecycleBin] Successfully recycled (trash-cli): {Path}", filePath);
                 return true;
             }
             Log.Warning("[RecycleBin] No Linux trash command available, using fallback");
@@ -157,7 +157,7 @@ public static class RecycleBin
             var trashPath = Path.Combine(trashDir, $"{timestamp}_{fileName}");
 
             File.Move(filePath, trashPath);
-            Log.Information("[RecycleBin] Fallback recycle to {TrashPath}", trashPath);
+            Log.Debug("[RecycleBin] Fallback recycle to {TrashPath}", trashPath);
             return true;
         }
         catch (Exception ex)

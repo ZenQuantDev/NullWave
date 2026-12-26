@@ -85,7 +85,6 @@ public static class SettingsFile
         [nameof(Preferences.ShowInfoToasts)] = null,
         [nameof(Preferences.ShowSuccessToasts)] = null,
         [nameof(Preferences.ShowWarningToasts)] = null,
-        [nameof(Preferences.SystemNotifications)] = null,
         [nameof(Preferences.SeasonalGreetingEnabled)] = null,
     };
 
@@ -94,7 +93,7 @@ public static class SettingsFile
     public static readonly IReadOnlySet<string> LeftOut = new HashSet<string>
     {
         // Folders, places, people, devices, songs
-        nameof(Preferences.DownloadDirectory), nameof(Preferences.InboxFolder), nameof(Preferences.PhoneExportFolder), nameof(Preferences.LastBrowsedPath), nameof(Preferences.PinnedFolders),
+        nameof(Preferences.DownloadDirectory), nameof(Preferences.InboxFolder), nameof(Preferences.PhoneExportFolder), nameof(Preferences.PhoneFolderAuto), nameof(Preferences.PhoneFolderPath), nameof(Preferences.PhoneFolderMode), nameof(Preferences.PhoneFolderChosen), nameof(Preferences.PhoneFolderAlbums), nameof(Preferences.LastBrowsedPath), nameof(Preferences.PinnedFolders),
         nameof(Preferences.WallpaperPath), nameof(Preferences.WallpaperSlideshowFolder), nameof(Preferences.RecentWallpapers), nameof(Preferences.Latitude), nameof(Preferences.Longitude),
         nameof(Preferences.LocationName), nameof(Preferences.AudioOutputDevice), nameof(Preferences.PairedDevices), nameof(Preferences.SavedSearches), nameof(Preferences.PinnedItems),
         nameof(Preferences.NavOrder), nameof(Preferences.SidebarItemOrder), nameof(Preferences.ProfileBannerColor), nameof(Preferences.Language),
@@ -104,8 +103,8 @@ public static class SettingsFile
         nameof(Preferences.EnableOpenWeather), nameof(Preferences.EnableLastFm), nameof(Preferences.PluginConfigs), nameof(Preferences.StoreUpdateHints), nameof(Preferences.UpdateSchedule),
         nameof(Preferences.IncludePreReleases), nameof(Preferences.AutoSceneWeather), nameof(Preferences.AutoHealRadioStreams), nameof(Preferences.EnableTrackSharing), nameof(Preferences.KeepDevicesReachable),
         nameof(Preferences.SelectedAIModel), nameof(Preferences.UseLocalAI), nameof(Preferences.BatteryModel), nameof(Preferences.AutoPowerModelSwitch), nameof(Preferences.AIFeaturesEnabled),
-        nameof(Preferences.AutoGenerateMoodPlaylist), nameof(Preferences.ExternalAIExportFormat), nameof(Preferences.ListeningStreakEnabled), nameof(Preferences.SongHistoryEnabled),
-        nameof(Preferences.StreakReminder), nameof(Preferences.OfferCopiedText), nameof(Preferences.VerboseLogging), nameof(Preferences.DownloaderConsent), nameof(Preferences.PackageManagerInstallConsent),
+        nameof(Preferences.AutoGenerateMoodPlaylist), nameof(Preferences.ExternalAIExportFormat), nameof(Preferences.ListeningStreakEnabled), nameof(Preferences.SongHistoryEnabled), nameof(Preferences.GameMusic), nameof(Preferences.DuckForVoice), nameof(Preferences.DuckApps),
+        nameof(Preferences.StreakReminder), nameof(Preferences.OfferCopiedText), nameof(Preferences.SystemNotifications), nameof(Preferences.VerboseLogging), nameof(Preferences.DownloaderConsent), nameof(Preferences.PackageManagerInstallConsent),
         // Downloads, music files, backups
         nameof(Preferences.AudioQuality), nameof(Preferences.AudioFormat), nameof(Preferences.DownloadOnAdd), nameof(Preferences.AutoCleanMetadata), nameof(Preferences.PreventDuplicateDownloads),
         nameof(Preferences.MaxConcurrentDownloads), nameof(Preferences.MaxDownloadsPerSite), nameof(Preferences.UseAria2c), nameof(Preferences.OfferMixSplit), nameof(Preferences.SkipNonMusicParts),
@@ -148,7 +147,7 @@ public static class SettingsFile
                 if (root.TryGetProperty(name, out var el) && Valid(el, Settings[name].PropertyType, rule) is { } value) values[name] = value;
             return values;
         }
-        catch (JsonException) { return null; }
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException) { return null; } // the second: a text with half a character (\ud800)
     }
 
     /// <summary>The value in the type of the setting, numbers limited to their range; null when it is not valid.</summary>

@@ -73,6 +73,16 @@ public sealed class MetadataLookup
         };
     }
 
+    /// <summary>Deezer, the only source that tells a song's length; null while its plugin is off.</summary>
+    public IMetadataProvider? LengthSource => _others().FirstOrDefault(p => p.Id == "deezer");
+
+    /// <summary>The first source that knows new releases of an artist; null when none is on.</summary>
+    public IMetadataProvider? ReleaseSource => With(MetadataCapabilities.Releases) ?? _others().FirstOrDefault(p => p.Capabilities.HasFlag(MetadataCapabilities.Releases));
+
+    /// <summary>What <see cref="LengthSource"/> knows about a song.</summary>
+    public Task<TrackDetails?> AskLengthAsync(string title, string artist, CancellationToken ct = default) =>
+        LengthSource is { } p ? ProviderCaller.CallAsync(p, t => p.GetTrackInfoAsync(TrackNormalizer.CleanTitle(title), TrackNormalizer.ArtistOfChannel(artist), t), ct: ct) : Task.FromResult<TrackDetails?>(null);
+
     /// <summary>The album of this song, from the first source that knows one for the same artist and title.</summary>
     public async Task<string?> FindAlbumAsync(string title, string artist, CancellationToken ct = default)
     {

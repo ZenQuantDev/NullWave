@@ -34,6 +34,22 @@ public class SoundMatcherTests
     }
 
     [Fact]
+    public void A_long_intro_is_still_the_same_recording()
+    {
+        var song = Sound(1);
+        var video = Sound(2, 300).Concat(song).ToArray();
+        Assert.True(SoundMatcher.Similarity(song, video) < SoundMatcher.SameRecording);
+        Assert.Equal(1, SoundMatcher.Similarity(song, video, SoundMatcher.VideoShift));
+    }
+
+    [Fact]
+    public void A_short_common_end_does_not_make_two_songs_the_same()
+    {
+        var silence = new uint[100];
+        Assert.True(SoundMatcher.Similarity([.. Sound(1, 700), .. silence], [.. silence, .. Sound(2, 700)], SoundMatcher.VideoShift) < SoundMatcher.SameRecording);
+    }
+
+    [Fact]
     public void Groups_put_the_most_played_song_first_and_leave_others_out()
     {
         var song = Sound(1);

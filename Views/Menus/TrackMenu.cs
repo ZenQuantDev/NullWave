@@ -59,6 +59,8 @@ public static class TrackMenu
         }
         if (!many && TrackEditService.CanEdit(track) && track.Duration > TimeSpan.Zero)
             entries.Add(AppMenu.Action(L["ContextMenu_CutSplit"], MaterialIconKind.ContentCut, () => _ = CutAsync(root, track)));
+        if (!many && DevMode.ShowFutureFeatures && TrackEditService.CanEdit(track) && VersionPicker.CanCheck(track))
+            entries.Add(AppMenu.Action(L["Version_Menu"], MaterialIconKind.FileReplaceOutline, () => _ = root.FindAlbumVersionAsync(track)));
         if (!many && onPlaylist && root.Playlist.NextForTransition(track) is { } next)
             entries.Add(AppMenu.Action(L["Transition_Menu"], MaterialIconKind.Transition, () => _ = TransitionAsync(root, track, next)));
         if (many && targets.All(TrackEditService.CanEdit))
