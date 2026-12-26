@@ -199,7 +199,7 @@ What reading the code changed since the first list:
 
 **What the user gets.** A message from Windows or Linux when something finished while NullWave was not in front: a playlist was imported, a download failed, a followed list has new songs.
 
-**Today.** Built on 26-Dec-2026, hidden (see the top of [guide 05](guides/05-system-notifications.md)). Open: what a click does, and a try on Linux.
+**Today.** Built on 26-Dec-2026, hidden (see the top of [guide 05](guides/05-system-notifications.md)). A click brings NullWave to the front (added after the first hand tests). Open: a real click, and a try on Linux.
 
 **Logic.**
 - One switch, "Also show as system notifications", **off by default**, under the three switches that exist.

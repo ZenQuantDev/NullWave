@@ -86,7 +86,7 @@ public static class VersionPicker
 
 Use the real search answer of 25-Dec-2026 as data: 8 hits, right ones 213-214 s, live and karaoke 234-307 s.
 
-- [ ] **Step 2: Implement.** The word list is in one place; if guide 06 is built, share it with `ReleaseFilter`. Order: Topic channel, then "official audio" in the title, then the smallest difference in length.
+- [ ] **Step 2: Implement.** The word list is in one place; if guide 06 is built, share it with `ReleaseFilter`. Order: Topic channel, then the artist's own channel, then "official audio" in the title, then the smallest difference in length. A channel named after another version ("… Acoustic") is out.
 - [ ] **Step 3:** `--filter "FullyQualifiedName~VersionPickerTests"`. Expected: all pass.
 
 ---

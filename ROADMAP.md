@@ -10,6 +10,7 @@
 | **v0.7.0** | "Christmas Rose", target 2-3 Jan 2027 | Feature-complete and **closed** since 25-Dec-2026: no more commits, only the release is left |
 | **v0.7.1** | "The Great Wave", target about 18 Jan 2027, end of January is fine too | **Bug fixes and similar, no new features** (owner, 25-Dec-2026). Already planned or built: **pairing** for own devices and friends, the main topic ([docs/PAIRING.md](docs/PAIRING.md); parts may move to 0.7.2 or 0.7.3). Also: finish and show what is still hidden behind `--dev`, better tags, convert songs and covers, saved fingerprints, more plugins in the store |
 | **v0.7.2** | a painting | **New features**: the 14 in [docs/NEXT-FEATURES.md](docs/NEXT-FEATURES.md) (parts may come later). Also lasting song keys (computed on the PC, no network), which the phone server needs; quality-of-life items |
+| **v0.7.3** | a painting | Planned so far: "Send to phone" straight to a phone on a USB cable, remembering what was sent, without Syncthing (not looked into yet) |
 | **v0.8.0** | a flower | **Phone server** (Subsonic, without accounts). After it: opt-in file recognition (AcoustID), then portable mode and microphone recognition if still wanted |
 
 Major releases get flower names, minor ones painting names ([docs/PROJECT.md](docs/PROJECT.md), "Releases and names").
@@ -65,6 +66,16 @@ Not everything here has to fit into 0.7.1.
 
 Begun on 26-Dec-2026: all 14 are built (12 only its code), all but the song history hidden. Also built, for everyone: lasting song keys ([guide 15](docs/guides/15-song-keys.md)), settings as a file ([guide 16](docs/guides/16-settings-file.md)) and [free sources instead of Last.fm](docs/guides/18-free-sources.md); and [playlists from Spotify's data file](docs/guides/19-spotify-playlists-file.md), hidden until a real file was tried. State: [PLAN-0.7.2.md](docs/PLAN-0.7.2.md). All 14 with order, size and open questions: [NEXT-FEATURES.md](docs/NEXT-FEATURES.md). How to build each: [guides](docs/guides/README.md).
 Among them are the five the owner asked for on 24-Dec-2026: system notifications, full-screen player ("TV mode"), yearly recap, downloadable wallpapers and library sync. The song history comes first, because the recap needs it.
+
+### The phone, after its first test (26-Dec-2026)
+
+Why and in which order: [docs/PLAN-0.7.2.md](docs/PLAN-0.7.2.md), "Phone: what comes next".
+
+| Item | When |
+| --- | --- |
+| "Send to phone" also writes `.m3u` playlists for Samsung Music, after a test on the owner's phone | 0.7.2 |
+| A short Help page for Syncthing, the advanced way | 0.7.2 |
+| Send straight to a phone on a USB cable and remember what was sent, without Syncthing | 0.7.3 |
 
 ### The rest
 

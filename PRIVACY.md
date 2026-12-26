@@ -25,7 +25,7 @@ When you use certain features, NullWave may contact these external services:
 ### Music Metadata & Streaming
 
 - **ws.audioscrobbler.com**: Last.fm scrobbling, and metadata if your key is from a Last.fm Pro account (requires your API key). A scrobble that fails (for example while offline) is kept in `scrobble-backlog.json` in the data folder, for up to 14 days, and sent again later; the same applies to ListenBrainz and Libre.fm
-- **www.googleapis.com**: YouTube Data API for video metadata (requires your API key)
+- **www.googleapis.com**: YouTube Data API for video metadata (requires your API key); saving a new key asks once whether YouTube accepts it
 - **img.youtube.com**: YouTube video thumbnails
 - **youtube.com** (via yt-dlp): a YouTube playlist you follow is read about once a day while NullWave runs, and a song that is missing from it is looked up once. Only the address of the playlist or the video is sent
 - **lrclib.net**: LRCLIB lyrics, only when the LRCLIB plugin is on (no key; off by default). Sends the playing track's title, artist, album and length
