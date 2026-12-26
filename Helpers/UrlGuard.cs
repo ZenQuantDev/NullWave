@@ -36,7 +36,8 @@ public static class UrlGuard
     public static HttpClient CreateImageClient() => new(new SocketsHttpHandler { AllowAutoRedirect = false })
     {
         Timeout = TimeSpan.FromSeconds(8),
-        MaxResponseContentBufferSize = 10 * 1024 * 1024 // a picture is far smaller
+        MaxResponseContentBufferSize = 10 * 1024 * 1024, // a picture is far smaller
+        DefaultRequestHeaders = { { "User-Agent", AppVersionInfo.UserAgent } } // Wikimedia refuses pictures without one
     };
 
     /// <summary>

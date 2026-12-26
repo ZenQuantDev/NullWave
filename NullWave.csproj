@@ -96,6 +96,7 @@
     <ProjectReference Include="@(BundledPlugin->'plugins/%(Identity)/%(Identity).csproj')">
       <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
       <Private>false</Private>
+      <GlobalPropertiesToRemove>OutDir</GlobalPropertiesToRemove> <!-- the copy below reads the plugin's own bin folder -->
     </ProjectReference>
   </ItemGroup>
 

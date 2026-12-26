@@ -98,6 +98,10 @@ public class VersionPickerTests
     }
 
     [Fact]
+    public async Task A_song_without_a_length_counts_as_unknown() => // MusicBrainz was busy, only ListenBrainz knew it
+        Assert.Equal((0, 1), await VersionPicker.CountAsync([Song()], (_, _, _) => Task.FromResult<TrackDetails?>(new("Paper Boats", "The Lanterns") { Tags = ["pop"] }), null, default));
+
+    [Fact]
     public async Task Counting_asks_once_per_song_and_can_be_stopped()
     {
         var songs = new[] { Song(), Song("Unknown one"), Song("Short", 214), Song("Party (Live)") };

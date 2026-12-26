@@ -33,6 +33,9 @@ public static partial class VersionPicker
 
     private static int Words(string text) => VersionWord().Count(SameVersion().Replace(text, ""));
 
+    /// <summary>The words in a title that can name another version, in lower case.</summary>
+    internal static HashSet<string> VersionWords(string text) => [.. VersionWord().Matches(SameVersion().Replace(text, "")).Select(m => m.Value.ToLowerInvariant())];
+
     [GeneratedRegex(@"\s*[\(\[]?\b(?:feat|ft|featuring)\b\.?\s[^\)\]]*[\)\]]?", RegexOptions.IgnoreCase)]
     private static partial Regex Guest();
 

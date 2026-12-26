@@ -67,7 +67,7 @@ public class SpotifyBridgeService
     internal static SpotifyBridgeResult ReadPage(string html)
     {
         var page = SpotifyPageParser.Parse(html);
-        return page.Kind is SpotifyPageKind.Album or SpotifyPageKind.Playlist ? new() { IsList = true } : new() { SpotifyTitle = page.Title, SpotifyArtist = page.Artist, Seconds = page.DurationSeconds };
+        return page.Kind is SpotifyPageKind.Album or SpotifyPageKind.Playlist ? new() { IsList = true } : new() { SpotifyTitle = page.Title, SpotifyArtist = page.Artist };
     }
 
     private static async Task<SpotifyBridgeResult> FetchSpotifyMetaAsync(string spotifyUrl)

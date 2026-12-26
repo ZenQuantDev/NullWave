@@ -463,7 +463,7 @@
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate x:DataType="vm:UserProfileViewModel+ArtistStat">
                                                         <StackPanel Spacing="4" HorizontalAlignment="Center">
-                                                            <Border Width="64" Height="64" CornerRadius="{StaticResource RadiusFull}" Background="{StaticResource BrushAccentDim}" ClipToBounds="True">
+                                                            <Border Width="64" Height="64" CornerRadius="{StaticResource RadiusFull}" Background="{StaticResource BrushAccentDim}" ClipToBounds="True" ToolTip.Tip="{Binding PhotoCredit}">
                                                                 <Panel>
                                                                     <material:MaterialIcon Kind="AccountMusic" Width="28" Height="28" Foreground="{StaticResource BrushAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"
                                                                                            IsVisible="{Binding ImagePath, Converter={x:Static ObjectConverters.IsNull}}"/>

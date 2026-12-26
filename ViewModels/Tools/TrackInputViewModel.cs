@@ -247,7 +247,7 @@ public class TrackInputViewModel : ViewModelBase
         }
     }
 
-    private async Task CacheCoverAsync(Track track)
+    internal async Task CacheCoverAsync(Track track)
     {
         try
         {

@@ -130,6 +130,10 @@
                                 <TextBlock Text="{loc:Loc Detail_Artist_LibraryMatches}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
                                 <TextBlock Text="{Binding Detail.LibraryArtistTrackCount}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
                             </WrapPanel>
+                            <Button Classes="flat" HorizontalAlignment="Left" Padding="0,2" Command="{Binding Detail.OpenPhotoPageCommand}" IsVisible="{Binding Detail.PhotoCredit, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                    ToolTip.Tip="{loc:Loc Detail_Artist_PhotoCredit_Tip}">
+                                <TextBlock Text="{Binding Detail.PhotoCredit}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" TextWrapping="Wrap"/>
+                            </Button>
                         </StackPanel>
                     </Grid>
                     <TextBlock Text="{loc:Loc Detail_ArtistBio_Loading}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeSm}"
@@ -166,6 +170,10 @@
                                                 <TextBlock Text="{loc:Loc Detail_Artist_Listeners}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
                                                 <TextBlock Text="{Binding Listeners}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
                                             </WrapPanel>
+                                            <Button Classes="flat" HorizontalAlignment="Left" Padding="0,2" Command="{Binding OpenPhotoPageCommand}" IsVisible="{Binding PhotoCredit, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                                    ToolTip.Tip="{loc:Loc Detail_Artist_PhotoCredit_Tip}">
+                                                <TextBlock Text="{Binding PhotoCredit}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" TextWrapping="Wrap"/>
+                                            </Button>
                                         </StackPanel>
                                     </Grid>
                                     <TextBlock Text="{Binding Bio}" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeSm}"

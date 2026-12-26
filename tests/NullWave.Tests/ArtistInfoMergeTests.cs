@@ -40,6 +40,40 @@ public class ArtistInfoMergeTests
         Assert.Equal(5, info.Listeners);
     }
 
+    private static readonly ArtistDetails Wikipedia = new("Muse")
+    {
+        Bio = "wiki text", ImageUrl = "https://example.test/wiki.jpg", ImageCredit = "Jane, CC BY 2.0", ImagePage = "https://example.test/page"
+    };
+
+    [Fact]
+    public async Task The_photo_of_a_source_wins_and_keeps_its_own_credit()
+    {
+        var source = new Source("a", new ArtistDetails("Muse") { ImageUrl = "https://example.test/muse.jpg" });
+        var info = await new MetadataLookup(() => source, null, (_, _) => Task.FromResult<ArtistDetails?>(Wikipedia)).GetArtistInfoAsync("Muse");
+
+        Assert.Equal("https://example.test/muse.jpg", info?.ImageUrl);
+        Assert.Null(info?.ImageCredit);
+        Assert.Null(info?.ImagePage);
+        Assert.Equal("wiki text", info?.Bio);
+
+        // Between two sources too: the credit belongs to the picture that is taken.
+        var credited = new Source("b", Wikipedia);
+        info = await new MetadataLookup(() => source, () => [source, credited]).GetArtistInfoAsync("Muse");
+        Assert.Equal("https://example.test/muse.jpg", info?.ImageUrl);
+        Assert.Null(info?.ImageCredit);
+    }
+
+    [Fact]
+    public async Task Wikipedia_fills_a_missing_photo_even_if_a_source_has_a_long_text()
+    {
+        var bio = new string('x', MetadataLookup.ShortBioLength);
+        var source = new Source("a", new ArtistDetails("Muse") { Bio = bio });
+        var info = await new MetadataLookup(() => source, null, (_, _) => Task.FromResult<ArtistDetails?>(Wikipedia)).GetArtistInfoAsync("Muse");
+
+        Assert.Equal(bio, info?.Bio);
+        Assert.Equal(("https://example.test/wiki.jpg", "Jane, CC BY 2.0", "https://example.test/page"), (info?.ImageUrl, info?.ImageCredit, info?.ImagePage));
+    }
+
     [Theory]
     [InlineData("Beyonce", "Beyoncé")]
     [InlineData("Елка", "Ёлка")]
@@ -58,7 +92,7 @@ public class ArtistInfoMergeTests
     {
         var asked = "";
         var source = new Source("a", new ArtistDetails("Crystal Castles") { Listeners = 5 });
-        var info = await new MetadataLookup(() => source, null, (name, _) => { asked = name; return Task.FromResult<string?>("bio"); }).GetArtistInfoAsync(stored);
+        var info = await new MetadataLookup(() => source, null, (name, _) => { asked = name; return Task.FromResult<ArtistDetails?>(new ArtistDetails(name) { Bio = "bio" }); }).GetArtistInfoAsync(stored);
 
         Assert.Equal(5, info?.Listeners);
         Assert.Equal("Crystal Castles", asked);
@@ -69,7 +103,7 @@ public class ArtistInfoMergeTests
     {
         var hold = new TaskCompletionSource<ArtistDetails?>();
         var seen = new TaskCompletionSource<ArtistDetails>();
-        var lookup = new MetadataLookup(() => new Source("a", null, hold), null, (_, _) => Task.FromResult<string?>("wiki text"));
+        var lookup = new MetadataLookup(() => new Source("a", null, hold), null, (a, _) => Task.FromResult<ArtistDetails?>(new ArtistDetails(a) { Bio = "wiki text" }));
 
         var final = lookup.GetArtistInfoAsync("Muse", onPartial: d => seen.TrySetResult(d));
 

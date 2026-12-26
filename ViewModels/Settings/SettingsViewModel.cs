@@ -93,9 +93,6 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         // API Keys Init
         _youtubeApiKey = ShowKey("YouTube");
         _acoustIdKey = ShowKey(SongIdentifier.KeyName);
-        _spotifyClientId = ShowKey("Spotify:ClientId");
-        _spotifyClientSecret = ShowKey("Spotify:ClientSecret");
-        _soundCloudClientId = ShowKey("SoundCloud");
         _lastFmApiKey = ShowKey("LastFm");
         _lastFmApiSecret = ShowKey("LastFm:Secret");
         _openWeatherApiKey = ShowKey("OpenWeather");

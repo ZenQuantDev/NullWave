@@ -19,7 +19,7 @@ namespace NullWave.ViewModels;
 public partial class UserProfileViewModel
 {
     private DispatcherTimer? _statsTimer;
-    private readonly Dictionary<string, string> _artistPhotos = new();
+    private readonly Dictionary<string, (string Path, string? Credit)> _artistPhotos = new();
     private bool _photosShown, _photosMissing, _photosLoading;
 
     /// <summary>The profile window is open: only now are photos of the top artists looked up.</summary>
@@ -39,12 +39,13 @@ public partial class UserProfileViewModel
             foreach (var artist in TopArtists.Where(a => a.ImagePath == null).ToList())
             {
                 var name = TrackNormalizer.SplitArtistCredits(artist.Name).FirstOrDefault() ?? artist.Name;
-                var path = await Task.Run(() => TrackDetailViewModel.SavedArtistPhoto(NullWavePaths.ArtCacheDir, name));
+                var (info, path) = await Task.Run(() => (TrackDetailViewModel.SavedArtistInfo(NullWavePaths.ArtCacheDir, name), TrackDetailViewModel.SavedArtistPhoto(NullWavePaths.ArtCacheDir, name)));
                 if (path == null && _metadata != null && _prefs.Current.AutoFetchMetadata)
-                    path = (await TrackDetailViewModel.LoadArtistAsync(_metadata, name)).Photo;
+                    (info, path) = await TrackDetailViewModel.LoadArtistAsync(_metadata, name);
                 if (path == null) continue;
-                _artistPhotos[artist.Name] = path;
-                foreach (var shown in TopArtists.Where(a => a.Name == artist.Name)) shown.ImagePath = path; // the list may have been built again
+                var credit = TrackDetailViewModel.CreditText(TrackDetailViewModel.CreditOf(info, path).Credit);
+                _artistPhotos[artist.Name] = (path, credit);
+                foreach (var shown in TopArtists.Where(a => a.Name == artist.Name)) (shown.ImagePath, shown.PhotoCredit) = (path, credit); // the list may have been built again
             }
         }
         catch (Exception ex) { Log.Debug(ex, "[Profile] Artist photos not loaded"); }
@@ -115,7 +116,7 @@ public partial class UserProfileViewModel
 
         TopArtists.Clear();
         foreach (var g in allTracks.Where(t => t.Artist != "Unknown" && !string.IsNullOrEmpty(t.Artist)).GroupBy(t => t.Artist).OrderByDescending(g => g.Sum(t => t.PlayCount)).Take(3))
-            TopArtists.Add(new ArtistStat(g.Key, g.Sum(t => t.PlayCount)) { ImagePath = _artistPhotos.GetValueOrDefault(g.Key) });
+            TopArtists.Add(new ArtistStat(g.Key, g.Sum(t => t.PlayCount)) { ImagePath = _artistPhotos.GetValueOrDefault(g.Key).Path, PhotoCredit = _artistPhotos.GetValueOrDefault(g.Key).Credit });
         _photosMissing = TopArtists.Any(a => a.ImagePath == null);
         if (_photosShown) _ = LoadArtistPhotosAsync();
 

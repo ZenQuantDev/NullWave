@@ -2,7 +2,7 @@
 
 What is being built on `dev/v0.7.2`, in which order, what was found while checking the designs, and what is left. The designs are in [NEXT-FEATURES.md](NEXT-FEATURES.md), the steps in [guides/](guides/README.md).
 
-**Nothing is committed** (owner, 26-Dec-2026): the changes are in the working folder. After each finished feature a patch with only that feature is saved in `Desktop\NullWave-0.7.2-patches`.
+**Committed on 26-Dec-2026** in 5 commits, not pushed. For each finished feature a patch with only that feature is also in `Desktop\NullWave-0.7.2-patches`.
 
 ## State
 
@@ -25,7 +25,9 @@ What is being built on `dev/v0.7.2`, in which order, what was found while checki
 | 14 | New songs from your artists | [06](guides/06-new-songs-from-artists.md) | hidden | **done, with MusicBrainz.** Tried in the app with public artists: the question which one is meant, two real new releases with covers, "Not interested", "Listen or add". Not tried: dark, Russian, small artists |
 | 15 | Downloadable wallpapers | [12](guides/12-wallpapers.md) | nowhere yet | **only the code.** Tried in a throwaway copy of the app with a made-up signed list: list, previews, download, set, remove. Pictures, repository, address and signature are missing |
 | 16 | Library sync | [14](guides/14-library-sync.md) | hidden | **done.** Tried with two copies of NullWave on this PC: pairing, preview, first sync both ways, by itself within a minute, a conflict in the settings, a playlist deleted on one side, one of them offline, Russian, black theme, nothing with `--release-view`. A look for changes takes 30 to 60 ms with 5,000 songs, the first sync under a second. Not tried: two real devices, Linux |
-| - | Spotify plugin | [17](guides/17-spotify-plugin.md) | - | **only designed** (owner's wish of 26-Dec-2026) |
+| - | Spotify plugin | [17](guides/17-spotify-plugin.md) | - | **dropped** by the owner (26-Dec-2026), replaced by 18 |
+| 17 | Free sources instead of Last.fm | [18](guides/18-free-sources.md) | yes | **done** (26-Dec-2026), all 4 tasks. 20 public songs: 19 with tags. Tried in the app: photos with credit (light, dark, Russian, offline), similar artists, Spotify song and album link. Also fixed: no Spotify link worked at all. Not checked: the tooltip in the profile by hand, a run over a large library. |
+| 18 | Playlists from Spotify's data file | [19](guides/19-spotify-playlists-file.md) | hidden | **done except the real file** (26-Dec-2026), tasks 1 to 3. 30 new public songs: 27 found, none wrong. Tried in the app with made-up files: 3 playlists with search, 30 playlists with 3,000 songs, Stop, consent refused, dark, Russian. Not checked: a real file, hundreds of searches in one go. |
 
 After 16: 3222 tests pass, Debug and Release without warnings.
 
@@ -33,41 +35,27 @@ With `--dev --release-view`, every switch of 10 to 14 on and an artist due: noth
 
 "Hidden" means `DevMode.ShowFutureFeatures`: only with `--dev`, and not with `--release-view`.
 
-## Proposed commits
+## Commits
 
-One per feature, when the owner says so.
+Committed on 26-Dec-2026 in 5 commits, as the owner asked. Not pushed.
 
-| # | Text |
+| Commit | Rows of the table above |
 |---|---|
-| 0 | `docs: plan and state of 0.7.2, corrections in the feature guides` |
-| 1 | `feat: song history, saved on this device, with a switch and a clear button` |
-| 2 | `feat: lasting song keys from the sound of a file, filled in the background` |
-| 3 | `feat: save and load settings as a file, without anything personal` |
-| 4 | `feat: "A month ago" smart playlist from the song history (hidden)` |
-| 5 | `feat: follow a YouTube playlist, with new and vanished songs (hidden)` |
-| 6 | `feat: full-screen player with cover and lyrics (hidden)` |
-| 7 | `feat: system notifications for finished work, off by default (hidden)` |
-| 8 | `feat: your own transition between two songs of a playlist (hidden)` |
-| 9 | `feat: yearly recap with a picture to share (hidden)` |
-| 10 | `feat: phone folder that follows the library by itself (hidden)` |
-| 11 | `feat: swap a music video's sound for the album version (hidden)` |
-| 12 | `feat: music that learns your game (hidden)` |
-| 13 | `feat: quieter music while friends talk, Windows (hidden)` |
-| 14 | `feat: new songs from artists you follow (hidden)` |
-| 15 | `feat: downloadable wallpapers, code only (hidden)` |
-| 16 | `feat: library sync between your own devices (hidden)` |
-
-These are 17; the rule is at most 10 to 12 a day. Either over two days, or put together: 3 with 2, 4 with 1, 7 with 5, 12 with 13, 15 with 6.
+| `feat: song history, lasting song keys, settings as a file, "A month ago" mix` | 0 to 4 |
+| `feat: follow a playlist, full-screen player, system notifications, own transitions, yearly recap (hidden)` | 5 to 9 |
+| `feat: phone folder, album version, music for games, quieter while friends talk, new songs, wallpapers (hidden)` | 10 to 15 |
+| `feat: library sync between your own devices (hidden), MusicBrainz instead of Deezer` | 14, 16 |
+| `feat: free sources instead of Last.fm, playlists from Spotify's data file (hidden)` | 17, 18 |
 
 ## Waits for the owner
 
-1. **Deezer is out** (owner, 26-Dec-2026; before: its [terms](https://developers.deezer.com/termsofuse) allow only approved developers). Left for the owner: 0.7.0 and 0.7.1 still have the plugin. Take it out of the signed store list **before** it is published with 0.7.1, or it goes out once more. Without it, artist photos come only from Last.fm (Pro key); Wikipedia could give free ones, not decided.
+1. **Deezer is out** (owner, 26-Dec-2026; before: its [terms](https://developers.deezer.com/termsofuse) allow only approved developers). Left for the owner: 0.7.0 and 0.7.1 still have the plugin. Take it out of the signed store list **before** it is published with 0.7.1, or it goes out once more. Artist photos now come from Wikipedia. MusicBrainz 1.2.0 and Last.fm 1.0.1 must be signed for the store.
 2. **Try by hand:** `TESTING.md`, part 9. First the phone folder, a real Discord call and a real game.
 3. **Quieter while friends talk:** is Discord's own Attenuation enough? Then this one can go.
 4. **Wallpapers:** 39 are chosen (all of [the 40](https://claude.ai/artifact/GopDGyRfdU4aGvk4kJVhw6) except number 15). Ready in `Desktop\NullWave-wallpapers`: files, previews, `SOURCES.md` and the list. Left for the owner: make the repository, sign the list.
 5. **Library sync:** the rules are approved and it is built. Left: two real devices for a week, with a backup of both libraries before.
-6. **Spotify:** three questions at the end of [the guide](guides/17-spotify-plugin.md). Do not start the free months before the plugin is built.
-7. **Commits** (above), and everything under "Decisions made while building", which was decided without the owner.
+6. **Order "Account data" at Spotify** (free, takes some days) and give Claude the ZIP: the last task of [guide 19](guides/19-spotify-playlists-file.md). Then decide whether everybody gets it.
+7. **Push**, and a look at everything under "Decisions made while building", which was decided without the owner.
 
 ## Decided by the owner (26-Dec-2026)
 
@@ -188,4 +176,4 @@ Each one with its reason; the owner can change them. How 10 to 15 differ from th
 
 ## Not now
 
-The Spotify plugin, and what stands under "Waits for the owner".
+What stands under "Waits for the owner". The Spotify plugin is dropped.

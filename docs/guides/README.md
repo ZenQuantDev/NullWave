@@ -28,7 +28,9 @@ The number is the feature's name. The order is a proposal.
 | 14th | [14 Library sync](14-library-sync.md) | L | 7 | done | two real devices |
 | - | [15 Lasting song keys](15-song-keys.md) | S | 1 | - | - |
 | - | [16 Settings as a file](16-settings-file.md) | S | 1 | - | - |
-| - | [17 Spotify as a plugin](17-spotify-plugin.md) | L | 6 | the owner's answers | designed only; then Premium |
+| - | [17 Spotify as a plugin](17-spotify-plugin.md) | L | 6 | - | dropped by the owner, replaced by 19 |
+| - | [18 Free sources instead of paid ones](18-free-sources.md) | M | 4 | done | built; the owner signs two plugins |
+| - | [19 Playlists from Spotify's data file](19-spotify-playlists-file.md) | M | 4 | done | tasks 1 to 3 built; a real file |
 
 The order is a proposal; the owner decides.
 

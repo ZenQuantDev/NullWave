@@ -93,7 +93,7 @@ public abstract partial class OutOfProcessProvider
     /// <summary>Asks the plugin about an artist.</summary>
     public async Task<ArtistDetails?> GetArtistInfoAsync(string artist, CancellationToken ct = default) =>
         await CallAsync<ArtistDetails>("artist", new { artist }, ct) is { Name: not null } a
-            ? a with { ImageUrl = WebUrl(a.ImageUrl), SimilarArtists = Texts(a.SimilarArtists) }
+            ? a with { ImageUrl = WebUrl(a.ImageUrl), ImagePage = WebUrl(a.ImagePage), SimilarArtists = Texts(a.SimilarArtists) }
             : null;
 
     /// <summary>Asks the plugin for artists with a name.</summary>

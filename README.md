@@ -88,7 +88,7 @@ Needs the tools listed under [Requirements](#requirements) (libVLC, yt-dlp, a Ja
 
 **Smart**
 - Weather and time-of-day mood playlists, ranked by a local Ollama model if you run one; the app picks a model that fits your hardware.
-- Metadata from MusicBrainz, Wikipedia and (with a Pro key) Last.fm. Every network address is listed in [PRIVACY.md](PRIVACY.md).
+- Metadata from MusicBrainz, ListenBrainz and Wikipedia, all without a key, and (with a Pro key) from Last.fm. Every network address is listed in [PRIVACY.md](PRIVACY.md).
 
 **Plugins**
 - A store with signed plugins (Settings > Integrations), checked before every install and run in a separate process. See [docs/PLUGINS.md](docs/PLUGINS.md).

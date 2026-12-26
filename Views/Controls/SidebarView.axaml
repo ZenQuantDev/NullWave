@@ -557,6 +557,17 @@
                                                     </StackPanel>
                                                 </Grid>
                                             </Button>
+                                            <Button Classes="flyout-item" Command="{Binding ImportSpotifyCommand}" IsVisible="{Binding Source={x:Static helpers:DevMode.ShowFutureFeatures}}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Background="Transparent" Padding="8">
+                                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                                    <Border Width="36" Height="36" CornerRadius="{StaticResource RadiusLg}" Background="{StaticResource BrushAccentDim}">
+                                                        <material:MaterialIcon Kind="Spotify" Width="20" Height="20" Foreground="{StaticResource BrushAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                    </Border>
+                                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                                                        <TextBlock Text="{loc:Loc SpotifyFile_Title}" FontWeight="SemiBold"/>
+                                                        <TextBlock Text="{loc:Loc SpotifyFile_Menu_Desc}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}"/>
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Button>
                                         </StackPanel>
                                     </Flyout>
                                 </Button.Flyout>

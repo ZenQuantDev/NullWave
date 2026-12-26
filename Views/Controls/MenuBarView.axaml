@@ -1,6 +1,7 @@
 <Menu xmlns="https://github.com/avaloniaui"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:vm="using:NullWave.ViewModels"
+      xmlns:helpers="using:NullWave.Helpers"
       xmlns:loc="using:NullWave.Helpers.Localization"
       x:Class="NullWave.Views.Controls.MenuBarView"
       x:DataType="vm:MainViewModel"
@@ -14,6 +15,7 @@
     <MenuItem Header="{loc:Loc Menu_AddLocalFile}" Command="{Binding Input.AddLocalFileCommand}"/>
     <MenuItem Header="{loc:Loc Menu_ImportFolder}"  Command="{Binding Import.ImportFolderCommand}"/>
     <MenuItem Header="{loc:Loc Playlist_ImportM3u}" Command="{Binding ImportM3uCommand}"/>
+    <MenuItem x:Name="SpotifyFile" Header="{loc:Loc SpotifyFile_Title}" Command="{Binding ImportSpotifyCommand}" IsVisible="{Binding Source={x:Static helpers:DevMode.ShowFutureFeatures}}"/>
     <Separator/>
     <MenuItem Header="{loc:Loc Menu_SendToPhone}" Command="{Binding Export.ExportPhoneCommand}"/>
     <MenuItem Header="{loc:Loc Menu_ExportJson}" Command="{Binding Export.ExportJsonCommand}"/>

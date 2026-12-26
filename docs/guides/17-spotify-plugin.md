@@ -2,7 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: superpowers:executing-plans, task by task. Read [the shared rules](README.md) first.
 
-**State:** designed on 26-Dec-2026, nothing is built. The owner asked for it as a plugin and has an offer of three free months of Premium.
+**State: dropped by the owner on 26-Dec-2026.** [Guide 19](19-spotify-playlists-file.md) replaces it: playlists from Spotify's data file, without a plugin. This page stays for the reasons.
+
+**Advice after a second look (26-Dec-2026): do not build this.** Every user would need Premium and their own Client ID, Spotify songs may never join the queue, crossfade, equalizer or statistics, and Spotify can change the rules at any time. What people really want is their playlists in NullWave, and that works without an account link: Spotify gives everybody, also free accounts, [a copy of their data](https://support.spotify.com/us/article/understanding-your-data/) with the names of the songs in each playlist. NullWave reads that file, matches it with the library and offers to find the rest: guide 19.
 
 **Goal:** With their own Spotify account, the user sees their Spotify playlists in NullWave, sees which of those songs they already have, and controls the Spotify app from NullWave.
 
@@ -48,7 +50,7 @@ So Spotify gets **its own card and page**, never a place in the queue, the recap
 
 **Limits.** The state is asked every 5 s only while the card is on screen, else never. `429`: wait as long as `Retry-After` says; `QUOTA_EXCEEDED`: stop for the day and say so. Search gives at most 10 hits, so it is not used. `/me` does not say any more whether the account has Premium: a refused "play" tells it.
 
-**The old link import.** `SpotifyBridgeService` reads a public Spotify page and looks the song up on YouTube. That does not go through Spotify's API, but it does not fit the policy that a user accepts with their own Client ID. With the plugin on, it should be switched off or the owner decides.
+**The old link import.** `SpotifyBridgeService` reads a public Spotify page and looks the song up on YouTube. That does not go through Spotify's API, but Spotify's [user guidelines](https://www.spotify.com/us/legal/user-guidelines/) forbid reading its pages by a program, and it does not fit the policy that a user accepts with their own Client ID. With the plugin on, it should be switched off or the owner decides.
 
 ## Tasks
 

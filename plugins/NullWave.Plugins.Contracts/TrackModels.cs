@@ -25,6 +25,10 @@ public sealed record ArtistDetails(string Name)
 {
     public string? Bio { get; init; }
     public string? ImageUrl { get; init; }
+    /// <summary>Author and licence of the picture, shown with it, e.g. "Jane Doe, CC BY-SA 4.0". Since 1.4.</summary>
+    public string? ImageCredit { get; init; }
+    /// <summary>The web page of the picture. Since 1.4.</summary>
+    public string? ImagePage { get; init; }
     public long? Listeners { get; init; }
     public IReadOnlyList<string> SimilarArtists { get; init; } = Array.Empty<string>();
 }

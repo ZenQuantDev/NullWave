@@ -83,7 +83,7 @@ public sealed class StubHandler(Func<HttpRequestMessage, HttpResponseMessage> an
 
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
     {
-        Requests.Add(request.RequestUri!);
+        lock (Requests) Requests.Add(request.RequestUri!); // a plugin may ask two servers at once
         return Task.FromResult(answer(request));
     }
 }

@@ -61,7 +61,7 @@ same person; it also needs write access and goes through pull requests like any 
   turns online songs into local files and sorts them every way possible, "a local Spotify with more functions".
 - The library is the source of truth for title and artist: a file with both swapped is repaired from the library, never copied into it.
 - Metadata: MusicBrainz is the default source, with Wikipedia as a free fallback. Deezer was removed in 0.7.2 because of its terms (owner, 26-Dec-2026). **Last.fm** stays an optional plugin, off by default and never the default source: since
-  1 Dec 2026 it refuses an API key from an account without Last.fm Pro.
+  1 Dec 2026 its lookups and new API keys need Last.fm Pro; a key made before still sends plays for free. Tags and similar artists come from ListenBrainz (no key), artist photos from Wikipedia.
 - Better tags (22-Dec-2026, moved to 0.7.1 on 23-Dec-2026): measure first, then decide; better tags for existing features, no new smart playlists yet; genre and year only as tags, no new columns.
   Reason: smart playlists are often the same or hold 2-5 tracks, because tracks carry too little genre, mood and year.
 - Track identity: AcoustID lookup is opt-in with a plain explanation (what is sent, to whom, when). Only file and download recognition is promised; microphone mode is an experiment.

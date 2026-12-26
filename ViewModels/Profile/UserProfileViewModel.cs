@@ -40,6 +40,8 @@ public partial class UserProfileViewModel : ViewModelBase, IDisposable
         public string PlaysText => string.Format(LocalizationService.Instance["Dup_Plays"], playCount);
         /// <summary>The saved photo; null shows the person icon.</summary>
         [ObservableProperty] private string? _imagePath;
+        /// <summary>Author and licence of the photo, its tooltip.</summary>
+        [ObservableProperty] private string? _photoCredit;
     }
 
     private readonly LibraryService? _library;
