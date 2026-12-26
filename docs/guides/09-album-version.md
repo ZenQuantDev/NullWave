@@ -2,6 +2,11 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: superpowers:subagent-driven-development or superpowers:executing-plans, task by task. Read [the shared rules](README.md) first; they are part of every task.
 
+**Corrections of 26-Dec-2026** (they win over the text below; why: [PLAN-0.7.2.md](../PLAN-0.7.2.md)):
+
+- The old file waits as `~old-{id}{ext}.bak`. With a music ending "Rebuild from files" would import it as a new song.
+- The new link can already belong to another song in the library: do not swap, offer that song.
+
 **Goal:** Find songs whose file is the longer music video, and swap the file for the clean version. Everything else about the song stays.
 
 **Architecture:** The Deezer plugin also returns the length of a song. `VersionPicker` (pure) decides whether a file is a video version and which search hit fits. The sound is compared before anything is swapped. `SongFileSwap` changes the file and can undo it.

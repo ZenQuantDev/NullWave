@@ -60,5 +60,6 @@ public partial class PlayerViewModel
         _listeningTimer?.Stop();
         _settings.PropertyChanged -= OnStreakSettingChanged;
         _listening?.Flush();
+        ClosePlay(HeardSeconds());
     }
 }

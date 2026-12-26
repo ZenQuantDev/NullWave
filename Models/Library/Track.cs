@@ -46,7 +46,15 @@ public class Track : NotifyBase
     }
     
     public string? Url { get => _url; set => SetField(ref _url, value); }
-    public string? FilePath { get => _filePath; set => SetField(ref _filePath, value); }
+    public string? FilePath
+    {
+        get => _filePath;
+        set
+        {
+            if (!string.IsNullOrEmpty(_filePath) && _filePath != value) ContentHash = null; // the key of the old file
+            SetField(ref _filePath, value);
+        }
+    }
     public string? AlbumArtPath { get => _albumArtPath; set => SetField(ref _albumArtPath, value); }
     public TrackSource Source { get => _source; set => SetField(ref _source, value); }
     
@@ -84,7 +92,7 @@ public class Track : NotifyBase
     /// <summary>SHA-256 of the file as NullWave last wrote it (set for downloads that carry a source passport). Null when unknown.</summary>
     public string? SourceHash { get; set; }
 
-    // Identity keys, read through TrackKey. Nothing fills them before 0.7.2.
+    // Identity keys, read through TrackKey. ContentHash is filled by SongKeys (the sound only, not the file); nothing fills the others yet.
     public string? ContentHash { get; set; }
     public string? Fingerprint { get; set; }
     public string? AcoustId { get; set; }

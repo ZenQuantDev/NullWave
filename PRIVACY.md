@@ -6,6 +6,8 @@ NullWave is a local-first application. Your music library, playlists, listening 
 
 The listening streak (Settings > General, on by default, can be switched off) keeps a local table of when music actually played and for how long. It is stored in the library database on your device and is never sent anywhere or included in profile sharing. Switching it off stops the recording; days already stored are kept.
 
+The song history (Settings > General, on by default, can be switched off) keeps a local list of the songs you played: title, artist, when, and for how long. It is stored in the library database on your device and is never sent anywhere or included in profile sharing. Songs you remove from the library stay in the list. Switching it off stops the recording; "Clear song history" deletes the list. Backups of the library contain it.
+
 Backups stay on your device. Each has a `.settings.zip` beside it with your settings, profile, badges, shortcuts, profile pictures and chosen covers, never your saved keys. A backup made with a password is one encrypted file; automatic backups are not encrypted.
 
 ## Third-Party Network Contacts

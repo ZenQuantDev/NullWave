@@ -188,6 +188,7 @@ public class TrackInputViewModel : ViewModelBase
             var track = _library.GetAll().FirstOrDefault(t => t.Id == trackGuid);
             if (track == null) return;
             track.FilePath = filePath;
+            track.ContentHash = null; // new sound, even under the same path
             _library.Update(track); // at once: the cover below can take seconds, and NullWave may be closed meanwhile
             // Imports that are not played right away would otherwise show 0:00 until their first play.
             // SponsorBlock cuts make the file shorter than the video the length was read from.

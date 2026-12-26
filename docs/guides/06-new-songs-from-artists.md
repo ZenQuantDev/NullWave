@@ -2,6 +2,10 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: superpowers:subagent-driven-development or superpowers:executing-plans, task by task. Read [the shared rules](README.md) first; they are part of every task.
 
+**Corrections of 26-Dec-2026** (they win over the text below; why: [PLAN-0.7.2.md](../PLAN-0.7.2.md)):
+
+- "In the library" is asked only for kind `single`. For an album it would hide a new album whose title song the user has.
+
 **Goal:** A "New" list with fresh releases of artists the user chose, each with "Listen" and "Add".
 
 **Architecture:** The Deezer plugin answers two new questions (which artists have this name, what did this artist release). `ReleaseFilter` (pure) keeps what is really new. `ArtistWatchService` asks once a day and saves what was shown.

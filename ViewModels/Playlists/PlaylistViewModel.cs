@@ -61,6 +61,7 @@ public class PlaylistViewModel : ViewModelBase
         "smart.recently-added"      => LocalizationService.Instance["Playlist_Smart_RecentlyAdded"],
         "smart.most-played"         => LocalizationService.Instance["Playlist_Smart_MostPlayed"],
         "smart.forgotten-favorites" => LocalizationService.Instance["Playlist_Smart_ForgottenFavorites"],
+        "smart.month-ago"           => LocalizationService.Instance["Playlist_Smart_MonthAgo"],
         _ => LocalizationService.Instance["Playlist_Smart_Generic"]
     };
 

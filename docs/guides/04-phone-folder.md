@@ -2,6 +2,11 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: superpowers:subagent-driven-development or superpowers:executing-plans, task by task. Read [the shared rules](README.md) first; they are part of every task.
 
+**Corrections of 26-Dec-2026** (they win over the text below; why: [PLAN-0.7.2.md](../PLAN-0.7.2.md)):
+
+- Ask not only above 10 songs, but also when **all** copies or **more than half** of them would go. Tests: 8 of 8, 5 of 8, 4 of 8 (not asked).
+- The song is in the library, but its file cannot be reached (network drive off): leave the copy as it is, and do not count it as failed.
+
 **Goal:** After one "Send to phone", the folder follows the library by itself; Syncthing carries it to the phone.
 
 **Architecture:** `PhoneFolderPlan` (pure) compares what should be in the folder with what is there. `ExportService` carries the plan out with the code it has. `PhoneFolderSync` starts it after a quiet time.

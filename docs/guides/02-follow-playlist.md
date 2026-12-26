@@ -2,6 +2,40 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: superpowers:subagent-driven-development or superpowers:executing-plans, task by task. Read [the shared rules](README.md) first; they are part of every task.
 
+**Corrections of 26-Dec-2026** (they win over the text below; why: [PLAN-0.7.2.md](../PLAN-0.7.2.md)):
+
+- Compared with the code: an import only adds songs to the library, it makes no playlist.
+- `FailedDays` is only for the message; `ShortDays` decides when a short list is believed.
+- The daily check needs `HasConsent() && DownloadsEnabled` and never opens a window.
+- `AddPendingAsync` never calls `_queue.AddPlaylist`: after a crash the whole list would be imported.
+- After 3 failed downloads (`Tries`) only the button tries a song again.
+
+**Interfaces that differ from the guide:**
+- `PlaylistDiff.Compare(IReadOnlyList<FollowedEntry> before, IReadOnlyList<PlaylistEntry> now, int shortDays)`
+- `FollowedLists` also has `int ShortDays`, `long LastTriedUtcMs`, `long LastFailedDayUtcMs`; `FollowedItems` also has `int Tries`
+- `Track? LibraryService.FindExisting(Track probe)`: through `GetIdentityKeys` and `_identityIndex`, in place of `FindByUrl`; `IsDuplicate` becomes `FindExisting(newTrack) != null`
+- `void FollowService.Start()`: one timer, first after 60 s, then every hour, calls `CheckDueAsync`. Hidden: no timer
+
+**Rules, exact:**
+
+| Reading | Effect |
+|---|---|
+| good | `ShortDays = FailedDays = 0`, `LastCheckedUtcMs = now` |
+| too short | nothing marked, `ShortDays + 1`, `LastCheckedUtcMs = now`; believed when `ShortDays` was already 3; an empty list never |
+| error | nothing marked, `ShortDays` stays, next try after 3 hours, `FailedDays + 1` at most once in 24 hours |
+| a time in the future (clock was set back) | counts as due |
+
+`Gone` = title `[Deleted video]` or `[Private video]` **and** no channel. Entries that YouTube leaves out go through `Missing` and `IsAvailable`.
+
+| Test | Checks |
+|---|---|
+| `Three_days_without_internet_do_not_make_a_short_list_true` | 3 errors, then a third of the list: rejected |
+| `A_failed_reading_is_tried_again_after_three_hours` | error; 2 h 59 min: no reading; 3 h: a reading; `FailedDays` still 1 |
+| `A_song_the_library_has_under_another_link_joins_the_playlist` | same artist and title: in the playlist, `Pending` false, nothing downloaded |
+| `An_interrupted_add_does_not_import_the_whole_list_later` | cancel in the middle: the queue store has no playlist, the rest is still pending |
+| `A_song_that_fails_three_times_is_not_tried_by_itself` | `AutoAdd`: 3 attempts, the 4th check makes none, the button does |
+| `Without_consent_the_daily_check_does_nothing` | no request, no window |
+
 **Goal:** A NullWave playlist that belongs to a YouTube playlist, looks for new songs once a day, and says which songs are gone.
 
 **Architecture:** The reading part of the playlist import becomes its own method. A pure comparison (`PlaylistDiff`) turns "saved" and "read now" into changes. `FollowService` saves, checks once a day and downloads through the existing import code.

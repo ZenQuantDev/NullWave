@@ -19,6 +19,9 @@ public static class DevMode
     /// "--release-view" next to "--dev" hides them too, to test what users see. Settable for tests.</summary>
     public static bool ShowV07Features { get; set; } = IsEnabled && !Environment.GetCommandLineArgs().Contains("--release-view");
 
+    /// <summary>Features built ahead for a later version (docs/guides). Visible in dev mode only; "--release-view" hides them. Settable for tests.</summary>
+    public static bool ShowFutureFeatures { get; set; } = IsEnabled && !Environment.GetCommandLineArgs().Contains("--release-view");
+
     /// <summary>True when NULLWAVE_HOME points at a folder that is not one of the real data folders.</summary>
     public static bool IsScratchHome => IsScratchHomePath(Environment.GetEnvironmentVariable("NULLWAVE_HOME"));
 

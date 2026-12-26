@@ -425,6 +425,8 @@ public class NavigationViewModel : ViewModelBase
         {
             var virtualId = SmartPlaylistIds.ToGuid(def.Id);
             if (virtualId == Guid.Empty) continue;
+            var tracks = _smartPlaylists.Resolve(def);
+            if (tracks.Count < def.MinimumSongs) continue;
 
             var placeholder = new Playlist
             {
@@ -433,7 +435,7 @@ public class NavigationViewModel : ViewModelBase
                 Description = L("Playlist_Smart_Description")
             };
 
-            foreach (var track in _smartPlaylists.Resolve(def))
+            foreach (var track in tracks)
                 placeholder.Tracks.Add(track);
 
             node.Playlists.Add(placeholder);

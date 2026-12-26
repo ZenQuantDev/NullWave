@@ -358,6 +358,17 @@
                         </StackPanel>
                         <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc Settings_Advanced_OpenLogs}" Command="{Binding OpenLogsFolderCommand}"/>
                     </Grid>
+                    <Border Height="1" Background="{StaticResource BrushBorder}" Margin="{StaticResource MarginSm}"/>
+                    <StackPanel Spacing="12">
+                        <StackPanel Spacing="3">
+                            <TextBlock Classes="setting-title" Text="{loc:Loc Settings_File_Title}"/>
+                            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_File_Desc}" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <WrapPanel>
+                            <Button Classes="secondary" Content="{loc:Loc Settings_File_Export}" Command="{Binding ExportSettingsFileCommand}" Margin="0,0,8,0"/>
+                            <Button Classes="secondary" Content="{loc:Loc Settings_File_Import}" Command="{Binding ImportSettingsFileCommand}"/>
+                        </WrapPanel>
+                    </StackPanel>
                 </StackPanel>
             </Border>
 

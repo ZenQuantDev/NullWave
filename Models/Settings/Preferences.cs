@@ -171,6 +171,7 @@ public class Preferences
     public bool ForceAllFeatures { get; set; } = false;
     public bool SingleLetterShortcuts { get; set; } = true;
     public bool ListeningStreakEnabled { get; set; } = true;
+    public bool SongHistoryEnabled { get; set; } = true;       // one row per counted play, only in the library database on this PC
     public bool StreakReminder { get; set; } = false;       // opt-in: one in-app message on an evening when the streak is at risk
     public string StreakReminderLastDay { get; set; } = "";   // streak day (yyyy-MM-dd) already reminded
     public bool ControllerEnabled { get; set; } = false;

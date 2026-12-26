@@ -12,6 +12,7 @@ public static class SmartPlaylistIds
         "smart.recently-added"      => Guid.Parse("00000000-0000-0000-0000-000000000001"),
         "smart.most-played"         => Guid.Parse("00000000-0000-0000-0000-000000000002"),
         "smart.forgotten-favorites" => Guid.Parse("00000000-0000-0000-0000-000000000003"),
+        "smart.month-ago"           => Guid.Parse("00000000-0000-0000-0000-000000000004"),
         _ => Guid.Empty
     };
 
@@ -21,6 +22,7 @@ public static class SmartPlaylistIds
         "00000000-0000-0000-0000-000000000001" => "smart.recently-added",
         "00000000-0000-0000-0000-000000000002" => "smart.most-played",
         "00000000-0000-0000-0000-000000000003" => "smart.forgotten-favorites",
+        "00000000-0000-0000-0000-000000000004" => "smart.month-ago",
         _ => null
     };
 
@@ -30,6 +32,7 @@ public static class SmartPlaylistIds
         "smart.recently-added"      => MaterialIconKind.ClockPlusOutline,
         "smart.most-played"         => MaterialIconKind.TrendingUp,
         "smart.forgotten-favorites" => MaterialIconKind.HeartBrokenOutline,
+        "smart.month-ago"           => MaterialIconKind.CalendarHeart,
         _ => MaterialIconKind.PlaylistMusic
     };
 }
