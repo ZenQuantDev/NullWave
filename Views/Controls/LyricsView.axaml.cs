@@ -19,9 +19,14 @@ public partial class LyricsView : UserControl
 {
     private LyricsViewModel? _lyrics;
 
+    // Attached once, and only its duration changes (zero: at once). A transition that is taken away keeps
+    // holding the offset it animated to, and the list then ignores every later scroll to the top.
+    private readonly VectorTransition _glide = new() { Property = ScrollViewer.OffsetProperty, Easing = new CubicEaseOut() };
+
     public LyricsView()
     {
         InitializeComponent();
+        LinesScroll.Transitions = [_glide];
         // Scrolling by hand (wheel, touchpad or the scroll bar) pauses following. Handled events included.
         LinesScroll.AddHandler(PointerWheelChangedEvent, (_, _) => PauseFollowing(), RoutingStrategies.Tunnel, true);
         LinesScroll.AddHandler(PointerPressedEvent, (_, e) =>
@@ -38,6 +43,7 @@ public partial class LyricsView : UserControl
         {
             if (!value) return;
             LinesList.Classes.Add("stage");
+            TimingLabel.Foreground = Avalonia.Media.Brushes.White;   // on the dark picture in every theme
             BorderThickness = default;
             Rows.Children.RemoveAll([HeaderRow, SongRow, EmptyState, CreditRow]);
         }
@@ -45,7 +51,7 @@ public partial class LyricsView : UserControl
 
     private void PauseFollowing()
     {
-        LinesScroll.Transitions = null; // the wheel and the scroll bar move at once
+        _glide.Duration = default; // the wheel and the scroll bar move at once
         if (_lyrics is { IsSynced: true }) _lyrics.IsFollowing = false;
     }
 
@@ -92,7 +98,7 @@ public partial class LyricsView : UserControl
     {
         if (e.PropertyName == nameof(LyricsViewModel.State))
         {
-            LinesScroll.Transitions = null;
+            _glide.Duration = default;
             LinesScroll.Offset = default;
             // Lyrics that arrive in the middle of a song start at its line, once the lines have their places.
             Dispatcher.UIThread.Post(() => ScrollToCurrent(animate: false), DispatcherPriority.Loaded);
@@ -108,14 +114,14 @@ public partial class LyricsView : UserControl
 
     private void ScrollToCurrent(bool animate)
     {
-        if (_lyrics is not { IsFollowing: true, CurrentIndex: >= 0 } lyrics) return;
-        if (LinesList.ContainerFromIndex(lyrics.CurrentIndex) is not Control line) return;
+        if (_lyrics is not { IsFollowing: true, IsSynced: true } lyrics) return;
+        // No line yet (the intro, a seek back to it, a new song): the top, not where the list was left.
+        Control? line = null;
+        if (lyrics.CurrentIndex >= 0 && (line = LinesList.ContainerFromIndex(lyrics.CurrentIndex) as Control) == null) return;
         var motion = animate && EffectsTierResolver.Shared.Current != EffectsTier.Minimal;
         LinesList.Classes.Set("motion", motion);
-        LinesScroll.Transitions = motion
-            ? [new VectorTransition { Property = ScrollViewer.OffsetProperty, Duration = System.TimeSpan.FromMilliseconds(450), Easing = new CubicEaseOut() }]
-            : null;
-        var top = line.TranslatePoint(default, LinesList)?.Y ?? 0;
+        _glide.Duration = System.TimeSpan.FromMilliseconds(motion ? 450 : 0);
+        var top = line?.TranslatePoint(default, LinesList)?.Y ?? 0;
         LinesScroll.Offset = new Vector(0, System.Math.Max(0, top - LinesScroll.Viewport.Height / 3));
     }
 }

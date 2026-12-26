@@ -241,6 +241,45 @@ public sealed class SourcePassportTests : IDisposable
         Assert.Equal(("Godzilla", "Eminem, Juice WRLD"), (track.Title, track.Artist));
     }
 
+    private string SetAside(string name)
+    {
+        var dir = Path.Combine(_work, "_orphans");
+        Directory.CreateDirectory(dir);
+        var path = Path.Combine(dir, name);
+        File.Move(Wav(), path);
+        return path;
+    }
+
+    [Fact]
+    public void Rebuild_does_not_bring_back_what_was_set_aside()
+    {
+        using var prefs = new PreferencesService(Path.Combine(_work, Guid.NewGuid().ToString("N") + ".json"));
+        using var library = RebuildLibrary(prefs);
+        var path = SetAside("Old - Song [nw-0a1b2c3d].wav");
+
+        var result = library.RebuildFromFiles();
+
+        Assert.DoesNotContain(library.GetAll(), t => t.FilePath == path);
+        Assert.Equal(0, result.Added);
+        Assert.True(File.Exists(path));
+    }
+
+    [Fact]
+    public void Rebuild_moves_a_library_song_out_of_the_set_aside_folder()
+    {
+        using var prefs = new PreferencesService(Path.Combine(_work, Guid.NewGuid().ToString("N") + ".json"));
+        using var library = RebuildLibrary(prefs);
+        var path = SetAside("C418 - Sweden [nw-1b2c3d4e].wav");
+        var track = new Track { Title = "Sweden", Artist = "C418", FilePath = path, Source = TrackSource.Local };
+        library.Add(track);
+
+        library.RebuildFromFiles();
+
+        Assert.Equal(Path.Combine(_work, "C418 - Sweden [nw-1b2c3d4e].wav"), track.FilePath);
+        Assert.True(File.Exists(track.FilePath));
+        Assert.False(File.Exists(path));
+    }
+
     [Fact]
     public void A_file_missing_from_the_library_comes_back_with_its_source_link()
     {

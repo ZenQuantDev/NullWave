@@ -119,6 +119,7 @@ public partial class SettingsViewModel
             saved.Add(name);
         }
 
+        var oldYouTube = _keyStore.GetKey("YouTube");
         try
         {
             Save("YouTube", YouTubeApiKey);
@@ -136,6 +137,14 @@ public partial class SettingsViewModel
         if (_keyStore.IsSessionOnly) ToastService.Instance.Show(KeyStorageFallbackNotice, ToastType.Warning);
         RefreshKeyStorageNotice();
         ReinitializeKeyedPlugins(saved);
+        if (!string.IsNullOrWhiteSpace(YouTubeApiKey) && YouTubeApiKey != oldYouTube) _ = WarnIfRefusedAsync(YouTubeApiKey);
+    }
+
+    private async Task WarnIfRefusedAsync(string youTubeKey)
+    {
+        using var http = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(8) };
+        if (await Services.Metadata.YouTubeMetadataFetcher.IsKeyRefusedAsync(http, youTubeKey))
+            ToastService.Instance.Show(L("Settings_Keys_YouTubeRefused"), ToastType.Warning, 10000);
     }
 
     [RelayCommand] private void DeleteApiKeys()

@@ -103,17 +103,23 @@ public sealed partial class ArtistPickViewModel(string name, Func<string, Cancel
     public ObservableCollection<ArtistHit> Artists { get; } = [];
     [ObservableProperty] private bool _isBusy;
     [ObservableProperty] private string? _status;
+    [ObservableProperty] private bool _canRetry;
+    private CancellationToken _closed;
 
     public async Task StartAsync(CancellationToken ct)
     {
-        IsBusy = true;
+        _closed = ct;
+        (IsBusy, CanRetry, Status) = (true, false, null);
         try
         {
             var found = await find(name, ct);
             foreach (var artist in found ?? []) Artists.Add(artist);
+            CanRetry = found == null;
             if (Artists.Count == 0) Status = LocalizationService.Instance[found == null ? "Artist_Watch_Failed" : "Artist_Watch_Nobody"];
         }
         catch (OperationCanceledException) { } // the dialog was closed
         finally { IsBusy = false; }
     }
+
+    [RelayCommand] private Task Retry() => StartAsync(_closed);
 }

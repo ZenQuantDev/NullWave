@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using NullWave.Models;
 using NullWave.Plugins.Contracts;
 using NullWave.Services;
+using NullWave.Services.Plugins;
 using NullWave.ViewModels.Dialogs;
 using Xunit;
 
@@ -18,7 +19,7 @@ public sealed class AlbumVersionViewModelTests : IDisposable
     private readonly Track _song = new() { Title = "Paper Boats", Artist = "The Lanterns", Url = "https://www.youtube.com/watch?v=aaaaaaaaaaa", Source = TrackSource.YouTube, FilePath = "own", Duration = TimeSpan.FromSeconds(251) };
     private readonly List<string> _used = [], _fetched = [];
     private TrackDetails? _found = new("Paper Boats", "The Lanterns") { Duration = TimeSpan.FromSeconds(213) };
-    private bool _consent = true;
+    private bool _consent = true, _busy;
     private Track? _playing;
     private Task<bool> _swapping = Task.FromResult(true);
 
@@ -30,7 +31,7 @@ public sealed class AlbumVersionViewModelTests : IDisposable
         new(TrackSource.YouTube, "https://www.youtube.com/watch?v=" + id, "Paper Boats", channel, TimeSpan.FromSeconds(seconds), null);
 
     private AlbumVersionViewModel Make(params SearchHit[] hits) => new(_song,
-        (_, _, _) => Task.FromResult(_found), (_, _, _) => Task.FromResult(new SearchOutcome(hits, false)), () => Task.FromResult(_consent),
+        (_, _, _) => _busy ? NoAnswer() : Task.FromResult(_found), (_, _, _) => Task.FromResult(new SearchOutcome(hits, false)), () => Task.FromResult(_consent),
         (url, _) => { _fetched.Add(url); var file = Path.Combine(_dir, url[^11..] + ".m4a"); File.WriteAllText(file, ""); return Task.FromResult<string?>(file); },
         (file, _) => Task.FromResult<uint[]?>(Sound(file.EndsWith("other000000.m4a") ? 2 : 1)),
         url => url.EndsWith("taken000000") ? new Track() : null,
@@ -116,6 +117,19 @@ public sealed class AlbumVersionViewModelTests : IDisposable
         await vm.UseCommand.ExecuteAsync(vm.Rows[0]);
         Assert.Empty(_fetched);
         Assert.Empty(_used);
+    }
+
+    private static async Task<TrackDetails?> NoAnswer() =>
+        await ProviderCaller.CallAsync<TrackDetails>(new Plugins.PluginManagerInitializationTests.FakePlugin("busy", (_, _) => Task.FromResult(true)),
+            _ => throw new System.Net.Http.HttpRequestException("503"));
+
+    [Fact]
+    public async Task A_busy_source_is_not_reported_as_not_knowing_the_song()
+    {
+        _busy = true;
+        var vm = Make(Hit("same0000000", 213, "A"));
+        await vm.StartAsync();
+        Assert.Equal(LocalizationService.Instance["Version_Busy"], vm.Status);
     }
 
     [Theory]

@@ -36,6 +36,20 @@ public sealed class PlayerShuffleTests
     });
 
     [Fact]
+    public Task A_cover_changed_while_the_song_plays_is_shown() => WithPlayer(_ => { }, (player, _, playing, notHere) =>
+    {
+        var current = typeof(PlayerViewModel).GetProperty(nameof(PlayerViewModel.CurrentTrack))!;
+        current.SetValue(player, playing);
+        playing.AlbumArtPath = "trimmed.jpg";
+        Assert.Equal("trimmed.jpg", player.AlbumArtPath);
+
+        current.SetValue(player, notHere);
+        player.AlbumArtPath = "other.jpg";
+        playing.AlbumArtPath = "later.jpg"; // no longer the playing song
+        Assert.Equal("other.jpg", player.AlbumArtPath);
+    });
+
+    [Fact]
     public Task A_song_whose_file_is_gone_says_so() => WithPlayer(_ => { }, (player, _, _, _) =>
     {
         ToastService.Instance.ResetForTests();

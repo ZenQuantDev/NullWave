@@ -39,6 +39,13 @@ public static partial class SongFinder
 
     private static string Plain(string text) => TrackNormalizer.NormalizeForCompare(text);
 
+    /// <summary>The hit comes from the artist's own channel.</summary>
+    internal static bool IsTheirs(SearchHit hit, string artist)
+    {
+        string by = Plain(artist), channel = Plain(TrackNormalizer.ArtistOfChannel(hit.Uploader));
+        return channel == by || (ChannelNoise().Replace(channel, "") is { Length: > 0 } name && name == ChannelNoise().Replace(by, ""));
+    }
+
     /// <summary>The best result that is this very song, or null.</summary>
     internal static SearchHit? Best(string title, string artist, IEnumerable<SearchHit> hits)
     {
@@ -49,12 +56,6 @@ public static partial class SongFinder
         var artistWords = VersionPicker.VersionWords(artist); // a band can be called "Live"
         var ownFiller = Filler().Matches($"{title} {artist}").Select(m => m.Value).ToHashSet(StringComparer.OrdinalIgnoreCase); // "1979"
 
-        bool IsTheirs(SearchHit hit)
-        {
-            var channel = Plain(TrackNormalizer.ArtistOfChannel(hit.Uploader));
-            return channel == by || (ChannelNoise().Replace(channel, "") is { Length: > 0 } name && name == ChannelNoise().Replace(by, ""));
-        }
-
         bool IsSong(SearchHit hit)
         {
             if (hit.Duration.TotalSeconds is < 45 or > 900) return false;
@@ -63,12 +64,12 @@ public static partial class SongFinder
                 || VersionPicker.VersionWords(hit.Uploader).Except(artistWords).Any()) return false;
             text = Bracket().Replace(Guest().Replace(text, " "), m => Filler().Replace(m.Value, " "));
             var name = Plain(Filler().Replace(text, m => ownFiller.Contains(m.Value) ? m.Value : " "));
-            return name == by + song || name == song + by || (name == song && IsTheirs(hit));
+            return name == by + song || name == song + by || (name == song && IsTheirs(hit, artist));
         }
 
         return hits.Where(IsSong)
             .OrderByDescending(h => h.Uploader.EndsWith(" - Topic", StringComparison.OrdinalIgnoreCase))
-            .ThenByDescending(IsTheirs)
+            .ThenByDescending(h => IsTheirs(h, artist))
             .ThenByDescending(h => h.Title.Contains("audio", StringComparison.OrdinalIgnoreCase))
             .FirstOrDefault();
     }

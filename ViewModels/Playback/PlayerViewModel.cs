@@ -147,6 +147,14 @@ public partial class PlayerViewModel : ViewModelBase, IDisposable
         _sleepTimer?.Dispose();
     }
 
+    private void OnCurrentTrackChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(Track.AlbumArtPath)) return;
+        void Apply() { if (ReferenceEquals(sender, _currentTrack)) AlbumArtPath = _currentTrack?.AlbumArtPath; }
+        if (Dispatcher.UIThread.CheckAccess()) Apply();
+        else Dispatcher.UIThread.Post(Apply); // covers are saved in the background
+    }
+
     private void OnPlaybackPositionChanged(float pos) 
     {
         void Apply() { CountHeard(pos); Position = pos; CheckPlayRecorded(); CheckCrossfade(pos); }
@@ -340,6 +348,9 @@ public partial class PlayerViewModel : ViewModelBase, IDisposable
         get => _currentTrack;
         private set
         {
+            // The cover can be edited while the song plays.
+            if (_currentTrack != null) _currentTrack.PropertyChanged -= OnCurrentTrackChanged;
+            if (value != null) value.PropertyChanged += OnCurrentTrackChanged;
             _currentTrack = value; 
             _durationCache = TimeSpan.Zero; // Patch A: force duration re-read
             _nothingLoaded = false;

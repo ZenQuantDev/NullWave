@@ -90,6 +90,17 @@ public partial class YouTubeMetadataFetcher
         }
     }
 
+    /// <summary>True when YouTube says no to this key (wrong, restricted or out of quota). False when it could not be asked.</summary>
+    internal static async Task<bool> IsKeyRefusedAsync(HttpClient http, string apiKey)
+    {
+        try
+        {
+            using var response = await http.GetAsync($"https://www.googleapis.com/youtube/v3/videos?part=id&id=jNQXAC9IVRw&key={Uri.EscapeDataString(apiKey)}");
+            return response.StatusCode is System.Net.HttpStatusCode.BadRequest or System.Net.HttpStatusCode.Forbidden;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException) { return false; }
+    }
+
     /// <summary>Downloads the best available YouTube thumbnail (highest quality first, WebP or JPG); null when the id is not safe to use as a file name or nothing downloads.</summary>
     public static async Task<string?> FetchThumbnailAsync(string videoId)
     {

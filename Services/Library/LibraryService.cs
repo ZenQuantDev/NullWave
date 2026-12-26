@@ -60,6 +60,7 @@ public partial class LibraryService : IDisposable
         _ = Task.Run(() => BackfillYouTubeThumbnails());
         _ = Task.Run(() => BackfillSoundCloudThumbnails());
         _ = Task.Run(SweepUnusedUserArt);
+        _ = Task.Run(SquareNewCovers);
 
         _ = Task.Run(async () =>
         {

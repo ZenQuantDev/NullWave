@@ -43,6 +43,99 @@ public sealed class CustomCoverTests : IDisposable
         return path;
     }
 
+    [Fact]
+    public void Saved_covers_that_are_nearly_square_are_made_square_once()
+    {
+        var near = AddTrackWithAutoArt("near");
+        var wide = AddTrackWithAutoArt("wide");
+        var mine = AddTrackWithAutoArt("mine");
+        File.Copy(Png(726, 720, SKColors.SkyBlue), near.AlbumArtPath!, overwrite: true);
+        File.Copy(Png(1280, 720, SKColors.SkyBlue), wide.AlbumArtPath!, overwrite: true);
+        var picked = Path.Combine(NullWavePaths.ArtCacheDir, $"custom_{Guid.NewGuid():N}_1.png");
+        File.Copy(Png(726, 720, SKColors.SkyBlue), picked);
+        mine.AlbumArtPath = picked;
+        _library.Update(mine);
+        File.WriteAllText(ThumbSidecar.SidecarPath(near.AlbumArtPath!), "old");
+
+        Assert.Equal(1, _library.SquareSavedCovers());
+
+        Assert.Equal((720, 720), Size(near.AlbumArtPath!));
+        Assert.Equal((1280, 720), Size(wide.AlbumArtPath!));
+        Assert.Equal((726, 720), Size(picked));
+        Assert.False(File.Exists(ThumbSidecar.SidecarPath(near.AlbumArtPath!)));
+        Assert.Equal(0, _library.SquareSavedCovers());
+    }
+
+    // Embedded art of a song saved before the border trim: a square cover in the middle of a 16:9 frame.
+    // A frame around anything else stays: wide art with dark sides is not to be cut.
+    [Theory]
+    [InlineData(720, 720, 720)]
+    [InlineData(960, 1280, 720)]
+    public void A_square_cover_inside_a_wide_frame_loses_the_frame(int inside, int width, int height)
+    {
+        var track = AddTrackWithAutoArt("framed");
+        using (var bmp = new SKBitmap(1280, 720))
+        {
+            using (var canvas = new SKCanvas(bmp))
+            {
+                canvas.Clear(SKColors.Black);
+                canvas.DrawRect((1280 - inside) / 2, 0, inside, 720, new SKPaint { Color = SKColors.SkyBlue });
+            }
+            using var data = bmp.Encode(SKEncodedImageFormat.Jpeg, 90);
+            File.WriteAllBytes(track.AlbumArtPath!, data.ToArray());
+        }
+
+        _library.SquareSavedCovers();
+
+        Assert.Equal((width, height), Size(track.AlbumArtPath!));
+    }
+
+    // A video thumbnail with coloured sides and a black line along its top and bottom edge.
+    [Fact]
+    public void A_coloured_frame_with_a_black_edge_line_is_still_removed()
+    {
+        var track = AddTrackWithAutoArt("coloured");
+        using (var bmp = new SKBitmap(480, 273))
+        {
+            using (var canvas = new SKCanvas(bmp))
+            {
+                canvas.Clear(new SKColor(89, 23, 33));
+                canvas.DrawRect(105, 0, 270, 273, new SKPaint { Color = SKColors.SkyBlue });
+                canvas.DrawRect(0, 0, 480, 1, new SKPaint { Color = SKColors.Black });
+                canvas.DrawRect(0, 271, 480, 2, new SKPaint { Color = SKColors.Black });
+                // Compression darkens the frame beside the black line.
+                canvas.DrawRect(0, 1, 105, 1, new SKPaint { Color = new SKColor(40, 8, 12) });
+                canvas.DrawRect(375, 1, 105, 1, new SKPaint { Color = new SKColor(40, 8, 12) });
+            }
+            using var data = bmp.Encode(SKEncodedImageFormat.Png, 100);
+            File.WriteAllBytes(track.AlbumArtPath!, data.ToArray());
+        }
+
+        _library.SquareSavedCovers();
+
+        Assert.Equal((270, 270), Size(track.AlbumArtPath!));
+    }
+
+    // At every start only new files are read; decoding every wide cover each time cost seconds.
+    [Fact]
+    public void A_cover_is_looked_at_again_only_when_it_is_newer_than_the_last_look()
+    {
+        var mark = Path.Combine(NullWavePaths.DataDir, "covers-squared");
+        File.Delete(mark);
+        var track = AddTrackWithAutoArt("near");
+        void Untrimmed() => File.Copy(Png(726, 720, SKColors.SkyBlue), track.AlbumArtPath!, overwrite: true);
+        Untrimmed();
+        Assert.Equal(1, _library.SquareNewCovers());
+
+        Untrimmed();
+        File.SetLastWriteTimeUtc(mark, DateTime.UtcNow.AddHours(1));
+        Assert.Equal(0, _library.SquareNewCovers());
+
+        File.SetLastWriteTimeUtc(mark, DateTime.UtcNow.AddHours(-1));
+        Assert.Equal(1, _library.SquareNewCovers());
+        File.Delete(mark);
+    }
+
     private Track AddTrackWithAutoArt(string name)
     {
         var audio = Path.Combine(_work, $"{name}.m4a");

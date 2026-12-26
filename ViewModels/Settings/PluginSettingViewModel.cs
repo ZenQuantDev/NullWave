@@ -57,6 +57,7 @@ public sealed partial class PluginSettingViewModel : ObservableObject
             _secretStored = !string.IsNullOrEmpty(value) && value != Field.Default;
             Text = null;
             OnPropertyChanged(nameof(Placeholder));
+            OnPropertyChanged(nameof(HasStoredSecret));
         }
         else if (IsText) Text = value == Field.Default ? null : value; // the default shows as the placeholder
         else if (IsBool) Flag = bool.TryParse(value, out var flag) && flag;

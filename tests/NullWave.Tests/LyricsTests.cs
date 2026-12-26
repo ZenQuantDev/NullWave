@@ -87,6 +87,42 @@ public class LyricsServiceTests
     }
 
     [Fact]
+    public async Task The_user_can_move_late_lyrics_sooner_and_a_clicked_line_still_lands_on_it()
+    {
+        var (service, registry, dir) = Make();
+        registry.Register(new FakeLyrics("fake-timing", Synced));
+        try
+        {
+            var vm = new NullWave.ViewModels.LyricsViewModel(service);
+            var sought = TimeSpan.Zero;
+            vm.SeekRequested += at => sought = at;
+            var track = new NullWave.Models.Track { Title = "t", Artist = "a" };
+            vm.SetTrack(track);
+            vm.IsShownElsewhere = true;
+            for (var i = 0; i < 100 && !vm.HasLines; i++) await Task.Delay(20);
+            vm.SetPosition(TimeSpan.FromSeconds(4));
+            Assert.Equal(0, vm.CurrentIndex);   // the second line starts at 5 s
+
+            vm.SoonerCommand.Execute(null);
+            vm.SoonerCommand.Execute(null);
+
+            Assert.Equal(1, vm.CurrentIndex);
+            // Sorting into artist folders moves the file: the correction belongs to the song, not the path.
+            var moved = new NullWave.Models.Track { Id = track.Id, Title = "t", Artist = "a", FilePath = "elsewhere.mp3" };
+            vm.SetTrack(moved);
+            for (var i = 0; i < 100 && !vm.HasLines; i++) await Task.Delay(20);
+            Assert.Equal("+1.0 s", vm.TimingText);
+            vm.SetPosition(TimeSpan.FromSeconds(4));
+            vm.SeekCommand.Execute(vm.Lines[1]);
+            Assert.Equal(TimeSpan.FromSeconds(4), sought);
+            vm.LaterCommand.Execute(null);
+            vm.LaterCommand.Execute(null);
+            Assert.Equal((0, ""), (vm.CurrentIndex, vm.TimingText));
+        }
+        finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
+    }
+
+    [Fact]
     public async Task All_enabled_providers_are_asked_and_synced_wins_then_the_cache_answers()
     {
         var (service, registry, dir) = Make();
@@ -323,6 +359,45 @@ public class LyricsPanelTests : IDisposable
         Assert.Equal(TimeSpan.FromSeconds(3), asked);
         Assert.True(vm.IsFollowing);
         Assert.False(vm.ShowFollow);
+    }
+
+    // "Find the album version" gives the same song another recording: the correction was made for the old one.
+    [Fact]
+    public async Task Another_recording_of_a_song_starts_with_its_own_timing()
+    {
+        var (vm, registry) = Make();
+        registry.Register(new OneAnswer(new Lyrics(LyricsKind.Synced, [new(TimeSpan.FromSeconds(1), "one")], "Fake")));
+        vm.IsOpen = true;
+        var song = new NullWave.Models.Track { Title = "t", Artist = "a", Url = "https://youtu.be/video" };
+        vm.SetTrack(song);
+        await Settle(vm);
+        vm.SoonerCommand.Execute(null);
+
+        song.Url = "https://youtu.be/album";
+        vm.Reload(song);
+        await Settle(vm);
+        Assert.Equal("", vm.TimingText);
+
+        song.Url = "https://youtu.be/video";   // Undo
+        vm.Reload(song);
+        await Settle(vm);
+        Assert.Equal("+0.5 s", vm.TimingText);
+    }
+
+    // A line that lights up when its first word is already over reads as late.
+    [Fact]
+    public async Task A_line_is_shown_a_moment_before_it_is_sung()
+    {
+        var (vm, registry) = Make();
+        registry.Register(new OneAnswer(new Lyrics(LyricsKind.Synced, [new(TimeSpan.FromSeconds(1), "one"), new(TimeSpan.FromSeconds(3), "two")], "Fake")));
+        vm.IsOpen = true;
+        vm.SetTrack(new NullWave.Models.Track { Title = "t", Artist = "a", FilePath = "C:/" + Guid.NewGuid() + ".mp3" });
+        await Settle(vm);
+
+        vm.SetPosition(TimeSpan.FromSeconds(2.5));
+        Assert.Equal(0, vm.CurrentIndex);
+        vm.SetPosition(TimeSpan.FromSeconds(2.7));
+        Assert.Equal(1, vm.CurrentIndex);
     }
 
     [Fact]

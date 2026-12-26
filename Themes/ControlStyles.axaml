@@ -910,13 +910,14 @@
     <Setter Property="VerticalAlignment" Value="Center"/>
   </Style>
 
-  <Style Selector="Button.primary TextBlock">
+  <!-- Only the button's own text ("&gt;"): a plain "Button.primary TextBlock" also reaches every text in the button's flyout and painted it dark. -->
+  <Style Selector="Button.primary &gt; TextBlock, Button.primary &gt; StackPanel &gt; TextBlock, Button.primary &gt; Panel &gt; TextBlock">
     <Setter Property="Foreground" Value="{StaticResource BrushTextOnAccent}"/>
   </Style>
-  <Style Selector="Button.danger TextBlock">
+  <Style Selector="Button.danger &gt; TextBlock, Button.danger &gt; StackPanel &gt; TextBlock, Button.danger &gt; Panel &gt; TextBlock">
     <Setter Property="Foreground" Value="{StaticResource BrushRed}"/>
   </Style>
-  <Style Selector="Button.danger:pointerover TextBlock">
+  <Style Selector="Button.danger:pointerover &gt; TextBlock, Button.danger:pointerover &gt; StackPanel &gt; TextBlock, Button.danger:pointerover &gt; Panel &gt; TextBlock">
     <Setter Property="Foreground" Value="White"/>
   </Style>
 

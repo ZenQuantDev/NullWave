@@ -1,7 +1,11 @@
+using System;
+using Avalonia.Animation;
+using Avalonia.Animation.Easings;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Threading;
 using NullWave.Helpers;
+using NullWave.Models;
 using NullWave.Services;
 using NullWave.ViewModels;
 using NullWave.Views.Controls;
@@ -17,6 +21,8 @@ public partial class MainWindow
 
     public bool IsNowPlayingOpen => _nowPlaying != null;
 
+    private static readonly TimeSpan Fade = TimeSpan.FromMilliseconds(300);
+
     public void OpenNowPlaying()
     {
         if (IsNowPlayingOpen || DataContext is not MainViewModel { Player: not null, Lyrics: not null } vm) return;
@@ -26,8 +32,21 @@ public partial class MainWindow
 
         _nowPlaying = new NowPlayingView { DataContext = vm };
         _nowPlaying.CloseRequested += CloseNowPlaying;
-        RootPanel.Children.Insert(RootPanel.Children.IndexOf(Toasts), _nowPlaying);
-        MainLayer.IsVisible = false; // Tab and the gamepad stay on the page
+        var page = _nowPlaying;
+        var motion = EffectsTierResolver.Shared.Current != EffectsTier.Minimal;
+        if (motion)
+        {
+            page.Opacity = 0;
+            page.Transitions = [new DoubleTransition { Property = OpacityProperty, Duration = Fade, Easing = new CubicEaseOut() }];
+        }
+        RootPanel.Children.Insert(RootPanel.Children.IndexOf(Toasts), page);
+        // Hidden: Tab and the gamepad stay on the page. With motion, only once the page covers it.
+        if (!motion) MainLayer.IsVisible = false;
+        else
+        {
+            Dispatcher.UIThread.Post(() => page.Opacity = 1, DispatcherPriority.Loaded);
+            DispatcherTimer.RunOnce(() => { if (_nowPlaying == page) MainLayer.IsVisible = false; }, Fade);
+        }
         WindowState = WindowState.FullScreen;
     }
 
@@ -36,8 +55,14 @@ public partial class MainWindow
         if (_nowPlaying is not { } page || DataContext is not MainViewModel vm) return;
         _nowPlaying = null;
         page.CloseRequested -= CloseNowPlaying;
-        RootPanel.Children.Remove(page);
         MainLayer.IsVisible = true;
+        if (page.Transitions == null) RootPanel.Children.Remove(page);
+        else
+        {
+            page.IsHitTestVisible = page.IsEnabled = false; // it only fades out now
+            page.Opacity = 0;
+            DispatcherTimer.RunOnce(() => RootPanel.Children.Remove(page), Fade);
+        }
         vm.IsNowPlayingOpen = false;
         // Someone may have left full screen with the system's own keys: then the window stays as they made it.
         if (WindowState == WindowState.FullScreen) WindowState = _stateBeforeNowPlaying;

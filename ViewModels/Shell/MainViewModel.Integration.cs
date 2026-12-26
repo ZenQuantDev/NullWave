@@ -316,6 +316,7 @@ public partial class MainViewModel
             ToastService.Instance.Show(LocalizationService.Instance[cleared ? "Toast_History_Cleared" : "Toast_History_ClearFailed"], cleared ? ToastType.Success : ToastType.Error);
         };
         Settings.OpenPageRequested += page => { Settings.CurrentSettingsPage = page; OpenSettings(); };
+        Hints.OpenHelp = () => { Settings.CurrentSettingsPage = "Help"; OpenSettings(); };
         
         Player = new PlayerViewModel(_playbackService, _downloadService, _library, Settings, _metadata) { Transitions = _transitions };
         Playlist.AttachTransitions(_transitions);
@@ -528,6 +529,11 @@ public partial class MainViewModel
         // A refused message was allowed already, so it passes the switches with High.
         _systemNotifications = new NativeToastQueue(sink, TimeProvider.System, SystemSummary,
             (title, text) => ToastService.Instance.Show(text, ToastType.Info, title: title, priority: ToastPriority.High));
+        WindowsToastSink.Clicked = () => Dispatcher.UIThread.Post(() =>
+        {
+            if (Avalonia.Application.Current?.ApplicationLifetime is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime { MainWindow: Views.MainWindow window })
+                window.ShowFromTray();
+        });
         ToastService.Instance.Native = _systemNotifications.Offer;
         ToastService.Instance.NativeEnabled = () => _prefsService.Current.SystemNotifications;
         ToastService.Instance.AppFocused = () =>

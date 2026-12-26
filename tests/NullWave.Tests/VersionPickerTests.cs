@@ -90,6 +90,14 @@ public class VersionPickerTests
         Hit("Paper Boats", 211), Hit("Paper Boats", 213), Hit("Paper Boats (Official Audio)", 215), Hit("Paper Boats", 216, "The Lanterns - Topic")));
 
     [Fact]
+    public void The_artists_own_channel_comes_before_strangers() => Assert.Equal([216, 213], Lengths(Song(),
+        Hit("Paper Boats (Official Audio)", 213), Hit("Paper Boats", 216, "The Lanterns")));
+
+    [Fact]
+    public void A_channel_that_names_another_version_is_out() => Assert.Empty(Lengths(Song(),
+        Hit("Paper Boats", 213, "Someone Acoustic")));
+
+    [Fact]
     public void The_same_link_is_not_offered()
     {
         var song = Song();

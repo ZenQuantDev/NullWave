@@ -25,6 +25,7 @@ public partial class MainViewModel
                 undo = await _swap.SwapAsync(song, file, url);
                 if (undo != null) await Task.Run(() => _library.StampPassport(song, null));
                 if (playing) Player.PlayTrack(song);
+                Lyrics.Reload(song);
                 return undo != null;
             }) { Play = Player.PlayPreview, Stop = Player.EndPreview };
         Player.PreviewFinished += vm.PreviewEnded;
@@ -42,6 +43,7 @@ public partial class MainViewModel
         var playing = StopIfPlaying(song);
         var back = await _swap.UndoAsync(undo);
         if (playing) Player.PlayTrack(song);
+        Lyrics.Reload(song);
         ToastService.Instance.Show(LocalizationService.Instance[back ? "Version_Undone" : "Version_Failed"], back ? ToastType.Info : ToastType.Warning);
     }
 

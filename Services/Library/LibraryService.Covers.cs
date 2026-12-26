@@ -205,6 +205,54 @@ public partial class LibraryService
         return deleted;
     }
 
+    /// <summary>Covers saved before the border trim keep dark lines, or the whole 16:9 frame around a square picture.
+    /// Runs at startup; a second run changes nothing.</summary>
+    /// <summary>The start-up pass: only covers newer than the last one are read. Rename the mark when the trim rules change.</summary>
+    internal int SquareNewCovers()
+    {
+        var mark = Path.Combine(NullWavePaths.DataDir, "covers-squared");
+        var started = DateTime.UtcNow;
+        var squared = SquareSavedCovers(File.Exists(mark) ? File.GetLastWriteTimeUtc(mark) : default);
+        // A library that could not be read, or is empty, has not been looked at.
+        lock (_tracksLock) if (_db.LoadFailed || _db.RecentlyReplaced || _tracks.Count == 0) return squared;
+        try
+        {
+            File.WriteAllText(mark, "");
+            File.SetLastWriteTimeUtc(mark, started);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log.Debug(ex, "[Covers] The next start looks at all covers again"); }
+        return squared;
+    }
+
+    internal int SquareSavedCovers(DateTime since = default)
+    {
+        List<string> covers;
+        lock (_tracksLock) covers = _tracks.Select(t => t.AlbumArtPath).Where(p => !string.IsNullOrEmpty(p) && !NullWavePaths.IsUserArt(p))
+            .Select(p => p!).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        int squared = 0;
+        foreach (var path in covers)
+        {
+            // Only the header is read of a square or tall cover. A file that only looks like one of NullWave's
+            // (someone's own picture beside their music) is never touched.
+            if (!path.StartsWith(NullWavePaths.ArtCacheDir, StringComparison.OrdinalIgnoreCase) || !File.Exists(path)) continue;
+            if (File.GetLastWriteTimeUtc(path) <= since && File.GetCreationTimeUtc(path) <= since) continue;
+            bool wide;
+            using (var codec = SkiaSharp.SKCodec.Create(path))
+            {
+                if (codec == null) continue;
+                int off = codec.Info.Width - codec.Info.Height;
+                wide = off > codec.Info.Height / 50;
+                if (off == 0 || (!wide && Math.Abs(off) > Math.Min(codec.Info.Width, codec.Info.Height) / 50)) continue;
+            }
+            // A wide cover changes only when a square picture is inside it: real 16:9 art is never cut.
+            if (!ThumbnailCropper.TrimLetterboxInPlace(path, onlyToSquare: wide)) continue;
+            ThumbSidecar.DeleteFor(path);
+            squared++;
+        }
+        if (squared > 0) Log.Information("[Covers] Made {Count} cover(s) square", squared);
+        return squared;
+    }
+
     private static string? FindOriginalArt(Track t) => FindOriginal(t.Id.ToString("N"));
 
     private static string? FindOriginal(string id)

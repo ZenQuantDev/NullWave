@@ -23,11 +23,11 @@
         </StackPanel>
     </Border>
     <Border DockPanel.Dock="Top" Classes="chrome" Margin="16,12,16,0" Padding="12,8" CornerRadius="{StaticResource RadiusControl}" BorderThickness="1"
-            BorderBrush="{DynamicResource BrushBorder}" IsVisible="{Binding Watch.HasNew, FallbackValue=False, TargetNullValue=False}">
+            BorderBrush="{DynamicResource BrushBorder}" IsVisible="{Binding Watch?.HasNew, FallbackValue=False, TargetNullValue=False}">
         <StackPanel Spacing="6">
             <TextBlock Classes="setting-title" Text="{loc:Loc Artist_New}"/>
             <ScrollViewer MaxHeight="190" HorizontalScrollBarVisibility="Disabled">
-                <ItemsControl ItemsSource="{Binding Watch.New}">
+                <ItemsControl ItemsSource="{Binding Watch?.New}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:ReleaseRow">
                             <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12" Margin="0,4,12,4">

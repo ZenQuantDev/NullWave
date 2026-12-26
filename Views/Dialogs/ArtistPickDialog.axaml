@@ -30,9 +30,12 @@
             </ItemsControl.ItemTemplate>
         </ItemsControl>
         <TextBlock Classes="setting-desc" Text="{Binding Status}" TextWrapping="Wrap" IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-        <Panel HorizontalAlignment="Right">
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+        <Button Classes="secondary" Content="{loc:Loc Artist_Watch_Retry}" Command="{Binding RetryCommand}" IsVisible="{Binding CanRetry}"/>
+        <Panel>
             <Button Classes="ghost" Content="{loc:Loc Artist_Watch_None}" IsCancel="True" IsVisible="{Binding Artists.Count}" Click="OnNone"/>
             <Button Classes="ghost" Content="{loc:Loc Dialog_Cancel}" IsCancel="True" IsVisible="{Binding !Artists.Count}" Click="OnNone"/>
         </Panel>
+        </StackPanel>
     </StackPanel>
 </Window>
