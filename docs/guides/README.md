@@ -6,7 +6,7 @@ They are for **0.7.2**, branch `dev/v0.7.2`. Work began on 26-Dec-2026: state, o
 
 ## Index
 
-**State (26-Dec-2026):** all are built except 14; 12 has only its code, no pictures. What is open is at the top of each guide. The table is the plan from before.
+**State (26-Dec-2026):** all are built except 17, which was dropped; 12 has only its code, no repository yet, and 19 waits for a real file. What is open is at the top of each guide. The table is the plan from before.
 
 The number is the feature's name. The order is a proposal.
 

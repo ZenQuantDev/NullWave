@@ -7,7 +7,7 @@ What came out of the reviews of 15-Dec-2026 (app) and 23-Dec-2026 (website). Wha
 - **Motion must answer an action or show progress; otherwise leave it out.** The popular lists contradict each other ("mouse spotlight" is praised in one and a sign of a cheap site in the next).
 - WCAG AA: text 4.5:1, icons 3:1, everything reachable by keyboard. Tests fail if a theme text colour, accent or status colour drops below 4.5:1.
 - Hold-to-confirm (0.8 s, mouse or Space/Enter, "No" is the default) for everything that destroys data: one flag on `ConfirmDialog`.
-- One typeface (Inter) plus one mono font, four weights (Normal, Medium, SemiBold, Bold).
+- One typeface (Inter) for everything, codes and paths too (owner, 26-Dec-2026), four weights (Normal, Medium, SemiBold, Bold).
 - 60-30-10 is a guide, not a measurement to hit. Contrast wins when they conflict.
 - Read each new page once as a first-time user, once as a designer, once as a copy editor.
 - No skeleton rows: the library loads before the window opens, so they would only flash.

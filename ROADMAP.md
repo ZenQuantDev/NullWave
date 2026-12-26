@@ -1,6 +1,6 @@
 # NullWave - Roadmap
 
-> Last updated: 25-Dec-2026. This file lists open work only. What is finished is in [CHANGELOG.md](CHANGELOG.md); the old list of phases 1 to 34 is in git at commit `d6c77f2`.
+> Last updated: 26-Dec-2026. This file lists open work only. What is finished is in [CHANGELOG.md](CHANGELOG.md); the old list of phases 1 to 34 is in git at commit `d6c77f2`.
 
 ## Release plan
 
@@ -48,7 +48,7 @@ Major releases get flower names, minor ones painting names ([docs/PROJECT.md](do
 | Website | GIF or short video of the app, also for README and Reddit | - |
 | Website | **The website through the year**: seasons, holidays, special days and the days of Georgia, with a "Season" menu, built 24-Dec-2026. Left: sky by the hour, advent calendar (Dec 2027), the ideas the owner picks | [SITE-SEASONS](docs/SITE-SEASONS.md) |
 | Back end | Small points left open by the code audit: a song queued by hand that plays twice, short SoundCloud links to sets, a loud start of 0.05 s in some crossfades on Linux, and others. The owner deals with them later (25-Dec-2026) | [FEDORA-BUGS](docs/FEDORA-BUGS.md), "Left open" |
-| Plugins | **Own plugins in the store.** Built 24-Dec-2026: the store takes every kind except `Download` and `Search`, and a plugin's process gets only a short list of environment variables. **Next:** publish the 19 signed packages with 0.7.1, then stop bundling them (`BundlePlugins`) | [HANDOFF](docs/HANDOFF.md) |
+| Plugins | **Own plugins in the store.** Built 24-Dec-2026: the store takes every kind except `Download` and `Search`, and a plugin's process gets only a short list of environment variables. **Next:** publish the signed packages with 0.7.1 (18, without Deezer), then stop bundling them (`BundlePlugins`) | [HANDOFF](docs/HANDOFF.md) |
 | Plugins | Unverified plugin install with warning and no-liability agreement (`StoreSafety.ConsentKey` is ready) | [PLUGINS.md](docs/PLUGINS.md) |
 | Plugins | `IMusicSearchProvider` interface, search ranking | [research 14](docs/RESEARCH.md#14-online-search-and-import-17-dec-2026) |
 | Storage | `ILibraryStore` interface plus contract tests (today `DatabaseService` is concrete; only an architecture test guards `using SQLite;`) | [PLANS.md](docs/PLANS.md) |
@@ -63,20 +63,18 @@ Not everything here has to fit into 0.7.1.
 
 ### New features (owner, 25-Dec-2026: they go to 0.7.2)
 
-Begun on 26-Dec-2026: all 14 are built (12 only its code), all but the song history hidden. Also built: [free sources instead of Last.fm](docs/guides/18-free-sources.md), for everyone, and [playlists from Spotify's data file](docs/guides/19-spotify-playlists-file.md), hidden until a real file was tried. State: [PLAN-0.7.2.md](docs/PLAN-0.7.2.md). All 14 with order, size and open questions: [NEXT-FEATURES.md](docs/NEXT-FEATURES.md). How to build each: [guides](docs/guides/README.md).
+Begun on 26-Dec-2026: all 14 are built (12 only its code), all but the song history hidden. Also built, for everyone: lasting song keys ([guide 15](docs/guides/15-song-keys.md)), settings as a file ([guide 16](docs/guides/16-settings-file.md)) and [free sources instead of Last.fm](docs/guides/18-free-sources.md); and [playlists from Spotify's data file](docs/guides/19-spotify-playlists-file.md), hidden until a real file was tried. State: [PLAN-0.7.2.md](docs/PLAN-0.7.2.md). All 14 with order, size and open questions: [NEXT-FEATURES.md](docs/NEXT-FEATURES.md). How to build each: [guides](docs/guides/README.md).
 Among them are the five the owner asked for on 24-Dec-2026: system notifications, full-screen player ("TV mode"), yearly recap, downloadable wallpapers and library sync. The song history comes first, because the recap needs it.
 
 ### The rest
 
 | Area | Item | Design | When |
 | --- | --- | --- | --- |
-| Library | Job that fills the song keys, offline ([guide 15](docs/guides/15-song-keys.md)) | 1, 22 | 0.7.2 |
 | Library | "Identify" for files and downloads (AcoustID, opt-in) | 1, 2 | after 0.8.0 |
-| Settings | Export and import settings only ([guide 16](docs/guides/16-settings-file.md)) | 14 | 0.7.2 |
 | Settings | Settings-only and library-only reset as one guided flow (Wipe everything exists) | - | later |
 | Server | Subsonic server (opt-in, LAN only, no accounts) | 3 | 0.8.0 |
 | Interface | Icon packs over semantic icon names; looks with per-effect switches and player styles | 13, 15 | 0.8.x |
-| Interface | Press feedback, staggered row entry (`StaggerStep`), interruptible transitions, a small completion pulse on undo; shared cover transition (waits for a full Now Playing page) | [UX-REVIEW.md](docs/UX-REVIEW.md) | later |
+| Interface | Press feedback, staggered row entry (`StaggerStep`), interruptible transitions, a small completion pulse on undo; shared cover transition (possible since the full-screen player of 0.7.2, still hidden) | [UX-REVIEW.md](docs/UX-REVIEW.md) | later |
 | Interface | True two-layer filter crossfade, only if the present pulse feels wrong | - | later |
 | Interface | Follow the system's reduced-motion setting on Linux | - | later |
 | Packaging | Flatpak / Flathub (libvlc and ffmpeg built in the manifest); Scoop, Copr, Chocolatey | 12f, [PUBLISHING.md](docs/PUBLISHING.md) | 0.8.0+ |
@@ -85,13 +83,12 @@ Among them are the five the owner asked for on 24-Dec-2026: system notifications
 | Files | **Files Browser v2**, in-place tag editing: retained write-ahead backup, atomic replace with FAT/exFAT fallback and free-space check; removable media known by volume serial and relative path (never write to another device that reuses a drive letter); warning for read-only media and cloud placeholder files; writes through `TagWritePolicy` with journal entries and "revert last tag edit" | - | later |
 | Languages | Community translations: a file format translators can use, a platform. Georgian first | - | later |
 | Listen | Song recognition "what is playing around me" | [research 15](docs/RESEARCH.md#15-song-recognition-17-dec-2026) | later |
-| Listen | Music for the game you are playing: opt-in, Steam first, suggests and never switches by itself; no injected overlay (anti-cheat bans) | [research 16](docs/RESEARCH.md#16-music-for-the-game-you-are-playing-17-dec-2026) | later |
 | Listen | Several audio outputs: different music per device first, then the same music with a delay per device | [research 18](docs/RESEARCH.md#18-several-audio-outputs-at-once-17-dec-2026) | later |
 | Listen | Voice search: offline, push-to-talk, Whisper.net | [research 17](docs/RESEARCH.md#17-voice-search-and-accessibility-17-dec-2026) | later |
 | Sources | Discord Rich Presence, portable mode | 4 | not planned now |
 | Platform | macOS build | - | decided against |
 
-**Worked-out designs (25-Dec-2026):** 14 features, among them the five hidden ones and the song history, with order and limits in [docs/NEXT-FEATURES.md](docs/NEXT-FEATURES.md), and one build guide each in [docs/guides/](docs/guides/README.md). None is started.
+**Worked-out designs (25-Dec-2026):** 14 features, among them the five hidden ones and the song history, with order and limits in [docs/NEXT-FEATURES.md](docs/NEXT-FEATURES.md), and one build guide each in [docs/guides/](docs/guides/README.md). All are built since 26-Dec-2026 (above).
 More ideas without a date: the parking lot in [docs/PROJECT.md](docs/PROJECT.md).
 
 ## Never tried or measured

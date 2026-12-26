@@ -241,7 +241,7 @@ access only, and run in a separate process without events or pop-ups. Only NullW
 ## Bundled providers
 
 Each one is its own project under `plugins/`, loaded by `PluginDiscovery` like any plugin: Last.fm, OpenWeather, Ollama, Radio Browser, LRCLIB (lyrics) and
-the twelve below (owner's choice, 06-Dec-2026).
+the eleven below (owner's choice, 06-Dec-2026; Deezer was removed on 26-Dec-2026).
 
 ### 1. Services (checked 06-Dec-2026)
 
@@ -462,7 +462,6 @@ Key rotation or revocation, switching off an installed plugin that was withdrawn
 |---|---|
 | NuGet packages of `NullWave.Plugins.Contracts` and `NullWave.Plugins.Testing` | `dotnet pack` works; publishing is a maintainer step. Until then the template builds only next to a clone |
 | Unverified plugins from outside the store list (D13) | needs the warning, the agreement text and `StoreSafety.ConsentKey` wired in; folder and zip installs already work behind the permission prompt |
-| Store kinds other than radio | the child process speaks radio only; wait for real confinement on Linux ([research 13](RESEARCH.md#13-plugin-sandboxing-analysis-and-plan-12-dec-2026)) |
 | Registry build from source | a workflow in the index repository that builds each entry from its pinned commit |
 | Music search as a plugin kind | no interface yet (`Search`) |
 

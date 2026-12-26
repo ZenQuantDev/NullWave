@@ -12,9 +12,9 @@ The docs were cleaned up on 23-Dec-2026: older records, diaries and full specs o
 |---|---|---|
 | 0.7.0, branch `dev/v0.7.0` | nothing more | **closed**: no commits, on either session. Only the release is left (step 4 below) |
 | 0.7.1, branch `dev/v0.7.1` | bug fixes and similar, and what is already built there | open for fixes. No new features |
-| 0.7.2, branch `dev/v0.7.2` | new features: the 14 in [NEXT-FEATURES.md](NEXT-FEATURES.md), guides in [guides/](guides/README.md) | all 14 are built (26-Dec-2026, Windows laptop; the wallpapers only as code), most hidden behind `--dev`. Also built: free sources instead of Last.fm, and playlists from Spotify's data file (hidden). 3345 tests pass on Windows, not run on Fedora. Committed on the laptop, **not pushed yet**. State and what to look at first: [PLAN-0.7.2.md](PLAN-0.7.2.md) |
+| 0.7.2, branch `dev/v0.7.2` | new features: the 14 in [NEXT-FEATURES.md](NEXT-FEATURES.md), guides in [guides/](guides/README.md) | all 14 are built (26-Dec-2026, Windows laptop; the wallpapers only as code), most hidden behind `--dev`. Also built: free sources instead of Last.fm, and playlists from Spotify's data file (hidden). Then seven audits: 27 bugs fixed, a faster start, sidebar, song list and import, one font. 3414 tests pass on Windows; not tried by hand on Fedora. **Committed and pushed on 26-Dec-2026** (9 commits). State and what to look at first: [PLAN-0.7.2.md](PLAN-0.7.2.md) |
 
-**What a new session does next:** nothing by itself. Ask the owner. Waiting are the owner's look at 0.7.2 and its push ([PLAN-0.7.2.md](PLAN-0.7.2.md), "Waits for the owner"), the release of 0.7.0 on 02-Jan-2027 (step 4) and what is listed under "Waiting for the owner".
+**What a new session does next:** nothing by itself. Ask the owner. Waiting are the owner's look at 0.7.2 ([PLAN-0.7.2.md](PLAN-0.7.2.md), "Waits for the owner"), the release of 0.7.0 on 02-Jan-2027 (step 4) and what is listed under "Waiting for the owner".
 **Known bugs, the owner deals with them later (25-Dec-2026); do not start on them unasked:** the last song of a playlist can play twice when it was queued by hand, and a few smaller ones. The list: [FEDORA-BUGS.md](FEDORA-BUGS.md), "Left open, for after 0.7.0".
 
 **State.** 0.7.0 is feature-complete.
@@ -88,7 +88,7 @@ The owner approves the release by hand.
 **Waiting for the owner:**
 - **Release reminder:** a scheduled task ("NullWave 0.7.0 release day") writes to the owner on 02-Jan-2027 at 10:00 (UTC+4). The PC has to be on with Remote Control running. It only reads.
   Its text still names the "Rebase and merge" button: follow step 4 above instead.
-- **0.7.2:** look at the finished features and ask for the commits. What each one waits for: [PLAN-0.7.2.md](PLAN-0.7.2.md).
+- **0.7.2:** look at the finished features. What each one waits for: [PLAN-0.7.2.md](PLAN-0.7.2.md).
 - **Copied links** (0.7.1): the Add box and Profile offer what you copied, and nothing is looked up before you press the button. `PRIVACY.md` says so. In 0.7.0 reading the clipboard does nothing.
 - **Website:** `pwsh site/build.ps1 -Out site-out`, look at it, best also on the S25. The changed legal texts (`PRIVACY.md`, `DISCLAIMER.md`, `SECURITY.md`, `site/legal.body.html`) need the owner's eye.
   **After** the 0.7.0 release: Settings > Pages > GitHub Actions, run the Website workflow on `main` with "publish". It refuses while the newest release is older than the source.
@@ -160,6 +160,9 @@ The owner approves the release by hand.
 - **Weather:** `CitySearch` and `SettingsViewModel.Location.cs`; coordinates typed in earlier keep working; `WeatherService` keeps them with the cached weather.
 - **One way to do it:** `DurationFormatter.Format` (song length), `LocalizationService.TrackCount` and `TrackWordConverter` ("N tracks"), `ImageLoad.Upright`,
   `PlaylistService.CreateFrom` (new playlist, one save), `ImportTally` (import messages), `FoldPanel` (folding), `RecycleBin` (`.trash` folder on drives that are not fixed).
+- **Speed (0.7.2):** `KeptList`/`KeptRow` (rows of long lists are used again; styles in a row use the class `selected`, not `ListBoxItem:selected`), `KeptPages` (pages stay in the window: call `Show`, do not set `Content`),
+  `SidebarRows.Sync` (changes only the rows that differ; never clear and refill), `RefreshPace` (many library changes in a row). Numbers: [PLAN-0.7.2.md](PLAN-0.7.2.md#speed-26-dec-2026).
+- **Font:** no file names a font; the default is the packed Inter (`OneFontTests`).
 - **Lyrics parser:** `plugins/NullWave.Plugins.Lrclib/LrcText.cs`, compiled into the app too.
 
 ## Plugin index repo `ZenQuantDev/NullWave-plugins`

@@ -149,11 +149,11 @@ line, no machine-derived key, full key hash as trust value). All done; tests in 
 
 - **In-place file organising** (rename or move originals) is not built on purpose: the rule "originals are immutable under export and organize" forbids it until the Files-browser write path
   ships with consent, a retained backup and a journal. The track editor always writes new files next to the original.
-- **Native OS toasts** are not built: they need a WinRT/D-Bus layer that cannot be checked without a real desktop session, and in-app toasts plus per-kind switches cover the need for now.
+- **Native OS toasts** were built on 26-Dec-2026 for 0.7.2, hidden ([guide 05](guides/05-system-notifications.md)). A click on one and Linux are not tried yet. Before that they were left out on purpose.
 - A written `keymap.json` keeps its own shortcut list (it cannot tell an old default from a key the user removed; delete the file to get new defaults).
 - Plugins are registered when all have started (the slowest, about 1 s, delays providers; fixing it needs registering from several threads).
 - Track links `nullwave://.../track/...` can be copied only with the off-by-default sharing switch, and opening one shows a "not supported" message.
-- The wallpaper catalog needs no per-redirect check (https only and a pinned SHA-256; nothing calls it yet).
+- The wallpaper catalog needs no per-redirect check (https only and a pinned SHA-256; only the hidden "Download more" calls it).
 - The database and wipe code keep their similar-looking copy steps: each differs, and this is data-safety code.
 - Wiping a custom data folder removes NullWave-named folders whole, `downloads` included.
 - The command palette does not open while Onboarding is open: that is the modal dialog, not a bug.

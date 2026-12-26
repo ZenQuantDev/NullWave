@@ -146,13 +146,13 @@ Mood Mix turns the current weather and time of day into a ranked playlist from t
 
 ### Pipeline
 
-`Weather + time of day` → `Last.fm community tags` → `library candidate filter` → `local AI ranking` → `playlist`
+`Weather + time of day` → `mood tags` → `library candidate filter` → `local AI ranking` → `playlist`
 
 ### Components
 
 - `WeatherService` obtains optional weather context.
 - `WeatherMoodMap` maps weather and time context to mood tags.
-- `LastFmEnrichmentService` retrieves community tags for mood matching.
+- `LastFmEnrichmentService` fills missing tags, which the mood matching needs, from the metadata sources that are on (MusicBrainz and ListenBrainz without a key; the name is from earlier).
 - `MoodPlaylistService` filters library candidates and creates the Mood Mix playlist.
 - `LocalAIService` performs local ranking and playlist selection.
 - `HardwareDetector` checks whether a local model is practical on the current machine.
@@ -180,8 +180,8 @@ The smart-playlist definitions are:
 
 #### Empty mood playlist
 
-Check that the library has playable candidates, then verify provider status and Last.fm
-enrichment. Weather mood hints can be unavailable while local music-based Mood Mix remains usable.
+Check that the library has playable candidates and that your songs have tags
+(Settings > Maintenance > "Re-sync metadata"). Weather mood hints can be unavailable while local music-based Mood Mix remains usable.
 
 #### Ollama connection refused
 
@@ -193,10 +193,10 @@ configured model exists or allow the app to use its supported model fallback.
 Add an OpenWeather key through Settings if weather context is desired. If the key is missing or
 weather lookup fails, Mood Mix continues without weather mood hints.
 
-#### Missing Last.fm enrichment
+#### Missing tags
 
-Missing tags reduce mood ranking quality. Confirm Last.fm provider configuration and network
-availability; the app may still rank the filtered library with locally available metadata.
+Missing tags reduce mood ranking quality. Confirm that MusicBrainz is on (Settings > Integrations) and that the
+network is available; the app may still rank the filtered library with locally available metadata.
 
 ---
 
@@ -228,7 +228,7 @@ ideal one; every claim cites the file it comes from.
 
 Critical services build **synchronously** so the window has data on first paint; hardware detection,
 plugin discovery, and playback warm-up run **after the first-frame callback** (startup logs:
-*First frame ~2.2 s*, *Plugins initialized ~3.2 s*). This is why a slow Ollama model or a cold
+*First frame ~1.7 s*, *Plugins initialized ~2.3 s* with 5,000 songs and 60 playlists on a laptop, 26-Dec-2026). This is why a slow Ollama model or a cold
 radio catalog never blocks the UI.
 
 1. `Program.Main` → single-instance lock → render options → `App.Initialize` (theme dictionaries,
