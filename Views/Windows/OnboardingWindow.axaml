@@ -80,7 +80,6 @@
             <Setter Property="Padding" Value="16"/>
         </Style>
         <Style Selector="TextBlock.install-cmd">
-            <Setter Property="FontFamily" Value="{DynamicResource FontFamilyMono}"/>
             <Setter Property="FontSize" Value="{DynamicResource FontSizeXs}"/>
             <Setter Property="Foreground" Value="{StaticResource BrushTextMuted}"/>
             <Setter Property="TextTrimming" Value="CharacterEllipsis"/>

@@ -76,7 +76,10 @@ public sealed class AutoFitPanel : Panel
     {
         var blocks = Blocks();
         // Items that collapse to nothing (a template whose content is hidden) take no column.
-        foreach (var b in blocks) foreach (var c in b) c.Measure(new Size(MinColumnWidth, double.PositiveInfinity));
+        // Measured at the width they will most likely get, not at a trial width: a second width in the same pass costs the whole
+        // layout twice, and Avalonia then forgets to place rows again whose text has changed (texts were cut off after a language change).
+        var (_, trial) = Columns(available.Width, blocks.Count);
+        foreach (var b in blocks) foreach (var c in b) c.Measure(new Size(trial, double.PositiveInfinity));
         blocks.RemoveAll(b => b.TrueForAll(c => c.DesiredSize.Height <= 0));
         if (GroupSections) JoinCards(blocks);
         return Layout(blocks, available.Width, arrange: false);
@@ -91,10 +94,15 @@ public sealed class AutoFitPanel : Panel
         return final;
     }
 
+    private (int Count, double Width) Columns(double width, int blocks)
+    {
+        var cols = ColumnsFor(width, MinColumnWidth, Spacing, EqualRows ? int.MaxValue : blocks);
+        return (cols, double.IsInfinity(width) ? MinColumnWidth : (width - Spacing * (cols - 1)) / cols);
+    }
+
     private Size Layout(List<List<Control>> blocks, double width, bool arrange)
     {
-        var cols = ColumnsFor(width, MinColumnWidth, Spacing, EqualRows ? int.MaxValue : blocks.Count);
-        var colWidth = double.IsInfinity(width) ? MinColumnWidth : (width - Spacing * (cols - 1)) / cols;
+        var (cols, colWidth) = Columns(width, blocks.Count);
         if (EqualRows) return LayoutRows(blocks, width, cols, colWidth, arrange);
         var heights = new double[cols];
         var used = new bool[cols];

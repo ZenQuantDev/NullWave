@@ -717,7 +717,7 @@
                                         <StackPanel Spacing="14">
                                             <Grid ColumnDefinitions="*,Auto">
                                                 <TextBlock Classes="section-label" Margin="0" Text="{loc:Loc Profile_Pass_Title}"/>
-                                                <TextBlock Grid.Column="1" Text="{Binding ShareCode}" FontFamily="{DynamicResource FontFamilyMono}" FontWeight="SemiBold"
+                                                <TextBlock Grid.Column="1" Text="{Binding ShareCode}" FontWeight="SemiBold"
                                                            Foreground="{DynamicResource BrushAccentText}" VerticalAlignment="Center"/>
                                             </Grid>
                                             <Border x:Name="PassTile" Background="White" CornerRadius="22" Padding="16,16,16,12"
@@ -763,7 +763,7 @@
                                                        Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeXs}" TextWrapping="Wrap"/>
                                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                                                 <TextBox x:Name="ImportShareBox" PlaceholderText="nullwave://p/NW2...  |  nullwave://pair?..."
-                                                         FontFamily="{DynamicResource FontFamilyMono}" FontSize="{DynamicResource FontSizeXs}"/>
+                                                         FontSize="{DynamicResource FontSizeXs}"/>
                                                 <Button Grid.Column="1" Classes="primary" Content="{loc:Loc Profile_Import_Button}" Click="OnImportShareClicked"
                                                         VerticalAlignment="Stretch"/>
                                             </Grid>
@@ -805,7 +805,7 @@
                                             <TextBlock Text="{loc:Loc Profile_Section_Account}" Classes="section-label" Margin="0"/>
                                             <TextBlock Text="{loc:Loc Profile_Account_Uuid}" Foreground="{StaticResource BrushTextMuted}" FontSize="{DynamicResource FontSizeBody}"/>
                                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                                                <SelectableTextBlock Text="{Binding InstallId}" FontFamily="{DynamicResource FontFamilyMono}" TextWrapping="Wrap"
+                                                <SelectableTextBlock Text="{Binding InstallId}" TextWrapping="Wrap"
                                                                      FontSize="{DynamicResource FontSizeSm}" Foreground="{StaticResource BrushTextPrimary}" VerticalAlignment="Center"/>
                                                 <Button Grid.Column="1" Classes="secondary" Command="{Binding CopyInstallIdCommand}"
                                                         ToolTip.Tip="{loc:Loc Profile_Account_CopyId_Tooltip}" AutomationProperties.Name="{loc:Loc Profile_Account_CopyId_Tooltip}">
@@ -819,7 +819,7 @@
                                         <StackPanel Spacing="10">
                                             <TextBlock Text="{loc:Loc Profile_Account_DataLocation}" Classes="section-label" Margin="0"/>
                                             <!-- The path gets the whole card width; beside the button it wrapped right after "C:". -->
-                                            <SelectableTextBlock Text="{Binding DataDirDisplay}" FontFamily="{DynamicResource FontFamilyMono}" TextWrapping="Wrap"
+                                            <SelectableTextBlock Text="{Binding DataDirDisplay}" TextWrapping="Wrap"
                                                                  FontSize="{DynamicResource FontSizeSm}" Foreground="{StaticResource BrushTextPrimary}"/>
                                             <Button Classes="secondary" HorizontalAlignment="Left" Content="{loc:Loc Settings_Advanced_OpenData}" Command="{Binding OpenDataFolderCommand}"/>
                                             <Border Classes="separator"/>

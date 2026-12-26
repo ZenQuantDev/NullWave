@@ -22,7 +22,7 @@
                  Foreground="{StaticResource BrushTextPrimary}" TextWrapping="Wrap"/>
       <Border Background="{StaticResource BrushSurface}" CornerRadius="{StaticResource RadiusMd}" Padding="10">
         <TextBlock Name="CommandText" Foreground="{StaticResource BrushTextSecondary}"
-                   FontFamily="{DynamicResource FontFamilyMono}" TextWrapping="Wrap"/>
+                   TextWrapping="Wrap"/>
       </Border>
     </StackPanel>
   </DockPanel>

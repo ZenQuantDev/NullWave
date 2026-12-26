@@ -894,7 +894,6 @@
   <Style Selector="Border.kbd TextBlock">
     <Setter Property="Foreground" Value="{StaticResource BrushTextPrimary}"/>
     <Setter Property="FontSize" Value="{DynamicResource FontSizeXs}"/>
-    <Setter Property="FontFamily" Value="{DynamicResource FontFamilyMono}"/>
     <Setter Property="VerticalAlignment" Value="Center"/>
   </Style>
 

@@ -86,6 +86,37 @@ public sealed class SettingsViewBindingTests
         return new Window { Width = 1200, Height = 900, Content = view };
     });
 
+    // Seen on Settings > General: "Automatic online lookups" kept its English width, so the longer Russian heading was cut off.
+    [Theory]
+    [MemberData(nameof(Tabs))]
+    public async Task Changing_language_cuts_no_text_off(string tab)
+    {
+        var cut = new List<string>();
+        await CollectBindingErrors(vm =>
+        {
+            var view = (Control)Activator.CreateInstance(typeof(App).Assembly.GetType("NullWave.Views.Settings." + tab)!)!;
+            view.DataContext = vm;
+            return new Window { Width = 950, Height = 680, Content = view };
+        }, (_, window) =>
+        {
+            window.UpdateLayout();
+            try
+            {
+                foreach (var language in new[] { "ru-RU", "en-US" })
+                {
+                    Services.LocalizationService.Instance.SetLanguage(language);
+                    Dispatcher.UIThread.RunJobs();
+                    window.UpdateLayout();
+                    cut.AddRange(window.GetVisualDescendants().OfType<TextBlock>()
+                        .Where(t => t.IsEffectivelyVisible && t.DesiredSize.Width > t.Bounds.Width + t.Margin.Left + t.Margin.Right + 1)
+                        .Select(t => $"{language}: {t.Text} (wants {t.DesiredSize.Width:0}, has {t.Bounds.Width:0})"));
+                }
+            }
+            finally { Services.LocalizationService.Instance.SetLanguage("en-US"); }
+        });
+        Assert.True(cut.Count == 0, string.Join("\n", cut));
+    }
+
     [Fact]
     public Task Changing_language_when_setup_is_run_again_changes_no_other_setting() => AssertLanguageKeepsSettings(vm => new OnboardingWindow(vm));
 
@@ -163,7 +194,7 @@ public sealed class SettingsViewBindingTests
             Assert.Contains(nameof(vm.HasSlideshow), raised);
             prefs.ResetToDefaults();
             WallpaperService.Instance.ApplyFrom(prefs.Current);
-            Directory.Delete(Path.GetDirectoryName(image)!, true);
+            try { Directory.Delete(Path.GetDirectoryName(image)!, true); } catch (IOException) { } // the picture may still be being read in the background
         });
     }
 

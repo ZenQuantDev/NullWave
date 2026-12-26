@@ -25,16 +25,8 @@
         <FluentTheme />
         <StyleInclude Source="avares://NullWave/Themes/ControlStyles.axaml"/>
         <materialIcons:MaterialIconStyles />
-        
-        <!-- Global Font Fallback for Non-English Characters -->
-        <!-- TextBlock covers standalone text. -->
-        <Style Selector="TextBlock">
-            <Setter Property="FontFamily" Value="{DynamicResource FontFamilyUi}" />
-        </Style>
-        <!-- TemplatedControl covers text inside Buttons, TextBoxes, Labels, etc. 
-             It automatically cascades down to their internal TextPresenters. -->
-        <Style Selector="TemplatedControl">
-            <Setter Property="FontFamily" Value="{DynamicResource FontFamilyUi}" />
-        </Style>
+
+        <!-- Digits of one width, so a running clock does not move the text beside it. Everything in the window inherits it. -->
+        <Style Selector="Window"><Setter Property="FontFeatures" Value="tnum"/></Style>
     </Application.Styles>
 </Application>

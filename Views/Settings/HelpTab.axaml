@@ -292,7 +292,6 @@
                      Text="{Binding LogViewer.FilteredLog, Mode=OneWay}" AutomationProperties.Name="{loc:Loc Settings_Help_Log_Desc}"
                      AcceptsReturn="True"
                      TextWrapping="NoWrap"
-                     FontFamily="{DynamicResource FontFamilyMono}"
                      FontSize="{DynamicResource FontSizeXs}"
                      Height="280"
                      Background="{StaticResource BrushSurface}"

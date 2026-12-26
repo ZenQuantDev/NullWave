@@ -357,7 +357,6 @@
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
                             <TextBlock Grid.Column="0"
                                        Text="{Binding Detail.DisplayUrl}"
-                                       FontFamily="{DynamicResource FontFamilyMono}"
                                        FontSize="{DynamicResource FontSizeXs}"
                                        Foreground="{StaticResource BrushTextSecondary}"
                                        TextWrapping="Wrap"
