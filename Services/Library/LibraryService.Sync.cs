@@ -168,7 +168,7 @@ public partial class LibraryService
             {
                 var health = IntegrityReport.Classify(System.IO.File.Exists(t.FilePath), t.SourceHash!, () => now = SourcePassport.HashFile(t.FilePath!));
                 if (health == FileHealth.Missing) missing.Add(t);
-                else if (health == FileHealth.Changed) { changed.Add(t); t.SourceHash = now; Update(t); }
+                else if (health == FileHealth.Changed) { changed.Add(t); t.SourceHash = now; t.ContentHash = null; Update(t); }
             }
             catch (IOException ex) { Log.Debug(ex, "[Integrity] could not read {Path}", t.FilePath); }   // locked right now: next week
         }

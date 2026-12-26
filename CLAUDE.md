@@ -6,12 +6,12 @@ NullWave is a music player and organizer (Avalonia 12, .NET 10, SQLite, LibVLC) 
 0. `docs/HANDOFF.md`: read its "Start here" block first (state, next steps, what waits for the owner).
 1. `docs/PROJECT.md`: the maintainer's rules and decisions that still apply.
 2. `ROADMAP.md` ("How to use this roadmap"): release order and every open item.
-3. `docs/NEXT-FEATURES.md` and `docs/guides/`: the 14 features planned for 0.7.2 and how to build each. Not started; the owner starts each one.
+3. `docs/NEXT-FEATURES.md` and `docs/guides/`: the features planned for 0.7.2 and how to build each. State, corrections and what is left: `docs/PLAN-0.7.2.md`.
 4. `docs/FUTURE-DESIGN.md`: written designs (fingerprinting, Subsonic, portable mode, website and plugin hosting, sidebar, badges, Easter eggs, banners).
-Branch: work on `dev/v0.7.1` (bug fixes and similar; new features go to 0.7.2). `dev/v0.7.0` is **closed**: no commits there, only its release is left (02-Jan-2027). `main` is protected: changes reach it by pull request only.
+Branches: `dev/v0.7.1` for bug fixes and similar, `dev/v0.7.2` for new features. `dev/v0.7.0` is **closed**: no commits there, only its release is left (02-Jan-2027). `main` is protected: changes reach it by pull request only.
 
 ## Rules (the maintainer's, always apply)
-- Do not commit, push, rewrite history, merge or open PRs unless asked. When asked: at most 15 commits a day per session, so put related topics together; no Co-Authored-By or other AI trailer; no model names in commit text.
+- Do not commit, push, rewrite history, merge or open PRs unless asked. When asked: keep commits compact, at most 10-12 a day (urgent, important ones are not counted), so put related topics together; no Co-Authored-By or other AI trailer; no model names in commit text.
 - Research first, reuse existing helpers, change only what the task needs. Ask 2-3 short questions if something is ambiguous.
 - Never open `.env`, API keys, the plugin-store private key (`nullwave-store.key`), or the real user data folders. Never kill a running `NullWave.exe`.
 - Only the maintainer is a commit author. Do not merge Dependabot PRs; apply the bump yourself in `Directory.Packages.props` and update `THIRD-PARTY-NOTICES.md` and `LICENSES/`.
@@ -29,4 +29,4 @@ Branch: work on `dev/v0.7.1` (bug fixes and similar; new features go to 0.7.2). 
 - Log in to GitHub with `gh auth login` and push with the gh credential helper (the credential manager can hang): `GIT_TERMINAL_PROMPT=0 git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin <branch>`.
 - Windows-only code (DPAPI, taskbar buttons, registry) is skipped on Linux; keys use the Secret Service, so the keyring must be unlocked.
 - Use a scratch data folder for experiments: `NULLWAVE_HOME=/tmp/nw-test dotnet run`.
-- Pull `dev/v0.7.1` before starting and push before leaving; unpushed work is lost if the PC is off.
+- Pull the branch you work on before starting and push before leaving; unpushed work is lost if the PC is off.

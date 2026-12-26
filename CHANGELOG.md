@@ -3,6 +3,15 @@
 All notable changes to NullWave will be documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [Unreleased]
+
+### Added
+
+- **Song history**: NullWave remembers which songs you played and when, for lists and a yearly recap in a later version. It stays on your device.
+  Settings > General switches it off or clears it.
+- **Settings as a file** (Settings > Maintenance): save look, sound, playback and sidebar to a file and load them on another PC or give them to a friend.
+  Keys, folders, devices, songs and everything that goes online are never in it. Your current settings are saved before a file is loaded.
+
 ## [0.7.1] - 18-Jan-2027
 
 ### Added

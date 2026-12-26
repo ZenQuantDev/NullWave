@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using NullWave.Helpers;
 using NullWave.Models;
 
 namespace NullWave.Services;
@@ -12,7 +13,8 @@ public record SmartPlaylistDefinition(
     Func<Track, object?> PrimarySort,
     Func<Track, object?> SecondarySort,
     bool SecondaryDescending,
-    int Limit
+    int Limit,
+    int MinimumSongs = 0 // the sidebar leaves the list out below this
 );
 
 public class SmartPlaylistService
@@ -20,10 +22,14 @@ public class SmartPlaylistService
     private readonly LibraryService _library;
     private readonly TimeProvider _clock;
 
-    public SmartPlaylistService(LibraryService library, TimeProvider clock)
+    private readonly Func<DateTime, DateTime, IReadOnlyDictionary<Guid, (int Plays, int Days)>>? _plays;
+
+    /// <param name="plays">Counts the song history between two moments (LibraryService.CountPlays); without it there is no "A month ago".</param>
+    public SmartPlaylistService(LibraryService library, TimeProvider clock, Func<DateTime, DateTime, IReadOnlyDictionary<Guid, (int Plays, int Days)>>? plays = null)
     {
         _library = library;
         _clock = clock;
+        _plays = plays;
     }
 
     // Instance property (not static) because the recency window must read _clock,
@@ -75,7 +81,37 @@ public class SmartPlaylistService
         Limit: 100
     );
 
-    public IReadOnlyList<SmartPlaylistDefinition> All => new[] { RecentlyAdded, MostPlayed, ForgottenFavorites };
+    /// <summary>Songs played at least 3 times on 2 days between 120 and 30 days ago, and not since.</summary>
+    public SmartPlaylistDefinition MonthAgo
+    {
+        get
+        {
+            IReadOnlyDictionary<Guid, (int Plays, int Days)> then = new Dictionary<Guid, (int, int)>();
+            return new(
+                Id: "smart.month-ago",
+                NameKey: "Playlist_Smart_MonthAgo",
+                Filter: tracks =>
+                {
+                    if (_plays == null) return [];
+                    var now = _clock.GetUtcNow().UtcDateTime;
+                    var quietSince = now.AddDays(-30);
+                    then = _plays(now.AddDays(-120), quietSince);
+                    var since = _plays(quietSince, now.AddDays(1));
+                    return tracks.Where(t => t.MediaType == MediaType.Music
+                        && then.TryGetValue(t.Id, out var c) && c.Plays >= 3 && c.Days >= 2 && !since.ContainsKey(t.Id)
+                        && (t.LastPlayed is not { } last || last < quietSince)); // played while the history was off
+                },
+                PrimarySort: t => then[t.Id].Plays,
+                SecondarySort: t => t.Title,
+                SecondaryDescending: false,
+                Limit: 50,
+                MinimumSongs: 10);
+        }
+    }
+
+    public IReadOnlyList<SmartPlaylistDefinition> All => _plays != null && DevMode.ShowFutureFeatures
+        ? [RecentlyAdded, MostPlayed, ForgottenFavorites, MonthAgo]
+        : [RecentlyAdded, MostPlayed, ForgottenFavorites];
 
     /// <summary>The tracks of a smart playlist, taken from the current library.</summary>
     public IReadOnlyList<Track> Resolve(SmartPlaylistDefinition definition)

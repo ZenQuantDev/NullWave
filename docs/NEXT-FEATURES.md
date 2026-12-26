@@ -1,6 +1,6 @@
 # Next features: 14 worked-out designs (25-Dec-2026)
 
-From the brainstorm of 25-Dec-2026, checked against the code of `dev/v0.7.1` (`7aad2e8`). **Nothing here is built.** They are planned for **0.7.2** (owner, 25-Dec-2026: 0.7.1 gets bug fixes, new features go to 0.7.2). Only the song history (1) is decided.
+From the brainstorm of 25-Dec-2026, checked against the code of `dev/v0.7.1` (`7aad2e8`). They are planned for **0.7.2** (owner, 25-Dec-2026: 0.7.1 gets bug fixes, new features go to 0.7.2). Work began on 26-Dec-2026; what is built and what was corrected: [PLAN-0.7.2.md](PLAN-0.7.2.md).
 This file says what each feature does and why. **How to build it, task by task: [guides/](guides/README.md)**, one guide per feature. Each part is approved by the owner before its code. Numbers are names, not the order; the order is in the table.
 
 Sizes: S = small, M = medium, L = large. **(memory)** = not checked on 25-Dec-2026. **(proposal)** = Claude's choice, the owner can change it.
@@ -30,12 +30,12 @@ Sizes: S = small, M = medium, L = large. **(memory)** = not checked on 25-Dec-20
 
 | Order (proposal) | Feature | Size | Needs first | State | Guide |
 |---|---|---|---|---|---|
-| 1st | 1. Song history | S | - | **Decided** (owner): for everyone, with a switch; in 0.7.2. Open: which of two designs | [01](guides/01-song-history.md) |
+| 1st | 1. Song history | S | - | **Decided** (owner): for everyone, with a switch; in 0.7.2, own table. **Built**, not released | [01](guides/01-song-history.md) |
 | 2nd | 2. Follow a YouTube playlist | M-L | - | idea | [02](guides/02-follow-playlist.md) |
 | 3rd | 4. Phone folder that updates itself | M | a test with the phone | idea | [04](guides/04-phone-folder.md) |
 | 4th | 5. System notifications | S-M | a test on Windows | one of the five hidden features | [05](guides/05-system-notifications.md) |
 | 5th | 9. Album version instead of the video | M | a count on the owner's library | idea | [09](guides/09-album-version.md) |
-| 6th | 3. "A month ago" mix | S | 1, and two months of history | idea | [03](guides/03-month-ago-mix.md) |
+| 6th | 3. "A month ago" mix | S | 1, and two months of history | **Built**, hidden | [03](guides/03-month-ago-mix.md) |
 | 7th | 8. Full-screen player | M | the owner picks a design | one of the five | [08](guides/08-full-screen-player.md) |
 | 8th | 6. New songs from your artists | M | - | idea | [06](guides/06-new-songs-from-artists.md) |
 | 9th | 7. Quieter while friends talk | M | try Discord's own setting first | idea | [07](guides/07-quieter-while-talking.md) |
@@ -57,11 +57,11 @@ What reading the code changed since the first list:
 
 ## Questions for the owner
 
-One answer each is enough. Without an answer the proposal is used in the spec.
+**Answered on 26-Dec-2026: the proposals are used, for all of them.**
 
 | For | Question | Proposal |
 |---|---|---|
-| 1 | Own table for plays (A), or three columns in the streak's table (B)? See [guide 01](guides/01-song-history.md#two-designs-one-to-choose) | A |
+| 1 | Own table for plays (A), or three columns in the streak's table (B)? See [guide 01](guides/01-song-history.md#two-designs-one-to-choose-a-is-chosen) | A |
 | 1 | A "Clear song history" button beside the switch? | yes |
 | 2 | New songs in a followed list: add by themselves, or tell first? | tell first; a tick per list for "add by itself" |
 | 3 | Its own list in the sidebar, or only a button? | in the sidebar, once it has 10 songs |
@@ -77,7 +77,7 @@ One answer each is enough. Without an answer the proposal is used in the spec.
 
 ## Rules for all 14
 
-- **Hidden until the owner shows it.** They get their own switch, `DevMode.ShowFutureFeatures` (proposal), because `ShowV07Features` goes away when pairing is shown. Song history is the exception: it is decided for everyone.
+- **Hidden until the owner shows it.** They get their own switch, `DevMode.ShowFutureFeatures`, because `ShowV07Features` goes away when pairing is shown. Song history is the exception: it is decided for everyone.
 - **Hidden means off:** no request, no timer, no message for normal users.
 - **Nothing is deleted without asking,** and files go to the recycle bin (`RecycleBin`).
 - **Network:** nothing before the user turned the feature on. Every address goes into `Helpers/NetworkHosts.cs` and `PRIVACY.md` (`DocsTruthTests` compares them).
@@ -422,7 +422,7 @@ A  Cover and lyrics            B  Lyrics first                C  Calm
 
 **The hard parts, and a proposal for each.**
 
-**a) The same song has a different id on each device.** Songs are matched once and the pair is saved (`SongLinks`): first by file content (`ContentHash`), then by MusicBrainz or AcoustID, then by link, last by artist and title with at most 10 s difference in length. Unsure matches are shown, never guessed. This is why the lasting song keys (0.7.2) come first.
+**a) The same song has a different id on each device.** Songs are matched once and the pair is saved (`SongLinks`): first by the sound (`ContentHash`), then by MusicBrainz or AcoustID, then by link, last by artist and title with at most 10 s difference in length. Unsure matches are shown, never guessed. This is why the lasting song keys (0.7.2) come first.
 
 **b) What changed since last time.** Not by clock. Every device numbers its own changes: 1, 2, 3... Each remembers the last number it saw from the other and asks for what came after.
 

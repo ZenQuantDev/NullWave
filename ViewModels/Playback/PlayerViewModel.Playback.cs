@@ -392,7 +392,8 @@ public partial class PlayerViewModel
             _library.Update(_currentTrack);
         }
         var duration = TrackDuration.TotalSeconds;
-        if (!_playRecorded && (duration <= 0 || HeardSeconds(playedToEnd: true) >= PlayCountSeconds(duration))) _library.RecordPlay(_currentTrack.Id);
+        if (!_playRecorded && (duration <= 0 || HeardSeconds(playedToEnd: true) >= PlayCountSeconds(duration))) SavePlay(HeardSeconds(playedToEnd: true));
+        ClosePlay(HeardSeconds(playedToEnd: true));
         NullActionLogger.TrackStopped(_currentTrack.Id.ToString(), nameof(PlayerViewModel));
         TryScrobble(playedToEnd: true); // position ticks may stop just short of 100%
         _trackStartTime = DateTime.MinValue; // it finished, so moving on is not a skip
@@ -810,7 +811,7 @@ public partial class PlayerViewModel
         // Patch A: use cached duration.
         var duration = TrackDuration.TotalSeconds;
         if (duration <= 0) return;
-        if (HeardSeconds() >= PlayCountSeconds(duration)) { _playRecorded = true; _library.RecordPlay(_currentTrack.Id); }
+        if (HeardSeconds() >= PlayCountSeconds(duration)) { _playRecorded = true; SavePlay(HeardSeconds()); }
     }
 
     private double PlayCountSeconds(double duration) => Math.Min(30, duration * _settings.ScrobbleThreshold);
@@ -819,7 +820,19 @@ public partial class PlayerViewModel
     private double _heardSeconds;
     private float _heardFrom = -1; // the last reported position; -1 before the first one
 
-    private void ResetHeard() { _heardSeconds = 0; _heardFrom = -1; }
+    // Runs after CurrentTrack has changed; the open play and the seconds still belong to the song before.
+    private void ResetHeard() { ClosePlay(_heardSeconds); _heardSeconds = 0; _heardFrom = -1; }
+
+    private string? _openPlay; // the history row of the playing song, until its final seconds are known
+
+    private void SavePlay(double seconds) =>
+        _openPlay = _library.RecordPlay(_currentTrack!.Id, _trackStartTime == DateTime.MinValue ? null : _trackStartTime, seconds);
+
+    private void ClosePlay(double seconds)
+    {
+        if (_openPlay is { } play) _library.UpdatePlaySeconds(play, seconds);
+        _openPlay = null;
+    }
 
     private void CountHeard(float pos)
     {

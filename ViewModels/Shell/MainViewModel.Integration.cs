@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using Avalonia;
@@ -251,7 +252,7 @@ public partial class MainViewModel
         Library.AiPlaylistRequested += OnAiPlaylistRequested;
 
         // FIX: Moved SmartPlaylistService creation up here so it can be passed to PlaylistViewModel
-        var smartPlaylistService = new SmartPlaylistService(_library, TimeProvider.System);
+        var smartPlaylistService = new SmartPlaylistService(_library, TimeProvider.System, _library.CountPlays);
 
         Playlist = new PlaylistViewModel(_playlists, smartPlaylistService);
         Playlist.PropertyChanged += OnPageSortChanged;
@@ -289,6 +290,12 @@ public partial class MainViewModel
         Detail = new TrackDetailViewModel(_library, _metadataLookup, _identity, _prefsService);
         Import = new ImportViewModel(_library, _metadata, _prefsService);
         Settings.ImportExistingLibraryRequested += () => Import.ImportFolderCommand.Execute(null);
+        Settings.ClearSongHistoryRequested += () =>
+        {
+            var cleared = _library.ClearPlays();
+            Nav.RefreshPlaylistLists(); // "A month ago" comes from the history
+            ToastService.Instance.Show(LocalizationService.Instance[cleared ? "Toast_History_Cleared" : "Toast_History_ClearFailed"], cleared ? ToastType.Success : ToastType.Error);
+        };
         Settings.OpenPageRequested += page => { Settings.CurrentSettingsPage = page; OpenSettings(); };
         
         Player = new PlayerViewModel(_playbackService, _downloadService, _library, Settings, _metadata);
@@ -512,6 +519,26 @@ public partial class MainViewModel
         var paths = _library.GetAll().Where(t => !string.IsNullOrEmpty(t.FilePath)).Select(t => t.FilePath!).ToList();
         _ = Task.Run(() => _loudness.ScanAsync(paths));
     }
+
+    private readonly CancellationTokenSource _songKeysStop = new();
+
+    /// <summary>Gives songs without a lasting key one, slowly and not on battery. What is left waits for the next start.</summary>
+    private void StartSongKeys() => _ = Task.Run(async () =>
+    {
+        try
+        {
+            if (PowerStateService.ReadPowerState() == PowerState.Battery) return;
+            if (!await ProcessRunner.CheckExistsAsync("ffmpeg", ["-version"])) { Log.Information("[SongKeys] FFmpeg is missing, no keys made"); return; }
+            var saved = await SongKeys.FillAsync(_library, async (file, ct) =>
+            {
+                await Task.Delay(200, ct);
+                if (PowerStateService.ReadPowerState() == PowerState.Battery) throw new OperationCanceledException();
+                return await SongKeys.HashAudioAsync(file, ct);
+            }, _songKeysStop.Token);
+            if (saved > 0) Log.Information("[SongKeys] {Count} songs got a key", saved);
+        }
+        catch (Exception ex) { Log.Warning(ex, "[SongKeys] stopped"); }
+    });
 
     private void WireCoreEvents()
     {
@@ -1002,6 +1029,7 @@ public partial class MainViewModel
         Settings.SetHasSongs(_library.GetAll().Count > 0);
         _ = Settings.CheckSetupListAsync();
         StartLoudnessScan(_prefsService.Current.LoudnessLeveling);
+        StartSongKeys();
         StartStreakReminder();
 
         // A changed AI backend setting (e.g. its address) is checked at once, not on the next 5-minute retry.

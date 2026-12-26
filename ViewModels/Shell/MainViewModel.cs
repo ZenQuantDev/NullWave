@@ -383,6 +383,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     /// <summary>At quit: saves the audiobook position and the last listening segment, then writes queued changes and the profile to disk.</summary>
     public void SaveOnExit()
     {
+        _songKeysStop.Cancel();
         Profile.SaveNow();
         Player.Dispose();
         // Flushes the queued position write. Bounded: a backup holding the database must not hang the quit.

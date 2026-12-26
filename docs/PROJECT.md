@@ -18,7 +18,7 @@
 ## Standing rules
 
 - No commit or push until the maintainer says so; no AI attribution lines.
-  **At most 15 commits a day for each session** (owner, 24-Dec-2026; merge commits count, the day is the owner's local day). So put related fixes, their tests and docs into one commit. At the limit, wait for the next day or ask. Pushed commits are not rewritten to get the number down.
+  **Compact commits, at most 10-12 a day** (owner, 26-Dec-2026; before that 15 per session). Important commits are not counted, but only urgent ones qualify. Merge commits count, the day is the owner's local day. So put related fixes, their tests and docs into one commit. At the limit, wait for the next day or ask. Pushed commits are not rewritten to get the number down.
   Push with the GitHub CLI login if the credential manager hangs
   (command in `CLAUDE.md`). Docs go along with the change they belong to; an important docs correction may be committed by itself (owner, 24-Dec-2026).
 - Design choices are the owner's: suggest two or three ways and let them choose what to keep, change or drop.
@@ -109,9 +109,10 @@ playing, playlists. Audiobooks are not used by the owner, but stay.
 | Smaller files for the phone | Yes, but ask the user first |
 | Download button on a song | Yes. Today only a failed download can be tried again |
 | Full-screen player | Yes, like Spotify's; the same thing as TV mode |
-| Built ahead, hidden | Sync, full-screen player, yearly recap, downloadable wallpapers and system notifications. **Changed on 25-Dec-2026:** not in the 0.7.1 branch but in 0.7.2, like all new features ([NEXT-FEATURES](NEXT-FEATURES.md)). First the present work is checked |
+| Built ahead, hidden | Sync, full-screen player, yearly recap, downloadable wallpapers and system notifications. **Changed on 25-Dec-2026:** not in the 0.7.1 branch but in 0.7.2, like all new features ([NEXT-FEATURES](NEXT-FEATURES.md)). Being built since 26-Dec-2026 ([PLAN-0.7.2](PLAN-0.7.2.md)) |
 | What goes where (25-Dec-2026) | `dev/v0.7.0` is closed. Bug fixes and similar go to 0.7.1, new features to 0.7.2 |
-| Song history | NullWave may save (from 0.7.2) which songs are played, only on the PC, with a switch to turn it off. The yearly recap needs it |
+| Song history | NullWave may save (from 0.7.2) which songs are played, only on the PC, with a switch to turn it off and a button to clear it, in its own table (26-Dec-2026). The yearly recap needs it |
+| New features, answers of 26-Dec-2026 | All proposals in [NEXT-FEATURES](NEXT-FEATURES.md) are used. Full-screen player: cover and lyrics |
 | Yearly recap | Yes, made only on the PC |
 | Languages | Georgian first, then other common ones. Made and checked by the community; AI alone is not enough of a check |
 | Demo of the app | A GIF or short video for README, website and Reddit; Claude helps to make it |

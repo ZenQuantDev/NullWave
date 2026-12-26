@@ -2,15 +2,21 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: superpowers:subagent-driven-development or superpowers:executing-plans, task by task. Read [the shared rules](README.md) first; they are part of every task.
 
+**Corrections of 26-Dec-2026** (they win over the text below; why: [PLAN-0.7.2.md](../PLAN-0.7.2.md)):
+
+- Design **A** is chosen (owner), with the Clear button.
+- `CHANGELOG.md`: the section is `## [Unreleased]`, because a test compares the newest version there with the project.
+- One more test, `A_repeated_song_gives_one_row_per_play`.
+
 **Goal:** Save one row for every counted play, for everyone, with a switch to turn it off and a button to clear it.
 
 **Architecture:** `LibraryService.RecordPlay` is the one place where a play is counted, so it also writes the row. The player keeps the row's id and corrects the seconds when the song ends. Nothing is shown yet; later features read the rows.
 
 **Tech Stack:** .NET 10, sqlite-net, Avalonia 12, xUnit. No new package.
 
-**Spec:** [NEXT-FEATURES.md, part 1](../NEXT-FEATURES.md#1-song-history). Decided by the owner: for everyone, with a switch; in 0.7.2 (25-Dec-2026). Not yet approved: which of the two designs below.
+**Spec:** [NEXT-FEATURES.md, part 1](../NEXT-FEATURES.md#1-song-history). Decided by the owner: for everyone, with a switch; in 0.7.2 (25-Dec-2026). Design A (owner, 26-Dec-2026).
 
-## Two designs, one to choose
+## Two designs, one to choose (A is chosen)
 
 Both were written on 24 and 25-Dec-2026 by two sessions that did not know of each other. **Build only one.** This guide is for A.
 
@@ -266,7 +272,7 @@ Expected: all pass
 ### Task 5: Documents and the full check
 
 **Files:**
-- Modify: `PRIVACY.md` (after the listening streak), `CHANGELOG.md` ([0.7.2], Added), `docs/NEXT-FEATURES.md` (state of part 1), `ROADMAP.md`
+- Modify: `PRIVACY.md` (after the listening streak), `CHANGELOG.md` ([Unreleased], Added), `docs/NEXT-FEATURES.md` (state of part 1), `ROADMAP.md`
 
 - [ ] **Step 1: `PRIVACY.md`**
 

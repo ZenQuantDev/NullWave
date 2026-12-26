@@ -19,7 +19,7 @@ Contents: 1 Track identity and fingerprinting - 2 Song recognition - 3 Subsonic 
 **Plan:** add stable, optional keys on each track and never replace `Id`:
 | Field | What | Cost |
 |---|---|---|
-| `ContentHash` | SHA-256 of the file bytes (exact duplicates, integrity) | cheap, read the file once |
+| `ContentHash` | SHA-256 of the sound only, without tags and cover (changed 26-Dec-2026: a hash of the whole file changes with every tag edit; [guide 15](guides/15-song-keys.md)) | cheap, read the file once |
 | `Fingerprint` | Chromaprint string (same song in any format/bitrate) | needs `fpcalc` or a managed port, a few seconds per file, background job |
 | `AcoustId` / `MbRecordingId` | ids from AcoustID and MusicBrainz | one lookup per track, 1 request/s politeness |
 | `TrackKey` (computed) | best available: MB recording id, else fingerprint hash, else content hash | none |
@@ -265,7 +265,7 @@ Today icons are `Material.Icons.Avalonia` kinds used directly: about 115 differe
 ## 14. Settings file (verdict: mostly already there)
 
 - Settings live in `prefs.json` (about 140 values) plus `keymap.json`, `profile.json`, `badges.json`; `SettingsSnapshot` already zips them into every backup and `EncryptedBackup` protects them with a password. A Nix-style declarative file does not fit a desktop app with one user.
-- What is still worth adding (small): **Export settings / Import settings** in Settings > Advanced, reusing `SettingsSnapshot` without the library database. Import rules: never import API keys or the profile signing key, skip folder paths that do not exist on this PC, ignore unknown names, clamp numbers to valid ranges, keep a copy of the current settings first (Undo). Use: moving to a new PC, sharing a setup, portable mode later.
+- What is still worth adding (small): **Export settings / Import settings** in Settings > Advanced, reusing `SettingsSnapshot` without the library database. Import rules: never import API keys or the profile signing key, no folders at all (changed 26-Dec-2026: only settings from a list of allowed ones, [guide 16](guides/16-settings-file.md)), ignore unknown names, clamp numbers to valid ranges, keep a copy of the current settings first (Undo). Use: moving to a new PC, sharing a setup, portable mode later.
 - Optional for power users: a `defaults.json` next to the executable (or in a portable folder) applied only on first start. Only if someone asks.
 
 ## 15. Sonara ideas developed (from section 10)

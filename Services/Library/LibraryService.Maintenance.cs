@@ -18,6 +18,18 @@ public partial class LibraryService
     /// <summary>Saves many tracks in one transaction: one by one, each waits for the disk.</summary>
     private void SaveAll(IEnumerable<Track> tracks) => _db.RunInTransaction(() => { foreach (var t in tracks) _db.Update(t); });
 
+    /// <summary>Saves keys made by <see cref="SongKeys"/>. A song that was removed or got another file meanwhile is skipped. Returns how many were saved.</summary>
+    public int SaveSongKeys(IReadOnlyList<(Guid Id, string File, string Hash)> keys)
+    {
+        if (keys.Count == 0) return 0;
+        var songs = GetAll().ToDictionary(t => t.Id);
+        var changed = new List<Track>();
+        foreach (var (id, file, hash) in keys)
+            if (songs.TryGetValue(id, out var track) && track.FilePath == file) { track.ContentHash = hash; changed.Add(track); }
+        SaveAll(changed);
+        return changed.Count;
+    }
+
     private void CleanupBadUrls()
     {
         List<Track> bad;
@@ -714,6 +726,7 @@ public partial class LibraryService
             if (dup.LastPlayed > keeper.LastPlayed || keeper.LastPlayed == null) keeper.LastPlayed = dup.LastPlayed;
             if (keeper.Tags.Count == 0) foreach (var tag in dup.Tags) keeper.Tags.Add(tag);
             TrackMerged?.Invoke(dup.Id, keeper); // before Remove, which drops the entry from its playlists
+            _db.MovePlays(dup.Id, keeper.Id);
             Remove(dup.Id);
             removed++;
         }

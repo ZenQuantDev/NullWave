@@ -373,17 +373,20 @@ public partial class LibraryService : IDisposable
         StateVersion++;
     }
 
-    /// <summary>Counts one play and stamps the last-played time. Unknown id: nothing happens.</summary>
-    public void RecordPlay(Guid id)
+    /// <summary>Counts one play, stamps the last-played time and adds a row to the song history when that is on. Unknown id: nothing happens.</summary>
+    /// <returns>The id of the history row, for <see cref="UpdatePlaySeconds"/>; null when none was saved.</returns>
+    public string? RecordPlay(Guid id, DateTime? startedUtc = null, double seconds = 0)
     {
         Track? track;
         lock (_tracksLock) track = _tracks.FirstOrDefault(t => t.Id == id);
-        if (track == null) return;
+        if (track == null) return null;
         track.PlayCount++;
         track.LastPlayed = DateTime.UtcNow;
         _db.UpdateAsync(track);
         StateVersion++;
-        OnLibraryChanged();
+        var play = SavePlay(track, startedUtc ?? DateTime.UtcNow.AddSeconds(-seconds), seconds);
+        OnLibraryChanged(); // after the row, so that lists built from the history already see it
+        return play;
     }
 
     /// <summary>True if another track already has the same identity key (see <see cref="Add"/>).</summary>

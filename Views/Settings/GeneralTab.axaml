@@ -329,6 +329,17 @@
             <Border Classes="settings-card">
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
+                        <TextBlock Classes="setting-title" Text="{loc:Loc Settings_General_History_Title}"/>
+                        <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_General_History_Desc}" TextWrapping="Wrap"/>
+                        <Button Classes="secondary" Margin="0,6,0,0" Content="{loc:Loc Settings_General_History_Clear}" Command="{Binding ClearSongHistoryCommand}"/>
+                    </StackPanel>
+                    <ToggleSwitch Grid.Column="1" IsChecked="{Binding SongHistoryEnabled, Mode=TwoWay}" VerticalAlignment="Center"
+                                  AutomationProperties.Name="{loc:Loc Settings_General_History_Title}"/>
+                </Grid>
+            </Border>
+            <Border Classes="settings-card">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
                         <TextBlock Classes="setting-title" Text="{loc:Loc Settings_General_Seasonal_Title}"/>
                         <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_General_Seasonal_Desc}" TextWrapping="Wrap"/>
                     </StackPanel>

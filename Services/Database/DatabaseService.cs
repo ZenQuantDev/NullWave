@@ -91,6 +91,7 @@ public partial class DatabaseService : IDisposable
             db.CreateTable<PlaylistTrackRecord>();
             db.CreateTable<PlaylistFolderRecord>();
             db.CreateTable<ListeningSegmentRecord>();
+            db.CreateTable<PlayRecord>();
 
             // A half-written file still opens; only reading its pages shows it. Table by table, so that a broken
             // search index (rebuildable) does not send the library back to an older backup.

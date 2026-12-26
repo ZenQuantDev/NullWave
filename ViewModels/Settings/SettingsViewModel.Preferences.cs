@@ -672,6 +672,23 @@ public partial class SettingsViewModel
         }
     }
 
+    /// <summary>Off stops saving which songs are played. Saved plays stay until they are cleared; play counts go on.</summary>
+    public bool SongHistoryEnabled
+    {
+        get => _prefsService.Current.SongHistoryEnabled;
+        set { _prefsService.Update(p => p.SongHistoryEnabled = value); OnPropertyChanged(); }
+    }
+
+    /// <summary>Asks the main window's view model, which has the library, to delete the song history and say how it went.</summary>
+    public event Action? ClearSongHistoryRequested;
+
+    [CommunityToolkit.Mvvm.Input.RelayCommand]
+    private async Task ClearSongHistory()
+    {
+        if (await DialogService.Instance.ShowDialogAsync<bool>(new Views.ConfirmDialog(L("Settings_General_History_Clear"), L("Settings_General_History_ClearConfirm"), holdToConfirm: true)))
+            ClearSongHistoryRequested?.Invoke();
+    }
+
     /// <summary>Closing the window hides NullWave in the tray instead of ending it.</summary>
     public bool CloseToTray
     {

@@ -2,6 +2,10 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: superpowers:subagent-driven-development or superpowers:executing-plans, task by task. Read [the shared rules](README.md) first; they are part of every task.
 
+**Corrections of 26-Dec-2026** (they win over the text below; why: [PLAN-0.7.2.md](../PLAN-0.7.2.md)):
+
+- A toast has one button: "Play". "Never for this game" is only on the settings card.
+
 **Goal:** NullWave notices a running Steam game, learns what the user plays with it, and offers that music.
 
 **Architecture:** `IGameDetector` says which game runs. The song history gets the game's number with each play. `GameMix` (pure) makes a list from those plays. `GameWatcher` offers it once per start of a game.

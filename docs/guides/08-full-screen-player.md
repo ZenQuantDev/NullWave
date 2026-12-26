@@ -2,6 +2,13 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: superpowers:subagent-driven-development or superpowers:executing-plans, task by task. Read [the shared rules](README.md) first; they are part of every task.
 
+**Corrections of 26-Dec-2026** (they win over the text below; why: [PLAN-0.7.2.md](../PLAN-0.7.2.md)):
+
+- Design **A** (owner). No first step with pictures.
+- **No `KeyAction` while the feature is hidden:** it would show in Help and occupy `F`. Only a button and a palette entry, both with `ShowFutureFeatures`. When it is shown to everyone: add `KeyAction.NowPlaying`, default `F`, `Shortcut_NowPlaying`, and the tests of Task 2.
+- F11 and Alt+Enter close the page as Esc does.
+- The page keeps the window state it found, `Maximized` too, in its own field, not in `_lastNonFullscreenState`.
+
 **Goal:** A page only for the playing song, over the whole screen, for a TV, a second screen or the sofa.
 
 **Architecture:** `NowPlayingView` is one more layer in `RootPanel` of the main window, above everything but toasts and the gamepad hints. It uses the player's and the lyrics' view models that exist, so nothing is loaded or played twice.

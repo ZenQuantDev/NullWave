@@ -2,7 +2,7 @@
 
 One guide per feature of [NEXT-FEATURES.md](../NEXT-FEATURES.md). That file says **what** a feature does and why (the design). The guides say **how** to build it: files, names, tests, order of work.
 
-**Nothing here is built, and nothing may be started yet.** They are for **0.7.2** (owner, 25-Dec-2026). The owner starts each one, after what 0.7.1 has now is checked. There is no `dev/v0.7.2` branch yet: ask the owner before making one. Written against `dev/v0.7.1` at `7aad2e8`.
+They are for **0.7.2**, branch `dev/v0.7.2`. Work began on 26-Dec-2026: state, order and corrections are in [PLAN-0.7.2.md](../PLAN-0.7.2.md). The order below is the older proposal. Written against `dev/v0.7.1` at `7aad2e8`.
 
 ## Index
 
@@ -24,6 +24,8 @@ The number is the feature's name. The order is a proposal.
 | 12th | [12 Downloadable wallpapers](12-wallpapers.md) | M | 5 | 40 pictures, the owner picks | the owner, a repository |
 | 13th | [13 Your own transition](13-own-transition.md) | M | 4 | - | - |
 | 14th | [14 Library sync](14-library-sync.md) | L | 7 | a spec the owner approves | pairing steps 5b and 7, song keys (0.7.2) |
+| - | [15 Lasting song keys](15-song-keys.md) | S | 1 | - | - |
+| - | [16 Settings as a file](16-settings-file.md) | S | 1 | - | - |
 
 The order is a proposal; the owner decides.
 
@@ -39,8 +41,8 @@ The order is a proposal; the owner decides.
 
 They are part of every task and are not repeated in the guides.
 
-- **Commits:** none per task. One at the end, only when the owner asks. No AI trailer, no model names. At most 15 a day per session.
-- **Hidden:** all but 01 stay behind `DevMode.ShowFutureFeatures` (below).
+- **Commits:** none per task. One at the end, only when the owner asks. No AI trailer, no model names. At most 10-12 a day, compact; urgent ones are not counted.
+- **Hidden:** all but 01, 15 and 16 stay behind `DevMode.ShowFutureFeatures` (below).
 - **Hidden means off:** no request, no timer, no message, no menu entry for normal users. Every guide that adds background work has a test for this.
 - **Off by default,** also when it is shown one day, unless the guide says otherwise.
 - **Deleting:** ask first; files go to the recycle bin (`RecycleBin.SendToRecycleBin`).
@@ -91,5 +93,5 @@ To show a feature to everyone later: remove its checks, then `CHANGELOG.md`, `GU
 2. The feature's own tests three times in a row, to find a test that fails only sometimes.
 3. By eye, with a scratch folder (`NULLWAVE_HOME`): normal and maximized window, light and dark, English and Russian, small screen (1366 x 768).
 4. Once with `--dev --release-view`: nothing of the feature is visible and the log has no line from it.
-5. Docs in the same change: `CHANGELOG.md` when it is visible, `PRIVACY.md` when it uses the network or saves something new, `NEXT-FEATURES.md` and this index (state), new boxes in `TESTING.md` for what only a person can check.
+5. Docs in the same change: `CHANGELOG.md` when it is visible (section `[Unreleased]`; the version changes only in the release commit), `PRIVACY.md` when it uses the network or saves something new, `NEXT-FEATURES.md` and this index (state), new boxes in `TESTING.md` for what only a person can check.
 6. Tell the owner what was not checked. Then ask for the commit.

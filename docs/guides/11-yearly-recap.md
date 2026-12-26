@@ -2,6 +2,14 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: superpowers:subagent-driven-development or superpowers:executing-plans, task by task. Read [the shared rules](README.md) first; they are part of every task.
 
+**Corrections of 26-Dec-2026** (they win over the text below; why: [PLAN-0.7.2.md](../PLAN-0.7.2.md)):
+
+- `CountsFrom` is the later of 1 January and the first play ever saved.
+- Minutes, days and busiest day come from the saved plays, not from `ListeningSegments` (empty with the streak off, and with radio). The segments only give the longest streak.
+- The 50 plays are music only.
+
+**Interface that differs:** `Recap? Build(int year, IReadOnlyList<PlayRecord> plays, IReadOnlyDictionary<DateOnly, double> streakDays, Func<Guid, Track?> find)`. `Seconds`, `Days` and `BusiestDay` come from the music plays of the year; `streakDays` (`LibraryService.GetListeningDays`) only gives `LongestStreak`, 0 when empty (the card is then left out).
+
 **Goal:** "Your 2027": top songs and artists, minutes, busiest day, and a picture to share. Made on the PC, sent nowhere.
 
 **Architecture:** `RecapBuilder` (pure) turns saved rows and a year into one record. One page shows it. The picture export of the profile window becomes a shared helper.

@@ -2,6 +2,24 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: superpowers:subagent-driven-development or superpowers:executing-plans, task by task. Read [the shared rules](README.md) first; they are part of every task.
 
+**Corrections of 26-Dec-2026** (they win over the text below; why: [PLAN-0.7.2.md](../PLAN-0.7.2.md)):
+
+- A collected message that the system refuses 10 s later is handed back and shows in the window.
+- A toast with a button always shows in the window too, or the button would be lost.
+- Failures are counted apart from what finished.
+
+```csharp
+/// <param name="summary">Text for collected messages: how many finished, how many failed.</param>
+/// <param name="refused">The system did not take a collected message that the window has not shown.</param>
+public sealed class NativeToastQueue(INativeToastSink sink, TimeProvider clock, Func<int, int, string> summary, Action<string, string> refused) : IDisposable
+{ public bool Offer(string title, string text, bool failed = false); }
+// ToastService: Func<string, string, bool, bool>? Native   (title, text, failed)
+```
+
+- Errors always show in the window too, so `refused` is not called when everything collected was an error.
+- `Dispose` sends what is waiting at once, not after 10 s.
+- `Toast_Native_Failed`: "{0} failed" / "Ошибок: {0}"; with both: "4 finished, 1 failed".
+
 **Goal:** A message from Windows or Linux when something finished or failed while NullWave was not in front.
 
 **Architecture:** `ToastService` stays the only place that shows messages. It asks `NotificationRouter.Decide` (built, tested, unused) where a message goes. A small queue in front of an `INativeToastSink` limits how many leave the app.

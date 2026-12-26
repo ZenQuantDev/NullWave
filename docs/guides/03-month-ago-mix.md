@@ -2,6 +2,11 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: superpowers:subagent-driven-development or superpowers:executing-plans, task by task. Read [the shared rules](README.md) first; they are part of every task.
 
+**Corrections of 26-Dec-2026** (they win over the text below; why: [PLAN-0.7.2.md](../PLAN-0.7.2.md)):
+
+- Also `t.LastPlayed is null || t.LastPlayed < now - 30 days`: with the history switched off for a month every favourite would look forgotten. Test `Played_while_the_history_was_off_is_not_forgotten`.
+- With folders but none called "AI Playlists" the sidebar shows no smart playlists. That is how it works today and stays.
+
 **Goal:** A smart playlist of songs the user played a lot between four months and one month ago and not since.
 
 **Architecture:** One SQL question to the song history gives plays and days per song. One more `SmartPlaylistDefinition` uses the numbers. Sidebar and playlist page show it like the other three.
@@ -46,7 +51,7 @@
 
 - [ ] **Step 2:** `--filter "FullyQualifiedName~PlayHistoryTests"`. Expected: build error.
 - [ ] **Step 3: Implement** with one `SELECT TrackId, COUNT(*), COUNT(DISTINCT DayKey) … GROUP BY TrackId`, only `Kind = 'Music'`. An id that is not a Guid is skipped.
-- [ ] **Step 4: Measure** once with 100,000 rows in a scratch database. Expected: under 50 ms. Slower: keep the last answer for 10 minutes in `SmartPlaylistService`.
+- [ ] **Step 4: Measure** once with 100,000 rows in a scratch database. Measured (26-Dec-2026, laptop, 100,000 plays over five years): 20 to 34 ms for both questions together, so no cache.
 
 ---
 

@@ -422,6 +422,92 @@ public sealed class PlayerShuffleTests
         Assert.Same(kept, Next(player));
     });
 
+    [Fact]
+    public Task A_play_is_saved_once_and_gets_its_final_seconds() => WithPlayer(_ => { }, (player, library, playing, _) =>
+    {
+        ClearRows();
+        library.Add(playing);
+        try
+        {
+            Set(player, "_heardSeconds", 31d);
+            Call(player, "CheckPlayRecorded"); Call(player, "CheckPlayRecorded");
+            Assert.Equal(31, Assert.Single(Rows()).Seconds);
+            Set(player, "_heardSeconds", 95d);
+            Call(player, "ResetHeard"); // the next song starts, also at a crossfade
+            Assert.Equal(95, Assert.Single(Rows()).Seconds);
+            Assert.Null(Get<string?>(player, "_openPlay"));
+        }
+        finally { library.Remove(playing.Id); }
+    });
+
+    [Fact]
+    public Task Closing_NullWave_saves_the_seconds_of_the_running_song() => WithPlayer(_ => { }, (player, library, playing, _) =>
+    {
+        ClearRows();
+        library.Add(playing);
+        try
+        {
+            Set(player, "_heardSeconds", 31d);
+            Call(player, "CheckPlayRecorded");
+            Set(player, "_heardSeconds", 60d);
+            Call(player, "StopListeningTracking");
+            Assert.Equal(60, Assert.Single(Rows()).Seconds);
+        }
+        finally { library.Remove(playing.Id); }
+    });
+
+    [Fact]
+    public Task A_repeated_song_gives_one_row_per_play() => WithPlayer(_ => { }, (player, library, playing, _) =>
+    {
+        ClearRows();
+        library.Add(playing);
+        try
+        {
+            foreach (var seconds in new[] { 40d, 70d })
+            {
+                Set(player, "_playRecorded", false); // as PlayTrack does when the song starts again
+                Set(player, "_heardSeconds", 31d);
+                Call(player, "CheckPlayRecorded");
+                Set(player, "_heardSeconds", seconds);
+                Call(player, "FinishCurrentTrack");
+                Call(player, "ResetHeard");
+            }
+            Assert.Equal([40d, 70d], Rows().Select(r => r.Seconds).Order());
+            Assert.Equal(2, playing.PlayCount);
+        }
+        finally { library.Remove(playing.Id); }
+    });
+
+    [Fact]
+    public Task A_song_that_is_only_counted_at_its_end_is_saved_too() => WithPlayer(_ => { }, (player, library, playing, _) =>
+    {
+        ClearRows();
+        library.Add(playing);
+        try
+        {
+            Set(player, "_heardSeconds", 29d);
+            Set(player, "_heardFrom", 0.98f); // the last report came 2 s before the end
+            Call(player, "FinishCurrentTrack");
+            Assert.Equal(31, Assert.Single(Rows()).Seconds, 0.01);
+            Assert.Null(Get<string?>(player, "_openPlay"));
+        }
+        finally { library.Remove(playing.Id); }
+    });
+
+    private static void Call(PlayerViewModel player, string method) => typeof(PlayerViewModel).GetMethod(method, Private)!.Invoke(player, null);
+
+    private static List<PlayRecord> Rows()
+    {
+        using var db = new SQLite.SQLiteConnection(NullWavePaths.DatabasePath);
+        return db.Table<PlayRecord>().ToList();
+    }
+
+    private static void ClearRows()
+    {
+        using var db = new SQLite.SQLiteConnection(NullWavePaths.DatabasePath);
+        db.DeleteAll<PlayRecord>();
+    }
+
     private static Playlist Songs(int count)
     {
         var list = new Playlist { Name = "List" };

@@ -1,7 +1,7 @@
 # Handoff (25-Dec-2026)
 
 The one summary of the current state; other docs point here. Read this, then [PROJECT.md](PROJECT.md) (rules and decisions), then [ROADMAP.md](../ROADMAP.md) (all open work).
-Branches: `dev/v0.7.0` (release 02-Jan-2027) and `dev/v0.7.1` (this one, about 18-Jan-2027). Finished work is in [CHANGELOG.md](../CHANGELOG.md).
+Branches: `dev/v0.7.0` (release 02-Jan-2027), `dev/v0.7.1` (about 18-Jan-2027) and `dev/v0.7.2` (new features). Finished work is in [CHANGELOG.md](../CHANGELOG.md).
 The docs were cleaned up on 23-Dec-2026: older records, diaries and full specs of built features are in git at commit `d6c77f2` (`git show d6c77f2:docs/<file>`).
 
 ## Start here
@@ -12,7 +12,7 @@ The docs were cleaned up on 23-Dec-2026: older records, diaries and full specs o
 |---|---|---|
 | 0.7.0, branch `dev/v0.7.0` | nothing more | **closed**: no commits, on either session. Only the release is left (step 4 below) |
 | 0.7.1, branch `dev/v0.7.1` | bug fixes and similar, and what is already built there | open for fixes. No new features |
-| 0.7.2, no branch yet | new features: the 14 in [NEXT-FEATURES.md](NEXT-FEATURES.md), guides in [guides/](guides/README.md) | not started; the owner starts each one |
+| 0.7.2, branch `dev/v0.7.2` | new features: the 14 in [NEXT-FEATURES.md](NEXT-FEATURES.md), guides in [guides/](guides/README.md) | begun on 26-Dec-2026 on the Windows laptop; state: [PLAN-0.7.2.md](PLAN-0.7.2.md) |
 
 **What a new session does next:** nothing by itself. Ask the owner. Waiting are the release of 0.7.0 on 02-Jan-2027 (step 4) and what is listed under "Waiting for the owner".
 **Known bugs, the owner deals with them later (25-Dec-2026); do not start on them unasked:** the last song of a playlist can play twice when it was queued by hand, and a few smaller ones. The list: [FEDORA-BUGS.md](FEDORA-BUGS.md), "Left open, for after 0.7.0".
@@ -66,8 +66,8 @@ Who does what: the Windows session has the website, the front end, `dev/v0.7.1` 
 **0.7.1 (branch `dev/v0.7.1`, target about 18-Jan-2027; owner, 23-Dec-2026):** main topic **pairing**, for own devices and friends: plan, steps and ideas in [PAIRING.md](PAIRING.md) (parts may ship in 0.7.2 or 0.7.3).
 **Deadline (owner, 24-Dec-2026): most features are finished by 04-Jan-2027.** After that the owner has no time for big work, so everything that needs them (trying the app, choosing designs, sign-ups, texts) comes before that day.
 **Open, owner decides in January:** does 0.7.1 wait for pairing, or does pairing move to 0.7.2 if it is not tested in time? Not decided on 24-Dec-2026, and the rule of 25-Dec-2026 (new features to 0.7.2) did not name pairing; ask again around 10-Jan-2027.
-**New features go to 0.7.2** (owner, 25-Dec-2026; before that five of them were to be built hidden in the 0.7.1 branch): song history, sync, full-screen player, yearly recap, downloadable wallpapers, system notifications and eight more. Designs: [NEXT-FEATURES.md](NEXT-FEATURES.md); how to build each: [guides/](guides/README.md); background: [FUTURE-DESIGN 27](FUTURE-DESIGN.md). Not started.
-**New rule:** at most 15 commits a day per session ([PROJECT.md](PROJECT.md), "Standing rules").
+**New features go to 0.7.2** (owner, 25-Dec-2026; before that five of them were to be built hidden in the 0.7.1 branch): song history, sync, full-screen player, yearly recap, downloadable wallpapers, system notifications and eight more. Designs: [NEXT-FEATURES.md](NEXT-FEATURES.md); how to build each: [guides/](guides/README.md); background: [FUTURE-DESIGN 27](FUTURE-DESIGN.md).
+**New rule:** compact commits, at most 10-12 a day, urgent ones not counted ([PROJECT.md](PROJECT.md), "Standing rules").
 State 25-Dec-2026, pushed, with the app code of 0.7.0 merged in (Debug and Release without warnings, 2727 tests pass on Windows and Fedora); the full list is in `ROADMAP.md`:
 - Shown to everyone since 24-Dec-2026: cover editor, splitting long mixes, cutting non-music parts, "Finish setting up". Tried in the app by Claude, **not yet by the owner**; to hide one again, put `DevMode.ShowV07Features` back.
 - New: convert songs and covers, genre and year from the song's own file, copied links offered by a button, "Other model" box, hints on empty pages (details in `CHANGELOG.md`).
@@ -87,7 +87,7 @@ The owner approves the release by hand.
 **Waiting for the owner:**
 - **Release reminder:** a scheduled task ("NullWave 0.7.0 release day") writes to the owner on 02-Jan-2027 at 10:00 (UTC+4). The PC has to be on with Remote Control running. It only reads.
   Its text still names the "Rebase and merge" button: follow step 4 above instead.
-- **Song history (0.7.2):** own table (A) or columns in the streak's table (B)? Proposed: A. This and the other questions on the new features: [NEXT-FEATURES.md](NEXT-FEATURES.md), "Questions for the owner".
+- **0.7.2:** look at the finished features and ask for the commits. What each one waits for: [PLAN-0.7.2.md](PLAN-0.7.2.md).
 - **Copied links** (0.7.1): the Add box and Profile offer what you copied, and nothing is looked up before you press the button. `PRIVACY.md` says so. In 0.7.0 reading the clipboard does nothing.
 - **Website:** `pwsh site/build.ps1 -Out site-out`, look at it, best also on the S25. The changed legal texts (`PRIVACY.md`, `DISCLAIMER.md`, `SECURITY.md`, `site/legal.body.html`) need the owner's eye.
   **After** the 0.7.0 release: Settings > Pages > GitHub Actions, run the Website workflow on `main` with "publish". It refuses while the newest release is older than the source.
@@ -151,7 +151,7 @@ The owner approves the release by hand.
   yt-dlp ends with the app through `ChildProcessJob` on Windows; Linux has no such safety net after a crash.
 - **Library:** merges and removals go through one ordered queue (`MainViewModel.QueueLibraryChange`, `PlaylistService.ApplyLibraryChanges`); `LibraryService.SaveAll`
   saves a run in one transaction; `DatabaseService.CopyIfValid` is the one way to write a backup; `DownloadService.ActiveJobs` changes only under `_jobsLock`.
-- **Schema 13:** `ContentHash`, `Fingerprint`, `AcoustId`, `MbRecordingId`, `TrackKey.For`. 0.7.0 neither fills nor reads them; 0.7.1 does. 0.6.6 opens such a library with a
+- **Schema 13:** `ContentHash`, `Fingerprint`, `AcoustId`, `MbRecordingId`, `TrackKey.For`. 0.7.0 and 0.7.1 neither fill nor read them; 0.7.2 fills `ContentHash` ([guide 15](guides/15-song-keys.md)). 0.6.6 opens such a library with a
   warning and refuses to restore a backup made from it. The marker for the backup before an upgrade includes the schema version.
 - **Playback:** `--file-caching=200` keeps the end of songs (`AudioSettings.EngineArgs`; numbers in PLANS.md); `CheckCrossfadeLaterAsync` times gapless;
   `EdgeSilence` skips silence; pauses inside an album are kept (`PlaybackNavigator.PeekNext`); `PlayerViewModel.StopsAtEnd` is "Auto-play next".

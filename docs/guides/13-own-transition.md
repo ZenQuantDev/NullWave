@@ -2,6 +2,13 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: superpowers:subagent-driven-development or superpowers:executing-plans, task by task. Read [the shared rules](README.md) first; they are part of every task.
 
+**Corrections of 26-Dec-2026** (they win over the text below; why: [PLAN-0.7.2.md](../PLAN-0.7.2.md)):
+
+- Step 6 in Task 2 is dropped: the next song is read and drawn in the same call, so it cannot be another one.
+- `peek` is asked before `fadeSeconds <= 0` only when the playing song has a pair.
+- There are no silent files in the existing tests; make two short ones with FFmpeg, as `EdgeSilenceTests` does.
+- One more test: `A_pair_whose_next_song_cannot_be_opened_plays_the_first_to_its_end`.
+
 **Goal:** The user sets once how song A goes into song B; it sounds like that whenever B follows A.
 
 **Architecture:** A saved pair is only three numbers. `CheckCrossfade` already works with exactly these three (length of the fade, what is skipped at the end of A, where B starts), so a pair replaces the values and the rest of the path stays.

@@ -63,16 +63,16 @@ Not everything here has to fit into 0.7.1.
 
 ### New features (owner, 25-Dec-2026: they go to 0.7.2)
 
-Nothing is started; the owner starts each one. All 14 with order, size and open questions: [NEXT-FEATURES.md](docs/NEXT-FEATURES.md). How to build each: [guides](docs/guides/README.md).
+Begun on 26-Dec-2026, state: [PLAN-0.7.2.md](docs/PLAN-0.7.2.md). All 14 with order, size and open questions: [NEXT-FEATURES.md](docs/NEXT-FEATURES.md). How to build each: [guides](docs/guides/README.md).
 Among them are the five the owner asked for on 24-Dec-2026: system notifications, full-screen player ("TV mode"), yearly recap, downloadable wallpapers and library sync. The song history comes first, because the recap needs it.
 
 ### The rest
 
 | Area | Item | Design | When |
 | --- | --- | --- | --- |
-| Library | Job that fills the song keys, offline | 1, 22 | 0.7.2 |
+| Library | Job that fills the song keys, offline ([guide 15](docs/guides/15-song-keys.md)) | 1, 22 | 0.7.2 |
 | Library | "Identify" for files and downloads (AcoustID, opt-in) | 1, 2 | after 0.8.0 |
-| Settings | Export and import settings only, reusing `SettingsSnapshot` | 14 | 0.7.2 |
+| Settings | Export and import settings only ([guide 16](docs/guides/16-settings-file.md)) | 14 | 0.7.2 |
 | Settings | Settings-only and library-only reset as one guided flow (Wipe everything exists) | - | later |
 | Server | Subsonic server (opt-in, LAN only, no accounts) | 3 | 0.8.0 |
 | Interface | Icon packs over semantic icon names; looks with per-effect switches and player styles | 13, 15 | 0.8.x |
