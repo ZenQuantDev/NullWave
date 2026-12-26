@@ -141,7 +141,7 @@ Defaults (Settings → Help lists your current keys; F1 opens that list). Bare k
 | Language / Framework | C# 12, .NET 10 LTS, Avalonia UI 12 (MVVM)                                                                            |
 | Playback             | LibVLCSharp + system libVLC                                                                                          |
 | Download             | yt-dlp                                                                                                               |
-| Metadata             | TagLib# (ID3), YouTube Data API v3, Last.fm API                                                                      |
+| Metadata             | TagLib# (file tags), MusicBrainz, ListenBrainz, Wikipedia; optional: YouTube Data API v3, Last.fm                    |
 | Smart Sorting        | Ollama (Local AI), OpenWeather API                                                                                   |
 | Logging              | Serilog (3 sinks: system, user-actions, errors)                                                                      |
 | Security             | DPAPI on Windows; Secret Service (`secret-tool`) on Linux; without it, new keys are kept only until the app closes |

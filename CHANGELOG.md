@@ -17,6 +17,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Changed
 
 - **MusicBrainz finds the album version of a song** instead of a concert recording, tells its album, and is asked again when it is busy.
+- **Faster**: on Windows NullWave starts in about half the time. With many playlists, making, renaming, moving or deleting one no longer freezes the window for up to a second.
+  Long song lists scroll about three times as fast, the library and the pages of artists and albums open sooner, and adding many songs at once no longer makes the window stutter.
+- **One font everywhere**: Inter, on Windows and Linux alike, also for codes, paths and logs. Before, Windows showed Segoe UI. Digits have one width, so running times no longer jump.
 
 ### Removed
 
@@ -26,6 +29,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - **Spotify links work again**: Spotify gave NullWave an empty page, so every link was "not found on YouTube". A link to an album or playlist now says that only single songs can be looked up.
 - Texts about Last.fm: a key you already have still sends your plays for free; only its tags, photos and biographies need Last.fm Pro.
+- The guest in "Artist feat. Guest" was called ". Guest" in the song details and in the tags written into music files.
+- A folded "AI Playlists" folder in the sidebar opened by itself whenever a playlist changed.
+- After a change of the language, some texts on the settings pages were cut off until the page was opened again.
+- When a damaged library can be read only in part, "Sweep orphaned files", "Repair paths" and the clean-up of playlists with the same name leave everything alone. Before, they could take the songs that were not read for gone.
 
 ## [0.7.1] - 18-Jan-2027
 

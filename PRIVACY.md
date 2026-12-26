@@ -81,6 +81,7 @@ When you open the "Add track" box or your profile, NullWave looks at the text yo
 ### Online search (command palette, Ctrl+K)
 
 - **youtube.com and soundcloud.com** (via yt-dlp): only when you choose "Search online". Sends the words you typed. Covers of the results come from the image servers of the two sites (such as i.ytimg.com and i1.sndcdn.com), and "Listen without adding" streams the song from them. Typing in the palette alone sends nothing; library matches are found on your device.
+- Two parts in development (shown only with `--dev`) also search youtube.com, each only after you start it: "Find the album version" sends the title and artist of that song, and importing playlists from Spotify's data file sends the title and artist of the missing songs, if you tick that they should be looked for. The file itself is read on your device only.
 
 ### Plugin Store (signed plugin list)
 

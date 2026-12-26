@@ -112,6 +112,8 @@ The Material.Icons and Material.Icons.Avalonia wrapper code is MIT; see
 - **YouTube Data API** (Google)
 - **Last.fm API**
 - **MusicBrainz / Cover Art Archive**
+- **ListenBrainz** (genre tags, similar artists)
+- **Wikipedia / Wikimedia Commons** (artist texts and photos; NullWave shows the author and licence of a photo under it)
 - **The Starry Night** (1889), Vincent van Gogh, public domain worldwide. Source:
   [Wikimedia Commons / Google Art Project](https://commons.wikimedia.org/wiki/File:Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg).
   Bundled as a downscaled 1600px JPEG (`Assets/Art/starry-night.jpg`); no modifications beyond rescaling.

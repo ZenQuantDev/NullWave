@@ -41,7 +41,7 @@ Sizes: S = small, M = medium, L = large. **(memory)** = not checked on 25-Dec-20
 | 9th | 7. Quieter while friends talk | M | try Discord's own setting first | **Built**, hidden; not tried with a call | [07](guides/07-quieter-while-talking.md) |
 | 10th | 11. Yearly recap | M | 1; phone plays (0.8.0) | **Built**, hidden until 0.8.0 | [11](guides/11-yearly-recap.md) |
 | 11th | 10. Music that learns your game | M | 1, 5 | **Built**, hidden; not tried with a real game | [10](guides/10-game-music.md) |
-| 12th | 12. Downloadable wallpapers | M | a repository | **Code built**, hidden; 39 pictures chosen, files not made yet | [12](guides/12-wallpapers.md) |
+| 12th | 12. Downloadable wallpapers | M | a repository | **Code built**, hidden; 39 pictures chosen and ready on the laptop | [12](guides/12-wallpapers.md) |
 | 13th | 13. Your own transition | M | listening to it | **Built**, hidden | [13](guides/13-own-transition.md) |
 | 14th | 14. Library sync | L | pairing steps 1, 2, 5b, 7, tested on two real devices; lasting song keys (0.7.2) | built 26-Dec-2026, hidden, one of the five | [14](guides/14-library-sync.md) |
 
@@ -226,12 +226,12 @@ What reading the code changed since the first list:
 
 **Logic.**
 - "Tell me about new songs" on an artist. The first time NullWave shows picture and name of what it found, because two artists can share a name. The user confirms once and the id is saved.
-- Once a day per artist: ask Deezer for the releases, keep those since the day of following and not older than 60 days.
+- Once a day per artist: ask MusicBrainz (first design: Deezer) for the releases, keep those since the day of following and not older than 60 days.
 - **Leave out what is not new.** The test artist's "newest" releases were all anniversary and special editions of a 2013 album. So: skip titles with words like *remaster, anniversary, deluxe, edition, live, karaoke, instrumental, outtakes*, and skip songs the library has (`TrackNormalizer.IdentityKey`).
 - Each release is shown once. "Not interested" hides it for good.
 - "Add" searches online for artist and title and prefers a hit with the same length (within 3 s). The user sees the hit before it is added. **Nothing is downloaded by itself.**
 
-**Data.** `FollowedArtists` (ArtistKey, Name, DeezerId, SinceUtcMs, LastCheckedUtcMs) and `SeenReleases` (ReleaseId, ArtistKey, Title, Date, State).
+**Data.** `FollowedArtists` (ArtistKey, Name, SourceId, Source, SinceUtcMs, LastCheckedUtcMs) and `SeenReleases` (ReleaseId, ArtistKey, Title, Date, State).
 
 **Build.** 1. A new flag and two methods with an empty default on `IMetadataProvider`, which the Deezer plugin fills (contracts 1.4, `docs/PLUGINS.md`). A new plugin kind would need a class for every combination of kinds. With the plugin off, the feature is off. 2. `ReleaseFilter` without network, tested with saved answers. 3. The daily check. 4. The list: a filter in the library or a card on the artist page, not a new main page (proposal). 5. `PRIVACY.md`: Deezer gets the ids of followed artists once a day.
 

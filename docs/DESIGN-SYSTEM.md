@@ -30,7 +30,7 @@ The website repeats the values in `site/style.css`. Change the app first, then t
 |---|---|---|
 | Headlines on the site | Anton (SIL OFL, own copy in `site/fonts`) | 40 to 110 px, by width and height of the screen |
 | Everything else on the site | the system font | 17 px, up to 21 px on very wide monitors |
-| App | Inter, sizes from `Themes/` | density setting |
+| App, everything | Inter, packed with the app; no view names a font. Sizes from `Themes/` | density setting |
 
 Sentence case. Lines of text up to about 75 characters. Anton only for `h1` and front page headings, never for body text or in the app.
 

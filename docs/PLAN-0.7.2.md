@@ -2,7 +2,7 @@
 
 What is being built on `dev/v0.7.2`, in which order, what was found while checking the designs, and what is left. The designs are in [NEXT-FEATURES.md](NEXT-FEATURES.md), the steps in [guides/](guides/README.md).
 
-**Committed on 26-Dec-2026** in 5 commits, not pushed. For each finished feature a patch with only that feature is also in `Desktop\NullWave-0.7.2-patches`.
+**Committed on 26-Dec-2026** in 9 commits and pushed: 5 with the features, 4 with the fixes of the [seven audits](#audit-of-the-five-commits-26-dec-2026), the font, the speed work and the documents. For each finished feature a patch with only that feature is also in `Desktop\NullWave-0.7.2-patches`.
 
 ## State
 
@@ -37,7 +37,7 @@ With `--dev --release-view`, every switch of 10 to 14 on and an artist due: noth
 
 ## Commits
 
-Committed on 26-Dec-2026 in 5 commits, as the owner asked. Not pushed.
+Committed on 26-Dec-2026 in 9 commits and pushed to `dev/v0.7.2`, as the owner asked.
 
 | Commit | Rows of the table above |
 |---|---|
@@ -46,6 +46,10 @@ Committed on 26-Dec-2026 in 5 commits, as the owner asked. Not pushed.
 | `feat: phone folder, album version, music for games, quieter while friends talk, new songs, wallpapers (hidden)` | 10 to 15 |
 | `feat: library sync between your own devices (hidden), MusicBrainz instead of Deezer` | 14, 16 |
 | `feat: free sources instead of Last.fm, playlists from Spotify's data file (hidden)` | 17, 18 |
+| `fix: data safety, sync, phone folder and followed playlists after seven audits` | [Audit](#audit-of-the-five-commits-26-dec-2026) |
+| `style: one font everywhere, no cut-off texts after a language change` | [Speed](#speed-26-dec-2026), "One font" |
+| `perf: faster start, sidebar, song lists, pages and imports` | [Speed](#speed-26-dec-2026) |
+| `docs: state of 0.7.2, audits and measurements` | the documents |
 
 ## Waits for the owner
 
@@ -55,7 +59,7 @@ Committed on 26-Dec-2026 in 5 commits, as the owner asked. Not pushed.
 4. **Wallpapers:** 39 are chosen (all of [the 40](https://claude.ai/artifact/GopDGyRfdU4aGvk4kJVhw6) except number 15). Ready in `Desktop\NullWave-wallpapers`: files, previews, `SOURCES.md` and the list. Left for the owner: make the repository, sign the list.
 5. **Library sync:** the rules are approved and it is built. Left: two real devices for a week, with a backup of both libraries before.
 6. **Order "Account data" at Spotify** (free, takes some days) and give Claude the ZIP: the last task of [guide 19](guides/19-spotify-playlists-file.md). Then decide whether everybody gets it.
-7. **Push**, and a look at everything under "Decisions made while building", which was decided without the owner.
+7. **Take a look** at everything under "Decisions made while building", which was decided without the owner.
 
 ## Decided by the owner (26-Dec-2026)
 
@@ -113,11 +117,84 @@ Each one with its reason; the owner can change them. How 10 to 15 differ from th
 - Own transition: undoing the removal of a song does not bring its transitions back. "Listen" pressed before the waveforms are drawn stops when they appear.
 - System notifications: collected messages that Windows refuses come back as one summary. On Linux, a desktop that needs more than a second to answer could show a message that the window shows too.
 - Song keys: a file FFmpeg cannot read is tried again at every start.
+- A library that could be read only in part (rare: a damaged one is replaced by a backup at the start): changing a playlist by hand then saves it without the songs that were not read. A fix would change how playlists are saved.
+- The copies `before-sync-*` and `settings-before-import-*` in `backups` are never cleared away, like the ones before an update. There is one per first sync or import.
+
+## Audit of the five commits (26-Dec-2026)
+
+Seven passes. Twenty-seven problems, each shown by a failing test first, then fixed; and one wrong word in a Russian text. The third pass also went through all documents; the fourth to seventh were about [speed](#speed-26-dec-2026). In the fifth to seventh a fresh reader (a second Claude without the history) read the changes: nothing critical; in the sixth two important findings (both in the phone folder) and three small ones, all fixed; in the seventh two small ones, one fixed, the other is as designed (jumping past the end of an own transition changes the song at once, [guide 13](guides/13-own-transition.md)).
+
+| Problem | Fix |
+|---|---|
+| Playlists that were read only in part were not noticed (SQLite ends such a read without an error), so sync and following took them for deleted | `LoadPlaylists` counts the rows, as `LoadAll` does, and sets `LoadFailed` |
+| With an unreadable library, every followed playlist was forgotten at the start | `FollowService.Start` clears nothing then |
+| With a library read in part, the missing songs left the phone folder | No run by itself, and a run by hand removes nothing |
+| With an unreadable library, the clean-up after a crash threw away files that belong to a song | `SongFileSwap.CleanUp` does nothing then |
+| Closing "Find the album version" during the swap lost the message with Undo | The window stays open for that moment |
+| First sync: what changed on the other device while the preview was open did not arrive | One more sync by itself after the yes |
+| A senseless song length from the other device stopped the sync; 1:15:00 was shown as "15:00" | Lengths are checked, and shown with hours |
+| "Keep all as they are here" ran once per question: 2.5 s for 100 questions and 4,000 songs, the window frozen | All in one go: 0.8 s, one refresh |
+| An own transition over half of a short song was ignored when the song measured a hair shorter | The check that was made when saving is not asked twice |
+| Second pass: with songs that could not be read, the start merged playlists of the same name and deleted one of them with its songs | `PlaylistService` merges nothing then |
+| Second pass: with a library read in part, "Sweep orphaned files" moved files that belong to a song, and "Repair paths" could give them to another song (since 0.7.1) | Both do nothing then |
+| Second pass: a phone folder on a FAT stick stood still after the clock change, because Windows then reads every file time an hour off | A gap of exactly one hour counts as the same time. Not tried on a real stick |
+| Second pass: leaving the wallpaper page while the small pictures of "Download more" loaded left grey tiles until the next start | The list closes then, and its button is there again |
+| Third pass: a song that got another recording under the same file name ("Find the album version", mp3 for mp3) stayed the old one on the phone until NullWave started again | The phone folder also looks at the length of a song |
+| Third pass: with automatic backups off, a damaged library was replaced by the copy from the last update, although the copy made before the first sync was newer | `before-sync-*` counts like the other copies NullWave makes |
+| Third pass: "Wipe everything" left downloaded wallpapers behind in a data folder the user chose | They go into `wallpaper-catalog`, the name the wipe already knew. The user's own folder `wallpapers` stays |
+| Fourth pass: a folded "AI Playlists" folder opened by itself whenever a playlist changed | The sidebar keeps its rows and changes only what is different |
+| Fourth pass: "A feat. B" was split into "A" and ". B": in the song details, in the recap, and in the tags written into music files. Older than 0.7.0, so 0.7.0 and 0.7.1 have it too | The dot belongs to "feat." (`TrackNormalizer`). Files tagged before keep the dot until their tags are written again |
+| Fifth pass: while a song was dragged and the list scrolled, another song looked like the dragged one | `RowDrag` marks the dragged song again on every step |
+| Fifth pass: with a library read in part, the playlist files in the phone folder were written without the songs that were not read | They are left alone then |
+| Fifth pass: after a change of the language, texts on seven settings pages kept the width of the old language and were cut off until the page was opened again. Older than 0.7.2 | `AutoFitPanel` measured every card twice, first at a trial width; now at the real one |
+| Sixth pass: when the artist of a song was changed while the phone folder was being filled, the copying ended with an error | The folder name is worked out for the song as it is at that moment |
+| Sixth pass: a tag changed during the copying never reached the phone until something else changed | What the folder should look like is noted before the copying, for the whole run and for each song |
+| Sixth pass: in the full-screen player the controls could stay visible, because a timer may come a few milliseconds early | The timer is set again for the rest of the time |
+| Sixth pass: "The Band" and "The Music Channel" counted as the same name when a song was looked for on YouTube, so a wrong song could be taken | A name of which nothing is left counts as unknown |
+| Sixth pass: after a cut connection up to 16 MB of sync data stayed in memory for each device | It goes with the connection |
+| Seventh pass: a followed playlist that its owner had really made much shorter got new songs only every fourth day | Once the shorter list is believed, it stays believed until YouTube was asked about all its missing songs |
+
+## Speed (26-Dec-2026)
+
+Measured on the Windows laptop with a made-up library of 5,000 songs and 60 playlists, before and after, same data. Start: the packed Windows release, median of several starts. The rest: a test program that draws the real window without showing it.
+
+| What | Before | After | Cause and fix |
+|---|---|---|---|
+| Start, first picture | 3.95 s | 1.71 s | Windows was the only package without precompiled code (`PublishReadyToRun` in `build-release.ps1`; the package grows by 34 MB); and the sidebar built 3,071 controls, now 667 |
+| Start, processor time | 6.7 s | 2.7 s | the same |
+| Any change of a playlist (sidebar) | about 1,100 ms | about 6 ms | All rows were thrown away and built again. `SidebarRows.Sync` changes only what is different, and only rows in sight are drawn |
+| Rename / delete a playlist, all in all | 785 / 840 ms | 10 / 20 ms | the same |
+| Scroll a song list by one page | 150 ms | about 50 ms | Avalonia builds each row anew. `KeptRow` hands the controls of a row to the next song, and `KeptList` keeps them attached, so their styles are not worked out again |
+| Song list with new contents (another page, a search) | 186 ms | about 48 ms | the same |
+| Import of 200 songs with the library open: share of the time the window is busy / longest stop | 46 to 50 % / 176 to 214 ms | 13 to 14 % / 38 to 69 ms | Every song refreshed the whole library. `RefreshPace` waits up to a second while many songs come in; a single change still shows after 0.12 s |
+| Adding one of these songs | 5.7 to 6.0 ms | 1.6 to 2.1 ms | The list used to find duplicates was built anew after each change; now only the changed song is replaced |
+| Open one artist (20,000 songs) | 82 ms | 2.3 ms | The key of an artist was worked out for each song each time; it is remembered now (`TrackCollections`) |
+| Page with all artists / albums | 23 / 61 ms | 2 / 17 ms | the same |
+| Go to Albums / Artists / the library (processor time, with the fade) | 344 / 290 / 219 ms | 188 / 195 / 165 ms | A page that was left lost its styles, and all were worked out again when it came back. `KeptPages` keeps the pages attached; it also starts endless loading bars again, which Avalonia stops when a page leaves the window. What is left is mostly drawing the fade |
+| First sync of two libraries with 20,000 songs each: finding the pairs | 600 to 690 ms | 143 to 155 ms | For each song all pairs found so far were searched (`SyncBook.LinkSongs`) |
+| Look whether the phone folder is up to date (5,000 songs), window blocked | 11 to 14 ms | 0.2 ms | It runs in the background now. It comes after every counted play |
+| Genre shares on the profile (20,000 songs) | 41 ms, 81 MB | 3 ms, 14 KB | One look-up instead of a search through all keywords per tag (`TagTaxonomy`) |
+| Playlists from a file: finding the songs of 100 lists with 100 songs each in a library of 20,000 | 4.8 s | 0.05 s | The library was read anew for each list, and each unknown song searched all of it. Now one index serves all lists (`M3uImporter.MatchAll`). Same songs found |
+| Playing in a minimized window: processor time of NullWave itself per second | about 33 ms | about 21 ms | The wave in the player went on moving (`WaveSeekBar`). VLC and the sound output need about 40 ms more, so the total (about 80 ms) hardly changes |
+
+**No gain:** the change to one font, and measuring the settings cards once instead of twice (this one only fixes the cut-off texts).
+
+**Measured and left alone:**
+- Playing in a minimized window: the position of the song still wakes the drawing four times a second (about 16 ms of processor time per second). Paused, NullWave needs about 3 ms.
+- What is left of scrolling (about 50 ms a page) is placing and drawing: 21 ms of it is layout, a third of that text.
+- Settings > Appearance takes about 400 ms to open, the other settings pages 20 to 120 ms. The profile window takes about 500 ms.
+- Going to Radio (about 160 ms), selecting a song (about 150 ms), the queue panel (about 125 ms) and one more letter in the search (about 80 ms) have no single cause; much of it is drawing.
+- The look for sync changes takes about 45 ms with 5,000 songs, once a minute and only while an own device is connected.
+- Joining many duplicates while sync is on saves the sync table once per song (an estimate: about 10 s for 500 pairs and 20,000 songs, in the background). Saving once at the end would be faster, but if NullWave were closed in between, the other device would take the joined songs for deleted.
+- On Linux the look for a running Steam game reads all processes at every counted play. Not measured, there is no Linux here.
+- "A month ago" needs 75 to 90 ms per change with 50,000 saved plays. It is hidden; look again before it is shown.
+- Importing a song (3 to 10 ms) and saving a playlist of 3,000 songs (13 to 22 ms) are fast enough.
+
+**One font (owner, 26-Dec-2026):** everything in the app is Inter now, also codes, paths, logs and keys. It was packed before but never used: the name "Inter" was not found, so Windows showed Segoe UI. No file names a font any more (`OneFontTests`); the default of the theme is the packed Inter. Its digits get one width (`tnum`), so a running clock does not move. Letters Inter does not have (Georgian, Arabic, Japanese, Korean, emoji) still come from the system. The website keeps its own fonts.
 
 ## Bugs found on the way, not touched
 
 - Lyrics panel: the line being sung should be 18 % larger (`LyricsView.axaml`, `scale(1.18)`), but it has the same size as the others; only the colour changes. It is so in the side panel too, not only on the new page. For 0.7.1.
-- Settings > General: after a change of the language with the page open, a heading of "Provider routing" was cut off ("Weathe"). Seen once, not looked into.
 
 **Explained:** missing icons in the sidebar, avatar and messages on pictures of the `nullwave-dev` tools are a fault of the tool on a screen set to 125 %, not of the app. With `scale: 1` they are there.
 

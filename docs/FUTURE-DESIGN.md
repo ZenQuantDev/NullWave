@@ -30,7 +30,7 @@ Contents: 1 Track identity and fingerprinting - 2 Song recognition - 3 Subsonic 
 - AcoustID needs an application API key registered by the maintainer (free for non-commercial use per a secondary source; confirm on acoustid.org). The key is the app's, not the user's, but treat it like other keys: not in the repo, see PRIVACY.md for the new network address.
 - Privacy: fingerprints are sent to acoustid.org; make it opt-in with a clear line in PRIVACY.md and the first-run lookup dialog.
 
-**Schema:** built in 0.7.0 as step 13, with the `TrackKey` rule (section 22). Nothing fills or reads the columns yet.
+**Schema:** built in 0.7.0 as step 13, with the `TrackKey` rule (section 22). `ContentHash` is filled since 0.7.2 ([guide 15](guides/15-song-keys.md)) and used by library sync; the other three are still empty.
 
 **Opt-in (owner decision 21-Dec-2026):** AcoustID lookups are off until the user turns them on, with an explanation first. Draft of the dialog and PRIVACY.md text:
 - **What is sent:** a compact fingerprint of the audio (a numeric summary, not the song, it cannot be played back) and the track length. No file name, no path, no account, no device id.
@@ -563,13 +563,13 @@ Privacy page and the app's `PRIVACY.md` are one file; every network address on t
 ### 22b. `TrackKey` rule
 A pure function `TrackKey.For(Track)`: `mb:<MbRecordingId>` if set, else `fp:<first 32 hex of SHA-256 of Fingerprint>`, else `sha:<ContentHash>`, else null. Lower-case, stable, never changes for the same inputs. Used later by sharing, sync, Subsonic ids and scrobble matching; nothing in 0.7.0 reads it.
 
-### 22e. Left for 0.7.2
-Computing hashes or fingerprints, `fpcalc`, AcoustID calls, the PRIVACY.md text and the opt-in dialog (drafts in section 1). A small first step would be: compute `ContentHash` for new imports only, offline, in the existing import step (no network, no privacy change); the duplicate finder could use it. Not planned unless asked.
+### 22e. What is left
+`ContentHash` is done (26-Dec-2026, for all songs, of the sound only: [guide 15](guides/15-song-keys.md)). Left: saving fingerprints and ids in the columns, AcoustID for new imports and its opt-in window (drafts in section 1), after 0.8.0.
 
 ### 22g. Owner decisions (22-Dec-2026)
 
 - Four columns, no `Year`: nothing would read or fill it, and 19g keeps the year as a tag only.
-- Every filling job (content hash, fingerprint, ids) waits for 0.7.2.
+- Every filling job (content hash, fingerprint, ids) waits for 0.7.2. Changed on 24-Dec-2026: only the content hash; the lookups come after 0.8.0.
 
 ## 23. Update channel: stable or test versions (built 22-Dec-2026)
 
@@ -694,14 +694,14 @@ What is built now is checked first (owner). As a list (proposal): 0.7.0 is relea
 | **System notifications** | built on 26-Dec-2026, hidden: [guide 05](guides/05-system-notifications.md) | a click on a message; a try on Linux | - |
 | **Full-screen player** | built on 26-Dec-2026, hidden: [guide 08](guides/08-full-screen-player.md) | - | - |
 | **Yearly recap** | built on 26-Dec-2026, hidden: [guide 11](guides/11-yearly-recap.md) | the plays of the phone | 0.8.0 |
-| **Downloadable wallpapers** | `WallpaperCatalog`: safe download with size and SHA-256 check; the address is a placeholder | a repository with the list, the page, a limit for the cache | pictures with a clear licence, chosen by the owner; the address in `PRIVACY.md` |
-| **Library sync** | the owner's rules ([PAIRING.md](PAIRING.md), "Sync") | step 8 of pairing: change stamps, deletions, preview, backup | pairing steps 5b and 7 first; a spec, because a mistake here can lose data |
+| **Downloadable wallpapers** | the code was built on 26-Dec-2026, hidden: [guide 12](guides/12-wallpapers.md); the owner chose 39 pictures; the address is a placeholder | the repository and the signed list | the owner; then the address in `PRIVACY.md` |
+| **Library sync** | built on 26-Dec-2026, hidden: [guide 14](guides/14-library-sync.md) | a week with two real devices | the owner, with a backup of both libraries |
 
 ### 27d. Song history: the one with a date (owner, 24-Dec-2026: yes, it may be saved for everyone)
 
 A recap for December 2027 can only show songs from the day saving starts. So this part ships switched on in 0.7.2 (first planned for 0.7.1), while the recap itself stays hidden. It is built after the present work is checked, like the rest.
 
-**Two designs exist, the owner chooses one:** this one, and an own table with one row per play ([guide 01](guides/01-song-history.md#two-designs-one-to-choose), which compares both). Do not build both.
+**Not this design:** the owner chose the own table with one row per play on 26-Dec-2026, and it is built ([guide 01](guides/01-song-history.md) compares both). The text below stays only for the reasons.
 
 **Design (smallest way).** `ListeningSegments` already gets a row for every stretch of listening. Each row also gets the song; no second table.
 

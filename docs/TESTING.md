@@ -151,6 +151,7 @@ Song history and settings as a file are for everyone; the others need `--dev`. S
 - [ ] Your own transition: set one between two songs you know well and listen to it.
 - [ ] Yearly recap: open it and save the picture; look at a song with a cover.
 - [ ] Phone folder: "Send to phone" into a **new** folder with "Keep this folder up to date", Syncthing to the phone. Add, correct and remove a song: the phone follows. Do the playlists work in Samsung Music?
+- [ ] Phone folder on a USB stick (FAT32 or exFAT): the second run copies nothing when nothing changed.
 - [ ] Album version: on a song from a music video, look for the album version, listen, swap, then Undo. Plays, playlists and cover stay.
 - [ ] New songs: follow 5 to 10 artists, small and Georgian ones too, and look at the Artists page after a few days.
 - [ ] Music for games: start a Steam game: the offer comes once; play music in it, and the next start offers that music. A full-screen game and Linux (Proton) once.
@@ -159,6 +160,8 @@ Song history and settings as a file are for everyone; the others need `--dev`. S
 - [ ] Artist photos: open the profile of a few artists you like (photo with its credit, "Fans also like") and click the credit.
 - [ ] Tags: Settings, Maintenance, "Re-sync metadata"; look at some songs that had none.
 - [ ] Playlists from Spotify (`--dev`, "+" in the sidebar): with your own file. First without the search, then one list with it. Are the songs the right ones?
+- [ ] Sidebar with many playlists (for everyone): drag one far down and into a folder, use the arrows behind the pencil, scroll, and walk through it with Tab. Song lists: scroll fast with covers on; select, drag and right-click songs. On Fedora once.
+- [ ] One font (Inter): look through the app once, also in Russian and with the large text size. Is anything cut off? On Fedora once.
 
 ## Test links
 

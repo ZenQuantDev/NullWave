@@ -66,7 +66,7 @@ Dropped: balance (VLC 3 has no balance filter; faking it would change the sound)
 
 ### Not built
 
-- **Downloadable catalog.** `WallpaperCatalog` is a verified download core only. No catalog repository exists, so nothing is fetched. Planned for 0.7.2 ([guide 12](guides/12-wallpapers.md)). Still to do: catalog fetch and UI, cache cap, licence allow-list, signing. Sources for pictures: [RESEARCH.md](RESEARCH.md).
+- **Downloadable catalog.** The code was built on 26-Dec-2026 for 0.7.2, hidden ([guide 12](guides/12-wallpapers.md)): signed list, previews, download, a limit of 300 MB. No catalog repository exists, so nothing is fetched. Left: the repository and the signed list. Sources for pictures: [RESEARCH.md](RESEARCH.md).
 - Live acrylic panels for the Full tier (W12).
 
 Not recommended: video or GIF wallpapers (CPU and battery cost on the slowest machine; slow scene motion gives the same effect for a fraction of it).
