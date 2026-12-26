@@ -54,9 +54,17 @@ public class M3uImporter
     }
 
     /// <summary>The same for songs that do not come from a file.</summary>
-    public M3uImportPreview Match(IReadOnlyList<M3uEntry> entries, string? playlistName)
+    public M3uImportPreview Match(IReadOnlyList<M3uEntry> entries, string? playlistName) => Match(entries, playlistName, new LibraryIndex(_library.GetAll()));
+
+    /// <summary>The same for many playlists at once: the library is read only once.</summary>
+    public IReadOnlyList<M3uImportPreview> MatchAll(IEnumerable<IReadOnlyList<M3uEntry>> lists)
     {
         var index = new LibraryIndex(_library.GetAll());
+        return lists.Select(entries => Match(entries, null, index)).ToList();
+    }
+
+    private static M3uImportPreview Match(IReadOnlyList<M3uEntry> entries, string? playlistName, LibraryIndex index)
+    {
         var matches = entries.Select(index.FindMatch).ToList();
         var matchedCount = matches.Count(m => m.MatchType != M3uMatchType.NotFound);
         return new M3uImportPreview(matches, entries.Count, matchedCount, entries.Count - matchedCount, playlistName);
@@ -72,7 +80,8 @@ public class M3uImporter
         private readonly Dictionary<string, Track> _byExactPath = new(StringComparer.Ordinal);
         private readonly Dictionary<string, Track> _byPath = new(StringComparer.OrdinalIgnoreCase); // a list from Windows may spell it differently
         private readonly Dictionary<string, Track> _byUrl = new(StringComparer.OrdinalIgnoreCase);
-        private readonly List<(string Title, string Plain, string Artist, Track Track)> _byText = new();
+        private readonly Dictionary<(string Title, string Artist), Track> _byName = new();
+        private readonly Dictionary<string, List<(string Artist, Track Track)>> _byPlainTitle = new(StringComparer.Ordinal);
 
         public LibraryIndex(IReadOnlyList<Track> tracks)
         {
@@ -85,7 +94,11 @@ public class M3uImporter
                 }
                 if (!string.IsNullOrEmpty(t.Url))
                     _byUrl.TryAdd(NormalizeUrl(t.Url), t);
-                _byText.Add((TrackNormalizer.NormalizeForCompare(t.Title), PlainTitle(t.Title), TrackNormalizer.NormalizeForCompare(t.Artist), t));
+                var artist = TrackNormalizer.NormalizeForCompare(t.Artist);
+                _byName.TryAdd((TrackNormalizer.NormalizeForCompare(t.Title), artist), t);
+                var plain = PlainTitle(t.Title);
+                if (!_byPlainTitle.TryGetValue(plain, out var same)) _byPlainTitle[plain] = same = [];
+                same.Add((artist, t));
             }
         }
 
@@ -106,18 +119,14 @@ public class M3uImporter
             if (titleNorm.Length > 0 && artistNorm.Length > 0)
             {
                 // Whole names only: "Love" must not take "Love of My Life".
-                foreach (var (title, _, artist, track) in _byText)
-                {
-                    if (title == titleNorm && artist == artistNorm)
-                        return new M3uImportMatch(entry, track, M3uMatchType.ArtistTitleMatch);
-                }
+                if (_byName.TryGetValue((titleNorm, artistNorm), out var byName))
+                    return new M3uImportMatch(entry, byName, M3uMatchType.ArtistTitleMatch);
                 // Then without "(Radio Edit)", "[Official Video]" and the like on either side.
                 var plain = PlainTitle(entry.Title!);
-                foreach (var (_, title, artist, track) in _byText)
-                {
-                    if (plain.Length > 0 && title == plain && artist.Contains(artistNorm, StringComparison.Ordinal))
-                        return new M3uImportMatch(entry, track, M3uMatchType.ArtistTitleMatch);
-                }
+                if (plain.Length > 0 && _byPlainTitle.TryGetValue(plain, out var same))
+                    foreach (var (artist, track) in same)
+                        if (artist.Contains(artistNorm, StringComparison.Ordinal))
+                            return new M3uImportMatch(entry, track, M3uMatchType.ArtistTitleMatch);
             }
 
             return new M3uImportMatch(entry, null, M3uMatchType.NotFound);

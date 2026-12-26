@@ -83,8 +83,9 @@ public sealed partial class SpotifyImportViewModel(LibraryService library, Func<
             var liked = LocalizationService.Instance["SpotifyFile_Liked"];
             var rows = await Task.Run(() =>
             {
-                var importer = new M3uImporter(library);
-                return SpotifyExport.Read(path).Select(l => new SpotifyListRow(l.IsLiked ? liked : l.Name, importer.Match(l.Songs, null))).ToList();
+                var lists = SpotifyExport.Read(path);
+                var previews = new M3uImporter(library).MatchAll(lists.Select(l => l.Songs));
+                return lists.Zip(previews, (l, preview) => new SpotifyListRow(l.IsLiked ? liked : l.Name, preview)).ToList();
             });
             foreach (var row in rows) row.PropertyChanged += (_, _) => Recount();
             Rows = rows;

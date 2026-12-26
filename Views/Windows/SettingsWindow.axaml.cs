@@ -153,7 +153,7 @@ public partial class SettingsWindow : Window
         PageHost.PageTransition = EffectsTierResolver.Shared.Current == EffectsTier.Minimal
             ? new CrossFade(System.TimeSpan.Zero) // null would strand a page that is mid-fade at opacity 0 (blank tab)
             : new CrossFade(System.TimeSpan.FromMilliseconds(200));
-        PageHost.Content = page;
+        PageHost.Show(page);
         // A cached page keeps its old scroll offset (or scrolls to a focused control); open every tab at the top.
         if ((page as ContentControl)?.Content is ScrollViewer sv)
         {

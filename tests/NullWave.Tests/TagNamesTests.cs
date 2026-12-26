@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using NullWave.Helpers;
+using NullWave.Models;
 using NullWave.Services.Integration;
 using Xunit;
 
@@ -42,4 +43,24 @@ public class TagNamesTests
     [Fact]
     public void The_common_spellings_are_known_to_the_profile_chart() =>
         Assert.All(new[] { "hip hop", "rnb", "lo fi", "synth pop", "k pop" }, t => Assert.NotNull(TagTaxonomy.Normalize(TagNames.Clean([t]).Single())));
+
+    [Fact]
+    public void Genre_shares_count_a_song_once_per_genre_and_skip_songs_without_tags()
+    {
+        Track[] songs =
+        [
+            new() { Tags = [" House ", "TECHNO"] },  // two words of one genre: once
+            new() { Tags = ["synth"] },              // Electronic and Synthwave
+            new() { Tags = ["K-Pop", "unknown"] },
+            new() { Tags = ["unknown"] },            // has tags, so it counts in the total
+            new() { Tags = [] },
+        ];
+        var shares = TagTaxonomy.ComputeDistribution(songs, TagTaxonomy.GenreAxes);
+        Assert.Equal(TagTaxonomy.GenreAxes.Keys, shares.Keys);
+        Assert.Equal(0.5, shares["Electronic"]);
+        Assert.Equal(0.25, shares["Synthwave"]);
+        Assert.Equal(0.25, shares["Pop"]);
+        Assert.Equal(0, shares["Dance"]);
+        Assert.All(TagTaxonomy.ComputeDistribution([], TagTaxonomy.MoodAxes).Values, v => Assert.Equal(0, v));
+    }
 }

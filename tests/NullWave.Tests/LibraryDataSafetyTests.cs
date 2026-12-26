@@ -230,4 +230,31 @@ public sealed class LibraryDataSafetyTests : IDisposable
         var kept = fresh.GetAll().Single();
         Assert.True(fresh.IsDuplicate(new Track { Title = kept.Title, Artist = kept.Artist }));
     }
+
+    [Fact]
+    public void The_check_for_duplicates_follows_every_change_of_a_song()
+    {
+        static Track Named(string title, string url) => new() { Title = title, Artist = "Band", Url = url, Source = TrackSource.YouTube };
+        var song = Named("First name", "https://example.org/1");
+        Assert.True(_library.Add(song));
+        song.Album = "Album";
+        _library.Update(song); // nothing that tells songs apart
+        Assert.False(_library.Add(Named("First name", "https://example.org/2")));
+        Assert.False(_library.Add(Named("Other", "https://example.org/1")));
+
+        song.Title = "Second name";
+        _library.Update(song);
+        Assert.False(_library.Add(Named("Second name", "https://example.org/3")));
+        Assert.True(_library.Add(Named("First name", "https://example.org/4")));
+
+        var other = _library.GetAll().Single(t => t.Title == "First name");
+        other.Title = "Third name"; // changed, and saved only after another song was
+        song.Album = "Album 2";
+        _library.Update(song);
+        _library.Update(other);
+        Assert.False(_library.IsDuplicate(Named("First name", "https://example.org/5")));
+        Assert.True(_library.IsDuplicate(Named("Third name", "https://example.org/5")));
+        _library.Remove(song.Id);
+        Assert.False(_library.IsDuplicate(Named("Second name", "https://example.org/1")));
+    }
 }

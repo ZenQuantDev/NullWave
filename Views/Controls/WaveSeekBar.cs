@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics;
 using Avalonia;
 using Avalonia.Automation.Peers;
+using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Media;
@@ -61,6 +62,7 @@ public class WaveSeekBar : RangeBase
     private const double W1 = 0.55,  W2 = 0.25,  W3 = 0.20;
 
     private readonly DispatcherTimer _timer;
+    private Window? _window;
     private readonly Stopwatch _clock = Stopwatch.StartNew();
     private long _lastTicks;
     private double _p1, _p2, _p3, _p4, _p5;
@@ -140,6 +142,8 @@ public class WaveSeekBar : RangeBase
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
+        _window = TopLevel.GetTopLevel(this) as Window;
+        if (_window != null) _window.PropertyChanged += OnWindowChanged;
         UpdateTimer();
     }
 
@@ -147,13 +151,20 @@ public class WaveSeekBar : RangeBase
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnDetachedFromVisualTree(e);
+        if (_window != null) _window.PropertyChanged -= OnWindowChanged;
+        _window = null;
         _timer.Stop();
+    }
+
+    private void OnWindowChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property == Window.WindowStateProperty) UpdateTimer();
     }
 
     private void UpdateTimer()
     {
         // A hidden parent does not count: nothing tells when it is shown again. OnTick draws nothing meanwhile.
-        if (!Animate || !IsVisible || !this.IsAttachedToVisualTree())
+        if (!Animate || !IsVisible || !this.IsAttachedToVisualTree() || _window?.WindowState == WindowState.Minimized)
         {
             _timer.Stop();
             if (!Animate) { _amp = 0; InvalidateVisual(); }

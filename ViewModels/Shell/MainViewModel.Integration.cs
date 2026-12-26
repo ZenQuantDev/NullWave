@@ -188,7 +188,7 @@ public partial class MainViewModel
             var timer = _libRefreshTimer;
             if (timer == null)
             {
-                timer = _libRefreshTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(120) };
+                timer = _libRefreshTimer = new DispatcherTimer();
                 timer.Tick += (_, _) =>
                 {
                     timer.Stop();
@@ -200,7 +200,9 @@ public partial class MainViewModel
                     Settings.SetHasSongs(_library.GetAll().Count > 0);
                 };
             }
-            timer.Stop();
+            var wait = _libRefreshPace.Next(Environment.TickCount64);
+            if (timer.IsEnabled) return; // it is coming; starting again would put it off for the whole import
+            timer.Interval = TimeSpan.FromMilliseconds(wait);
             timer.Start();
         });
     }

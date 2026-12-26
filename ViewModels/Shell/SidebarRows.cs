@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -25,11 +26,26 @@ internal static class SidebarRows
     };
 
     /// <summary>Puts the rows in the saved order. Rows the settings do not know keep their order and come last.</summary>
-    public static void Sort<T>(ObservableCollection<T> rows, List<string>? saved) where T : notnull
+    public static void Sort<T>(ObservableCollection<T> rows, List<string>? saved) where T : notnull => Sync(rows, Sorted(rows, saved));
+
+    /// <summary>These rows in the saved order.</summary>
+    public static List<T> Sorted<T>(IEnumerable<T> rows, List<string>? saved) where T : notnull =>
+        saved is { Count: > 0 } ? rows.OrderBy(r => saved.IndexOf(Key(r)) is var i and >= 0 ? i : int.MaxValue).ToList() : rows.ToList();
+
+    /// <summary>Makes the rows the wanted ones and leaves every row that stays alone: drawing one costs about 10 ms.</summary>
+    public static void Sync<T>(ObservableCollection<T> rows, List<T> wanted) where T : notnull
     {
-        if (saved is not { Count: > 0 }) return;
-        var sorted = rows.OrderBy(r => saved.IndexOf(Key(r)) is var i and >= 0 ? i : int.MaxValue).ToList();
-        for (var i = 0; i < sorted.Count; i++)
-            if (rows.IndexOf(sorted[i]) is var from && from != i) rows.Move(from, i);
+        var keep = wanted.ToHashSet();
+        for (var i = rows.Count - 1; i >= 0; i--)
+            if (!keep.Contains(rows[i])) rows.RemoveAt(i);
+
+        for (var i = 0; i < wanted.Count; i++)
+        {
+            if (i < rows.Count && rows[i].Equals(wanted[i])) continue;
+            var from = rows.IndexOf(wanted[i]);
+            if (from < 0) rows.Insert(i, wanted[i]);
+            else if (from == i + 1) rows.Move(i, Math.Min(wanted.IndexOf(rows[i]), rows.Count - 1)); // this row went down: one move, not one for each row it passed
+            else rows.Move(from, i);
+        }
     }
 }

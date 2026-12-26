@@ -66,6 +66,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     private bool _initialMoodPlaylistRun;
     private bool _deferredInitializationStarted;
     private DispatcherTimer? _libRefreshTimer;
+    private readonly RefreshPace _libRefreshPace = new();
     private readonly System.Collections.Generic.HashSet<string> _runningMaintenance = new();
     private ProviderRegistry _providerRegistry = null!;
     private RadioStreamHealer _radioHealer = null!;

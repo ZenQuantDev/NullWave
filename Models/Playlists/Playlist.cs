@@ -10,9 +10,19 @@ public class Playlist : NotifyBase
     private bool _isPinned;
     private Guid? _folderId;
     private string? _customArtPath;
+    private string _name = string.Empty;
 
     public Guid Id { get; set; } = Guid.NewGuid();
-    public string Name { get; set; } = string.Empty;
+    public string Name
+    {
+        get => _name;
+        set
+        {
+            if (!SetField(ref _name, value)) return;
+            OnPropertyChanged(nameof(IconKind)); // a playlist named "Null" looks different
+            OnPropertyChanged(nameof(ArtPath));
+        }
+    }
     public string? Description { get; set; }
     public DateTime DateCreated { get; set; } = DateTime.UtcNow;
     

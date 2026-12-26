@@ -21,11 +21,20 @@ public static class TrackCollections
         string.IsNullOrWhiteSpace(t.Album) ? "" : $"{t.Album.Trim().ToLowerInvariant()}\u001f{ArtistKey(t)}";
 
     /// <summary>Grouping key for an artist: the normalised main artist (guests are ignored).</summary>
-    public static string ArtistKey(Track t) => TrackNormalizer.NormalizeArtistKey(MainArtist(t.Artist));
+    public static string ArtistKey(Track t)
+    {
+        var artist = t.Artist ?? "";
+        if (Keys.TryGetValue(artist, out var known)) return known;
+        if (Keys.Count >= 50_000) Keys.Clear(); // simple bound, as in TrackNormalizer.NormalizeForCompare
+        return Keys[artist] = TrackNormalizer.NormalizeArtistKey(MainArtist(artist));
+    }
+
+    // Every page asks for the key of every song.
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> Keys = new(StringComparer.Ordinal);
 
     /// <summary>Real albums only: a track with no album tag is on no card.</summary>
     public static List<TrackCollection> Albums(IEnumerable<Track> tracks) =>
-        Group(tracks.Where(t => AlbumKey(t).Length > 0), AlbumKey, t => t.Album!.Trim());
+        Group(tracks.Where(t => !string.IsNullOrWhiteSpace(t.Album)), AlbumKey, t => t.Album!.Trim());
 
     /// <summary>One card per main artist.</summary>
     public static List<TrackCollection> Artists(IEnumerable<Track> tracks) => Group(tracks, ArtistKey, t => MainArtist(t.Artist));

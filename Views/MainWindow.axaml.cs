@@ -145,7 +145,7 @@ public partial class MainWindow : Window
                 _ => page.DataContext
             };
 
-            PageHost.Content = page;
+            PageHost.Show(page);
         }
     }
 
