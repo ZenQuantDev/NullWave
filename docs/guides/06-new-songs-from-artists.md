@@ -6,7 +6,7 @@
 
 - "In the library" is asked only for kind `single`. For an album it would hide a new album whose title song the user has.
 
-**Built on 26-Dec-2026, hidden, with MusicBrainz instead of Deezer.** [Deezer's terms](https://developers.deezer.com/termsofuse) (read on 26-Dec-2026) allow access only to developers Deezer approved, and no own database of its content. MusicBrainz needs no key and is already in the app. **What differs from the text below:**
+**Built on 26-Dec-2026, hidden, with MusicBrainz instead of Deezer** (the Deezer plugin itself was removed the same day). [Deezer's terms](https://developers.deezer.com/termsofuse) (read on 26-Dec-2026) allow access only to developers Deezer approved, and no own database of its content. MusicBrainz needs no key and is already in the app. **What differs from the text below:**
 
 - Contracts 1.4: `FindArtistsAsync(name, limit, ct)` and `GetReleasesAsync(artistId, DateOnly since, ct)`; null means "no answer". `ArtistHit` has `About` (country, kind) instead of a picture and fans. MusicBrainz plugin 1.1.0.
 - Live, remix, compilation, DJ mix and demo releases are left out, and so are releases with only a year. "(Taylor's Version)" counts as new.

@@ -1,0 +1,75 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:NullWave.ViewModels.Settings"
+        xmlns:loc="using:NullWave.Helpers.Localization"
+        x:Class="NullWave.Views.Dialogs.SyncWindow"
+        x:DataType="vm:SyncViewModel"
+        Width="560" Height="640" MinWidth="360" MinHeight="360"
+        WindowStartupLocation="CenterOwner"
+        Background="{StaticResource BrushBase}">
+    <DockPanel Margin="{DynamicResource DialogPaddingTight}">
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,12,0,0">
+            <Button Classes="secondary" Content="{loc:Loc Sync_Now}" Command="{Binding SyncNowCommand}" IsEnabled="{Binding !IsBusy}"/>
+            <Button Classes="primary" Content="{loc:Loc Sync_Start}" Command="{Binding StartCommand}" IsVisible="{Binding NeedsYes}" IsEnabled="{Binding !IsBusy}"/>
+        </StackPanel>
+        <ScrollViewer>
+            <StackPanel Spacing="12" Margin="0,0,12,0">
+                <TextBlock Classes="setting-note" Text="{loc:Loc Sync_What}" TextWrapping="Wrap"/>
+                <StackPanel>
+                    <CheckBox Content="{loc:Loc Sync_Favorites}" IsChecked="{Binding Favorites}"/>
+                    <CheckBox Content="{loc:Loc Sync_Playlists}" IsChecked="{Binding Playlists}"/>
+                    <CheckBox Content="{loc:Loc Sync_Plays}" IsChecked="{Binding Plays}"/>
+                    <CheckBox Content="{loc:Loc Sync_Settings}" IsChecked="{Binding Settings}"/>
+                    <CheckBox Content="{loc:Loc Sync_ByItself}" IsChecked="{Binding ByItself}" Margin="0,8,0,0"/>
+                </StackPanel>
+
+                <StackPanel Spacing="4">
+                    <TextBlock Classes="setting-title" Text="{Binding Status}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+                    <TextBlock Classes="setting-desc" Text="{Binding Details}" TextWrapping="Wrap" IsVisible="{Binding Details, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                </StackPanel>
+
+                <StackPanel Spacing="6" IsVisible="{Binding HasQuestions}">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Classes="setting-title" Text="{loc:Loc Sync_Questions}" VerticalAlignment="Center"/>
+                        <Button Grid.Column="1" Classes="ghost" Content="{loc:Loc Sync_AllMine}" Command="{Binding KeepAllMineCommand}"/>
+                    </Grid>
+                    <ItemsControl ItemsSource="{Binding Questions}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:SyncQuestionRow">
+                                <Border Classes="settings-card" Margin="0,0,0,6">
+                                    <StackPanel Spacing="8">
+                                        <TextBlock Text="{Binding Text}" TextWrapping="Wrap"/>
+                                        <WrapPanel>
+                                            <Button Classes="secondary" Margin="0,0,8,0" Content="{Binding Mine}" CommandParameter="{Binding}"
+                                                    Command="{Binding $parent[ItemsControl].((vm:SyncViewModel)DataContext).KeepMineCommand}"/>
+                                            <Button Classes="secondary" Content="{Binding Theirs}" CommandParameter="{Binding}"
+                                                    Command="{Binding $parent[ItemsControl].((vm:SyncViewModel)DataContext).TakeTheirsCommand}"/>
+                                        </WrapPanel>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <StackPanel Spacing="6" IsVisible="{Binding Pairs.Count}">
+                    <TextBlock Classes="setting-title" Text="{loc:Loc Sync_Unsure}" TextWrapping="Wrap"/>
+                    <ItemsControl ItemsSource="{Binding Pairs}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:SyncPairRow">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,4">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Ours}" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Classes="setting-note" Text="{Binding Theirs}" TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                    <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc Sync_SameSong}" CommandParameter="{Binding}"
+                                            Command="{Binding $parent[ItemsControl].((vm:SyncViewModel)DataContext).JoinCommand}"/>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

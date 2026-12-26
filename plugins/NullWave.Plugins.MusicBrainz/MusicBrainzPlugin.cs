@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Net;
 using System.Text;
 using System.Text.Json;
 using System.Threading;
@@ -18,6 +19,8 @@ public sealed class MusicBrainzPlugin : IMetadataProvider
 {
     private const string Api = "https://musicbrainz.org/ws/2";
     private static readonly TimeSpan MinGap = TimeSpan.FromMilliseconds(1100);
+    // It answers "busy, try again in a second" to about every second request. Five fit into the 8 seconds the app waits.
+    private const int Attempts = 5;
     private static readonly SemaphoreSlim Gate = new(1, 1);
     private static DateTime _lastCall = DateTime.MinValue;
     private IPluginHost? _host;
@@ -53,11 +56,11 @@ public sealed class MusicBrainzPlugin : IMetadataProvider
     public async Task<TrackDetails?> GetTrackInfoAsync(string title, string artist, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(title)) return null;
-        var query = string.IsNullOrWhiteSpace(artist)
-            ? $"recording:{Phrase(title)}"
-            : $"recording:{Phrase(title)} AND artist:{Phrase(artist)}";
-        using var doc = await GetJsonAsync($"{Api}/recording?query={Uri.EscapeDataString(query)}&limit=1&fmt=json", ct);
-        return doc == null ? null : ParseRecording(doc.RootElement);
+        // A famous song has hundreds of recordings with the same score, most of them concerts: the weights bring the released ones to the front.
+        var query = $"+recording:{Phrase(title)}" + (string.IsNullOrWhiteSpace(artist) ? "" : $" +artist:{Phrase(artist)}")
+            + " -video:true -comment:live status:official^50 primarytype:album^20 primarytype:single^10";
+        using var doc = await GetJsonAsync($"{Api}/recording?query={Uri.EscapeDataString(query)}&limit=25&fmt=json", ct);
+        return doc == null ? null : ParseRecording(doc.RootElement, title);
     }
 
     public async Task<ArtistDetails?> GetArtistInfoAsync(string artist, CancellationToken ct = default)
@@ -84,7 +87,16 @@ public sealed class MusicBrainzPlugin : IMetadataProvider
 
     private async Task<JsonDocument?> GetJsonAsync(string url, CancellationToken ct)
     {
-        if (_host == null || State != PluginState.Available) return null;
+        for (var left = Attempts; ; left--)
+        {
+            var (doc, busy) = await AskAsync(url, ct);
+            if (!busy || left <= 1) return doc;
+        }
+    }
+
+    private async Task<(JsonDocument? Doc, bool Busy)> AskAsync(string url, CancellationToken ct)
+    {
+        if (_host == null || State != PluginState.Available) return (null, false);
 
         await Gate.WaitAsync(ct);
         try
@@ -97,10 +109,10 @@ public sealed class MusicBrainzPlugin : IMetadataProvider
             if (!response.IsSuccessStatusCode)
             {
                 _host.Log(LogLevel.Debug, $"Request failed with HTTP {(int)response.StatusCode}");
-                return null;
+                return (null, response.StatusCode == HttpStatusCode.ServiceUnavailable);
             }
             await using var stream = await response.Content.ReadAsStreamAsync(ct);
-            return await JsonDocument.ParseAsync(stream, cancellationToken: ct);
+            return (await JsonDocument.ParseAsync(stream, cancellationToken: ct), false);
         }
         finally
         {
@@ -112,24 +124,35 @@ public sealed class MusicBrainzPlugin : IMetadataProvider
     internal static string Phrase(string value) =>
         "\"" + value.Trim().Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
 
-    internal static TrackDetails? ParseRecording(JsonElement root)
+    internal static TrackDetails? ParseRecording(JsonElement root, string wanted)
     {
-        if (!root.TryGetProperty("recordings", out var recordings) || recordings.ValueKind != JsonValueKind.Array ||
-            recordings.GetArrayLength() == 0)
-            return null;
-
-        var rec = recordings[0];
-        var title = rec.TryGetProperty("title", out var t) ? t.GetString() : null;
-        var artist = Credit(rec);
+        // The album version is the one with this very title that came out on the most studio releases.
+        var rec = List(root, "recordings").OrderByDescending(r => Plain(Text(r, "title")) == Plain(wanted)).ThenByDescending(r => Length(r) != null)
+            .ThenByDescending(r => StudioReleases(r).Count()).FirstOrDefault();
+        var title = Text(rec, "title");
+        var artist = title == null ? null : Credit(rec);
         if (string.IsNullOrWhiteSpace(title) || string.IsNullOrWhiteSpace(artist)) return null;
 
-        string? art = null;
-        if (rec.TryGetProperty("releases", out var releases) && releases.ValueKind == JsonValueKind.Array &&
-            releases.GetArrayLength() > 0 && releases[0].TryGetProperty("id", out var releaseId))
-            art = $"https://coverartarchive.org/release/{releaseId.GetString()}/front-500";
+        var album = StudioReleases(rec).Where(r => Kind(r) == "Album").FirstOrDefault();
+        var release = new[] { album }.Concat(StudioReleases(rec)).Concat(List(rec, "releases")).FirstOrDefault(r => Text(r, "id") != null);
+        var art = Text(Group(release), "id") is { } group ? $"https://coverartarchive.org/release-group/{group}/front-500"
+            : Text(release, "id") is { } id ? $"https://coverartarchive.org/release/{id}/front-500" : null;
 
-        return new TrackDetails(title, artist) { Tags = Tags(rec), AlbumArtUrl = art };
+        return new TrackDetails(title, artist) { Tags = Tags(rec), AlbumArtUrl = art, Album = Text(album, "title"), Duration = Length(rec) };
     }
+
+    private static string Plain(string? title) => string.Concat((title ?? "").Where(char.IsLetterOrDigit)).ToLowerInvariant();
+
+    private static TimeSpan? Length(JsonElement rec) =>
+        rec.TryGetProperty("length", out var l) && l.ValueKind == JsonValueKind.Number && l.TryGetInt32(out var ms) && ms > 0 ? TimeSpan.FromMilliseconds(ms) : null;
+
+    private static JsonElement Group(JsonElement release) =>
+        release.ValueKind == JsonValueKind.Object && release.TryGetProperty("release-group", out var g) ? g : default;
+
+    private static string? Kind(JsonElement release) => Text(Group(release), "primary-type");
+
+    private static IEnumerable<JsonElement> StudioReleases(JsonElement rec) => List(rec, "releases")
+        .Where(r => Text(r, "status") == "Official" && Kind(r) is "Album" or "EP" or "Single" && !List(Group(r), "secondary-types").Any());
 
     internal static ArtistDetails? ParseArtist(JsonElement root)
     {

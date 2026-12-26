@@ -158,6 +158,7 @@ public partial class MainViewModel
         _pluginHosts = new PluginHostFactory(_prefsService, _keyStore, _library);
         Settings = new SettingsViewModel(_keyStore, _secureDelete, _prefsService, _localAI, _plugins, _providerRegistry, _pluginHosts);
         WireGames(dbService);
+        WireSync(dbService);
         Settings.DownloadQueuePausedChanged += paused => { if (paused) _downloadService.PauseQueue(); else _downloadService.ResumeQueue(); };
         Settings.PluginRuntime = _pluginRuntime = new PluginRuntime(_plugins, _providerRegistry, _discoveredPlugins, _pluginHosts,
             manifest => PluginEnabledState.Resolve(_prefsService.Current, manifest.Id, manifest.EnabledByDefault),

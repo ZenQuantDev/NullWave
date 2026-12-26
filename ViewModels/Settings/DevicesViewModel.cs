@@ -21,7 +21,7 @@ using Serilog;
 namespace NullWave.ViewModels.Settings;
 
 /// <summary>A paired device in the list, with its state in words ("Online", "Last seen: 2 hours ago").</summary>
-public sealed record DeviceRow(PairedDevice Device, bool IsOnline, string State, bool CanRemote = false)
+public sealed record DeviceRow(PairedDevice Device, bool IsOnline, string State, bool CanRemote = false, bool CanSync = false)
 {
     /// <summary>Same form as the code on that device's own profile. Only to look at: trust uses the full key.</summary>
     public string ShortKey { get; } = IdentityService.ShortForm(Device.KeyHash);
@@ -92,7 +92,9 @@ public partial class DevicesViewModel : ObservableObject, IDisposable
                 RunCommand = c => RunCommand?.Invoke(c) ?? Task.FromResult(false),
                 NowPlaying = () => NowPlaying?.Invoke() ?? Task.FromResult<PeerNow?>(null),
                 SetVolume = v => SetVolume?.Invoke(v) ?? Task.FromResult(false),
+                GiveSync = !ShowSync ? null : key => Dispatcher.UIThread.InvokeAsync(() => Sync!.GiveAsync(key)),
             };
+            StartSync(_node);
             _node.ListOffered += offer => Dispatcher.UIThread.Post(() => ShowOffer(offer));
             _node.DevicePaired += device => Dispatcher.UIThread.Post(() =>
             {
@@ -100,7 +102,7 @@ public partial class DevicesViewModel : ObservableObject, IDisposable
                 ClearInvite(); // single use
                 Status = L("Settings_Devices_PairedWith", device.Name);
             });
-            _node.LinksChanged += () => Dispatcher.UIThread.Post(Refresh);
+            _node.LinksChanged += () => Dispatcher.UIThread.Post(() => { Refresh(); SyncNewlyOnline(); });
             return _node;
         }
     }
@@ -395,7 +397,7 @@ public partial class DevicesViewModel : ObservableObject, IDisposable
         {
             var online = _node?.IsOnline(device.KeyHash) == true;
             Devices.Add(new DeviceRow(device, online, ShowLinks ? StateOf(device, online) : string.Empty,
-                ShowLinks && _node?.Can(device.KeyHash, PeerProtocol.CanRemote) == true));
+                ShowLinks && _node?.Can(device.KeyHash, PeerProtocol.CanRemote) == true, ShowSync && device.IsMine));
         }
         OnPropertyChanged(nameof(HasNoDevices));
     }
@@ -407,5 +409,9 @@ public partial class DevicesViewModel : ObservableObject, IDisposable
             ? L("Settings_Devices_LastSeen", RelativeTimeConverter.Instance.Convert(seen, typeof(string), null, CultureInfo.CurrentCulture) ?? "")
             : string.Empty;
 
-    public void Dispose() => _node?.Dispose();
+    public void Dispose()
+    {
+        _look?.Stop();
+        _node?.Dispose();
+    }
 }

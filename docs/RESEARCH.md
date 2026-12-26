@@ -104,6 +104,51 @@ Candidates (two per theme; licences read from the source API or file page on 202
 | space | Earthrise, Apollo 8 (AS08-14-2383) | NASA, public domain | https://images.nasa.gov/details/as08-14-2383 |
 | space | The Blue Marble, Apollo 17 (AS17-148-22727) | NASA, public domain | https://images.nasa.gov/details/as17-148-22727 |
 
+**The 40 shown to the owner on 26-Dec-2026** (licence read from the museum's or NASA's catalogue; open every source page once more before publishing). The Art Institute of Chicago refuses scripts, so nothing is from there. **The owner keeps all of them except number 15** (26-Dec-2026), so 39 pictures; the numbers stay as they were shown.
+
+| # | Picture | Licence | Source page |
+|---|---|---|---|
+| 1 | Twilight in the Wilderness, Frederic Edwin Church (3400x2123) | Cleveland Museum of Art, CC0 | https://clevelandart.org/art/1965.233 |
+| 2 | Mount Vesuvius at Midnight, Albert Bierstadt (3400x2394) | Cleveland Museum of Art, CC0 | https://clevelandart.org/art/1949.541 |
+| 3 | Evening Mood-Lidingö, Eugène Jansson (3400x1803) | Cleveland Museum of Art, CC0 | https://clevelandart.org/art/2005.4 |
+| 4 | Mount Starr King, Yosemite, Albert Bierstadt (3400x2303) | Cleveland Museum of Art, CC0 | https://clevelandart.org/art/1922.684 |
+| 5 | Fir Trees and Storm Clouds, Albert Bierstadt (3400x2490) | Cleveland Museum of Art, CC0 | https://clevelandart.org/art/1982.37 |
+| 6 | An Eruption of Vesuvius, Johan Christian Dahl (3907x2629) | The Met, CC0 | https://www.metmuseum.org/art/collection/search/438159 |
+| 7 | Landscape with a Windmill, Jacob van Ruisdael (3400x2451) | Cleveland Museum of Art, CC0 | https://clevelandart.org/art/1967.19 |
+| 8 | Feige Waterfall (Feigefossen), Lysterfjord, Norway, Johan Christian Clausen Dahl (3400x2464) | Cleveland Museum of Art, CC0 | https://clevelandart.org/art/2019.76 |
+| 9 | Early Morning After a Storm at Sea, Winslow Homer (3400x2050) | Cleveland Museum of Art, CC0 | https://clevelandart.org/art/1924.195 |
+| 10 | Northeaster, Winslow Homer (3811x2613) | The Met, CC0 | https://www.metmuseum.org/art/collection/search/11130 |
+| 11 | Labrador Coast, William Bradford (3400x2021) | Cleveland Museum of Art, CC0 | https://clevelandart.org/art/1965.234 |
+| 12 | The Burning of the Houses of Lords and Commons, 16 October 1834, Joseph Mallord William Turner (3400x2525) | Cleveland Museum of Art, CC0 | https://clevelandart.org/art/1942.647 |
+| 13 | View of Schroon Mountain, Essex County, New York, After a Storm, Thomas Cole (3400x2086) | Cleveland Museum of Art, CC0 | https://clevelandart.org/art/1917.1335 |
+| 14 | The Oxbow (View from Mount Holyoke), Thomas Cole (4000x2733) | The Met, CC0 | https://www.metmuseum.org/art/collection/search/10497 |
+| 15 (not used) | Sunset on the River Oise, Charles François Daubigny (3400x1914) | Cleveland Museum of Art, CC0 | https://clevelandart.org/art/1964.289 |
+| 16 | View of Florence, Thomas Cole (3400x2093) | Cleveland Museum of Art, CC0 | https://clevelandart.org/art/1961.39 |
+| 17 | Sunny Autumn Day, George Inness (3400x2576) | Cleveland Museum of Art, CC0 | https://clevelandart.org/art/1956.578 |
+| 18 | Vale of Kashmir, Robert S. Duncanson (3400x1857) | Cleveland Museum of Art, CC0 | https://clevelandart.org/art/2014.12 |
+| 19 | Heart of the Andes, Frederic Edwin Church (3811x2099) | The Met, CC0 | https://www.metmuseum.org/art/collection/search/10481 |
+| 20 | The Rocky Mountains, Lander's Peak, Albert Bierstadt (3811x2284) | The Met, CC0 | https://www.metmuseum.org/art/collection/search/10154 |
+| 21 | Approaching Storm from the Alban Hills, George Inness (3400x2247) | Cleveland Museum of Art, CC0 | https://clevelandart.org/art/1927.396 |
+| 22 | Panoramic View of the Alps, Les Dents du Midi, Gustave Courbet (3400x2428) | Cleveland Museum of Art, CC0 | https://clevelandart.org/art/1964.420 |
+| 23 | The Cliff at Étretat, Gustave Courbet (3400x2829) | Cleveland Museum of Art, CC0 | https://clevelandart.org/art/1929.465 |
+| 24 | Storm Clouds, John Henry Twachtman (3400x2050) | Cleveland Museum of Art, CC0 | https://clevelandart.org/art/1935.217 |
+| 25 | Low Tide at Pourville, near Dieppe, 1882, Claude Monet (3400x2508) | Cleveland Museum of Art, CC0 | https://clevelandart.org/art/1947.196 |
+| 26 | Water Lilies (Agapanthus), Claude Monet (3400x1581) | Cleveland Museum of Art, CC0 | https://clevelandart.org/art/1960.81 |
+| 27 | Harbor of Boston, with the City in the Distance, Fitz Henry Lane (3400x2097) | Cleveland Museum of Art, CC0 | https://clevelandart.org/art/2004.35 |
+| 28 | A Mountain Stream, Julie H. Beers (3400x2010) | Cleveland Museum of Art, CC0 | https://clevelandart.org/art/2025.199 |
+| 29 | Attributes of Music, François Bonvin (3400x1835) | Cleveland Museum of Art, CC0 | https://clevelandart.org/art/1980.233 |
+| 30 | Moonlight, airglow and the Milky Way (8256x5504) | NASA, Public domain | https://images.nasa.gov/details/iss073e0982823 |
+| 31 | Reddish airglow beneath the Milky Way (8256x5504) | NASA, Public domain | https://images.nasa.gov/details/iss073e0982696 |
+| 32 | Yellow-green airglow under the stars (8256x5504) | NASA, Public domain | https://images.nasa.gov/details/iss074e0043595 |
+| 33 | Earth's limb with an aurora (5568x3712) | NASA, Public domain | https://images.nasa.gov/details/iss058e005282 |
+| 34 | Noctilucent clouds (4928x3280) | NASA, Public domain | https://images.nasa.gov/details/iss048e028394 |
+| 35 | Noctilucent clouds after sunset (8256x5504) | NASA, Public domain | https://images.nasa.gov/details/iss074e0784417 |
+| 36 | City lights, star trails and an aurora (8256x5504) | NASA, Public domain | https://images.nasa.gov/details/iss072e147691 |
+| 37 | Peeking at the Earth (Artemis II) (5568x3712) | NASA, Public domain | https://images.nasa.gov/details/art002e009286 |
+| 38 | Andromeda galaxy in infrared (4038x1743) | NASA, Public domain | https://images.nasa.gov/details/PIA26276 |
+| 39 | Tarantula nebula (Spitzer) (8832x4968) | NASA, Public domain | https://images.nasa.gov/details/PIA23646 |
+| 40 | Helix nebula (Spitzer) (4279x3559) | NASA, Public domain | https://images.nasa.gov/details/PIA09178 |
+
 Store the source URL and licence per image in the wallpaper manifest (`Services/System/WallpaperManifest.cs`) so credits can be shown even where not required.
 
 **Recommendation:** build the catalog only from NASA, Met/NGA/AIC/Smithsonian open access, NPS and PD/CC0 Commons files; exclude Unsplash and Pexels (both licences forbid this use); start with the 12 candidates above after a final per-file licence check.

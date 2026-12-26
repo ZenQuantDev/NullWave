@@ -92,7 +92,7 @@
     <BundlePlugins Condition="'$(BundlePlugins)' == ''">true</BundlePlugins>
   </PropertyGroup>
   <ItemGroup Condition="'$(BundlePlugins)' == 'true'">
-    <BundledPlugin Include="NullWave.Plugins.RadioBrowser;NullWave.Plugins.OpenWeather;NullWave.Plugins.LastFm;NullWave.Plugins.Ollama;NullWave.Plugins.LmStudio;NullWave.Plugins.LlamaCpp;NullWave.Plugins.Jan;NullWave.Plugins.KoboldCpp;NullWave.Plugins.AccuWeather;NullWave.Plugins.WeatherApi;NullWave.Plugins.OpenMeteo;NullWave.Plugins.MetNorway;NullWave.Plugins.ListenBrainz;NullWave.Plugins.LibreFm;NullWave.Plugins.MusicBrainz;NullWave.Plugins.Deezer;NullWave.Plugins.Lrclib" />
+    <BundledPlugin Include="NullWave.Plugins.RadioBrowser;NullWave.Plugins.OpenWeather;NullWave.Plugins.LastFm;NullWave.Plugins.Ollama;NullWave.Plugins.LmStudio;NullWave.Plugins.LlamaCpp;NullWave.Plugins.Jan;NullWave.Plugins.KoboldCpp;NullWave.Plugins.AccuWeather;NullWave.Plugins.WeatherApi;NullWave.Plugins.OpenMeteo;NullWave.Plugins.MetNorway;NullWave.Plugins.ListenBrainz;NullWave.Plugins.LibreFm;NullWave.Plugins.MusicBrainz;NullWave.Plugins.Lrclib" />
     <ProjectReference Include="@(BundledPlugin->'plugins/%(Identity)/%(Identity).csproj')">
       <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
       <Private>false</Private>

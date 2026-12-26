@@ -107,9 +107,10 @@ public sealed partial class PeerNode : IDisposable
     {
         var old = Find(keyHash);
         var now = _clock.GetUtcNow().UtcDateTime;
-        var device = new PairedDevice(PeerProtocol.CleanName(name), keyHash, now, old?.Access ?? DeviceAccess.ReadOnly)
+        // Paired again: what the user chose for it stays.
+        var device = (old ?? new PairedDevice("", keyHash, now)) with
         {
-            IsMine = old?.IsMine ?? false,
+            Name = PeerProtocol.CleanName(name), PairedUtc = now, EndedByPeer = false,
             LastSeenUtc = now,
             Addresses = [.. addresses.Select(a => a.ToString()).Concat(old?.Addresses ?? []).Distinct().Take(MaxAddresses)],
         };
@@ -375,6 +376,8 @@ public sealed partial class PeerNode : IDisposable
         PeerProtocol.ListGet => GivePart(peer, request),
         PeerProtocol.ListCover => await GiveCoverAsync(peer, request),
         PeerProtocol.GetNow => await TellNowAsync(peer),
+        PeerProtocol.SyncGet => await GiveSyncAsync(peer, request),
+        PeerProtocol.SyncGo => HearSync(peer),
         _ => null,
     };
 

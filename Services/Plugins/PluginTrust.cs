@@ -27,7 +27,7 @@ public static class PluginTrust
     /// A test keeps this in step with the plugins folder.</summary>
     public static readonly IReadOnlySet<string> BuiltInIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     {
-        "yt-dlp", "accuweather", "deezer", "jan", "koboldcpp", "lastfm", "librefm", "listenbrainz", "llamacpp",
+        "yt-dlp", "accuweather", "jan", "koboldcpp", "lastfm", "librefm", "listenbrainz", "llamacpp",
         "lmstudio", "lrclib", "metnorway", "musicbrainz", "ollama", "openmeteo", "openweather", "radiobrowser", "weatherapi",
     };
 

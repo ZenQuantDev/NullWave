@@ -73,8 +73,8 @@ public sealed class MetadataLookup
         };
     }
 
-    /// <summary>Deezer, the only source that tells a song's length; null while its plugin is off.</summary>
-    public IMetadataProvider? LengthSource => _others().FirstOrDefault(p => p.Id == "deezer");
+    /// <summary>MusicBrainz, the source of album version lengths; null while its plugin is off or older than 1.1.0, the first one with releases and lengths.</summary>
+    public IMetadataProvider? LengthSource => _others().FirstOrDefault(p => p.Id == "musicbrainz" && p.Capabilities.HasFlag(MetadataCapabilities.Releases));
 
     /// <summary>The first source that knows new releases of an artist; null when none is on.</summary>
     public IMetadataProvider? ReleaseSource => With(MetadataCapabilities.Releases) ?? _others().FirstOrDefault(p => p.Capabilities.HasFlag(MetadataCapabilities.Releases));

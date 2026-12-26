@@ -12,6 +12,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Settings as a file** (Settings > Maintenance): save look, sound, playback and sidebar to a file and load them on another PC or give them to a friend.
   Keys, folders, devices, songs and everything that goes online are never in it. Your current settings are saved before a file is loaded.
 
+### Changed
+
+- **MusicBrainz finds the album version of a song** instead of a concert recording, tells its album, and is asked again when it is busy.
+
+### Removed
+
+- **The Deezer plugin**: Deezer allows its service only to developers it approved. Photos of artists now need the Last.fm plugin; photos seen before stay.
+
 ## [0.7.1] - 18-Jan-2027
 
 ### Added

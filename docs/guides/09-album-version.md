@@ -9,8 +9,8 @@
 
 **Built on 26-Dec-2026, hidden. What differs from the text below:**
 
-- **Deezer's terms** (see [guide 06](06-new-songs-from-artists.md)) also touch this feature: the lengths come from the Deezer plugin 1.1.0, which is not published. MusicBrainz knows lengths too and could replace it. **The owner decides before this is shown.**
-- The count over the real library was not made: it would have sent the owner's song names to Deezer.
+- **The lengths come from MusicBrainz**, not Deezer (owner, 26-Dec-2026): read "MusicBrainz plugin 1.1.0" wherever the text below says Deezer. The plugin asks once a second and again when MusicBrainz is busy, so the count takes about a minute for 18 songs. Five "busy" answers in a row count as "not known".
+- The count over the real library was not made: it would send the owner's song names to MusicBrainz.
 - The sound is loaded once, in the format and quality of a normal download; the same file is for listening and for the swap.
 - After a crash in the middle of a swap the next start gives the song its old file back.
 - The old file waits as `~old-<id><ending>.bak` for about a minute (Undo), then goes to the recycle bin; also when NullWave closes, or at the next start.

@@ -234,6 +234,7 @@ public class SecureDeleteServiceTests : IDisposable
             File.WriteAllText(Path.Combine(dir, "wipe.pending"), "1");
             File.WriteAllText(Path.Combine(dir, "library.db.pre-restore-wal"), "old");
             File.WriteAllText(Path.Combine(dir, "removed-files.txt"), "x"); // or removed tracks stay hidden after a wipe
+            File.WriteAllText(Path.Combine(dir, "sync-counter"), "x");
             LinkFolder(Path.Combine(dir, "art", "link"), outside);
 
             Assert.True(SecureDeleteService.FinishPendingWipe(dir));
@@ -243,6 +244,7 @@ public class SecureDeleteServiceTests : IDisposable
             Assert.False(Directory.Exists(Path.Combine(dir, "art")));
             Assert.False(File.Exists(Path.Combine(dir, "library.db.pre-restore-wal")));
             Assert.False(File.Exists(Path.Combine(dir, "removed-files.txt")));
+            Assert.False(File.Exists(Path.Combine(dir, "sync-counter")));
         }
         finally
         {

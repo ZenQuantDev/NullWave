@@ -208,6 +208,46 @@ public class PlaylistService
         return true;
     }
 
+    /// <summary>Makes these playlists look like the ones of another own device; null = deleted. Nothing changes when <paramref name="save"/> throws.</summary>
+    /// <param name="save">Writes the changed playlists and deletes the others, in one transaction with the rest of the sync.</param>
+    public void UseSynced(IReadOnlyDictionary<Guid, Sync.SyncList?> lists, IReadOnlyDictionary<Guid, Track> library, Action<IReadOnlyCollection<Playlist>, IReadOnlyCollection<Guid>> save)
+    {
+        var changed = new List<(Playlist? Old, Playlist New)>();
+        foreach (var (id, list) in lists)
+        {
+            if (list == null) continue;
+            var old = GetById(id);
+            var copy = new Playlist
+            {
+                Id = id, Name = list.Name, Description = list.Description, FolderId = old?.FolderId, CustomArtPath = old?.CustomArtPath, DateCreated = old?.DateCreated ?? DateTime.UtcNow,
+                Tracks = new(list.Songs.Where(library.ContainsKey).Select(s => library[s])),
+            };
+            foreach (var track in copy.Tracks) copy.TrackDateAdded[track.Id] = old != null && old.Tracks.Contains(track) ? old.GetDateAdded(track.Id) : DateTime.UtcNow;
+            changed.Add((old, copy));
+        }
+        var deleted = lists.Where(l => l.Value == null && GetById(l.Key) != null).Select(l => l.Key).ToList();
+        save(changed.ConvertAll(c => c.New), deleted);
+        if (changed.Count + deleted.Count == 0) return;
+
+        foreach (var (old, now) in changed)
+        {
+            if (old == null) { _playlists.Add(now); continue; }
+            (old.Name, old.Description, old.TrackDateAdded) = (now.Name, now.Description, now.TrackDateAdded);
+            var gone = old.Tracks.Except(now.Tracks).ToList();
+            foreach (var track in gone) old.Tracks.Remove(track);
+            for (var i = 0; i < now.Tracks.Count; i++)
+                if (old.Tracks.IndexOf(now.Tracks[i]) is var from && from < 0) old.Tracks.Insert(i, now.Tracks[i]);
+                else if (from != i) old.Tracks.Move(from, i);
+            foreach (var track in gone) TrackTakenOut?.Invoke(old.Id, track.Id);
+        }
+        foreach (var id in deleted)
+        {
+            _deleted.Add(GetById(id)!);
+            _playlists.RemoveAll(p => p.Id == id);
+        }
+        Changed?.Invoke();
+    }
+
     /// <summary>Puts a playlist in a folder, or back at the top level when folderId is null.</summary>
     public void MovePlaylistToFolder(Guid playlistId, Guid? folderId)
     {

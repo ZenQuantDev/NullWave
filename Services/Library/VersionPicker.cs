@@ -72,14 +72,11 @@ public static partial class VersionPicker
     public static bool CanCheck(Track song) => song is { IsMusic: true, Source: TrackSource.YouTube } && song.Duration > TimeSpan.Zero && !NamesVersion(song.Title);
 
     /// <summary>Counts the songs whose file is longer than their album version, and those the source does not know.</summary>
-    /// <param name="pause">Awaited between two questions.</param>
-    public static async Task<(int Videos, int Unknown)> CountAsync(IReadOnlyList<Track> songs, Func<string, string, CancellationToken, Task<TrackDetails?>> ask,
-        Func<CancellationToken, Task> pause, IProgress<int>? progress, CancellationToken ct)
+    public static async Task<(int Videos, int Unknown)> CountAsync(IReadOnlyList<Track> songs, Func<string, string, CancellationToken, Task<TrackDetails?>> ask, IProgress<int>? progress, CancellationToken ct)
     {
         int videos = 0, unknown = 0, done = 0;
         foreach (var song in songs.Where(CanCheck))
         {
-            if (done > 0) await pause(ct);
             ct.ThrowIfCancellationRequested();
             var found = await ask(song.Title, song.Artist, ct);
             if (found?.Duration == null || !IsSameSong(song, found)) unknown++;

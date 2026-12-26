@@ -418,7 +418,7 @@ public sealed class SettingsViewBindingTests
                     new NullWave.Plugins.LastFm.LastFmPlugin(), new NullWave.Plugins.Ollama.OllamaPlugin(),
                     new NullWave.Plugins.LmStudio.LmStudioPlugin(), new NullWave.Plugins.AccuWeather.AccuWeatherPlugin(),
                     new NullWave.Plugins.OpenMeteo.OpenMeteoPlugin(), new NullWave.Plugins.ListenBrainz.ListenBrainzPlugin(),
-                    new NullWave.Plugins.MusicBrainz.MusicBrainzPlugin(), new NullWave.Plugins.Deezer.DeezerPlugin(),
+                    new NullWave.Plugins.MusicBrainz.MusicBrainzPlugin(),
                 ];
                 foreach (var plugin in bundled)
                 {

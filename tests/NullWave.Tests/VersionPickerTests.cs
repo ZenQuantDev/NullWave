@@ -102,14 +102,12 @@ public class VersionPickerTests
     {
         var songs = new[] { Song(), Song("Unknown one"), Song("Short", 214), Song("Party (Live)") };
         var asked = new List<string>();
-        var pauses = 0;
         Task<TrackDetails?> Ask(string title, string artist, CancellationToken _) { asked.Add(title); return Task.FromResult(title == "Unknown one" ? null : Found(title)); }
-        Assert.Equal((1, 1), await VersionPicker.CountAsync(songs, Ask, _ => { pauses++; return Task.CompletedTask; }, null, default));
+        Assert.Equal((1, 1), await VersionPicker.CountAsync(songs, Ask, null, default));
         Assert.Equal(["Paper Boats", "Unknown one", "Short"], asked);
-        Assert.Equal(2, pauses);
 
         using var stop = new CancellationTokenSource();
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => VersionPicker.CountAsync(songs, Ask, _ => { stop.Cancel(); return Task.CompletedTask; }, null, stop.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => VersionPicker.CountAsync(songs, (title, artist, t) => { stop.Cancel(); return Ask(title, artist, t); }, null, stop.Token));
         Assert.Equal(4, asked.Count);
     }
 }

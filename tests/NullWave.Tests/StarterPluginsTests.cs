@@ -36,7 +36,7 @@ public class StarterPluginsTests
 
     [Fact]
     public void A_new_user_gets_the_free_set_and_ollama() =>
-        Assert.Equal(["deezer", "lrclib", "musicbrainz", "ollama", "openmeteo", "radiobrowser"], Ticked(new Preferences(), afterSetup: true));
+        Assert.Equal(["lrclib", "musicbrainz", "ollama", "openmeteo", "radiobrowser"], Ticked(new Preferences(), afterSetup: true));
 
     [Fact]
     public void After_the_update_only_what_was_on_is_ticked()

@@ -13,7 +13,6 @@ public static class NetworkHosts
         new("www.googleapis.com", "YouTube metadata", "youtube", RequiresKey: true),
         new("img.youtube.com", "YouTube thumbnails", "youtube"),
         new("youtube.com", "Playlists you follow (read by yt-dlp)", "yt-dlp"),
-        new("api.deezer.com", "Deezer metadata, artwork and song lengths", "deezer"),
         new("lrclib.net", "LRCLIB lyrics", "lrclib"),
         new("musicbrainz.org", "MusicBrainz metadata, and new releases of artists you follow", "musicbrainz"),
         new("api.acoustid.org", "Finds out what a song is by its sound, only when you press Identify", null, RequiresKey: true),

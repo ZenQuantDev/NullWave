@@ -93,7 +93,7 @@ public partial class SettingsViewModel
         ToastService.Instance.Show(L("Settings_File_Done"), ToastType.Success, 10000, actionText: L("Common_Undo"), actionCallback: () => UseSettings(before));
     }
 
-    private void UseSettings(System.Collections.Generic.IReadOnlyDictionary<string, object?> values)
+    internal void UseSettings(System.Collections.Generic.IReadOnlyDictionary<string, object?> values)
     {
         _prefsService.Update(p => SettingsFile.Apply(values, p));
         OnPropertyChanged((string?)null); // all of them

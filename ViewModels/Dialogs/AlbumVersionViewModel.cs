@@ -73,9 +73,8 @@ public sealed partial class AlbumVersionViewModel(Track song, Func<string, strin
     private async Task<string> FindAsync()
     {
         var found = await ask(song.Title, song.Artist, _stop.Token);
-        if (!VersionPicker.IsSameSong(song, found)) return "Version_Unknown";
-        if (found!.Duration == null) return "Version_OldPlugin"; // Deezer 1.0.0 does not pass the length on
-        LengthText = string.Format(Text("Version_Now"), TrackEditor.FormatTime(song.Duration), TrackEditor.FormatTime(found.Duration.Value));
+        if (!VersionPicker.IsSameSong(song, found) || found?.Duration is not { } albumLength) return "Version_Unknown";
+        LengthText = string.Format(Text("Version_Now"), TrackEditor.FormatTime(song.Duration), TrackEditor.FormatTime(albumLength));
         if (VersionPicker.AlbumLength(song, found) is not { } length) return "Version_Already";
         var outcome = await search(TrackSource.YouTube, $"{song.Artist} {song.Title}", _stop.Token);
         _stop.Token.ThrowIfCancellationRequested();

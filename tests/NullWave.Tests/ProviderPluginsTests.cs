@@ -9,7 +9,6 @@ using System.Threading.Tasks;
 using NullWave.Helpers;
 using NullWave.Plugins.AccuWeather;
 using NullWave.Plugins.Contracts;
-using NullWave.Plugins.Deezer;
 using NullWave.Plugins.LastFm;
 using NullWave.Plugins.ListenBrainz;
 using NullWave.Plugins.MetNorway;
@@ -186,12 +185,12 @@ public class ProviderPluginsTests
         var details = MusicBrainzPlugin.ParseRecording(Json("""
             {"recordings":[{"id":"r1","title":"Creep","artist-credit":[{"name":"Radiohead","joinphrase":" feat. "},{"name":"Guest"}],
               "releases":[{"id":"rel-1"}],"tags":[{"count":1,"name":"grunge"},{"count":5,"name":"alternative rock"}]}]}
-            """))!;
+            """), "Creep")!;
         Assert.Equal("Creep", details.Title);
         Assert.Equal("Radiohead feat. Guest", details.Artist);
         Assert.Equal(new[] { "alternative rock", "grunge" }, details.Tags);
         Assert.Equal("https://coverartarchive.org/release/rel-1/front-500", details.AlbumArtUrl);
-        Assert.Null(MusicBrainzPlugin.ParseRecording(Json("""{"recordings":[]}""")));
+        Assert.Null(MusicBrainzPlugin.ParseRecording(Json("""{"recordings":[]}"""), "Creep"));
 
         Assert.Equal("English rock band",
             MusicBrainzPlugin.ParseArtist(Json("""{"artists":[{"name":"Radiohead","disambiguation":"English rock band"}]}"""))!.Bio);
@@ -239,23 +238,55 @@ public class ProviderPluginsTests
         Assert.Null(MusicBrainzPlugin.ReleasesUrl("x OR artist:*", new(2027, 1, 5), new(2027, 3, 1)));
     }
 
-    [Fact]
-    public void Deezer_live_shapes_parse()
-    {
-        var track = DeezerPlugin.ParseTrack(Json("""
-            {"data":[{"id":138547415,"title":"Creep","artist":{"id":399,"name":"Radiohead"},
-              "album":{"title":"Pablo Honey","cover_big":"big.jpg","cover_xl":"xl.jpg"}}],"total":1}
-            """))!;
-        Assert.Equal(("Creep", "Radiohead", "xl.jpg"), (track.Title, track.Artist, track.AlbumArtUrl));
-        Assert.Null(DeezerPlugin.ParseTrack(Json("""{"data":[],"total":0}""")));
-        foreach (var (length, seconds) in new (string, double?)[] { (""", "duration":213""", 213), ("", null), (""", "duration":0""", null), (""", "duration":"213" """, null), (""", "duration":1e300""", null) })
-            Assert.Equal(seconds, DeezerPlugin.ParseTrack(Json("""{"data":[{"title":"Creep","artist":{"name":"Radiohead"}""" + length + "}]}"))!.Duration?.TotalSeconds);
+    // Shaped like the real answer for a famous song: concerts first, the album version far down.
+    private const string ManyRecordings = """
+        {"recordings":[
+          {"title":"Creep","length":259000,"artist-credit":[{"name":"Radiohead"}],"releases":[{"id":"r1","title":"Bootleg","status":"Bootleg","release-group":{"id":"g1","primary-type":"Album","secondary-types":["Live"]}}]},
+          {"title":"Creep","artist-credit":[{"name":"Radiohead"}],"releases":[{"id":"r2","title":"Mix","status":"Official","release-group":{"id":"g2","primary-type":"Album"}},{"id":"r3","title":"Mix 2","status":"Official","release-group":{"id":"g3","primary-type":"Album"}}]},
+          {"title":"Creep (acoustic)","length":261000,"artist-credit":[{"name":"Radiohead"}],"releases":[{"id":"r4","title":"A","status":"Official","release-group":{"id":"g4","primary-type":"Single"}},{"id":"r5","title":"B","status":"Official","release-group":{"id":"g5","primary-type":"EP"}},{"id":"r6","title":"C","status":"Official","release-group":{"id":"g6","primary-type":"EP"}}]},
+          {"title":"CREEP","length":237000,"artist-credit":[{"name":"Radiohead"}],"releases":[
+            {"id":"r7","title":"Hits","status":"Official","release-group":{"id":"g7","primary-type":"Album","secondary-types":["Compilation"]}},
+            {"id":"r8","title":"Creep","status":"Official","release-group":{"id":"g8","primary-type":"Single"}},
+            {"id":"r9","title":"Pablo Honey","status":"Official","release-group":{"id":"g9","primary-type":"Album"}}]}]}
+        """;
 
-        var artist = DeezerPlugin.ParseArtist(Json("""{"data":[{"id":399,"name":"Radiohead","picture_big":"p.jpg","nb_fan":3000000}]}"""))!.Value;
-        Assert.Equal(399, artist.Id);
-        Assert.Equal("p.jpg", artist.Details.ImageUrl);
-        Assert.Equal(3000000, artist.Details.Listeners);
-        Assert.Equal(new[] { "Muse" }, DeezerPlugin.Names(Json("""{"data":[{"name":"Muse"}]}""")));
+    [Fact]
+    public void MusicBrainz_takes_the_album_version_and_not_the_first_hit()
+    {
+        var found = MusicBrainzPlugin.ParseRecording(Json(ManyRecordings), "Creep")!;
+        Assert.Equal((TimeSpan.FromSeconds(237), "Pablo Honey", "https://coverartarchive.org/release-group/g9/front-500"), (found.Duration, found.Album, found.AlbumArtUrl));
+    }
+
+    [Theory]
+    [InlineData("""{"title":"Creep","artist-credit":[{"name":"Radiohead"}]}""")]
+    [InlineData("""{"title":"Creep","length":null,"artist-credit":[{"name":"Radiohead"}],"releases":null}""")]
+    [InlineData("""{"title":"Creep","length":0,"artist-credit":[{"name":"Radiohead"}],"releases":[{"title":"No id"}]}""")]
+    [InlineData("""{"title":"Creep","length":1e300,"artist-credit":[{"name":"Radiohead"}],"releases":[{"id":"r","status":"Bootleg","title":"Tape"}]}""")]
+    public void A_recording_with_little_data_has_no_length_and_no_album(string recording)
+    {
+        var found = MusicBrainzPlugin.ParseRecording(Json("{\"recordings\":[" + recording + "]}"), "Creep")!;
+        Assert.Equal(("Radiohead", null, null), (found.Artist, found.Duration, found.Album));
+    }
+
+    [Fact]
+    public void Song_lengths_come_from_MusicBrainz()
+    {
+        var source = new MusicBrainzPlugin();
+        Assert.Same(source, new NullWave.Services.Integration.MetadataLookup(() => null, () => [new FakeReleases(), source]).LengthSource);
+        Assert.Null(new NullWave.Services.Integration.MetadataLookup(() => null, () => [new FakeReleases()]).LengthSource);
+    }
+
+    [Theory]
+    [InlineData(System.Net.HttpStatusCode.ServiceUnavailable, 2, true)] // "busy", as MusicBrainz answers about every second request
+    [InlineData(System.Net.HttpStatusCode.BadRequest, 1, false)]
+    public async Task MusicBrainz_is_asked_again_only_when_it_was_busy(System.Net.HttpStatusCode first, int requests, bool found)
+    {
+        var calls = 0;
+        var stub = new NullWave.Plugins.Testing.StubHandler(_ => ++calls == 1 ? new(first) : new() { Content = new StringContent(ManyRecordings) });
+        var plugin = new MusicBrainzPlugin();
+        await plugin.InitializeAsync(new NullWave.Plugins.Testing.FakePluginHost(http: stub));
+        Assert.Equal(found, await plugin.GetTrackInfoAsync("Creep", "Radiohead") != null);
+        Assert.Equal(requests, stub.Requests.Count);
     }
 }
 
@@ -466,7 +497,6 @@ public class NewBundledPluginsTests
     [InlineData("NullWave.Plugins.ListenBrainz", "listenbrainz", false)]
     [InlineData("NullWave.Plugins.LibreFm", "librefm", false)]
     [InlineData("NullWave.Plugins.MusicBrainz", "musicbrainz", true)]
-    [InlineData("NullWave.Plugins.Deezer", "deezer", false)]
     [InlineData("NullWave.Plugins.Lrclib", "lrclib", false)]
     public void New_bundled_plugins_load_on_this_host_and_only_the_free_keyless_ones_start_on(string project, string id, bool on)
     {

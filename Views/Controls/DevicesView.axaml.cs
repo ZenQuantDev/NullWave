@@ -34,6 +34,11 @@ public partial class DevicesView : UserControl
         else remote.Show();
     }
 
+    private void OnSync(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (sender is Button { DataContext: DeviceRow row } && DataContext is DevicesViewModel vm) vm.OpenSync?.Invoke(row.Device);
+    }
+
     private void OnAccessLoaded(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
         if (sender is ComboBox { DataContext: DeviceRow row } box) box.SelectedIndex = (int)row.Device.Access;
