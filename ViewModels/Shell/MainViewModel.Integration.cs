@@ -75,6 +75,8 @@ public partial class MainViewModel
             if (changed.Contains(nameof(Preferences.SidebarSectionOrder))) OnPropertyChanged(nameof(SidebarSectionOrder));
             if ((changed.Contains(nameof(Preferences.SidebarItemOrder)) && _prefsService.Current.SidebarItemOrder.Count == 0)
                 || (changed.Contains(nameof(Preferences.NavOrder)) && _prefsService.Current.NavOrder.Count == 0)) ResetSidebarRows();
+            if (changed.Contains(nameof(Preferences.SidebarCollapsed))) IsSidebarCollapsed = _prefsService.Current.SidebarCollapsed; // a settings file
+            if (changed.Contains(nameof(Preferences.LyricsLargeText))) Lyrics?.ShowTextSize();
             if (changed.Contains(nameof(Preferences.SidebarCollapsedSections)))
             {
                 OnPropertyChanged(nameof(IsFiltersFolded)); OnPropertyChanged(nameof(IsSourcesFolded));
@@ -283,6 +285,7 @@ public partial class MainViewModel
         _library.TrackRemovedFromLibrary += (_, id) => _downloadService.CancelTrack(id.ToString());
         _library.TrackRemovedFromLibrary += (_, id) => QueueLibraryChange(id, null);
         _playlists.TrackTakenOut += (list, id) => Player?.ForgetTrackFrom(list, id);
+        _playlists.TrackPutIn += (list, track) => Player?.AddedToList(list, track);
         Playlist.RequestCreatePlaylistName = async () =>
         {
             var dialog = new Views.Dialogs.CreatePlaylistDialog();
@@ -524,16 +527,18 @@ public partial class MainViewModel
 
     private void WireSystemNotifications()
     {
-        INativeToastSink? sink = OperatingSystem.IsWindows() ? new WindowsToastSink() : OperatingSystem.IsLinux() ? new LinuxToastSink() : null;
-        if (!DevMode.ShowFutureFeatures || sink == null) return;
-        // A refused message was allowed already, so it passes the switches with High.
-        _systemNotifications = new NativeToastQueue(sink, TimeProvider.System, SystemSummary,
-            (title, text) => ToastService.Instance.Show(text, ToastType.Info, title: title, priority: ToastPriority.High));
-        WindowsToastSink.Clicked = () => Dispatcher.UIThread.Post(() =>
+        // A click on a message brings the window back.
+        Action show = () => Dispatcher.UIThread.Post(() =>
         {
             if (Avalonia.Application.Current?.ApplicationLifetime is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime { MainWindow: Views.MainWindow window })
                 window.ShowFromTray();
         });
+        INativeToastSink? sink = OperatingSystem.IsWindows() ? new WindowsToastSink() : OperatingSystem.IsLinux() ? new LinuxToastSink(clicked: show) : null;
+        if (!DevMode.ShowFutureFeatures || sink == null) return;
+        // A refused message was allowed already, so it passes the switches with High.
+        _systemNotifications = new NativeToastQueue(sink, TimeProvider.System, SystemSummary,
+            (title, text) => ToastService.Instance.Show(text, ToastType.Info, title: title, priority: ToastPriority.High));
+        WindowsToastSink.Clicked = show;
         ToastService.Instance.Native = _systemNotifications.Offer;
         ToastService.Instance.NativeEnabled = () => _prefsService.Current.SystemNotifications;
         ToastService.Instance.AppFocused = () =>
@@ -595,7 +600,10 @@ public partial class MainViewModel
         try
         {
             if (await DialogService.Instance.ShowDialogAsync<bool>(new Views.ConfirmDialog(l["Phone_Title"], string.Format(l["Phone_Waiting"], waiting.Count) + "\n\n" + names, holdToConfirm: true)))
-                await _phoneFolder.RunNowAsync(PhoneRemoval.All);
+            {
+                _phoneTold.Waiting = 0; // what is left is another question, even when it is as many
+                await _phoneFolder.RunNowAsync(PhoneRemoval.All, only: waiting);
+            }
         }
         catch (OperationCanceledException) { }
         catch (Exception ex) { ErrorReporter.Report(ex, l["Phone_Failed"], "phone-export"); }
@@ -667,6 +675,7 @@ public partial class MainViewModel
         Playlist.UnpinRequested += p => Nav.UnpinPlaylist(p.Id);
         Playlist.PlayAllRequested += playlist => { if (playlist?.Tracks.Count > 0 && Player != null) Player.PlayPlaylist(playlist); };
         Playlist.PlaylistsChanged += () => Nav.Rebuild();
+        Playlist.OpenPlaylistGone += () => { if (CurrentPage == "Playlists") NavigateLibraryCommand.Execute(null); };
         Playlist.AttachNavigation(Nav);
         
         Playlist.BulkQueueRequested += tracks => 

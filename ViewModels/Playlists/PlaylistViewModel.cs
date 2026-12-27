@@ -178,6 +178,8 @@ public partial class PlaylistViewModel : ViewModelBase
     public event Action<Playlist>? PinRequested;
     public event Action<Playlist>? UnpinRequested;
     public event Action? PlaylistsChanged;
+    /// <summary>The playlist that was open has been deleted, here or by a sync.</summary>
+    public event Action? OpenPlaylistGone;
     public event Action<Playlist>? PlayAllRequested;
     public event Action<Track>? TrackDetailRequested;
     public event Action<IEnumerable<Track>>? BulkQueueRequested;
@@ -296,6 +298,7 @@ public partial class PlaylistViewModel : ViewModelBase
             Playlists.Add(playlist);
         SelectedPlaylist = selectedId.HasValue ? Playlists.FirstOrDefault(p => p.Id == selectedId.Value) : null;
         RefreshPinnedState();
+        if (selectedId.HasValue && SelectedPlaylist == null) OpenPlaylistGone?.Invoke();
     }
 
     private async Task CreatePlaylistAsync()
@@ -319,8 +322,10 @@ public partial class PlaylistViewModel : ViewModelBase
         _playlists.Remove(target.Id);
         NullActionLogger.PlaylistDeleted(target.Id.ToString(), nameof(PlaylistViewModel));
         Playlists.Remove(target);
-        if (SelectedPlaylist?.Id == target.Id) SelectedPlaylist = null;
+        var wasOpen = SelectedPlaylist?.Id == target.Id;
+        if (wasOpen) SelectedPlaylist = null;
         PlaylistsChanged?.Invoke();
+        if (wasOpen) OpenPlaylistGone?.Invoke();
         Log.Information("[Playlist] Removed: {Name}", target.Name);
         ToastService.Instance.Show(
             message: string.Format(L("Playlist_Toast_Deleted"), target.Name),

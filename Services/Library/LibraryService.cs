@@ -35,6 +35,8 @@ public partial class LibraryService : IDisposable
 
     public event EventHandler? LibraryChanged;
     public event EventHandler<Guid>? TrackRemovedFromLibrary;
+    /// <summary>Removed songs are back (Undo).</summary>
+    public event Action<IReadOnlyList<Track>>? TracksRestored;
     /// <summary>A duplicate (first) is about to be removed in favour of the kept track (second).</summary>
     public event Action<Guid, Track>? TrackMerged;
     /// <summary>Writes a backup copy of the library database to the given path.</summary>
@@ -248,6 +250,7 @@ public partial class LibraryService : IDisposable
         }
         _db.RunInTransaction(() => { foreach (var t in back) _db.Insert(t); });
         RememberRemoved(back.Select(t => t.FilePath), removed: false);
+        TracksRestored?.Invoke(back);
         OnLibraryChanged();
     }
 
@@ -462,8 +465,12 @@ public partial class LibraryService : IDisposable
         QueueChanged?.Invoke(this, EventArgs.Empty);
     }
     // By reference: the same track can sit in the queue twice (manual + auto-fill), and QueueEntry is a record.
-    /// <summary>Removes this exact queue entry (by reference), so two entries of one track are told apart.</summary>
-    public void RemoveFromQueue(QueueEntry entry)
+    /// <summary>The person moved an entry (null) or took this one out, so the queue is no longer as it was filled.</summary>
+    public event Action<QueueEntry?>? QueueArrangedByHand;
+
+    /// <summary>Removes this exact queue entry (by reference), so two entries of one track are told apart.
+    /// <paramref name="byHand"/> is false when the app drops one that played or left its list.</summary>
+    public void RemoveFromQueue(QueueEntry entry, bool byHand = true)
     {
         lock (_queue)
         {
@@ -471,6 +478,13 @@ public partial class LibraryService : IDisposable
             if (i < 0) return;
             _queue.RemoveAt(i);
         }
+        if (byHand) QueueArrangedByHand?.Invoke(entry);
+        QueueChanged?.Invoke(this, EventArgs.Empty);
+    }
+    /// <summary>Puts one automatic entry at this place (clamped to the queue).</summary>
+    public void InsertAutoQueue(int index, Track track)
+    {
+        lock (_queue) _queue.Insert(Math.Clamp(index, 0, _queue.Count), new QueueEntry(track, IsManual: false));
         QueueChanged?.Invoke(this, EventArgs.Empty);
     }
     /// <summary>Puts a saved queue back at start-up. Ignored if the queue already has entries.</summary>
@@ -520,6 +534,7 @@ public partial class LibraryService : IDisposable
             if (from < 0 || to < 0 || from >= _queue.Count || to >= _queue.Count) return false;
             var e = _queue[from]; _queue.RemoveAt(from); _queue.Insert(to, e);
         }
+        QueueArrangedByHand?.Invoke(null);
         QueueChanged?.Invoke(this, EventArgs.Empty);
         return true;
     }

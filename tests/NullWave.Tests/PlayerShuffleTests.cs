@@ -324,6 +324,164 @@ public sealed class PlayerShuffleTests
         File.Delete(f);
     });
 
+    [Theory]
+    [InlineData("queued", new[] { 3, 1, 2 })]  // queued by hand: heard there, not again in its place
+    [InlineData("moved", new[] { 3, 1, 2 })]   // moved up in the queue
+    [InlineData("removed", new[] { 1, 2 })]    // taken out of the queue: it does not come back
+    public Task The_last_song_of_a_playlist_plays_at_most_once(string how, int[] expected) => WithPlayer(p => p.QueueAutoFillSize = 20, (player, library, _, _) =>
+    {
+        var list = Songs(4); var songs = list.Tracks.ToList(); foreach (var t in songs) library.Add(t);
+        try
+        {
+            player.PlayPlaylist(list);
+            if (how == "queued") library.AddToQueue(songs[3].Id);
+            else if (how == "moved") library.MoveQueueItem(2, 0);
+            else library.RemoveFromQueue(library.GetQueue()[2]);
+            Assert.Equal(expected, Heard(player, songs));
+        }
+        finally { foreach (var t in songs) library.Remove(t.Id); }
+    });
+
+    [Theory, InlineData(0), InlineData(2)]
+    public Task A_song_queued_by_hand_from_further_down_is_passed_over_when_the_list_gets_there(int autoFill) => WithPlayer(p => p.QueueAutoFillSize = autoFill, (player, library, _, _) =>
+    {
+        var list = Songs(6); var songs = list.Tracks.ToList(); foreach (var t in songs) library.Add(t);
+        try
+        {
+            player.PlayPlaylist(list);
+            library.AddToQueue(songs[4].Id);
+            Assert.Equal([4, 1, 2, 3, 5], Heard(player, songs));
+        }
+        finally { foreach (var t in songs) library.Remove(t.Id); }
+    });
+
+    [Fact]
+    public Task Repeat_all_brings_back_a_song_taken_out_of_the_queue_in_the_next_round() => WithPlayer(p => p.QueueAutoFillSize = 20, (player, library, _, _) =>
+    {
+        var list = Songs(3); var songs = list.Tracks.ToList();
+        Get<PlaybackNavigator>(player, "_navigator").RepeatMode = RepeatMode.All;
+        player.PlayPlaylist(list);
+        library.RemoveFromQueue(library.GetQueue()[1]); // song 2
+        Assert.Equal([1, 0, 1, 2], Enumerable.Range(0, 4).Select(_ => songs.IndexOf(Next(player))));
+    });
+
+    [Fact]
+    public Task A_song_clicked_again_starts_the_list_anew_from_there() => WithPlayer(p => p.QueueAutoFillSize = 20, (player, library, _, _) =>
+    {
+        var list = Songs(4); var songs = list.Tracks.ToList(); player.PlayPlaylist(list);
+        library.RemoveFromQueue(library.GetQueue()[1]); // song 2
+        Next(player); Next(player);
+        player.PlayTrack(songs[0]);
+        Assert.Equal([1, 2, 3], Heard(player, songs));
+    });
+
+    [Fact]
+    public Task A_song_queued_by_hand_from_earlier_in_the_library_does_not_start_those_songs_over() => WithPlayer(p => p.QueueAutoFillSize = 20, (player, library, _, _) =>
+    {
+        var songs = Songs(6).Tracks.ToList(); foreach (var t in songs) library.Add(t);
+        try
+        {
+            player.PlayFromLibrary(songs[3]);
+            library.AddToQueue(songs[1].Id);
+            Assert.Equal([1, 4, 5], Heard(player, songs).Where(i => i >= 0));
+        }
+        finally { foreach (var t in songs) library.Remove(t.Id); }
+    });
+
+    [Theory]
+    [InlineData(0, 4, "2,3,4,5,1,6,7")]  // the next song dragged to the end
+    [InlineData(4, 0, "5,1,2,3,4,6,7")]  // the last one dragged to the top
+    [InlineData(4, -1, "1,2,3,4,6,7,8")] // the last one taken out
+    public Task A_queue_change_in_library_order_replays_nothing(int from, int to, string expected) => WithPlayer(p => p.QueueAutoFillSize = 5, (player, library, _, _) =>
+    {
+        var songs = Songs(12).Tracks.ToList(); foreach (var t in songs) library.Add(t);
+        try
+        {
+            player.PlayFromLibrary(songs[0]);
+            Call(player, "RebuildAutoQueue");
+            if (to < 0) library.RemoveFromQueue(library.GetQueue()[from]);
+            else library.MoveQueueItem(from, to);
+            Assert.Equal(expected, string.Join(",", Heard(player, songs).Take(7)));
+        }
+        finally { foreach (var t in songs) library.Remove(t.Id); }
+    });
+
+    [Fact]
+    public Task A_cleared_queue_goes_on_after_the_song_queued_by_hand() => WithPlayer(p => p.QueueAutoFillSize = 5, (player, library, _, _) =>
+    {
+        var songs = Songs(30).Tracks.ToList(); foreach (var t in songs) library.Add(t);
+        try
+        {
+            player.PlayFromLibrary(songs[0]);
+            Call(player, "RebuildAutoQueue");
+            foreach (var entry in library.GetQueue().ToList()) library.RemoveFromQueue(entry);
+            library.AddToQueue(songs[2].Id);
+            Assert.Equal([2, 3, 4], Heard(player, songs).Take(3));
+        }
+        finally { foreach (var t in songs) library.Remove(t.Id); }
+    });
+
+    [Fact]
+    public Task Previous_does_not_bring_back_a_song_taken_out_of_the_queue() => WithPlayer(p => p.QueueAutoFillSize = 20, (player, library, _, _) =>
+    {
+        var list = Songs(6); var songs = list.Tracks.ToList(); player.PlayPlaylist(list);
+        library.RemoveFromQueue(library.GetQueue()[2]); // song 3
+        Next(player); Next(player);
+        Previous(player);
+        Assert.Same(songs[1], player.CurrentTrack);
+        Assert.Equal([2, 4, 5], Heard(player, songs));
+    });
+
+    [Theory, InlineData(true), InlineData(false)]
+    public Task A_move_or_a_put_back_in_the_playing_playlist_keeps_a_queue_arranged_by_hand(bool move) => WithPlayer(p => p.QueueAutoFillSize = 20, (player, library, _, _) =>
+    {
+        var list = Songs(8); var songs = list.Tracks.ToList(); player.PlayPlaylist(list);
+        library.MoveQueueItem(6, 0); // 7,1,2,3,4,5,6
+        if (move) list.Tracks.Move(2, 5);
+        else { list.Tracks.Remove(songs[3]); Jobs(); list.Tracks.Insert(3, songs[3]); }
+        Jobs();
+        Assert.Equal("7,1,2,3,4,5,6", Places(library, songs));
+    });
+
+    [Fact]
+    public Task A_song_added_to_the_playlist_reaches_the_queue_while_a_sorted_page_of_it_plays() => WithPlayer(p => p.QueueAutoFillSize = 20, (player, library, _, _) =>
+    {
+        using var db = new DatabaseService();
+        var playlists = new PlaylistService(db, library);
+        playlists.TrackPutIn += player.AddedToList; // as the window wires it
+        var songs = Songs(4).Tracks.ToList(); foreach (var t in songs) library.Add(t);
+        var real = playlists.Create($"Sorted {Guid.NewGuid():N}");
+        try
+        {
+            playlists.AddTracks(real.Id, songs.Take(2));
+            player.PlayPlaylist(new Playlist { Id = real.Id, Name = real.Name, Tracks = new(real.Tracks.Reverse()) });
+            playlists.AddTrack(real.Id, songs[2]);
+            playlists.AddTracks(real.Id, [songs[3]]);
+            Jobs();
+            Assert.Equal("0,2,3", Places(library, songs));
+        }
+        finally
+        {
+            playlists.Remove(real.Id);
+            foreach (var t in songs) library.Remove(t.Id);
+        }
+    });
+
+    [Fact]
+    public Task After_the_playing_playlist_was_emptied_Next_stays() => WithPlayer(p => p.QueueAutoFillSize = 20, (player, library, _, _) =>
+    {
+        var other = Songs(3); foreach (var t in other.Tracks) library.Add(t);
+        try
+        {
+            var list = new Playlist { Name = "One" }; list.Tracks.Add(other.Tracks[0]); // the library goes on after it
+            player.PlayPlaylist(list);
+            var only = player.CurrentTrack;
+            list.Tracks.RemoveAt(0); Jobs();
+            Assert.Same(only, Next(player));
+        }
+        finally { foreach (var t in other.Tracks) library.Remove(t.Id); }
+    });
+
     // The songs heard with Next until nothing new comes, as places in the original list.
     private static List<int> Heard(PlayerViewModel player, IList<Track> songs)
     {

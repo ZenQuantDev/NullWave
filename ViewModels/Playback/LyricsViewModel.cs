@@ -55,7 +55,7 @@ public sealed class LyricsViewModel : ViewModelBase
         ToggleTextSizeCommand = new RelayCommand(() =>
         {
             PreferencesService.Shared.Update(p => p.LyricsLargeText = !p.LyricsLargeText);
-            OnPropertyChanged(nameof(IsLargeText));
+            ShowTextSize();
         });
         CloseCommand = new RelayCommand(() => IsOpen = false);
         ReloadCommand = new RelayCommand(() =>
@@ -94,6 +94,7 @@ public sealed class LyricsViewModel : ViewModelBase
     public event Action<TimeSpan>? SeekRequested;
     public bool IsSynced => _current?.Kind == LyricsKind.Synced;
     public bool IsLargeText => PreferencesService.Shared.Current.LyricsLargeText;
+    internal void ShowTextSize() => OnPropertyChanged(nameof(IsLargeText));
     public string? ArtPath => _track?.AlbumArtPath;
     public string CopyText => string.Join(Environment.NewLine, Lines.Select(l => l.Text));
 

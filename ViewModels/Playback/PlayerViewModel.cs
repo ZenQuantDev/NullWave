@@ -122,6 +122,7 @@ public partial class PlayerViewModel : ViewModelBase, IDisposable
         
         _download.DownloadCompleted += OnDownloadCompleted;
         _download.DownloadFailed += OnDownloadFailed;
+        _library.QueueArrangedByHand += OnQueueArranged;
         
         InitializeCommands();
         StartListeningTracking();
@@ -142,6 +143,7 @@ public partial class PlayerViewModel : ViewModelBase, IDisposable
         
         _download.DownloadCompleted -= OnDownloadCompleted;
         _download.DownloadFailed -= OnDownloadFailed;
+        _library.QueueArrangedByHand -= OnQueueArranged;
 
         _audiobookSaveTimer?.Dispose();
         _sleepTimer?.Dispose();
