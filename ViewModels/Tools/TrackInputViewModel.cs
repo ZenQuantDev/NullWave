@@ -1,3 +1,4 @@
+using System.Net.Http;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -224,7 +225,26 @@ public class TrackInputViewModel : ViewModelBase
     internal static bool IsSoundCloudSet(string url) =>
         SourceDetector.Detect(url) == TrackSource.SoundCloud
         && Uri.TryCreate(url, UriKind.Absolute, out var u) && (u.AbsolutePath.Contains("/sets/", StringComparison.OrdinalIgnoreCase)
-            || u.AbsolutePath.Trim('/').Split('/') is [_, var page] && page.ToLowerInvariant() is "likes" or "tracks" or "reposts"); // a person's whole list
+            || u.AbsolutePath.Trim('/').Split('/') is [_, var page] && page.ToLowerInvariant() is "likes" or "tracks" or "reposts" or "albums" or "sets"); // a person's whole list
+
+    private static readonly HttpClient ShortLinks = UrlGuard.CreateImageClient();
+
+    /// <summary>Where an on.soundcloud.com short link leads, so that a set behind it is imported as a list.
+    /// Any other link, and a short one that cannot be followed to SoundCloud, is returned as it is.</summary>
+    internal static async Task<string> FollowShortLinkAsync(string url, HttpClient http)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var u) || !u.Host.Equals("on.soundcloud.com", StringComparison.OrdinalIgnoreCase)) return url;
+        try
+        {
+            return await UrlGuard.FinalAddressAsync(http, url) is { } end && SourceDetector.Detect(end.ToString()) == TrackSource.SoundCloud
+                ? SourceDetector.NormalizeUrl(end.ToString()) : url;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            Log.Debug(ex, "Short link could not be followed");
+            return url; // yt-dlp follows it itself; only a set behind it is then added as one song
+        }
+    }
 
     private static bool IsYouTubePlaylist(string url) =>
         SourceDetector.Detect(url) == TrackSource.YouTube &&
@@ -352,6 +372,8 @@ public class TrackInputViewModel : ViewModelBase
             IsUrlInputVisible = true;
             return;
         }
+
+        url = await FollowShortLinkAsync(url, ShortLinks);
 
         if (ShareLink.IsProfileLink(url) || 
             ShareLink.IsBarePayload(url) || 

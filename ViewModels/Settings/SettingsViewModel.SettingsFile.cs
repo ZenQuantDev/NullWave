@@ -97,6 +97,8 @@ public partial class SettingsViewModel
     {
         _prefsService.Update(p => SettingsFile.Apply(values, p));
         OnPropertyChanged((string?)null); // all of them
+        ShowEqualizerBands(); // the sliders are their own objects
+        if (values.ContainsKey(nameof(Preferences.EffectsTier)) || values.ContainsKey(nameof(Preferences.AutoEffectsTier))) EffectsTierPreferencesChanged?.Invoke();
         ThemeService.Instance.ApplyAll(_prefsService.Current);
         WallpaperService.Instance.ApplyFrom(_prefsService.Current);
         MotionScale.Apply(MotionScale.FromMode(_prefsService.Current.MotionMode));

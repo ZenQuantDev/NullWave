@@ -124,16 +124,20 @@ public static class TrackEditor
     /// <summary>Without a fixed block size the FLAC encoder refuses a cut that starts a few samples before the end of a block.</summary>
     private const string FixedBlocks = "asetnsamples=n=4096:p=0";
 
+    /// <summary>ffmpeg writes 24 bits into a FLAC unless this is said. Only for sources with more: with it, 24 bits become 32.</summary>
+    private static readonly string[] FullDepth = ["-strict", "experimental"];
+
     /// <summary>A copied FLAC keeps the header of its source, so other players show the wrong length. Writing it anew is lossless.</summary>
-    private static string[] Codec(string output) =>
-        output.EndsWith(".flac", StringComparison.OrdinalIgnoreCase) ? ["flac", "-af", FixedBlocks] : ["copy"];
+    private static string[] Codec(string output, int bits) =>
+        !output.EndsWith(".flac", StringComparison.OrdinalIgnoreCase) ? ["copy"]
+        : bits > 24 ? ["flac", "-af", FixedBlocks, .. FullDepth] : ["flac", "-af", FixedBlocks];
 
     /// <summary>Copies [start, end) of the first audio stream (end null = to the end), keeping the tags.</summary>
-    public static IReadOnlyList<string> CutArgs(string input, string output, TimeSpan start, TimeSpan? end)
+    public static IReadOnlyList<string> CutArgs(string input, string output, TimeSpan start, TimeSpan? end, int bits = 0)
     {
         var args = new List<string> { "-hide_banner", "-nostdin", "-y", "-ss", Seconds(start), "-i", input };
         if (end is { } e) { args.Add("-t"); args.Add(Seconds(e - start)); }
-        args.AddRange(["-map", "0:a:0", "-map_metadata", "0", "-c", .. Codec(output), "-avoid_negative_ts", "make_zero", output]);
+        args.AddRange(["-map", "0:a:0", "-map_metadata", "0", "-c", .. Codec(output, bits), "-avoid_negative_ts", "make_zero", output]);
         return args;
     }
 
@@ -196,7 +200,9 @@ public static class TrackEditor
                 $"[{i}:a:0]{(f.Channels == 1 && widest.Channels == 2 ? "pan=stereo|c0=c0|c1=c0," : "")}{best}[f{i}];"));
             streams = string.Concat(Enumerable.Range(0, inputs.Count).Select(i => $"[f{i}]"));
         }
-        args.AddRange(["-filter_complex", $"{convert}{streams}concat=n={inputs.Count}:v=0:a=1,{FixedBlocks}[a]", "-map", "[a]", "-map_metadata", "0", "-c", "flac", output]);
+        args.AddRange(["-filter_complex", $"{convert}{streams}concat=n={inputs.Count}:v=0:a=1,{FixedBlocks}[a]", "-map", "[a]", "-map_metadata", "0", "-c", "flac"]);
+        if (formats?.Any(f => f.Bits > 24) == true) args.AddRange(FullDepth);
+        args.Add(output);
         return args;
     }
 

@@ -131,7 +131,8 @@ public class PreferencesService : IDisposable
         }
     }
 
-    /// <summary>Back to defaults, in memory and on disk. Deleting the file alone was undone by the next save.</summary>
+    /// <summary>Back to defaults, in memory and on disk. Kept, as they are not settings: paired devices, that setup was
+    /// done, the last seen version and earned wallpapers. Deleting the file alone was undone by the next save.</summary>
     public void ResetToDefaults()
     {
         lock (_saveLock)
@@ -140,7 +141,13 @@ public class PreferencesService : IDisposable
             _debounceCts?.Cancel();
             _debounceCts?.Dispose();
             _debounceCts = null;
-            _prefs = new Preferences { DownloadDirectory = NullWavePaths.DownloadsDir };
+            var old = _prefs;
+            _prefs = new Preferences
+            {
+                DownloadDirectory = NullWavePaths.DownloadsDir,
+                PairedDevices = old.PairedDevices, HasCompletedOnboarding = old.HasCompletedOnboarding,
+                LastSeenVersion = old.LastSeenVersion, UnlockedExclusiveWallpapers = old.UnlockedExclusiveWallpapers,
+            };
             _unreadable = false; // the user asked for defaults
             SaveCore();
         }

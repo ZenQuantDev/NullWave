@@ -130,6 +130,8 @@ public class TrackDetailViewModel : ViewModelBase
     private readonly PreferencesService _prefs;
 
     private Track? _currentTrack;
+    // What the boxes were filled with: a box still showing it follows a change made elsewhere, a typed one does not.
+    private (string Title, string Artist, string Notes) _shown;
     private bool _isOpen;
     private string _editTitle = string.Empty;
     private string _editArtist = string.Empty;
@@ -355,9 +357,8 @@ public class TrackDetailViewModel : ViewModelBase
         _currentTrack = track;
         track.PropertyChanged += OnTrackPropertyChanged;
 
-        EditTitle = track.Title;
-        EditArtist = track.Artist;
-        EditNotes = track.Notes ?? string.Empty;
+        _shown = (track.Title, track.Artist, track.Notes ?? string.Empty);
+        (EditTitle, EditArtist, EditNotes) = _shown;
 
         Tags.Clear();
         foreach (var tag in track.Tags) Tags.Add(tag);
@@ -394,6 +395,14 @@ public class TrackDetailViewModel : ViewModelBase
 
     private void OnTrackPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
+        if (_currentTrack is { } track)
+        {
+            var now = (track.Title, track.Artist, Notes: track.Notes ?? string.Empty);
+            if (EditTitle == _shown.Title) EditTitle = now.Title;
+            if (EditArtist == _shown.Artist) EditArtist = now.Artist;
+            if (EditNotes == _shown.Notes) EditNotes = now.Notes;
+            _shown = now;
+        }
         RefreshDisplayProperties();
     }
 

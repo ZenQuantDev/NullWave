@@ -1,4 +1,5 @@
 using System;
+using Avalonia;
 using Avalonia.Animation;
 using Avalonia.Animation.Easings;
 using Avalonia.Controls;
@@ -23,9 +24,16 @@ public partial class MainWindow
 
     private static readonly TimeSpan Fade = TimeSpan.FromMilliseconds(300);
 
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if ((change.Property == WindowStateProperty || change.Property == IsVisibleProperty) && DataContext is MainViewModel vm)
+            vm.IsWindowHidden = !IsVisible || WindowState == WindowState.Minimized;
+    }
+
     public void OpenNowPlaying()
     {
-        if (IsNowPlayingOpen || DataContext is not MainViewModel { Player: not null, Lyrics: not null } vm) return;
+        if (!DevMode.ShowFutureFeatures || IsNowPlayingOpen || DataContext is not MainViewModel { Player: not null, Lyrics: not null } vm) return;
         _focusBeforeNowPlaying = FocusManager?.GetFocusedElement();
         _stateBeforeNowPlaying = WindowState;
         vm.IsNowPlayingOpen = true;

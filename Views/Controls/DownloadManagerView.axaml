@@ -28,11 +28,9 @@
                 <Animation Duration="0:0:0.25" Easing="CubicEaseOut" FillMode="Forward">
                     <KeyFrame KeyTime="0:0:0">
                         <Setter Property="Opacity" Value="0"/>
-                        <Setter Property="TranslateTransform.Y" Value="10"/>
                     </KeyFrame>
                     <KeyFrame KeyTime="0:0:0.25">
                         <Setter Property="Opacity" Value="1"/>
-                        <Setter Property="TranslateTransform.Y" Value="0"/>
                     </KeyFrame>
                 </Animation>
             </Style.Animations>

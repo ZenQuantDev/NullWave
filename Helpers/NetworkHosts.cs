@@ -19,7 +19,7 @@ public static class NetworkHosts
         new("wikipedia.org", "Artist biography and photo when no other source has them (en and ru sites)", null),
         new("wikimedia.org", "The artist's photo from Wikipedia, with its author and licence", null),
         new("coverartarchive.org", "Album covers for MusicBrainz matches and new releases", "musicbrainz"),
-        new("api.listenbrainz.org", "ListenBrainz scrobbling, and genre tags for the MusicBrainz plugin (no key)", "listenbrainz", RequiresKey: true),
+        new("api.listenbrainz.org", "ListenBrainz scrobbling, and genre tags for the MusicBrainz plugin (no key)", "listenbrainz"),
         new("labs.api.listenbrainz.org", "Finds a song or similar artists for the MusicBrainz plugin", "musicbrainz"),
         new("libre.fm", "Libre.fm scrobbling", "librefm"),
         new("dataservice.accuweather.com", "AccuWeather weather", "accuweather", RequiresKey: true),
@@ -39,5 +39,6 @@ public static class NetworkHosts
         new("audiomack.com", "Audiomack audio downloads and metadata", "yt-dlp"),
         new("archive.org", "Internet Archive audio downloads", "yt-dlp"),
         new("mixcloud.com", "Mixcloud audio downloads", "yt-dlp"),
+        new("on.soundcloud.com", "Where a pasted SoundCloud short link leads", null),
     };
 }

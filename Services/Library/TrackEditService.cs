@@ -98,7 +98,8 @@ public sealed class TrackEditService
         var extension = Path.GetExtension(source.FilePath!);
         var title = ownTitle ?? $"{source.Title} ({label})";
         var output = TrackEditor.FreePath(Path.GetDirectoryName(source.FilePath!)!, title, extension);
-        if (!await _run(TrackEditor.CutArgs(source.FilePath!, output, start, end), output, ct)) return null;
+        var bits = extension.Equals(".flac", StringComparison.OrdinalIgnoreCase) ? (await TrackEditor.ReadFormatAsync(source.FilePath!, ct))?.Bits ?? 0 : 0;
+        if (!await _run(TrackEditor.CutArgs(source.FilePath!, output, start, end, bits), output, ct)) return null;
         return Register(Describe(source, title, output, end - start, number), output);
     }
 

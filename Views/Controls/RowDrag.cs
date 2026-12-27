@@ -3,8 +3,12 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
+using Avalonia.Animation;
+using Avalonia.Animation.Easings;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Media;
+using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using NullWave.Models;
@@ -20,6 +24,19 @@ namespace NullWave.Views.Controls;
 internal sealed class RowDrag
 {
     private const double Edge = 48, MaxStep = 16; // pixels from the edge where scrolling starts, and pixels per frame at the edge itself
+
+    // Run from code on the one row: in a style, the TranslateTransform.Y animator gives every control a
+    // local transform, which then no style can change.
+    private static readonly Animation Settle = new()
+    {
+        Duration = TimeSpan.FromMilliseconds(350),
+        Easing = new CubicEaseOut(),
+        Children =
+        {
+            new KeyFrame { Cue = new Cue(0), Setters = { new Setter(Visual.OpacityProperty, 0.2), new Setter(TranslateTransform.YProperty, -8.0) } },
+            new KeyFrame { Cue = new Cue(1), Setters = { new Setter(Visual.OpacityProperty, 1.0), new Setter(TranslateTransform.YProperty, 0.0) } },
+        },
+    };
 
     private readonly Control _list;
     private readonly DispatcherTimer _scroll;
@@ -71,8 +88,7 @@ internal sealed class RowDrag
     public void Land(object item) => Dispatcher.UIThread.Post(() =>
     {
         if (Rows().FirstOrDefault(r => Equals(Item(r), item)) is not { } row) return;
-        row.Classes.Remove("landed");
-        row.Classes.Add("landed"); // adding the class again replays the animation
+        if (_list.Classes.Contains("motion")) _ = Settle.RunAsync(row);
     }, DispatcherPriority.Background);
 
     // A fixed row names itself in Tag; the others show the item they are bound to.

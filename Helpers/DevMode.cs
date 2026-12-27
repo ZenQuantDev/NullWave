@@ -14,8 +14,7 @@ public static class DevMode
     /// <summary>A nullwave: link can smuggle extra arguments, so the flag does not count next to one.</summary>
     public static bool HasDevFlag(string[] args) => UriSchemeRegistrar.SanitizeArgs(args).Contains("--dev");
 
-    /// <summary>Features still held back, visible in dev mode only: cover editor, splitting long mixes,
-    /// cutting non-music parts, the "Finish setting up" card and access levels for paired devices.
+    /// <summary>Held back in 0.7.x, visible in dev mode only: access levels and links of paired devices.
     /// "--release-view" next to "--dev" hides them too, to test what users see. Settable for tests.</summary>
     public static bool ShowV07Features { get; set; } = IsEnabled && !Environment.GetCommandLineArgs().Contains("--release-view");
 

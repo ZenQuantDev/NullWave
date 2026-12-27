@@ -42,8 +42,9 @@ public sealed class P2PTests : IDisposable
 
     private sealed class FakeClock : TimeProvider
     {
-        public TimeSpan Offset;
+        public TimeSpan Offset, Passed; // the computer's clock can be set; the time that passes cannot
         public override DateTimeOffset GetUtcNow() => DateTimeOffset.UtcNow + Offset;
+        public override long GetTimestamp() => base.GetTimestamp() + (long)(Passed.TotalSeconds * TimestampFrequency);
     }
 
     private sealed record Peer(IdentityService Id, PreferencesService Prefs, PeerNode Node);
@@ -335,6 +336,34 @@ public sealed class P2PTests : IDisposable
         _clock.Offset = PeerNode.InviteLifetime + TimeSpan.FromSeconds(1);
         var ex = await Assert.ThrowsAsync<PeerException>(() => NewPeer("other").Node.JoinAsync(late));
         Assert.Equal(LocalizationService.Instance["Settings_Devices_Expired"], ex.Message); // really too old: still says so
+    }
+
+    [Fact]
+    public async Task A_clock_set_back_does_not_make_an_invite_live_longer()
+    {
+        var host = NewPeer("host", listen: true);
+        var guest = NewPeer("guest");
+        var invite = host.Node.CreateInvite();
+        _clock.Offset = -TimeSpan.FromHours(2);
+        _clock.Passed = PeerNode.InviteLifetime + TimeSpan.FromSeconds(1);
+
+        await Assert.ThrowsAnyAsync<Exception>(() => guest.Node.JoinAsync(invite));
+        Assert.Empty(host.Prefs.Current.PairedDevices);
+    }
+
+    [Fact]
+    public async Task A_clock_set_back_does_not_keep_an_address_throttled()
+    {
+        var host = NewPeer("host", listen: true);
+        var invite = host.Node.CreateInvite();
+        for (var i = 0; i < 5; i++)
+            await Assert.ThrowsAnyAsync<Exception>(() => NewPeer($"guess{i}").Node.JoinAsync(invite with { Token = new string('a', 22) }));
+        await Assert.ThrowsAnyAsync<Exception>(() => NewPeer("held").Node.JoinAsync(invite));
+        _clock.Offset = -TimeSpan.FromHours(2);
+        _clock.Passed = TimeSpan.FromMinutes(2);
+
+        await NewPeer("later").Node.JoinAsync(host.Node.CreateInvite());
+        Assert.Equal("later", Assert.Single(host.Prefs.Current.PairedDevices).Name);
     }
 
     [Fact]
