@@ -304,6 +304,19 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             _nowPlayingChanged?.Invoke();
         }
     }
+
+    private bool _isWindowHidden;
+
+    /// <summary>Minimized or in the tray: the screen does not need to stay on.</summary>
+    public bool IsWindowHidden
+    {
+        set
+        {
+            if (_isWindowHidden == value) return;
+            _isWindowHidden = value;
+            _nowPlayingChanged?.Invoke();
+        }
+    }
     public FileBrowserViewModel FileBrowser { get; private set; } = null!;
     public LibraryService LibraryService => _library;
     internal (int Downloads, bool Backfill) BackgroundWork => (_downloadService?.ActiveDownloads ?? 0, _enrichment?.IsBackfilling ?? false);
@@ -447,7 +460,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
 
         WireVoiceDucking();
         var awake = new KeepAwake();
-        void UpdateAwake() => awake.Update(_prefsService.Current.KeepAwakeWhilePlaying, Player.State, screen: IsNowPlayingOpen);
+        void UpdateAwake() => awake.Update(_prefsService.Current.KeepAwakeWhilePlaying, Player.State, screen: IsNowPlayingOpen && !_isWindowHidden);
         _nowPlayingChanged = UpdateAwake;
         Player.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(PlayerViewModel.State)) UpdateAwake(); };
         _prefsService.Changed += changed =>

@@ -150,7 +150,8 @@ public sealed class FollowService : IDisposable
     /// <summary>Reads every list that was not read for 24 hours. After a failure it is tried again after 3 hours. Never asks for consent: only a click may open that window.</summary>
     public async Task CheckDueAsync(CancellationToken ct)
     {
-        if (!DevMode.ShowFutureFeatures || _checking || !_download.HasConsent() || !_download.DownloadsEnabled) return;
+        // A partly read library: a followed playlist would be saved without the unread songs.
+        if (!DevMode.ShowFutureFeatures || _checking || _db.LoadFailed || !_download.HasConsent() || !_download.DownloadsEnabled) return;
         _checking = true;
         try
         {
@@ -224,6 +225,7 @@ public sealed class FollowService : IDisposable
     public async Task AddPendingAsync(Guid playlistId, CancellationToken ct)
     {
         if (For(playlistId) is not { } list || PlaylistOf(list) is not { } playlist) return;
+        if (_db.LoadFailed) { ToastService.Instance.Show(L("Library_PartlyRead"), ToastType.Warning, scope: "follow"); return; }
         if (!_download.DownloadsEnabled) { ToastService.Instance.Show(L("Main_DownloadsDisabled"), ToastType.Warning, scope: "follow"); return; }
         if (await _download.EnsureConsentAsync()) await AddAsync(list, playlist, byItself: false, ct);
     }
@@ -231,6 +233,7 @@ public sealed class FollowService : IDisposable
     // The list is not saved in the download queue: after a crash that would import all of it, removed songs too. What is left stays pending.
     private async Task AddAsync(FollowedListRecord list, Playlist playlist, bool byItself, CancellationToken ct)
     {
+        if (_db.LoadFailed) return;
         var items = _db.GetFollowedItems(list.Id).Where(i => i.Offered && (!byItself || i.Tries < MaxTries)).ToList();
         JoinKnown(playlist, items);
         _db.SaveFollow(list, items);
@@ -286,7 +289,7 @@ public sealed class FollowService : IDisposable
     private void JoinKnown(Playlist playlist, IEnumerable<FollowedItemRecord> items)
     {
         var pending = items.Where(i => i.Offered).ToList();
-        if (pending.Count == 0) return;
+        if (pending.Count == 0 || _db.LoadFailed) return;
         var known = new List<Track>();
         foreach (var (item, track) in pending.Zip(_download.FindInLibrary(pending.Select(EntryOf))))
             if (track != null) { known.Add(track); item.Pending = false; }

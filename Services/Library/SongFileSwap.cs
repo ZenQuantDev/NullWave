@@ -136,10 +136,13 @@ public sealed class SongFileSwap(LibraryService library) : IDisposable
             try
             {
                 if (!Directory.Exists(folder)) continue;
+                var added = Directory.GetFiles(folder, NewPrefix + "*" + NewEnding);
+                var moved = Directory.GetFiles(folder, OldPrefix + "*" + OldEnding);
+                if (added.Length + moved.Length == 0) continue; // the list of all linked files is only worth building for leftovers
                 var linked = library.LinkedFiles();
-                foreach (var file in Directory.GetFiles(folder, NewPrefix + "*" + NewEnding))
+                foreach (var file in added)
                     if (!PutBack(file, NewPrefix, NewEnding, linked)) TryDelete(file);
-                foreach (var file in Directory.GetFiles(folder, OldPrefix + "*" + OldEnding))
+                foreach (var file in moved)
                     if (AudioFiles.IsAudio(Name(file, OldPrefix, OldEnding)) && _waiting.Values.All(u => u.Waiting != file) && !PutBack(file, OldPrefix, OldEnding, linked)) Recycle(file);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log.Debug(ex, "[Swap] A folder could not be cleared"); }

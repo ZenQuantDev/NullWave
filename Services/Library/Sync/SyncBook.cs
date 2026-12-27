@@ -68,19 +68,23 @@ public sealed partial class SyncBook
     /// <summary>(device, their song or playlist) → ours.</summary>
     public SyncTable<(string Device, Guid Theirs), Guid> Links { get; init; } = new();
     public SyncTable<string, SyncQuestion> Questions { get; init; } = new();
+    /// <summary>A song id that counts for another song here: a copy that was joined, or the id a device that counted plays
+    /// has for it. A play row keeps the id it was counted under, on every device, and is added up when read: moved or
+    /// added into another row, the same plays counted twice on the next device.</summary>
+    public SyncTable<Guid, Guid> Joined { get; init; } = new();
 
     public SyncBook(string me, string playsId, long counter = 0) => (Me, PlaysId, Counter) = (me, playsId, counter);
 
     public SyncBook Copy() => new(Me, PlaysId, Counter)
     {
-        Items = new(Items.All()), Plays = new(Plays.All()), Links = new(Links.All()), Questions = new(Questions.All()),
+        Items = new(Items.All()), Plays = new(Plays.All()), Links = new(Links.All()), Questions = new(Questions.All()), Joined = new(Joined.All()),
     };
 
     /// <summary>For a restored library: starts over, so that the others do not take away what was restored. Pairs and plays stay.</summary>
     public SyncBook AsNewDevice(string me) => new(me, PlaysId)
     {
         Items = new(Items.All().Where(i => i.Value.Away)), // songs that were gone before the backup too: not deleted a second time
-        Plays = new(Plays.All()), Links = new(Links.All()),
+        Plays = new(Plays.All()), Links = new(Links.All()), Joined = new(Joined.All()),
     };
 
     // ---- Keys and values ----
@@ -125,6 +129,8 @@ public sealed partial class SyncBook
     public void Scan(SyncLive live, SyncKinds kinds, long now)
     {
         if (live.Songs.Count == 0) return; // nothing to sync, or it could not be read: never "all deleted"
+
+        foreach (var (id, _) in Joined.All().Where(j => live.Songs.ContainsKey(j.Key)).ToList()) Joined.Remove(id); // it came back (undo): its plays are its own again
 
         foreach (var id in Links.All().Select(l => l.Value).Distinct())
         {
@@ -236,18 +242,29 @@ public sealed partial class SyncBook
 
     public bool? FavoriteOf(Guid song) => Items.Find(Fav(song)) is { } row ? row.Value == "1" : null;
 
-    /// <summary>The plays of every song on all devices together.</summary>
-    public Dictionary<Guid, int> Sums() => Plays.All().GroupBy(p => p.Key.Song).ToDictionary(g => g.Key, g => g.Sum(p => p.Value));
+    /// <summary>The favorite mark of a song whose row changed since the last save; null when it did not.</summary>
+    public bool? FavoriteChanged(Guid song) => Items.Changed.Contains(Fav(song)) ? FavoriteOf(song) : null;
 
-    /// <summary>Two copies of a song became one here: its pairs and plays move to the one that stays.</summary>
+    /// <summary>Counts every save, so that a restored library has a lower number than the one on disk.</summary>
+    public void Saved() => Counter++;
+
+    /// <summary>The plays of every song on all devices together.</summary>
+    public Dictionary<Guid, int> Sums() => Plays.All().GroupBy(p => Resolve(p.Key.Song)).ToDictionary(g => g.Key, g => g.Sum(p => p.Value));
+
+    /// <summary>The song an id counts for now.</summary>
+    private Guid Resolve(Guid id)
+    {
+        for (var steps = 0; steps < 100 && Joined.TryGetValue(id, out var next); steps++) id = next;
+        return id;
+    }
+
+    /// <summary>Two copies of a song became one here: its pairs move to the one that stays, and its plays count there.</summary>
     public void SongReplaced(Guid old, Guid kept)
     {
+        if (old == kept) return;
+        Joined.Remove(kept);
         foreach (var (key, ours) in Links.All().Where(l => l.Value == old))
             if (Links.All().Any(l => l.Key.Device == key.Device && l.Value == kept)) Links.Remove(key); else Links[key] = kept;
-        foreach (var (key, count) in Plays.All().Where(p => p.Key.Song == old))
-        {
-            Plays[(kept, key.Device)] = Plays.Find((kept, key.Device)) + count;
-            Plays.Remove(key);
-        }
+        Joined[old] = kept;
     }
 }

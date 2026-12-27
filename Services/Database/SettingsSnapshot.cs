@@ -15,7 +15,8 @@ namespace NullWave.Services;
 public static class SettingsSnapshot
 {
     private const string Staged = "settings.restoring.zip";
-    private const long MaxEntryBytes = 100 * 1024 * 1024;
+    // What one file of a backup may unpack to. Pictures are the person's own and can be large; the rest is small.
+    private const long MaxEntryBytes = 100 * 1024 * 1024, MaxPictureBytes = 2048L * 1024 * 1024;
     private static readonly string[] Files = ["prefs.json", "profile.json", "badges.json", "keymap.json", "avatar.png"];
 
     /// <summary>The settings snapshot zip that belongs to a database backup file.</summary>
@@ -96,7 +97,7 @@ public static class SettingsSnapshot
             var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
             using var zip = ZipFile.OpenRead(staged);
             // The zip sits beside a file the user picked, so only known names are written.
-            foreach (var entry in zip.Entries.Where(e => IsAllowed(e.FullName) && e.Length <= MaxEntryBytes))
+            foreach (var entry in zip.Entries.Where(e => IsAllowed(e.FullName) && e.Length <= (e.FullName.EndsWith(".json", StringComparison.Ordinal) ? MaxEntryBytes : MaxPictureBytes)))
             {
                 var target = Path.GetFullPath(Path.Combine(dataDir, entry.FullName));
                 if (!target.StartsWith(root, comparison)) continue; // belt and braces: IsAllowed already refuses ".."

@@ -43,7 +43,7 @@ public sealed record PhoneFolderPlan(IReadOnlyList<Track> Copy, IReadOnlyList<Tr
             if (string.IsNullOrEmpty(t.FilePath) || probe(t.FilePath) is not { } source) continue; // out of reach: its copy stays as it is
             var id = t.Id.ToString();
             if (!paths.TryGetValue(id, out var path) || probe(path) is not { } there) copy.Add(t);
-            else if (copies.TryGetValue(id, out var facts) && facts.Untouched(there) && isSongFile?.Invoke(path) != true && (!facts.SameSource(source) || facts.Tags != TagText(t, albumFolders))) refresh.Add(t);
+            else if (copies.TryGetValue(id, out var facts) && facts.Untouched(there) && (!facts.SameSource(source) || facts.Tags != TagText(t, albumFolders)) && isSongFile?.Invoke(path) != true) refresh.Add(t);
         }
 
         var ids = wanted.Select(t => t.Id.ToString()).ToHashSet();

@@ -37,6 +37,13 @@ public partial class DevicesViewModel
 
     public SyncService? Sync => !ShowSync ? null : _sync ??= SyncFactory!(Identity.PublicKeyHash);
 
+    /// <summary>Makes the sync at the start when it is on: songs joined before it exists would look deleted to the other device.</summary>
+    public void StartSyncNotes()
+    {
+        // Not with a locked keyring: under another key the sync takes the library for another one and starts over.
+        if (_prefs.Current.PairedDevices.Any(d => d.IsMine && d.Sync != SyncKinds.None) && !Identity.IsKeyUnreadable) _ = Sync;
+    }
+
     private void StartSync(PeerNode node)
     {
         if (!ShowSync) return;
