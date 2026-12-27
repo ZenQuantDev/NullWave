@@ -5,6 +5,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [0.7.2] - not released yet
+
 ### Added
 
 - **Song history**: NullWave remembers which songs you played and when, for lists and a yearly recap in a later version. It stays on your device.
@@ -47,6 +49,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - A folded "AI Playlists" folder in the sidebar opened by itself whenever a playlist changed.
 - After a change of the language, some texts on the settings pages were cut off until the page was opened again.
 - When a damaged library can be read only in part, "Sweep orphaned files", "Repair paths" and the clean-up of playlists with the same name leave everything alone. Before, they could take the songs that were not read for gone.
+- Changing a playlist with such a library no longer drops the songs that were not read.
+- The queue: a song queued by hand, moved or taken out no longer plays a second time in its own place, and an order made by hand stays when the playlist changes.
+- A song added to a playlist reaches the queue also while a sorted page of it plays.
+- SoundCloud short links and "albums" pages add the songs of their sets.
+- After the open playlist is deleted, the page goes to the library.
+- The lyrics line being sung is larger again, and buttons react to a press again.
+- "Reset all preferences" keeps paired devices and does not show the set-up again.
+- Joining 32-bit FLAC files keeps 32 bits; a large picture comes back from a backup.
+- When the database is busy or the disk is full, saves wait and are tried again.
+- Only the five newest backups made before an update are kept.
 
 ## [0.7.1] - 18-Jan-2027
 

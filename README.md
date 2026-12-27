@@ -68,7 +68,7 @@ Needs the tools listed under [Requirements](#requirements) (libVLC, yt-dlp, a Ja
 ## Features
 
 **Library**
-- Add tracks by link (YouTube, SoundCloud, Last.fm) or from local files; drag files or folders onto the window.
+- Add tracks by link (YouTube, SoundCloud, Spotify single songs, Last.fm) or from local files; drag files or folders onto the window.
 - Albums and Artists pages; a missing album can be filled in from file tags or your metadata sources, shown to you before it is saved.
 - Fast search with operators: `artist:`, `title:`, `tag:`, `is:favorite`, `-exclude`.
 - Favorites, play counts, queue, playlists with folders, M3U import and export, duplicate guard.
@@ -78,17 +78,18 @@ Needs the tools listed under [Requirements](#requirements) (libVLC, yt-dlp, a Ja
 - Track editor: cut, split and join songs without losing quality; the original is never changed (needs FFmpeg).
 - Unfinished downloads continue at the next start; failed ones are listed with the reason.
 - Send to phone: copy songs with tags, covers and playlists to a folder for a USB copy.
+- Song history: which songs you played and when, kept on your device; you can switch it off or clear it.
 
 **Player**
 - LibVLC playback, shuffle, repeat, seek, sleep timer, optional crossfade (experimental).
 - Audiobook mode: speed, resume, chapters. Live radio with ICY metadata and a searchable station directory.
-- Synced lyrics from the song file or from LRCLIB (free, no key, off by default).
+- Synced lyrics from the song file or from LRCLIB (free, no key, off by default). If the words come early or late, move them; NullWave remembers it for that song.
 - Equalizer with presets, ReplayGain, mono, choice of output device, albums without gaps.
 - Media keys, Windows taskbar buttons, MPRIS on Linux, gamepad.
 
 **Smart**
 - Weather and time-of-day mood playlists, ranked by a local Ollama model if you run one; the app picks a model that fits your hardware.
-- Metadata from MusicBrainz, ListenBrainz and Wikipedia, all without a key, and (with a Pro key) from Last.fm. Every network address is listed in [PRIVACY.md](PRIVACY.md).
+- Metadata from MusicBrainz, ListenBrainz and Wikipedia, all without a key, and (with a Pro key) from Last.fm. Artist photos come from Wikipedia, with author and licence; similar artists from ListenBrainz. Every network address is listed in [PRIVACY.md](PRIVACY.md).
 
 **Plugins**
 - A store with signed plugins (Settings > Integrations), checked before every install and run in a separate process. See [docs/PLUGINS.md](docs/PLUGINS.md).
@@ -108,6 +109,8 @@ Needs the tools listed under [Requirements](#requirements) (libVLC, yt-dlp, a Ja
 
 **Care**
 - Originals are never changed by export or organize; removal goes to the Recycle Bin. Rolling backups with one-click restore; a backup you make yourself can be password-protected.
+- Settings as a file: save look, sound, playback and sidebar and load them on another PC. Keys, folders and songs are not in it.
+- A few short tips show once; Help has a "Good to know" part.
 - Maintenance tools: orphan sweep (moves, never deletes), duplicate finder, link and path repair, database vacuum.
 - Keys are stored encrypted (DPAPI on Windows, Secret Service on Linux). "Wipe everything" backs up first and finishes at the next start.
 
@@ -130,20 +133,20 @@ Defaults (Settings → Help lists your current keys; F1 opens that list). Bare k
 | Ctrl+Tab / Ctrl+Shift+Tab | Settings: next / previous tab |
 
 - **Single-key shortcuts** (N, P, M) can be turned off in Settings → General → Keyboard (WCAG 2.1.4); Ctrl/Alt keys keep working.
-- **Remap**: Settings → General → Keyboard → *Open keymap file* creates `<data directory>/keymap.json` with the defaults
-  (`"bindings": {"NextTrack": ["N", "Ctrl+Right"], ...}`, an empty list turns an action off). Restart NullWave to apply.
+- **Remap**: change shortcuts in Settings → General → Keyboard, or in the file. *Open keymap file* creates `<data directory>/keymap.json` with the defaults
+  (`"bindings": {"NextTrack": ["N", "Ctrl+Right"], ...}`, an empty list turns an action off). Restart NullWave to apply edits to the file.
   Bad entries keep the default; if two actions share a key, the one listed first keeps it (both logged as warnings).
 
 ## Tech Stack
 
 | Layer                | Technology                                                                                                           |
 | -------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Language / Framework | C# 12, .NET 10 LTS, Avalonia UI 12 (MVVM)                                                                            |
+| Language / Framework | C# 14, .NET 10 LTS, Avalonia UI 12 (MVVM)                                                                            |
 | Playback             | LibVLCSharp + system libVLC                                                                                          |
 | Download             | yt-dlp                                                                                                               |
 | Metadata             | TagLib# (file tags), MusicBrainz, ListenBrainz, Wikipedia; optional: YouTube Data API v3, Last.fm                    |
-| Smart Sorting        | Ollama (Local AI), OpenWeather API                                                                                   |
-| Logging              | Serilog (3 sinks: system, user-actions, errors)                                                                      |
+| Smart Sorting        | Ollama (local AI); weather from Open-Meteo (no key) or OpenWeather                                                                                |
+| Logging              | Serilog (system, user-actions, errors and performance logs)                                                                  |
 | Security             | DPAPI on Windows; Secret Service (`secret-tool`) on Linux; without it, new keys are kept only until the app closes |
 | Persistence          | SQLite-net-pcl                                                                                                       |
 
@@ -163,13 +166,11 @@ export NULLWAVE_OPENWEATHER_KEY="your_key"
 
 ## Requirements
 
-- **.NET 10 Runtime** (LTS, supported until Nov 2028)
+- **.NET 10 Desktop Runtime**: only for the `fx` installer (it fetches it); the other packages include it
 - **libVLC** (Bundled in Windows installer; Linux requires `sudo dnf install vlc-libs` or `sudo apt install libvlc5`)
 - **yt-dlp** (`winget install yt-dlp.yt-dlp` or `pip install yt-dlp`)
 - **JavaScript Runtime** (Deno ≥2.3.0 **recommended**, or Node.js ≥22.0.0, or QuickJS on PATH - required for YouTube signature challenges)
 - **FFmpeg** (Optional, but highly recommended for audio transcoding and embedding metadata/album art)
-
-**Windows note:** Requires .NET 10 Runtime. LibVLC native libraries auto-installed via NuGet. yt-dlp installed via winget.
 
 **Linux note:** the ordinary VLC package is enough (`vlc-libs` on Fedora, `libvlc5` or `vlc` on Debian/Ubuntu). NullWave finds `libvlc.so.5` in `/usr/lib64`, `/usr/lib/x86_64-linux-gnu` and the like, so no symlinks are needed.
 
@@ -189,7 +190,7 @@ dotnet run
 ### Release packaging
 
 ```powershell
-.\build-release.ps1                         # win-x64, v0.7.1, full + fx
+.\build-release.ps1                         # win-x64, v0.7.2, full + fx
 .\build-release.ps1 -Rid win-arm64          # Windows on ARM: full-arm64 + fx-arm64
 ./build-release.ps1 -Rid linux-x64          # on Linux (pwsh): AppImage + portable tar.gz; also linux-arm64
 .\measure-startup.ps1 -ExePath .\publish\full\NullWave.exe -Runs 7
@@ -214,13 +215,17 @@ In release builds, the data directory defaults to `%APPDATA%\NullWave` on Window
   avatar.png        ← profile picture
   library.db        ← SQLite music library
   prefs.json        ← preferences
+  keymap.json       ← your shortcuts, if you changed them
+  backups/          ← library and settings backups
+  scrobble-backlog.json ← plays still to be sent
   plugins/          ← installed plugins
   downloads/        ← yt-dlp audio downloads
   art/              ← cached album art (YouTube thumbnails, SoundCloud covers)
   logs/
-    NullWave-DDMMYYYY.log       ← all events
-    UserActions-DDMMYYYY.log    ← user action log
-    Errors-DDMMYYYY.log         ← errors with source attribution
+    NullWave-YYYYMMDD.log       ← all events
+    UserActions-YYYYMMDD.log    ← user action log
+    Errors-YYYYMMDD.log         ← errors with source attribution
+    Perf-YYYYMMDD.log           ← performance measurements
 ```
 
 Plugins from the store and your own plugins live in `<data directory>/plugins/`. A build that comes with NullWave's own plugins has them beside the application under `plugins/`. Your own plugin cannot use the ID of one of NullWave's plugins.
