@@ -82,12 +82,45 @@ public sealed class SteamGamesTests : IDisposable
         Assert.Equal([@"C:\Program Files (x86)\Steam", @"D:\Games"],
             SteamGames.FoldersFrom("\"libraryfolders\"\n{\n\t\"0\"\n\t{\n\t\t\"path\"\t\t\"C:\\\\Program Files (x86)\\\\Steam\"\n\t\t\"label\"\t\t\"\"\n\t}\n\t\"1\"\n\t{\n\t\t\"path\"\t\t\"D:\\\\Games\"\n\t}\n}\n").ToArray());
 
-    [Fact]
-    public void The_number_is_found_in_the_environment_of_a_process()
+    private string Proc(int pid, string comm, string commandLine, string environ)
     {
-        Assert.Equal(805550, SteamGames.IdFrom("PATH=/usr/bin\0SteamAppId=805550\0HOME=/home/x\0"));
-        Assert.Equal(805550, SteamGames.IdFrom("SteamAppId=805550\0"));
-        Assert.Equal(0, SteamGames.IdFrom("PATH=/usr/bin\0OtherSteamAppId=5\0SteamAppId=\0"));
-        Assert.Equal(0, SteamGames.IdFrom("SteamAppId=0\0"));
+        var folder = Directory.CreateDirectory(Path.Combine(_dir, "proc", pid.ToString())).FullName;
+        File.WriteAllText(Path.Combine(folder, "comm"), comm + "\n");
+        File.WriteAllText(Path.Combine(folder, "cmdline"), commandLine.Replace(' ', '\0') + "\0");
+        File.WriteAllText(Path.Combine(folder, "environ"), environ);
+        return Path.Combine(_dir, "proc");
+    }
+
+    [Fact]
+    public void On_Linux_a_running_game_is_the_one_Steam_holds_open()
+    {
+        Proc(100, "Terraria", "./Terraria.bin.x86_64", "SteamAppId=105600\0");
+        var proc = Proc(99, "reaper", "/home/x/.local/share/Steam/ubuntu12_32/reaper SteamLaunch AppId=105600 -- /x/Terraria", "SteamAppId=105600\0");
+        Assert.Equal(105600, SteamGames.IdUnder(proc, own: 0));
+    }
+
+    [Fact]
+    public void A_program_the_game_left_behind_is_no_running_game()
+    {
+        var proc = Proc(100, "firefox", "firefox https://example.org", "SteamAppId=105600\0");
+        Assert.Equal(0, SteamGames.IdUnder(proc, own: 0));
+    }
+
+    [Theory]
+    [InlineData(431960, 0)]   // a tool
+    [InlineData(805550, 805550)] // NullWave itself was started from Steam with this number
+    public void A_tool_and_NullWaves_own_start_are_passed_over(int held, int own)
+    {
+        var proc = Proc(99, "reaper", $"reaper SteamLaunch AppId={held} -- x", "");
+        Assert.Equal(0, SteamGames.IdUnder(proc, own));
+    }
+
+    [Fact]
+    public void The_number_is_found_in_the_command_line_of_Steams_reaper()
+    {
+        Assert.Equal(805550, SteamGames.IdFrom("/x/reaper\0SteamLaunch\0AppId=805550\0--\0/x/game\0"));
+        Assert.Equal(0, SteamGames.IdFrom("/x/game\0AppId=805550\0"));
+        Assert.Equal(0, SteamGames.IdFrom("/x/reaper\0SteamLaunch\0AppId=\0"));
+        Assert.Equal(0, SteamGames.IdFrom("reaper\0"));
     }
 }

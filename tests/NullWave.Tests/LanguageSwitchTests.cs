@@ -124,7 +124,7 @@ public sealed class LanguageSwitchTests
             Assert.Equal(("Local", "Last.fm", "Unknown", "Моби", "05 Dec 2026"), (local.Text, site.Text, unknown.Text, artist.Text, date.Text));
             LocalizationService.Instance.SetLanguage("ru-RU");
             Assert.Equal(("Локально", "Last.fm", "Неизвестно", "Моби", "05 дек. 2026"), (local.Text, site.Text, unknown.Text, artist.Text, date.Text));
-            Assert.Equal("5.1 МБ", NullWave.Helpers.Converters.FileSizeConverter.Format(5_347_737).Replace(',', '.')); // the decimal sign follows the system
+            Assert.Equal("5,1 МБ", NullWave.Helpers.Converters.FileSizeConverter.Format(5_347_737)); // Russian writes a comma, whatever the system
         }
         finally
         {

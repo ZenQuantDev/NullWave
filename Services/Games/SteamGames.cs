@@ -50,9 +50,14 @@ public sealed partial class SteamGames(Func<int> appId, Func<IEnumerable<string>
     /// <summary>The "path" lines of libraryfolders.vdf.</summary>
     internal static IReadOnlyList<string> FoldersFrom(string vdf) => Values(vdf, "path").ToList();
 
-    /// <summary>The number in the environment of a Linux process ("A=1\0B=2\0"), 0 when it has none.</summary>
-    internal static int IdFrom(string environ) =>
-        environ.Split('\0').FirstOrDefault(v => v.StartsWith("SteamAppId=", StringComparison.Ordinal)) is { } value && int.TryParse(value["SteamAppId=".Length..], out var id) ? id : 0;
+    /// <summary>The game number in the command line of Steam's "reaper" ("…/reaper\0SteamLaunch\0AppId=1\0--\0…"), 0 when it has none.</summary>
+    internal static int IdFrom(string commandLine)
+    {
+        var parts = commandLine.Split('\0');
+        for (var i = 1; i + 1 < parts.Length; i++)
+            if (parts[i] == "SteamLaunch") return parts[i + 1].StartsWith("AppId=", StringComparison.Ordinal) && int.TryParse(parts[i + 1]["AppId=".Length..], out var id) ? id : 0;
+        return 0;
+    }
 
     [GeneratedRegex("^\\s*\"(?<key>[^\"]+)\"\\s+\"(?<value>(?:\\\\.|[^\"\\\\])*)\"", RegexOptions.Multiline)]
     private static partial Regex Line();
@@ -74,19 +79,28 @@ public sealed partial class SteamGames(Func<int> appId, Func<IEnumerable<string>
         return running.Length > 0;
     }
 
+    /// <summary>The game Steam holds open: Steam starts each one under a process "reaper" that stays as long as
+    /// Steam shows the game as running. A program the game started elsewhere keeps its number, but is not that.</summary>
+    /// <param name="proc">/proc, or a made-up one.</param>
+    /// <param name="own">The number NullWave itself was started with, 0 for none.</param>
+    internal static int IdUnder(string proc, int own)
+    {
+        foreach (var process in Directory.EnumerateDirectories(proc))
+        {
+            // The name first: it is cheap, and this runs at every counted play.
+            if (!char.IsAsciiDigit(Path.GetFileName(process)[0]) || Read(Path.Combine(process, "comm"))?.TrimEnd() != "reaper") continue;
+            if (Read(Path.Combine(process, "cmdline")) is { } line && IdFrom(line) is > 0 and var id && id != own && !Tools.Contains(id)) return id;
+        }
+        return 0;
+    }
+
     private static int ReadAppId()
     {
         if (OperatingSystem.IsWindows()) return Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\Software\Valve\Steam", "RunningAppID", 0) as int? ?? 0;
         if (!OperatingSystem.IsLinux()) return 0;
         // NullWave itself may have been started from Steam; then its own number is in every program it starts.
-        var own = IdFrom($"SteamAppId={Environment.GetEnvironmentVariable("SteamAppId")}\0");
-        foreach (var process in Directory.EnumerateDirectories("/proc"))
-        {
-            // Processes of other users may not be read and are skipped.
-            if (!char.IsAsciiDigit(Path.GetFileName(process)[0]) || Read(Path.Combine(process, "environ")) is not { } environ) continue;
-            if (IdFrom(environ) is > 0 and var id && id != own && !Tools.Contains(id)) return id;
-        }
-        return 0;
+        _ = int.TryParse(Environment.GetEnvironmentVariable("SteamAppId"), out var own);
+        return IdUnder("/proc", own);
     }
 
     private static IEnumerable<string> SteamFolders()

@@ -224,6 +224,24 @@ public sealed class TrackEditServiceTests : IDisposable
     }
 
     [FfmpegFact]
+    public async Task Cut_and_joined_32_bit_flac_files_stay_32_bit()
+    {
+        var path = Path.Combine(_work, "deep.flac");
+        var made = await ProcessRunner.RunAsync("ffmpeg", ["-hide_banner", "-nostdin", "-y", "-f", "lavfi", "-i", "sine=duration=4:sample_rate=48000", "-sample_fmt", "s32", "-strict", "experimental", path]);
+        Assert.Equal(0, made.ExitCode);
+        var source = new Track { Title = "deep", Artist = "Tester", FilePath = path, Duration = TimeSpan.FromSeconds(4), Source = TrackSource.Local };
+        Assert.True(_library.Add(source));
+
+        var cut = await _editor.CropAsync(source, TimeSpan.Zero, TimeSpan.FromSeconds(2));
+        Assert.NotNull(cut);
+        Assert.Equal(32, (await TrackEditor.ReadFormatAsync(cut.FilePath!))!.Bits);
+
+        var joined = await _editor.MergeAsync([source, cut]);
+        Assert.NotNull(joined);
+        Assert.Equal(32, (await TrackEditor.ReadFormatAsync(joined.FilePath!))!.Bits);
+    }
+
+    [FfmpegFact]
     public async Task Chapters_in_a_real_file_are_found()
     {
         var source = await MakeTrack("chaptered", 6, ".m4a");

@@ -21,7 +21,42 @@ public class FileAndLinkRuleTests
     [InlineData("https://soundcloud.com/someone/reposts", true)]
     [InlineData("https://soundcloud.com/someone/tracks/", true)]
     [InlineData("https://soundcloud.com/tracks/likes-you", false)]
+    [InlineData("https://soundcloud.com/someone/albums", true)]
+    [InlineData("https://soundcloud.com/someone/sets", true)]
     public void A_SoundCloud_set_is_told_from_a_song(string url, bool isSet) => Assert.Equal(isSet, TrackInputViewModel.IsSoundCloudSet(url));
+
+    private sealed class Redirects(string to) : System.Net.Http.HttpMessageHandler
+    {
+        protected override System.Threading.Tasks.Task<System.Net.Http.HttpResponseMessage> SendAsync(System.Net.Http.HttpRequestMessage request, System.Threading.CancellationToken ct)
+        {
+            var response = new System.Net.Http.HttpResponseMessage(request.RequestUri!.Host == "on.soundcloud.com" ? System.Net.HttpStatusCode.Found : System.Net.HttpStatusCode.OK) { RequestMessage = request };
+            if (response.StatusCode == System.Net.HttpStatusCode.Found) response.Headers.Location = new Uri(to);
+            return System.Threading.Tasks.Task.FromResult(response);
+        }
+    }
+
+    [Theory]
+    [InlineData("https://on.soundcloud.com/AbC1", "https://soundcloud.com/someone/sets/a-set", "https://soundcloud.com/someone/sets/a-set")]
+    [InlineData("https://on.soundcloud.com/AbC1", "https://example.com/elsewhere", "https://on.soundcloud.com/AbC1")] // not SoundCloud: kept
+    [InlineData("https://soundcloud.com/someone/a-song", "https://example.com/elsewhere", "https://soundcloud.com/someone/a-song")]
+    public async System.Threading.Tasks.Task A_SoundCloud_short_link_is_followed_to_see_what_it_is(string link, string target, string expected)
+    {
+        using var http = new System.Net.Http.HttpClient(new Redirects(target));
+        Assert.Equal(expected, await TrackInputViewModel.FollowShortLinkAsync(link, http));
+    }
+
+    [Fact]
+    public async System.Threading.Tasks.Task The_albums_of_a_SoundCloud_page_are_read_as_their_songs()
+    {
+        var page = """
+            {"_type":"url","url":"https://soundcloud.com/a/sets/one","webpage_url":"https://soundcloud.com/a/sets/one","playlist_title":"a (Albums)"}
+            {"_type":"url","url":"https://soundcloud.com/a/a-single","webpage_url":"https://soundcloud.com/a/a-single"}
+            """;
+        var read = await DownloadService.ExpandSetsAsync(page, set => System.Threading.Tasks.Task.FromResult<string?>(
+            "{\"url\":\"https://soundcloud.com/a/first\"}\n{\"url\":\"https://soundcloud.com/a/second\"}"));
+        Assert.Equal(["first", "second", "a-single"], read.Split('\n', StringSplitOptions.RemoveEmptyEntries)
+            .Select(l => System.Text.Json.JsonDocument.Parse(l).RootElement.GetProperty("url").GetString()!.Split('/')[^1]));
+    }
 
     [Fact]
     public void A_song_in_a_folder_with_a_hash_stays_in_a_saved_playlist()

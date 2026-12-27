@@ -1141,6 +1141,44 @@ public class DownloadService
         }
     }
 
+    /// <summary>A SoundCloud person's pages (albums, sets, likes) also list whole sets. Each is read in turn and its
+    /// songs stand in its place; a set that cannot be read is left out.</summary>
+    internal static async Task<string> ExpandSetsAsync(string listing, Func<string, Task<string?>> readSet)
+    {
+        var lines = new List<string>();
+        foreach (var line in listing.Split(new[] { '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (SetLink(line) is not { } set) lines.Add(line);
+            else if (await readSet(set) is { } songs) lines.Add(songs);
+        }
+        return string.Join('\n', lines);
+    }
+
+    private static string? SetLink(string line)
+    {
+        try
+        {
+            using var doc = System.Text.Json.JsonDocument.Parse(line);
+            return PlaylistEntryLink(doc.RootElement, TrackSource.SoundCloud) is { Source: TrackSource.SoundCloud } entry
+                && new Uri(entry.Url).AbsolutePath.Contains("/sets/", StringComparison.OrdinalIgnoreCase) ? entry.Url : null;
+        }
+        catch (System.Text.Json.JsonException) { return null; }
+    }
+
+    private static string? ListTitleOf(string listing)
+    {
+        foreach (var line in listing.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+        {
+            try
+            {
+                using var doc = System.Text.Json.JsonDocument.Parse(line);
+                if (doc.RootElement.TryGetProperty("playlist_title", out var title) && title.ValueKind == System.Text.Json.JsonValueKind.String) return title.GetString();
+            }
+            catch (System.Text.Json.JsonException) { } // the loop that reads the songs reports it
+        }
+        return null;
+    }
+
     /// <summary>What a playlist lists now, songs the library has included. Downloads nothing.</summary>
     internal async Task<PlaylistReading> ReadPlaylistAsync(string playlistUrl, int mixLimit, CancellationToken ct)
     {
@@ -1184,8 +1222,18 @@ public class DownloadService
 
             var metadataOutput = metadataResult.StandardOutput;
             var tracks = new List<PlaylistEntry>();
-            string? listTitle = null;
+            string? listTitle = ListTitleOf(metadataOutput); // of the page asked for, not of a set inside it
             var listSource = SourceDetector.Detect(playlistUrl);
+            if (listSource == TrackSource.SoundCloud && !playlistUrl.Contains("/sets/", StringComparison.OrdinalIgnoreCase))
+                metadataOutput = await ExpandSetsAsync(metadataOutput, async set =>
+                {
+                    ct.ThrowIfCancellationRequested();
+                    metaArgs[^1] = set;
+                    var inside = await list();
+                    if (inside.ExitCode == 0 && !inside.TimedOut) return inside.StandardOutput;
+                    Log.Warning("A set of the page could not be read: {Error}", inside.StandardError);
+                    return null;
+                });
             string[] lines = metadataOutput.Split(new[] { '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries);
 
             var libraryArtists = TrackNormalizer.ArtistKeys(_libraryService.GetAll().Select(t => t.Artist));
@@ -1205,7 +1253,6 @@ public class DownloadService
                     }
 
                     var (trackUrl, trackSource, thumbnail) = entry;
-                    if (listTitle == null && root.TryGetProperty("playlist_title", out var listProp) && listProp.ValueKind == System.Text.Json.JsonValueKind.String) listTitle = listProp.GetString();
                     // From yt-dlp's code, not seen in a real list (26-Dec-2026: about 2,800 entries of public lists had none). A song may be called so, but then it has a channel.
                     var gone = rawTitle is "[Deleted video]" or "[Private video]"
                         && !(root.TryGetProperty("channel", out var goneChannel) && !string.IsNullOrWhiteSpace(goneChannel.GetString()));

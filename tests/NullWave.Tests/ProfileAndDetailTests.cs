@@ -44,6 +44,42 @@ public sealed class ProfileAndDetailTests : IDisposable
     }, default);
 
     [Fact]
+    public Task A_song_renamed_elsewhere_shows_its_new_name_and_keeps_what_was_typed() => SettingsViewBindingTests.Session.Dispatch(() =>
+    {
+        using var prefs = Prefs();
+        using var db = new DatabaseService(prefs);
+        var library = new LibraryService(db, null, prefs, startBackgroundWork: false);
+        var track = new Track { Title = "Old name", Artist = "Debussy", MediaType = MediaType.Radio }; // radio: no artist lookup
+        var detail = new TrackDetailViewModel(library, null!, null!, prefs);
+        detail.OpenFor(track);
+        detail.EditArtist = "Claude Debussy"; // being typed
+
+        track.Title = "New name";
+        track.Artist = "Somebody else";
+
+        Assert.Equal(("New name", "Claude Debussy"), (detail.EditTitle, detail.EditArtist));
+        Assert.True(detail.IsDirty);
+    }, default);
+
+    [Fact]
+    public void Reset_all_preferences_keeps_what_is_not_a_setting()
+    {
+        using var prefs = Prefs();
+        prefs.Update(p =>
+        {
+            p.PairedDevices = [new PairedDevice("Laptop", "hash", DateTime.UtcNow)];
+            (p.HasCompletedOnboarding, p.LastSeenVersion, p.QueueAutoFillSize) = (true, "0.7.2", 7);
+            p.UnlockedExclusiveWallpapers = ["won"];
+        });
+
+        prefs.ResetToDefaults();
+
+        Assert.Equal(20, prefs.Current.QueueAutoFillSize);
+        Assert.Equal("Laptop", Assert.Single(prefs.Current.PairedDevices).Name);
+        Assert.Equal((true, "0.7.2", "won"), (prefs.Current.HasCompletedOnboarding, prefs.Current.LastSeenVersion, Assert.Single(prefs.Current.UnlockedExclusiveWallpapers)));
+    }
+
+    [Fact]
     public Task A_name_typed_just_before_quitting_is_saved() => SettingsViewBindingTests.Session.Dispatch(() =>
     {
         using var prefs = Prefs();

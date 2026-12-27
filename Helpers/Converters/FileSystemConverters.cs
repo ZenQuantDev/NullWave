@@ -42,7 +42,9 @@ public class FileSizeConverter : IValueConverter
             unit++; 
         }
         
-        return $"{size:0.#} {units[unit]}";
+        // Russian writes a decimal comma, also on an English system.
+        var numbers = LocalizationService.Instance.CurrentLanguage.StartsWith("ru", StringComparison.Ordinal) ? CultureInfo.GetCultureInfo("ru-RU") : CultureInfo.CurrentCulture;
+        return $"{size.ToString("0.#", numbers)} {units[unit]}";
     }
 
     public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)

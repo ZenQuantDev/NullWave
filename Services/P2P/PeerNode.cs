@@ -43,7 +43,9 @@ public sealed partial class PeerNode : IDisposable
     private readonly TimeProvider _clock;
     private readonly string _name;
     private readonly object _gate = new();
-    private readonly Dictionary<IPAddress, List<DateTimeOffset>> _failures = new();
+    // Each with a timestamp that does not follow the clock: a clock set back would otherwise stretch both limits.
+    private readonly Dictionary<IPAddress, List<(DateTimeOffset At, long Stamp)>> _failures = new();
+    private long _invited;
     private readonly SemaphoreSlim _slots = new(4);
     private X509Certificate2? _certificate;
     private TcpListener? _listener;
@@ -184,7 +186,7 @@ public sealed partial class PeerNode : IDisposable
         {
             OtherHosts = others
         };
-        lock (_gate) _invite = invite;
+        lock (_gate) (_invite, _invited) = (invite, _clock.GetTimestamp());
         return invite;
     }
 
@@ -217,17 +219,21 @@ public sealed partial class PeerNode : IDisposable
         }
     }
 
+    // Over by the clock (it also runs while the computer sleeps) or by the time that passed, whichever comes first.
+    private bool Over((DateTimeOffset At, long Stamp) since, TimeSpan after) =>
+        _clock.GetUtcNow() - since.At > after || _clock.GetElapsedTime(since.Stamp) > after;
+
     private bool InviteActive
     {
-        get { lock (_gate) return _invite != null && _clock.GetUtcNow() < _invite.Expires; }
+        get { lock (_gate) return _invite != null && !Over((_invite.Expires - InviteLifetime, _invited), InviteLifetime); }
     }
 
     private bool TryConsumeToken(string? token)
     {
         lock (_gate)
         {
-            if (_invite == null || token == null || _clock.GetUtcNow() >= _invite.Expires) return false;
-            if (!CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(token), Encoding.UTF8.GetBytes(_invite.Token)))
+            if (token == null || !InviteActive) return false;
+            if (!CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(token), Encoding.UTF8.GetBytes(_invite!.Token)))
                 return false;
             _invite = null;
             return true;
@@ -239,7 +245,7 @@ public sealed partial class PeerNode : IDisposable
         lock (_gate)
         {
             if (!_failures.TryGetValue(ip, out var times)) return false;
-            times.RemoveAll(t => _clock.GetUtcNow() - t > FailureWindow);
+            times.RemoveAll(t => Over(t, FailureWindow));
             if (times.Count == 0) _failures.Remove(ip);
             return times.Count >= MaxFailures;
         }
@@ -250,7 +256,7 @@ public sealed partial class PeerNode : IDisposable
         lock (_gate)
         {
             if (!_failures.TryGetValue(ip, out var times)) _failures[ip] = times = new();
-            times.Add(_clock.GetUtcNow());
+            times.Add((_clock.GetUtcNow(), _clock.GetTimestamp()));
         }
     }
 

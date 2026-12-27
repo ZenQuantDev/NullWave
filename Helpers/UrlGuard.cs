@@ -69,6 +69,13 @@ public static class UrlGuard
         }
     }
 
+    /// <summary>The address a public link ends at after its redirects. Only the headers are read. Null when a hop is not public.</summary>
+    public static async Task<Uri?> FinalAddressAsync(HttpClient http, string url)
+    {
+        using var response = await GetPublicAsync(http, url, HttpCompletionOption.ResponseHeadersRead);
+        return response?.RequestMessage?.RequestUri;
+    }
+
     private static async Task<HttpResponseMessage?> GetPublicAsync(HttpClient http, string url, HttpCompletionOption completion)
     {
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri)) return null;
