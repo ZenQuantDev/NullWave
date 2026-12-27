@@ -88,7 +88,7 @@ public sealed class PhoneFolderSync : IDisposable
 
     /// <summary>Brings the folder up to date now.</summary>
     /// <param name="create">The user chose the folder just now: make it when it is not there.</param>
-    public async Task<PhoneSyncResult> RunNowAsync(PhoneRemoval removal, bool create = false, IProgress<int>? progress = null, CancellationToken ct = default)
+    public async Task<PhoneSyncResult> RunNowAsync(PhoneRemoval removal, bool create = false, IProgress<int>? progress = null, CancellationToken ct = default, IReadOnlyCollection<string>? only = null)
     {
         var wanted = Wanted();
         var prefs = _prefs.Current;
@@ -97,8 +97,9 @@ public sealed class PhoneFolderSync : IDisposable
         if (_library.LoadFailed || (removal == PhoneRemoval.Few && wanted.Missing.Count > 0)) removal = PhoneRemoval.None;
         var described = await Task.Run(() => Describe(wanted), CancellationToken.None); // before the copying: what is changed during it belongs to the next run
         using var both = CancellationTokenSource.CreateLinkedTokenSource(ct, _stop.Token);
-        var result = await _export.SyncPhoneFolderAsync(wanted.Songs, _library.LoadFailed ? [] : wanted.Lists, prefs.PhoneFolderPath, new PhoneSyncOptions(prefs.PhoneFolderAlbums, removal, create) { SongFiles = _library.LinkedFiles() }, progress, both.Token);
-        if (removal == PhoneRemoval.All && wanted.Missing.Count > 0) _prefs.Update(p => p.PhoneFolderChosen = p.PhoneFolderChosen.Except(wanted.Missing).ToList());
+        var result = await _export.SyncPhoneFolderAsync(wanted.Songs, _library.LoadFailed ? [] : wanted.Lists, prefs.PhoneFolderPath, new PhoneSyncOptions(prefs.PhoneFolderAlbums, removal, create) { SongFiles = _library.LinkedFiles(), SongFilesNow = _library.LinkedFiles, Only = only }, progress, both.Token);
+        // While copies still wait, what is missing stays chosen: the next run then asks instead of removing.
+        if (removal == PhoneRemoval.All && wanted.Missing.Count > 0 && result.Waiting.Count == 0) _prefs.Update(p => p.PhoneFolderChosen = p.PhoneFolderChosen.Except(wanted.Missing).ToList());
         _last = result.Failed == 0 && !result.FolderMissing ? described : ""; // otherwise the next change, whatever it is, tries again
         _done(result);
         return result;

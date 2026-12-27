@@ -44,8 +44,8 @@ public sealed class PhoneFolderSyncTests : IDisposable
     {
         DevMode.ShowFutureFeatures = _shown;
         _sync.Dispose();
+        foreach (var p in _playlists.GetAll().ToList()) _playlists.Remove(p.Id); // before the library closes the database
         _library.Dispose();
-        foreach (var p in _playlists.GetAll().ToList()) _playlists.Remove(p.Id);
         foreach (var track in _db.LoadAll()) _db.Delete(track.Id);
         _db.Dispose();
         try { Directory.Delete(_dir, true); } catch { }
@@ -157,6 +157,145 @@ public sealed class PhoneFolderSyncTests : IDisposable
         await _sync.RunNowAsync(PhoneRemoval.All);
         Assert.Equal(["One.mp3", "Two.mp3"], Files());
         Assert.Equal([keep.Id.ToString()], _prefs.Current.PhoneFolderChosen);
+    }
+
+    [Fact]
+    public async Task Only_the_copies_that_were_asked_about_leave()
+    {
+        var songs = new[] { "One", "Two", "Three", "Four", "Five" }.Select(n => Song(n)).ToList();
+        await First();
+        foreach (var t in songs.Take(3)) _library.Remove(t.Id);
+        var asked = (await _sync.RunNowAsync(PhoneRemoval.Few)).Waiting;
+        Assert.Equal(3, asked.Count);
+
+        _library.Remove(songs[3].Id); // while the question waits
+        await _sync.RunNowAsync(PhoneRemoval.All, only: asked);
+
+        Assert.Equal(["Five.mp3", "Four.mp3"], Files());
+    }
+
+    [Fact]
+    public async Task A_chosen_artist_that_goes_while_the_question_waits_is_asked_about_too()
+    {
+        var songs = new[] { "One", "Two", "Three", "Four", "Five" }.Select(n => Song(n)).ToList();
+        var other = Song("Gone", "Other");
+        _prefs.Update(p => { p.PhoneFolderMode = "artists"; p.PhoneFolderChosen = [TrackCollections.ArtistKey(songs[0]), TrackCollections.ArtistKey(other)]; });
+        await First();
+        foreach (var t in songs.Take(3)) _library.Remove(t.Id);
+        var asked = (await _sync.RunNowAsync(PhoneRemoval.Few)).Waiting;
+
+        _library.Remove(other.Id); // while the question waits
+        await _sync.RunNowAsync(PhoneRemoval.All, only: asked);
+        await _sync.RunNowAsync(PhoneRemoval.Few);
+
+        Assert.Contains("Gone.mp3", Files());
+    }
+
+    [Fact]
+    public async Task A_copy_that_is_changed_during_the_run_is_not_removed()
+    {
+        var one = Song("One");
+        Song("Two");
+        await First();
+        _library.Remove(one.Id);
+        Song("Three");
+        var copy = Path.Combine(Out, "Artist", "One.mp3");
+
+        await _sync.RunNowAsync(PhoneRemoval.Few, progress: new Now(() => File.WriteAllText(copy, "changed by somebody")));
+
+        Assert.Equal("changed by somebody", File.ReadAllText(copy));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)] // the library knows it by another path to the same file
+    public async Task A_copy_that_joins_the_library_during_the_run_is_not_removed(bool throughALink)
+    {
+        if (throughALink && OperatingSystem.IsWindows()) return; // making a link needs a right there
+        var one = Song("One");
+        Song("Two");
+        await First();
+        _library.Remove(one.Id);
+        Song("Three");
+        var copy = Path.Combine(Out, "Artist", "One.mp3");
+        var path = copy;
+        if (throughALink) path = Path.Combine(Directory.CreateSymbolicLink(Path.Combine(_dir, "link"), Path.Combine(Out, "Artist")).FullName, "One.mp3");
+        var joined = false;
+
+        await _sync.RunNowAsync(PhoneRemoval.Few, progress: new Now(() =>
+        {
+            if (!joined) joined = _library.Add(new Track { Title = "One again", Artist = "Elsewhere", FilePath = path });
+        }));
+
+        Assert.True(joined);
+        Assert.True(File.Exists(copy));
+    }
+
+    [Fact]
+    public async Task A_copy_the_library_reaches_through_two_links_is_not_removed()
+    {
+        if (OperatingSystem.IsWindows()) return; // making a link needs a right there
+        var one = Song("One");
+        Song("Two");
+        await First();
+        _library.Remove(one.Id);
+        var disk = Directory.CreateSymbolicLink(Path.Combine(_dir, "disk"), Path.GetDirectoryName(Out)!).FullName;
+        var lib = Directory.CreateSymbolicLink(Path.Combine(_dir, "lib"), Path.Combine(disk, Path.GetFileName(Out), "Artist")).FullName;
+        Assert.True(_library.Add(new Track { Title = "One again", Artist = "Elsewhere", FilePath = Path.Combine(lib, "One.mp3") }));
+
+        await _sync.RunNowAsync(PhoneRemoval.Few);
+
+        Assert.True(File.Exists(Path.Combine(Out, "Artist", "One.mp3")));
+    }
+
+    [Fact]
+    public async Task A_copy_the_library_reaches_through_a_link_is_not_replaced_after_a_rename()
+    {
+        if (OperatingSystem.IsWindows()) return;
+        var one = Song("One");
+        await First();
+        var lib = Directory.CreateSymbolicLink(Path.Combine(_dir, "lib"), Path.Combine(Out, "Artist")).FullName;
+        Assert.True(_library.Add(new Track { Title = "One again", Artist = "Elsewhere", FilePath = Path.Combine(lib, "One.mp3") }));
+
+        one.Title = "Renamed";
+        await _sync.RunNowAsync(PhoneRemoval.Few);
+
+        Assert.True(File.Exists(Path.Combine(lib, "One.mp3")));
+    }
+
+    private sealed class Now(Action action) : IProgress<int>
+    {
+        public void Report(int value) => action();
+    }
+
+    [Fact]
+    public async Task A_rename_that_only_changes_case_does_not_take_another_file_name()
+    {
+        if (OperatingSystem.IsWindows()) return; // there the two names are one file
+        var t = Song("Song");
+        await First();
+        var theirs = Path.Combine(Out, "Artist", "song.mp3");
+        File.WriteAllText(theirs, "somebody's file");
+
+        t.Title = "song";
+        Assert.Equal(0, (await _sync.RunNowAsync(PhoneRemoval.Few)).Failed);
+        t.Title = "Another";
+        await _sync.RunNowAsync(PhoneRemoval.Few);
+
+        Assert.Equal("somebody's file", File.ReadAllText(theirs));
+        Assert.Equal(["Another.mp3", "song.mp3"], Files()); // our copy still follows the song
+    }
+
+    [Fact]
+    public void A_removed_copy_is_not_parked_inside_the_synced_folder()
+    {
+        var copy = Path.Combine(_dir, "copy.mp3");
+        File.WriteAllText(copy, "x");
+
+        Assert.True(ExportService.RemovePhoneCopy(copy, hasRecycleBin: true, trash: _ => false)); // no trash tool
+
+        Assert.False(File.Exists(copy));
+        Assert.False(Directory.Exists(Path.Combine(_dir, ".trash")));
     }
 
     [Fact]

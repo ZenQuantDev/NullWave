@@ -50,6 +50,7 @@ public sealed partial class SyncBook
         Links = Links.All().Where(l => l.Key.Device == to).ToDictionary(l => l.Key.Theirs, l => l.Value),
         Items = Items.All().Where(i => KindOf(i.Key) is var kind && (kind == SyncKinds.None || kinds.HasFlag(kind))).ToDictionary(i => i.Key, i => i.Value with { Away = false }),
         Plays = kinds.HasFlag(SyncKinds.Plays) ? Plays.All().Select(p => new SyncPlay(p.Key.Song, p.Key.Device, p.Value)).ToList() : [],
+        Joined = kinds.HasFlag(SyncKinds.Plays) ? Joined.All().ToDictionary(j => j.Key, j => j.Value) : new Dictionary<Guid, Guid>(),
     };
 
     /// <summary>Takes over what the other device knows. <see cref="Scan"/> must have run just before.</summary>
@@ -89,7 +90,7 @@ public sealed partial class SyncBook
             }
         }
         result.Missing = missing.Count;
-        if (kinds.HasFlag(SyncKinds.Plays)) MergePlays(theirs, songs, live, result);
+        if (kinds.HasFlag(SyncKinds.Plays)) MergePlays(theirs, device, songs, live, now, result);
         CloseQuestions(now);
         return result;
     }
@@ -216,22 +217,44 @@ public sealed partial class SyncBook
         else Items[key] = ours == null ? theirs : Both(ours, theirs, theirs);
     }
 
-    private void MergePlays(SyncSnapshot theirs, Dictionary<Guid, Guid> songs, SyncLive live, SyncResult result)
+    private void MergePlays(SyncSnapshot theirs, string from, Dictionary<Guid, Guid> songs, SyncLive live, long now, SyncResult result)
     {
         foreach (var card in theirs.Songs)
-            if (songs.TryGetValue(card.Id, out var played) && live.Songs.TryGetValue(played, out var here) && card.Last > here.Card.Last)
+            if (songs.TryGetValue(card.Id, out var played) && live.Songs.TryGetValue(played, out var here)
+                && card.Last > here.Card.Last && card.Last <= now + MaxClockGapMs) // a time from the future is a wrong clock there
             {
                 result.LastPlayed[played] = card.Last;
                 result.Songs.Add(played);
             }
-        foreach (var (theirSong, device, count) in theirs.Plays)
+        foreach (var (song, device, count) in theirs.Plays)
         {
-            if (!songs.TryGetValue(theirSong, out var song) || !live.Songs.ContainsKey(song)) continue;
+            if (OurSong(song) is not { } ours) continue;
             var known = Plays.Find((song, device));
             if (known >= count) continue;
             result.MorePlays += count - known;
             Plays[(song, device)] = count;
-            result.Songs.Add(song);
+            result.Songs.Add(ours);
+        }
+
+        // Which of the songs here a row counts for; null when none does.
+        Guid? OurSong(Guid id)
+        {
+            var mine = Resolve(id);
+            if (live.Songs.ContainsKey(mine)) return mine;
+            // Not met yet. The sender's ids for this song: the id itself, what it was joined into there, and what was joined into it.
+            var ids = new List<Guid> { id };
+            for (var i = 0; i < ids.Count && ids.Count < 100; i++)
+                if (theirs.Joined.TryGetValue(ids[i], out var next) && !ids.Contains(next)) ids.Add(next);
+            ids.AddRange(theirs.Joined.Where(j => j.Value == id).Select(j => j.Key));
+            foreach (var theirId in ids)
+            {
+                mine = songs.TryGetValue(theirId, out var linked) || Links.TryGetValue((from, theirId), out linked) ? Resolve(linked) : Resolve(theirId);
+                if (!live.Songs.ContainsKey(mine)) continue;
+                Joined[id] = mine;
+                result.Songs.Add(mine); // a row already known may count for this song only now
+                return mine;
+            }
+            return null;
         }
     }
 

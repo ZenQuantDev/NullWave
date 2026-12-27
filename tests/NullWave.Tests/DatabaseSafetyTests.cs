@@ -127,6 +127,51 @@ public class DatabaseSafetyTests : IDisposable
     }
 
     [Fact]
+    public void Only_the_newest_upgrade_backups_are_kept_and_other_copies_are_left_alone()
+    {
+        var path = Path.Combine(_tempDir, "library.db");
+        var backups = Directory.CreateDirectory(Path.Combine(_tempDir, "backups")).FullName;
+        CreateDbWithTrack(path, "Now");
+        for (var i = 1; i <= 7; i++)
+        {
+            File.WriteAllText(Path.Combine(backups, $"before-0.{10 - i}.0-schema1-2020010{i}-000000.db"), "old");
+            File.WriteAllText(Path.Combine(backups, $"before-0.{10 - i}.0-schema1-2020010{i}-000000.settings.zip"), "old");
+        }
+        var others = new[] { "before-restore-20200101-000000.db", "before-sync-20200101-000000.db", "library-20200101-000000.db" };
+        foreach (var name in others) File.WriteAllText(Path.Combine(backups, name), "kept");
+
+        DatabaseService.BackupBeforeUpgrade(path, backups, "9.0.0-schema9");
+
+        var left = Directory.GetFiles(backups).Select(f => Path.GetFileName(f)!).ToList();
+        Assert.All(others, name => Assert.Contains(name, left));
+        Assert.Equal(["20200104", "20200105", "20200106", "20200107"], left.Where(n => n.Contains("-schema1-") && n.EndsWith(".db")).Select(n => n.Split('-')[^2]).Order());
+        Assert.Equal(4, left.Count(n => n.Contains("-schema1-") && n.EndsWith(".settings.zip")));
+        Assert.Single(left, n => n.StartsWith("before-9.0.0-schema9-") && n.EndsWith(".db"));
+    }
+
+    [Fact]
+    public void A_picture_over_100_MB_comes_back_with_its_backup()
+    {
+        var root = Directory.CreateTempSubdirectory("nw-big-").FullName;
+        try
+        {
+            var data = Directory.CreateDirectory(Path.Combine(root, "data")).FullName;
+            var backup = Path.Combine(root, "mine.db");
+            CreateDbWithTrack(backup, "Saved");
+            var picture = Path.Combine(Directory.CreateDirectory(Path.Combine(data, "art")).FullName, "custom_big.gif");
+            using (var file = File.Create(picture)) file.SetLength(101L * 1024 * 1024);
+            Assert.True(SettingsSnapshot.Write(data, SettingsSnapshot.PathFor(backup)));
+            File.Delete(picture);
+
+            Assert.Equal(RestoreCheck.Ready, DatabaseService.StageRestore(backup, Path.Combine(data, "library.db.restoring")));
+            SettingsSnapshot.ApplyPending(data);
+
+            Assert.Equal(101L * 1024 * 1024, new FileInfo(picture).Length);
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
+    [Fact]
     public void Covers_are_kept_when_the_library_could_not_be_read()
     {
         using var db = new DatabaseService();
@@ -140,6 +185,59 @@ public class DatabaseSafetyTests : IDisposable
         Assert.Equal(0, library.SweepUnusedUserArt());
         Assert.True(File.Exists(cover));
         File.Delete(cover);
+    }
+
+    [Fact]
+    public void Saving_a_playlist_keeps_the_songs_that_were_not_read()
+    {
+        using var db = new DatabaseService();
+        Track read = new() { Title = "Read" }, unread = new() { Title = "Unread" }, taken = new() { Title = "Taken out" };
+        foreach (var t in new[] { read, unread, taken }) db.Insert(t);
+        var list = new Playlist { Name = "Mix", Tracks = [read, unread, taken] };
+        db.SavePlaylist(list);
+
+        typeof(DatabaseService).GetProperty(nameof(DatabaseService.LoadFailed))!.SetValue(db, true);
+        var partly = Assert.Single(db.LoadPlaylists([read, taken]));
+        partly.Tracks.Remove(taken);
+        db.SavePlaylist(partly);
+
+        Assert.Equal([read.Id, unread.Id], Assert.Single(db.LoadPlaylists([read, unread, taken])).Tracks.Select(t => t.Id));
+    }
+
+    [Fact]
+    public void Saving_a_playlist_keeps_rows_the_load_did_not_reach()
+    {
+        using var db = new DatabaseService();
+        Track one = new() { Title = "One" }, two = new() { Title = "Two" };
+        db.Insert(one);
+        db.Insert(two);
+        var list = new Playlist { Name = "Mix", Tracks = [one] };
+        db.SavePlaylist(list);
+        typeof(DatabaseService).GetProperty(nameof(DatabaseService.LoadFailed))!.SetValue(db, true);
+        var partly = Assert.Single(db.LoadPlaylists([one, two]));
+        // A row the load stopped before: its song was read, the row was not.
+        using (var other = new SQLiteConnection(_dbPath))
+            other.Insert(new PlaylistTrackRecord { PlaylistId = list.Id.ToString(), TrackId = two.Id.ToString(), SortOrder = 1 });
+
+        db.SavePlaylist(partly);
+
+        Assert.Equal([one.Id, two.Id], Assert.Single(db.LoadPlaylists([one, two])).Tracks.Select(t => t.Id));
+    }
+
+    [Fact]
+    public void An_old_upgrade_copy_that_cannot_be_deleted_does_not_make_new_ones_at_every_start()
+    {
+        var backups = Path.Combine(_tempDir, "backups");
+        var path = Path.Combine(_tempDir, "library.db");
+        Directory.CreateDirectory(backups);
+        CreateDbWithTrack(path, "A");
+        for (var day = 1; day <= 5; day++) File.WriteAllText(Path.Combine(backups, $"before-0.1.{day}-schema1-2000010{day}-000000.db"), "x");
+        // Its settings copy is a folder, which File.Delete refuses.
+        Directory.CreateDirectory(SettingsSnapshot.PathFor(Path.Combine(backups, "before-0.1.1-schema1-20000101-000000.db")));
+
+        DatabaseService.BackupBeforeUpgrade(path, backups, "9.9.9-schema1");
+
+        Assert.Equal("9.9.9-schema1", File.ReadAllText(Path.Combine(_tempDir, "last-version.txt")));
     }
 
     [Fact]

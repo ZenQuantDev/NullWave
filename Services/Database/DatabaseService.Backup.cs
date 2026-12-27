@@ -183,7 +183,7 @@ public partial class DatabaseService
     /// The "before-" name keeps it out of pruning. The version is only recorded once the copy is good, so a failed
     /// copy (full disk) is tried again on the next start.
     /// </summary>
-    // shortcut: one file per version change, never pruned; prune if that ever adds up.
+    // One per version change; the newest five are kept.
     internal static void BackupBeforeUpgrade(string dbPath, string backupDir, string version)
     {
         var marker = Path.Combine(Path.GetDirectoryName(dbPath)!, "last-version.txt");
@@ -197,6 +197,8 @@ public partial class DatabaseService
                 if (!CopyIfValid(dbPath, target)) return; // damaged: the file itself is set aside when it is opened
                 SettingsSnapshot.Write(Path.GetDirectoryName(dbPath)!, SettingsSnapshot.PathFor(target));
                 Log.Information("[DatabaseService] Backed up the library before running {Version}: {Backup}", version, target);
+                File.WriteAllText(marker, version); // before pruning: or one stuck file means a new copy at every start
+                PruneUpgradeBackups(backupDir);
             }
             File.WriteAllText(marker, version);
         }
@@ -204,6 +206,23 @@ public partial class DatabaseService
         {
             Log.Warning(ex, "[DatabaseService] Could not back up the library before running {Version}", version);
         }
+    }
+
+    private const int UpgradeBackupsKept = 5;
+
+    // Only the copies made before an upgrade ("before-<version>-schema<n>-<time>"), oldest first by that time.
+    private static void PruneUpgradeBackups(string backupDir)
+    {
+        var old = Directory.GetFiles(backupDir, "before-*-schema*.db")
+            .OrderByDescending(f => Path.GetFileNameWithoutExtension(f)[^"yyyyMMdd-HHmmss".Length..], StringComparer.Ordinal)
+            .Skip(UpgradeBackupsKept);
+        foreach (var file in old)
+            try
+            {
+                File.Delete(file);
+                File.Delete(SettingsSnapshot.PathFor(file));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log.Debug(ex, "[DatabaseService] An old backup stays: {File}", file); }
     }
 
     /// <summary>

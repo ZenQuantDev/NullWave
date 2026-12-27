@@ -17,6 +17,8 @@ public class PlaylistService
     public event Action<Guid, Guid>? TrackTakenOut;
     /// <summary>A playlist was saved or deleted.</summary>
     public event Action? Changed;
+    /// <summary>A track was added to, or put back into, one playlist.</summary>
+    public event Action<Guid, Track>? TrackPutIn;
 
     private void Save(Playlist playlist) { _db.SavePlaylist(playlist); Changed?.Invoke(); }
     private void Delete(Guid id) { _db.DeletePlaylist(id); Changed?.Invoke(); }
@@ -120,6 +122,7 @@ public class PlaylistService
         // NEW: Track the exact time it was added to this specific playlist
         playlist.TrackDateAdded[track.Id] = DateTime.UtcNow;
         Save(playlist);
+        TrackPutIn?.Invoke(playlistId, track);
         return true;
     }
 
@@ -135,6 +138,7 @@ public class PlaylistService
             playlist.TrackDateAdded[track.Id] = DateTime.UtcNow;
         }
         if (added.Count > 0) Save(playlist);
+        foreach (var track in added) TrackPutIn?.Invoke(playlistId, track);
         return added.Count;
     }
 
@@ -321,7 +325,8 @@ public class PlaylistService
         }
 
         // Playlists: keep the one with the most tracks; MERGE the rest instead of deleting.
-        foreach (var group in _playlists
+        // Not with sync: a rename on another device can give two lists one name, and merging would delete one everywhere.
+        foreach (var group in (_db.HasSync ? [] : _playlists)
                      .GroupBy(p => p.Name.Trim().ToLowerInvariant())
                      .Where(g => g.Count() > 1)
                      .ToList())
@@ -392,6 +397,7 @@ public class PlaylistService
                 if (!known.Add(track.Id)) continue;
                 playlist.Tracks.Insert(Math.Min(place.Index, playlist.Tracks.Count), track);
                 playlist.TrackDateAdded[track.Id] = place.Added;
+                if (!_deleted.Contains(playlist)) TrackPutIn?.Invoke(playlist.Id, track);
             }
             if (!_deleted.Contains(playlist)) Save(playlist);
         }

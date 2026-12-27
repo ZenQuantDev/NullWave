@@ -66,6 +66,21 @@ public sealed class PhoneExportViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task Saving_again_keeps_choices_whose_files_are_out_of_reach()
+    {
+        string Key(string artist) => TrackCollections.ArtistKey(new Track { Artist = artist });
+        var folder = Path.Combine(_dir, "out");
+        _prefs.Update(p => (p.PhoneFolderAuto, p.PhoneFolderPath, p.PhoneFolderMode, p.PhoneFolderChosen) =
+            (true, folder, "artists", [Key("Queen"), Key("ABBA")]));
+        File.Delete(Path.Combine(_dir, "Two.mp3")); // ABBA's drive is not there
+
+        var vm = new PhoneExportViewModel(_library.GetAll(), _playlists.GetAll(), _export, _prefs, _sync) { OpenFolder = _ => { } };
+        await vm.StartCommand.ExecuteAsync(null);
+
+        Assert.Equal([Key("ABBA"), Key("Queen")], _prefs.Current.PhoneFolderChosen.Order());
+    }
+
+    [Fact]
     public void Hidden_the_dialog_is_the_old_one()
     {
         _prefs.Update(p => (p.PhoneFolderAuto, p.PhoneFolderPath, p.PhoneFolderMode) = (true, _dir, "artists"));

@@ -29,6 +29,7 @@ public partial class MainViewModel
             };
             return sync;
         };
+        Settings.Devices.StartSyncNotes();
         Settings.Devices.OpenSync = device =>
         {
             if (Settings.Devices.Sync is { } sync) DialogService.Instance.ShowModal(new Views.Dialogs.SyncWindow(new ViewModels.Settings.SyncViewModel(Settings.Devices, sync, device.KeyHash)));

@@ -27,17 +27,19 @@ public sealed record SyncSnapshot(SyncKinds Kinds, long Now)
     public IReadOnlyDictionary<Guid, Guid> Links { get; init; } = new Dictionary<Guid, Guid>();
     public IReadOnlyDictionary<string, SyncItem> Items { get; init; } = new Dictionary<string, SyncItem>();
     public IReadOnlyList<SyncPlay> Plays { get; init; } = [];
+    /// <summary>Ids that count for another song since two copies became one: old → new.</summary>
+    public IReadOnlyDictionary<Guid, Guid> Joined { get; init; } = new Dictionary<Guid, Guid>();
 
     // As sent. Short names, because there can be a hundred thousand rows.
     private sealed record Row(string K, string? V, string N, long T);
-    private sealed record Sent(int Kinds, long Now, List<SongCard>? Songs, Dictionary<Guid, Guid>? Links, List<Row>? Items, List<SyncPlay>? Plays);
+    private sealed record Sent(int Kinds, long Now, List<SongCard>? Songs, Dictionary<Guid, Guid>? Links, List<Row>? Items, List<SyncPlay>? Plays, Dictionary<Guid, Guid>? Joined);
     private static readonly JsonSerializerOptions Json = new() { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingDefault };
 
     public byte[] Encode()
     {
         using var packed = new MemoryStream();
         using (var zip = new GZipStream(packed, CompressionLevel.Optimal, leaveOpen: true))
-            JsonSerializer.Serialize(zip, new Sent((int)Kinds, Now, [.. Songs], new(Links), Items.Select(i => new Row(i.Key, i.Value.Value, i.Value.Versions, i.Value.At)).ToList(), [.. Plays]), Json);
+            JsonSerializer.Serialize(zip, new Sent((int)Kinds, Now, [.. Songs], new(Links), Items.Select(i => new Row(i.Key, i.Value.Value, i.Value.Versions, i.Value.At)).ToList(), [.. Plays], new(Joined)), Json);
         return packed.Length <= MaxBytes ? packed.ToArray() : throw new InvalidDataException("The library is too large to sync.");
     }
 
@@ -59,7 +61,7 @@ public sealed record SyncSnapshot(SyncKinds Kinds, long Now)
             sent = JsonSerializer.Deserialize<Sent>(plain, Json);
         }
         catch (JsonException) { throw new InvalidDataException("Malformed sync data."); }
-        if (sent == null || sent.Now is < 0 or > LastMs || sent.Songs?.Count > MaxRows || sent.Items?.Count > MaxRows || sent.Plays?.Count > MaxRows || sent.Links?.Count > MaxRows)
+        if (sent == null || sent.Now is < 0 or > LastMs || sent.Songs?.Count > MaxRows || sent.Items?.Count > MaxRows || sent.Plays?.Count > MaxRows || sent.Links?.Count > MaxRows || sent.Joined?.Count > MaxRows)
             throw new InvalidDataException("Malformed sync data.");
 
         return new SyncSnapshot((SyncKinds)sent.Kinds & SyncKinds.All, sent.Now)
@@ -69,6 +71,7 @@ public sealed record SyncSnapshot(SyncKinds Kinds, long Now)
                 Hash = Short(s.Hash), Recording = Short(s.Recording), Acoust = Short(s.Acoust), Url = s.Url is { Length: <= 2000 } ? s.Url : null, Last = Math.Clamp(s.Last, 0, LastMs),
             }).ToList(),
             Links = sent.Links ?? new(),
+            Joined = sent.Joined ?? new(),
             Items = (sent.Items ?? []).Where(r => r?.K != null && r.T is >= 0 and <= LastMs && SyncVersions.IsValid(r.N)).DistinctBy(r => r.K)
                 .Select(r => (r.K, Item: Clean(r))).Where(r => r.Item != null).ToDictionary(r => r.K, r => r.Item!),
             Plays = (sent.Plays ?? []).Where(p => p is { Count: > 0 and < 10_000_000 } && SyncVersions.IsName(p.Device)).ToList(),

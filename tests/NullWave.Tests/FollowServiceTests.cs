@@ -187,6 +187,25 @@ public sealed class FollowServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task With_a_partly_read_library_no_followed_playlist_is_touched()
+    {
+        var playlist = await Followed("ax"); // "a" and "x" are waiting
+        var asked = Asked.Length;
+        typeof(DatabaseService).GetProperty(nameof(DatabaseService.LoadFailed))!.SetValue(_db, true);
+        try
+        {
+            Listed("axb");
+            await NextDay();
+            ToastService.Instance.ResetForTests();
+            await _follow.AddPendingAsync(playlist.Id, default);
+            // On the UI thread: after a UI test, the message waits in that thread's queue. Other tests can leave toasts.
+            await SettingsViewBindingTests.Session.Dispatch(() => Assert.Contains(ToastService.Instance.ActiveToasts, t => t.Message == LocalizationService.Instance["Library_PartlyRead"]), default);
+        }
+        finally { typeof(DatabaseService).GetProperty(nameof(DatabaseService.LoadFailed))!.SetValue(_db, false); }
+        Assert.Equal(asked, Asked.Length); // nothing was read and nothing downloaded
+    }
+
+    [Fact]
     public async Task A_song_that_comes_back_is_offered_again()
     {
         var playlist = await Followed("abcd");

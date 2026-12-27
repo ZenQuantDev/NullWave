@@ -9,7 +9,12 @@ namespace NullWave.Helpers;
 public static class RecycleBin
 {
     /// <summary>Moves an existing file to the system trash (Windows Recycle Bin, Linux trash), or to a ".trash" folder beside it where there is none; false for an empty path, a missing file or a failure.</summary>
-    public static bool SendToRecycleBin(string filePath)
+    public static bool SendToRecycleBin(string filePath) => Send(filePath, park: true);
+
+    /// <summary>Like <see cref="SendToRecycleBin"/>, but false instead of parking the file in a ".trash" folder.</summary>
+    public static bool TryTrash(string filePath) => Send(filePath, park: false);
+
+    private static bool Send(string filePath, bool park)
     {
         if (string.IsNullOrWhiteSpace(filePath))
         {
@@ -33,9 +38,9 @@ public static class RecycleBin
 
         try
         {
-            if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) return SendToRecycleBinWindows(fullPath);
-            if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))   return SendToRecycleBinLinux(fullPath);
-            return FallbackRecycle(fullPath);
+            if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) return SendToRecycleBinWindows(fullPath, park);
+            if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))   return SendToRecycleBinLinux(fullPath, park);
+            return park && FallbackRecycle(fullPath);
         }
         catch (Exception ex)
         {
@@ -69,11 +74,11 @@ public static class RecycleBin
     internal static bool HasRecycleBin(string filePath) =>
         !filePath.StartsWith(@"\\", StringComparison.Ordinal) && new DriveInfo(filePath).DriveType == DriveType.Fixed;
 
-    private static bool SendToRecycleBinWindows(string filePath)
+    private static bool SendToRecycleBinWindows(string filePath, bool park)
     {
         try
         {
-            if (!HasRecycleBin(filePath)) return FallbackRecycle(filePath);
+            if (!HasRecycleBin(filePath)) return park && FallbackRecycle(filePath);
             var fileOp = new SHFILEOPSTRUCT
             {
                 wFunc = FO_DELETE,
@@ -92,16 +97,16 @@ public static class RecycleBin
                 return true;
             }
             Log.Warning("[RecycleBin] Windows SHFileOperation failed with code {Code}", result);
-            return FallbackRecycle(filePath);
+            return park && FallbackRecycle(filePath);
         }
         catch (Exception ex)
         {
             Log.Warning(ex, "[RecycleBin] Windows recycle failed, using fallback");
-            return FallbackRecycle(filePath);
+            return park && FallbackRecycle(filePath);
         }
     }
 
-    private static bool SendToRecycleBinLinux(string filePath)
+    private static bool SendToRecycleBinLinux(string filePath, bool park)
     {
         try
         {
@@ -122,12 +127,12 @@ public static class RecycleBin
                 return true;
             }
             Log.Warning("[RecycleBin] No Linux trash command available, using fallback");
-            return FallbackRecycle(filePath);
+            return park && FallbackRecycle(filePath);
         }
         catch (Exception ex)
         {
             Log.Warning(ex, "[RecycleBin] Linux recycle failed, using fallback");
-            return FallbackRecycle(filePath);
+            return park && FallbackRecycle(filePath);
         }
     }
 

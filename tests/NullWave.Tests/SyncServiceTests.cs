@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -349,6 +349,143 @@ public sealed class SyncServiceTests : IDisposable
         Assert.Equal((0, 6, 1), (_sync.Questions.Count, _library.GetAll().Count, changed));
         _sync.Run(Peer, Sent());
         Assert.Empty(_sync.Questions); // and they do not come back
+    }
+
+    // ---- Review of 27-Dec-2026 (docs/PLAN-0.7.2.md) ----
+
+    [Fact]
+    public async Task No_question_is_answered_while_the_library_is_only_partly_read()
+    {
+        Song("a"); Song("b");
+        await _sync.AcceptAsync(Peer);
+        var gone = Theirs("a");
+        Theirs("b");
+        _sync.Run(Peer, Sent());
+        _there.Merge(SyncSnapshot.Decode((await _sync.GiveAsync(Peer))!), "me", _theirs, SyncKinds.All, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+        _theirs.Songs.Remove(gone);
+        _sync.Run(Peer, Sent());
+        var question = Assert.Single(_sync.Questions);
+
+        typeof(DatabaseService).GetProperty(nameof(DatabaseService.LoadFailed))!.SetValue(_db, true);
+        // Thrown, so that the window says that it did not work.
+        Assert.Throws<InvalidOperationException>(() => _sync.KeepMine([question.Id]));
+        Assert.Throws<InvalidOperationException>(() => _sync.Answer(question.Id, takeTheirs: true));
+
+        Assert.Single(_sync.Questions);
+        Assert.Equal(2, _library.GetAll().Count);
+    }
+
+    [Fact]
+    public async Task A_rename_that_gives_two_playlists_one_name_keeps_both_after_a_restart()
+    {
+        var (a, b) = (Song("a"), Song("b"));
+        _playlists.CreateFrom("Mix", [a]);
+        var other = _playlists.CreateFrom("Other", [b]);
+        await _sync.AcceptAsync(Peer);
+        Theirs("a"); Theirs("b");
+        _sync.Run(Peer, Sent());
+        _there.Merge(SyncSnapshot.Decode((await _sync.GiveAsync(Peer))!), "me", _theirs, SyncKinds.All, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+        foreach (var (id, list) in _there.ListsOf([.. _playlists.GetAll().Select(p => p.Id)], _theirs)) _theirs.Lists[id] = list!;
+        _theirs.Lists[other.Id] = _theirs.Lists[other.Id] with { Name = "Mix" };
+        _sync.Run(Peer, Sent());
+
+        Close();
+        Open();
+
+        Assert.Equal(2, _playlists.GetAll().Count);
+        Assert.False(_sync.Scan()); // nothing was merged, so nothing is taken back there
+    }
+
+    [Fact]
+    public async Task A_favorite_is_not_written_when_favorites_are_not_synced()
+    {
+        var a = Song("a");
+        await _sync.AcceptAsync(Peer);
+        var theirs = Theirs("a", favorite: true);
+        _sync.Run(Peer, Sent());
+        Assert.True(a.IsFavorite);
+
+        _sync.Update(Peer, d => d with { Sync = SyncKinds.All & ~SyncKinds.Favorites });
+        _library.ToggleFavorite(a.Id);
+        _theirs.Songs[theirs] = _theirs.Songs[theirs] with { Plays = 4 };
+        _sync.Run(Peer, Sent());
+
+        Assert.Equal((false, 4), (a.IsFavorite, a.PlayCount));
+    }
+
+    [Fact]
+    public async Task A_backup_from_before_changes_that_only_came_in_is_noticed()
+    {
+        Song("a");
+        await _sync.AcceptAsync(Peer);
+        Theirs("a");
+        _sync.Run(Peer, Sent());
+        _sync.Scan();
+        var backup = Path.Combine(_dir, "backup.db");
+        _db.BackupToPath(backup);
+        TheirList("Mix", _theirs.Songs.Keys.Single());
+        _sync.Run(Peer, Sent()); // nothing changed here by hand
+
+        Close();
+        foreach (var file in new[] { DbPath, DbPath + "-wal", DbPath + "-shm" }) File.Delete(file);
+        File.Copy(backup, DbPath);
+        Open();
+
+        Assert.False(_sync.IsAccepted(Peer));
+    }
+
+    [Fact]
+    public async Task A_sync_table_that_is_read_only_in_part_is_not_used()
+    {
+        Song("a");
+        await _sync.AcceptAsync(Peer);
+        _sync.Run(Peer, Sent());
+        using (var raw = new SQLite.SQLiteConnection(DbPath))
+        {
+            // Two rows by COUNT, but reading the second one fails: sqlite-net then just stops.
+            raw.Execute("DROP TABLE SyncPlays");
+            raw.Execute("CREATE VIEW SyncPlays AS SELECT 'ffffffffffffffffffffffffffffffff|x' AS Key, 1 AS Count UNION ALL SELECT 'x', abs(-9223372036854775808)");
+        }
+
+        Assert.ThrowsAny<Exception>(() => _db.LoadSync());
+    }
+
+    [Fact]
+    public async Task A_last_played_in_the_future_is_not_taken_over()
+    {
+        var a = Song("a");
+        await _sync.AcceptAsync(Peer);
+        var id = Theirs("a");
+        _theirs.Songs[id] = _theirs.Songs[id] with { Card = _theirs.Songs[id].Card with { Last = DateTimeOffset.UtcNow.AddYears(5).ToUnixTimeMilliseconds() } };
+        var before = a.LastPlayed;
+
+        _sync.Run(Peer, Sent());
+
+        Assert.Equal(before, a.LastPlayed); // not "now" at every sync either
+    }
+
+    [Theory]
+    [InlineData(true, false, 1)]
+    [InlineData(false, false, 0)]
+    [InlineData(true, true, 0)] // with a locked keyring the key is another one, and the sync notes would be thrown away
+    public void Sync_is_made_at_the_start_when_it_is_on_or_joined_songs_would_go_unnoticed(bool on, bool locked, int made)
+    {
+        var (shown, future) = (DevMode.ShowV07Features, DevMode.ShowFutureFeatures);
+        (DevMode.ShowV07Features, DevMode.ShowFutureFeatures) = (true, true);
+        try
+        {
+            _sync.Update(Peer, d => d with { KeyHash = new string('a', 64), Sync = on ? SyncKinds.All : SyncKinds.None });
+            var count = 0;
+            var keys = Path.Combine(_dir, "id.enc");
+            if (locked) File.WriteAllBytes(keys, [(byte)'N', (byte)'W', (byte)'K', (byte)'S', 2, 3, 0, 0, 0, 0]); // written by a key store that is not there
+            using var vm = new DevicesViewModel(_prefs, () => new IdentityService(new KeyStoreService(keys, RandomNumberGenerator.GetBytes(32))))
+                { SyncFactory = _ => { count++; return _sync; } };
+
+            vm.StartSyncNotes();
+
+            Assert.Equal(made, count);
+        }
+        finally { (DevMode.ShowV07Features, DevMode.ShowFutureFeatures) = (shown, future); }
     }
 
     [Fact]

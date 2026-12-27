@@ -71,6 +71,9 @@ public class IdentityService
         }
     }
 
+    /// <summary>The stored key can't be read now (locked keyring): the one in use is not this device's.</summary>
+    public bool IsKeyUnreadable => _keyStore.IsProtectorMissing;
+
     /// <summary>SHA-256 of a public key as lower-case hex. This is what trust decisions use.</summary>
     public static string ComputePublicKeyHash(byte[] publicKeyBytes) =>
         Convert.ToHexString(SHA256.HashData(publicKeyBytes)).ToLowerInvariant();

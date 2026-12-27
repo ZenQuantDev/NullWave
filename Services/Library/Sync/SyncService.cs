@@ -69,7 +69,7 @@ public sealed class SyncService
         // A backup was restored, or the folder was copied from another PC: the others know more about this id than this library does.
         Log.Information("[Sync] The library was replaced; sync starts over");
         var old = saved.AsNewDevice(NewId());
-        var fresh = new SyncBook(old.Me, _keyId) { Items = old.Items, Plays = old.Plays, Links = old.Links };
+        var fresh = new SyncBook(old.Me, _keyId) { Items = old.Items, Plays = old.Plays, Links = old.Links, Joined = old.Joined };
         _db.SaveSync(fresh, [], [], [], all: true);
         WriteCounter(fresh);
         return fresh;
@@ -114,11 +114,13 @@ public sealed class SyncService
     {
         var next = Book.Copy();
         var result = change(next);
-        if (next.Items.Changed.Count + next.Plays.Changed.Count + next.Links.Changed.Count + next.Questions.Changed.Count == 0) return result;
+        if (next.Items.Changed.Count + next.Plays.Changed.Count + next.Links.Changed.Count + next.Questions.Changed.Count + next.Joined.Changed.Count == 0) return result;
 
         var plays = result.Songs.Count > 0 ? next.Sums() : [];
+        // The favorite only when its row changed now: an old row, from before favorites were unticked, is not written back.
         var songs = _library.GetAll().Where(t => result.Songs.Contains(t.Id)).Select(t =>
-            new SyncedSong(t, next.FavoriteOf(t.Id) ?? t.IsFavorite, Math.Max(plays.GetValueOrDefault(t.Id), t.PlayCount), Later(t.LastPlayed, result.LastPlayed.GetValueOrDefault(t.Id)))).ToList();
+            new SyncedSong(t, next.FavoriteChanged(t.Id) ?? t.IsFavorite, Math.Max(plays.GetValueOrDefault(t.Id), t.PlayCount), Later(t.LastPlayed, result.LastPlayed.GetValueOrDefault(t.Id)))).ToList();
+        next.Saved(); // also when changes only came in, or a restored backup would pass for the newest state
         _playlists.UseSynced(live == null ? [] : next.ListsOf(result.Lists, live), _library.GetAll().ToDictionary(t => t.Id), (save, delete) => _db.SaveSync(next, save, delete, songs));
         _book = next.Copy(); // without the marks of what is saved now
         WriteCounter(next);
@@ -208,6 +210,7 @@ public sealed class SyncService
     /// <summary>Answers these questions with "keep it as it is here", in one go. Nothing in the library changes.</summary>
     public void KeepMine(IReadOnlyCollection<string> ids)
     {
+        ThrowIfPartlyRead();
         var live = Live();
         Change(book =>
         {
@@ -217,8 +220,15 @@ public sealed class SyncService
         Changed?.Invoke();
     }
 
+    // Unread songs would be noted as taken out. The questions stay open, and the window says that it did not work.
+    private void ThrowIfPartlyRead()
+    {
+        if (_db.LoadFailed) throw new InvalidOperationException("The library was read only in part.");
+    }
+
     public void Answer(string id, bool takeTheirs)
     {
+        ThrowIfPartlyRead();
         var live = Live();
         Change(book => book.Answer(id, takeTheirs, live, Now), live);
         Changed?.Invoke();

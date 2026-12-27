@@ -24,6 +24,14 @@ public class SyncPlayRecord
     public int Count { get; set; }
 }
 
+/// <summary>A song id that counts for another one since two copies became one.</summary>
+[Table("SyncJoined")]
+public class SyncJoinedRecord
+{
+    [PrimaryKey] public string Key { get; set; } = "";
+    public string Kept { get; set; } = "";
+}
+
 /// <summary>A song or playlist of another device that is one of ours.</summary>
 [Table("SyncLinks")]
 public class SyncLinkRecord

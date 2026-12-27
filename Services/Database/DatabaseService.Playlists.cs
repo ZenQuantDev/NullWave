@@ -30,6 +30,7 @@ public partial class DatabaseService
     {
         var record = PlaylistRecord.FromPlaylist(playlist);
         _db.InsertOrReplace(record);
+        var unread = LoadFailed ? RowsNeverShown(record.Id, playlist) : [];
         _db.Execute("DELETE FROM PlaylistTracks WHERE PlaylistId = ?", record.Id);
 
         int sortOrder = 0;
@@ -43,6 +44,27 @@ public partial class DatabaseService
                 DateAdded = playlist.GetDateAdded(track.Id)
             });
         }
+        foreach (var row in unread)
+        {
+            row.SortOrder = sortOrder++;
+            _db.Insert(row);
+        }
+    }
+
+    private readonly Dictionary<string, HashSet<string>> _shown = []; // per playlist, the songs its list in memory got
+
+    /// <summary>With a library read in part, the list in memory misses songs; saving it must not drop them.</summary>
+    private List<PlaylistTrackRecord> RowsNeverShown(string playlistId, Playlist playlist)
+    {
+        var rows = _db.Table<PlaylistTrackRecord>().Where(pt => pt.PlaylistId == playlistId).ToList();
+        // A read can end short without an error; then nothing is rewritten.
+        if (rows.Count < _db.ExecuteScalar<int>("SELECT COUNT(*) FROM PlaylistTracks WHERE PlaylistId = ?", playlistId))
+            throw new InvalidOperationException("The playlist was read only in part.");
+        if (!_shown.TryGetValue(playlistId, out var shown)) _shown[playlistId] = shown = [];
+        var listed = playlist.Tracks.Select(t => t.Id.ToString()).ToHashSet();
+        var unread = rows.Where(pt => !shown.Contains(pt.TrackId) && !listed.Contains(pt.TrackId)).OrderBy(pt => pt.SortOrder).ToList();
+        shown.UnionWith(listed); // shown from now on: taking it out later is meant
+        return unread;
     }
 
     private void RemovePlaylist(Guid id)
@@ -71,6 +93,8 @@ public partial class DatabaseService
                         .OrderBy(pt => pt.SortOrder)
                         .ToList();
                     rows += ptRecords.Count;
+
+                    _shown[plRecord.Id] = ptRecords.Select(pt => pt.TrackId).Where(trackMap.ContainsKey).ToHashSet();
 
                     foreach (var pt in ptRecords)
                     {

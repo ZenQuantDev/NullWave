@@ -32,18 +32,23 @@ public sealed partial class PhoneExportViewModel : ObservableObject
     private readonly PhoneFolderSync? _sync;
     private readonly IReadOnlyList<Track> _all;
     private CancellationTokenSource? _running;
+    private readonly HashSet<string> _unlistedArtists, _unlistedPlaylists; // no file within reach: not offered, but not forgotten
 
     public PhoneExportViewModel(IEnumerable<Track> library, IEnumerable<Playlist> playlists, ExportService export, PreferencesService prefs, PhoneFolderSync? sync = null)
     {
         _export = export;
         _prefs = prefs;
         _sync = sync;
-        _all = library.Where(HasFile).ToList();
+        var songs = library.ToList();
+        var lists = playlists.ToList();
+        _all = songs.Where(HasFile).ToList();
         var unknown = LocalizationService.Instance["Phone_UnknownArtist"];
         Artists = _all.GroupBy(TrackCollections.ArtistKey)
             .Select(g => new PhoneExportItem(g.Key, g.Key.Length == 0 ? unknown : TrackCollections.MainArtist(g.First().Artist), g.ToList()))
             .OrderBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
-        Playlists = playlists.Select(p => new PhoneExportItem(p.Id.ToString(), p.Name, p.Tracks.Where(HasFile).ToList())).Where(p => p.Tracks.Count > 0).ToList();
+        Playlists = lists.Select(p => new PhoneExportItem(p.Id.ToString(), p.Name, p.Tracks.Where(HasFile).ToList())).Where(p => p.Tracks.Count > 0).ToList();
+        _unlistedArtists = songs.Select(TrackCollections.ArtistKey).Except(Artists.Select(a => a.Key)).ToHashSet();
+        _unlistedPlaylists = lists.Select(p => p.Id.ToString()).Except(Playlists.Select(p => p.Key)).ToHashSet();
         foreach (var item in Artists.Concat(Playlists)) item.PropertyChanged += (_, _) => Recount();
         _folder = prefs.Current.PhoneExportFolder is { Length: > 0 } last ? last
             : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyMusic), "NullWave for phone");
@@ -78,6 +83,9 @@ public sealed partial class PhoneExportViewModel : ObservableObject
     public bool IsAll => Mode == "all";
     public bool IsArtists => Mode == "artists";
     public bool IsPlaylists => Mode == "playlists";
+
+    /// <summary>Shows the folder afterwards. Settable for tests.</summary>
+    internal Action<string> OpenFolder { get; init; } = ShellHelper.OpenFolder;
 
     /// <summary>Opens a folder picker; set by the dialog.</summary>
     public Func<Task<string?>>? PickFolder { get; set; }
@@ -142,7 +150,8 @@ public sealed partial class PhoneExportViewModel : ObservableObject
             if (Auto && CanAuto)
             {
                 _prefs.Update(p => (p.PhoneFolderPath, p.PhoneFolderMode, p.PhoneFolderChosen, p.PhoneFolderAlbums) =
-                    (Folder, Mode, IsAll ? [] : Items.Where(i => i.IsChecked).Select(i => i.Key).ToList(), AlbumFolders));
+                    (Folder, Mode, IsAll ? [] : Items.Where(i => i.IsChecked).Select(i => i.Key)
+                        .Concat(p.PhoneFolderChosen.Where((IsPlaylists ? _unlistedPlaylists : _unlistedArtists).Contains)).ToList(), AlbumFolders));
                 var s = await _sync!.RunNowAsync(PhoneRemoval.Few, create: true, progress, cts.Token);
                 _prefs.Update(p => p.PhoneFolderAuto = true);
                 Done(s.Copied + s.Refreshed, Math.Max(0, tracks.Count - s.Copied - s.Refreshed - s.Failed), s.Failed);
@@ -160,7 +169,7 @@ public sealed partial class PhoneExportViewModel : ObservableObject
     {
         ToastService.Instance.Show(string.Format(CultureInfo.CurrentCulture, LocalizationService.Instance["Phone_Done"], copied, already, failed),
             failed > 0 ? ToastType.Warning : ToastType.Success, 10000, scope: "phone-export");
-        ShellHelper.OpenFolder(Folder);
+        OpenFolder(Folder);
         CloseRequested?.Invoke();
     }
 

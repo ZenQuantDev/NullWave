@@ -48,6 +48,17 @@ public sealed class SyncBookTests
         public void Set(string listName, params string[] titles) => Live.Lists[ListId(listName)] = Live.Lists[ListId(listName)] with { Songs = titles.Select(Id).ToList() };
         public void Rename(string listName, string to) => Live.Lists[ListId(listName)] = Live.Lists[ListId(listName)] with { Name = to };
 
+        /// <summary>Two copies become one, as "find duplicates" does it.</summary>
+        public (Guid Id, SyncSong Song) JoinSongs(string keep, string drop)
+        {
+            var (kept, old) = (Id(keep), Id(drop));
+            var was = Live.Songs[old];
+            Live.Songs[kept] = Live.Songs[kept] with { Plays = Live.Songs[kept].Plays + was.Plays };
+            Delete(drop);
+            Book.SongReplaced(old, kept);
+            return (old, was);
+        }
+
         public void Delete(string title)
         {
             var id = Id(title);
@@ -386,6 +397,72 @@ public sealed class SyncBookTests
         Assert.Empty(b.Book.Questions.Values);
         Assert.Equal((9, 9), (a.Plays("a"), b.Plays("a")));
         Assert.Equal("a b c", b.Songs("Mix"));
+    }
+
+    /// <summary>Both devices have "a" (3 plays, counted on the first) and "b" (2 plays), in sync.</summary>
+    private (Device A, Device B) TwoCopiesPlayed()
+    {
+        var (a, b) = Pair();
+        a.Play("a", 3); a.Play("b", 2);
+        Meet(a, b);
+        Assert.Equal((3, 2), (b.Plays("a"), b.Plays("b")));
+        return (a, b);
+    }
+
+    [Theory]
+    [InlineData("a", "a")] // both keep the same one
+    [InlineData("a", "b")] // each keeps the other one
+    public void Plays_do_not_double_when_both_devices_join_the_same_copies(string keptThere, string keptHere)
+    {
+        var (a, b) = TwoCopiesPlayed();
+        a.JoinSongs(keptThere, keptThere == "a" ? "b" : "a");
+        b.JoinSongs(keptHere, keptHere == "a" ? "b" : "a");
+        for (var i = 0; i < 3; i++) Meet(a, b);
+        Assert.Equal((5, 5), (a.Plays(keptThere), b.Plays(keptHere)));
+
+        a.Play(keptThere); b.Play(keptHere, 2);
+        for (var i = 0; i < 3; i++) Meet(a, b);
+        Assert.Equal((8, 8), (a.Plays(keptThere), b.Plays(keptHere)));
+    }
+
+    [Fact]
+    public void Plays_do_not_double_when_the_other_device_joins_later()
+    {
+        var (a, b) = TwoCopiesPlayed();
+        a.JoinSongs("a", "b");
+        Meet(a, b);
+        Meet(a, b);
+        Assert.True(b.Plays("a") <= 5, $"before joining: {b.Plays("a")} and {b.Plays("b")}");
+
+        b.JoinSongs("a", "b");
+        for (var i = 0; i < 3; i++) Meet(a, b);
+        Assert.Equal((5, 5), (a.Plays("a"), b.Plays("a")));
+    }
+
+    [Fact]
+    public void An_undone_join_does_not_make_the_plays_grow()
+    {
+        var (a, b) = TwoCopiesPlayed();
+        var (old, song) = a.JoinSongs("a", "b");
+        a.Live.Songs[old] = song; // undo
+        a.Live.Songs[a.Id("a")] = a.Live.Songs[a.Id("a")] with { Plays = 3 };
+
+        for (var i = 0; i < 4; i++) Meet(a, b);
+
+        Assert.Equal((3, 2, 3, 2), (a.Plays("a"), a.Plays("b"), b.Plays("a"), b.Plays("b")));
+        Assert.Equal((3, 2), (a.Book.Sums()[a.Id("a")], a.Book.Sums()[old]));
+    }
+
+    [Fact]
+    public void Plays_are_still_counted_after_the_other_device_removed_its_copy()
+    {
+        var (a, b) = TwoCopiesPlayed();
+        a.JoinSongs("a", "b");
+        b.Delete("b");
+        for (var i = 0; i < 3; i++) Meet(a, b);
+        b.Play("a", 2);
+        for (var i = 0; i < 3; i++) Meet(a, b);
+        Assert.Equal((7, 7), (a.Plays("a"), b.Plays("a")));
     }
 
     [Fact]
