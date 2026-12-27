@@ -14,6 +14,7 @@ The full text of a fixed item (steps, expected, actual) is in git: `git show d6c
   Profile and Settings opens show the same. Not reproduced in playback or later.
 - **Status:** **open**, minor; probably not a bug (release builds are ReadyToRun).
   Packed build checked 23-Dec-2026: the line is still there, but shorter (253 ms; the dev build 491 ms the same day).
+  27-Dec-2026, dev build: 964 ms at start; 3.9 s while a .NET build server was loading the machine.
 
 ### 6. Orca does not read Avalonia apps
 
@@ -24,8 +25,7 @@ The full text of a fixed item (steps, expected, actual) is in git: `git show d6c
 
 Waits use a timer that does not follow the clock, and a saved date in the future no longer counts as "recent" (`UtcTime.IsRecent`); fixed 23-Dec-2026 with 15 tests. The jump was only tested with a made-up clock, not by changing the clock of a running app.
 
-- **Still open:** pairing (`PeerNode`): a clock set back while an invite is open makes the invite valid for longer, and the limit on wrong attempts lasts longer. Low risk: the
-  invite works once and the person must press Allow. For 0.7.1.
+- **Fixed 27-Dec-2026** (0.7.2): pairing (`PeerNode`): the invite and the limit on wrong attempts also end by elapsed time, so a clock set back no longer makes them last longer.
 - **Fixed 24-Dec-2026:** backups dated in the future pushed out the real ones and won a recovery. They count as the oldest now (item 26).
 - **Left as it is, on purpose:** the month of cover protection after a restore (a future date keeps the protection, the safe side), the artist info cache (only lives longer),
   waiting scrobbles, start and performance logs, the caches in the store plugins. Listening time was already safe.
@@ -33,7 +33,7 @@ Waits use a timer that does not follow the clock, and a saved date in the future
 ### Without a number
 
 - Leaving a radio stream took 0.94 s once (laut.fm to SomaFM); the window did not freeze. Not looked into.
-- Settings > Integrations right at the start: the window is busy for 1.4 s (tar.gz) to 2.6 s (Debug). Not looked into.
+- Settings > Integrations right at the start: the window is busy for 1.4 s (tar.gz) to 2.6 s (Debug). Not seen on 27-Dec-2026 (dev build, opened 3 s after start).
 
 ## Fixed
 
@@ -53,7 +53,7 @@ Waits use a timer that does not follow the clock, and a saved date in the future
 | 14 | A fresh invite counts as expired when the guest's clock is fast | Only the host decides whether an invite is valid |
 | 15 | "Save as image" cuts the QR code; the profile card has no avatar | `RenderTargetBitmap` above 96 dpi scales the contents of a box with a `BoxShadow` twice (Avalonia 12.2.2). Painted with a `VisualBrush` at normal DPI. No automatic test; the QR was not scanned with a phone |
 | 16 | A radio address without a known ending is added as a song | NullWave asks the server for its headers: "icy-" headers, or sound without a length, mean radio |
-| 17 | File sizes stay English in Russian | Units are translated. The decimal sign follows the system |
+| 17 | File sizes stay English in Russian | Units are translated. The decimal sign follows the system (from 0.7.2: a comma in Russian) |
 | 18 | Linux: an expired invite says "refused" | On Linux the read ends with an empty answer instead of an error; treated the same now |
 | 20 | NullWave opens 10 s late while the keyring is closed or missing | The identity key is made when Profile or pairing first needs it. If the keyring never answers, the key lasts until NullWave closes |
 | 21 | GNOME shows a gear instead of the logo in the dock | `StartupWMClass` was missing in the menu entry. Without a menu entry (`tar.gz`, `dotnet run`) GNOME still shows the gear |
@@ -151,7 +151,7 @@ The first two have a test that failed before (`DialogAndSeekTests`).
 | Profile, share picture | the QR code kept the old name after a change, so a saved pass showed the new name and carried the old one |
 
 All have a test (`SettingsViewBindingTests`, `QrArtTests`, `DialogAndSeekTests`, `ProfileAndDetailTests`). Each failed before its fix, except the one for quitting: it tests a method that did not exist.
-Looked at and left: "Reset all preferences" also forgets paired devices and shows setup again, while its text speaks only of settings; the details panel keeps the old text when a song is renamed elsewhere while it is open.
+Found then and left, fixed 27-Dec-2026 (0.7.2): "Reset all preferences" also forgot paired devices and showed setup again (it keeps both now, and its text says what is reset); the details panel kept the old text when a song was renamed elsewhere while it was open (title, artist and notes follow now; tags do not).
 
 **Found on Windows, 24-Dec-2026** (Windows Sandbox, screen 1520 x 823, packages of `3d82075`), fixed in 0.7.0; the first version came from the Windows session:
 
@@ -197,19 +197,17 @@ Not tried: starting the portable version from the stick, and pulling the real st
 
 **Passed by the owner's hand on Fedora, 24-Dec-2026:** crossfade and equalizer by ear, Stop during a playlist download, media keys and widget, second start, saved keys, smaller model on battery, support bundle, gamepad.
 
-**Left open, for after 0.7.0** (the owner deals with these later, 25-Dec-2026; fixes go to 0.7.1):
-- When a song cannot start because its file is gone, the player shows the length of the song before it. **Fixed in 0.7.1**: it shows the length saved with the song, also while a song is still downloading.
-- Closing NullWave or "Restart to update" in the first seconds after adding a YouTube link does not ask, and the link is gone (seen once on Windows, 24-Dec-2026). Cause, read in the code: `TrackInputViewModel.AddTrackAsync`
-  waits for the lookup (needed for the "split this mix?" question) before the song is in the library, and `MainWindow.MustAsk` knows only downloads. Idea: count a running add as busy too.
-  Users of 0.7.0 do not have this gap: the question is still hidden, so without `--dev` the song is saved at once (the Windows copy did run in dev mode). **Fixed in 0.7.1**: a running add counts as busy.
-- The last song of a playlist plays a second time in its own place when it was queued by hand or moved up in the queue, and comes back when it was taken out of the queue. In library order the
-  songs after the playing one can play again after the end when an earlier song was queued by hand.
-- Moving a song in the playing playlist, or putting one back in the middle, rebuilds the automatic part of the queue, so an order made there by hand is lost.
-- A song added to a playlist does not reach the queue while a sorted or filtered page of it plays. After an emptied playlist, Next goes on in the library.
-- SoundCloud: a short link (`on.soundcloud.com`) to a set and the page `/albums` still add one song.
-- Linux: in 1 of 3 crossfades the next song was heard at full volume for about 0.05 s at its start (measured on a silent sound device). Probably item 4: the system restores the old volume of the stream first.
-- After the open playlist is deleted, the page stays empty: no text, nothing marked in the sidebar. "Undo" works. What to show there is the owner's choice (another playlist, the library, or a short text).
-- Joining 32-bit FLAC files gives 24 bits. A single picture over 100 MB is put in a backup but not restored. Backups made before an upgrade are never deleted.
+**Left open after 0.7.0** (25-Dec-2026). Fixed in 0.7.1: the length shown for a song whose file is gone, and closing right after adding a YouTube link.
+Fixed in 0.7.2 (27-Dec-2026), each with a test:
+- In a playlist, a song queued by hand, moved up or taken out of the queue no longer plays a second time in its own place. In library order, moving or removing a queue entry replays nothing, and queuing an earlier song no longer starts those songs over; a song queued by hand from further down still comes again in its place.
+- Moving a song in the playing playlist, or putting one back, keeps an order made by hand in the queue.
+- A song added to a playlist reaches the queue while a sorted or filtered page of it plays. After an emptied playlist, Next no longer goes on in the library.
+- SoundCloud: a short link (`on.soundcloud.com`) and the page `/albums` add the songs of the sets. Tried live with an `/albums` page (309 songs, about 1 minute); a short link not tried live.
+- After the open playlist is deleted, the page goes to the library.
+- 32-bit FLAC files join in 32 bits. A picture over 100 MB is restored (limit 2 GB). Only the 5 newest backups made before an upgrade are kept.
+
+Still open: Linux, in 1 of 3 crossfades the next song was heard at full volume for about 0.05 s at its start (24-Dec-2026). Probably item 4: the system restores the old volume of the stream first.
+Not reproduced on 27-Dec-2026 in 8 crossfades on a silent sound device, so nothing was changed.
 
 **Measured with real sound, 24-Dec-2026** (VLC, silent sound device): moving the volume during a crossfade takes effect at once without a jump; muted during a fade stays silent to the end; pause during a crossfade
 fades from the present volume, and play comes back to the full one.

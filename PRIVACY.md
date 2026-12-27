@@ -2,15 +2,21 @@
 
 ## Local-First Architecture
 
-NullWave is a local-first application. Your music library, playlists, listening history, and preferences are stored on your device. Release builds use `~/.nullwave/` on Linux/macOS and `%APPDATA%\NullWave\` on Windows; debug builds use `~/NullWaveDev`. Set `NULLWAVE_HOME` to override the data directory. We do not operate servers, collect analytics, or transmit your personal data.
+NullWave is a local-first application. Your music library, playlists, listening history, and preferences are stored on your device. Release builds use `~/.nullwave/` on Linux and `%APPDATA%\NullWave\` on Windows; debug builds use `~/NullWaveDev`. Set `NULLWAVE_HOME` to override the data directory. We do not operate servers, collect analytics, or transmit your personal data.
 
 The listening streak (Settings > General, on by default, can be switched off) keeps a local table of when music actually played and for how long. It is stored in the library database on your device and is never sent anywhere or included in profile sharing. Switching it off stops the recording; days already stored are kept.
 
-The song history (Settings > General, on by default, can be switched off) keeps a local list of the songs you played: title, artist, when, and for how long. It is stored in the library database on your device and is never sent anywhere or included in profile sharing. Songs you remove from the library stay in the list. Switching it off stops the recording; "Clear song history" deletes the list. Backups of the library contain it. The yearly recap is worked out from it on your PC, and its picture is only saved where you choose.
+The song history (Settings > General, on by default, can be switched off) keeps a local list of the songs you played: title, artist, when, and for how long. It is stored in the library database on your device and is never sent anywhere or included in profile sharing. Songs you remove from the library stay in the list. Switching it off stops the recording; "Clear song history" deletes the list. Backups of the library contain it. The yearly recap (in development, shown only with `--dev`) is worked out from it on your PC, and its picture is only saved where you choose.
 
 "Music that learns your game" (in development, shown only with `--dev`; off by default) reads which Steam game is running: on Windows the value `RunningAppID` that Steam keeps in the registry, on Linux the `SteamAppId` of running programs. The number and name of the game are saved with the songs you play, in the library database on your device, so backups of the library contain them. Nothing is sent. "Forget this game" deletes them.
 
 "Quieter while friends talk" (in development, shown only with `--dev`; Windows only, off by default) reads only how loud the apps you chose are. Nothing is recorded, saved or sent.
+
+A YouTube playlist you follow (in development, shown only with `--dev`) is saved in the library database: its address and the videos in it. Backups of the library contain them.
+
+The phone folder (in development, shown only with `--dev`) holds copies of the songs you chose, in the folder you picked, and two small files that list them, `.nullwave-export.json` and `.nullwave-export-state.json`. NullWave sends nothing from it; a program that syncs that folder does what you set it up to do.
+
+Loading a settings file first saves your current settings, without saved keys, in the backups folder as `settings-before-import-…`.
 
 Backups stay on your device. Each has a `.settings.zip` beside it with your settings, profile, badges, shortcuts, profile pictures and chosen covers, never your saved keys. A backup made with a password is one encrypted file; automatic backups are not encrypted.
 
@@ -27,13 +33,13 @@ When you use certain features, NullWave may contact these external services:
 - **ws.audioscrobbler.com**: Last.fm scrobbling, and metadata if your key is from a Last.fm Pro account (requires your API key). A scrobble that fails (for example while offline) is kept in `scrobble-backlog.json` in the data folder, for up to 14 days, and sent again later; the same applies to ListenBrainz and Libre.fm
 - **www.googleapis.com**: YouTube Data API for video metadata (requires your API key); saving a new key asks once whether YouTube accepts it
 - **img.youtube.com**: YouTube video thumbnails
-- **youtube.com** (via yt-dlp): a YouTube playlist you follow is read about once a day while NullWave runs, and a song that is missing from it is looked up once. Only the address of the playlist or the video is sent
+- **youtube.com** (via yt-dlp): a YouTube playlist you follow (in development, shown only with `--dev`) is read about once a day while NullWave runs, and a song that is missing from it is looked up once. Only the address of the playlist or the video is sent
 - **lrclib.net**: LRCLIB lyrics, only when the LRCLIB plugin is on (no key; off by default). Sends the playing track's title, artist, album and length
 - **open.spotify.com**: Spotify page metadata (public scraping, no API key)
-- **musicbrainz.org**: MusicBrainz track and artist lookups (no key). Looking for the album version of a song also sends its title and artist, to learn how long that version is. On by default; turn it off in Settings → Integrations. If you follow an artist, the artist's name is sent once so that you can choose the right one, and after that the new releases of that artist are asked for about once a day while NullWave runs
+- **musicbrainz.org**: MusicBrainz track and artist lookups (no key). Looking for the album version of a song also sends its title and artist, to learn how long that version is. On by default; turn it off in Settings → Integrations. If you follow an artist (in development, shown only with `--dev`), the artist's name is sent once so that you can choose the right one, and after that the new releases of that artist are asked for about once a day while NullWave runs
 - **commons.wikimedia.org / upload.wikimedia.org / thumb.wikimedia.org**: the photo of an artist whose Wikipedia page has a free one, and its author and licence. Sends the file name of the picture
 - **en.wikipedia.org / ru.wikipedia.org**: Artist biography and photo from Wikipedia (no key), asked together with the other metadata sources and shown when none of them has them. Sends the artist name only (the Russian site when the name is written in Cyrillic)
-- **coverartarchive.org**: Album covers for MusicBrainz matches, and for new releases of artists you follow
+- **coverartarchive.org**: Album covers for MusicBrainz matches, and for new releases of artists you follow (in development, shown only with `--dev`). It sends the picture request on to **archive.org** servers, which then see it too
 - **api.acoustid.org**: Only when you press "Identify by sound" on a song, and only after you entered your own AcoustID key. Sends a fingerprint of the first two minutes (numbers that describe the sound; it cannot be played), the length of the song and the key. No file name, title or path. You see the answer before anything is changed
 - **api.listenbrainz.org**: ListenBrainz scrobbling, only when the plugin is on (your user token)
 - **labs.api.listenbrainz.org / api.listenbrainz.org**: genre tags and similar artists, asked together with musicbrainz.org while that plugin is on (no key, no account). Sends the title and artist of the song, then the public number the song or artist has there
@@ -71,6 +77,7 @@ Plugins from the plugin store run in a separate process and make their web reque
 - **audiomack.com**: Audiomack audio downloads and metadata
 - **archive.org**: Internet Archive audio downloads
 - **mixcloud.com**: Mixcloud audio downloads
+- **on.soundcloud.com**: only when you add a SoundCloud short link. NullWave opens it once to see whether it leads to one song or a list
 - **sponsor.ajay.app** (SponsorBlock): only when "Cut non-music parts of YouTube videos" is on (off by default). yt-dlp asks it which parts of a video are not music, with the first 4 characters of a hash of the video id, so the site does not learn the exact video
 - **github.com**: yt-dlp version checks and updates
 

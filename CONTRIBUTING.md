@@ -28,7 +28,7 @@ Thanks for your interest! Here's how to contribute:
 - Before you open a pull request run `dotnet build NullWave.csproj`, `dotnet build NullWave.csproj -c Release` and `dotnet test tests/NullWave.Tests`. Update the docs and `THIRD-PARTY-NOTICES.md` if you change a dependency or a network address (`PRIVACY.md`).
 - Use `DateTime.UtcNow` (the analyzer bans `DateTime.Now`) and write docs dates as `DD-Mon-YYYY`.
 - Commits should be signed off as yourself; no AI attribution lines are needed.
-- Plugins go to the separate [NullWave-plugins](https://github.com/ZenQuantDev/NullWave-plugins) repository.
+- Plugins for the store are listed in the separate [NullWave-plugins](https://github.com/ZenQuantDev/NullWave-plugins) repository (see `docs/PLUGINS.md`).
 - Security problems: use the private report on the Security tab (see `SECURITY.md`), not a public issue.
 
 ## Labels

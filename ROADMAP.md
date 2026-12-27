@@ -1,6 +1,6 @@
 # NullWave - Roadmap
 
-> Last updated: 26-Dec-2026. This file lists open work only. What is finished is in [CHANGELOG.md](CHANGELOG.md); the old list of phases 1 to 34 is in git at commit `d6c77f2`.
+> Last updated: 27-Dec-2026. This file lists open work only. What is finished is in [CHANGELOG.md](CHANGELOG.md); the old list of phases 1 to 34 is in git at commit `d6c77f2`.
 
 ## Release plan
 
@@ -19,7 +19,7 @@ Major releases get flower names, minor ones painting names ([docs/PROJECT.md](do
 
 1. Current state and next steps: [docs/HANDOFF.md](docs/HANDOFF.md). Decisions: [docs/PROJECT.md](docs/PROJECT.md). Manual test list (owner's): [docs/TESTING.md](docs/TESTING.md).
 2. The tables below hold every open item. "Design" names the section of [docs/FUTURE-DESIGN.md](docs/FUTURE-DESIGN.md) unless another file is given.
-3. Rules for every item: write a short spec first, build behind `DevMode.ShowV07Features` if it is not ready for users, add tests, run Debug and Release builds plus
+3. Rules for every item: write a short spec first, build behind `DevMode.ShowFutureFeatures` if it is not ready for users, add tests, run Debug and Release builds plus
    `dotnet test tests/NullWave.Tests`, update the docs, never change user data without a backup.
 4. Do not rebuild what exists: search the code first. Most ideas from 2026 are already built.
 
@@ -47,8 +47,8 @@ Major releases get flower names, minor ones painting names ([docs/PROJECT.md](do
 | Library | **Convert songs and covers**: built 24-Dec-2026, right-click > "Convert..." (`TrackConverter`, `ConvertDialog`). Left: the owner tries it | - |
 | Add | Download button on a song that is only a link | [PROJECT](docs/PROJECT.md) |
 | Website | GIF or short video of the app, also for README and Reddit | - |
-| Website | **The website through the year**: seasons, holidays, special days and the days of Georgia, with a "Season" menu, built 24-Dec-2026. Left: sky by the hour, advent calendar (Dec 2027), the ideas the owner picks | [SITE-SEASONS](docs/SITE-SEASONS.md) |
-| Back end | Small points left open by the code audit: a song queued by hand that plays twice, short SoundCloud links to sets, a loud start of 0.05 s in some crossfades on Linux, and others. The owner deals with them later (25-Dec-2026) | [FEDORA-BUGS](docs/FEDORA-BUGS.md), "Left open" |
+| Website | **The website through the year**: seasons, holidays, special days and the days of Georgia, built 24-Dec-2026. Left: sky by the hour, advent calendar (Dec 2027), the ideas the owner picks | [SITE-SEASONS](docs/SITE-SEASONS.md) |
+| Back end | A loud start of 0.05 s in some crossfades on Linux: not reproduced on 27-Dec-2026. The other small points of the code audit are fixed in 0.7.2 | [FEDORA-BUGS](docs/FEDORA-BUGS.md), "Left open" |
 | Plugins | **Own plugins in the store.** Built 24-Dec-2026: the store takes every kind except `Download` and `Search`, and a plugin's process gets only a short list of environment variables. **Next:** publish the signed packages with 0.7.1 (18, without Deezer), then stop bundling them (`BundlePlugins`) | [HANDOFF](docs/HANDOFF.md) |
 | Plugins | Unverified plugin install with warning and no-liability agreement (`StoreSafety.ConsentKey` is ready) | [PLUGINS.md](docs/PLUGINS.md) |
 | Plugins | `IMusicSearchProvider` interface, search ranking | [research 14](docs/RESEARCH.md#14-online-search-and-import-17-dec-2026) |
@@ -64,8 +64,10 @@ Not everything here has to fit into 0.7.1.
 
 ### New features (owner, 25-Dec-2026: they go to 0.7.2)
 
-Begun on 26-Dec-2026: all 14 are built (12 only its code), all but the song history hidden. Also built, for everyone: lasting song keys ([guide 15](docs/guides/15-song-keys.md)), settings as a file ([guide 16](docs/guides/16-settings-file.md)) and [free sources instead of Last.fm](docs/guides/18-free-sources.md); and [playlists from Spotify's data file](docs/guides/19-spotify-playlists-file.md), hidden until a real file was tried. State: [PLAN-0.7.2.md](docs/PLAN-0.7.2.md). All 14 with order, size and open questions: [NEXT-FEATURES.md](docs/NEXT-FEATURES.md). How to build each: [guides](docs/guides/README.md).
+Begun on 26-Dec-2026: all 14 are built (12 only its code), all but the song history hidden. Also built, for everyone: lasting song keys ([guide 15](docs/guides/15-song-keys.md)), settings as a file ([guide 16](docs/guides/16-settings-file.md)) and [free sources instead of Last.fm](docs/guides/18-free-sources.md); and [playlists from Spotify's data file](docs/guides/19-spotify-playlists-file.md), hidden until a real file was tried. State: [PLAN-0.7.2.md](docs/PLAN-0.7.2.md). All 14 with order, size and open questions: [NEXT-FEATURES.md](docs/NEXT-FEATURES.md). What exists of each: [guides](docs/guides/README.md).
 Among them are the five the owner asked for on 24-Dec-2026: system notifications, full-screen player ("TV mode"), yearly recap, downloadable wallpapers and library sync. The song history comes first, because the recap needs it.
+
+Open before release: what is still open from the review of 27-Dec-2026 ([PLAN-0.7.2.md](docs/PLAN-0.7.2.md#review-on-fedora-27-dec-2026)).
 
 ### The phone, after its first test (26-Dec-2026)
 
@@ -99,7 +101,7 @@ Why and in which order: [docs/PLAN-0.7.2.md](docs/PLAN-0.7.2.md), "Phone: what c
 | Sources | Discord Rich Presence, portable mode | 4 | not planned now |
 | Platform | macOS build | - | decided against |
 
-**Worked-out designs (25-Dec-2026):** 14 features, among them the five hidden ones and the song history, with order and limits in [docs/NEXT-FEATURES.md](docs/NEXT-FEATURES.md), and one build guide each in [docs/guides/](docs/guides/README.md). All are built since 26-Dec-2026 (above).
+**Worked-out designs (25-Dec-2026):** 14 features, among them the five hidden ones and the song history, with order and limits in [docs/NEXT-FEATURES.md](docs/NEXT-FEATURES.md), and one record each in [docs/guides/](docs/guides/README.md). All are built since 26-Dec-2026 (above).
 More ideas without a date: the parking lot in [docs/PROJECT.md](docs/PROJECT.md).
 
 ## Never tried or measured

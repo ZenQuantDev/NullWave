@@ -12,10 +12,10 @@ The docs were cleaned up on 23-Dec-2026: older records, diaries and full specs o
 |---|---|---|
 | 0.7.0, branch `dev/v0.7.0` | nothing more | **closed**: no commits, on either session. Only the release is left (step 4 below) |
 | 0.7.1, branch `dev/v0.7.1` | bug fixes and similar, and what is already built there | open for fixes. No new features |
-| 0.7.2, branch `dev/v0.7.2` | new features: the 14 in [NEXT-FEATURES.md](NEXT-FEATURES.md), guides in [guides/](guides/README.md) | all 14 are built (26-Dec-2026, Windows laptop; the wallpapers only as code), most hidden behind `--dev`. Also built: free sources instead of Last.fm, and playlists from Spotify's data file (hidden). Then seven audits: 27 bugs fixed, a faster start, sidebar, song list and import, one font. Then the fixes of the owner's hand tests and a second speed round (remove, undo and sort thousands of songs). 3448 tests pass on Windows; not tried by hand on Fedora. **All committed and pushed** (26 and 27-Dec-2026). What to check: [TESTING.md](TESTING.md), part 9. State and what comes next: [PLAN-0.7.2.md](PLAN-0.7.2.md) |
+| 0.7.2, branch `dev/v0.7.2` | new features: the 14 in [NEXT-FEATURES.md](NEXT-FEATURES.md), records in [guides/](guides/README.md) | all 14 are built (26-Dec-2026, Windows laptop; the wallpapers only as code), most hidden behind `--dev`. Also built: free sources instead of Last.fm, and playlists from Spotify's data file (hidden). Then seven audits: 27 bugs fixed, a faster start, sidebar, song list and import, one font. Then the fixes of the owner's hand tests and a second speed round (remove, undo and sort thousands of songs). 3448 tests pass on Windows and Fedora, Debug and Release build without warnings on Fedora (27-Dec-2026); not tried by hand on Fedora. **All committed and pushed** (26 and 27-Dec-2026). Then a review on Fedora and the old bugs, 3523 tests pass on Fedora, version set to 0.7.2 (27-Dec-2026). What to check: [TESTING.md](TESTING.md), part 9. State and what comes next: [PLAN-0.7.2.md](PLAN-0.7.2.md) |
 
-**What a new session does next:** nothing by itself. Ask the owner. Waiting are the owner's look at 0.7.2 ([PLAN-0.7.2.md](PLAN-0.7.2.md), "Waits for the owner"), the release of 0.7.0 on 02-Jan-2027 (step 4) and what is listed under "Waiting for the owner".
-**Known bugs, the owner deals with them later (25-Dec-2026); do not start on them unasked:** the last song of a playlist can play twice when it was queued by hand, and a few smaller ones. The list: [FEDORA-BUGS.md](FEDORA-BUGS.md), "Left open, for after 0.7.0".
+**What a new session does next:** nothing by itself. Ask the owner. **Review findings of 27-Dec-2026:** fixed; what is still open, and what can be done next, is in [PLAN-0.7.2.md](PLAN-0.7.2.md#review-on-fedora-27-dec-2026). Waiting are the owner's look at 0.7.2 ([PLAN-0.7.2.md](PLAN-0.7.2.md), "Waits for the owner"), the release of 0.7.0 on 02-Jan-2027 (step 4) and what is listed under "Waiting for the owner".
+**Known bugs:** the ones left open after 0.7.0 are fixed in 0.7.2 (27-Dec-2026), except a rare loud start of a crossfade on Linux that could not be reproduced. See [FEDORA-BUGS.md](FEDORA-BUGS.md).
 
 **State.** 0.7.0 is feature-complete.
 There is no 0.6.7. Schema 13 is in: no more database changes in 0.7.0. Debug and Release build with 0 warnings, 2619 tests pass (25-Dec-2026, Fedora).
@@ -27,7 +27,7 @@ There is no 0.6.7. Schema 13 is in: no more database changes in 0.7.0. Debug and
 | First look, 35 bugs | fixed on Windows (`5844a49`, `826ceec`), read again on Fedora |
 | Second and third look, 29 + 18 points | fixed on Fedora: library and data `664720f`, downloads and track editor `0f953a8`, playback `68bf42f` |
 | Website, 8 small findings | the Windows session has merged the patch into its 0.7.1 work |
-| Small points left open | listed in FEDORA-BUGS.md, planned for 0.7.1 (`ROADMAP.md`); none stops the release |
+| Small points left open | listed in FEDORA-BUGS.md; fixed in 0.7.2 except one (27-Dec-2026). None stops the release |
 | Windows, at `f498aa0` | tests, builds, "Wipe everything" and "Restart to update" are fine. One small gap found (FEDORA-BUGS, "Left open": a link that is still looked up); it only shows with `--dev`, and is fixed in 0.7.1 |
 | Fourth look, 24-Dec-2026 evening | two small bugs fixed with tests on Fedora (shuffle, "Split into parts"), and two traps in the release plan (step 4 below) |
 | Fifth look, 24-Dec-2026 night | the code behind the windows, read for the first time: four small bugs fixed (seek bar, "Add to playlist", one English text, a file name) |
@@ -66,13 +66,13 @@ Who does what: the Windows session has the website, the front end, `dev/v0.7.1` 
 **0.7.1 (branch `dev/v0.7.1`, target about 18-Jan-2027; owner, 23-Dec-2026):** main topic **pairing**, for own devices and friends: plan, steps and ideas in [PAIRING.md](PAIRING.md) (parts may ship in 0.7.2 or 0.7.3).
 **Deadline (owner, 24-Dec-2026): most features are finished by 04-Jan-2027.** After that the owner has no time for big work, so everything that needs them (trying the app, choosing designs, sign-ups, texts) comes before that day.
 **Open, owner decides in January:** does 0.7.1 wait for pairing, or does pairing move to 0.7.2 if it is not tested in time? Not decided on 24-Dec-2026, and the rule of 25-Dec-2026 (new features to 0.7.2) did not name pairing; ask again around 10-Jan-2027.
-**New features go to 0.7.2** (owner, 25-Dec-2026; before that five of them were to be built hidden in the 0.7.1 branch): song history, sync, full-screen player, yearly recap, downloadable wallpapers, system notifications and eight more. Designs: [NEXT-FEATURES.md](NEXT-FEATURES.md); how to build each: [guides/](guides/README.md); background: [FUTURE-DESIGN 27](FUTURE-DESIGN.md).
+**New features go to 0.7.2** (owner, 25-Dec-2026; before that five of them were to be built hidden in the 0.7.1 branch): song history, sync, full-screen player, yearly recap, downloadable wallpapers, system notifications and eight more. Designs: [NEXT-FEATURES.md](NEXT-FEATURES.md); what was built: [guides/](guides/README.md); background: [FUTURE-DESIGN 27](FUTURE-DESIGN.md).
 **New rule:** compact commits, at most 10-12 a day, urgent ones not counted ([PROJECT.md](PROJECT.md), "Standing rules").
 State 25-Dec-2026, pushed, with the app code of 0.7.0 merged in (Debug and Release without warnings, 2727 tests pass on Windows and Fedora); the full list is in `ROADMAP.md`:
 - Shown to everyone since 24-Dec-2026: cover editor, splitting long mixes, cutting non-music parts, "Finish setting up". Tried in the app by Claude, **not yet by the owner**; to hide one again, put `DevMode.ShowV07Features` back.
 - New: convert songs and covers, genre and year from the song's own file, copied links offered by a button, "Other model" box, hints on empty pages (details in `CHANGELOG.md`).
 - Plugin store takes every plugin kind except `Download` and `Search`. 19 plugins are signed and ready in `artifacts/store/`, the list in `artifacts/NullWave-plugins` (branch `feat/bundled-plugins`; neither is in git, only on this PC).
-  **Take Deezer out of the list first** (dropped by the owner on 26-Dec-2026, 18 plugins stay).
+  **Take Deezer out of the list first** (dropped by the owner on 26-Dec-2026, 18 plugins stay). 0.7.2 changed two of them: MusicBrainz 1.2.0 and Last.fm 1.0.1 still have to be signed ([PLAN-0.7.2.md](PLAN-0.7.2.md), "Waits for the owner").
   Publish them **together with 0.7.1, not before**: steps in `artifacts/store/PUBLISH.md`. A rebase changes the commit id in the list: run `make-list.mjs` and `Sign-StoreList.ps1` again, never pack again.
 - Pairing: steps 1, 2, 4 (remote) and 5a (send a list) built, still hidden behind `--dev` ([PAIRING.md](PAIRING.md)). Left before showing it: two real machines, Tailscale, Linux; then remove the switch in `DevicesViewModel` (`ShowAccess`, `ShowLinks`). Not started: step 3 (find devices) and 5b to 9.
 - **Owner's list of 24-Dec-2026** ([OWNER-LIST-24-DEC.md](OWNER-LIST-24-DEC.md)): website scenes, dragging, sidebar order, settings, plugin page, API keys, local AI, fingerprints, artist photos, offline test. Built and tested by Claude, **not yet by the owner**.
@@ -86,6 +86,7 @@ The owner approves the release by hand.
 **Owner answers of 24-Dec-2026** (sync, phone, download button, full-screen player, bugs before a release): [PROJECT.md](PROJECT.md), "Owner answers of 24-Dec-2026".
 
 **Waiting for the owner:**
+- **0.7.1 and the fixes of 0.7.2** (27-Dec-2026): some fixes made on `dev/v0.7.2` are for bugs that 0.7.1 has too ("Sweep orphaned files" and "Repair paths" with a partly read library, "feat." in tags: [PLAN-0.7.2.md](PLAN-0.7.2.md#audit-of-the-five-commits-26-dec-2026)). Should they be ported, or does 0.7.1 ship without them?
 - **Release reminder:** a scheduled task ("NullWave 0.7.0 release day") writes to the owner on 02-Jan-2027 at 10:00 (UTC+4). The PC has to be on with Remote Control running. It only reads.
   Its text still names the "Rebase and merge" button: follow step 4 above instead.
 - **0.7.2:** look at the finished features. What each one waits for: [PLAN-0.7.2.md](PLAN-0.7.2.md).

@@ -1,10 +1,8 @@
 # Guide 14: Library sync
 
-Read [the shared rules](README.md) first; they are part of every task.
+**State:** built on 26-Dec-2026, **hidden** (`DevMode.ShowFutureFeatures`). The owner approved the rules below. **Implemented, not properly verified** (owner): never run with two real devices. What is [still open](#still-open).
 
-**State (26-Dec-2026):** the owner approved the rules below. Hidden behind `DevMode.ShowFutureFeatures`. What is still open: [two real devices for a week](#still-open).
-
-**Goal:** Two or more of the user's own devices with the same favorites, playlists, play counts and a few settings, without losing anything.
+**What it does:** Two or more of the user's own devices with the same favorites, playlists, play counts and a few settings, without losing anything.
 
 **Spec:** this file, [NEXT-FEATURES.md, part 14](../NEXT-FEATURES.md#14-library-sync), the owner's rules in [PAIRING.md](../PAIRING.md#sync-owners-rules-24-dec-2026-for-step-8).
 
@@ -45,7 +43,7 @@ Decided by itself, without a question, because nothing is lost:
 
 **Order in a playlist.** Every song has a number as its place. A new song gets the last number + 1024, a moved one a number between its neighbours. So two devices can both add and move songs without a conflict.
 
-**Play counts.** One number per song and device (`SyncPlays`). Each device raises only its own; the shown count is the sum. Syncing twice cannot count twice.
+**Play counts.** One number per song and device (`SyncPlays`). Each device raises only its own; the shown count is the sum. Syncing twice cannot count twice. When copies of a song are joined, the join is noted (`SyncJoined`), so two devices that join the same copies do not add those plays again.
 
 **A restored backup.** The library then holds old rows that the others have seen already. A small file beside the library (`sync-counter`) holds the last own counter. If the library is behind it, or belongs to another device key, this device starts as a new one: empty table, new id, and the preview is asked again. Nothing that was restored is taken away by the others.
 
@@ -71,9 +69,10 @@ Decided by itself, without a question, because nothing is lost:
 | `Services/Library/Sync/SyncBook.cs`, `SyncBook.Merge.cs` | the table, the scan, the merge, questions. No database, no network |
 | `Services/Library/Sync/SyncSnapshot.cs` | what is sent, and cleaning what arrives |
 | `Services/Library/Sync/SyncService.cs` | the real library, backup, one transaction, running by itself |
-| `Services/Database/DatabaseService.Sync.cs`, `Models/Records/SyncRecords.cs` | five small tables |
+| `Services/Library/Sync/SyncSettings.cs` | the four groups of synced settings |
+| `Services/Database/DatabaseService.Sync.cs`, `Models/Records/SyncRecords.cs` | six small tables |
 | `Services/P2P/PeerNode.Sync.cs` | the two messages |
-| `ViewModels/Settings/DevicesViewModel.Sync.cs`, `Views/Dialogs/SyncWindow.axaml` | what the user sees |
+| `ViewModels/Settings/DevicesViewModel.Sync.cs`, `SyncViewModel.cs`, `Views/Dialogs/SyncWindow.axaml` | what the user sees |
 
 ## Tests
 
@@ -82,6 +81,7 @@ Decided by itself, without a question, because nothing is lost:
 | `SyncBookTests` | the case table, and the random test: two and three libraries, random changes and meetings, 400 random histories; at the end all are equal and nothing is lost without a yes |
 | `SongLinksTests` | which song is which, 5,000 songs in under a second |
 | `SyncServiceTests` | the real database: preview, backup, one transaction, restored backup, play counts |
+| `SyncSafetyTests` | an imported file outside the download folder is never renamed or retagged |
 | `P2PTests` | parts, a cut connection, a friend's device, an older version |
 
 | Ours since we last met | Theirs | Result |
@@ -98,7 +98,16 @@ Decided by itself, without a question, because nothing is lost:
 | question open for 7 days, clocks further apart | - | stays a question |
 | deletion open for 7 days | - | stays a question |
 
+## Decided while building
+
+- "Delete here too" puts NullWave's own downloads into the recycle bin; your own files stay. There is "Keep all as they are here", but no opposite button, because it could delete a lot at once.
+- Songs without a known length are asked about, one by one. A change made here is noticed after at most a minute.
+- A library that was read only in part is not treated as if songs or playlists were deleted.
+- After the yes to the first sync, one more sync runs by itself, to get what changed while the preview was open. Song lengths from the other device are checked.
+- Known cost: joining many duplicates while sync is on saves the sync table once per song (estimate about 10 s for 500 pairs and 20,000 songs). Left so, because saving once at the end could look like deletions if NullWave closed in between.
+- `before-sync-*` backups are never cleared away (one per first sync).
+
 ## Still open
 
-- Two real devices, one week, with real libraries and a backup of both before. Only then shown to anyone. Tried so far: two copies on one PC (26-Dec-2026).
+- Two real devices, one week, with real libraries and a backup of both before. Only then shown to anyone. Tried so far: two copies on one PC (26-Dec-2026): pairing, preview, first sync both ways, a settings conflict, a deleted playlist, one offline, Russian, black theme.
 - Linux.
