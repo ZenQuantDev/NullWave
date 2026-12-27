@@ -21,6 +21,7 @@ public sealed class TransitionService
     private readonly DatabaseService _db;
     private readonly object _lock = new();
     private readonly Dictionary<(Guid From, Guid To), TransitionRecord> _pairs;
+    private readonly Dictionary<(Guid From, Guid To), TransitionRecord> _removed = []; // with a song, for Undo
 
     /// <summary>A transition was set, removed, or went to another song. Can come on any thread.</summary>
     public event Action? Changed;
@@ -31,6 +32,7 @@ public sealed class TransitionService
         _pairs = db.GetTransitions().ToDictionary(r => (Guid.Parse(r.FromId), Guid.Parse(r.ToId)));
         library.TrackMerged += (old, kept) => Replace(old, kept.Id);
         library.TrackRemovedFromLibrary += (_, id) => Replace(id, null);
+        library.TracksRestored += _ => BringBack(library);
     }
 
     /// <summary>Null when there is none, one of the files changed since, or the feature is hidden.</summary>
@@ -94,12 +96,26 @@ public sealed class TransitionService
             var moved = new List<TransitionRecord>();
             foreach (var (pair, record) in gone)
             {
-                if (kept is not { } id) break;
+                if (kept is not { } id) { _removed[pair] = record; continue; }
                 var (from, to) = (pair.From == old ? id : pair.From, pair.To == old ? id : pair.To);
                 var copy = Record(from, to, record);
                 if (from != to && _pairs.TryAdd((from, to), copy)) moved.Add(copy);
             }
             _db.ChangeTransitions(gone.Select(p => p.Value.Key).ToList(), moved);
+        }
+        Changed?.Invoke();
+    }
+
+    private void BringBack(LibraryService library)
+    {
+        lock (_lock)
+        {
+            var have = library.GetAll().Select(t => t.Id).ToHashSet();
+            var back = _removed.Where(p => have.Contains(p.Key.From) && have.Contains(p.Key.To)).ToList();
+            if (back.Count == 0) return;
+            foreach (var (pair, _) in back) _removed.Remove(pair);
+            var added = back.Where(p => _pairs.TryAdd(p.Key, p.Value)).Select(p => p.Value).ToList();
+            _db.ChangeTransitions([], added);
         }
         Changed?.Invoke();
     }

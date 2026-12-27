@@ -144,6 +144,35 @@ public sealed class TransitionTests : IDisposable
     });
 
     [Fact]
+    public void Undoing_the_removal_of_songs_brings_their_transitions_back()
+    {
+        _transitions.Save(_a, _b, Early);
+        _library.Remove(_a.Id);
+        _library.Remove(_b.Id);
+        _library.Restore(_a);
+        Assert.Null(_transitions.Find(_a, _b)); // the other song is still out
+        _library.Restore(_b);
+
+        Assert.Equal(Early, _transitions.Find(_a, _b));
+        Assert.Equal(Early, new TransitionService(_db, _library).Find(_a, _b));
+    }
+
+    [Fact]
+    public Task A_preview_goes_on_when_the_waveforms_appear() => Ui(() =>
+    {
+        var dialog = new TransitionDialog(_a, _b, _transitions);
+        const System.Reflection.BindingFlags Hidden = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+        var listening = typeof(TransitionDialog).GetField("_listening", Hidden)!;
+        listening.SetValue(dialog, _a);
+
+        typeof(TransitionDialog).GetMethod("ShowMarks", Hidden)!.Invoke(dialog, null); // what the end of reading them does
+        Assert.NotNull(listening.GetValue(dialog));
+
+        dialog.FindControl<Slider>("FadeSlider")!.Value = 6;
+        Assert.Null(listening.GetValue(dialog));
+    });
+
+    [Fact]
     public Task The_playlist_marks_pairs_only_in_its_own_order() => Ui(() =>
     {
         var file = Path.GetTempFileName();

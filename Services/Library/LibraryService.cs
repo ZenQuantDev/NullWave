@@ -35,6 +35,8 @@ public partial class LibraryService : IDisposable
 
     public event EventHandler? LibraryChanged;
     public event EventHandler<Guid>? TrackRemovedFromLibrary;
+    /// <summary>Removed songs are back (Undo).</summary>
+    public event Action<IReadOnlyList<Track>>? TracksRestored;
     /// <summary>A duplicate (first) is about to be removed in favour of the kept track (second).</summary>
     public event Action<Guid, Track>? TrackMerged;
     /// <summary>Writes a backup copy of the library database to the given path.</summary>
@@ -248,6 +250,7 @@ public partial class LibraryService : IDisposable
         }
         _db.RunInTransaction(() => { foreach (var t in back) _db.Insert(t); });
         RememberRemoved(back.Select(t => t.FilePath), removed: false);
+        TracksRestored?.Invoke(back);
         OnLibraryChanged();
     }
 

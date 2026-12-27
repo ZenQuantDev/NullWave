@@ -53,9 +53,11 @@ public partial class TransitionDialog : Window
 
         EndWave.Picked += (time, _) => EndBox.Text = Time(View(end: true).From + time);
         StartWave.Picked += (time, _) => StartBox.Text = Time(View(end: false).From + time);
-        EndBox.TextChanged += (_, _) => ShowMarks();
-        StartBox.TextChanged += (_, _) => ShowMarks();
-        FadeSlider.ValueChanged += (_, _) => ShowMarks();
+        // A changed value: what is playing is another transition.
+        void Edited() { StopListening(); ShowMarks(); }
+        EndBox.TextChanged += (_, _) => Edited();
+        StartBox.TextChanged += (_, _) => Edited();
+        FadeSlider.ValueChanged += (_, _) => Edited();
         WholeBox.IsCheckedChanged += (_, _) => ShowMarks();
         ShowMarks();
 
@@ -90,7 +92,6 @@ public partial class TransitionDialog : Window
 
     private void ShowMarks()
     {
-        StopListening(); // the values changed: what is playing is another transition
         ErrorText.IsVisible = false;
         FadeText.Text = string.Format(LocalizationService.Instance["Transition_Seconds"], FadeSlider.Value);
         var fade = TimeSpan.FromSeconds(FadeSlider.Value);

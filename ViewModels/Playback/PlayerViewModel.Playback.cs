@@ -119,6 +119,25 @@ public partial class PlayerViewModel
 
     private Track? NextInList() => _activePlaylist!.Tracks.Skip(PlaylistPosition() + 1).FirstOrDefault(t => !_skip.Contains(t.Id));
 
+    /// <summary>A song added to the playlist that is playing, also when what plays is a sorted or filtered copy of it.</summary>
+    public void AddedToList(Guid playlist, Track track)
+    {
+        if (_activePlaylist?.Id == playlist && IndexInList(track.Id) < 0) _activePlaylist.Tracks.Add(track);
+    }
+
+    // In list order: songs already played out of their turn, or taken out of the queue, are passed over
+    // until the person picks a song again. Not used while shuffled: the deck does that there.
+    private readonly System.Collections.Generic.HashSet<Guid> _skip = new();
+    private bool _queueArranged; // the queue was reordered or thinned by hand since it was last built
+
+    private void OnQueueArranged(QueueEntry? removed)
+    {
+        _queueArranged = true;
+        if (removed is { IsManual: false } && !IsShuffle) _skip.Add(removed.Track.Id);
+    }
+
+    private Track? NextInList() => _activePlaylist!.Tracks.Skip(PlaylistPosition() + 1).FirstOrDefault(t => !_skip.Contains(t.Id));
+
     private bool _listEdited, _listReordered;
     // Keeps the place exact on every edit; the queue follows once for many edits.
     private void OnListEdited(object? sender, NotifyCollectionChangedEventArgs e)
@@ -733,9 +752,9 @@ public partial class PlayerViewModel
     // end-of-track path then plays it. shortcut: shuffled next tracks are not peeked; they rarely continue an album,
     // and silence at their start is not skipped.
     private Track? PeekNext() => _library.GetQueue() is { Count: > 0 } q ? q[0].Track
-        : _activePlaylist is not { Tracks.Count: > 0 } pl ? _navigator.PeekNext(_currentTrack!)
-        : !IsShuffle && PlaylistPosition() is var i && i < pl.Tracks.Count - 1 ? pl.Tracks[i + 1]
-        : null;
+        : _activePlaylist == null ? _navigator.PeekNext(_currentTrack!)
+        : IsShuffle ? null
+        : NextInList();
 
     private void CheckCrossfade(float pos)
     {
