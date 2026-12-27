@@ -1,9 +1,8 @@
 # Pairing: plan and ideas (23-Dec-2026)
 
-The main topic of the 0.7.x releases, for everyone who uses NullWave: your own devices **and** friends. Work happens on `dev/v0.7.1`.
-Owner, 23-Dec-2026: all steps below should be built; each part ships when it is ready, in 0.7.1, 0.7.2 or 0.7.3. The owner's own ideas about sync are still to come.
-**Owner, 01-Jan-2027:** pairing stays hidden in 0.7.1; the release does not wait for it.
-Unfinished parts stay behind `DevMode.ShowV07Features`.
+The main topic of the 0.7.x releases, for everyone who uses NullWave: your own devices **and** friends.
+Owner, 23-Dec-2026: all steps below should be built; each part ships when it is ready, in 0.7.1, 0.7.2 or 0.7.3.
+Unfinished parts stay hidden: pairing steps behind `DevMode.ShowV07Features`, library sync behind `DevMode.ShowFutureFeatures` as well.
 
 Older research: [PLANS.md](PLANS.md) ("P2P research", "Paired devices: access levels and Tailscale"). Listen Together and shared playlists: [FUTURE-DESIGN.md](FUTURE-DESIGN.md) section 15.
 Decisions D5 and D15: [PROJECT.md](PROJECT.md).
@@ -13,20 +12,9 @@ Decisions D5 and D15: [PROJECT.md](PROJECT.md).
 Works: a one-time invite (QR or text, 5 minutes), the same 6-digit code on both screens, Allow or Deny, TLS 1.3 with the other side's key pinned, Remove. It is in Profile > Sharing.
 Tested 23-Dec-2026 between a PC and Windows Sandbox: same code on both, Deny, used invite refused. Tailscale between two PCs is ticked in TESTING.md.
 
-**State, 24-Dec-2026:** steps 1, 2, 4 and 5a are built on `dev/v0.7.1`, hidden behind `DevMode.ShowV07Features` (see "State of steps 4 and 5a"). Step 3 is not started.
+**State, 27-Dec-2026:** steps 1, 2, 4 and 5a are built, hidden (see "State of steps 4 and 5a"). Step 8 (sync) is built, hidden, and was never run on two real devices. Not started: 3, 5b, 6, 7 and 9.
 
-What was missing on 23-Dec-2026, before these steps:
-
-| Gap | Where |
-|---|---|
-| The other device's address is not saved, so there is no reconnect | `PairedDevice` (name, key hash, date, access) |
-| Listening is off at every start, so nobody can be reached later | `DevicesViewModel.IsPairingAllowed` |
-| Another protocol version is refused outright. A friend on 0.7.1 and one on 0.7.2 could not talk | `PeerProtocol.ReadAsync` |
-| A connection ends after 8 messages or 15 seconds; a message is at most 64 KB | `PeerNode`, `PeerProtocol` |
-| Remote commands have no buttons on the sending side | `RemoteControl` (not wired) |
-| Tailscale devices can be read but are not offered | `Tailscale.ParsePeers` (not wired) |
-| After a used invite the guest reads "did not answer. Check the network", which is misleading | `DevicesViewModel.Explain` |
-| Songs have no key that is the same on two devices (`ContentHash` and `Fingerprint` exist but are never filled) | `TrackKey` |
+Still open from the gaps found on 23-Dec-2026: devices on Tailscale can be read (`Tailscale.ParsePeers`) but are not offered.
 
 ## Steps
 
@@ -42,7 +30,7 @@ Each step is useful alone and can be released alone. S, M, L = small, medium, la
 | 5b | **Send music files** (own devices only). The receiver accepts and gets only what is missing | M | 5a |
 | 6 | **Continue on this device.** Same song, same second, same queue | S | 4, 5b |
 | 7 | **Compare libraries.** What each side lacks; copy with one click (own devices) | M | 5b |
-| 8 | **Sync** favorites, playlists, play counts. Needs a database change (change stamps and deletions). Preview and backup before the first run. **Built 26-Dec-2026 for 0.7.2, hidden** ([guide 14](guides/14-library-sync.md)); music files not included | L | 7 |
+| 8 | **Sync** favorites, playlists, play counts. Needs a database change (change stamps and deletions). Preview and backup before the first run. **Built 26-Dec-2026 for 0.7.2, hidden** ([guide 14](guides/14-library-sync.md)); it did not wait for step 7; music files not included | L | 7 |
 | 9 | **Listen together.** Same song at the same time, guests add songs | L | 4, 5a |
 
 D15 said "library sync over the internet first". Changed 23-Dec-2026: sync is step 8, on parts that are tested by then.
@@ -102,14 +90,10 @@ NullWave should explain this in three steps on the Sharing page, with a link.
 
 ## Design of steps 1 and 2 (approved by the owner, 23-Dec-2026)
 
-**State, 23-Dec-2026:** built on `dev/v0.7.1`, hidden behind `DevMode.ShowV07Features` (`Services/P2P/PeerLink.cs`, `PeerNode.Links.cs`, `DevicesViewModel`).
-Tried between the Windows PC (0.7.1) and the Fedora laptop (0.7.0) over Wi-Fi: same code, paired, found again after a restart without an invite, no lasting connection because 0.7.0 cannot.
-Tried later that day with 0.7.1 on four systems at once (this Windows PC, the Fedora laptop, Ubuntu 26.04 and Arch in Hyper-V), every pair of them: same code on both sides each time, online within a second of Allow, up to three connections per device.
-Restart: found again after 1.4 s without an invite. App frozen for 100 s (stands in for sleep): offline on the other side after 75 s, online again 5 s after it went on. Removed: the other side says so at once, and pairing again works. A host clock 4 hours fast did no harm.
-Not tried yet: Tailscale, real sleep, a change of network, the Windows firewall question and Windows as host, Deny, a used invite between two machines, "Keep reachable" off, "My device" and the access levels, hours online.
-Improved after that: "Last seen" shows the last sign of life, not the end of the connection; the row shows the short key (full key in the tooltip); the log names the device by the first 8 characters of its key.
-Left as it is (harmless): one needless attempt right after a guest pairs; devices behind another PC save that PC's address. A clock set back while an invite is open keeps the invite valid for longer (FEDORA-BUGS 19): a timer
-that ignores the clock would not count sleep on Linux, so it is no clear gain.
+**State:** built (23-Dec-2026). Tried between the Windows PC (0.7.1) and the Fedora laptop (0.7.0) over Wi-Fi: same code, paired, found again after a restart without an invite; no lasting connection, because 0.7.0 cannot.
+Tried with 0.7.1 on four systems (Windows PC, Fedora laptop, Ubuntu 26.04 and Arch in Hyper-V), every pair: same code, online within a second of Allow, up to three connections per device; found again 1.4 s after a restart; an app frozen for 100 s was offline on the other side after 75 s and back 5 s after it went on; Remove was seen at once; a clock 4 hours fast did no harm.
+**Not tried:** Tailscale, real sleep, a change of network, the Windows firewall question and Windows as host, Deny, a used invite between two machines, "Keep reachable" off, "My device" and the access levels, hours online.
+Left as it is (harmless): one needless attempt right after a guest pairs; devices behind another PC save that PC's address. A clock set back while an invite is open keeps it valid longer (a timer that ignores the clock would not count sleep on Linux).
 
 **Goal.** Two paired devices find each other again without a new invite, show who is online, and keep one connection open that later steps (remote, lists) use.
 **Not in it:** sending anything new. After this step you see "Online" and can mark a device as yours or a friend's.
@@ -141,10 +125,6 @@ that ignores the clock would not count sleep on Linux, so it is no clear gain.
 - When pairing, each side chooses "My device" or "A friend's" for the other one. "A friend's" is preselected, because it allows less.
 - A used invite says so, instead of "did not answer".
 
-### Order of work (each part with tests, hidden behind `DevMode.ShowV07Features` until all are done)
-
-1. Saved data, `Can`, mine or friend. 2. The lasting connection. 3. Finding each other again. 4. Page, Russian texts, `PRIVACY.md` (port open while "Keep reachable" is on, online state visible to paired devices).
-
 **Tests:** old version on either side, both connect at once, cable pulled, PC asleep, address changed, removed while connected, flood of messages, stranger, one-way reachability (Windows firewall closed on one side).
 
 ## State of steps 4 and 5a (24-Dec-2026)
@@ -161,14 +141,9 @@ Not sent yet: the playlist's own cover, and the fingerprint.
 Tried between two copies on one PC (loopback): pair, send, look, import with a cover, refuse with "Read only", ask and allow, full control, volume.
 Not tried: two real machines, Tailscale, Linux, 0.7.0 on the other side, a cut connection in the middle of a list, a very long list in the app.
 
-## Recommended order for the first release
+## Order for the first release
 
-1. Step 1 (stay connected). Everything else stands on it, and it is the only step that is hard to change later.
-2. Step 2 (mine or a friend's), together with step 1: the permission is then in the saved data from the start.
-3. Step 5a (send a list). Small, useful for friends at once, no copyright question, most of the code exists.
-4. Step 4 (remote).
-
-These four make a good first pairing release. 5b, 6 and 7 follow for own devices; sync (8) waits for the owner's ideas.
+Steps 1, 2, 4 and 5a make the first pairing release; 5b, 6 and 7 follow for own devices. Before it is shown: two real machines, Tailscale, Linux ([HANDOFF.md](HANDOFF.md)).
 
 Ideas that fit "friends get lists only": mixtape, our mix, chain playlist, song of the day (all send names and links). Party ideas and listen together need the song on both sides; who lacks it, skips it.
 

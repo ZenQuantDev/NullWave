@@ -9,8 +9,8 @@ Design: docs/FUTURE-DESIGN.md section 12c. Layout is the same as microsoft/winge
 Microsoft's test script is cloned (Tools folder only) at `..\winget-pkgs\Tools\SandboxTest.ps1` next to this repo. Needs the Windows feature "Windows Sandbox" (enabled, restart done). The Sandbox is a throwaway Windows; it never touches your own NullWave or its data.
 Plain `.\SandboxTest.ps1 <manifest folder>` installs fine but ends with a Compare-Object error from Microsoft's own ARP step (their script, harmless). To also check the result, map the manifest folder and install from a script of your own:
 
-    cd "C:\Users\Alex\Desktop\VS Code Projects\winget-pkgs\Tools"
-    $mf = "C:\Users\Alex\Desktop\VS Code Projects\NullWave\packaging\winget\manifests\z\ZenQuantDev\NullWave\0.6.6"
+    $mf = (Resolve-Path packaging\winget\manifests\z\ZenQuantDev\NullWave\0.6.6).Path   # run in the NullWave folder
+    cd ..\winget-pkgs\Tools
     .\SandboxTest.ps1 -MapFolder $mf -Unattended 15 -Script { winget settings --enable LocalManifestFiles; winget install --manifest "$env:USERPROFILE\Desktop\0.6.6" --accept-package-agreements --disable-interactivity }
 
 Unattended mode closes by itself and writes the transcript to `%LocalAppData%\Packages\Microsoft.DesktopAppInstaller_8wekyb3d8bbwe\SandboxTest\Results\`. Only one Sandbox can run at a time. The folder name in the Sandbox is the manifest folder's name (`0.6.6`).
@@ -20,9 +20,8 @@ Tested in Windows Sandbox on 21-Dec-2026 (see docs/FUTURE-DESIGN.md 12c). Use th
 
 1. Install the tool (once): `winget install Microsoft.WingetCreate`, then open a new PowerShell window.
 2. Check the files once more: `winget validate --manifest packaging\winget\manifests\z\ZenQuantDev\NullWave\0.6.6`
-3. Submit:
+3. Submit, from the NullWave folder:
 
-       cd "C:\Users\Alex\Desktop\VS Code Projects\NullWave"
        wingetcreate submit packaging\winget\manifests\z\ZenQuantDev\NullWave\0.6.6
 
    With no `--token`, the tool starts a GitHub sign-in in the browser (a code you type at github.com/login/device). It then forks microsoft/winget-pkgs under your account, adds the three files on a new branch and opens the pull request. Its last line is the pull request link. No token needs to be created for this step.

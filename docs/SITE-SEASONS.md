@@ -141,7 +141,7 @@ Checked on 24-Dec-2026 in Firefox: all seasons and days on the front page, every
 **Not checked:** Chrome, Safari, a real phone, every day in every look.
 
 ## 8. The app
-The app stays calm: no particles and no moving scenery (old PCs, hours of use). What fits: the greeting on 26 May and on World Music Day, one still wallpaper scene per season next to "Frost" and "Snowy night", and a hidden badge for listening on NullWave's birthday. State: idea, not before 0.7.2.
+The app stays calm: no particles and no moving scenery (old PCs, hours of use). What fits: the greeting on 26 May and on World Music Day, one still wallpaper scene per season next to "Frost" and "Snowy night", and a hidden badge for listening on NullWave's birthday. State: idea, no version set.
 
 ## 9. Questions for the owner
 1. Which rows marked "idea" should be built? Which should go?

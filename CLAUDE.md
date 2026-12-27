@@ -6,7 +6,7 @@ NullWave is a music player and organizer (Avalonia 12, .NET 10, SQLite, LibVLC) 
 0. `docs/HANDOFF.md`: read its "Start here" block first (state, next steps, what waits for the owner).
 1. `docs/PROJECT.md`: the maintainer's rules and decisions that still apply.
 2. `ROADMAP.md` ("How to use this roadmap"): release order and every open item.
-3. `docs/NEXT-FEATURES.md` and `docs/guides/`: the features planned for 0.7.2 and how to build each. State, corrections and what is left: `docs/PLAN-0.7.2.md`.
+3. `docs/PLAN-0.7.2.md`: state of 0.7.2 (built), open review findings and what is left. `docs/guides/`: what each feature does and where its code is; `docs/NEXT-FEATURES.md`: the designs.
 4. `docs/FUTURE-DESIGN.md`: written designs (fingerprinting, Subsonic, portable mode, website and plugin hosting, sidebar, badges, Easter eggs, banners).
 Branches: `dev/v0.7.1` for bug fixes and similar, `dev/v0.7.2` for new features. `dev/v0.7.0` is **closed**: no commits there, only its release is left (02-Jan-2027). `main` is protected: changes reach it by pull request only.
 
@@ -15,7 +15,7 @@ Branches: `dev/v0.7.1` for bug fixes and similar, `dev/v0.7.2` for new features.
 - Research first, reuse existing helpers, change only what the task needs. Ask 2-3 short questions if something is ambiguous.
 - Never open `.env`, API keys, the plugin-store private key (`nullwave-store.key`), or the real user data folders. Never kill a running `NullWave.exe`.
 - Only the maintainer is a commit author. Do not merge Dependabot PRs; apply the bump yourself in `Directory.Packages.props` and update `THIRD-PARTY-NOTICES.md` and `LICENSES/`.
-- Not-ready features stay behind `DevMode.ShowV07Features`. Prefer free keyless providers. Every network address must be listed in `PRIVACY.md`.
+- Not-ready features stay behind `DevMode.ShowFutureFeatures` (`ShowV07Features` now covers only access levels and links of paired devices). Prefer free keyless providers. Every network address must be listed in `PRIVACY.md`.
 - The maintainer ticks `docs/TESTING.md` and `docs/HOME-TESTS.md`; do not tick boxes.
 - Release naming: tag `v0.7.0`; release title `NullWave v0.7.0 - "Name"`; major = flower, minor = painting (see `docs/PROJECT.md`).
 - Keep answers short and plain; say what was not checked.

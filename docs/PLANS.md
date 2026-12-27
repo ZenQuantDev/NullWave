@@ -37,7 +37,7 @@ load 200 ms had no more timing warnings than 1000 ms; 0 ms had four times as man
 
 | Item | Note |
 |---|---|
-| Waveform seek bar (A9) | peaks can come from ffmpeg; the track editor already draws a waveform (`Waveform`, `WaveformPicker`) |
+| Seek bar with the song's real peaks (A9) | the wave shown today is drawn, not measured; peaks can come from ffmpeg; the track editor already draws a waveform (`Waveform`, `WaveformPicker`) |
 | Speed for music, "Nightcore" (A11) | VLC keeps the pitch by default; `--no-audio-time-stretch` changes it with the speed |
 | Volume per track (A12) | stored per track, applied on top of ReplayGain |
 | Equalizer button in the player | optional |
@@ -66,7 +66,7 @@ Dropped: balance (VLC 3 has no balance filter; faking it would change the sound)
 
 ### Not built
 
-- **Downloadable catalog.** The code was built on 26-Dec-2026 for 0.7.2, hidden ([guide 12](guides/12-wallpapers.md)): signed list, previews, download, a limit of 300 MB. No catalog repository exists, so nothing is fetched. Left: the repository and the signed list. Sources for pictures: [RESEARCH.md](RESEARCH.md).
+- **Downloadable catalog:** only the repository and the signed list are missing. The code is built for 0.7.2, hidden ([guide 12](guides/12-wallpapers.md)): signed list, previews, download, at most 300 MB. Nothing is fetched today. Sources for pictures: [RESEARCH.md](RESEARCH.md).
 - Live acrylic panels for the Full tier (W12).
 
 Not recommended: video or GIF wallpapers (CPU and battery cost on the slowest machine; slow scene motion gives the same effect for a fraction of it).
@@ -98,6 +98,7 @@ A scene is a small JSON file. Put it in the `scenes` folder of the data folder (
 ## P2P research
 
 > The current plan is in [PAIRING.md](PAIRING.md) (23-Dec-2026). This is the research behind it, from 6-Dec-2026: options and reasons. Items marked **(unverified)** were not confirmed against a primary source or by running code.
+> Built since: the invite (QR or text), 6-digit code and pinned TLS, visible in Profile > Sharing. Hidden: the lasting connection, mine or friend, access levels, remote, list sending, library sync.
 
 ### Still true for new work
 
@@ -114,14 +115,10 @@ A scene is a small JSON file. Put it in the `scenes` folder of the data folder (
 - Avoid: Makaretu.Dns.Multicast and its forks (last release 0.27/0.38 in 2024, fragmented forks): https://www.nuget.org/packages/Makaretu.Dns.Multicast.New/
 - Manual entry and QR (an `ip:port` + fingerprint URI) as the always-works path. Phones then need no discovery at all.
 
-#### Transport and encryption
-- **Recommended: BCL `TcpListener` + `SslStream` (TLS 1.3)** with a self-signed certificate generated from the **existing IdentityService P-256 key** via `CertificateRequest`. Peers pin `SHA-256(cert SPKI)`, which is the full fingerprint. KDE Connect and Syncthing use the same model: Syncthing's device ID is SHA-256(cert DER) in base32, and KDE Connect pins the stored certificate. See https://docs.syncthing.net/dev/device-ids.html and https://docs.rs/crate/kdeconnect-proto/0.2.0/source/src/transport/tls.rs.
-  - No new dependency, no admin rights, and it works on Windows and Linux.
-  - Gotcha (from memory, **unverified on .NET 10**): on Windows, an ephemeral certificate made with `CopyWithPrivateKey` may need a PFX round trip (`X509CertificateLoader.LoadPkcs12(cert.Export(Pfx))`) before SChannel will use it as a server certificate.
-- For a phone browser remote: phones cannot pin a self-signed certificate. Options are plain HTTP on the LAN with a pairing token, which LocalSend also offers as an HTTP mode, or HTTPS with a one-time "accept certificate" step. Plain HTTP + a session token + a short-lived pairing code is the pragmatic choice. Keep it read-mostly and rate-limited.
-- Web server: a raw `TcpListener` mini-handler is enough for a few JSON routes. `HttpListener` needs a urlacl for non-localhost bindings on Windows (https://www.awise.us/2006/04/10/httplistener-and-url-acls.html). Kestrel works without admin but pulls in the ASP.NET Core shared framework, which grows the self-contained publish size **(size not measured)**.
-- `System.Net.Quic`: msquic ships with .NET on Windows, but Linux needs the `libmsquic` package (https://learn.microsoft.com/en-us/dotnet/fundamentals/networking/quic/quic-overview). That makes it a poor fit for an AppImage. Skip it unless NAT traversal lands.
-- Noise: Noise.NET (Metalnem, MIT, last release 2018, libsodium native dependency): https://www.nuget.org/packages/Noise.NET/. Torann (newer, rev. 34, early release): https://www.nuget.org/packages/Torann. Neither adds anything over TLS with pinning for this app. Avoid.
+#### Transport and encryption (built this way)
+- **BCL `TcpListener` + `SslStream` (TLS 1.3)** with a self-signed certificate from the identity key (P-256); peers pin its full SHA-256. KDE Connect and [Syncthing](https://docs.syncthing.net/dev/device-ids.html) work the same way. No new dependency, no admin rights.
+- For a phone browser (not built): phones cannot pin a self-signed certificate. Plain HTTP on the LAN with a short-lived pairing code, read-mostly and rate-limited, is the pragmatic choice. A raw `TcpListener` handler is enough; `HttpListener` needs a [urlacl](https://www.awise.us/2006/04/10/httplistener-and-url-acls.html) on Windows; Kestrel pulls in the ASP.NET Core shared framework **(size not measured)**.
+- Not taken: `System.Net.Quic` (Linux needs `libmsquic`, [docs](https://learn.microsoft.com/en-us/dotnet/fundamentals/networking/quic/quic-overview); bad fit for an AppImage) and Noise libraries ([Noise.NET](https://www.nuget.org/packages/Noise.NET/), [Torann](https://www.nuget.org/packages/Torann)): nothing over TLS with pinning.
 
 #### NAT traversal (internet, not LAN)
 - **Recommended: do not build it yet.** The useful features work on the LAN or by copy-paste. When needed:
@@ -130,19 +127,9 @@ A scene is a small JSON file. Put it in the `scenes` folder of the data folder (
 - **dotnet-libp2p** (Nethermind): QUIC is in preview (1.0.0-preview.51), hole punching is "help wanted", and circuit relay is in progress. Not ready: https://www.nuget.org/packages/Nethermind.Libp2p.Protocols.Quic/1.0.0-preview.51
 - STUN-only probing with Stun.Net 10.0.10 (https://packages.nuget.org/packages/Stun.Net) can tell you the NAT type, but hole punching still needs a rendezvous server. TURN always needs a server, which conflicts with "free, keyless".
 
-#### Pairing and authentication UX
-- **Recommended: QR or copy-paste of an invite** `nullwave://pair?h=<ip:port>&fp=<sha256>&t=<one-time token>`, built with the existing `QRCoder` and `ShareLink`. The scanner pins `fp`, and `t` proves who is initiating. Fallback: show an **SAS**, 6 digits derived from SHA-256(fpA‖fpB‖nonces), on both screens. The user confirms they match, as KDE Connect does with a hash over both public keys. Store trusted peers as full SPKI hashes in the keystore.
-- PAKE (CPace/SPAKE2) would allow typing a short code without a QR, but .NET has no maintained implementation (OPAQUE.NET is a 0.1.2-alpha; https://www.nuget.org/packages/opaque.net/). Skip it. The SAS gives the same MITM resistance with ECDH from the BCL (`ECDiffieHellman`).
-- Replay protection: per-session nonce + a monotonically increasing counter on control messages, and reject anything stale. TLS already covers this on the native transport.
-
-#### Sync (playlists, library metadata)
-- **Recommended for v1: no CRDT.** Use last-writer-wins per item, with a `(deviceId, lamport)` stamp, plus tombstones. Playlists are small and edited by one person on their own devices.
-- If collaborative live editing is ever needed:
-  - **YjsSharp**: MIT, pure C#, net8/net10, wire-compatible with Yjs 13.6 (https://www.nuget.org/packages/YjsSharp). It is new; maturity is unverified.
-  - **YDotNet**: binds Yrs, needs native binaries (https://github.com/y-crdt/ydotnet).
-  - **ycs**: stale since 2023 (https://github.com/yjs/ycs).
-  - **Automerge**: only a Windows-only binding exists (https://www.nuget.org/packages/Automerge.Windows.CSharp). Avoid.
-- Match tracks across devices by `(normalized title, artist, duration ±2 s)`, plus a content hash if present. Never by local GUID.
+#### Pairing (built) and sync
+- Pairing: a one-time invite (QR or text) plus the same 6-digit code on both screens. PAKE was not taken: .NET has no maintained implementation ([OPAQUE.NET](https://www.nuget.org/packages/opaque.net/) was an alpha).
+- Sync: no CRDT. What was built is a version counter per device and row ([guide 14](guides/14-library-sync.md)). If live editing together is ever wanted: [YjsSharp](https://www.nuget.org/packages/YjsSharp) (MIT, pure C#, new), [YDotNet](https://github.com/y-crdt/ydotnet) (native); [ycs](https://github.com/yjs/ycs) is stale and the [Automerge binding](https://www.nuget.org/packages/Automerge.Windows.CSharp) is Windows only.
 
 #### Synced playback (listening party)
 - Model it on Snapcast: continuous clock-offset estimation (NTP-style ping/pong), audio chunks timestamped in server time, and drift corrected by small rate adjustments instead of seeks. Typical deviation is under 1 ms: https://github.com/snapcast/snapcast. For NullWave, peers playing **their own copy** of the same track with a shared "start at T, position P" plus periodic correction is far simpler than streaming the audio. A ±50 ms target is enough for a party.
@@ -156,16 +143,12 @@ A scene is a small JSON file. Put it in the `scenes` folder of the data folder (
 | Nuclear (AGPL) | none | none: the remote binds 0.0.0.0 | Phone remote "Nuclear Jam"; an MCP server. Do not copy its code (AGPL). https://github.com/nukeop/nuclear |
 | Snapcast | n/a | n/a | Reference for synced playback. |
 
-### Feature ideas from that study
+### Feature ideas from that study, not built
 
-| Feature | What | Effort | Depends on |
-|---|---|---|---|
-| Playlist share string | `NW1.`-style payload of `(title, artist, duration)` plus an optional source URL, signed like profiles. The importer matches against the local library and offers downloads for misses. Works over chat, no networking. | S | Signed cards (reuses the code) |
-| LAN remote from phone | Phone browser opens `http://<ip>:<port>` from a QR code. Small web UI: play/pause/next, volume, queue view, search the library. Pairing token in the QR, off by default, bound only to private-range interfaces, rate-limited. | M | Mini HTTP handler on `TcpListener`, Haukcode.Mdns (optional), Firewall UX |
-| Library and playlist sync between own devices | Desktop to desktop over TLS with pinned SPKI. Syncs playlists, favorites, play counts, ratings (LWW + tombstones). Files are not synced (optional later, with strict filename sanitizing and a target root jail). | L | Transport, pairing, a portable identity decision (risk #3: the key is per-machine, so a "device group" is needed, not a shared key) |
-| Campfire / listening party | Host shares a queue. Guests on the LAN add tracks and play in sync (each plays its own copy, or the host streams to guests who lack the file). | L | Transport, pairing, clock sync, track matching |
-| Send a track to a friend on the LAN | LocalSend-style one-shot file push with accept prompt, size cap, sanitized name, and sha256 check. Could also **interop with LocalSend** by speaking its v2 protocol. | M | Transport, filename jail |
-| Internet friend sync | Same as above, across NAT. | L+ | iroh or WebRTC, a relay, abuse handling. Defer. |
+- LAN remote from a phone browser (QR code, small web page: play, queue, volume, search; off by default, private addresses only).
+- Send one track to a friend on the LAN (size cap, clean name, checksum); could speak the LocalSend protocol. The pairing rule today: friends never get music files ([PAIRING.md](PAIRING.md)).
+- Listening party: a shared queue, each device plays its own copy.
+- Internet friend sync across NAT: deferred (relay and abuse handling).
 
 ---
 
@@ -175,10 +158,9 @@ A scene is a small JSON file. Put it in the `scenes` folder of the data folder (
 |---|---|
 | Read only (default) | See the profile card (`get_profile`) and `hello` |
 | Ask every time | play, pause, next, previous. The host asks "Allow?" on each command; no answer in 60 s is Deny |
-| Full control | The same without asking. Library sync later |
+| Full control | The same without asking, and volume |
 
-Built 19-Dec-2026 on the host side with tests; the picker is hidden (`DevMode.ShowV07Features`). Not built: the remote buttons on the other device, volume, library sync.
-For the remote card: call `PeerSession.SendCommandAsync` and show "Denied" and "Waiting for the other device"; `RemoteControl.SendAsync` already maps a send to Done, Denied or Unreachable. Test it with a fake session for the three outcomes.
+Built and hidden (`DevMode.ShowV07Features`): the access picker, and on the other device the remote window with volume (with "Full control"). Not tried on two real machines.
 
 **From Tailscale, worth doing:**
 
@@ -198,7 +180,7 @@ For the remote card: call `PeerSession.SendCommandAsync` and show "Denied" and "
 
 | Leftover | How to build | Tests | Exists now |
 |---|---|---|---|
-| **Notifications router and native toasts** (Phase 25) | `NotificationRouter.Decide` picks the sinks; `ToastService.Show` asks it, then calls an `INativeToastSink` (Windows: `Microsoft.Toolkit.Uwp.Notifications` or a tray balloon; Linux: `org.freedesktop.Notifications` over D-Bus). Window focus comes from `Window.IsActive`. Add a "Native notifications" switch next to the three type switches, off by default. | Unit: the router table (done). Unit: `ToastService` with a fake sink sees one call per route. Manual: unfocus the window, trigger Test toast. | **Built on 26-Dec-2026 for 0.7.2, hidden**, without a new package: [guide 05](guides/05-system-notifications.md). |
+| **Notifications router and native toasts** (Phase 25) | `NotificationRouter.Decide` picks the sinks; `ToastService.Show` asks it, then calls an `INativeToastSink` (Windows: `Microsoft.Toolkit.Uwp.Notifications` or a tray balloon; Linux: `org.freedesktop.Notifications` over D-Bus). Window focus comes from `Window.IsActive`. Add a "Native notifications" switch next to the three type switches, off by default. | Unit: the router table (done). Unit: `ToastService` with a fake sink sees one call per route. Manual: unfocus the window, trigger Test toast. | **Built on 26-Dec-2026 for 0.7.2, hidden**, without a new package ([guide 05](guides/05-system-notifications.md)); the columns to the left are the old plan. |
 | **Audit user actions for toasts** (Phase 9) | List every `RelayCommand` in `ViewModels/` that writes a file, changes the library or talks to the network and does not show a toast or an `[ACTION]` log. Decide per command: toast only if the result is not visible on screen. | A test that scans the command list (reflection over `[RelayCommand]` methods) against an allow-list file, so a new silent command fails the build until someone decides. | Nothing yet; `[ACTION]` logging exists in `NullActionLogger`. |
 | **Unverified plugin install, with warning and no-liability agreement** | In the install-from-zip flow, when the plugin is not store-signed, show a dialog: what it can reach (network hosts from its manifest), "runs inside NullWave" or "confined" (already shown in Settings > Integrations), and a hold-to-confirm Accept (same control as Wipe). Store the accepted manifest hash in prefs so it is asked once per version. | Unit: the hash is stored and a changed manifest asks again; a signed plugin never asks. UI smoke: the dialog opens and No is the default. | `StoreSafety.ConsentKey` (id + manifest hash, 19-Dec). Install-from-zip, the confinement text and hold-to-confirm exist. |
 
@@ -233,6 +215,6 @@ What leaks SQLite today, and would have to be replaced together:
 Protection against an accidental switch:
 - `StorageBoundaryTests` fails the build if a file outside `Services/Database` and the record classes uses the SQLite
   library. Keep it green; do not widen its allow list to get a change through.
-- v0.7.0 plan: put the library, playlist and listening operations behind an interface (for example `ILibraryStore`),
+- Planned, not built: put the library, playlist and listening operations behind an interface (for example `ILibraryStore`),
   keep SQLite as the only shipped implementation, and run one shared test suite against any implementation. A new
   store must pass it, keep offline use, backup and restore, wipe, and FTS-quality search.

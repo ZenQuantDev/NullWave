@@ -23,7 +23,7 @@
   (command in `CLAUDE.md`). Docs go along with the change they belong to; an important docs correction may be committed by itself (owner, 24-Dec-2026).
 - Design choices are the owner's: suggest two or three ways and let them choose what to keep, change or drop.
 - Never open `.env` or touch API keys, the real data folders or the private store key. Do not kill the maintainer's running NullWave.
-- Everything built for a later release stays hidden behind `DevMode.ShowV07Features` until it is tested. Nothing is unhidden before the maintainer has tested it.
+- Everything built for a later release stays hidden behind `DevMode.ShowFutureFeatures` until it is tested (`ShowV07Features` now covers only access levels and links of paired devices). Nothing is unhidden before the maintainer has tested it.
 - Do not change the look of the main window. Layouts must adapt to the window size.
 - A user plugin never replaces or changes a built-in plugin and gets no built-in API keys.
 - No public betas. NullWave is described openly as AI assisted.
@@ -73,11 +73,11 @@ same person; it also needs write access and goes through pull requests like any 
 - Sidebar: no full redesign, at most 6 pins. Colours of Favorites, Recently Added and sources stay different on purpose.
 - The Christmas Rose theme has no snow, particles or extra animation, so old hardware is fine. TrueBlack keeps its black surfaces and takes only the accent.
 - Subsonic server: 0.8.0, without accounts (one generated key per device). Portable mode and Discord Rich Presence were dropped from 0.7.0 and are not planned now.
-- TV mode (a full-screen player like Spotify's): yes, later. The gamepad stays a small extra.
+- TV mode (a full-screen player like Spotify's): built for 0.7.2, still hidden. The gamepad stays a small extra.
 - Languages, later: Georgian, German, Italian, French, Chinese (Simplified and Traditional), Korean, Japanese, Spanish, through community translation. The maintainer can verify Georgian.
 
 **Plugins and store** ([PLUGINS.md](PLUGINS.md))
-- The index is the raw file in the index repository only, no jsDelivr copy. Update checks are off by default. Store plugins stay radio only for now.
+- The index is the raw file in the index repository only, no jsDelivr copy. Update checks are off by default. Since 24-Dec-2026 the store takes every plugin kind except `Download` and `Search` (NullWave 0.7.0 takes radio only).
 - The app downloads only signed packages; the private key stays on the maintainer's PC.
 
 **Website and signing**
@@ -221,14 +221,13 @@ Not planned. Every idea keeps its smallest first version so it can be picked up 
 | --- | --- | --- |
 | Library Doctor (the single tools exist in Settings > Maintenance; missing is one page for all) | One screen listing dead paths, duplicates, zero durations, inconsistent names, garbled tags; dry-run, fix, undo; reuses existing maintenance tools | Very high |
 | Tag mojibake rescue | Detect mis-decoded ID3 text and offer a re-decode preview | High |
-| Phone sync profile | Saved export target with rules; copies only the difference | High |
-| Waveform seek bar (today only the track editor shows a waveform, the seek bar is a plain line) | Precompute peaks offline; render inside the seek bar | Med-High |
+| Waveform seek bar (today only the track editor shows a real one; the seek bar draws a decorative wave) | Precompute peaks offline; render inside the seek bar | Med-High |
 | Library reorganization with undo | Dry-run preview with template paths; the audit journal gains its first consumer | Med |
 | Harmonic queue from tags | Read existing key/BPM tags and queue compatible tracks; no analysis engine; avoid AGPL libraries | Med |
 | Campfire (LAN shared queue) | On top of pairing ([PAIRING.md](PAIRING.md), FUTURE-DESIGN 15) | Med |
 | "Report a problem" button (does not exist yet; today: Help > Export support bundle and the GitHub page) | Opens a pre-filled GitHub issue with the redacted log | Med |
 | One icon style for everything | An option in Appearance that gives every icon and similar button the same style, accent tile or coloured | Med |
-| Artist biography without Last.fm Pro | A Wikipedia source matched through MusicBrainz, so a namesake is not shown | Med |
+| Surer artist biography (the Wikipedia fallback is built) | Match the artist through MusicBrainz, so a namesake is not shown | Med |
 | Pairing without copy and paste | Find devices on the local network, then compare the 6-digit code. Needs a protocol change (the invite's secret token is what protects the code today) | Med |
 | Now-playing facts card | Text-only year/origin from public metadata | Low-Med |
 | Stem separation | Offline, batch, experimental, off by default; not real-time | Low |

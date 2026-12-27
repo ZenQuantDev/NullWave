@@ -141,7 +141,7 @@ Lyrics, equalizer, ReplayGain, output device and mono are shown to everyone sinc
 
 ### 9. New features of 0.7.2 (26 and 27-Dec-2026)
 
-Song history and settings as a file are for everyone; the others need `--dev`. State and what Claude tried: [PLAN-0.7.2.md](PLAN-0.7.2.md).
+For everyone: song history, settings as a file, artist photos and similar artists without a key, lyrics timing, tips, the speed work and the one font. The others need `--dev`. State and what Claude tried: [PLAN-0.7.2.md](PLAN-0.7.2.md).
 
 **Check these first** (the newest fixes). Start in the project folder: `dotnet run --project NullWave.csproj -- --dev` (this Debug build keeps its data in `~\NullWaveDev`).
 
@@ -162,13 +162,13 @@ Song history and settings as a file are for everyone; the others need `--dev`. S
 - [ ] System notification: click one while NullWave is minimised. On Fedora: one message arrives at all.
 - [ ] Your own transition: set one between two songs you know well and listen to it.
 - [ ] Yearly recap: open it and save the picture; look at a song with a cover.
-- [ ] Phone folder: "Send to phone" into a **new** folder with "Keep this folder up to date", Syncthing to the phone. Add, correct and remove a song: the phone follows. Do the playlists work in Samsung Music?
+- [ ] Phone folder: "Send to phone" into a **new** folder with "Keep this folder up to date", Syncthing to the phone. Add, correct and remove a song: the phone follows. Do the playlists work? (Samsung Music refused the `.m3u8` list on 26-Dec-2026; writing `.m3u` is not built yet.)
 - [ ] Phone folder on a USB stick (FAT32 or exFAT): the second run copies nothing when nothing changed.
 - [ ] Album version: on a song from a music video, look for the album version, listen, swap, then Undo. Plays, playlists and cover stay.
 - [ ] New songs: follow 5 to 10 artists, small and Georgian ones too, and look at the Artists page after a few days.
 - [ ] Music for games: start a Steam game: the offer comes once; play music in it, and the next start offers that music. A full-screen game and Linux (Proton) once.
 - [ ] Quieter while friends talk: in a real Discord call the music goes down and comes back; the game stays as loud as it is. Compare with Discord's own Attenuation.
-- [ ] Library sync, **two real devices, after a backup of both libraries:** pair them, mark each as "My device", press Sync on both, tick the same things, read the preview, start. Then a normal week with "by itself": favorites, a playlist changed on both, one deleted, plays. Nothing is missing at the end.
+- [ ] Library sync **two real devices, after a backup of both libraries:** pair them, mark each as "My device", press Sync on both, tick the same things, read the preview, start. Then a normal week with "by itself": favorites, a playlist changed on both, one deleted, plays. Nothing is missing at the end.
 - [ ] Artist photos: open the profile of a few artists you like (photo with its credit, "Fans also like") and click the credit.
 - [ ] Tags: Settings, Maintenance, "Re-sync metadata"; look at some songs that had none.
 - [ ] Playlists from Spotify (`--dev`, "+" in the sidebar): with your own file. First without the search, then one list with it. Are the songs the right ones?

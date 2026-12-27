@@ -187,8 +187,6 @@ What your class implements decides what it is used for, not `kinds`.
 | `IPlaylistImportProvider` | Reading a playlist from a link (API 1.2). |
 | `IDiscoveryProvider` | Song suggestions (API 1.2). |
 | `IDownloadProvider` | Downloading from an address. |
-| `IPlaylistImportProvider` | Reading a playlist from a link you recognise (API 1.2). |
-| `IDiscoveryProvider` | Recommendations from recent tracks (API 1.2). |
 
 `Search` has no interface yet.
 
@@ -289,7 +287,7 @@ Sources: [AccuWeather auth](https://developer.accuweather.com/documentation/auth
 [WeatherAPI docs](https://www.weatherapi.com/docs/),
 [Open-Meteo terms](https://open-meteo.com/en/terms),
 [MET terms](https://docs.api.met.no/doc/TermsOfService), [MET FAQ](https://docs.api.met.no/doc/FAQ).
-Open-Meteo and MET responses were checked live on 2026-12-06.
+Open-Meteo and MET responses were checked live on 06-Dec-2026.
 
 #### 1.3 Music data (kinds Metadata and Scrobble)
 
@@ -308,9 +306,9 @@ Sources: [ListenBrainz JSON](https://listenbrainz.readthedocs.io/en/latest/users
 ### 2. Design
 
 - **Free by default, keyed opt-in.** New manifest field `enabledByDefault` (default `true`, so user-installed plugins
-  keep working). Rule (owner, 2026-12-06): when a key or free tier is unsure, rely on the 100% free, keyless ones.
+  keep working). Rule (owner, 06-Dec-2026): when a key or free tier is unsure, rely on the 100% free, keyless ones.
   So **Open-Meteo** and **MusicBrainz** ship on: with no OpenWeather or Last.fm key, weather and tags still work
-  (through the fallback below). The other ten ship off. `PluginEnabledState.Resolve/ConfigFor` take the default.
+  (through the fallback below). The other nine ship off. `PluginEnabledState.Resolve/ConfigFor` take the default.
 - **Active provider falls back.** `ProviderRegistry.GetActive<T>` returns the chosen provider when it is on and
   available, otherwise the first one of that kind that is. Before, the "active" one was whichever registered first
   (folder order, so AccuWeather would have won over OpenWeather), and a switched-off choice turned the feature off
@@ -380,7 +378,7 @@ The registry is modelled on [Nuclear](https://github.com/nukeop/nuclear). Where 
 
 ## Plugin store
 
-**State (24-Dec-2026): in use.** The first signed list has SomaFM and laut.fm. From 0.7.1 the store takes the other kinds too, and NullWave's own 17 plugins move there. The build property `BundlePlugins` (`NullWave.csproj`) says whether the app still comes with them: `true` until the signed list with all of them is published, then `false`. Without them NullWave asks once, in the window "Choose your plugins" (`StarterPlugins.cs`): after the setup it offers a first set, and after an update only the plugins the user had switched on. Nothing is downloaded before the user presses Install. Settings > Integrations > Store fetches the list from the index repository
+**State (24-Dec-2026): in use.** The first signed list has SomaFM and laut.fm. From 0.7.1 the store takes the other kinds too, and NullWave's own 16 plugins move there. The build property `BundlePlugins` (`NullWave.csproj`) says whether the app still comes with them: `true` until the signed list with all of them is published, then `false`. Without them NullWave asks once, in the window "Choose your plugins" (`StarterPlugins.cs`): after the setup it offers a first set, and after an update only the plugins the user had switched on. Nothing is downloaded before the user presses Install. Settings > Integrations > Store fetches the list from the index repository
 `ZenQuantDev/NullWave-plugins`, checks it, and installs and updates plugins (owner steps: `plugins/store/README.md`). The store key pair is real: the public key is in `Services/Plugins/Store/StoreSignature.cs`; the maintainer keeps the private key on their own PC (never in the repo, a log or a chat). The app makes no request for the store until the user opens the Store tab, presses Install in the first-plugins window or opens an install link. (Looking for plugin updates once a day is off until switched on.)
 
 ### Index format
@@ -440,7 +438,7 @@ to it with one JSON object per line over stdin/stdout, at most 1 MB per message.
 A cancelled call is stopped in the child too. A child that nobody used for 3 minutes is closed. Removing the marker changes
 the folder's fingerprint, so the plugin needs approval again.
 
-**Confinement depends on the system.** On Windows 10 and 11 the child runs in an AppContainer inside a Job Object: no network (NullWave makes its web requests for it), no files except the app folder and the plugin's own folder (so no key store, library or other plugins), no other processes, 1 GiB memory cap, and it ends with NullWave. NullWave checks once per run that this works; if it cannot (for example the .NET install is not readable to an AppContainer), plugins run in the Job Object only and the log says so. On Linux and macOS the child is an ordinary process with the user's rights: it can read files and open sockets; this is not a sandbox there yet. Plan and measurements: [research/13](RESEARCH.md#13-plugin-sandboxing-analysis-and-plan-12-dec-2026). To let the child read, NullWave adds read rights for "ALL APPLICATION PACKAGES" to its own folder (where Windows has not already) and for the plugin's AppContainer to the plugin's folder.
+**Confinement depends on the system.** On Windows 10 and 11 the child runs in an AppContainer inside a Job Object: no network (NullWave makes its web requests for it), no files except the app folder and the plugin's own folder (so no key store, library or other plugins), no other processes, 1 GiB memory cap, and it ends with NullWave. NullWave checks once per run that this works; if it cannot (for example the .NET install is not readable to an AppContainer), plugins run in the Job Object only and the log says so. On Linux the child is an ordinary process with the user's rights: it can read files and open sockets; this is not a sandbox there yet. Plan and measurements: [research/13](RESEARCH.md#13-plugin-sandboxing-analysis-and-plan-12-dec-2026). To let the child read, NullWave adds read rights for "ALL APPLICATION PACKAGES" to its own folder (where Windows has not already) and for the plugin's AppContainer to the plugin's folder.
 `host.Http` in the child is made by NullWave itself: the child sends the request over the pipe, and the app applies `allowedDomains` (every redirect step), the circuit breaker and the user's proxy setting, password included, which the plugin never sees. A request may be 512 KB and an answer 32 MB. Without the AppContainer `allowedDomains` limits only `host.Http`: the child can still open its own sockets. What the child gets: crash, hang and memory isolation, a short list of
 harmless environment variables (`ChildProcess.ChildEnvironment`), its own settings and declared keys, no library, toasts or dialogs. Only `http`/`https` addresses are
 accepted from it. It can change only its own settings and keys, through the app.

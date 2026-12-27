@@ -1,6 +1,6 @@
 # Research
 
-Background studies behind features that are not built yet, and facts that stay useful. "(unverified)" means nobody checked it against a primary source or by running code.
+Background studies behind features, and facts that stay useful. "(unverified)" means nobody checked it against a primary source or by running code.
 Decisions are in [PROJECT.md](PROJECT.md). The studies of December 2026 for what is built since (keyboard, gamepad, pairing, streaks, wallpaper scenes, plugin store, website, proxy, licence, media keys) are in git: `git show d6c77f2:docs/RESEARCH.md`. The section numbers from 12 on stay the same.
 
 - [Facts from finished studies](#facts-from-finished-studies)
@@ -151,7 +151,7 @@ Candidates (two per theme; licences read from the source API or file page on 202
 
 Store the source URL and licence per image in the wallpaper manifest (`Services/System/WallpaperManifest.cs`) so credits can be shown even where not required.
 
-**Recommendation:** build the catalog only from NASA, Met/NGA/AIC/Smithsonian open access, NPS and PD/CC0 Commons files; exclude Unsplash and Pexels (both licences forbid this use); start with the 12 candidates above after a final per-file licence check.
+**Recommendation:** build the catalog only from NASA, Met/NGA/AIC/Smithsonian open access, NPS and PD/CC0 Commons files; exclude Unsplash and Pexels (both licences forbid this use). The 12 candidates above were a first pass; the list of 40 is the later one.
 
 The Great Wave and Earthrise are bundled already. Not checked in either pass: the Rijksmuseum (believed CC0) and Pixabay (own licence, treat as excluded).
 
@@ -168,13 +168,9 @@ Nature and landscape paintings (Hudson River school, Turner, Hiroshige prints), 
 public-domain frames), abstract and pattern art, night skies, seascapes. This fills the missing "nature" gap without photos from
 sites with their own terms.
 
-### Next steps (not done)
+### Next steps
 
-1. Pick about 40 candidates from the Met and Cleveland APIs, filter on `isPublicDomain` and the CC0 flag, and write each into a
-   catalog manifest with title, author, year, licence, source URL and a SHA-256 (the `WallpaperCatalog` download core already
-   checks hash and size).
-2. Look at each image at wallpaper size: dark enough for readable text, no signatures or museum labels, no people's faces from NASA.
-3. Decide hosting: GitHub Pages limits (about 1 GB site, 100 MB per file) are enough for 40 images at about 1.5 MB each.
+The owner chose 39 of the 40 above, and the download code is built, hidden ([guide 12](guides/12-wallpapers.md)). Left: a last look at every source page, the repository, the signed list and the address. GitHub Pages limits (about 1 GB site, 100 MB per file) are enough for 40 pictures of about 1.5 MB.
 
 ---
 
@@ -205,37 +201,25 @@ Written after three read-only reviews: the plugin code, the project docs and thr
 The outside part came from memory, not live searches. Every version, date and API detail in section 3 is unverified;
 check it before building on it.
 
-### 1. Where we are
+### 1. Where we are (updated 27-Dec-2026)
 
-- **In-process plugins** (all 18 bundled ones, and user folders after the approval prompt) run with the app's rights.
-  A collectible `AssemblyLoadContext` isolates types, not security. A plugin can read files, open sockets, start
-  processes, and call DPAPI as the same Windows user, which reaches every stored key.
-- **Through the host API** a plugin is limited: `allowedDomains` on `host.Http`, key access only for declared names in a
-  per-plugin namespace, `readLibrary` gating, `RunProcessAsync` always refused. Direct code bypasses all of it.
-- **A child-process path exists** for store plugins (`NullWave --plugin-host <dir>`, JSON lines over stdio, 1 MiB cap,
-  `NULLWAVE_*` removed, no keys or library). It covers crashes, hangs and memory, and it only supports **Radio** plugins.
-  The signed list with SomaFM and laut.fm is published since 23-Dec-2026; both were installed from it on Windows and Fedora and ran in this process on Fedora.
-- Decisions already made: D2 (store plugins in a child process, Ed25519), D13 (unverified installs after a warning),
-  bundled plugins stay in-process and trusted. The store accepts Radio plugins only (policy in `PluginStore`).
+- **In-process plugins** (the 16 bundled ones, and user folders after the approval prompt) run with the app's rights. A collectible `AssemblyLoadContext` isolates types, not security. A plugin can read files, open sockets, start processes, and call DPAPI as the same Windows user, which reaches every stored key.
+- **Through the host API** a plugin is limited: `allowedDomains` on `host.Http`, key access only for declared names in a per-plugin namespace, `readLibrary` gating, `RunProcessAsync` always refused. Direct code bypasses all of it.
+- **Store plugins run in a child process** (`NullWave --plugin-host <dir>`, JSON lines over stdio, no library). Since 24-Dec-2026 every kind except `Download` and `Search` works there, with calls back to the app for HTTP, settings and declared keys, and with cancel. The process gets only a short list of environment variables. Only NullWave's own store plugins may declare keys.
+- Decisions: D2 (store plugins in a child process, Ed25519), D13 (unverified installs after a warning), bundled plugins run in-process and trusted. The owner wants them out of the package (24-Dec-2026): after the signed list is published, `BundlePlugins` goes to `false` and they come from the store, into a child process.
 
-### 2. Findings that shape the design
+### 2. Findings that shaped the design
 
 1. A proxy that checks domains is policy, not enforcement, while the child can open its own sockets.
 2. The real hole is the same-user key store. Only an OS boundary closes it, so the host API alone cannot.
-3. No call is hot. Plugins never see audio. Scrobbles run once per track, metadata is bursty but network-bound. The
-   latency of a JSON-RPC hop does not matter.
-4. All 18 bundled plugins use only `host.Http`, settings and keys, so one RPC surface covers them all. Ollama also reads
-   `OLLAMA_HOST` and probes `PATH`, which would move to a host call.
-5. Gaps in the child host today: no child-to-app calls (keys, `SetSetting`, toast, confirm), no cancellation or progress
-   messages, only a Radio proxy, synchronous properties (`IsConnected`, `AccountName`, `State`) need snapshots,
-   one process per plugin would mean 18 runtimes, and `GetLibraryTracks` would exceed the 1 MiB cap.
+3. No call is hot. Plugins never see audio, so the delay of a pipe does not matter.
 
 ### 3. Options (outside research, unverified)
 
 | Option | Security | Effort | Notes |
 |---|---|---|---|
 | In-process (today) | none | done | |
-| Child process only | crash isolation, API policy | have it for Radio | |
+| Child process only | crash isolation, API policy | done | |
 | Child + OS confinement | Windows: good with AppContainer; Linux: bwrap or Landlock; macOS: weak | medium, then per OS | **chosen** |
 | WebAssembly (Wasmtime, Extism) | strongest | high; C# authors get an experimental toolchain | later, optional |
 | Embedded JS or Lua (Jint) | medium | low | wrong fit for existing C# plugins |
@@ -248,10 +232,10 @@ check it before building on it.
 |---|---|---|
 | 0 | Say honestly what is and is not enforced (SECURITY, store docs, permission screen). | docs updated 12-Dec |
 | 1 | **Windows Job Object** around the child: dies with the app, no other processes, 1 GiB memory ceiling. `Services/Plugins/Store/ChildJob.cs`, tested. | **built 12-Dec** |
-| 2 | **HTTP through the app (built 12-Dec):** the child sends requests over the pipe (`PluginRpc.cs`); the app applies allowedDomains, redirects, proxy and circuit breaker; 512 KB bodies. Still to do: keys, `SetSetting`, toast and confirm calls, cancel and progress messages, a proxy for every provider kind with cached `IsConnected`, `AccountName`, `Descriptor`. Store plugins are Radio-only, so these wait for a consumer. | HTTP done, rest not started |
+| 2 | **HTTP through the app (built 12-Dec):** the child sends requests over the pipe (`PluginRpc.cs`); the app applies allowedDomains, redirects, proxy and circuit breaker; 512 KB bodies. Since 24-Dec: keys, `SetSetting`, cancel and a proxy for every kind except `Download` and `Search`. Store plugins still cannot show toasts, ask, open pages or read the library. | built |
 | 3 | **Windows AppContainer (built 12-Dec):** `AppContainerProcess.cs`, started suspended, in the job; one profile per plugin; rights granted on the app folder (ALL APPLICATION PACKAGES) and the plugin folder. A once-per-run probe decides the tier (`ChildLauncher`); if it fails, plugins run in the job only, and the log says so. Tested: the child reads no other file, cannot connect even to 127.0.0.1, cannot spawn. | built |
 | 4 | Linux: `bwrap --unshare-net` when present, else Landlock; else run unconfined and say so. macOS: unconfined and labelled until a signed helper exists. | not started |
-| 5 | Move one bundled network-only plugin (ListenBrainz) to the child as the proof, then decide the rest. Bundled plugins may stay in-process. | not started |
+| 5 | Move one bundled network-only plugin (ListenBrainz) to the child as the proof, then decide the rest. Bundled plugins may stay in-process. | replaced: all of them move through the store (see 1), not tried with the published list |
 | 6 | Optional WASM tier. | later |
 
 Rules for every stage: the UI shows the real tier per plugin ("confined", "partly confined", "not confined") and never
@@ -289,9 +273,7 @@ Known small gap: the child runs a few milliseconds before it is placed in the jo
 
 ### 6. Open points for the maintainer
 
-- One process per plugin or one shared per trust tier (cost of 18 runtimes against isolation between plugins).
-- Whether bundled plugins should ever leave the process (they are first-party and signed by being bundled).
-- Pass only a short list of allowed environment variables to a plugin process (today everything except `NULLWAVE_*`; seen on Fedora 23-Dec-2026).
+- One process per plugin or one shared per trust tier (cost of many runtimes against isolation between plugins).
 
 ---
 
@@ -302,8 +284,8 @@ Idea: search several sources from inside NullWave and add tracks in a couple of 
 
 ### What we already have
 
-- `yt-dlp` is bundled and updated by the app. `SpotifyBridgeService` already searches with `ytsearch1:`.
-- A download queue, the Add box for links, duplicate detection, source badges, the Ctrl+K palette (library only).
+- NullWave can download and update `yt-dlp` (it is a separate program). `SpotifyBridgeService` already searches with `ytsearch1:`.
+- A download queue, the Add box for links, duplicate detection, source badges, the Ctrl+K palette.
 - The plugin manifest accepts a `Search` kind, but there is no interface for it yet (`docs/PLUGINS.md`).
 
 ### Measured here (yt-dlp 2026.12.12, one query, one run)
@@ -324,7 +306,7 @@ Idea: search several sources from inside NullWave and add tracks in a couple of 
 | Bandcamp | no official public search | only scraping, which may break its terms: keep "paste a link" |
 | Jamendo | free client id | Creative Commons music, legal to download; terms need reading before use |
 | Internet Archive, Audius | not checked | candidates for legal sources |
-| Deezer, iTunes | not checked here | useful for clean titles and covers, not for full tracks |
+| Deezer, iTunes | not checked here | useful for clean titles and covers, not for full tracks. Later: Deezer's terms allow only approved developers, its plugin was removed (26-Dec-2026) |
 
 ### Other projects
 
@@ -347,8 +329,8 @@ Built (17-Dec, shown to everyone since 0.7.0): Ctrl+K "Search online" opens a di
 Add / Download for several rows. Tried on Windows and Fedora. Left: ranking, live and cover marks, a mix-split offer
 for long results, and the `Search` plugin interface.
 
-Later: preview before adding, "find a better version" for a dead link, search for a whole album, paste a track list and
-match it.
+Built since: listening before adding. For 0.7.2, hidden: the album version of a music video ([guide 09](guides/09-album-version.md)) and playlists from Spotify's data file ([guide 19](guides/19-spotify-playlists-file.md)).
+Later: "find a better version" for a dead link, search for a whole album, paste a track list and match it.
 
 Risks: search is slower than paste (seconds), results change with yt-dlp updates, downloading may be against a site's
 terms (the README and DISCLAIMER already say this is the user's responsibility).
@@ -365,6 +347,8 @@ Sources: [Nuclear](https://github.com/nukeop/nuclear),
 ---
 
 ## 15. Song recognition (17-Dec-2026)
+
+Since then, naming a file through AcoustID is built and hidden ([FUTURE-DESIGN 1](FUTURE-DESIGN.md)); recognising what plays is not built.
 
 Goal: hear what plays (PC output or microphone), name it, and send it to the online search so it can be added in one click.
 
@@ -428,7 +412,7 @@ Goal: hear what plays (PC output or microphone), name it, and send it to the onl
 ## 16. Music for the game you are playing (17-Dec-2026)
 
 Idea: NullWave notices the running game and offers a fitting playlist (say, a calm mix for a 3-hour ACC drive),
-later maybe with an in-game overlay. Nothing here is built. **(unverified)** marks what no source or check confirmed.
+later maybe with an in-game overlay. A first version (Steam only) is built for 0.7.2, hidden ([guide 10](guides/10-game-music.md)): detection worked with a real start of tModLoader, a full round with a real game and Linux are not tried. The rest is not built. **(unverified)** marks what no source or check confirmed.
 
 ### How Discord and Steam know
 
@@ -505,7 +489,7 @@ Media keys and the Windows and Linux media controls already let players skip tra
   [gamekit](https://pkg.go.dev/github.com/ApolloF/gamekit): other languages, ideas only; licences not checked.
 - No player that suggests a playlist from the running game turned up in one search (not proof that none exists).
 
-### Recommended first version
+### Recommended first version (built 26-Dec-2026; how it works now: guide 10)
 
 1. Opt-in, **Steam only**: `RunningAppID` on Windows, `SteamAppId` on Linux, checked about every 15 seconds.
 2. A quiet in-app notice: "Playing X. Start a calm mix?" with Play, Change and Never for this game. Never switch or

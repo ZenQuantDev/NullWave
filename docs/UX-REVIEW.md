@@ -27,9 +27,9 @@ What came out of the reviews of 15-Dec-2026 (app) and 23-Dec-2026 (website). Wha
 
 ## Open
 
-- **Staggered row entry** (`StaggerStep`): 20-30 ms per row, only the first screenful, only on page change, never on scroll.
+- **Staggered row entry** (`DurationStagger` and `StaggerMaxItems` exist in `Themes/Motion.axaml`): 20-30 ms per row, only the first screenful, only on page change, never on scroll.
 - **Interruptible motion:** a second click during a page or sidebar transition continues from the current state.
-- **Shared cover transition** (small cover grows into Now Playing and back): waits for a full Now Playing page.
+- **Shared cover transition** (small cover grows into Now Playing and back): needs the full-screen player (built for 0.7.2, hidden).
 - `PopupMotion` always grows from the top left; popups that open upward or to the left should grow from their button.
 - Keyboard focus ring: not yet checked on track rows.
 - Title face of its own: decide later.
@@ -61,7 +61,7 @@ In browser units (CSS pixels). The Pixel 7 and tablet sizes are estimates: check
 | QHD | 2560 x 1440 |
 | Ultrawide | 3440 x 1440, 5120 x 1440 |
 
-## 7e. Toasts (for 0.7.1)
+## 7e. Toasts
 
 | Rule | Today (`ToastService`) |
 |---|---|
@@ -71,4 +71,4 @@ In browser units (CSS pixels). The Pixel 7 and tablet sizes are estimates: check
 | Repeats get a count | no: a repeated message appears again, unless the caller gave it a scope |
 | Errors stay | no: errors close by themselves too, some after 5 or 10 s |
 
-Proposal for 0.7.1: reading time from the text length, "x3" on repeats, and errors stay until closed.
+Proposal (not built): reading time from the text length, "x3" on repeats, and errors stay until closed.

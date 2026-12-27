@@ -7,30 +7,24 @@ Contents: 1 Track identity and fingerprinting - 2 Song recognition - 3 Subsonic 
 ## 1. Track identity and fingerprinting (foundation, build before song recognition and Subsonic)
 
 **State, 24-Dec-2026 (0.7.1): built.** "Find duplicates by sound" keeps the fingerprint of each song (`SoundMatcher.SavedPrintAsync`, folder `sound` in the data folder, about 8 KB for a song of 4 minutes), so a second check reads only new or changed files. "Identify by sound" in the song menu (`SongIdentifier`) asks AcoustID, shows the names, and saves only what stays ticked, together with `AcoustId` and `MbRecordingId`.
-- FFmpeg makes the fingerprints, so neither `fpcalc` nor AcoustID.NET is needed.
-- The `Fingerprint` column stays empty: it would put every fingerprint into memory with the library. The MusicBrainz id is the better key anyway, because two encodings of a song have different fingerprints.
+- FFmpeg makes the fingerprints, so neither `fpcalc` nor AcoustID.NET is needed. It must be a build with Chromaprint: the Windows "essentials" build has none, and comparing by sound then does nothing (seen 26-Dec-2026).
+- The `Fingerprint` column stays empty (the fingerprints are files in `sound`): it would put every fingerprint into memory with the library. The MusicBrainz id is the better key anyway, because two encodings of a song have different fingerprints.
 - **Hidden until the maintainer registers NullWave** (free, acoustid.org/new-application) and puts the key into `SongIdentifier.AppKey`. AcoustID says to ship this key with the app, so it is not a secret.
 - **From 1 Jan 2027 AcoustID also wants a key of each user** (free, acoustid.org/api-key). It goes into Settings > API keys. AcoustID is free for non-commercial use and for open-source apps.
 - Not built: identifying new imports by itself, a list of all songs without tags in Maintenance, covers from the Cover Art Archive, the "possible mismatch" warning.
 - Checked with made-up answers and a real fingerprint from FFmpeg. **Not checked with the real service: that needs the key.**
 
-**Today:** `Track.Id` is a random `Guid` made on this install (`Models/Library/Track.cs`). The same song on two PCs has two ids, and the same song in two formats is two tracks. That blocks sharing links, sync, Subsonic ids and good duplicate detection.
+**Why the keys exist:** `Track.Id` is a random `Guid` made on each install, so the same song has another id on another PC. That blocks sharing links, sync, Subsonic ids and good duplicate detection. Optional keys on each track solve it; `Id` is never replaced.
 
-**Plan:** add stable, optional keys on each track and never replace `Id`:
-| Field | What | Cost |
+| Field | What | State |
 |---|---|---|
-| `ContentHash` | SHA-256 of the sound only, without tags and cover (changed 26-Dec-2026: a hash of the whole file changes with every tag edit; [guide 15](guides/15-song-keys.md)) | cheap, read the file once |
-| `Fingerprint` | Chromaprint string (same song in any format/bitrate) | needs `fpcalc` or a managed port, a few seconds per file, background job |
-| `AcoustId` / `MbRecordingId` | ids from AcoustID and MusicBrainz | one lookup per track, 1 request/s politeness |
-| `TrackKey` (computed) | best available: MB recording id, else fingerprint hash, else content hash | none |
+| `ContentHash` | SHA-256 of the sound only, without tags and cover (a hash of the whole file changes with every tag edit, 26-Dec-2026) | filled since 0.7.2 ([guide 15](guides/15-song-keys.md)), used by library sync |
+| `Fingerprint` | Chromaprint string (same song in any format or bitrate) | column empty |
+| `AcoustId`, `MbRecordingId` | ids from AcoustID and MusicBrainz | written by "Identify by sound" (hidden until the key is registered); list sending and sync use them |
+| `TrackKey` (computed) | best available: MusicBrainz id, else fingerprint hash, else content hash | rule built, section 22 |
 
-- Run as a low-priority background job with a progress row in Maintenance, resumable, skipped on battery saver. Store in new columns (migration with backup, like earlier schema changes).
-- Uses: dedupe across formats, share links that find the song on another PC, sync matching, stable Subsonic string ids, scrobble matching, and **metadata enrichment** (AcoustID -> MusicBrainz recording -> genres/tags/year) which is the planned fix for the small, identical smart playlists.
-- Chromaprint is LGPL 2.1: ship `fpcalc` as a separate executable with its license text in LICENSES/ and THIRD-PARTY-NOTICES, do not link statically. A managed port (AcoustID.NET on NuGet) exists; its license was not found, check before use. **UNVERIFIED.**
-- AcoustID needs an application API key registered by the maintainer (free for non-commercial use per a secondary source; confirm on acoustid.org). The key is the app's, not the user's, but treat it like other keys: not in the repo, see PRIVACY.md for the new network address.
-- Privacy: fingerprints are sent to acoustid.org; make it opt-in with a clear line in PRIVACY.md and the first-run lookup dialog.
-
-**Schema:** built in 0.7.0 as step 13, with the `TrackKey` rule (section 22). `ContentHash` is filled since 0.7.2 ([guide 15](guides/15-song-keys.md)) and used by library sync; the other three are still empty.
+- Uses: duplicates across formats, share links that find the song on another PC, sync matching, stable Subsonic ids, scrobble matching, and filling tags (AcoustID > MusicBrainz recording > genres, tags, year).
+- Chromaprint is LGPL 2.1: if `fpcalc` is ever shipped, it is a separate program with its licence in `LICENSES/` and `THIRD-PARTY-NOTICES.md`, never linked statically. Today FFmpeg does the work.
 
 **Opt-in (owner decision 21-Dec-2026):** AcoustID lookups are off until the user turns them on, with an explanation first. Draft of the dialog and PRIVACY.md text:
 - **What is sent:** a compact fingerprint of the audio (a numeric summary, not the song, it cannot be played back) and the track length. No file name, no path, no account, no device id.
@@ -39,7 +33,7 @@ Contents: 1 Track identity and fingerprinting - 2 Song recognition - 3 Subsonic 
 - **What you get:** suggested tags that are shown to you and saved only after you accept.
 - **How to stop:** one switch in Settings; already stored fingerprints stay on this PC and can be cleared in Maintenance.
 - Fingerprints are computed on this PC (local, offline); only the lookup uses the network. The offline parts (content hash, duplicate detection by fingerprint) work without opting in.
-- **Order (owner, 24-Dec-2026):** the offline keys in 0.7.2, the lookup with its window and PRIVACY.md text after the phone server (0.8.0).
+- **Order (owner, 24-Dec-2026):** the offline keys in 0.7.2, the lookup with its window and PRIVACY.md text after the phone server (0.8.0). "Identify by sound" was built in 0.7.1 and stays hidden until the key is there.
 - **Limits checked 21-Dec-2026:** the AcoustID FAQ says an application must register for its own client key; free for non-commercial use (secondary source: Wikipedia). The **3 requests per second** figure is only in the pyacoustid library code, not on an official page: throttle to 1 request per 350 ms and confirm on acoustid.org before release. AcoustID.NET (wo80) is a C# reimplementation of Chromaprint (netstandard2.0, newest NuGet version 2.5.0), its own license file was not found by search; the Chromaprint code is MIT except an FFmpeg-derived resampler (LGPL 2.1), so the whole is treated as LGPL 2.1. Read the LICENSE file in the repository before choosing it over the separate `fpcalc` program.
 
 ## 2. Song recognition (after the phone server, 0.8.0)
@@ -50,7 +44,7 @@ Contents: 1 Track identity and fingerprinting - 2 Song recognition - 3 Subsonic 
 - **Other uses of the same fingerprint work, cheaper than microphone listening:**
   1. "Identify" in Maintenance for every untagged file, shown as a list of suggestions with before/after tags.
   2. Identify on import for downloads with junk titles (opt-in switch).
-  3. Duplicate finder across formats and bitrates ("same song as ... 320 kbps"). Built 22-Dec-2026 without stored fingerprints (`SoundMatcher`, compares on request); reuse the stored column once something fills it.
+  3. Duplicate finder across formats and bitrates ("same song as ... 320 kbps"). Built 22-Dec-2026 (`SoundMatcher`); since 0.7.1 it keeps the fingerprints on disk.
   4. Cover art fill from the MusicBrainz Cover Art Archive (free, no key) once the recording is known.
   5. Fill genre, year and tags to feed smart playlists, the original reason for the work.
   6. A "possible mismatch" warning when the tags say one song and the fingerprint says another.
@@ -113,17 +107,14 @@ This changes the first version: play counts and favorites are not read-only, and
 
 **Decided and built (sections 20 and 21):** website on GitHub Pages; plugins come from the signed list, in the app or through the website's "Install in NullWave" button.
 
-**Recommended layout (one source of truth):**
-- Repo `ZenQuantDev/NullWave-plugins` (already the planned name) holds `plugins.json` + `plugins.json.sig` (Ed25519, private key stays on the maintainer PC, public key already in the app) and plugin zips as **GitHub Release assets** with `sha256` in the index. The app can read the index from there (jsDelivr/raw) with no website needed.
-- The website (Pages from the main repo `/site` folder or a separate `ZenQuantDev.github.io`) **reads the same `plugins.json`** at build time (GitHub Action regenerates pages when the index changes). No duplicate data.
-- **Hybrid:** the website's "Install in NullWave" button opens `nullwave://plugin/install?id=...`; the app fetches the entry, verifies signature and sha256, and always asks for confirmation. There is no zip download as a fallback (reason in 20g). Browsing in-app store tab is the same index, so build one index reader.
-- Unverified (third-party) plugins keep the warning flow already planned.
-
-**What else the website can hold:** product overview with screenshots (README screenshots reused); download page that picks the OS and shows file names and SHA-256; documentation (user guide, keyboard shortcuts, FAQ, troubleshooting, Linux notes); changelog and release notes feed; **privacy page and code signing policy page** (SignPath requires a published policy, `docs/CODE-SIGNING-POLICY.md` is the draft); plugin directory and plugin developer docs (from `docs/PLUGINS.md`); wallpaper and translation catalog (both planned); a "verify a shared profile card/badge" page (offline check in the browser); roadmap and known issues page; security contact (SECURITY.md). Keep it static: no accounts, no cookies, no analytics (matches the app's privacy stance).
-**Risks:** GitHub Pages limits (about 1 GB site, 100 GB/month soft); do not host plugin binaries on Pages, use Release assets; keep the signing key out of CI unless the secret is scoped to the index repo.
-**Checker (built 21-Dec-2026):** `tools/NullWave.StoreSign verify-index` (C#, shares `StoreSignature` with the app, tested by `StoreVerifyTests`) checks the index signature, each entry signature and, with `--download`, each package hash. The plugin index repo runs it in CI next to the small JavaScript structure gate. The store tab rules live in `PluginStore`; the tool must follow them.
-
-**Decided:** the free `github.io` address (21g). English first, Russian later.
+**How it fits together (one source of truth):**
+- The plugin index repository (`ZenQuantDev/NullWave-plugins`) holds `plugins.json` and `plugins.json.sig` (Ed25519; the private key stays on the maintainer PC, the public key is in the app) and the plugin zips as **GitHub Release assets** with a `sha256` in the list. The app reads the list from there; no website is needed for that.
+- The website is built from `site/` in the main repository and reads the same list at build time. Its "Install in NullWave" button opens `nullwave://plugin/install?id=...`; the app checks signature and hash and always asks. There is no zip download as a fallback (reason in 20g).
+- The website has no accounts, no cookies and no analytics, like the app.
+- Limits: GitHub Pages about 1 GB of site and 100 GB a month (soft); plugin programs go into Release assets, not onto Pages. Keep the signing key out of CI.
+- **Checker:** `tools/NullWave.StoreSign verify-index` shares `StoreSignature` with the app (tested by `StoreVerifyTests`) and checks the list signature, each entry and, with `--download`, each package hash. The index repository runs it in CI. The tool must follow the rules in `PluginStore`.
+- Ideas for the site that are not built: wallpaper and translation catalog, a page that checks a shared profile card or badge.
+- Decided: the free `github.io` address (21g). English first, Russian later.
 
 ## 5b. Release banners and key art (owner idea, 21-Dec-2026)
 
@@ -145,17 +136,18 @@ Keep signed badge rules (pinned issuer, full-hash binding) unchanged. Built: pro
 
 ## 8. Easter eggs (built 22-Dec-2026)
 
-Rules: no data changes, no network, off the main path, respect reduced motion, translated, nothing that hurts performance, each documented here and in the tests (so they do not break silently). Existing: tap the version in About 7 / 14 / 21 times.
-| Draft | Trigger | Effect | Notes |
-|---|---|---|---|
-| Konami on Now Playing | up up down down left right left right B A | the seek wave spells NULL once, then returns | one animation, reduced motion = a toast instead |
-| Flower card | typing `rose` in the command palette | shows the codename card for this release | depends on the palette |
-| Midnight | playing a track at 00:00 local time | a tiny moon icon on the logo until next launch | local clock, no storage |
-| Christmas logo | clicking the logo 5 times in December | logo wears the Christmas Rose colors for the session | no particles, no snow |
-| Hidden playlist cover | a playlist named exactly `Null` | uses a special cover | cosmetic only |
-Decision (21-Dec-2026): eggs may unlock **hidden badges**. They are local-only and unsigned (they cannot be shared as verified), listed in the profile only after unlocking, never as locked entries with hints. Each needs an id, a trigger, a one-line description and a test.
+Rules: no data changes, no network, off the main path, respect reduced motion, translated, nothing that hurts performance, each written down here and tested. Also in About: tap the version 7, 14 or 21 times.
 
-**Built 22-Dec-2026:** `BadgeKind.Hidden` in `badges.catalog.json` (no rule), `Preferences.HiddenBadges` (ids), `Helpers/Badges/HiddenBadges.cs` (`Unlock` records the id and shows one "Badge earned" toast; unknown ids and repeats do nothing). Profile `RefreshBadges` lists only unlocked hidden badges and never adds them to the "next badges" hints. Eggs wired: Christmas logo (`christmasrose`, from `SidebarView.OnLogoTapped`) and Midnight (`nightowl`, from the track-started hook in `MainViewModel`, local hour 0). **Differences from the draft:** Midnight covers the whole 00:00-00:59 hour (a single minute would be missed by most plays). Tests: `HiddenBadgeTests` (kinds, hour rule, both languages). **Also built 22-Dec-2026:** Konami (`Helpers/Theming/KonamiCode.cs`, fed from `MainWindow.OnAnyKeyDown`; works on any page when no text box has focus, because the seek bar sits in the player bar on every page, not only on Now Playing; `WaveSeekBar.SpellNull()` draws NULL in 5x7 dots for 3 s; with reduced motion the toast `Toast_Konami` is shown instead; an extra wrong key restarts the code) and the `Null` cover (`Playlist.IsNullCover`, name exactly `Null`, case-sensitive: the sidebar tile, playlist list and page header show a circle-off glyph instead of a track cover; a cover the user picked still wins). Tests `EasterEggTests`. Checked on screen: Konami in the dev app (letters pale because the bar is idle). Not checked on screen: the `Null` cover, reduced-motion toast. Flower card and moon built 22-Dec-2026: typing `rose` in the command palette shows "NullWave 0.7 Christmas Rose" and opens About; the Midnight egg puts a small moon on the sidebar logo until NullWave closes (`ThemeService.ShowMoon`). Neither was looked at on screen.
+| Egg | Trigger | Effect |
+|---|---|---|
+| Konami (`KonamiCode`) | up up down down left right left right B A, on any page without a text box in focus (the seek bar is on every page) | the wave spells NULL for 3 s; with reduced motion a toast |
+| Flower card | typing `rose` in the command palette | shows the release name and opens About |
+| Midnight (badge `nightowl`) | a track starting between 00:00 and 00:59 local time (one minute would be missed by most plays) | a small moon on the sidebar logo until NullWave closes |
+| Christmas logo (badge `christmasrose`) | 5 clicks on the sidebar logo in December (18f) | the logo wears the Christmas Rose colours for the session |
+| `Null` cover | a playlist named exactly `Null` | a circle-off glyph instead of a track cover; a cover the user picked wins |
+
+**Hidden badges** (decision of 21-Dec-2026): local only and unsigned, so they cannot be shared as verified; listed in the profile only after unlocking, never as locked entries with hints. Code: `BadgeKind.Hidden`, `Preferences.HiddenBadges`, `Helpers/Badges/HiddenBadges.cs`; tests `HiddenBadgeTests`, `EasterEggTests`.
+Checked on screen: Konami. Not looked at: the `Null` cover, the reduced-motion toast, the flower card and the moon.
 
 ## 8b. Languages and tools evaluated (21-Dec-2026)
 
@@ -231,7 +223,7 @@ Planned workflow for `release.yml`, Windows jobs only:
 
 - A PKGBUILD in its own AUR git repo: downloads `NullWave-<v>-Portable.tar.gz` from the GitHub release, checks its SHA-256 from SHA256SUMS, installs to `/opt/nullwave`, a `/usr/bin/nullwave` link, the `.desktop` file and icons, and writes `install-source` = `aur` (12a).
 - `depends=(vlc ffmpeg)`, `optdepends=(yt-dlp)`; matches the Linux build, which plays through system VLC.
-- **Draft written 21-Dec-2026:** `packaging/aur/` (PKGBUILD for 0.6.6 with the release hashes, `nullwave-url.desktop` named like the file the app writes so the menu shows one entry, README with the push steps). Not built with makepkg (no Arch machine here).
+- **Draft written 21-Dec-2026:** `packaging/aur/` (PKGBUILD for 0.6.6 with the release hashes, `nullwave-url.desktop` named like the file the app writes so the menu shows one entry, README with the push steps). It builds and installs on Arch (23-Dec-2026, PKGBUILD header).
 - Update by a small script after each release (version and hash). Needs an AUR account; **owner decision**. Fedora users stay on the AppImage; an `.rpm` stays an idea (section 10).
 
 ### 12e. Nightly / pre-release channel
@@ -262,11 +254,11 @@ Today icons are `Material.Icons.Avalonia` kinds used directly: about 115 differe
 4. Plugins may ship packs later (same folder format, no code).
 - Not before: density modes and the "looks" work (section 15 item 3), so icons are changed once.
 
-## 14. Settings file (verdict: mostly already there)
+## 14. Settings file (built for 0.7.2)
 
-- Settings live in `prefs.json` (about 140 values) plus `keymap.json`, `profile.json`, `badges.json`; `SettingsSnapshot` already zips them into every backup and `EncryptedBackup` protects them with a password. A Nix-style declarative file does not fit a desktop app with one user.
-- What is still worth adding (small): **Export settings / Import settings** in Settings > Advanced, reusing `SettingsSnapshot` without the library database. Import rules: never import API keys or the profile signing key, no folders at all (changed 26-Dec-2026: only settings from a list of allowed ones, [guide 16](guides/16-settings-file.md)), ignore unknown names, clamp numbers to valid ranges, keep a copy of the current settings first (Undo). Use: moving to a new PC, sharing a setup, portable mode later.
-- Optional for power users: a `defaults.json` next to the executable (or in a portable folder) applied only on first start. Only if someone asks.
+- A Nix-style declarative file does not fit a desktop app with one user. Settings stay in `prefs.json`, `keymap.json`, `profile.json` and `badges.json`, and backups already hold them.
+- Added: **export and import of settings** (`SettingsFile`, [guide 16](guides/16-settings-file.md)), with Undo. Only settings on a list of allowed ones, with ranges; never keys, the signing key or folders; unknown names are ignored.
+- Idea, only if someone asks: a `defaults.json` next to the program that is applied on the first start.
 
 ## 15. Sonara ideas developed (from section 10)
 
@@ -295,32 +287,13 @@ Each has goal, logic and where it hooks in. Sizes: S = a day, M = a few days.
 **Goal.** Comfortable, Compact, Cozy and the super-compact switch should look clearly different on every main page, not only in the track list. Same three cards and the same switch in Settings > Appearance. `ThemeService.DensityTable` holds every key and value; `DensityTests` checks that no key is missing and that sizes only grow from level to level. The global font sizes belong to the Font size setting.
 Density modes in the dark theme were not looked at on screen (HANDOFF).
 
-### 17b. Values of the first design (the code is right when they differ)
-One level from the two settings: super-compact switch on = SuperCompact, else the row style (Cozy is shown as "Relaxed", the stored value stays `Cozy`). Sizes (heights, widths, art) are multiples of 4; paddings and margins are multiples of 2 (except the 1 px super-compact row margin); font sizes are whole pixels.
+### 17b. Values
 
-| What (key) | Super-compact | Compact | Comfortable | Relaxed |
-| --- | --- | --- | --- | --- |
-| Track row min height (`TrackRowHeight`) | 28 | 32 | 44 | 56 |
-| Row spacing (`RowMargin`, vertical) | 8,1 | 8,2 | 8,4 | 8,8 |
-| Gap between title and artist (new `RowTextSpacing`, now 2 fixed) | 0 | 2 | 2 | 2 |
-| Target row pitch (measured, ±2) | 32 | 40 | 52 | 72 |
-| Row art (`RowArtSize`) | 24 | 28 | 40 | 48 |
-| Row title / secondary (`RowTitleSize` / `RowSubSize`) | 12 / 11 | 13 / 11 | 15 / 12 | 16 / 13 |
-| Album and artist card (new `CollectionCardSize`, now 156 fixed) | 120 | 136 | 156 | 184 |
-| Queue row / art (`QueueRowHeight` / `QueueArtSize`) | 32 / 24 | 40 / 32 | 48 / 40 | 56 / 48 |
-| Track details art (`DetailArtHeight`) | 140 | 180 | 220 | 260 |
-| Player bar / art (`MiniPlayerHeight` / `MiniArtSize`) | 76 / 44 | 84 / 48 | 92 / 52 | 100 / 60 |
-| Sidebar tile (`NavTileSize`) | 28 | 32 | 36 | 40 |
-| Sidebar icon (new `NavIconSize`, now 20 fixed) | 16 | 16 | 20 | 24 |
-| Sidebar row padding (`SidebarNavPadding`) → row pitch | 8,0 → 36 | 12,0 → 40 | 12,4 → 52 | 12,8 → 64 |
-| Settings nav padding (`NavPadding`) | 8,4 | 12,4 | 12,8 | 12,12 |
-| Card padding (`CardPadding`) | 12 | 16 | 20 | 24 |
-| Card gap (`CardMargin`, bottom) | 8 | 12 | 16 | 20 |
-| Section label (`SectionLabelMargin`) | 0,16,0,8 | 0,20,0,8 | 0,24,0,12 | 0,28,0,16 |
-| Settings header (`SettingsHeaderHeight`) | 64 | 72 | 84 | 96 |
-| Body / secondary / headers (`FontSizeBody` 14, `FontSizeSm` 12, `FontSizeHeading` 24 at Medium) | unchanged: the Font size setting owns them | | | |
-
-Comfortable keeps today's look except the row spacing (8,5 → 8,4), the player bar (90 → 92) and What's New (24 all round → 24,20). The row pitch is set by the two text lines, not by the minimum height: that is why super-compact needs no gap between title and artist and a 1 px row margin. `Shapes.axaml` defaults stay equal to Comfortable so the first frame matches.
+The table of sizes is `ThemeService.DensityTable` (the first values, as designed, are in `git show d6c77f2:docs/FUTURE-DESIGN.md`). The rules behind it:
+- One level from the two settings: super-compact switch on = SuperCompact, else the row style. `Cozy` is shown as "Relaxed"; the stored value stays `Cozy`.
+- Heights, widths and art are multiples of 4; paddings and margins multiples of 2 (except the 1 px super-compact row margin); font sizes are whole pixels.
+- The Font size setting owns body, secondary and header sizes.
+- The row height comes from the two text lines, not the minimum height: that is why super-compact has no gap between title and artist. `Shapes.axaml` holds the Comfortable values for the first frame.
 
 ### 17c. How it applies
 
@@ -332,33 +305,10 @@ Comfortable keeps today's look except the row spacing (8,5 → 8,4), the player 
 - Russian labels are longer: no fixed text widths; sidebar labels trim with a tooltip; check the narrow sidebar (180 px) with Relaxed.
 
 ### 17i. Every window, not only the main one (owner, 21-Dec-2026)
-The owner asked that density reach the whole app: Settings, Profile, onboarding, What's New, the keymap editor, every dialog, menus and popups. The keys are already app-wide (`ThemeService` writes `Application.Current.Resources`, which every window and popup reads). Fixed values blocked it, so the shared styles in `Themes/ControlStyles.axaml` use keys now; that one file reaches every window. One key per role, not per style. Comfortable keeps today's exact values (the 7 and 9 px paddings are the only odd ones; the test allows them).
 
-| Role (key) | Used by | Super-compact | Compact | Comfortable | Relaxed |
-| --- | --- | --- | --- | --- | --- |
-| Button padding (`ButtonPadding`) | primary, secondary | 10,4 | 12,6 | 16,8 | 20,12 |
-| Ghost button padding (`GhostButtonPadding`) | ghost (also the album and artist cards) | 8,4 | 10,6 | 14,7 | 18,10 |
-| Danger button padding (`DangerButtonPadding`) | danger | 12,4 | 14,6 | 18,9 | 22,12 |
-| Chip padding (`ChipPadding`) | chip, tech-chip | 8,2 | 10,4 | 12,6 | 16,8 |
-| Input padding (`InputPadding`) | TextBox, ComboBox | 8,2 | 8,4 | 10,7 | 12,10 |
-| List item padding (`ListItemPadding`) | ComboBoxItem | 8,4 | 8,6 | 10,8 | 12,12 |
-| Menu item (`MenuItemPadding` / `MenuItemMinHeight`) | context menus, flyouts, app menu | 6,2 / 24 | 8,4 / 28 | 8,6 / 32 | 12,8 / 40 |
-| Tab padding (`TabItemPadding`) | TabItem | 12,6 | 12,8 | 16,10 | 20,12 |
-| Icon button (`IconButtonSize`) | icon-btn, player-btn | 28 | 28 | 32 | 36 |
-| Play button (`PlayButtonSize`) | player-btn.play | 36 | 40 | 40 | 48 |
-| Banner padding (`BannerPadding`) | settings-banner | 8,6 | 12,8 | 14,12 | 16,16 |
-| Separator gap (`SeparatorMargin`) | Border.separator | 0,8 | 0,10 | 0,14 | 0,18 |
-| Panel header (`PanelHeaderMargin`) | panel-header (queue, lyrics, details) | 12,12,12,0 | 12,12,12,0 | 16,16,16,0 | 20,20,20,0 |
-| Dialog edge (`DialogPadding`) | dialogs with a 20 px edge | 12 | 16 | 20 | 24 |
-| Small dialog edge (`DialogPaddingTight`) | dialogs and the keymap editor with a 16 px edge | 8 | 12 | 16 | 20 |
-| Page edge (`PagePadding`) | What's New, every Settings tab | 12,8 | 16,12 | 24,20 | 32,28 |
-| Collection card (`CollectionCardWidth`) | album and artist card button (art + 20) | 140 | 156 | 176 | 204 |
-
-- `settings-card-danger` reuses `CardPadding` / `CardMargin` (same values today).
-- Dialog buttons that repeat `Padding="16,8"` inline lose it, so the style key applies.
+Density reaches the whole app: the keys live in `Application.Current.Resources`, and the shared styles in `Themes/ControlStyles.axaml` use them. One key per role, not per style.
 - Floors: `icon-btn.sm` and `help-btn` stay 24; menu items never below 24.
-- Left fixed on purpose: inner spacing of single pages (onboarding steps and frame, the left Profile panel, charts), the command palette search row and the downloader consent page (their edges match no key without changing Comfortable), `card-select` and `duo-chip` (Settings pickers whose text must fit), tooltips, scroll bars, window chrome. They still change through the shared styles they use (buttons, inputs, menus, cards).
-- Row fonts follow the Font size setting: a Font size change re-applies the density row fonts too.
+- Left fixed on purpose: inner spacing of single pages (onboarding, the left Profile panel, charts), the command palette search row and the downloader consent page (their edges match no key without changing Comfortable), `card-select` and `duo-chip` (their text must fit), tooltips, scroll bars, window chrome.
 
 ## 18. Christmas Rose theme (built for 0.7.0; owner, 21-Dec-2026: full palette, TrueBlack keeps black, daisy art stays)
 
@@ -377,105 +327,41 @@ The 0.7.0 signature edition. Palette from the flower (white petals with a pink f
 - **Left to check by eye:** the rose accent next to the coral error red, and whether selected rows look too weak in Light (AccentDim #F9ECF0 on frost).
 
 ### 18c. Palette: theme keys
-Translucent keys reuse today's alpha bytes (8C, 73, CC, E6, BF, E6) on the new Surface and Base.
 
-| Key | Dark | Light |
-|---|---|---|
-| ColorBase | #0F1A1C (night spruce) | #FCF9F9 (petal white) |
-| ColorSurface | #16252A | #F4F6F7 (frost) |
-| ColorSurfaceTranslucent | #8C16252A | #B3F4F6F7 |
-| ColorSurfaceHeavyTranslucent | #7316252A | #99F4F6F7 |
-| ColorRowBackdrop | #CC16252A | #E6F4F6F7 |
-| ColorBaseTranslucent | #E60F1A1C | #E6FCF9F9 |
-| ColorWindowScrim | #BF0F1A1C | #E6FCF9F9 |
-| ColorSurface2 | #1D3036 | #ECF1F3 |
-| ColorElevated | #243A41 | #FFFFFF |
-| ColorHover | #2C4750 | #E3EAED |
-| ColorBorder | #2A4248 | #DCE3E6 |
-| ColorBorderSub | #34515A | #C5D0D5 |
-| ColorSliderGroove | #2A4248 | #C5D0D5 |
-| ColorPlayerIcon | #B7C8D0 | #3C525C |
-| ColorTextPrimary | #F3EEF0 (petal) | #14261F (dark leaf) |
-| ColorTextSecondary | #B7C8D0 (frost) | #3C525C |
-| ColorTextMuted | #A3B6C0 | #4F626B |
-| ColorStarOn | #F2C46D (candle gold) | #B7791F |
-| ColorStarOff | #6E838C | #7D8E95 |
-| ColorAmberDark | #F2C46D | #B7791F |
-| ColorInlineCode | #F2C46D | #7E5200 |
-| ColorRed | #FF9580 (coral, not rose) | #A8322C |
-| ColorBlue | #94BEDD (frost) | #285A80 |
-| ColorAmber | #F2C46D | #7E5200 |
-| ColorGreen | #9BD48F | #2D622D |
-| ColorShuffle | #C8A7E6 | #653C98 |
-| ColorShuffleSmart | #F2C46D | #7E5200 |
-| ColorBlueDim | #1A3346 | #DDEAF3 |
-| ColorAmberDim | #3D2C0C | #F8EDD3 |
-| ColorGreenDim | #173A26 | #E0EFDC |
-| ColorRedDim | #43201C | #F8E1DE |
-| ColorRowHover | #14D4819A | #14D4819A |
-| ColorAccentDim, ColorAccentGlow | from the accent (below) | from the accent |
-
-Red is coral, not pink, so errors do not look like the rose accent.
+The colours of every theme key, Light and Dark, are in `ThemeService` (the surface palette of the edition). Red is coral, not pink, so errors do not look like the rose accent.
 
 ### 18d. Palette: accent and shared keys
-- Accent pair "Christmas Rose": primary #D4819A, secondary #B5C43F. With the page change in 18b (5.0:1 against the edition's Hover, the same 5.0 target as today), `Compute` gives:
-  - Dark: AccentText #E3ADBD, TextOnAccent black (7.41:1 on #D4819A; white would be 2.84), Hover #DD9DB0, Dim #483547, Glow #69475B, Accent2 #B5C43F, Accent2Dim #3F482E.
-  - Light: AccentText #7F4D5C, Accent2 #767F29, Hover #B46E83, Dim #F9ECF0, Glow #F0D3DC.
-- Unchanged on purpose: the Source* brand colours, the Mood colours, the Status colours (shared), ColorBlueDark.
 
-### 18e. Measured contrast (WCAG, measured 21-Dec-2026)
-Every text colour against every background of its mode.
+Accent pair "Christmas Rose": primary #D4819A, secondary #B5C43F; `AccentPalette.Compute` derives the rest against the edition's page colours (18b). The Source, Mood and Status colours are unchanged on purpose.
 
-| Text | Dark (Base / Surface / Surface2 / Elevated / Hover) | Light (Base / Surface / Surface2 / Elevated / Hover) |
-|---|---|---|
-| TextPrimary | 15.44 / 13.74 / 11.97 / 10.42 / 8.61 | 15.12 / 14.60 / 13.90 / 15.83 / 13.01 |
-| TextSecondary | 10.28 / 9.15 / 7.97 / 6.94 / 5.74 | 7.85 / 7.59 / 7.22 / 8.22 / 6.76 |
-| TextMuted | 8.45 / 7.51 / 6.55 / 5.70 / 4.71 | 6.09 / 5.88 / 5.60 / 6.38 / 5.24 |
-| AccentText | 9.27 / 8.24 / 7.18 / 6.25 / 5.17 | 6.43 / 6.21 / 5.91 / 6.73 / 5.53 |
-| Red | 8.32 / 7.40 / 6.45 / 5.61 / 4.64 | 6.35 / 6.14 / 5.84 / 6.65 / 5.47 |
-| Blue | 9.00 / 8.01 / 6.98 / 6.07 / 5.02 | 7.00 / 6.76 / 6.44 / 7.33 / 6.03 |
-| Amber, InlineCode | 10.88 / 9.68 / 8.44 / 7.34 / 6.07 | 6.48 / 6.26 / 5.96 / 6.79 / 5.58 |
-| Green | 10.30 / 9.16 / 7.99 / 6.95 / 5.75 | 6.92 / 6.69 / 6.37 / 7.25 / 5.96 |
-| Shuffle | 8.55 / 7.60 / 6.63 / 5.76 / 4.77 | 7.56 / 7.30 / 6.95 / 7.92 / 6.50 |
-| TextOnAccent | black on #D4819A: 7.41 | Light uses the same rule on the same primary: black, 7.41 |
+### 18e. Measured contrast (WCAG, 21-Dec-2026)
 
-- Status text on its own Dim (badges), dark / light: Red 6.75 / 5.33, Blue 6.64 / 5.98, Amber 8.24 / 5.83, Green 7.31 / 6.06.
-- Stars and stamen Accent2 are icons and fills, not text: they need 3:1 (StarOn light 3.48, StarOff dark 3.97, light 3.25; Accent2 light on white 4.34).
-- Today's default theme is lower: muted text on Hover 3.69, Sky accent text on Hover 3.62. Christmas Rose is the first palette that keeps 4.5:1 on Hover.
-- Logo for the egg (18f): top #F6E4EA (petal), bottom #C96F8A (rose). Mean luma 0.714, so `InkFor` picks dark ink #1A1D22: 13.84 on the petal, 4.93 on the rose.
+Every text colour against every background of its mode reaches 4.5:1. Lowest: red on Dark Hover 4.64, muted text on Dark Hover 4.71. Black on the rose is 7.41 (white would be 2.84). The default theme was lower then (muted text on Hover 3.69), so Christmas Rose was the first palette that keeps 4.5:1 on Hover.
 
 ### 18f. Christmas logo Easter egg (section 8)
 - Trigger: 5 clicks on the sidebar logo within 3 s, in December (local date from `DateTime.UtcNow.ToLocalTime()`, never `DateTime.Now`; the date is passed in so tests control it).
-- Effect: the logo uses the petal/rose pair above for the session. Not saved. Implement as a session-only override in `ThemeService` that `LogoColors` checks first, then `LogoVersion++`. Works with any accent and theme.
+- Effect: the logo uses the petal/rose pair `LogoPalette.ChristmasRose` (#F6E4EA / #C96F8A) for the session. Not saved. Implement as a session-only override in `ThemeService` that `LogoColors` checks first, then `LogoVersion++`. Works with any accent and theme.
 - One toast, translated. With reduced motion, the same (there is no animation). Unlocks the hidden badge `christmasrose` (section 8 rule: local, unsigned, shown only after unlocking).
 - Built: `Helpers/Theming/ChristmasLogoEgg.cs` (counts clicks; the month is passed in), `ThemeService.OnLogoClicked` and `ChristmasLogo` (session only), `LogoPalette.ChristmasRose`; the expanded sidebar logo handles `Tapped`. The collapsed rail logo is a button that expands the sidebar, so it does not count.
 
 ## 19. Better metadata (for 0.7.1; owner answers 22-Dec-2026 in 19g; step 0 built)
 
-**State, 24-Dec-2026 (0.7.1):** steps 1 and 2 are built (`TagNames`, `LibraryService.SetMissingTags`). The year is a tag, kept only together with a genre: a song with nothing but a year
-would count as tagged, and in a YouTube download it is the day of the upload. Years do not count as "similar" and are left out of the top tags. Steps 3 and 4 wait for the numbers from the owner's library.
+**State, 24-Dec-2026 (0.7.1):** steps 1 and 2 of 19c are built (`TagNames`, `LibraryService.SetMissingTags`). Genre and year from the song's own file are kept as tags, one spelling per tag. The year is kept only together with a genre: a song with nothing but a year would count as tagged, and in a YouTube download it is the upload day. Years do not count as "similar" and are left out of the top tags. Steps 3 and 4 wait for the numbers from the owner's library.
 
-**Goal:** tracks carry enough genre, year and tags that mood playlists, "similar track" picks and search have something to work with. Nothing is written to a file or saved without the user seeing it first (the existing rule).
-
-### 19a. What exists today (checked 22-Dec-2026)
-- `Track` has `Title`, `Artist`, `Album`, `TrackNumber` and `Tags` (a list of strings). **No genre field, no year field.**
-- Local files: `LocalMetadataFetcher.DetectMediaType` reads `file.Tag.Genres` only to tell music from audiobooks and podcasts, then drops them. Embedded genre and year are never kept. `FetchAlbumAndTrackNumber` keeps album and track number only. This is the cheapest missing data: free, offline, no network address.
-- Online: `MetadataLookup.GetTrackInfoAsync` asks the active provider (MusicBrainz is the default) and returns a `TrackDetails` (`Tags`, `Album`, art URL, summary). Tags are filtered by `TagDenylist` and capped at `MaxTags = 5`. `FindAlbumAsync` checks the other providers and keeps a hit only when artist and title match.
-- `LastFmEnrichmentService` is a backfill for tracks with no tags (optional plugin, needs a Pro key, off by default). It has a retry-after list and staged tags.
-- `TagsRaw` is in the full-text index, so tags already help search. `PlaybackNavigator` picks the next similar track by shared tags.
-- The three built-in smart playlists (Recently Added, Most Played, Forgotten Favorites) use dates and play counts only, never tags. So the "identical or 2-5 tracks" complaint in `docs/PROJECT.md` most likely comes from mood playlists and similar-track picks. **This is not measured yet**: the owner sends the numbers first (19b).
+**Goal:** songs carry enough genre, year and tags for mood playlists, "similar track" picks and search. Nothing is saved without the user seeing it first. The three built-in smart playlists use dates and play counts, never tags, so the "identical or 2-5 tracks" complaint most likely comes from mood playlists and similar-track picks. **Not measured.**
 
 ### 19b. Step 0: measure before building (built)
 
 "Tag coverage" in Settings > Maintenance (`TagCoverage`, over all songs): tracks with at least one tag, average tags per track, the 20 most common tags, tracks with no album. Its numbers decide whether the work below is needed as written. Better tags are planned for 0.7.1 (owner, 23-Dec-2026).
 
-### 19c. Proposal (in this order, each step shippable alone)
-1. **Keep embedded genre and year when a local file is imported or rescanned.** Genres go into `Tags` (normalised, de-duplicated, same cap and denylist). The year is kept as a tag too: no new column (19g 3).
-2. **Tag clean-up map:** one small table that folds spellings together ("hip hop", "hip-hop", "Hip-Hop" to one form; "r&b" and "rnb"), applied to every source. Unit tests.
-3. **MusicBrainz genres and year:** add optional `Year` and `Genres` to `TrackDetails` (new init properties with defaults; plugins built for the old contract keep working, see the plugin API version rule in `docs/PLUGINS.md`). The MusicBrainz plugin fills them from the recording's genres and first release date.
-4. **Suggest, then save:** results from steps 1 to 3 are staged and shown as "Suggested tags" with the track list before and after; the user accepts all or picks. Reuses the Last.fm backfill's staging and retry-after code; do not build a second one.
-5. **Smart playlists that use it:** only after the numbers from 19b: "Genre mixes" (one playlist per genre with at least 10 tracks) and "Decades". Waits (19g 2).
-6. **AcoustID (after 0.8.0)** feeds the same staging list; nothing in this spec waits for it.
+### 19c. Steps (each can ship alone)
+
+1. Keep embedded genre and year at import and rescan. **Built.**
+2. One spelling per tag, from every source. **Built.**
+3. MusicBrainz genres and year: optional `Year` and `Genres` on `TrackDetails` (plugins built for the old contract keep working).
+4. Suggest, then save: results are shown as "Suggested tags" before and after; reuse the staging and retry code of the Last.fm backfill.
+5. New smart playlists ("Genre mixes" with at least 10 songs, "Decades"): waits (19g 2).
+6. AcoustID results feed the same list (after 0.8.0).
 
 ### 19d. Rules
 - Network: MusicBrainz only (already listed in `PRIVACY.md`); 1 request per second, descriptive User-Agent (already done). No new address.
@@ -483,8 +369,9 @@ would count as tagged, and in a YouTube download it is the day of the upload. Ye
 - A wrong match is worse than none: keep the existing "same artist and similar title" check; show the matched title and artist in the suggestion.
 - Radio, audiobooks and podcasts are skipped.
 
-### 19e. Tests to add
-Coverage function; tag clean-up map (spellings, denylist, cap); import keeps embedded genres and year from a small test file made in the test (TagLib can write one); staged suggestion is not applied until accepted; user-typed tags survive; a provider that returns no year or genres leaves the track unchanged; old-contract plugin still loads.
+### 19e. Tests for steps 3 and 4
+
+A suggestion is not applied until accepted; tags the user typed survive; a provider without year or genres changes nothing; an old-contract plugin still loads.
 
 ### 19f. Risks
 MusicBrainz genres are sparse for new or obscure music (expect gaps); crowd tags can be noisy (denylist plus cap); rate limit makes a big library slow (background, resumable, shows progress, pauses on battery saver).
@@ -522,7 +409,7 @@ An old signed list served again would be valid, so the list carries a top-level 
 ### 20f. Owner answers (22-Dec-2026)
 1. The index is the raw file in the index repository only. No jsDelivr copy.
 2. Update checks are off by default.
-3. Store plugins stay radio only in 0.7.0.
+3. Store plugins stay radio only in 0.7.0. (Since 24-Dec-2026 the store takes every kind except `Download` and `Search`.)
 
 ## 21. Website v1 (public since 01-Jan-2027; owner answers 22-Dec-2026 in 21g)
 
@@ -561,10 +448,10 @@ Privacy page and the app's `PRIVACY.md` are one file; every network address on t
 - Backup and restore carry the columns; CSV and M3U export ignore them; "Copy diagnostics" leaves them out (they identify files).
 
 ### 22b. `TrackKey` rule
-A pure function `TrackKey.For(Track)`: `mb:<MbRecordingId>` if set, else `fp:<first 32 hex of SHA-256 of Fingerprint>`, else `sha:<ContentHash>`, else null. Lower-case, stable, never changes for the same inputs. Used later by sharing, sync, Subsonic ids and scrobble matching; nothing in 0.7.0 reads it.
+A pure function `TrackKey.For(Track)`: `mb:<MbRecordingId>` if set, else `fp:<first 32 hex of SHA-256 of Fingerprint>`, else `sha:<ContentHash>`, else null. Lower-case, the same inputs give the same key. Meant for sharing, Subsonic ids and scrobble matching; nothing calls it yet (library sync matches by the columns themselves, [guide 14](guides/14-library-sync.md)).
 
 ### 22e. What is left
-`ContentHash` is done (26-Dec-2026, for all songs, of the sound only: [guide 15](guides/15-song-keys.md)). Left: saving fingerprints and ids in the columns, AcoustID for new imports and its opt-in window (drafts in section 1), after 0.8.0.
+`ContentHash` is filled for all songs (26-Dec-2026). Left, after 0.8.0: AcoustID for new imports and its opt-in window (drafts in section 1).
 
 ### 22g. Owner decisions (22-Dec-2026)
 
@@ -589,7 +476,7 @@ A pure function `TrackKey.For(Track)`: `mb:<MbRecordingId>` if set, else `fp:<fi
 ### 23d. Checks (owner, by hand)
 - With an installed 0.6.6: switch on, check, a newer beta is offered (needs a published beta). Switch off again: "up to date".
 
-## 24. Cover editor (built 22-Dec-2026, hidden; to be shown in 0.7.1)
+## 24. Cover editor (built 22-Dec-2026, shown to everyone since 24-Dec-2026)
 
 Owner request: covers work well, but some have black borders (example: "x - pastel ghost"). Wanted: a simple editor with rotate, crop and straighten, resize, undo/redo, reset, format and quality.
 
@@ -601,7 +488,7 @@ made, so picking another cover or using Reset cover simply makes the old setting
 The edited cover is written into files under the same tag-write setting as picked covers. The owner can change that.
 
 ### 24c. Version 1
-One song at a time, behind `DevMode.ShowV07Features` until tested: **Remove borders** (automatic, with tolerance), crop (free, square, original ratio), rotate 90 degrees and flip, straighten (zooms so no empty corners), maximum size, format and quality with the resulting file size, undo/redo, reset, hold to compare with the original. No new package: a small own crop control (the only NuGet one found is circular/avatar oriented and built for Avalonia 11).
+The owner has not tried it yet. One song at a time: **Remove borders** (automatic, with tolerance), crop (free, square, original ratio), rotate 90 degrees and flip, straighten (zooms so no empty corners), maximum size, format and quality with the resulting file size, undo/redo, reset, hold to compare with the original. No new package: a small own crop control (the only NuGet one found is circular/avatar oriented and built for Avalonia 11).
 
 Later: apply to a whole album or selection, drop or paste an image, save a copy, pad to square with blur or colour, brightness and contrast, playlist covers.
 Not planned: filters, text, layers, AI retouching, perspective.
@@ -658,7 +545,7 @@ Mood prompt, 6 rankings of 10 from 40 known songs without tags. "Opposite" = an 
   1. No songs yet - Add music
   2. yt-dlp, FFmpeg or VLC missing - Open Updates
   3. AI is on but no AI app answers - Set up, or Turn AI off
-- A point goes away when it is solved; the card goes away with the last one. Closing it, or solving everything, ends it for good (`Preferences.SetupListOpen`, set when setup ends), so later starts do not check the tools. Finishing or skipping "Run setup again" brings it back. Behind `ShowV07Features`.
+- A point goes away when it is solved; the card goes away with the last one. Closing it, or solving everything, ends it for good (`Preferences.SetupListOpen`, set when setup ends), so later starts do not check the tools. Finishing or skipping "Run setup again" brings it back. Shown to everyone since 24-Dec-2026; the owner has not tried it yet.
 - API keys and scrobbling are not listed: they are optional, and a list that never empties annoys.
 - There is no Home page, so Library is the place (the roadmap said "Home").
 
@@ -671,47 +558,25 @@ Card on top of Library: yes, to try. Preview: left rail.
 
 ## 27. Built ahead and hidden: five features (owner, 24-Dec-2026)
 
-**Changed by the owner on 25-Dec-2026: new features go to 0.7.2, not into the 0.7.1 branch.** Where this section says 0.7.1, the plan of 24-Dec-2026 speaks.
-The owner wanted these built in the `dev/v0.7.1` branch to save time later, and hidden until a later version: library sync, full-screen player, yearly recap, downloadable wallpapers, system notifications.
-This is the plan, not the spec. Each one gets a short spec, approved by the owner, before its code.
-Worked out since (25-Dec-2026): designs in [NEXT-FEATURES.md](NEXT-FEATURES.md), build guides in [guides/](guides/README.md).
+Library sync, full-screen player, yearly recap, downloadable wallpapers and system notifications. Planned on 24-Dec-2026 for the 0.7.1 branch; on 25-Dec-2026 the owner moved new features to 0.7.2. All are built there (26-Dec-2026). Designs: [NEXT-FEATURES.md](NEXT-FEATURES.md), per feature: [guides/](guides/README.md), state and what waits for the owner: [PLAN-0.7.2.md](PLAN-0.7.2.md).
 
-### 27a. When it starts
+### 27b. Rules
 
-What is built now is checked first (owner). As a list (proposal): 0.7.0 is released; the owner has tried what is new in 0.7.1; pairing has been tried between two real machines.
-
-### 27b. Rules (proposal)
-
-- **An own switch.** 0.7.1 will drop `DevMode.ShowV07Features` when pairing is shown, and that would show these too. They get a second one, for example `DevMode.ShowFutureFeatures`, on only with `--dev`.
+- **An own switch,** `DevMode.ShowFutureFeatures` (only with `--dev`, not with `--release-view`), because `ShowV07Features` goes away when pairing is shown.
 - **Hidden means switched off:** no network request, no timer and no notification for normal users.
 - **A database change cannot be hidden.** It reaches every user with the release, so it goes in only when its feature needs it and with the usual backup.
-- They never hold up a release. If 0.7.1 is ready first, it ships with them hidden.
+- They never hold up a release.
 
 ### 27c. The five
 
-| Feature | Exists | Missing | Needs |
-|---|---|---|---|
-| **System notifications** | built on 26-Dec-2026, hidden: [guide 05](guides/05-system-notifications.md) | a click on a message; a try on Linux | - |
-| **Full-screen player** | built on 26-Dec-2026, hidden: [guide 08](guides/08-full-screen-player.md) | - | - |
-| **Yearly recap** | built on 26-Dec-2026, hidden: [guide 11](guides/11-yearly-recap.md) | the plays of the phone | 0.8.0 |
-| **Downloadable wallpapers** | the code was built on 26-Dec-2026, hidden: [guide 12](guides/12-wallpapers.md); the owner chose 39 pictures; the address is a placeholder | the repository and the signed list | the owner; then the address in `PRIVACY.md` |
-| **Library sync** | built on 26-Dec-2026, hidden: [guide 14](guides/14-library-sync.md) | a week with two real devices | the owner, with a backup of both libraries |
+| Feature | State | Missing |
+|---|---|---|
+| System notifications | built, hidden ([guide 05](guides/05-system-notifications.md)) | a real click on a message; a try on Linux |
+| Full-screen player | built, hidden ([guide 08](guides/08-full-screen-player.md)) | upright or second screen, gamepad |
+| Yearly recap | built, hidden until 0.8.0 ([guide 11](guides/11-yearly-recap.md)) | the plays of the phone |
+| Downloadable wallpapers | code only ([guide 12](guides/12-wallpapers.md)); the owner chose 39 pictures | repository, signed list, address (then in `PRIVACY.md`) |
+| Library sync | built, hidden ([guide 14](guides/14-library-sync.md)) | never run on two real devices: a week, with a backup of both libraries |
 
-### 27d. Song history: the one with a date (owner, 24-Dec-2026: yes, it may be saved for everyone)
+### 27d. Song history: why it is for everyone (owner, 24-Dec-2026)
 
-A recap for December 2027 can only show songs from the day saving starts. So this part ships switched on in 0.7.2 (first planned for 0.7.1), while the recap itself stays hidden. It is built after the present work is checked, like the rest.
-
-**Not this design:** the owner chose the own table with one row per play on 26-Dec-2026, and it is built ([guide 01](guides/01-song-history.md) compares both). The text below stays only for the reasons.
-
-**Design (smallest way).** `ListeningSegments` already gets a row for every stretch of listening. Each row also gets the song; no second table.
-
-- Three new nullable columns in `ListeningSegmentRecord`: `TrackId`, `Title`, `Artist`. Title and artist are copied, so the recap can still name a song that was deleted later.
-- `ListeningRecorder.Tick` also gets the song and closes the open row when the song changes, as it already does for a new day or media type.
-- `CreateTable` adds missing columns by itself, so schema 13 stays and old rows keep an empty song. To check: 0.7.0 opens such a library, and a backup made before it can be restored.
-- A switch "Remember which songs I play" under the listening streak in Settings > General, on by default. Off: the three columns stay empty. It has no effect while the streak is off, because then nothing is saved at all.
-- "Delete song history" next to it empties the three columns and keeps the days of the streak.
-- Never sent anywhere, not part of profile sharing. `PRIVACY.md`, the paragraph on the listening streak, says so in the same commit.
-
-**The recap counts** listened seconds per song and artist, not plays: a pause makes two rows. Same song, new id (merged or added again): group by artist and title when the id is gone.
-
-**Tests:** a song change closes the row; crossfade gives one row per song; the switch off leaves the columns empty; the streak shows the same days as before; deleting the history keeps the days; an old database opens and gets the columns.
+A recap for 2027 can only show songs from the day saving starts, so the history ships switched on in 0.7.2 while the recap stays hidden. The owner chose an own table with one row per play (26-Dec-2026), not three more columns in the listening segments; [guide 01](guides/01-song-history.md) compares both. It is never sent anywhere and can be switched off and cleared.

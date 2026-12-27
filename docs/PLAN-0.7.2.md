@@ -2,7 +2,7 @@
 
 What is being built on `dev/v0.7.2`, in which order, what was found while checking the designs, and what is left. The designs are in [NEXT-FEATURES.md](NEXT-FEATURES.md), the steps in [guides/](guides/README.md).
 
-**Committed and pushed:** 10 commits on 26-Dec-2026 (the features and the [seven audits](#audit-of-the-five-commits-26-dec-2026)), 3 on 27-Dec-2026 (the fixes of the owner's hand tests, the second speed round, the documents). What comes next: [Next](#next-27-dec-2026). For each finished feature a patch with only that feature is also in `Desktop\NullWave-0.7.2-patches`.
+**Committed and pushed** on 26 and 27-Dec-2026 (see `git log`). What comes next: [Next](#next-27-dec-2026). For each finished feature a patch with only that feature is also in `Desktop\NullWave-0.7.2-patches`.
 
 ## State
 
@@ -13,47 +13,66 @@ What is being built on `dev/v0.7.2`, in which order, what was found while checki
 | 2 | Lasting song keys | [15](guides/15-song-keys.md) | nothing to see | **done.** 2747 tests pass, both builds without warnings; tried in the app: 4 songs got a key about a second after the start. Not tried: unplugging the charger while it runs, a library of thousands of songs |
 | 3 | Settings as a file | [16](guides/16-settings-file.md) | yes | **done.** 2763 tests pass, both builds without warnings; the row looks right in English, light. Not tried by hand: the two file windows and Undo (the tests cover writing, reading and undoing), Russian and dark |
 | 4 | "A month ago" mix | [03](guides/03-month-ago-mix.md) | hidden | **done.** 2781 tests pass, both builds without warnings; tried in the app with made-up plays: 12 songs in the list, gone with `--release-view`. Not tried by hand: the list going away right after Clear (a test covers the list itself) |
-| 5 | Follow a YouTube playlist | [02](guides/02-follow-playlist.md) | hidden | **done.** 2831 tests pass (the last one was added after the full run, together with a small fix), both builds without warnings. Tried in the app with two public lists (23 and 58 songs): following, adding, closing in the middle, the daily check, a dead link marked, dark, Russian, nothing at all with `--release-view`. Not tried: "Follow this playlist" after an import, the message after a week without a reading |
+| 5 | Follow a YouTube playlist | [02](guides/02-follow-playlist.md) | hidden | **done.** 2831 tests pass (the last one was added after the full run, together with a small fix), both builds without warnings. Tried in the app with two public lists (23 and 58 songs): following, adding, closing in the middle, the daily check, a dead link marked, dark, Russian, nothing at all with `--release-view`. "Follow this playlist" after an import was tried later ([full test](#full-test-26-dec-2026)). Not tried: the message after a week without a reading |
 | 6 | Full-screen player | [08](guides/08-full-screen-player.md) | hidden | **done.** 2857 tests pass, both builds without warnings. Tried in the app: opened from a normal, maximized and full-screen window and closed with Esc, F11 and the button, each time back as before; timed lyrics, none, white cover, no cover, radio, light theme, Russian, controls gone after 3 s, nothing with `--release-view`. Pictures: `06-pictures` beside the patches. Not tried: an upright screen, a second screen, a real gamepad, 4K, reduced effects, the screen time-out, 30 minutes of memory use |
 | 7 | System notifications | [05](guides/05-system-notifications.md) | hidden | **done.** 2881 tests pass, both builds without warnings. One real message shown by Windows and read back from its history, sent with the code of the app from a small test program. In the app: the switch, the message in front, the fallback into the window when Windows cannot show it, nothing with `--release-view`, media keys still register. A message from NullWave itself: shown in the Sandbox. Not tried: a click, Linux |
 | 8 | Your own transition | [13](guides/13-own-transition.md) | hidden | **done.** 2912 tests pass, both builds without warnings. Tried in the app: window in English dark and Russian light, Listen, Save, the mark in the list, and a real change at 0:37 of a song set to end at 0:40, 5.5 s into the next one; nothing with `--release-view`. Not tried: how it sounds (the volume was 0), Linux, two songs with very different loudness |
 | 9 | Yearly recap | [11](guides/11-yearly-recap.md) | hidden | **done.** 2943 tests pass, both builds without warnings; tried in the app with made-up plays: page and both pictures in Russian light and English dark, Georgian, Japanese and very long names, the playlist, Esc, gone with `--release-view`. The profile card saves the very same file as before. Not tried: a song with a cover on the picture, the other themes, Linux |
-| 10 | Phone folder | [04](guides/04-phone-folder.md) | hidden | **implemented, not properly verified** (owner, 26-Dec-2026): one first try with the owner's phone and Syncthing, playlists did not work ([what comes next](#phone-what-comes-next-26-dec-2026)). **done.** Tried in the app with a copy of a real library (100 songs copied, titles and lists changed). Not tried: a phone with Syncthing, Russian and dark |
+| 10 | Phone folder | [04](guides/04-phone-folder.md) | hidden | **built, not properly verified** (owner, 26-Dec-2026): one first try with the owner's phone and Syncthing, playlists did not work ([what comes next](#phone-what-comes-next-26-dec-2026)). Tried in the app with a copy of a real library (100 songs copied, titles and lists changed). Not tried: a phone with Syncthing, Russian and dark |
 | 11 | Album version | [09](guides/09-album-version.md) | hidden | **done, lengths from MusicBrainz since 26-Dec-2026** (right for 7 of 9 public songs, two got only "busy"). Tried in the app with public songs: swap while playing, undo, dark, Russian, the count in Maintenance. Not tried: the owner's library |
-| 12 | Music that learns your game | [10](guides/10-game-music.md) | hidden | **done.** Tried in the app with Steam's number set by hand. Not tried: a real game, Linux, "Start with the game" with a real start |
-| 13 | Quieter while friends talk | [07](guides/07-quieter-while-talking.md) | hidden, Windows | **implemented, not properly verified** (owner, 26-Dec-2026): never run with a real Discord call. **done.** Tried in the app with a quiet tone from another program: down, and back after 1.5 s; no measurable load. Not tried: a real call, two sound devices, unplugging, sleep |
+| 12 | Music that learns your game | [10](guides/10-game-music.md) | hidden | **done.** Tried in the app with Steam's number set by hand. A real start of tModLoader was tried later ([full test](#full-test-26-dec-2026)). Not tried: Linux, "Start with the game" with a real start |
+| 13 | Quieter while friends talk | [07](guides/07-quieter-while-talking.md) | hidden, Windows | **built, not properly verified** (owner, 26-Dec-2026): never run with a real Discord call. Tried in the app with a quiet tone from another program: down, and back after 1.5 s; no measurable load. Not tried: a real call, two sound devices, unplugging, sleep |
 | 14 | New songs from your artists | [06](guides/06-new-songs-from-artists.md) | hidden | **done, with MusicBrainz.** Tried in the app with public artists: the question which one is meant, two real new releases with covers, "Not interested", "Listen or add". Not tried: dark, Russian, small artists |
 | 15 | Downloadable wallpapers | [12](guides/12-wallpapers.md) | nowhere yet | **only the code.** Tried in a throwaway copy of the app with a made-up signed list: list, previews, download, set, remove. Pictures, repository, address and signature are missing |
-| 16 | Library sync | [14](guides/14-library-sync.md) | hidden | **implemented, not properly verified** (owner, 26-Dec-2026): never run with two real devices. **done.** Tried with two copies of NullWave on this PC: pairing, preview, first sync both ways, by itself within a minute, a conflict in the settings, a playlist deleted on one side, one of them offline, Russian, black theme, nothing with `--release-view`. A look for changes takes 30 to 60 ms with 5,000 songs, the first sync under a second. Not tried: two real devices, Linux |
+| 16 | Library sync | [14](guides/14-library-sync.md) | hidden | **built, not properly verified** (owner, 26-Dec-2026): never run with two real devices. Tried with two copies of NullWave on this PC: pairing, preview, first sync both ways, by itself within a minute, a conflict in the settings, a playlist deleted on one side, one of them offline, Russian, black theme, nothing with `--release-view`. A look for changes takes 30 to 60 ms with 5,000 songs, the first sync under a second. Not tried: two real devices, Linux |
 | - | Spotify plugin | [17](guides/17-spotify-plugin.md) | - | **dropped** by the owner (26-Dec-2026), replaced by 18 |
 | 17 | Free sources instead of Last.fm | [18](guides/18-free-sources.md) | yes | **done** (26-Dec-2026), all 4 tasks. 20 public songs: 19 with tags. Tried in the app: photos with credit (light, dark, Russian, offline), similar artists, Spotify song and album link. Also fixed: no Spotify link worked at all. Not checked: the tooltip in the profile by hand, a run over a large library. |
 | 18 | Playlists from Spotify's data file | [19](guides/19-spotify-playlists-file.md) | hidden | **done except the real file** (26-Dec-2026), tasks 1 to 3. 30 new public songs: 27 found, none wrong. Tried in the app with made-up files: 3 playlists with search, 30 playlists with 3,000 songs, Stop, consent refused, dark, Russian. Not checked: a real file, hundreds of searches in one go. |
 
-After 16: 3222 tests pass, Debug and Release without warnings.
+After the 16 features: 3222 tests passed then; now 3448 ([review](#review-on-fedora-27-dec-2026)).
 
 With `--dev --release-view`, every switch of 10 to 14 on and an artist due: nothing in the settings, no request, no file, no line in the log.
 
 "Hidden" means `DevMode.ShowFutureFeatures`: only with `--dev`, and not with `--release-view`.
 
-## Commits
+## Review on Fedora (27-Dec-2026)
 
-Pushed to `dev/v0.7.2`, as the owner asked: 10 commits on 26-Dec-2026 (CI passed on Windows and Linux) and the last 3 rows on 27-Dec-2026.
+Debug and Release build without warnings and all 3448 tests pass on Fedora. Then four readers (Claude, without the history) read the 0.7.2 code against `dev/v0.7.1`. **Fixed on 27-Dec-2026**, each with the test named in "State" where there is one; "Open" says what is left. A fresh review of the fixes then found seven more gaps: four fixed (the locked keyring, future play times, and two phone folder cases), one half fixed (see R10), two left (see R5; and with a partly read library the sync and follow buttons do nothing without saying why). R16, found while fixing: the full-screen player could be opened although it is hidden; fixed, no test. 3467 tests pass on Fedora (`Five_failures_in_a_row_stop_the_search` failed once in one full run, passed in the next; not looked into). Nothing was tried in the running app or on two devices. A second round the same day fixed what was left open in the two tables and in "Small things" below; 0.7.2 still was not tried on two devices. A fresh review of that second round found eight more problems (playlist save, a stuck old backup, lost and doubled synced plays, two phone folder link cases, two queue cases); all are fixed or noted below. 3523 tests pass. "Checked" means the lines were read a second time before fixing.
 
-| Commit | Rows of the table above |
-|---|---|
-| `feat: song history, lasting song keys, settings as a file, "A month ago" mix` | 0 to 4 |
-| `feat: follow a playlist, full-screen player, system notifications, own transitions, yearly recap (hidden)` | 5 to 9 |
-| `feat: phone folder, album version, music for games, quieter while friends talk, new songs, wallpapers (hidden)` | 10 to 15 |
-| `feat: library sync between your own devices (hidden), MusicBrainz instead of Deezer` | 14, 16 |
-| `feat: free sources instead of Last.fm, playlists from Spotify's data file (hidden)` | 17, 18 |
-| `fix: data safety, sync, phone folder and followed playlists after seven audits` | [Audit](#audit-of-the-five-commits-26-dec-2026) |
-| `style: one font everywhere, no cut-off texts after a language change` | [Speed](#speed-26-dec-2026), "One font" |
-| `perf: faster start, sidebar, song lists, pages and imports` | [Speed](#speed-26-dec-2026) |
-| `docs: state of 0.7.2, audits and measurements` | the documents |
-| `test: the phone folder test blocks the copy on Linux too` | 10 |
-| `fix: what the owner's hand tests of 0.7.2 found` | [First hand test](#first-hand-test-26-dec-2026), [second](#owner-feedback-second-hand-test-26-dec-2026), [code review](#code-review-of-the-hand-test-fixes-26-dec-2026) |
-| `perf: remove, undo and sort thousands of songs at once` | [Speed, second round](#speed-second-round-many-songs-at-once-27-dec-2026) |
-| `docs: state of 0.7.2 and what to check by hand` | the documents |
+**Library sync (hidden). Back up both libraries before the two-device test.**
+
+| # | Problem | Where | Checked | State |
+|---|---|---|---|---|
+| S1 | "Keep mine" and "take theirs" do not look at a partly read library: they can note unread songs as taken out and save playlists without them. Nothing is sent while the library is partly read; whether it reaches the other device later was not traced | `SyncService.KeepMine`, `Answer` | the missing check | Fixed. `No_question_is_answered_while_the_library_is_only_partly_read` |
+| S2 | A synced rename or new list can give two playlists one name (`UseSynced` skips `FreeName`); the next start merges them and deletes one, and that deletion syncs too | `PlaylistService.UseSynced`, `Deduplicate` | yes | Fixed. `A_rename_that_gives_two_playlists_one_name_keeps_both_after_a_restart`. With sync, two playlists of one name are no longer merged, also after sync is switched off |
+| S3 | A favorite can be written back although "Favorites" is not ticked, from an old row | `SyncService.ChangeLocked` | yes | Fixed. `A_favorite_is_not_written_when_favorites_are_not_synced` |
+| S4 | A restored backup goes unnoticed when this device only received changes since it, so the next sync can remove the restored songs again without a preview (guide 14 promises the opposite) | `SyncService.Load` | the check only | Fixed. `A_backup_from_before_changes_that_only_came_in_is_noticed` |
+| S5 | Duplicates joined before the sync service exists are not noted, so the other device is asked to delete its song | `SyncService` constructor, `DevicesViewModel.Sync` | yes | Fixed. `Sync_is_made_at_the_start_when_it_is_on_or_joined_songs_would_go_unnoticed`. The device key is now read at start when sync is on; not with a locked keyring |
+| S6 | Small: play counts can double when both devices join the same duplicates; a "last played" in the future (wrong clock) wins for ever; `LoadSync` does not notice a partial read | `SyncBook.cs`, `SyncBook.Merge.cs`, `DatabaseService.Sync.cs` | no | Fixed. `A_last_played_in_the_future_is_not_taken_over`, `Plays_do_not_double_when_both_devices_join_the_same_copies`, `A_sync_table_that_is_read_only_in_part_is_not_used`. Sync now records joined songs in a new table (`SyncJoined`); libraries already synced with a test build count **all** synced plays twice after this change (there is no migration; sync is hidden, so no user has one). Do the two-device test with libraries that were never synced |
+
+**Everything else**
+
+| # | Size | Problem | Where | Who sees it | Checked | State |
+|---|---|---|---|---|---|---|
+| R1 | important | Loading a settings file (or Undo) leaves the equalizer sliders old; moving one writes all the old values back | `SettingsViewModel.UseSettings` needs `ShowEqualizerBands()` | everyone | yes | Fixed. `Equalizer_sliders_show_the_loaded_values` |
+| R2 | important | With a partly read library, the daily check of a followed playlist can rewrite it without the unread songs, or download one again | `FollowService.CheckDueAsync`, `AddPendingAsync` | hidden | yes | Fixed. `With_a_partly_read_library_no_followed_playlist_is_touched` |
+| R3 | important | Linux: a game can count as running after it closed, when a helper it started stays open | `SteamGames.cs` | hidden | yes | Fixed: the game must be in the command line of Steam's `reaper`. `A_program_the_game_left_behind_is_no_running_game`; tried with Terraria on Fedora |
+| R4 | small | Loading a settings file: sidebar collapsed, effects level and large lyrics apply only after a restart | `UseSettings` | everyone | no | Fixed. Effects level: `A_loaded_effects_level_is_applied_at_once`; sidebar and lyrics size have no test |
+| R5 | small | When one transaction of the background writer fails (disk full, lock), the whole batch (up to 500 song saves) is dropped without a retry; before 0.7.2 it was one song | `DatabaseService.cs`, the background writer | everyone | yes | Fixed. `One_song_that_breaks_the_transaction_does_not_lose_the_other_queued_saves`. While the database is locked or the disk full, the saves wait and are tried again (`Waiting_for_the_queued_saves_gives_up_when_the_database_stays_locked`); they are lost only if NullWave closes before it can write (one row that always fails also holds back the saves behind it, see "Left as they are") |
+| R6 | small | A file path with the song name is logged as a warning when Rebuild cannot move a file | `LibraryService.Rebuild.cs` | everyone | no | Fixed, no test |
+| R7 | small | Start-up clean-up of swaps reads the whole list of linked files once per song folder; slow with many folders (not measured) | `SongFileSwap.CleanUp` | hidden | no | Fixed, no new test |
+| R8 | small | Phone folder: the "remove these?" question can remove more songs than it listed, if more left the library meanwhile | `MainViewModel.AskPhoneRemovalAsync` | hidden | no | Fixed. `Only_the_copies_that_were_asked_about_leave`, `A_chosen_artist_that_goes_while_the_question_waits_is_asked_about_too` |
+| R9 | small | Phone folder: saving "Send to phone" while a drive is offline forgets the chosen artists and playlists on it | `PhoneExportViewModel` | hidden | no | Fixed. `Saving_again_keeps_choices_whose_files_are_out_of_reach` |
+| R10 | small | Phone folder, Linux: without a trash tool a removed copy moves to `.trash` inside the folder and is synced to the phone | `ExportService.PhoneSync`, `RecycleBin` | hidden | no | Fixed. `A_removed_copy_is_not_parked_inside_the_synced_folder`, `A_copy_that_is_changed_during_the_run_is_not_removed`. Without a trash tool the copy is now deleted for good. A copy that joins the library during a run, also through symlinks, is not removed (`A_copy_that_joins_the_library_during_the_run_is_not_removed`); a rename in the same run can still move it |
+| R11 | small | Phone folder, Linux: a rename that only changes letter case can leave a copy that is never updated again | `ExportService.PhoneSync` | hidden | no | Fixed. `A_rename_that_only_changes_case_does_not_take_another_file_name` |
+| R12 | small | Linux notifications: each one can block the window for 1 s when the service does not answer; the connection is not always closed; a click does nothing | `LinuxToastSink`, `NativeToastQueue` | hidden | no | Waiting and closing fixed (`A_desktop_that_does_not_answer_is_hung_up_on_and_left_alone_for_a_while`). A click shows the window (`A_click_on_our_message_is_reported`); not tried with a real click |
+| R13 | small | The screen stays on when the full-screen player is minimized while music plays | `MainViewModel.cs` | hidden | no | Fixed, no test; not tried on a desktop |
+| R14 | small | `PRIVACY.md` does not mention the saved followed lists, the phone folder, the copy of the settings made before a file is loaded, or that cover pictures come from `archive.org` servers behind `coverartarchive.org` (not tested) | `PRIVACY.md` | everyone | no | Fixed |
+| R15 | trivial | `api.listenbrainz.org` is still marked "needs a key"; a `// Deezer` comment is left; `plugins/NullWave.Plugins.Deezer/` on the Windows or Fedora disk holds only build output | `NetworkHosts.cs`, `TrackSource.cs` | - | no | Fixed. The Deezer folder on disk is left |
+
+On Linux the look for a running Steam game (noted above) also runs on the window's thread at every counted play.
+
+**Not read:** most tests, several XAML files, the COM and WinRT details, and code that 0.7.2 did not change. The app was not started.
 
 ## Waits for the owner
 
@@ -67,9 +86,16 @@ Pushed to `dev/v0.7.2`, as the owner asked: 10 commits on 26-Dec-2026 (CI passed
 
 ## Next (27-Dec-2026)
 
-In this order. Nothing here is started without the owner's word.
+**Done on the Fedora laptop, 27-Dec-2026:** all documents read and cleaned up; the 0.7.2 code reviewed and its findings fixed ([review](#review-on-fedora-27-dec-2026)); the bugs left open after 0.7.0 fixed ([FEDORA-BUGS.md](FEDORA-BUGS.md)); game detection tried with Terraria; the version set to 0.7.2.
 
-1. **The owner tries the last fixes:** [TESTING.md](TESTING.md), part 9, "Check these first".
+**Can be done next without the owner's hands:**
+- A logo in the Linux dock for the portable `tar.gz` and for a run from the source folder: GNOME shows a gear, because only the AppImage writes a `.desktop` file (seen by the owner from the source folder; the `tar.gz` by reading the code).
+- The points under "Left as they are" in the review, if wanted.
+- Carry the fixes that 0.7.1 needs too over to `dev/v0.7.1` (only with the owner's yes).
+
+In this order. Nothing here is started without the owner's word. Before any hand test of sync: back up both libraries, and use libraries that were never synced.
+
+1. **The owner tries the last fixes:** [TESTING.md](TESTING.md), part 9, "Check these first". Not tried by anyone: a SoundCloud short link against the real site, a click on a real Linux notification, the larger lyrics line and the dropped row on screen, anything of this on Windows.
 2. **02-Jan-2027: release 0.7.0** (the only fixed date): [HANDOFF.md](HANDOFF.md), "Next, in this order", step 4.
 3. **Before 04-Jan-2027**, while the owner has time: order the Spotify "Account data" file now (it takes days); then the phone folder with Samsung Music, a real Discord call, a real game, library sync on two devices (backups first), the wallpapers repository, and signing MusicBrainz 1.2.0 and Last.fm 1.0.1 (after that, take `nullwave-store.key` out of the project folder again).
 4. **Left to build in 0.7.2:** `.m3u` playlists for the phone (after the phone test) and a short Syncthing page in Help.
@@ -82,7 +108,7 @@ In this order. Nothing here is started without the owner's word.
 The owner tried the full-screen player, song history, notifications and speed. Fixed or added after it (the layout stays):
 
 | Finding | What was done |
-|---|---|
+|---|---|---|
 | A cover changed while its song played stayed old in the player and the full-screen player | The player follows the song's cover. Everyone |
 | Lyric lines changed late | They light up 0.35 s earlier. A song whose lyrics have wrong times stays wrong. Everyone |
 | "Tell me about new songs" gave up when MusicBrainz was busy | A "Try again" button in the same question |
@@ -155,25 +181,30 @@ Each one with its reason; the owner can change them. How 10 to 15 differ from th
   - 10 to 15: one critical, four important and nine small ones. Fixed, each with a test that failed first: a crash in the middle of a swap could cost the song its file; a plugin could choose where a cover is saved; the phone folder could remove a copy the library itself had begun to use; the swap ignored the chosen format; Steam's number was believed after Steam had crashed; tags lost without a word; full volume at every song change during a call.
   - Fixed afterwards, also with tests: an unknown kind of release, "Send to phone" by hand into a folder that updates itself, timers after "Reset preferences", a wallpaper path written with forward slashes, closing the profile while the recap is worked out. Without a test: the recycle bin helper writes paths only at the level Debug. The rest is below.
 
-**Small things found, left as they are:**
+**Small things found.** Fixed 27-Dec-2026, each with a test: a playlist changed by hand with a partly read library keeps the songs that were not read; undoing the removal of a song brings its transitions back (in the same run of NullWave); "Listen" no longer stops when the waveforms appear; the sync and follow buttons say why they do nothing then.
+
+Left as they are:
 
 - Song history: writing happens on the UI thread and can wait for the database during a backup.
 - New songs: no check for battery (one request per artist a day).
 - Quieter: some Windows sound objects are released late, by the garbage collector.
 - Following: a song that failed counts as a try only when the whole run ends; in a list of 2 or 3 songs, one or two gone at once wait 3 days.
-- Full-screen player: after Tab or the gamepad the controls stay until a click.
-- Own transition: undoing the removal of a song does not bring its transitions back. "Listen" pressed before the waveforms are drawn stops when they appear.
+- Full-screen player: after Tab or the gamepad the controls stay until a click. On purpose: whoever uses the keyboard must see where they are.
 - System notifications: collected messages that Windows refuses come back as one summary. On Linux, a desktop that needs more than a second to answer could show a message that the window shows too.
 - Song keys: a file FFmpeg cannot read is tried again at every start.
-- A library that could be read only in part (rare: a damaged one is replaced by a backup at the start): changing a playlist by hand then saves it without the songs that were not read. A fix would change how playlists are saved.
-- The copies `before-sync-*` and `settings-before-import-*` in `backups` are never cleared away, like the ones before an update. There is one per first sync or import.
+- The copies `before-sync-*` and `settings-before-import-*` in `backups` are never cleared away. There is one per first sync or import.
+- Previous in a playlist keeps what was taken out, but still builds the queue anew, so an order made there by hand is lost.
+- Database writer: it stops at the first save that fails and tries again in the same order; with a full disk it logs about twice a second. A backup made while saves are waiting does not include them and does not say so.
+- Sync (hidden): saving can hold the window for up to 10 s while the database is locked; songs joined while sync is off, or when that save fails, can count twice later; each play row of a song that is not here looks through all joins.
+- "Reset all preferences" keeps paired devices, so with settings sync on the default settings go to the other devices.
+- A SoundCloud short link that answers with a broken address shows a general error.
 
 ## Audit of the five commits (26-Dec-2026)
 
 Seven passes. Twenty-seven problems, each shown by a failing test first, then fixed; and one wrong word in a Russian text. The third pass also went through all documents; the fourth to seventh were about [speed](#speed-26-dec-2026). In the fifth to seventh a fresh reader (a second Claude without the history) read the changes: nothing critical; in the sixth two important findings (both in the phone folder) and three small ones, all fixed; in the seventh two small ones, one fixed, the other is as designed (jumping past the end of an own transition changes the song at once, [guide 13](guides/13-own-transition.md)).
 
 | Problem | Fix |
-|---|---|
+|---|---|---|
 | Playlists that were read only in part were not noticed (SQLite ends such a read without an error), so sync and following took them for deleted | `LoadPlaylists` counts the rows, as `LoadAll` does, and sets `LoadFailed` |
 | With an unreadable library, every followed playlist was forgotten at the start | `FollowService.Start` clears nothing then |
 | With a library read in part, the missing songs left the phone folder | No run by itself, and a run by hand removes nothing |
@@ -207,7 +238,7 @@ Seven passes. Twenty-seven problems, each shown by a failing test first, then fi
 Measured on the Windows laptop with a made-up library of 5,000 songs and 60 playlists, before and after, same data. Start: the packed Windows release, median of several starts. The rest: a test program that draws the real window without showing it.
 
 | What | Before | After | Cause and fix |
-|---|---|---|---|
+|---|---|---|---|---|
 | Start, first picture | 3.95 s | 1.71 s | Windows was the only package without precompiled code (`PublishReadyToRun` in `build-release.ps1`; the package grows by 34 MB); and the sidebar built 3,071 controls, now 667 |
 | Start, processor time | 6.7 s | 2.7 s | the same |
 | Any change of a playlist (sidebar) | about 1,100 ms | about 6 ms | All rows were thrown away and built again. `SidebarRows.Sync` changes only what is different, and only rows in sight are drawn |
@@ -245,7 +276,7 @@ Measured on the Windows laptop with a made-up library of 5,000 songs and 60 play
 The first round did not measure bulk actions. Measured with a Release build, 5,000 made-up songs with real small files and 60 playlists; "500 / all" is how many songs were picked.
 
 | What | Before | After | Cause and fix |
-|---|---|---|---|
+|---|---|---|---|---|
 | Undo after removing songs: window frozen | 0.7 s / 6.6 s | 0.14 s / 0.17 s | Each song was saved by itself and the list of removed files was rewritten for each one. Now one transaction, off the window's thread; what is left is saving the playlists |
 | Remove from the library (background) | 365 ms / 2.5 s | 28 ms / 0.3 s | One save and one file write per song; now one of each (`LibraryService.Remove(ids)`) |
 | Before the removal, noting where the songs sit in playlists (window frozen) | 66 / 228 ms | 6 / 15 ms | Every playlist was read once per song; now once (`PlaylistService.GetPlaces(ids)`) |
@@ -256,68 +287,11 @@ The first round did not measure bulk actions. Measured with a Release build, 5,0
 
 **Not measured again:** start, scrolling and pages; nothing they use changed.
 
-## Bugs found on the way, not touched
+## Bugs found on the way
 
-- Lyrics panel: the line being sung should be 18 % larger (`LyricsView.axaml`, `scale(1.18)`), but it has the same size as the others; only the colour changes. It is so in the side panel too, not only on the new page. For 0.7.1.
+- Fixed 27-Dec-2026: the lyrics line being sung was not larger. The animation for a dropped row gave every control its own transform, which also switched off the press effect of buttons. The row animation is code now (`RowDrag`); the download panel only fades in, without the small slide (`LyricsViewStyleTests`).
 
 **Explained:** missing icons in the sidebar, avatar and messages on pictures of the `nullwave-dev` tools are a fault of the tool on a screen set to 125 %, not of the app. With `scale: 1` they are there.
-
-## Tried in this pass
-
-| Assumption | Result |
-|---|---|
-| A hash of only the sound ignores tags | Yes: MP3, FLAC, Opus (Ogg) and AAC (MP4) with another title, and MP3 with an ID3v1 tag at the end, keep the same value; another tone gives another. Covers and TagLib edits: tested in Task 2 |
-| Public lists show deleted videos as `[Deleted video]` | **Not confirmed.** Fourteen public lists, about 2,790 entries, none deleted or private: YouTube seems to leave them out. The code works either way; that form itself is not checked against YouTube |
-| With shuffle and an empty queue, the next song is known early | No: `PlaybackNavigator.PeekNext` returns null then |
-| A playlist import makes a NullWave playlist | No: `ImportPlaylistAsync` only adds songs to the library |
-
-## Gaps found, with the correction
-
-**From the first pass**
-
-| # | Guide | Gap | Correction |
-|---|---|---|---|
-| 1 | all | A `[0.7.2]` section in `CHANGELOG.md` breaks `DocsTruthTests.Changelog_top_version_matches_csproj` (the project is 0.7.1) | `## [Unreleased]`, which the test skips |
-| 2 | 02 | `FailedDays` also counts days offline; after 3 a half-read list would be believed | Separate `ShortDays` (Task 5) |
-| 3 | 02 | The daily check calls `EnsureConsentAsync`, which opens a window | Only a click may ask; the check needs `HasConsent() && DownloadsEnabled` |
-| 4 | 04 | "Ask above 10" does not protect a small library | Also ask when all copies, or more than half, would go |
-| 5 | 04 | A song's file cannot be reached (network drive off) | Leave the copy as it is |
-| 6 | 05 | A collected message refused 10 s later is lost | `refused` callback (Task 7) |
-| 7 | 05 | Not in front, a toast with a button would lose the button | A toast with an action always shows in the window too |
-| 8 | 05 | Failures are summed up as "finished" | Counted separately |
-| 9 | 06 | Owning the title song hides the whole new album | Ask "in the library" only for kind `single` |
-| 10 | 08 | A new `KeyAction` shows in Help and the palette while hidden | See 28 |
-| 11 | 09 | `~old-{id}.mp3` would be imported again as a new song | `~old-{id}{ext}.bak` |
-| 12 | 09 | The new link can already belong to another library song | Do not swap; offer that song |
-| 13 | 10 | Two buttons, but a toast has one | Toast: "Play"; "Never" on the settings card |
-| 14 | 11 | Someone who first plays on 3 January 2028 would read "since 3 January" | `CountsFrom` = later of 1 January and the first play ever saved |
-| 15 | 11 | Minutes exist since 0.6.6, plays since 0.7.2; the 50 plays could be radio | See 30; the 50 are music only |
-| 16 | 13 | "Back to the general rules" comes after the flag is set | See 31 |
-| 17 | keys | A whole-file hash changes with every tag edit | Hash only the sound |
-| 18 | docs | Several files say there is no 0.7.2 branch; HANDOFF says 0.7.1 fills the song keys | Correct them |
-
-**New in this pass**
-
-| # | Guide | Gap | Correction |
-|---|---|---|---|
-| 19 | settings | A list of what to **leave out** is unsafe: `RecentWallpapers` holds paths, `SavedSearches` and `PinnedItems` are personal, `YtDlpBrowserCookies` would switch browser cookies on. A test by name misses all four | A list of what is **allowed**, with valid values; every setting must be decided |
-| 20 | settings | "Numbers are limited as at a normal load" is wrong: loading has no limits. `BackupRetentionCount` or `QueueAutoFillSize` from a file would be taken as they are | The allowed list holds the range |
-| 21 | settings | "Refresh like the reset does": the reset refreshes nothing | Refresh the settings page, say that a restart applies the rest |
-| 22 | keys | 17 places set `Track.FilePath`; clearing the key in each will be forgotten somewhere | Once, in the setter of `Track.FilePath` |
-| 23 | keys | A song removed, or given another file, while it is being hashed | Save only if the song is still in the library with the same file |
-| 24 | 02 | The library refuses a song it has under another link. The entry then stays "new" forever | Match by link **and** by artist and title; put the existing song in the playlist, clear `Pending` |
-| 25 | 02 | "Once in 24 hours" also after a failure: a laptop that starts without internet may never check | A failed reading is tried again after 3 hours; `FailedDays` grows at most once in 24 hours |
-| 26 | 02 | An interrupted "add" saved in the download queue would import the **whole** list at the next start, removed songs too | `AddPendingAsync` never calls `_queue.AddPlaylist`; the entries are still `Pending` |
-| 27 | 02 | With "add by itself", a song that cannot be downloaded is tried every day forever | Column `Tries`; after 3 only the button tries again |
-| 28 | 08 | A hidden shortcut would still occupy `F` (`OwnerOf`), and `KeymapTests` expect every action to have a row | **No shortcut while hidden.** Button and palette entry only; the key comes when the feature is shown |
-| 29 | 03 | History switched off a month ago: every favourite looks forgotten | Also `LastPlayed` must be empty or at least 30 days ago |
-| 30 | 11 | Minutes from `ListeningSegments` are empty with the streak off and include radio | Minutes, days and busiest day come from the saved plays; the segments only give the longest streak |
-| 31 | 13 | The case in 16 cannot happen: the next song is read and drawn in the same call, and unknown with shuffle and no queue | Drop step 6 of the guide; no code for it |
-| 32 | 13 | "Silent files as the existing crossfade tests do": those tests have no such files | Make two short files with FFmpeg, as `EdgeSilenceTests` does |
-
-## Not now
-
-What stands under "Waits for the owner". The Spotify plugin is dropped.
 
 ## Owner feedback, second hand test (26-Dec-2026)
 
@@ -325,8 +299,8 @@ Read from the code, the dev log and the dev data folder. Fixed the same evening:
 The full FFmpeg build was installed on the laptop (2). Not fixed: 6 (download again) and 8 (an extra lookup, only logged).
 Not tried: a real click on a notification, the hints after an import.
 
-| # | Finding | Cause | Proposed fix |
-|---|---|---|---|
+| # | Finding | Cause | Proposed fix | State |
+|---|---|---|---|---|
 | 1 | Songs can live inside `downloads/_orphans` (25 on the dev data) | Rebuild scans every download folder, `_orphans` included, so it brings swept files back and leaves them there | Rebuild does not add from `_orphans`; a file relinked from there is moved out; move the existing ones back |
 | 2 | Compare by sound, the same-recording check and AcoustID do nothing on this PC | The installed FFmpeg "essentials" build has no Chromaprint (`Unrecognized option 'fp_format'`) | Install the full build; say in System dependencies what is missing and how to get it |
 | 3 | Thin dark lines beside some square covers in the full-screen player | The border trim leaves covers such as 726x720: edge columns a little over `DimLuma` | A trimmed cover within 2 % of square is cut to square; trim the saved covers once. 16:9 art stays as it is |
@@ -346,7 +320,7 @@ Third round (26-Dec-2026): texts in the "Add track" panel were black on the dark
 Read by Claude before committing (own review, no second reader). Three faults, each shown by a failing test first, then fixed.
 
 | Fault | Fix |
-|---|---|
+|---|---|---|
 | Every start decoded every wide cover again (measured: 302 of 551 covers, 2.5 s of one processor core, growing with the library) | Only covers newer than the last pass are read (`covers-squared` in the data folder) |
 | After "Find the album version" the new recording kept the lyrics timing set for the old one | The timing belongs to the song and its link; the open lyrics panel is read again. A timing saved before this change is forgotten and must be set once more |
 | With "Info" messages switched off, a tip was marked as seen without ever showing | It is kept until it can be shown |

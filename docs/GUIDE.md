@@ -1,6 +1,6 @@
 # User and developer guide
 
-> Merged from separate files on 14-Dec-2026. Contents:
+Contents:
 
 - [Installation](#installation)
 - [Sources & API keys](#sources--api-keys)
@@ -42,7 +42,7 @@ pruned to an audio-only plugin set, so **local `.webm`/`.mka` files are not supp
 builds** (use the dev `dotnet run` build, which keeps the full plugin set).
 
 First run shows an onboarding wizard (data directory, API keys, theme). API keys are **optional**:
-a missing key disables that provider (e.g. OpenWeather mood hints) without affecting the library.
+a missing key disables that provider without affecting the library.
 
 ### Linux
 
@@ -83,12 +83,6 @@ paths and secrets before export.
 `backups/` holds the library copies, each with a `.settings.zip` beside it (settings, profile, badges, shortcuts, profile
 pictures, chosen covers; never keys). Restore takes both and keeps what it replaced as `before-restore-*`.
 
-### Troubleshooting
-
-Encrypted (EFS) or locked files show a lock badge and refuse playback up front (one toast, no
-auto-next cascade). Radio streams self-heal on failure via their `radiobrowser:<uuid>` tag. See
-[TROUBLESHOOTING.md](#troubleshooting) for the full matrix.
-
 ---
 
 ## Sources & API keys
@@ -103,7 +97,7 @@ A missing key **disables that provider; it never crashes the app.** The startup 
 `Key: YouTube → missing`, `Key: LastFm → missing`, and `[com.nullwave.openweather] OpenWeather API key not
 configured` → the plugin reports `state=Unavailable` and is simply inactive. Your local library,
 keyless radio browsing, and already-downloaded tracks keep working. Configure keys in
-**Settings → Integrations**.
+**Settings → API Keys** (Last.fm, OpenWeather, YouTube) or on a plugin's row in **Settings → Integrations**.
 
 | Provider | Needs a key | Covers |
 | -------- | ----------- | ------ |
@@ -112,7 +106,8 @@ keyless radio browsing, and already-downloaded tracks keep working. Configure ke
 | Last.fm (scrobble + metadata) | yes | scrobbles a track once it's >50% played, free with a key made before 1 Dec 2026; its tags and artist info need Last.fm Pro |
 | YouTube Data API | optional | richer metadata; falls back to yt-dlp embedded metadata on a BadRequest |
 | Spotify | **no** | a link to one song: name and artist from its public page, then the song from YouTube |
-| OpenWeather (mood hints) | yes | powers the Smart-Sorting weather→mood pipeline |
+| Open-Meteo (weather) | **no** | on by default, used when no other weather service is set up |
+| OpenWeather (weather) | yes | weather for Mood Mix |
 | Radio Browser (radio) | **no** | live station search + top stations, no account |
 
 ### Radio Browser (the first external plugin)
@@ -132,11 +127,6 @@ real version/author/kind once loading finishes, and your on/off choice persists.
 yourself waits for your approval (its declared permissions are shown first) and is asked about
 again if its files change. (Isolation is an
 `AssemblyLoadContext`, **not** an OS process sandbox; see the Architecture section below.)
-
----
-*Sources: startup logs (`Registered provider: yt-dlp (…)`, `OpenWeather … state=Unavailable`),
-`Services/FileSystem`/`SupportedSites`, the v0.6.5-beta.2 changelog (Radio Browser, plugin
-discovery guards), `PRIVACY.md`/`SECURITY.md`.*
 
 ---
 
@@ -159,8 +149,8 @@ Mood Mix turns the current weather and time of day into a ranked playlist from t
 
 ### Optional services
 
-OpenWeather is optional. A missing API key disables weather-based mood hints; it does not crash the
-app or prevent normal library and playlist operations.
+Weather comes from Open-Meteo (no key, on by default) unless you set up another weather service such as
+OpenWeather. Without weather, Mood Mix and the rest of the library still work.
 
 Ollama is the local AI host. Hardware detection considers available RAM, AVX/AVX2 CPU support, and
 NVIDIA or AMD GPU information where available. Model fallback is allowed when a configured model is
@@ -176,7 +166,7 @@ The smart-playlist definitions are:
 - **Most Played**: tracks ordered by play activity.
 - **Forgotten Favorites**: favorites that have not received recent plays.
 
-### Troubleshooting
+### Mood Mix problems
 
 #### Empty mood playlist
 
@@ -190,8 +180,8 @@ configured model exists or allow the app to use its supported model fallback.
 
 #### Weather unavailable
 
-Add an OpenWeather key through Settings if weather context is desired. If the key is missing or
-weather lookup fails, Mood Mix continues without weather mood hints.
+Check that a weather service is on (Settings > Integrations; Open-Meteo needs no key) and that the
+location is set (Settings > Smart features). If the lookup fails, Mood Mix continues without weather mood hints.
 
 #### Missing tags
 
@@ -237,7 +227,7 @@ radio catalog never blocks the UI.
    (loads `<data>/plugins/<name>/plugin.json` in **isolated `AssemblyLoadContext`** instances, with
    manifest validation, a path-traversal guard, an 8 s per-plugin timeout, and a `minHostVersion`
    gate) → `PlaybackService` LibVLC init → `BitmapPrewarm`.
-3. Providers register in `ProviderRegistry` (`yt-dlp` built in; NullWave's own plugins `lastfm`, `openweather`, `ollama`, `radiobrowser`, and, off until switched on, the [other providers](PLUGINS.md#bundled-providers)).
+3. Providers register in `ProviderRegistry` (`yt-dlp` built in; NullWave's own plugins: MusicBrainz, Open-Meteo, Ollama, OpenWeather and Radio Browser are on; Last.fm and the other [providers](PLUGINS.md#bundled-providers) are off until switched on).
    Downloads (every path, through `DownloadService.DownloadsAllowed`) and metadata enrichment
    follow the active provider per kind chosen in Settings → Integrations. A user plugin loads only
    if `PluginTrust` finds a matching approval (SHA-256 of the plugin folder); otherwise it waits
@@ -246,8 +236,8 @@ radio catalog never blocks the UI.
    configured` → `state=Unavailable`).
 4. Shutdown: flush Serilog sinks, stop plugins once, unload the AI model.
 
-> **Honest caveat:** plugin isolation is an `AssemblyLoadContext`, **not** an OS process sandbox.
-> A misbehaving plugin can still affect the host process; true process isolation is deferred.
+> **Honest caveat:** for bundled and folder plugins, isolation is an `AssemblyLoadContext`, **not** an OS process sandbox.
+> A misbehaving one can still affect the host process.
 > Store plugins run in a child process. On Windows it is confined in an AppContainer and a Job Object (no network, no files outside its folders, no other processes); elsewhere it is crash isolation only: [research 13](RESEARCH.md#13-plugin-sandboxing-analysis-and-plan-12-dec-2026).
 
 ### Data layer
@@ -275,12 +265,6 @@ reports, copied logs, and support bundles **before anything leaves the machine**
 v2-signed with KeyId rotation. See `PRIVACY.md` / `SECURITY.md` at the repo root.
 
 ---
-*Sources: `Program.cs`, `App.axaml.cs`, `NullWave.csproj`, `Directory.Packages.props`,
-`Services/Database/*`, `Services/Library/LibraryService.cs`, `Services/FileSystem/FileBrowserService.cs`,
-`Services/Security/KeyStoreService.cs`, `Helpers/Diagnostics/DiagnosticsRedactor.cs`,
-`Themes/Motion.axaml`, `plugins/NullWave.Plugins.Contracts/*`, startup logs.*
-
----
 
 ## Troubleshooting
 
@@ -302,6 +286,15 @@ names). The fix is permissions/decryption on the file itself, not a NullWave set
 
 Export to the same folder again later: only new songs are copied.
 
+### Lyrics come early or late
+
+Point at the lyrics and press **Sooner** or **Later** (half a second each). NullWave remembers it for that song.
+
+### Move your settings to another PC
+
+Settings > Maintenance saves look, sound, playback and sidebar to a file and loads it again. Keys, folders, devices,
+songs and everything that goes online are not in it; your current settings are saved first.
+
 ### NullWave is closed but songs were still downloading
 
 They continue at the next start. Songs that failed are listed in the download window with the reason and a retry button.
@@ -318,7 +311,7 @@ radio streams** to preview and fix all stations in bulk. Stations gone from the 
 NullWave stores its master key in the desktop keyring through `secret-tool` (package `libsecret-tools` or `libsecret`).
 Check it with `secret-tool lookup application dev.nullwave.keystore purpose availability-probe`: it must print nothing and
 exit 1 (not found); an error text means no keyring is running. Without one, keys stay in memory for the session and the
-log says "No OS secret store". Since 2026-12-11 the check no longer uses `--version` (which `secret-tool` does not have).
+log says "No OS secret store". Since 11-Dec-2026 the check no longer uses `--version` (which `secret-tool` does not have).
 
 ### "Saved keys can't be read"
 
@@ -357,8 +350,8 @@ a deliberate release trade-off (smaller installer), documented in the README.
 
 ### A provider/mood feature is missing
 
-A missing API key marks that provider inactive (see `SOURCES.md`); it does not break the library.
-OpenWeather specifically: no key → no weather-based mood hints, everything else unaffected.
+A missing API key marks that provider inactive (see [Sources & API keys](#sources--api-keys)); it does not break the library.
+Without an OpenWeather key, weather comes from Open-Meteo.
 
 ### No tags or artist info, log says "Lookups paused"
 
@@ -394,9 +387,6 @@ Before sharing a bundle, verify it in **Settings → DevTools**:
 Select-String -Path Helpers\Diagnostics\DiagnosticsRedactor.cs -Pattern 'Regex|Replace|Users|home|Redact' |
   Select-Object LineNumber, Line
 ```
-
-Sources: `Helpers/Diagnostics/DiagnosticsRedactor.cs`, Settings → DevTools support-bundle export,
-and local Serilog configuration.
 
 ---
 
@@ -585,7 +575,7 @@ Or in `.mcp.json` (the repo has one):
   "mcpServers": {
     "nullwave-dev": {
       "command": "dotnet",
-      "args": ["run", "--project", "tools/NullWave.DevMcp", "--", "--home", "C:/Users/me/AppData/Local/Temp/nw-scratch"]
+      "args": ["run", "--project", "tools/NullWave.DevMcp", "--", "--home", ".dev-scratch"]
     }
   }
 }
@@ -594,7 +584,8 @@ Or in `.mcp.json` (the repo has one):
 Tools (one per command above, same args and results; results come back as JSON text, app errors as MCP tool
 errors): `ping`, `state`, `navigate`, `list_settings`, `get_setting`, `set_setting`, `import_url`, `play`, `pause`,
 `toggle`, `next`, `previous`, `seek`, `volume`, `search`, `list_tracks`, `invoke`, `click`, `scroll`, `key`, `screenshot`
-(also returns the PNG as image content when it is 2 MB or less), `logs`, `wait_idle`, `seed`, `remove_seeded`, `exit`,
+(also returns the PNG as image content when it is 2 MB or less), `listening_stats`, `controls`, `set_text`, `window`,
+`pick`, `problems`, `logs`, `wait_idle`, `seed`, `remove_seeded`, `exit`,
 plus:
 
 - `launch {home?, args?, real?}`: builds the current code into `bin/mcp` (or uses `NULLWAVE_EXE`), starts it with

@@ -54,7 +54,6 @@ The work logs of December 2026 are in git: `git show d6c77f2:docs/LINUX.md`.
 
 ## Still open
 
-- **Dropping a file onto the window: still to be tried by hand** (queue reordering by drag works). X11 harness: inconclusive. In an Ubuntu container with Xvfb and openbox, a GTK drop target received a dragged file, NullWave's window advertises XDND, but no drag event reached `MainWindow.OnGlobalDragOver` and nothing imported. Could be the virtual setup or a real gap. Try from a real file manager first. If it fails: Avalonia 12.1.4 `DataTransfer` on X11, `OnGlobalDragOver` calls `TryGetFiles()` and may need to accept by format instead of by data.
 - **Inbox:** copy a large mp3 or an album into the watched folder with the file manager: nothing appears until the copy is done (4 s quiet), then one track per file with the right length. Only a slow copy by command was tried.
 - **Media widget:** the GNOME or KDE widget shows NullWave with its logo (AppImage). Not seen yet.
 - Moving saved keys from the machine-derived key into the keyring, on real keys. X11 on a real desktop (only a virtual one was tried). Sound quality by ear. Playing a song on arm64, and the arm64 AppImage.
