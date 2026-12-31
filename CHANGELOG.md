@@ -3,7 +3,7 @@
 All notable changes to NullWave will be documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
-## [0.7.0] - 02-Jan-2027
+## [0.7.0] - 01-Jan-2027
 
 "Christmas Rose".
 
