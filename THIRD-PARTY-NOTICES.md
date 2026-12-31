@@ -18,13 +18,13 @@ available. See [LICENSES/README.md](LICENSES/README.md) for the bundled verbatim
 |---|---:|---|---|---|---|---|
 | libvlc (`VideoLAN.LibVLC.Windows`) | 3.0.24 | LGPL-2.1-or-later | [LGPL-2.1.txt](LICENSES/LGPL-2.1.txt) | Bundled by default; system VLC can be selected | Native dynamic library | [VLC 3.0.24 source](https://get.videolan.org/vlc/3.0.24/vlc-3.0.24.tar.xz) |
 | LibVLCSharp | 3.10.2 | LGPL-2.1-or-later | [LGPL-2.1.txt](LICENSES/LGPL-2.1.txt) | Bundled | Dynamic managed assembly | [Source commit 3082c09](https://code.videolan.org/videolan/LibVLCSharp/-/commit/3082c09ca955131c705fc4767fde03e9c4a14999) |
-| TagLibSharp | 2.3.0 | LGPL-2.1-only | [LGPL-2.1.txt](LICENSES/LGPL-2.1.txt) | Bundled | Dynamic managed assembly | [TaglibSharp-2.3.0.0 source](https://github.com/mono/taglib-sharp/releases/tag/v2.3.0.0) |
+| TagLibSharp | 2.3.0 | LGPL-2.1-only | [LGPL-2.1.txt](LICENSES/LGPL-2.1.txt) | Bundled | Dynamic managed assembly | [TaglibSharp-2.3.0.0 source](https://github.com/mono/taglib-sharp/releases/tag/TaglibSharp-2.3.0.0) |
 | Avalonia | 12.2.2 | MIT | [MIT.txt](LICENSES/MIT.txt) | Bundled | Dynamic managed assemblies | [Source commit 544998e](https://github.com/AvaloniaUI/Avalonia/tree/544998eebf83ef4682b3201b40118a5554f9a69d) |
 | Avalonia.Desktop | 12.2.2 | MIT | [MIT.txt](LICENSES/MIT.txt) | Bundled | Dynamic managed assembly | [Source commit 544998e](https://github.com/AvaloniaUI/Avalonia/tree/544998eebf83ef4682b3201b40118a5554f9a69d) |
 | Avalonia.Themes.Fluent | 12.2.2 | MIT | [MIT.txt](LICENSES/MIT.txt) | Bundled | Dynamic managed assembly | [Source commit 544998e](https://github.com/AvaloniaUI/Avalonia/tree/544998eebf83ef4682b3201b40118a5554f9a69d) |
 | Avalonia.Fonts.Inter | 12.2.2 | MIT | [MIT.txt](LICENSES/MIT.txt) | Bundled | Dynamic managed assembly | [Source commit 544998e](https://github.com/AvaloniaUI/Avalonia/tree/544998eebf83ef4682b3201b40118a5554f9a69d) |
 | Inter font software included by Avalonia.Fonts.Inter | Package 12.2.2; font revision unverified | OFL-1.1 | [OFL-1.1.txt](LICENSES/OFL-1.1.txt) | Bundled | Embedded font resource | [Avalonia package source commit](https://github.com/AvaloniaUI/Avalonia/tree/544998eebf83ef4682b3201b40118a5554f9a69d) |
-| Material.Icons.Avalonia | 3.0.2 | MIT | [MIT.txt](LICENSES/MIT.txt) | Bundled | Dynamic managed assembly | [Source commit 1d6a5fe](https://github.com/AvaloniaUtils/Material.Icons.Avalonia/tree/1d6a5fe9b15d7489212f79e1d16d05e61b7166ad) |
+| Material.Icons.Avalonia | 3.0.2 | MIT | [MIT.txt](LICENSES/MIT.txt) | Bundled | Dynamic managed assembly | [Source commit 1d6a5fe](https://github.com/SKProCH/Material.Icons/tree/1d6a5fe9b15d7489212f79e1d16d05e61b7166ad) |
 | CommunityToolkit.Mvvm | 8.4.2 | MIT | [Component license](LICENSES/components/CommunityToolkit.Mvvm-8.4.2.txt) | Bundled | Dynamic managed assembly | [Source commit 35dfe7b](https://github.com/CommunityToolkit/dotnet/tree/35dfe7b12da0e64384bfaec7ebc0883196a89f9f) |
 | QRCoder | 1.10.0 | MIT | [Component license](LICENSES/components/QRCoder-1.10.0.txt) | Bundled | Dynamic managed assembly | [Source commit 5b9e521](https://github.com/Shane32/QRCoder/tree/5b9e5213b89adacf5354a7297b1c32ffb6507676) |
 | BouncyCastle.Cryptography | 2.7.0 | MIT | [Component license](LICENSES/components/BouncyCastle.Cryptography-2.7.0.txt) | Bundled | Dynamic managed assembly | [Source commit 4007498](https://github.com/bcgit/bc-csharp/tree/4007498b13582d90ee1eda5d9920c324428b98b3) |
@@ -56,7 +56,7 @@ available. See [LICENSES/README.md](LICENSES/README.md) for the bundled verbatim
 | SkiaSharp.NativeAssets.Win32 | 3.119.4 | MIT | [Component license](LICENSES/components/SkiaSharp.NativeAssets.Win32-3.119.4.txt) | Bundled | Native dynamic library | [Source commit f568ac9](https://github.com/mono/SkiaSharp/tree/f568ac94dd768ef9a2f593537cfde2dd0d348ef5) |
 | SkiaSharp.NativeAssets.Linux | 3.119.4 | MIT | [MIT.txt](LICENSES/MIT.txt) | Bundled | Native dynamic library | [Source commit f568ac9](https://github.com/mono/SkiaSharp/tree/f568ac94dd768ef9a2f593537cfde2dd0d348ef5) |
 | SQLitePCLRaw.core | 3.0.3 | Apache-2.0 | [Apache-2.0.txt](LICENSES/Apache-2.0.txt) | Bundled | Dynamic managed assembly | [Source commit f3f967a](https://github.com/ericsink/SQLitePCL.raw/tree/f3f967adafad853375597a6387cacb7573c5b343) |
-| SQLitePCLRaw.lib.e_sqlite3 | 3.53.3 | Public domain (SQLite) | [Component license](LICENSES/components/SQLitePCLRaw.lib.e_sqlite3-3.53.3.txt) | Bundled | Native dynamic library | [Source commit e7d537a](https://github.com/sourcegear/sqlite-builds/tree/e7d537a1576bac9d7452411c4468640fa730de3e) |
+| SQLitePCLRaw.lib.e_sqlite3 | 3.53.3 | Public domain (SQLite) | [Component license](LICENSES/components/SQLitePCLRaw.lib.e_sqlite3-3.53.3.txt) | Bundled | Native dynamic library | [SQLite](https://sqlite.org/) (package commit e7d537a, its repository is not public) |
 | SQLitePCLRaw.provider.e_sqlite3 | 3.0.3 | Apache-2.0 | [Apache-2.0.txt](LICENSES/Apache-2.0.txt) | Bundled | Dynamic managed assembly | [Source commit f3f967a](https://github.com/ericsink/SQLitePCL.raw/tree/f3f967adafad853375597a6387cacb7573c5b343) |
 | Tmds.DBus.Protocol | 0.94.1 | MIT | [MIT.txt](LICENSES/MIT.txt) | Bundled | Dynamic managed assembly | [Source commit b4a7fed](https://github.com/tmds/Tmds.DBus/tree/b4a7fed0b878f74cb54f7cca84d2889af4e596ba) |
 
@@ -66,7 +66,7 @@ The exact upstream source URLs for the LGPL components shipped are listed here:
 
 - LibVLC 3.0.24: [source archive](https://get.videolan.org/vlc/3.0.24/vlc-3.0.24.tar.xz)
 - LibVLCSharp 3.10.2: [source commit](https://code.videolan.org/videolan/LibVLCSharp/-/commit/3082c09ca955131c705fc4767fde03e9c4a14999)
-- TagLibSharp 2.3.0: [upstream source](https://github.com/mono/taglib-sharp/releases/tag/v2.3.0.0)
+- TagLibSharp 2.3.0: [upstream source](https://github.com/mono/taglib-sharp/releases/tag/TaglibSharp-2.3.0.0)
 
 This notices file, including the exact upstream source URLs, is copied into build and publish
 output alongside the binaries. The corresponding source is offered from the same distribution
