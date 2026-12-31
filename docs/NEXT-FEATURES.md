@@ -1,6 +1,6 @@
 # Next features: 14 worked-out designs (25-Dec-2026)
 
-From the brainstorm of 25-Dec-2026, checked against the code of `dev/v0.7.1` (`7aad2e8`). **Nothing here is built.** They are planned for **0.7.2** (owner, 25-Dec-2026: 0.7.1 gets bug fixes, new features go to 0.7.2). Only the song history (1) is decided.
+From the brainstorm of 25-Dec-2026, checked against the code of `dev/v0.7.1` (`f1c5616`). **Nothing here is built.** They are planned for **0.7.2** (owner, 25-Dec-2026: 0.7.1 gets bug fixes, new features go to 0.7.2). Only the song history (1) is decided.
 This file says what each feature does and why. **How to build it, task by task: [guides/](guides/README.md)**, one guide per feature. Each part is approved by the owner before its code. Numbers are names, not the order; the order is in the table.
 
 Sizes: S = small, M = medium, L = large. **(memory)** = not checked on 25-Dec-2026. **(proposal)** = Claude's choice, the owner can change it.

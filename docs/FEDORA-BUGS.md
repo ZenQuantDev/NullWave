@@ -30,6 +30,13 @@ Waits use a timer that does not follow the clock, and a saved date in the future
 - **Left as it is, on purpose:** the month of cover protection after a restore (a future date keeps the protection, the safe side), the artist info cache (only lives longer),
   waiting scrobbles, start and performance logs, the caches in the store plugins. Listening time was already safe.
 
+### 27. Store plugins do not start when a proxy variable is set in both spellings
+
+- **Steps:** Linux, `https_proxy` and `HTTPS_PROXY` both set (some desktops and shells do that); start a plugin from the store.
+- **Expected:** the plugin starts.
+- **Actual:** it does not: `ChildProcess.ChildEnvironment` puts the names into a list that ignores upper and lower case, and the second spelling is refused as a duplicate. Found by reading the code, not run.
+- **Status:** **open**, for 0.7.1. The fix needs a test with both spellings.
+
 ### Without a number
 
 - Leaving a radio stream took 0.94 s once (laut.fm to SomaFM); the window did not freeze. Not looked into.

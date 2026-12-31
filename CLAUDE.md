@@ -8,7 +8,7 @@ NullWave is a music player and organizer (Avalonia 12, .NET 10, SQLite, LibVLC) 
 2. `ROADMAP.md` ("How to use this roadmap"): release order and every open item.
 3. `docs/NEXT-FEATURES.md` and `docs/guides/`: the 14 features planned for 0.7.2 and how to build each. Not started; the owner starts each one.
 4. `docs/FUTURE-DESIGN.md`: written designs (fingerprinting, Subsonic, portable mode, website and plugin hosting, sidebar, badges, Easter eggs, banners).
-Branch: work on `dev/v0.7.1` (bug fixes and similar; new features go to 0.7.2). `dev/v0.7.0` is **closed**: no commits there, only its release is left (02-Jan-2027). `main` is protected: changes reach it by pull request only.
+Branch: work on `dev/v0.7.1` (bug fixes and similar; new features go to 0.7.2). 0.7.0 is released (01-Jan-2027, `main`); `dev/v0.7.0` is **closed** and kept for its history: no commits there. Keep `dev/v0.7.1` on top of `main` and `dev/v0.7.2` on top of `dev/v0.7.1` (rebase, no merges). `main` is protected: changes reach it by pull request only.
 
 ## Rules (the maintainer's, always apply)
 - Do not commit, push, rewrite history, merge or open PRs unless asked. When asked: at most 15 commits a day per session, so put related topics together; no Co-Authored-By or other AI trailer; no model names in commit text.

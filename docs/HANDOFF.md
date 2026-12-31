@@ -1,7 +1,7 @@
-# Handoff (25-Dec-2026)
+# Handoff (01-Jan-2027)
 
 The one summary of the current state; other docs point here. Read this, then [PROJECT.md](PROJECT.md) (rules and decisions), then [ROADMAP.md](../ROADMAP.md) (all open work).
-Branches: `dev/v0.7.0` (release 02-Jan-2027) and `dev/v0.7.1` (this one, about 18-Jan-2027). Finished work is in [CHANGELOG.md](../CHANGELOG.md).
+Branches: `main` (0.7.0, released 01-Jan-2027), `dev/v0.7.0` (kept for its history) and `dev/v0.7.1` (this one, about 18-Jan-2027). Finished work is in [CHANGELOG.md](../CHANGELOG.md).
 The docs were cleaned up on 23-Dec-2026: older records, diaries and full specs of built features are in git at commit `d6c77f2` (`git show d6c77f2:docs/<file>`).
 
 ## Start here
@@ -10,14 +10,14 @@ The docs were cleaned up on 23-Dec-2026: older records, diaries and full specs o
 
 | Version | What | State |
 |---|---|---|
-| 0.7.0, branch `dev/v0.7.0` | nothing more | **closed**: no commits, on either session. Only the release is left (step 4 below) |
+| 0.7.0, `main` | nothing more | **released 01-Jan-2027**. The branch `dev/v0.7.0` stays, without new commits |
 | 0.7.1, branch `dev/v0.7.1` | bug fixes and similar, and what is already built there | open for fixes. No new features |
 | 0.7.2, no branch yet | new features: the 14 in [NEXT-FEATURES.md](NEXT-FEATURES.md), guides in [guides/](guides/README.md) | not started; the owner starts each one |
 
-**What a new session does next:** nothing by itself. Ask the owner. Waiting are the release of 0.7.0 on 02-Jan-2027 (step 4) and what is listed under "Waiting for the owner".
+**What a new session does next:** nothing by itself. Ask the owner. Waiting is what is listed under "Waiting for the owner".
 **Known bugs, the owner deals with them later (25-Dec-2026); do not start on them unasked:** the last song of a playlist can play twice when it was queued by hand, and a few smaller ones. The list: [FEDORA-BUGS.md](FEDORA-BUGS.md), "Left open, for after 0.7.0".
 
-**State.** 0.7.0 is feature-complete.
+**State.** 0.7.0 is released.
 There is no 0.6.7. Schema 13 is in: no more database changes in 0.7.0. Debug and Release build with 0 warnings, 2619 tests pass (25-Dec-2026, Fedora).
 
 **Code audit, 24-Dec-2026: finished.** The back end was read for bugs, then the fixes and the code around them twice more. The list, with what is left: [FEDORA-BUGS.md](FEDORA-BUGS.md), "Code audit of 24-Dec-2026".
@@ -40,28 +40,13 @@ Who does what: the Windows session has the website, the front end, `dev/v0.7.1` 
 **Shown to everyone since 23-Dec-2026:** lyrics, plugin store, all audio features, track editor, command palette with online search. To see what users see: `--dev --release-view`.
 **Still hidden in 0.7.0:** cover editor, splitting long mixes, cutting non-music parts, "Finish setting up" card, access levels for paired devices. 0.7.1 shows all but the last.
 
-**The list below is for the release of 0.7.0.** What 0.7.1 has and needs comes after it.
-
-**Next, in this order:**
-1. Owner: the hand test on Fedora of 24-Dec-2026 passed (crossfade and equalizer, Stop during a playlist download, media keys, second start, saved keys, battery model, support bundle, gamepad). What is still unticked is in [HOME-TESTS.md](HOME-TESTS.md)
-   and section B of [FEDORA-CHECKLIST-0.7.0.md](FEDORA-CHECKLIST-0.7.0.md); none of it stops the release.
-2. Release banner: done (owner, 24-Dec-2026: the drawn flower). Picture `docs/screenshots/release-0.7.0.webp`, source `site/banners/release-0.7.0.html`. It is at the top of the release notes and shows once the tag `v0.7.0` exists.
-3. Release rehearsal: **done.** The last build is run 51749572499 from `a5c3321` (25-Dec-2026), all green, nothing published. The app code of 0.7.0 has not changed since, so these packages stand for the release.
-   - **Windows x64** (Windows Sandbox): no bug. Songs and a folder dragged from Explorer onto a page and onto the sidebar, messages for a song already in the library and for a missing file, biographies, 0.6.6 to 0.7.0 with 50 songs kept, 77 of 77 steps.
-   - **Linux x64** (Fedora 45, portable and AppImage, invisible GNOME screen): no bug. Checksums, 77 of 77 steps each, a song and a folder dragged together onto a page and onto the sidebar, the same two messages, a 40 s MP3 shows its length and plays, biographies for "Crystal Castles official" and "Roxy Music".
-   - **ARM64** (GitHub's machines): Windows and Linux portable, 77 of 77 steps, with an empty library, so no song was played.
-   - Not tried with this build: Ubuntu and Arch, and updating from 0.6.6 on Linux (both passed with the build before, run 51633644011 from `abed1cc`); the built-in updater on Linux; sound by ear.
-   CI of `9a63f18` failed once on Linux (24-Dec-2026) and passed when run again: `EmptiedKeyTests` could not start, "a different thread owns it". Not an app bug: between two UI tests the first thread that asks owns Avalonia's dispatcher, and late background work of an earlier test can be that thread (same error reproduced with a test thread; which test it was on CI is not known). The test setup (`BuildAvaloniaApp` in `SettingsViewBindingTests`) now asks first: much rarer, not impossible. If it comes back, run the job again.
-4. Release, 02-Jan-2027 (version, CHANGELOG date and `docs/RELEASE-NOTES-0.7.0.md` are ready; change the date in CHANGELOG if the day moves): PR to `main`, then tag `v0.7.0` on `main`.
-   **Do not count on the "Rebase and merge" button:** GitHub allows it for at most [100 commits](https://docs.github.com/en/repositories/creating-and-managing-repositories/repository-limits), and this branch has more than 130, one of them a merge commit, which `main` refuses.
-   **And never open the PR from `dev/v0.7.0` itself:** GitHub deletes the branch of a merged PR by itself (it did so with `dev/v0.6.6`), and this one must stay (step 5).
-   The way (owner's yes, 24-Dec-2026; ask once more before the last push to `main`; 0.6.6 with its 192 commits also reached `main` by a push):
-   `git fetch origin main`, `git switch -c release/v0.7.0 dev/v0.7.0`, `git rebase origin/main`, push that branch, open the PR from it, wait until CI is green, then `git push origin release/v0.7.0:main`. GitHub then shows the PR as merged.
-   The owner may push there (exception in the rules of `main`). Tried on 24-Dec-2026 in a throwaway copy, without pushing: 2 seconds, no conflict, 124 commits, the same files.
-   The tag builds a draft and then waits: GitHub asks the owner to approve (Actions > the run > Review deployments, within 30 days). Look at the draft first. Approve publishes it and starts the WinGet workflow; Reject leaves the draft.
-   The approval comes from the environment `release` (Settings > Environments, reviewer ZenQuantDev, only `v*` tags). `verify` stops the run if the reviewer is missing.
-   A failed smoke walk stops the release too. If the runner was at fault, run the job again.
-5. After the release: publish the website (below). **Keep the branch `dev/v0.7.0`:** the commits get new ids on `main`, and the older docs are in git only at `d6c77f2` on this branch.
+**0.7.0 was released on 01-Jan-2027:** `main` and tag `v0.7.0` at `26ea16f`, 46 files on the release page, banner in place. The website is public since the same day (below).
+- **Keep the branch `dev/v0.7.0`:** its commits have new ids on `main`, and the older docs are in git only at `d6c77f2` on this branch.
+- **For the next release:** CI on `release/<version>` has to be green in every check, CodeQL too, not only the test runs. "Rebase and merge" takes at most [100 commits](https://docs.github.com/en/repositories/creating-and-managing-repositories/repository-limits) and no merge commits;
+  0.7.0 went `git switch -c release/v0.7.0 dev/v0.7.0`, `git rebase origin/main`, PR, then `git push origin release/v0.7.0:main` (GitHub shows the PR as merged). Never open the PR from a `dev/` branch: GitHub deletes the branch of a merged PR.
+- **The tag** builds a draft and waits for the owner: Actions > the run > Review deployments (within 30 days). Approve there, do not publish the draft by hand: that works too, but the run then ends as "cancelled". The approval comes from the environment `release`; a failed smoke walk stops the release.
+- Never tried: updating to 0.7.0 with the built-in updater on Linux, a real ARM64 machine. The rehearsal of 25-Dec-2026 is in git (`git show 26ea16f:docs/HANDOFF.md`).
+- If CI fails with "a different thread owns it" (`EmptiedKeyTests`, seen once): not an app bug, run the job again.
 
 **0.7.1 (branch `dev/v0.7.1`, target about 18-Jan-2027; owner, 23-Dec-2026):** main topic **pairing**, for own devices and friends: plan, steps and ideas in [PAIRING.md](PAIRING.md) (parts may ship in 0.7.2 or 0.7.3).
 **Deadline (owner, 24-Dec-2026): most features are finished by 04-Jan-2027.** After that the owner has no time for big work, so everything that needs them (trying the app, choosing designs, sign-ups, texts) comes before that day.
@@ -78,24 +63,21 @@ State 25-Dec-2026, pushed, with the app code of 0.7.0 merged in (Debug and Relea
   - Fingerprints: `SongIdentifier.AppKey` is empty, so "Identify by sound" is hidden. The owner registers NullWave at acoustid.org/new-application (free) and the key goes there. Never tried with the real service.
   - Plugins leave the package with one switch: `BundlePlugins` in `NullWave.csproj` to `false`, **after** the signed list is published (`artifacts/store/PUBLISH.md`, step 6). New users then get the "Choose your plugins" window.
 - Better tags: genres from MusicBrainz as suggestions wait for the owner's numbers (Settings > Maintenance > Library health > Check).
-`main` allows no merge commits. After the release (step 4) move the new branch: `git rebase --onto origin/main dev/v0.7.0 dev/v0.7.1`.
-0.7.1 has 0.7.0 merged in since 24-Dec-2026, so this rebase asks about the same conflicts again. Note the old tip first: at the end `git diff <old tip>` must be empty.
+**On top of the released 0.7.0 since 01-Jan-2027:** 0.7.1 and 0.7.2 were moved onto `main`, without merge commits and without the old copies of 0.7.0 commits. Their commits have new ids: a clone from before needs `git fetch` and `git reset --hard origin/<branch>` (nothing unpushed may be in it).
+Keep it so: do not merge `main` into them, rebase; 0.7.2 stays on top of 0.7.1.
 The owner approves the release by hand.
 
 **Owner answers of 24-Dec-2026** (sync, phone, download button, full-screen player, bugs before a release): [PROJECT.md](PROJECT.md), "Owner answers of 24-Dec-2026".
 
 **Waiting for the owner:**
-- **Release reminder:** a scheduled task ("NullWave 0.7.0 release day") writes to the owner on 02-Jan-2027 at 10:00 (UTC+4). The PC has to be on with Remote Control running. It only reads.
-  Its text still names the "Rebase and merge" button: follow step 4 above instead.
 - **Song history (0.7.2):** own table (A) or columns in the streak's table (B)? Proposed: A. This and the other questions on the new features: [NEXT-FEATURES.md](NEXT-FEATURES.md), "Questions for the owner".
 - **Copied links** (0.7.1): the Add box and Profile offer what you copied, and nothing is looked up before you press the button. `PRIVACY.md` says so. In 0.7.0 reading the clipboard does nothing.
-- **Website:** `pwsh site/build.ps1 -Out site-out`, look at it, best also on the S25. The changed legal texts (`PRIVACY.md`, `DISCLAIMER.md`, `SECURITY.md`, `site/legal.body.html`) need the owner's eye.
-  **After** the 0.7.0 release: Settings > Pages > GitHub Actions, run the Website workflow on `main` with "publish". It refuses while the newest release is older than the source.
-  Then: put the address into the repository's "Website" field, give `sitemap.xml` to Google Search Console and Bing Webmaster Tools, share a link once to see the preview,
-  and add the `winget` command to the download page when the WinGet PR is merged.
-  Not checked: Chrome, Safari, real phones (also how smooth the snow is), a click on "Install in NullWave" in a browser.
-- **Other stores** (Scoop, Copr, Chocolatey, AUR, Flathub): rules and steps are in [PUBLISHING.md](PUBLISHING.md). For Flathub the owner writes the manifest and the pull request, not an AI session. AUR needs an account; the corrected draft on `dev/v0.7.1` (`1abf11a`) was built and installed on Arch.
-- WinGet PR https://github.com/microsoft/winget-pkgs/pull/513610: validation passed, waits for a moderator (still open 23-Dec-2026). After the merge: install line in README, then the
+- **Website:** public since 01-Jan-2027: <https://zenquantdev.github.io/NullWave/>, in the repository's "Website" field, confirmed in Google Search Console with a tag in `site/template.html` (keep it), `sitemap.xml` sent.
+  Publish again after a change on `main`: run the Website workflow there with "publish". It refuses while the newest release is older than the source. Try a change first with `pwsh site/build.ps1 -Out site-out`.
+  All 12 pages were checked live in Edge at 1366 and 384 px. Left: the owner reads the legal pages (`PRIVACY.md`, `DISCLAIMER.md`, `SECURITY.md`, `site/legal.body.html`); Google should have read the sitemap by about 04-Jan-2027; Bing Webmaster Tools;
+  the `winget` command on the download page when the WinGet PR is merged. Not checked: Safari, real phones, a click on "Install in NullWave" in a browser.
+- **Other stores** (Scoop, Copr, Chocolatey, AUR, Flathub): rules and steps are in [PUBLISHING.md](PUBLISHING.md). For Flathub the owner writes the manifest and the pull request, not an AI session. AUR needs an account; the corrected draft on `dev/v0.7.1` (`756fcb3`) was built and installed on Arch.
+- WinGet PR https://github.com/microsoft/winget-pkgs/pull/513610: sent for 0.6.6, validation passed, waits for a moderator (NullWave is not in the WinGet list yet, 01-Jan-2027). `winget.yml` skipped 0.7.0, because there is no token yet. After the merge: install line in README, then the
   `WINGET_TOKEN` secret (classic token, `public_repo`) so `winget.yml` can send later versions.
 - Three playlists added 21-Dec 23:16-23:17 have to be added again.
 - SignPath: put off by the owner on 23-Dec-2026 (it wants independent reviews of the project first).
@@ -163,7 +145,7 @@ The owner approves the release by hand.
 
 ## Plugin index repo `ZenQuantDev/NullWave-plugins`
 - Public, SHA-256 object format (`actions/checkout` does not work; the workflows fetch by hand). `main` is protected: PR and the check `validate` required, owner bypass.
-- CI `verify` runs `verify-index` from `ZenQuantDev/NullWave` at `dev/v0.7.0`: switch it to `main` after the release, then make it required.
+- CI `verify` runs `verify-index` from `ZenQuantDev/NullWave` at `dev/v0.7.0`: switch it to `main` now that 0.7.0 is out, then make it required.
 - `plugins.json` has SomaFM and laut.fm 1.0.0 since 23-Dec-2026, signed by the owner (`serial` 1). Do not pack them again: the hashes are in the list. The clone with the zips is in
   `artifacts/` on the owner's PC, not in git. Steps for the next plugin or version (owner only, the key stays on the owner's PC): `plugins/store/README.md`.
 
