@@ -12,8 +12,7 @@ Contents:
 
 ## Writing a NullWave plugin
 
-Plugin API **1.3** (what each version added: [CHANGELOG](../plugins/NullWave.Plugins.Contracts/CHANGELOG.md)). This guide describes what the app does today. Design notes and history are in
-[PLUGIN-ROADMAP.md](#plugin-system-nullwave-vs-nuclear-and-the-v066-plan) and [PLUGIN-IMPLEMENTATION-GUIDE.md](#plugin-system-implementation-guide-v066).
+Plugin API **1.3** (what each version added: [CHANGELOG](../plugins/NullWave.Plugins.Contracts/CHANGELOG.md)). This guide describes what the app does today.
 
 > A plugin installed from a folder or zip runs inside NullWave with its full rights. The permissions in `plugin.json` are shown to the user
 > and limit the `host` services; they are not a sandbox. Plugins from the store run in their own process (section 8).
@@ -229,8 +228,8 @@ settings. Updating keeps them. Other settings are kept.
 
 ### 8. The plugin store
 
-The app side is built (Settings > Integrations: Refresh, Install, Update; `nullwave://plugin/install?id=<id>` links from the website do the same as Install). The signing key is real (the private half is kept by the maintainer, off the repo). The package format and signing tool are in
-[PLUGIN-STORE.md](#plugin-store-phase-6-decision-d2). Store plugins may be of every kind except `Download` and `Search`, may ask for network
+Settings > Integrations: Refresh, Install, Update; `nullwave://plugin/install?id=<id>` links from the website do the same as Install. The package format and signing tool are in
+[Plugin store](#plugin-store). Store plugins may be of every kind except `Download` and `Search`, may ask for network
 access only, and run in a separate process without events or pop-ups. Only NullWave's own plugins (Last.fm, OpenWeather and so on) may also use keys, and only the ones named in their `plugin.json`.
 
 ### Start from the template

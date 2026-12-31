@@ -19,8 +19,6 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   Library health > Check > "Read genres from the files". Nothing is looked up online, and tags you have stay.
 - **Copied links**: the "Add track" box offers the link you copied, and Profile offers to compare with a copied profile code. Nothing happens until you press the button.
   Settings > General > "Offer copied links" turns it off.
-- **Small screens**: the window opens inside the screen. Before, its title bar could be above the top edge (1366 x 768, or Full HD at 150 %).
-- **Shuffled library**: with crossfade or gapless playback on, songs that could not fade in were skipped for the rest of the round.
 - **A link is no longer lost when you close NullWave right after adding it**: while it is still being looked up, NullWave now asks like it does for running downloads.
 - **Other model** (Settings > Smart features): type the name of any Ollama model that is not in the list to download and use it.
 - **"Finish setting up"** at the top of the library after setup: what is still missing, with one button for each point.
@@ -44,19 +42,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
-- The Files page showed some MP3 files about 15 % too long.
 - Listening to a YouTube result in the online search failed, and the player called it radio.
 - The profile shows photos of your top artists instead of a person icon (from Deezer or Last.fm, if that plugin and automatic lookups are on). Photos seen once stay available offline.
 - A search in a playlist that finds nothing no longer says that the playlist is empty.
-- Artist info: songs saved from a channel such as "Crystal Castles official" get the biography, photo and fans of the artist.
-- Artist info: the biography appears at once instead of waiting up to 8 seconds for a slow source (MusicBrainz is often busy).
-- "Roxy Music" and other artists whose name ends in the word "Music" keep their full name. Songs saved before as "Roxy" stay as they are until you edit them.
 
 ### Security
 
 - The separate process of a store plugin gets only a short list of harmless environment variables. Before, it got everything except NullWave's own.
 
-## [0.7.0] - 02-Jan-2027
+## [0.7.0] - 01-Jan-2027
 
 "Christmas Rose".
 

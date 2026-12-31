@@ -23,12 +23,11 @@ public class ScreenFitTests
     }
 
     [Fact]
-    public Task A_window_whose_smallest_size_is_too_big_still_fits() => SettingsViewBindingTests.Session.Dispatch(() =>
+    public Task Every_window_that_opens_fits_the_screen_even_with_a_smallest_size_above_it() => SettingsViewBindingTests.Session.Dispatch(() =>
     {
         var window = new Window { Width = 9000, Height = 8000, MinWidth = 9000, MinHeight = 8000 };
         window.Show();
         var area = window.Screens.ScreenFromWindow(window)!.WorkingArea;
-        ScreenFit.Apply(window, onlyWhenTooBig: true);
         Assert.InRange(window.MinWidth, 1, area.Width / window.RenderScaling);
         Assert.InRange(window.MinHeight, 1, area.Height / window.RenderScaling);
         Assert.Equal(window.MinWidth, window.Width);

@@ -201,7 +201,7 @@ Not tried: starting the portable version from the stick, and pulling the real st
 - When a song cannot start because its file is gone, the player shows the length of the song before it.
 - Closing NullWave or "Restart to update" in the first seconds after adding a YouTube link does not ask, and the link is gone (seen once on Windows, 24-Dec-2026). Cause, read in the code: `TrackInputViewModel.AddTrackAsync`
   waits for the lookup (needed for the "split this mix?" question) before the song is in the library, and `MainWindow.MustAsk` knows only downloads. Idea: count a running add as busy too.
-  Users of 0.7.0 do not have this gap: the question is still hidden, so without `--dev` the song is saved at once (the Windows copy did run in dev mode). Fixed and tried in the 0.7.1 work.
+  Users of 0.7.0 do not have this gap: the question is still hidden, so without `--dev` the song is saved at once (the Windows copy did run in dev mode). **Fixed in 0.7.1**: a running add counts as busy.
 - The last song of a playlist plays a second time in its own place when it was queued by hand or moved up in the queue, and comes back when it was taken out of the queue. In library order the
   songs after the playing one can play again after the end when an earlier song was queued by hand.
 - Moving a song in the playing playlist, or putting one back in the middle, rebuilds the automatic part of the queue, so an order made there by hand is lost.

@@ -237,7 +237,7 @@ radio catalog never blocks the UI.
    (loads `<data>/plugins/<name>/plugin.json` in **isolated `AssemblyLoadContext`** instances, with
    manifest validation, a path-traversal guard, an 8 s per-plugin timeout, and a `minHostVersion`
    gate) → `PlaybackService` LibVLC init → `BitmapPrewarm`.
-3. Providers register in `ProviderRegistry` (`yt-dlp` built in; NullWave's own plugins `lastfm`, `openweather`, `ollama`, `radiobrowser`, and, off until switched on, the step 3b providers in [more providers research and implementation guide v066 step 3b](PLUGINS.md#more-providers-research-and-implementation-guide-v066-step-3b)).
+3. Providers register in `ProviderRegistry` (`yt-dlp` built in; NullWave's own plugins `lastfm`, `openweather`, `ollama`, `radiobrowser`, and, off until switched on, the [other providers](PLUGINS.md#bundled-providers)).
    Downloads (every path, through `DownloadService.DownloadsAllowed`) and metadata enrichment
    follow the active provider per kind chosen in Settings → Integrations. A user plugin loads only
    if `PluginTrust` finds a matching approval (SHA-256 of the plugin folder); otherwise it waits

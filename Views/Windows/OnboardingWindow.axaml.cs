@@ -9,7 +9,6 @@ using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
-using NullWave.Helpers;
 using NullWave.ViewModels;
 using Serilog;
 
@@ -103,14 +102,6 @@ public partial class OnboardingWindow : Window
     private const double CompactBelow = 900;
 
     private void ApplyLayoutMode(double width) => Classes.Set("compact", width < CompactBelow);
-
-    // Fit small screens (720 px tall does not fit a 768 px laptop with a taskbar), then fade the window in.
-    private void OnOpenedFitScreen(object? sender, EventArgs e)
-    {
-        ScreenFit.Apply(this);
-        ApplyLayoutMode(Width);
-        Opacity = 1;
-    }
 
     public OnboardingWindow(SettingsViewModel settings) : this()
     {

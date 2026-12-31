@@ -1,7 +1,7 @@
 # Handoff (25-Dec-2026)
 
 The one summary of the current state; other docs point here. Read this, then [PROJECT.md](PROJECT.md) (rules and decisions), then [ROADMAP.md](../ROADMAP.md) (all open work).
-Branch `dev/v0.7.0`, release 02-Jan-2027. Finished work is in [CHANGELOG.md](../CHANGELOG.md).
+Branches: `dev/v0.7.0` (release 02-Jan-2027) and `dev/v0.7.1` (this one, about 18-Jan-2027). Finished work is in [CHANGELOG.md](../CHANGELOG.md).
 The docs were cleaned up on 23-Dec-2026: older records, diaries and full specs of built features are in git at commit `d6c77f2` (`git show d6c77f2:docs/<file>`).
 
 ## Start here
@@ -71,12 +71,16 @@ State 25-Dec-2026, pushed, with 0.7.0 up to `2fbe4b8` merged in (Debug and Relea
   - Plugins leave the package with one switch: `BundlePlugins` in `NullWave.csproj` to `false`, **after** the signed list is published (`artifacts/store/PUBLISH.md`, step 6). New users then get the "Choose your plugins" window.
 - Better tags: genres from MusicBrainz as suggestions wait for the owner's numbers (Settings > Maintenance > Library health > Check).
 Fixes for 0.7.0 go to `dev/v0.7.0` first and are then taken over into `dev/v0.7.1`.
-`main` allows no merge commits: use "Rebase and merge" for 0.7.0, then move the new branch: `git rebase --onto origin/main dev/v0.7.0 dev/v0.7.1`. The owner approves the release by hand.
+`main` allows no merge commits. After the release (step 4) move the new branch: `git rebase --onto origin/main dev/v0.7.0 dev/v0.7.1`.
+0.7.1 has 0.7.0 merged in since 24-Dec-2026, so this rebase asks about the same conflicts again. Note the old tip first: at the end `git diff <old tip>` must be empty.
+The owner approves the release by hand.
+
+**Owner answers of 24-Dec-2026** (sync, phone, download button, full-screen player, bugs before a release): [PROJECT.md](PROJECT.md), "Owner answers of 24-Dec-2026".
 
 **Waiting for the owner:**
-- Website (rebuilt 23-Dec-2026 with the design system: light, dark and true black, Plugins and Legal pages, CC0 pictures): `pwsh site/build.ps1 -Out site-out`, look at it,
-  best also on the S25. The changed legal texts (`PRIVACY.md`, `DISCLAIMER.md`, `SECURITY.md`, `site/legal.body.html`) need the owner's eye. **After** the 0.7.0 release: Settings > Pages > GitHub Actions, run the Website workflow on `main`
-  with "publish". It refuses while the newest release is older than the source.
+- **Copied links** (0.7.1): the Add box and Profile offer what you copied, and nothing is looked up before you press the button. `PRIVACY.md` says so. In 0.7.0 reading the clipboard does nothing.
+- **Website:** `pwsh site/build.ps1 -Out site-out`, look at it, best also on the S25. The changed legal texts (`PRIVACY.md`, `DISCLAIMER.md`, `SECURITY.md`, `site/legal.body.html`) need the owner's eye.
+  **After** the 0.7.0 release: Settings > Pages > GitHub Actions, run the Website workflow on `main` with "publish". It refuses while the newest release is older than the source.
   Then: put the address into the repository's "Website" field, give `sitemap.xml` to Google Search Console and Bing Webmaster Tools, share a link once to see the preview,
   and add the `winget` command to the download page when the WinGet PR is merged.
   Not checked: Chrome, Safari, real phones (also how smooth the snow is), a click on "Install in NullWave" in a browser.

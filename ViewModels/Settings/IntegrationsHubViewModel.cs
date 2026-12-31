@@ -195,7 +195,6 @@ public partial class IntegrationsHubViewModel : ObservableObject
 
         Categories = keys.Select(k => new CategoryChipViewModel(k, k == Category)).ToList();
         OnPropertyChanged(nameof(Categories));
-        Category = selectedKey;
 
         if (keys.Contains(Category)) Refilter();
         else Category = "All"; // filters again
