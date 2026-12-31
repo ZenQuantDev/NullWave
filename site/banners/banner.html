@@ -55,7 +55,7 @@ const say = {
   quiet: { h: ['No ads.', 'Just music.'], t: tall ? 'No account and no tracking either.\nA free player for Windows and Linux.' : (wide ? 'No account, no tracking, no cost' : 'NullWave. No account, no tracking.') },
   app: { h: tall ? ['Your music,', 'from everywhere,', 'in one library'] : ['Your music, from everywhere,', 'in one library'], t: tall ? 'A free player for Windows and Linux' : 'NullWave, free for Windows and Linux' },
 }[design];
-if (strip) say.h = [say.h.join(' ')];
+const head = say.h.join(strip ? ' ' : '\n');
 const root = document.documentElement, trim = document.getElementById('trim'), set = (k, v) => root.style.setProperty(k, v + 'px');
 root.className = get('look', 'dark') + (wide ? ' wide' : square ? ' square' : '');
 document.body.style.cssText = `width:${w + 2 * bleed}px;height:${h + 2 * bleed}px`;
@@ -65,7 +65,7 @@ const side = 7 * u, above = story ? h * .135 : side, below = story ? h * .18 : t
 root.style.setProperty('--pad', `${above}px ${side}px ${below}px ${left}px`);
 set('--u', u); set('--pad-side', side); set('--qr', (wide ? 46 : design === 'app' ? 32 : 52) * u);
 const card = code ? '<div id="qr"><img src="qr.svg" alt=""></div>' : '';
-trim.innerHTML = `<div class="brand"><img src="../../Assets/Logo/nullwave.svg" alt="">NullWave</div><h1>${say.h.join('\n')}</h1>
+trim.innerHTML = `<div class="brand"><img src="../../Assets/Logo/nullwave.svg" alt="">NullWave</div><h1>${head}</h1>
 <div id="band">${design === 'app' ? '<img class="app" src="../img/library-dark.webp" alt="">' : ''}${wide ? '' : card}</div>
 <div id="foot"><p id="say">${say.t}</p><p id="more">${code ? 'Scan the code or type ' : ''}<b>zenquantdev.github.io/NullWave</b></p></div>
 ${wide ? card : ''}

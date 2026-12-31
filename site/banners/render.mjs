@@ -20,10 +20,12 @@ const jobs = [
 ];
 
 const types = { '.html': 'text/html', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.woff2': 'font/woff2' };
+// Only the files a banner needs, listed before the start: an address is looked up here and never used as a path.
+const files = new Map(['site', 'Assets/Logo'].flatMap((d) => fs.readdirSync(path.join(root, d), { recursive: true, withFileTypes: true }))
+  .filter((e) => e.isFile()).map((e) => path.join(e.parentPath, e.name)).map((f) => ['/' + path.relative(root, f).replaceAll(path.sep, '/'), f]));
 const server = http.createServer((q, r) => {
-  const file = path.join(root, decodeURIComponent(q.url.split('?')[0]));
-  // Only the files a banner needs, so nothing else of the folder can be read while this runs.
-  if (![path.join(root, 'site'), path.join(root, 'Assets/Logo')].some((d) => file.startsWith(d + path.sep)) || !fs.existsSync(file)) { r.writeHead(404); return r.end(); }
+  const file = files.get(decodeURIComponent(q.url.split('?')[0]));
+  if (!file) { r.writeHead(404); return r.end(); }
   r.writeHead(200, { 'content-type': types[path.extname(file)] ?? 'application/octet-stream' });
   fs.createReadStream(file).pipe(r);
 });
