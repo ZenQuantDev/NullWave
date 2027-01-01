@@ -1,13 +1,13 @@
 # NullWave - Roadmap
 
-> Last updated: 27-Dec-2026. This file lists open work only. What is finished is in [CHANGELOG.md](CHANGELOG.md); the old list of phases 1 to 34 is in git at commit `d6c77f2`.
+> Last updated: 01-Jan-2027. This file lists open work only. What is finished is in [CHANGELOG.md](CHANGELOG.md); the old list of phases 1 to 34 is in git at commit `d6c77f2`.
 
 ## Release plan
 
 | Version | Name | What |
 | --- | --- | --- |
 | v0.5.0 to v0.6.6 | "Blue Orchid" (0.5.0), "Oxeye Daisy" (0.6.0) | Shipped, 0.6.6 on 20-Dec-2026. See [CHANGELOG.md](CHANGELOG.md) |
-| **v0.7.0** | "Christmas Rose", target 2-3 Jan 2027 | Feature-complete and **closed** since 25-Dec-2026: no more commits, only the release is left |
+| **v0.7.0** | "Christmas Rose" | Released 01-Jan-2027, with the website |
 | **v0.7.1** | "The Great Wave", target about 18 Jan 2027, end of January is fine too | **Bug fixes and similar, no new features** (owner, 25-Dec-2026). Already planned or built: **pairing** for own devices and friends, the main topic ([docs/PAIRING.md](docs/PAIRING.md); parts may move to 0.7.2 or 0.7.3). Also: finish and show what is still hidden behind `--dev`, better tags, convert songs and covers, saved fingerprints, more plugins in the store |
 | **v0.7.2** | a painting | **New features**: the 14 in [docs/NEXT-FEATURES.md](docs/NEXT-FEATURES.md) (parts may come later). Also lasting song keys (computed on the PC, no network), which the phone server needs; quality-of-life items |
 | **v0.7.3** | a painting | Planned so far: "Send to phone" straight to a phone on a USB cable, remembering what was sent, without Syncthing (not looked into yet) |
@@ -23,17 +23,15 @@ Major releases get flower names, minor ones painting names ([docs/PROJECT.md](do
    `dotnet test tests/NullWave.Tests`, update the docs, never change user data without a backup.
 4. Do not rebuild what exists: search the code first. Most ideas from 2026 are already built.
 
-## 0.7.0: what is left
+## 0.7.0 (released): what is left
 
 | Item | Left | Design |
 | --- | --- | --- |
 | Hand checks | the open boxes in [docs/HOME-TESTS.md](docs/HOME-TESTS.md) and section B of [docs/FEDORA-CHECKLIST-0.7.0.md](docs/FEDORA-CHECKLIST-0.7.0.md) | - |
 | ARM64 | tested 24-Dec-2026 on GitHub's ARM64 machines (job `smoke-arm64`): Windows portable and Linux tar.gz walk through all 77 steps, 0 failed. Left: playing a song, the installer and the AppImage; needs a real ARM64 machine | - |
-| Release rehearsal | **done** 25-Dec-2026 (run 51749572499, all green): the x64 packages passed on Windows and on Fedora, the ARM64 ones walked through all steps on GitHub ([HANDOFF](docs/HANDOFF.md), step 3) | - |
 | Density modes, Christmas Rose | owner review (17e, 18) | 17, 18 |
-| Website | publish it after the release | 21 |
+| Website | public since 01-Jan-2027. Left: Safari, a real phone, Bing | 21 |
 | Stable or test versions switch | check with a real published beta | 23 |
-| Getting 0.7.0 onto `main` | the "Rebase and merge" button takes at most 100 commits, the branch has more than 130: use the steps in [HANDOFF](docs/HANDOFF.md), step 4; the owner agreed to the way, the last push needs one more yes | - |
 | WinGet | [PR 513610](https://github.com/microsoft/winget-pkgs/pull/513610) waits for a moderator; then the README line and the `WINGET_TOKEN` secret | 12c |
 
 ## 0.7.1
