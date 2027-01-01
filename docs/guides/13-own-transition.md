@@ -10,7 +10,7 @@
 
 ## What it does
 
-In a playlist, the song menu has "Transition to the next song…". You set where song A ends, where B starts and the overlap, and can listen. It sounds like that whenever B follows A. A small icon in the "Status" column of the first song marks it.
+In a playlist, the song menu has "Transition to the next song…". You set where song A ends, where B starts and the overlap, and can listen. It sounds like that whenever B follows A. A small button on the line between the two songs marks it and shows the overlap in seconds; a click opens the editor again.
 
 ## Where the code is
 

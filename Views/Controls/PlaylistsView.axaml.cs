@@ -55,6 +55,12 @@ public partial class PlaylistsView : DockPanel
         BuildRowMenu(track).ShowAt(btn);
     }
 
+    private void OnTransitionMarkClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainViewModel root && Menus.TrackMenu.SongAt(sender as Visual) is { } song && root.Playlist.BeforeTransition(song) is { } before)
+            _ = Menus.TrackMenu.TransitionAsync(root, before, song);
+    }
+
     private MenuFlyout BuildRowMenu(Track track)
     {
         if (DataContext is not MainViewModel root) return new MenuFlyout();

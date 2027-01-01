@@ -192,7 +192,14 @@ public sealed class TransitionTests : IDisposable
             _transitions.Save(_a, _b, Early);
             _transitions.Save(_a, _c, Early); // not next to each other
             Avalonia.Threading.Dispatcher.UIThread.RunJobs();
-            Assert.Equal([_a.Id], page.OwnTransitions);
+            Assert.Equal([new(_b.Id, Early)], page.OwnTransitions); // the mark is drawn in the lower row
+            Assert.Same(_a, page.BeforeTransition(_b));
+            Assert.Null(page.BeforeTransition(_a)); // the first one
+
+            var longer = Early with { Fade = Early.Fade + TimeSpan.FromSeconds(1) };
+            _transitions.Save(_a, _b, longer);
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            Assert.Equal(longer, page.OwnTransitions[_b.Id]); // the mark shows the new length
 
             page.CurrentSort = SortField.Title;
             Assert.Empty(page.OwnTransitions);

@@ -14,8 +14,8 @@ public partial class PlaylistViewModel
 {
     private TransitionService? _transitions;
 
-    /// <summary>The songs that go into the next one in the user's own way; empty while the page shows another order.</summary>
-    public IReadOnlyList<Guid> OwnTransitions { get; private set; } = [];
+    /// <summary>The user's own transitions on this page, by the song they lead to; empty while the page shows another order.</summary>
+    public IReadOnlyDictionary<Guid, Transition> OwnTransitions { get; private set; } = new Dictionary<Guid, Transition>();
 
     public void AttachTransitions(TransitionService transitions)
     {
@@ -32,13 +32,19 @@ public partial class PlaylistViewModel
         return at >= 0 && at < FilteredTracks.Count - 1 && FilteredTracks[at + 1] is var next && Usable(track) && Usable(next) ? next : null;
     }
 
+    /// <summary>The song before this one, when <see cref="NextForTransition"/> gives this one for it.</summary>
+    public Track? BeforeTransition(Track track) =>
+        FilteredTracks.IndexOf(track) is > 0 and var at && NextForTransition(FilteredTracks[at - 1]) == track ? FilteredTracks[at - 1] : null;
+
     private static bool Usable(Track t) => t.MediaType == MediaType.Music && t.Duration > TimeSpan.Zero && File.Exists(t.FilePath);
 
     private void RefreshTransitions()
     {
-        IReadOnlyList<Guid> own = _transitions == null || !IsDragReorderEnabled ? []
-            : FilteredTracks.Zip(FilteredTracks.Skip(1)).Where(p => _transitions.Find(p.First, p.Second) != null).Select(p => p.First.Id).ToList();
-        if (own.SequenceEqual(OwnTransitions)) return;
+        var own = new Dictionary<Guid, Transition>();
+        if (_transitions != null && IsDragReorderEnabled)
+            foreach (var (from, to) in FilteredTracks.Zip(FilteredTracks.Skip(1)))
+                if (_transitions.Find(from, to) is { } transition) own[to.Id] = transition;
+        if (own.Count == OwnTransitions.Count && !own.Except(OwnTransitions).Any()) return;
         OwnTransitions = own;
         OnPropertyChanged(nameof(OwnTransitions));
     }

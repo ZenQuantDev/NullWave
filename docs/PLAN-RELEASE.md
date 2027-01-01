@@ -157,11 +157,11 @@ It checks, for the `<Version>` in `NullWave.csproj` (called V):
 
 ## Task 4: prepare 0.7.1
 
-- [ ] **Step 1: the branch.** `release/v0.7.1` starts at the local `move2/v0.7.1` (0.7.1 already on top of `main`, 30 commits), then `git rebase origin/main`, then `git cherry-pick -X theirs e309c4c c043f84` ("theirs" is 0.7.1 here; only documents conflict). In a conflict the side of 0.7.1 wins, except in `.github/workflows/`.
-- [ ] **Step 2: compare.** `git diff origin/dev/v0.7.1 release/v0.7.1 --stat` may show only files that `main` got after the branches parted (workflows, `tools/check-release.sh`, packaging, website) and documents. Any `.cs` or `.axaml` file in the list is a mistake.
-- [ ] **Step 3: check.** `bash tools/check-release.sh 0.7.0` ends with `0.7.1`. Debug and Release build without warnings, all tests pass (2,780 on `dev/v0.7.1`).
-- [ ] **Step 4: try the packages.** Push the branch (after a yes) and start "Release" on it by hand. The owner tries `Setup.exe` from the artifacts: update from 0.7.0, library still there.
-- [ ] **Step 5: pull request** to `main` with the 8 hand tests of `docs/PLAN-0.7.1-FIXES.md` as a list. Fewer than 100 commits and no merge commits, so "Rebase and merge" works. The required checks and CodeQL are green.
+- [x] **Step 1: the branch.** `release/v0.7.1` starts at the local `move2/v0.7.1` (0.7.1 already on top of `main`, 30 commits), then `git rebase origin/main`, then `git cherry-pick -X theirs e309c4c c043f84` ("theirs" is 0.7.1 here; only documents conflict). In a conflict the side of 0.7.1 wins, except in `.github/workflows/`.
+- [x] **Step 2: compare.** `git diff origin/dev/v0.7.1 release/v0.7.1 --stat` may show only files that `main` got after the branches parted (workflows, `tools/check-release.sh`, packaging, website) and documents. Any `.cs` or `.axaml` file in the list is a mistake.
+- [x] **Step 3: check.** `bash tools/check-release.sh 0.7.0` ends with `0.7.1`. Debug and Release build without warnings, all tests pass (2,780 on `dev/v0.7.1`).
+- [x] **Step 4: try the packages.** Push the branch (after a yes) and start "Release" on it by hand. The owner tries `Setup.exe` from the artifacts: update from 0.7.0, library still there.
+- [x] **Step 5: pull request** to `main` with the 8 hand tests of `docs/PLAN-0.7.1-FIXES.md` as a list. Fewer than 100 commits and no merge commits, so "Rebase and merge" works. The required checks and CodeQL are green.
 - [ ] **Step 6: the owner merges.** Expected after about 10 minutes: one draft "NullWave v0.7.1 - "The Great Wave"" with 46 files, and a run that waits.
 - [ ] **Step 7: 18-Jan-2027, the owner approves.** Then check: the release is the latest one, tag `v0.7.1` is on `main`, an installed 0.7.0 offers the update, the website is published.
 

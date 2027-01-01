@@ -7,7 +7,7 @@ The docs were cleaned up on 23-Dec-2026: older records, diaries and full specs o
 ## Start here
 
 **Now (01-Jan-2027): this is `dev/v0.7.3`,** made from `dev/v0.7.2`, for bug fixes and improvements overall (owner). The version still says 0.7.2. The owner starts each topic; the list: [PLAN-0.7.3.md](PLAN-0.7.3.md).
-- **0.7.1 and 0.7.2 are finished and pushed (01-Jan-2027): no commits there any more** (owner). Both wait only for the owner's hand tests and their release. The 8 tests of 0.7.1 are in `docs/PLAN-0.7.1-FIXES.md` on `dev/v0.7.1`, those of 0.7.2 in [TESTING.md](TESTING.md), part 9. Neither has a banner yet.
+- **0.7.1 and 0.7.2 are finished and pushed (01-Jan-2027): no commits there any more** (owner). Both wait only for the owner's hand tests and their release. **0.7.1 is in pull request 37** (branch `release/v0.7.1`; it alone has the fix of the Spotify link, 0.7.3 has it too). The owner merges it, and approves the release on 18-Jan-2027. Updating 0.7.0 to 0.7.1 was tried in Windows Sandbox, with the installer and with the update package: songs, playlist and settings stay. The owner's tests of 01-Jan-2027 were made on 0.7.3, not on 0.7.1. The 8 tests of 0.7.1 are in `docs/PLAN-0.7.1-FIXES.md` on `dev/v0.7.1`, those of 0.7.2 in [TESTING.md](TESTING.md), part 9. Neither has a banner yet.
 - **Done in 0.7.3 (01-Jan-2027, Windows laptop):**
   - The app no longer stalls for seconds during several downloads (cause and numbers: [PLAN-0.7.2.md](PLAN-0.7.2.md), "Seen in the log"). A download started with the play button was measured too: no hitch over 0.25 s.
   - The search for songs of a playlist file stops at once when YouTube blocks it; it could start a few more lookups. This also made `SongFinderTests.Five_failures...` unreliable.
@@ -15,11 +15,12 @@ The docs were cleaned up on 23-Dec-2026: older records, diaries and full specs o
   - Review of the above and a third speed round (numbers, causes and what was left alone: [PLAN-0.7.2.md](PLAN-0.7.2.md), "Speed, third round"): a link is looked up once instead of twice and with fewer questions; songs leave playlists and the playing list together; three faults in how the output of yt-dlp and ffmpeg is read.
   - Security check of the whole app: two gaps closed (pictures that claim a huge size, programs planted in the start folder), the rest found in order ([PLAN-0.7.2.md](PLAN-0.7.2.md), "Security check"). What is encrypted and what is not is in [SECURITY.md](../SECURITY.md).
   - The same code written twice is now there once (YouTube ids, sorting, colour picker, ffmpeg, writing small files, small helpers): about 360 lines less. What is open: [CODE-STRUCTURE.md](CODE-STRUCTURE.md).
-  - Debug and Release build without warnings, all 3567 tests pass on Windows. Not run on Linux by hand.
+  - A Spotify link takes the YouTube result that is about as long as the song; it took the first one, which can be a mix of 20 minutes. Your own transition is marked between the two songs ([guide 13](guides/13-own-transition.md)).
+  - Debug and Release build without warnings, all 3573 tests pass on Windows. Not run on Linux by hand.
   - Every push is also tested on Fedora and Arch in containers on GitHub (state: [PLAN-0.7.3.md](PLAN-0.7.3.md), part 2).
 - **Everything that can go into 0.7.3, with the approved Docker checks, the dates of the three releases and the wish for a one-click release: [PLAN-0.7.3.md](PLAN-0.7.3.md).**
 - **Next in 0.7.3, in this order:**
-  1. Before 18-Jan-2027: the one-click release. Approved on 01-Jan-2027; the script and the workflow are on `dev/v0.7.3`. The branch `main` is allowed in the GitHub environment `release`. On `main` since 01-Jan-2027 (pull request 36; the run ended after `plan`, as it should). Next: prepare 0.7.1 ([PLAN-RELEASE.md](PLAN-RELEASE.md), tasks 3 and 4).
+  1. Before 18-Jan-2027: the one-click release. Approved on 01-Jan-2027; the script and the workflow are on `dev/v0.7.3`. The branch `main` is allowed in the GitHub environment `release`. On `main` since 01-Jan-2027 (pull request 36; the run ended after `plan`, as it should). Next: the merge of pull request 37 ([PLAN-RELEASE.md](PLAN-RELEASE.md), task 4, step 6).
   2. On the Fedora laptop: try five downloads at once, and look at the gear instead of the logo in the dock (`tar.gz`).
   3. Owner decides: "Send to phone" straight over USB (a new feature, not looked into yet).
   4. Keep an eye on `SettingsViewBindingTests.A_painting_ends_the_slideshow...`: it failed once on 0.7.1 and the error was not written down. Save the output if it happens again.

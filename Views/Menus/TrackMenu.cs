@@ -138,7 +138,7 @@ public static class TrackMenu
         if (made is > 0) ToastService.Instance.Show(string.Format(LocalizationService.Instance["TrackEdit_Done"], made), Models.ToastType.Success);
     }
 
-    private static async System.Threading.Tasks.Task TransitionAsync(MainViewModel root, Track track, Track next)
+    internal static async System.Threading.Tasks.Task TransitionAsync(MainViewModel root, Track track, Track next)
     {
         Dialogs.TransitionDialog? dialog = null;
         void Ended(Track t) => dialog?.PreviewEnded(t);

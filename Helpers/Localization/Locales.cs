@@ -531,7 +531,7 @@ public static partial class Locales
         ["Transition_Whole"] = "Show the whole songs",
         ["Transition_Hint"] = "Click a picture to choose the moment. Between the two lines both songs are heard.",
         ["Transition_BadRange"] = "Both moments must be inside their songs.",
-        ["Transition_Mark"] = "Your own transition to the next song",
+        ["Transition_Mark"] = "Your own transition between these two songs. Click to change it.",
         ["TrackEdit_CropDesc"] = "Makes a new track from the part between these two times.",
         ["TrackEdit_SplitDesc"] = "Makes one new track for each part between the times you list.",
         ["TrackEdit_From"] = "From (e.g. 1:30)",

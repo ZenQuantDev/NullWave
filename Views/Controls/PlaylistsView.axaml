@@ -200,6 +200,23 @@
                     <Style Selector="Border.track-row.selected">
                         <Setter Property="Background" Value="{StaticResource BrushAccentDim}"/>
                     </Style>
+                    <!-- A row cuts off what stands out of it; the transition mark reaches into the row above. -->
+                    <Style Selector="ListBoxItem">
+                        <Setter Property="ClipToBounds" Value="False"/>
+                    </Style>
+                    <Style Selector="Button.transition-mark">
+                        <Setter Property="Height" Value="18"/>
+                        <Setter Property="MinHeight" Value="0"/>
+                        <Setter Property="Padding" Value="6,0"/>
+                        <Setter Property="Margin" Value="20,-13,0,0"/>
+                        <Setter Property="HorizontalAlignment" Value="Left"/>
+                        <Setter Property="VerticalAlignment" Value="Top"/>
+                        <Setter Property="CornerRadius" Value="{StaticResource RadiusFull}"/>
+                        <Setter Property="Background" Value="{StaticResource BrushElevated}"/>
+                        <Setter Property="BorderBrush" Value="{DynamicResource BrushAccent}"/>
+                        <Setter Property="BorderThickness" Value="1"/>
+                        <Setter Property="Cursor" Value="Hand"/>
+                    </Style>
                 </ListBox.Styles>
 
                 <ListBox.ItemsPanel>
@@ -355,15 +372,6 @@
                                         </Border.IsVisible>
                                         <Path Data="{x:Static helpers:RowIcons.LinkOff16}" Stretch="None" Width="16" Height="16" Fill="{StaticResource BrushTextSecondary}"/>
                                     </Border>
-                                    <Border Background="Transparent" ToolTip.Tip="{loc:Loc Transition_Mark}" AutomationProperties.Name="{loc:Loc Transition_Mark}">
-                                        <Border.IsVisible>
-                                            <MultiBinding Converter="{x:Static converters:IdListedConverter.Instance}">
-                                                <Binding Path="Id"/>
-                                                <Binding Path="$parent[ListBox].((vm:MainViewModel)DataContext).Playlist.OwnTransitions"/>
-                                            </MultiBinding>
-                                        </Border.IsVisible>
-                                        <Path Data="{x:Static helpers:RowIcons.Transition16}" Stretch="None" Width="16" Height="16" Fill="{StaticResource BrushTextSecondary}"/>
-                                    </Border>
                                 </StackPanel>
                             </StackPanel>
 
@@ -403,6 +411,23 @@
                                     Click="OnRowMenuClick" ToolTip.Tip="{loc:Loc Library_Tooltip_MoreOptions}">
                                 <Path Data="{x:Static helpers:RowIcons.DotsVertical18}" Stretch="None" Width="18" Height="18"
                                       Fill="{StaticResource BrushTextSecondary}"/>
+                            </Button>
+
+                            <!-- The user's own transition, on the line between the two songs it joins. Part of the lower row, because that one is drawn over the upper one. -->
+                            <Button Classes="transition-mark" Grid.ColumnSpan="3" Click="OnTransitionMarkClick"
+                                    ToolTip.Tip="{loc:Loc Transition_Mark}" AutomationProperties.Name="{loc:Loc Transition_Mark}"
+                                    IsVisible="{Binding $self.Tag, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                <Button.Tag>
+                                    <MultiBinding Converter="{x:Static converters:TransitionLengthConverter.Instance}">
+                                        <Binding Path="Id"/>
+                                        <Binding Path="$parent[ListBox].((vm:MainViewModel)DataContext).Playlist.OwnTransitions"/>
+                                        <Binding Source="{x:Static services:LocalizationService.Instance}" Path="Version"/>
+                                    </MultiBinding>
+                                </Button.Tag>
+                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                    <Path Data="{x:Static helpers:RowIcons.Transition16}" Stretch="Uniform" Width="12" Height="12" Fill="{StaticResource BrushAccentText}" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{Binding $parent[Button].Tag}" Foreground="{StaticResource BrushTextPrimary}" FontSize="{DynamicResource FontSizeXs}" VerticalAlignment="Center"/>
+                                </StackPanel>
                             </Button>
                         </Grid>
                         </Border>

@@ -82,6 +82,7 @@ It can only be tried on GitHub, so it needs a push.
 | 3.9 | Looks with a picture over 5 MB: shrink it instead of leaving it out | noted in the code (`SettingsViewModel.Looks`) | S |
 | 3.10 | Linux: looking for a running Steam game not on the window's thread | noted in the review | S |
 | 3.11 | **Plays from the phone:** read the file that [Pano Scrobbler](https://github.com/kawaiiDango/pano-scrobbler) writes on the phone (CSV or JSONL) into the song history, each play once | the owner listens mostly on the phone, and statistics and recap miss that. Decided on 01-Jan-2027: no NullWave phone app, no account. First a real file from the owner's phone with Samsung Music; then a design | M |
+| 3.12 | **Question windows:** "Yes" is orange, the colour of a warning, also for harmless questions ("Save each chapter as its own track?"). Keep it for deleting and similar | seen in the owner's test of 01-Jan-2027 | S |
 
 ## 4. Finish what is built but hidden
 
@@ -139,4 +140,5 @@ Suggested for 0.7.3: 4.1 to 4.4 and 4.11. They need one PC and little time. 4.15
 A test wants the newest entry of `CHANGELOG.md` to match the version, so these lines go in when the version is raised to 0.7.3:
 
 - Fixed: a playlist file that names a song by its YouTube Shorts or live link finds the song you already have.
+- Changed: your own transition between two songs is marked on the line between them, with its length; a click opens it.
 - Changed: library and playlists put equal songs in the same order, from A to Z by title, also when sorted downwards.
