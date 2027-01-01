@@ -524,7 +524,7 @@ An old signed list served again would be valid, so the list carries a top-level 
 2. Update checks are off by default.
 3. Store plugins stay radio only in 0.7.0.
 
-## 21. Website v1 (built, not published; owner answers 22-Dec-2026 in 21g)
+## 21. Website v1 (public since 01-Jan-2027; owner answers 22-Dec-2026 in 21g)
 
 Builds on section 5 (what else it can hold) and 5b (banners). Look and rules: [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md).
 

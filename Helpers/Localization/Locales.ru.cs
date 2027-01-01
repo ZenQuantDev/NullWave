@@ -618,6 +618,7 @@ public static partial class Locales
         ["Error_KeptRunning"] = "Что-то пошло не так, но NullWave продолжает работать.",
         ["Spotify_Looking"] = "Ищу этот трек из Spotify на YouTube...",
         ["Spotify_NoMatch"] = "Этот трек из Spotify не найден на YouTube.",
+        ["Spotify_OnlySongs"] = "NullWave находит только отдельные песни из Spotify.",
         ["Spotify_Match_Title"] = "Spotify и YouTube",
         ["Spotify_Match_Text"] = "Найдено на YouTube:\n«{0}»\nТрек в Spotify: {1}, {2}\nДобавить в библиотеку?",
         ["Spotify_Added"] = "Добавлено: {0}",

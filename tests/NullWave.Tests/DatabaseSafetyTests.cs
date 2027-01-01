@@ -143,6 +143,84 @@ public class DatabaseSafetyTests : IDisposable
     }
 
     [Fact]
+    public void Saving_a_playlist_keeps_the_songs_that_were_not_read()
+    {
+        using var db = new DatabaseService();
+        Track read = new() { Title = "Read" }, unread = new() { Title = "Unread" }, taken = new() { Title = "Taken out" };
+        foreach (var t in new[] { read, unread, taken }) db.Insert(t);
+        var list = new Playlist { Name = "Mix", Tracks = [read, unread, taken] };
+        db.SavePlaylist(list);
+
+        typeof(DatabaseService).GetProperty(nameof(DatabaseService.LoadFailed))!.SetValue(db, true);
+        var partly = Assert.Single(db.LoadPlaylists([read, taken]));
+        partly.Tracks.Remove(taken);
+        db.SavePlaylist(partly);
+
+        Assert.Equal([read.Id, unread.Id], Assert.Single(db.LoadPlaylists([read, unread, taken])).Tracks.Select(t => t.Id));
+    }
+
+    [Fact]
+    public void Saving_a_playlist_keeps_rows_the_load_did_not_reach()
+    {
+        using var db = new DatabaseService();
+        Track one = new() { Title = "One" }, two = new() { Title = "Two" };
+        db.Insert(one);
+        db.Insert(two);
+        var list = new Playlist { Name = "Mix", Tracks = [one] };
+        db.SavePlaylist(list);
+        typeof(DatabaseService).GetProperty(nameof(DatabaseService.LoadFailed))!.SetValue(db, true);
+        var partly = Assert.Single(db.LoadPlaylists([one, two]));
+        // A row the load stopped before: its song was read, the row was not.
+        using (var other = new SQLiteConnection(_dbPath))
+            other.Insert(new PlaylistTrackRecord { PlaylistId = list.Id.ToString(), TrackId = two.Id.ToString(), SortOrder = 1 });
+
+        db.SavePlaylist(partly);
+
+        Assert.Equal([one.Id, two.Id], Assert.Single(db.LoadPlaylists([one, two])).Tracks.Select(t => t.Id));
+    }
+
+    [Fact]
+    public void An_old_upgrade_copy_that_cannot_be_deleted_does_not_make_new_ones_at_every_start()
+    {
+        var backups = Path.Combine(_tempDir, "backups");
+        var path = Path.Combine(_tempDir, "library.db");
+        Directory.CreateDirectory(backups);
+        CreateDbWithTrack(path, "A");
+        for (var day = 1; day <= 5; day++) File.WriteAllText(Path.Combine(backups, $"before-0.1.{day}-schema1-2000010{day}-000000.db"), "x");
+        // Its settings copy is a folder, which File.Delete refuses.
+        Directory.CreateDirectory(SettingsSnapshot.PathFor(Path.Combine(backups, "before-0.1.1-schema1-20000101-000000.db")));
+
+        DatabaseService.BackupBeforeUpgrade(path, backups, "9.9.9-schema1");
+
+        Assert.Equal("9.9.9-schema1", File.ReadAllText(Path.Combine(_tempDir, "last-version.txt")));
+    }
+
+    [Fact]
+    public void Playlists_with_the_same_name_are_not_merged_when_the_songs_could_not_be_read()
+    {
+        using var db = new DatabaseService();
+        Track one = new() { Title = "One" }, two = new() { Title = "Two" };
+        db.Insert(one);
+        db.Insert(two);
+        db.SavePlaylist(new Playlist { Name = "Mix", Tracks = new([one]) });
+        db.SavePlaylist(new Playlist { Name = "Mix", Tracks = new([two]) });
+        using var other = new SQLiteConnection(db.DbPath);
+        other.Execute("ALTER TABLE Tracks RENAME TO Unreadable");
+        try
+        {
+            using var library = new LibraryService(db, null, null, startBackgroundWork: false);
+            _ = new PlaylistService(db, library);
+        }
+        finally { other.Execute("ALTER TABLE Unreadable RENAME TO Tracks"); }
+
+        Assert.Equal(2, other.ExecuteScalar<int>("SELECT COUNT(*) FROM Playlists WHERE Name = 'Mix'"));
+        Assert.Equal(2, other.ExecuteScalar<int>("SELECT COUNT(*) FROM PlaylistTracks WHERE TrackId IN (?, ?)", one.Id.ToString(), two.Id.ToString()));
+        foreach (var list in db.LoadPlaylists([]).Where(p => p.Name == "Mix")) db.DeletePlaylist(list.Id);
+        db.Delete(one.Id);
+        db.Delete(two.Id);
+    }
+
+    [Fact]
     public void A_damaged_library_is_set_aside_and_the_newest_good_backup_opens()
     {
         var backups = NullWavePaths.BackupsDir;

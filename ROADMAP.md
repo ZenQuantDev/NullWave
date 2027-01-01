@@ -1,13 +1,13 @@
 # NullWave - Roadmap
 
-> Last updated: 25-Dec-2026. This file lists open work only. What is finished is in [CHANGELOG.md](CHANGELOG.md); the old list of phases 1 to 34 is in git at commit `d6c77f2`.
+> Last updated: 01-Jan-2027. This file lists open work only. What is finished is in [CHANGELOG.md](CHANGELOG.md); the old list of phases 1 to 34 is in git at commit `d6c77f2`.
 
 ## Release plan
 
 | Version | Name | What |
 | --- | --- | --- |
 | v0.5.0 to v0.6.6 | "Blue Orchid" (0.5.0), "Oxeye Daisy" (0.6.0) | Shipped, 0.6.6 on 20-Dec-2026. See [CHANGELOG.md](CHANGELOG.md) |
-| **v0.7.0** | "Christmas Rose", target 2-3 Jan 2027 | Feature-complete and **closed** since 25-Dec-2026: no more commits, only the release is left |
+| **v0.7.0** | "Christmas Rose" | Released 01-Jan-2027, with the website |
 | **v0.7.1** | "The Great Wave", target about 18 Jan 2027, end of January is fine too | **Bug fixes and similar, no new features** (owner, 25-Dec-2026). Already planned or built: **pairing** for own devices and friends, the main topic ([docs/PAIRING.md](docs/PAIRING.md); parts may move to 0.7.2 or 0.7.3). Also: finish and show what is still hidden behind `--dev`, better tags, convert songs and covers, saved fingerprints, more plugins in the store |
 | **v0.7.2** | a painting | **New features**: the 14 in [docs/NEXT-FEATURES.md](docs/NEXT-FEATURES.md) (parts may come later). Also lasting song keys (computed on the PC, no network), which the phone server needs; quality-of-life items |
 | **v0.8.0** | a flower | **Phone server** (Subsonic, without accounts). After it: opt-in file recognition (AcoustID), then portable mode and microphone recognition if still wanted |
@@ -22,24 +22,22 @@ Major releases get flower names, minor ones painting names ([docs/PROJECT.md](do
    `dotnet test tests/NullWave.Tests`, update the docs, never change user data without a backup.
 4. Do not rebuild what exists: search the code first. Most ideas from 2026 are already built.
 
-## 0.7.0: what is left
+## 0.7.0 (released): what is left
 
 | Item | Left | Design |
 | --- | --- | --- |
 | Hand checks | the open boxes in [docs/HOME-TESTS.md](docs/HOME-TESTS.md) and section B of [docs/FEDORA-CHECKLIST-0.7.0.md](docs/FEDORA-CHECKLIST-0.7.0.md) | - |
 | ARM64 | tested 24-Dec-2026 on GitHub's ARM64 machines (job `smoke-arm64`): Windows portable and Linux tar.gz walk through all 77 steps, 0 failed. Left: playing a song, the installer and the AppImage; needs a real ARM64 machine | - |
-| Release rehearsal | **done** 25-Dec-2026 (run 51749572499, all green): the x64 packages passed on Windows and on Fedora, the ARM64 ones walked through all steps on GitHub ([HANDOFF](docs/HANDOFF.md), step 3) | - |
 | Density modes, Christmas Rose | owner review (17e, 18) | 17, 18 |
-| Website | publish it after the release | 21 |
+| Website | public since 01-Jan-2027. Left: Safari, a real phone, Bing | 21 |
 | Stable or test versions switch | check with a real published beta | 23 |
-| Getting 0.7.0 onto `main` | the "Rebase and merge" button takes at most 100 commits, the branch has more than 130: use the steps in [HANDOFF](docs/HANDOFF.md), step 4; the owner agreed to the way, the last push needs one more yes | - |
 | WinGet | [PR 513610](https://github.com/microsoft/winget-pkgs/pull/513610) waits for a moderator; then the README line and the `WINGET_TOKEN` secret | 12c |
 
 ## 0.7.1
 
 | Area | Item | Design |
 | --- | --- | --- |
-| Pairing | Own devices and friends: reconnect, remote, sending, permissions | [PAIRING.md](docs/PAIRING.md) |
+| Pairing | Own devices and friends: reconnect, remote, sending, permissions. **Stays hidden in 0.7.1** (owner, 01-Jan-2027) | [PAIRING.md](docs/PAIRING.md) |
 | Hidden features | Cover editor, splitting long mixes, cutting non-music parts, "Finish setting up": shown since 24-Dec-2026. Left: the owner tries them; access levels for paired devices stay hidden with pairing | 24, 26 |
 | Library | **Better tags** (genre, year), so that smart playlists differ more. Built 24-Dec-2026: genre and year from the song's own file, one spelling per tag. Left: genres from MusicBrainz as suggestions, after the owner's numbers from the library health button | 19 |
 | Library | **Fingerprints**: saved, and "Identify by sound" (AcoustID), built 24-Dec-2026. Hidden until the owner registers NullWave at AcoustID (`SongIdentifier.AppKey`); never tried with the real service | 1, 2, 22 |
@@ -47,7 +45,7 @@ Major releases get flower names, minor ones painting names ([docs/PROJECT.md](do
 | Add | Download button on a song that is only a link | [PROJECT](docs/PROJECT.md) |
 | Website | GIF or short video of the app, also for README and Reddit | - |
 | Website | **The website through the year**: seasons, holidays, special days and the days of Georgia, with a "Season" menu, built 24-Dec-2026. Left: sky by the hour, advent calendar (Dec 2027), the ideas the owner picks | [SITE-SEASONS](docs/SITE-SEASONS.md) |
-| Back end | Small points left open by the code audit: a song queued by hand that plays twice, short SoundCloud links to sets, a loud start of 0.05 s in some crossfades on Linux, and others. The owner deals with them later (25-Dec-2026) | [FEDORA-BUGS](docs/FEDORA-BUGS.md), "Left open" |
+| Back end | **Bugs of 0.7.0**, being fixed since 01-Jan-2027: Spotify links, songs at risk after Rebuild or with a damaged library, lost saves, the queue, and small ones | [PLAN-0.7.1-FIXES](docs/PLAN-0.7.1-FIXES.md) |
 | Plugins | **Own plugins in the store.** Built 24-Dec-2026: the store takes every kind except `Download` and `Search`, and a plugin's process gets only a short list of environment variables. **Next:** publish the 19 signed packages with 0.7.1, then stop bundling them (`BundlePlugins`) | [HANDOFF](docs/HANDOFF.md) |
 | Plugins | Unverified plugin install with warning and no-liability agreement (`StoreSafety.ConsentKey` is ready) | [PLUGINS.md](docs/PLUGINS.md) |
 | Plugins | `IMusicSearchProvider` interface, search ranking | [research 14](docs/RESEARCH.md#14-online-search-and-import-17-dec-2026) |
