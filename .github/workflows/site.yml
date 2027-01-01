@@ -19,7 +19,7 @@ jobs:
         steps:
             - uses: actions/checkout@v7
             - uses: actions/setup-dotnet@v6   # NullWave.StoreSign checks the signed plugin list
-              with: { dotnet-version: "10.0.x" }
+              with: { global-json-file: global.json }
             - name: Build and check
               shell: pwsh
               env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
