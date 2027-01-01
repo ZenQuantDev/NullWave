@@ -8,16 +8,29 @@ namespace NullWave.Helpers;
 /// see-through areas filled (JPEG has no transparency and would turn them black).</summary>
 public static class ImageLoad
 {
+    // Unpacked, every pixel takes 4 bytes, so this is at most 480 MB. A file of a few hundred bytes can claim far more.
+    private const long MaxPixels = 120_000_000;
+
+    /// <summary>False when it is not a picture, or one too large to unpack. Only the header is read.</summary>
+    public static bool Fits(SKCodec? codec) => codec != null && (long)codec.Info.Width * codec.Info.Height <= MaxPixels;
+
+    /// <summary>The same for a file.</summary>
+    public static bool Fits(string path)
+    {
+        using var codec = SKCodec.Create(path);
+        return Fits(codec);
+    }
+
     /// <summary>Loads a picture the right way up; null when the file is missing or not a picture.</summary>
     public static SKBitmap? Upright(string path, SKColor? background = null) =>
         File.Exists(path) ? Upright(File.ReadAllBytes(path), background) : null;
 
-    /// <summary>Decodes a picture and turns it the way the camera marked it; null when it is not a picture.</summary>
+    /// <summary>Decodes a picture and turns it the way the camera marked it; null when it is not a picture or far too large.</summary>
     public static SKBitmap? Upright(byte[] bytes, SKColor? background = null)
     {
         using var data = SKData.CreateCopy(bytes);
         using var codec = SKCodec.Create(data);
-        if (codec == null) return null;
+        if (codec == null || !Fits(codec)) return null;
         var origin = codec.EncodedOrigin;
         var decoded = SKBitmap.Decode(bytes);
         if (decoded == null) return null;

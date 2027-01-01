@@ -53,6 +53,7 @@ public partial class PlayerViewModel
             _navigator.IsShuffle = IsShuffle;
             _navigator.IsSmartShuffle = _shuffleMode == ShuffleMode.Smart && aiEnabled;
             if (!IsShuffle) { _playlistDeck.Clear(); _playlistDeckPos = 0; } // switched on again, a new round starts
+            _skip.Clear();
             RebuildAutoQueue();
         });
 

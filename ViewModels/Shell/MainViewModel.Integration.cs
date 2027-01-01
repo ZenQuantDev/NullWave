@@ -45,7 +45,7 @@ public partial class MainViewModel
 
             // The playlists first: the player may be playing one of them, and a song gone from it can no longer be replaced.
             if (_playlists.ApplyLibraryChanges(changes)) Playlist.Refresh();
-            foreach (var (id, kept) in changes) Player?.ForgetTrack(id, kept);
+            Player?.ForgetTracks(changes);
             foreach (var (id, kept) in changes) if (kept == null) Detail?.CloseIfShowing(id);
         });
     }
@@ -273,7 +273,8 @@ public partial class MainViewModel
         _library.TrackMerged += (oldId, kept) => QueueLibraryChange(oldId, kept);
         _library.TrackRemovedFromLibrary += (_, id) => _downloadService.CancelTrack(id.ToString());
         _library.TrackRemovedFromLibrary += (_, id) => QueueLibraryChange(id, null);
-        _playlists.TrackTakenOut += (list, id) => Player?.ForgetTrackFrom(list, id);
+        _playlists.TracksTakenOut += (list, ids) => Player?.ForgetTracksFrom(list, ids);
+        _playlists.TracksPutIn += (list, tracks) => Player?.AddedToList(list, tracks);
         Playlist.RequestCreatePlaylistName = async () =>
         {
             var dialog = new Views.Dialogs.CreatePlaylistDialog();
@@ -558,6 +559,7 @@ public partial class MainViewModel
         Playlist.UnpinRequested += p => Nav.UnpinPlaylist(p.Id);
         Playlist.PlayAllRequested += playlist => { if (playlist?.Tracks.Count > 0 && Player != null) Player.PlayPlaylist(playlist); };
         Playlist.PlaylistsChanged += () => Nav.Rebuild();
+        Playlist.OpenPlaylistGone += () => { if (CurrentPage == "Playlists") NavigateLibraryCommand.Execute(null); };
         Playlist.AttachNavigation(Nav);
         
         Playlist.BulkQueueRequested += tracks => 
@@ -599,7 +601,7 @@ public partial class MainViewModel
         Settings.RemoveSeededRequested += () =>
         {
             var ids = _library.GetAll().Where(t => t.Tags != null && t.Tags.Contains("dev-seed")).Select(t => t.Id).ToList();
-            foreach (var id in ids) _library.Remove(id);
+            _library.Remove(ids);
             ToastService.Instance.Show($"Removed {ids.Count} seeded tracks.", ToastType.Success);
         };
     }

@@ -137,4 +137,17 @@ public sealed class TrackDeletionTests : IDisposable
         Assert.Equal([kept.Id, stays.Id], saved.GetById(onlyCopy.Id)!.Tracks.Select(t => t.Id));
         Assert.Equal([kept.Id], saved.GetById(both.Id)!.Tracks.Select(t => t.Id));
     }
+
+    [Fact]
+    public void A_song_listed_twice_leaves_no_copy_behind_after_a_merge()
+    {
+        Track copy = NewTrack("Copy"), other = NewTrack("Other"), kept = NewTrack("Kept");
+        foreach (var t in new[] { copy, other, kept }) Assert.True(_library.Add(t));
+        var twice = _playlists.Create("Twice");
+        foreach (var t in new[] { copy, other, copy }) twice.Tracks.Add(t);
+
+        Assert.True(_playlists.ApplyLibraryChanges([(copy.Id, kept), (copy.Id, null)]));
+
+        Assert.Equal([kept.Id, other.Id], twice.Tracks.Select(t => t.Id));
+    }
 }

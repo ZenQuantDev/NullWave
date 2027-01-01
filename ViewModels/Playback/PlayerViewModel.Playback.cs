@@ -32,6 +32,7 @@ public partial class PlayerViewModel
         PlayTrack(track);
         if (_currentTrack?.Id != track.Id) { _activePlaylist = list; return; } // refused: it is still downloading
         // In library order the queue still continues from the old song; a shuffled one fits any song.
+        _filledUpTo = null; // picked by hand: the library goes on from here
         if (hadList || (!IsShuffle && _library.GetQueue().Any(e => !e.IsManual))) RebuildAutoQueue();
     }
 
@@ -52,23 +53,71 @@ public partial class PlayerViewModel
     /// <summary>A track removed from the library also leaves the list being played; a merged duplicate is replaced there by
     /// <paramref name="kept"/>. Call it after the playlists were changed: the list can be a playlist itself (already
     /// changed then) or a copy of what a page showed.</summary>
-    public void ForgetTrack(Guid id, Track? kept = null)
+    public void ForgetTrack(Guid id, Track? kept = null) => ForgetTracks([(id, kept)]);
+
+    /// <summary>The same for many at once, in their order; the queue follows once.</summary>
+    public void ForgetTracks(System.Collections.Generic.IReadOnlyCollection<(Guid Id, Track? Kept)> changes)
     {
         if (_activePlaylist == null) return;
-        var index = IndexInList(id);
-        if (kept != null)
+        var tracks = _activePlaylist.Tracks;
+        var listed = ListedIds();
+        var gone = new System.Collections.Generic.HashSet<Guid>();
+        var removed = false;
+        void TakeOut()
         {
-            if (index >= 0 && IndexInList(kept.Id) < 0) _activePlaylist.Tracks[index] = kept;
-            // Only when it took the old place: from elsewhere in the list it would move the place there.
-            if (_listedTrack?.Id == id && IndexInList(kept.Id) == _activePlaylistIndex) _listedTrack = kept;
-            return; // the removal of the duplicate follows
+            for (var i = tracks.Count - 1; i >= 0 && gone.Count > 0; i--)
+                if (gone.Contains(tracks[i].Id)) tracks.RemoveAt(i); // OnListEdited moves the place
+            gone.Clear();
         }
-        if (index >= 0) _activePlaylist.Tracks.RemoveAt(index); // OnListEdited moves the place
-        FollowListEdits(false);
+        foreach (var (id, kept) in changes)
+        {
+            if (kept != null)
+            {
+                TakeOut();
+                if (listed.Contains(id) && listed.Add(kept.Id))
+                {
+                    tracks[IndexInList(id)] = kept;
+                    if (IndexInList(id) < 0) listed.Remove(id); // listed twice: the other copy still has to go
+                }
+                // Only when it took the old place: from elsewhere in the list it would move the place there.
+                if (_listedTrack?.Id == id && IndexInList(kept.Id) == _activePlaylistIndex) _listedTrack = kept;
+                continue; // the removal of the duplicate follows
+            }
+            removed = true;
+            if (listed.Remove(id)) gone.Add(id);
+        }
+        TakeOut();
+        if (removed) FollowListEdits(false);
     }
 
-    /// <summary>The same for a song taken out of one playlist only.</summary>
-    public void ForgetTrackFrom(Guid playlist, Guid id) { if (_activePlaylist?.Id == playlist) ForgetTrack(id); }
+    /// <summary>The same for songs taken out of one playlist only.</summary>
+    public void ForgetTracksFrom(Guid playlist, System.Collections.Generic.IReadOnlyCollection<Guid> ids)
+    {
+        if (_activePlaylist?.Id == playlist) ForgetTracks(ids.Select(id => (id, (Track?)null)).ToList());
+    }
+
+    /// <summary>Songs added to the playlist that is playing, also when what plays is a sorted or filtered copy of it.</summary>
+    public void AddedToList(Guid playlist, System.Collections.Generic.IReadOnlyCollection<Track> tracks)
+    {
+        if (_activePlaylist?.Id != playlist) return;
+        var listed = ListedIds();
+        foreach (var track in tracks) if (listed.Add(track.Id)) _activePlaylist.Tracks.Add(track);
+    }
+
+    private System.Collections.Generic.HashSet<Guid> ListedIds() => _activePlaylist!.Tracks.Select(t => t.Id).ToHashSet();
+
+    // In list order: songs already played out of their turn, or taken out of the queue, are passed over
+    // until the person picks a song again. Not used while shuffled: the deck does that there.
+    private readonly System.Collections.Generic.HashSet<Guid> _skip = new();
+    private bool _queueArranged; // the queue was reordered or thinned by hand since it was last built
+
+    private void OnQueueArranged(QueueEntry? removed)
+    {
+        _queueArranged = true;
+        if (removed is { IsManual: false } && !IsShuffle) _skip.Add(removed.Track.Id);
+    }
+
+    private Track? NextInList() => _activePlaylist!.Tracks.Skip(PlaylistPosition() + 1).FirstOrDefault(t => !_skip.Contains(t.Id));
 
     private bool _listEdited, _listReordered;
     // Keeps the place exact on every edit; the queue follows once for many edits.
@@ -97,10 +146,30 @@ public partial class PlayerViewModel
     private void FollowListEdits(bool reordered)
     {
         if (_activePlaylist == null) return;
-        if (reordered) { RebuildAutoQueue(); return; }
+        if (reordered && !_queueArranged) { RebuildAutoQueue(); return; }
         foreach (var e in _library.GetQueue())
-            if (!e.IsManual && IndexInList(e.Track.Id) < 0) _library.RemoveFromQueue(e);
+            if (!e.IsManual && IndexInList(e.Track.Id) < 0) _library.RemoveFromQueue(e, byHand: false);
+        if (reordered && !IsShuffle) QueueWhatWasPutInBetween();
         RefillAutoQueue();
+    }
+
+    // A song moved or put back between the ones waiting joins them after its neighbour in the list; the order
+    // made by hand stays. Songs further down come with the next fill.
+    private void QueueWhatWasPutInBetween()
+    {
+        var tracks = _activePlaylist!.Tracks;
+        var place = PlaylistPosition();
+        var furthest = _library.GetQueue().Where(e => !e.IsManual).Select(e => IndexInList(e.Track.Id)).Append(place).Max();
+        for (var i = place + 1; i < furthest; i++)
+        {
+            var queue = _library.GetQueue().ToList();
+            if (_skip.Contains(tracks[i].Id) || queue.Any(e => e.Track.Id == tracks[i].Id)) continue;
+            var at = -1;
+            for (var before = i - 1; before > place && at < 0; before--)
+                at = queue.FindIndex(e => !e.IsManual && e.Track.Id == tracks[before].Id);
+            if (at < 0) at = queue.FindIndex(e => !e.IsManual) - 1; // none before it waits: first of the automatic ones
+            _library.InsertAutoQueue(at < -1 ? queue.Count : at + 1, tracks[i]);
+        }
     }
 
     private int IndexInList(Guid id)
@@ -123,6 +192,7 @@ public partial class PlayerViewModel
         _listedTrack = null;
         _playlistDeck.Clear();
         _playlistDeckPos = 0;
+        _skip.Clear();
         PlayTrack(start);
     }
 
@@ -161,6 +231,8 @@ public partial class PlayerViewModel
                 // A song queued by hand (also when it repeats) leaves the place in the list alone, even if the list has it too.
                 var visitor = _queueInterrupt || (_listedTrack != null && _currentTrack?.Id == track.Id && _listedTrack.Id != track.Id);
                 if (!visitor) FollowList(track);
+                if (!visitor && !_playingFromQueue && !_steppingBack && _currentTrack?.Id != track.Id) _skip.Clear(); // a song picked by hand
+                if (!IsShuffle) _skip.Add(track.Id);
             }
             _queueInterrupt = false;
 
@@ -443,6 +515,8 @@ public partial class PlayerViewModel
     private void RebuildAutoQueue()
     {
         var t = new StepTimer("RebuildAutoQueue");
+        _queueArranged = false;
+        _filledUpTo = null;
         // Shuffled songs that were waiting go back on the deck, or this round would leave them out.
         if (IsShuffle && _activePlaylist != null && _playlistDeck.Count > 0)
         {
@@ -482,7 +556,11 @@ public partial class PlayerViewModel
             if (back == null) { SeekTo(0f); return; }
             _suppressHistoryRecord = IsShuffle; // or the next Previous comes straight back here
             if (IsShuffle && inPlace) _steppedBackFrom = _currentTrack.Id;
+            // Previous keeps what was taken out or heard; only the song it leaves comes again.
+            if (inPlace) _skip.Remove(_currentTrack.Id);
+            _steppingBack = true;
             PlayTrack(back);
+            _steppingBack = false;
             _steppedBackFrom = null;
             return;
         }
@@ -521,24 +599,22 @@ public partial class PlayerViewModel
                 return;
             }
         }
-        if (_activePlaylist != null && _activePlaylist.Tracks.Count > 0)
+        if (_activePlaylist is { Tracks.Count: 0 }) return; // emptied: the library does not take over
+        if (_activePlaylist != null)
         {
-            Track? pick = null;
             if (IsShuffle)
             {
-                pick = DrawPlaylistShuffle();
+                if (DrawPlaylistShuffle() is { } drawn) { PlayTrack(drawn); RefillAutoQueue(); }
+                return;
             }
-            else
+            var pick = NextInList();
+            if (pick == null && RepeatMode == RepeatMode.All)
             {
-                var idx = PlaylistPosition();
-                if (idx < _activePlaylist.Tracks.Count - 1) pick = _activePlaylist.Tracks[idx + 1];
-                else if (RepeatMode == RepeatMode.All)
-                {
-                    _playlistDeck.Clear(); _playlistDeckPos = 0;
-                    pick = _activePlaylist.Tracks[0];
-                }
+                _playlistDeck.Clear(); _playlistDeckPos = 0;
+                _skip.Clear();
+                pick = _activePlaylist.Tracks[0];
             }
-            if (pick != null) { PlayTrack(pick); RefillAutoQueue(); return; }
+            if (pick != null) { PlayQueued(pick); RefillAutoQueue(); } // it goes on, so the round's passed-over songs stay
             return;
         }
         var queuedAuto = _library.DequeueNext();
@@ -616,9 +692,10 @@ public partial class PlayerViewModel
             }
             else
             {
-                // After the last one waiting: a song taken out of the queue by hand does not come back.
-                var start = _library.GetQueue().Where(e => !e.IsManual).Select(e => IndexInList(e.Track.Id)).Append(PlaylistPosition()).Max() + 1;
-                adds.AddRange(_activePlaylist.Tracks.Skip(start).Take(needed));
+                var queue = _library.GetQueue();
+                var start = queue.Where(e => !e.IsManual).Select(e => IndexInList(e.Track.Id)).Append(PlaylistPosition()).Max() + 1;
+                var waiting = queue.Select(e => e.Track.Id).ToHashSet();
+                adds.AddRange(_activePlaylist.Tracks.Skip(start).Where(t => !_skip.Contains(t.Id) && !waiting.Contains(t.Id)).Take(needed));
             }
             if (adds.Count > 0) _library.FillQueue(adds);
             return;
@@ -628,9 +705,14 @@ public partial class PlayerViewModel
         var upcoming = KeepPlayingSimilar && _currentTrack?.MediaType == MediaType.Music
             ? _navigator.GenerateSimilar(needed, queued)
             : IsShuffle ? _navigator.GenerateUpcoming(needed)
-            : _navigator.GenerateUpcoming(autoCount + needed + queued.Count).Where(t => !queued.Contains(t.Id)).Take(needed).ToList();
+            // After the furthest song filled so far: a moved or removed entry, or one queued by hand, does not change that.
+            : _navigator.GenerateUpcoming(autoCount + needed + queued.Count, autoCount == 0 ? null : _filledUpTo ?? _library.GetQueue().LastOrDefault(e => !e.IsManual)?.Track).Where(t => !queued.Contains(t.Id)).Take(needed).ToList();
+        if (!IsShuffle && !KeepPlayingSimilar && upcoming.Count > 0) _filledUpTo = upcoming[^1];
         _library.FillQueue(upcoming);
     }
+
+    private Track? _filledUpTo; // library order only
+    private bool _steppingBack;
 
     private int _crossfadeTick;
 
@@ -661,9 +743,9 @@ public partial class PlayerViewModel
         // end-of-track path then plays it. shortcut: shuffled next tracks are not peeked; they rarely continue an album,
         // and silence at their start is not skipped.
         var peek = _library.GetQueue() is { Count: > 0 } q ? q[0].Track
-            : _activePlaylist is not { Tracks.Count: > 0 } pl ? _navigator.PeekNext(_currentTrack)
-            : !IsShuffle && PlaylistPosition() is var i && i < pl.Tracks.Count - 1 ? pl.Tracks[i + 1]
-            : null;
+            : _activePlaylist == null ? _navigator.PeekNext(_currentTrack)
+            : IsShuffle ? null
+            : NextInList();
         var sameAlbum = peek != null && AudioSettings.ContinuesAlbum(_currentTrack.Album, _currentTrack.TrackNumber, peek.Album, peek.TrackNumber);
         var trim = !sameAlbum; // a pause inside an album is meant to be there
         if (trim)
@@ -685,7 +767,7 @@ public partial class PlayerViewModel
                 return;
             }
             Track? next = null;
-            bool nextFromQueue = false;
+            bool nextFromQueue = false, wraps = false;
             var head = _library.GetQueue();
             if (head.Count > 0)
             {
@@ -693,15 +775,14 @@ public partial class PlayerViewModel
                 _queueInterrupt = head[0].IsManual;
                 next = head[0].Track;
             }
-            else if (_activePlaylist != null && _activePlaylist.Tracks.Count > 0)
+            else if (_activePlaylist != null)
             {
                 if (IsShuffle) next = DrawPlaylistShuffle();
                 else
                 {
-                    var index = PlaylistPosition();
-                    next = index < _activePlaylist.Tracks.Count - 1
-                        ? _activePlaylist.Tracks[index + 1]
-                        : (_navigator.RepeatMode == RepeatMode.All ? _activePlaylist.Tracks[0] : null);
+                    next = NextInList();
+                    wraps = next == null && _navigator.RepeatMode == RepeatMode.All && _activePlaylist.Tracks.Count > 0;
+                    if (wraps) next = _activePlaylist.Tracks[0];
                 }
             }
             else
@@ -734,6 +815,8 @@ public partial class PlayerViewModel
             {
                 if (nextFromQueue)
                     _library.DequeueNext();
+                if (wraps) _skip.Clear();
+                if (_activePlaylist != null && !IsShuffle) _skip.Add(next.Id);
                 if (_activePlaylist != null && !byHand) FollowList(next);
 
                 _heardSeconds += remaining; // the outgoing track is finishing, and the fade-out is still heard
