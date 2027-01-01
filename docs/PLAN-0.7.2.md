@@ -287,6 +287,39 @@ The first round did not measure bulk actions. Measured with a Release build, 5,0
 
 **Not measured again:** start, scrolling and pages; nothing they use changed.
 
+## Speed, third round: adding and removing songs (0.7.3, 01-Jan-2027)
+
+Release build on the Windows laptop. Adding: the real app with an empty library, three well-known YouTube songs, two runs each. The rest: a test program with made-up songs, one run before and two after.
+
+| What | Before | After | Cause and fix |
+|---|---|---|---|
+| A YouTube link until the song shows in the library | 5.1 to 9.0 s, 7.1 s on average | 3.6 to 4.6 s, 4.0 s on average | yt-dlp was asked twice for the same link; the answer is now remembered while the app runs (at most 200). And it worked out download addresses nobody needs here; the quick question skips that, and the full one follows when it fails (`YtDlpMetadataFetcher`) |
+| 2,000 songs removed while a list of 10,000 plays: window frozen | 883 ms | 17 to 19 ms | The whole list was searched, and the queue followed, once per song; now once for all (`PlayerViewModel.ForgetTracks`) |
+| 20,000 / 5,000 / 500 of 20,000 songs leave 20 playlists: window frozen | 2,143 / 1,099 / 332 ms | 124 to 151 / 242 to 280 / 240 to 258 ms | The same search per song in `PlaylistService.ApplyLibraryChanges`. What is left is saving 20 playlists (6 to 12 ms each) |
+| 5,000 songs out of the playing list, shuffled | 1,030 ms | 85 to 105 ms | One event for all songs (`TracksTakenOut`, `TracksPutIn`) |
+
+**No clear gain:** the same without shuffle (97 ms before, 87 to 100 ms after); adding 5,000 songs to the playing list went from 153 to about 73 ms, shuffled from 453 to about 390 ms.
+
+**Found in the review and fixed with it** (`ProcessRunner`): an error in the code that reads the progress stopped the reading, so the program could hang; the pipes were not closed; after a cancel the text could be read while it was still written.
+
+**Left alone:** a program that outlives the yt-dlp that was stopped keeps two threads waiting until it ends (`shortcut:` in the code). MusicBrainz often answers "busy", so tags and covers can come late; that is its limit, not ours. A private or deleted YouTube video is asked about twice (quick, then full), so its failure can take up to 30 s.
+
+**Second review, fixed:** an answer without its cover, or without a length (a live stream), is not remembered any more; a song listed twice left one copy behind after a merge.
+
+**Checked at the end in the Release build:** five well-known songs added one after the other showed after 3.9 to 4.9 s each, up to four downloads ran at once, and the window always answered within 56 ms. The new picture check costs about 0.05 ms per cover (unpacking one takes about 4 ms).
+
+**Measured and fast already** (20,000 songs, all in the background): a sorted list 1 to 29 ms, a search 3 to 26 ms, saving a playlist of 1,000 songs 6 ms. No single change makes everything 10 times faster.
+
+## Security check of the whole app (0.7.3, 01-Jan-2027)
+
+Fixed:
+- **Pictures that claim a huge size.** A PNG of under 100 bytes made NullWave take 576 MB. The size in the header is now checked first, at most 120 megapixels (`ImageLoad.Fits`): covers, downloads, embedded covers, wallpapers and look files. Test: `PictureLimitTests`.
+- **Planted programs on Windows.** A program named without a folder is looked for in the current folder first, so an `ffmpeg.exe` in the folder NullWave was started from could run (shown with a harmless program). NullWave now moves to the system folder at the start (`Program.cs`); `Waveform` finds ffmpeg the same way as the rest.
+
+Read and found in order: pairing and TLS 1.3 between devices, shared lists, key store, encrypted backup, plugin store and its network gate, settings and look files, `nullwave:` links, arguments of yt-dlp, opening files and addresses, logs, SQL, GitHub workflows, website. No package with a known hole, no secret in git.
+
+Accepted: updates are not code-signed, store plugins on Linux are not confined, some radio stations use plain HTTP, library and history are not encrypted on disk.
+
 ## Bugs found on the way
 
 - Fixed 27-Dec-2026: the lyrics line being sung was not larger. The animation for a dropped row gave every control its own transform, which also switched off the press effect of buttons. The row animation is code now (`RowDrag`); the download panel only fades in, without the small slide (`LyricsViewStyleTests`).

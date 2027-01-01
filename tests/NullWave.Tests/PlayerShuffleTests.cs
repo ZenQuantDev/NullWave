@@ -448,7 +448,7 @@ public sealed class PlayerShuffleTests
     {
         using var db = new DatabaseService();
         var playlists = new PlaylistService(db, library);
-        playlists.TrackPutIn += player.AddedToList; // as the window wires it
+        playlists.TracksPutIn += player.AddedToList; // as the window wires it
         var songs = Songs(4).Tracks.ToList(); foreach (var t in songs) library.Add(t);
         var real = playlists.Create($"Sorted {Guid.NewGuid():N}");
         try

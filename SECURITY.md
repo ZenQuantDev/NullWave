@@ -6,8 +6,9 @@
   one they are kept in memory only.
 - **Encrypted backups** use AES-256-GCM; the key comes from your password with PBKDF2-SHA256 and 600,000 rounds. A lost password
   cannot be recovered.
+- **Between your own devices** everything goes over TLS 1.3, and each device checks the key of the other one that it saved when they were paired.
 - **The plugin store** is signed (Ed25519), and every plugin is checked against its SHA-256 before it is unpacked.
-- **Not encrypted:** the library, the settings and the logs (keys are removed from logs). They are protected by your user
+- **Not encrypted:** the library, the song history, the settings and the logs (keys are removed from logs). They are protected by your user
   account; on Linux only you can open the folder. Use the disk encryption of your system (BitLocker, LUKS) if others can reach your disk.
 - **Updates** come from GitHub over HTTPS. They are not code-signed.
 - A few radio stations only offer plain HTTP; others on the network can see that you listen to them.
@@ -17,7 +18,7 @@
 The app loads its bundled provider plugins from the application directory
 and the user's from the `<data directory>/plugins/` folder. A user-installed plugin cannot use a bundled plugin's
 ID, and `host` API keys it asks for are its own: it cannot get another plugin's key or the pairing key that way.
-That is not a sandbox: in-process code runs as you and can read what you can. Plugins installed from the store are different: on Windows they run in a separate confined process (AppContainer and Job Object, no network of their own, no access to your keys or library). On Linux they are separate processes without that confinement. Bundled plugins and approved folder plugins still run in-process.
+That is not a sandbox: in-process code runs as you and can read what you can. Plugins installed from the store are different: on Windows they run in a separate confined process (AppContainer and Job Object, no network of their own, no access to your keys or library; where Windows offers no AppContainer, only the Job Object is left, which limits memory and processes but not what the plugin can read). On Linux they are separate processes without that confinement. Bundled plugins and approved folder plugins still run in-process.
 
 Plugins are loaded in separate collectible `AssemblyLoadContext` instances, but this is
 **not a security sandbox**. Plugin code runs in-process and can use the same OS identity and
