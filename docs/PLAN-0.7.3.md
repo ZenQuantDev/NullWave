@@ -19,7 +19,7 @@ No new features yet. Done on 01-Jan-2027 ([PLAN-0.7.2.md](PLAN-0.7.2.md), "Speed
 - **0.7.1 and 0.7.2 are finished and pushed (01-Jan-2027).** Work goes on only here. This branch already has all code of both: a trial merge of `dev/v0.7.1`, with this branch winning, changes nothing.
 - After each release the next branch moves onto `main`.
 
-**Releasing with one click** (owner, 01-Jan-2027; to be prepared later, before 18-Jan). Today a tag builds a draft and waits for the owner's approval (`release.yml`), but moving the branch onto `main`, the version, the tag and the release notes are done by hand. Wanted: one button in GitHub Actions that checks all of this, and the owner only approves. Design first.
+**Releasing with one click** (owner, 01-Jan-2027; to be prepared later, before 18-Jan). Today a tag builds a draft and waits for the owner's approval (`release.yml`), but moving the branch onto `main`, the version, the tag and the release notes are done by hand. Wanted: one button in GitHub Actions that checks all of this, and the owner only approves. **Approved and being built: [PLAN-RELEASE.md](PLAN-RELEASE.md).**
 
 ## 1. Before the release
 
@@ -52,8 +52,8 @@ No new features yet. Done on 01-Jan-2027 ([PLAN-0.7.2.md](PLAN-0.7.2.md), "Speed
 It can only be tried on GitHub, so it needs a push.
 
 **State (01-Jan-2027):** the job `linux-distros` runs on every push and does not block yet.
-- **Fedora:** passed twice in a row: all 3,536 tests, and all 77 steps of the smoke walk.
-- **Arch:** 3,534 of 3,536 tests and all 77 steps of the smoke walk. The two others (`LinuxToastSinkTests`) failed only because of the container: its image has no machine number (`/etc/machine-id`), and without one the D-Bus library does not connect. A real PC always has it, so NullWave was not changed; the job now makes one. Look at the next run to see that all pass.
+- **Fedora:** passed three times in a row: all 3,536 tests, and all 77 steps of the smoke walk.
+- **Arch:** passes too since `c6c7be8`: all 3,536 tests and all 77 steps. Before, two tests (`LinuxToastSinkTests`) failed only because of the container: its image has no machine number (`/etc/machine-id`), and without one the D-Bus library does not connect. A real PC always has it, so NullWave was not changed; the job now makes one.
 - Left out as on Ubuntu: the tests that need VLC itself (`NeedsVlc`).
 - **Next:** make it blocking once both have passed several times in a row.
 

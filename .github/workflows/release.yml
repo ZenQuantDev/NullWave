@@ -1,18 +1,28 @@
 name: Release
+# How a release works: docs/PLAN-RELEASE.md
 on:
     push:
-        tags: ["v*"] # only a tag creates/publishes a GitHub Release
-    workflow_dispatch: {} # branch test: builds + uploads artifacts, publishes nothing
+        branches: [main] # a new version on main builds a draft; any other push ends after "plan"
+    workflow_dispatch: {} # on main: the same again. On another branch: only builds the packages, publishes nothing
+
+# A newer main replaces a draft that still waits for approval.
+concurrency:
+    group: release-${{ github.ref }}
+    cancel-in-progress: true
 
 permissions:
     contents: read # only publish-release may write
 
 jobs:
-    # A tag that does not match the project version, or code that fails its tests, must not reach a release.
-    verify:
+    # Is there something to release, and are version, notes and changelog ready?
+    plan:
         runs-on: ubuntu-latest
-        timeout-minutes: 20
+        timeout-minutes: 5
         permissions: { contents: read, actions: read } # actions: read shows the "release" environment
+        outputs:
+            version: ${{ steps.plan.outputs.version }}
+            build: ${{ steps.plan.outputs.build }}
+            release: ${{ steps.plan.outputs.release }}
         steps:
             # Without a reviewer the "publish" job below would not wait for anyone.
             - name: The release environment asks for approval
@@ -22,15 +32,36 @@ jobs:
                   gh api "repos/$GITHUB_REPOSITORY/environments/release" --jq '.protection_rules[].type' | grep -qx required_reviewers \
                       || { echo "The environment 'release' has no required reviewer (Settings > Environments)"; exit 1; }
             - uses: actions/checkout@v7
-            - uses: actions/setup-dotnet@v6
-              with: { dotnet-version: "10.0.x" }
-            - name: Tag matches Version in NullWave.csproj
-              if: startsWith(github.ref, 'refs/tags/v')
+            - name: What to do
+              id: plan
               shell: bash
+              env: { GH_TOKEN: "${{ github.token }}" }
               run: |
-                  want="${GITHUB_REF_NAME#v}"
-                  have=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' NullWave.csproj | head -1)
-                  [ "$want" = "$have" ] || { echo "Tag v$want, but NullWave.csproj says $have"; exit 1; }
+                  v=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' NullWave.csproj | head -1)
+                  say() { echo "version=$v build=$1 release=$2"; printf 'version=%s\nbuild=%s\nrelease=%s\n' "$v" "$1" "$2" >> "$GITHUB_OUTPUT"; }
+                  if [ "$GITHUB_REF" != refs/heads/main ]; then say true false; exit 0; fi
+                  # Drafts do not count here: only a public release answers 200. Anything but 200 and 404 is an error, not "new".
+                  answer=$(gh api -i "repos/$GITHUB_REPOSITORY/releases/tags/v$v" 2>/dev/null || true)
+                  status=$(awk 'NR==1{print $2}' <<< "$answer")
+                  case "$status" in
+                      200) [ "$GITHUB_EVENT_NAME" = push ] || { echo "v$v is already public. Raise <Version> first."; exit 1; }
+                           say false false ;;
+                      404) last=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+                           bash tools/check-release.sh "${last#v}"
+                           say true true ;;
+                      *)   echo "GitHub did not say whether v$v is public (answer: ${status:-none})"; exit 1 ;;
+                  esac
+
+    # Code that fails its tests must not reach a release.
+    verify:
+        needs: plan
+        if: needs.plan.outputs.build == 'true'
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        steps:
+            - uses: actions/checkout@v7
+            - uses: actions/setup-dotnet@v6
+              with: { global-json-file: global.json }
             - run: dotnet test --verbosity minimal --filter "Category!=NeedsVlc"
 
     # One script for every Windows/Linux target: Setup.exe + Portable.zip (Windows, full + fx channels)
@@ -52,7 +83,7 @@ jobs:
               with:
                   fetch-depth: 0
             - uses: actions/setup-dotnet@v6
-              with: { dotnet-version: "10.0.x" }
+              with: { global-json-file: global.json }
             - run: ./build-release.ps1 -Rid ${{ matrix.rid }}
               shell: pwsh
               env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" } # vpk download: previous release -> delta package
@@ -85,7 +116,7 @@ jobs:
         steps:
             - uses: actions/checkout@v7
             - uses: actions/setup-dotnet@v6
-              with: { dotnet-version: "10.0.x" }
+              with: { global-json-file: global.json }
             - uses: actions/download-artifact@v8
               with: { name: "${{ matrix.rid }}", path: package }
             - name: Smoke launch (Windows)
@@ -107,37 +138,47 @@ jobs:
                   xvfb-run -a dotnet run --project tools/NullWave.DevMcp -- --smoke --scratch
 
     publish-release:
-        needs: build
-        if: startsWith(github.ref, 'refs/tags/v') # tag-only; dispatch runs stop at artifacts
+        needs: [plan, build]
+        if: needs.plan.outputs.release == 'true' # other branches stop at the packages
         runs-on: ubuntu-latest
         timeout-minutes: 15
         permissions:
             contents: write
+        outputs:
+            id: ${{ steps.draft.outputs.id }}
+        env:
+            VERSION: ${{ needs.plan.outputs.version }}
         steps:
             - uses: actions/checkout@v7
             - uses: actions/download-artifact@v8
               with: { merge-multiple: true, path: assets }
-            # release notes: docs/RELEASE-NOTES-<version>.md when it exists (short, reader-friendly), otherwise the CHANGELOG section of the tag
-            - run: |
-                  v="${GITHUB_REF_NAME#v}"
-                  if [ -s "docs/RELEASE-NOTES-$v.md" ]; then cp "docs/RELEASE-NOTES-$v.md" notes.md
-                  else awk -v h="## [$v]" 'index($0,h)==1{on=1;next} on&&/^## \[/{exit} on' CHANGELOG.md > notes.md; fi
-                  test -s notes.md || { echo "No release notes for $v"; exit 1; }
-                  # Title: the heading of the notes, NullWave v0.7.0 - "Name"; without one, the tag
-                  title=$(sed -n '1s/^## \(NullWave v.*\)$/\1/p' notes.md)
-                  echo "title=${title:-$GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
-              id: notes
+            # The title is the heading of the notes, NullWave v0.7.0 - "Name"; check-release.sh has made sure of it.
+            - id: notes
               shell: bash
+              run: |
+                  cp "docs/RELEASE-NOTES-$VERSION.md" notes.md
+                  echo "title=$(head -1 notes.md | tr -d '\r' | sed 's/^## //')" >> "$GITHUB_OUTPUT"
+            # A draft of an earlier run would keep its old files. Only drafts: a public release is never touched.
+            - name: Remove an older draft of this version
+              shell: bash
+              env: { GH_TOKEN: "${{ github.token }}" }
+              run: |
+                  ids=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq ".[] | select(.draft and .tag_name == \"v$VERSION\") | .id")
+                  for id in $ids; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"; done
             - uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
+              id: draft
               with:
                   files: assets/**
+                  fail_on_unmatched_files: true
                   draft: true
+                  tag_name: v${{ needs.plan.outputs.version }}
+                  target_commitish: ${{ github.sha }} # the tag itself is made when the draft becomes public
                   name: ${{ steps.notes.outputs.title }}
                   body_path: notes.md
 
     # Waits for the reviewer of the "release" environment. Approve makes the draft public; Reject leaves it a draft.
     publish:
-        needs: publish-release
+        needs: [plan, publish-release]
         runs-on: ubuntu-latest
         timeout-minutes: 10
         environment: release
@@ -145,9 +186,24 @@ jobs:
         steps:
             - name: Publish the draft
               shell: bash
-              env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  GH_REPO: ${{ github.repository }}
+                  VERSION: ${{ needs.plan.outputs.version }}
+                  RELEASE_ID: ${{ needs.publish-release.outputs.id }}
               run: |
-                  kind=--latest; [[ "$GITHUB_REF_NAME" == *-* ]] && kind=--prerelease
-                  gh release edit "$GITHUB_REF_NAME" --draft=false "$kind"
-                  # A release published by a workflow does not start other workflows, so WinGet is started here.
-                  if [ "$kind" = --latest ]; then gh workflow run winget.yml -f tag="$GITHUB_REF_NAME"; fi
+                  # The tag is made here, on the commit that was built. GitHub may refuse that for a commit main no longer points to.
+                  [ "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" = "$GITHUB_SHA" ] || { echo "main has changed since this build. Approve the newer run."; exit 1; }
+                  kind=(-f make_latest=true); if [[ "$VERSION" == *-* ]]; then kind=(-F prerelease=true); fi
+                  gh api -X PATCH "repos/$GH_REPO/releases/$RELEASE_ID" -F draft=false "${kind[@]}" --jq .html_url
+            # A release published by a workflow does not start other workflows, so WinGet and the website are started here.
+            - name: Start WinGet and the website
+              if: ${{ !contains(needs.plan.outputs.version, '-') }}
+              shell: bash
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  GH_REPO: ${{ github.repository }}
+                  VERSION: ${{ needs.plan.outputs.version }}
+              run: |
+                  gh workflow run site.yml --ref main -f publish=true
+                  gh workflow run winget.yml --ref main -f tag="v$VERSION"

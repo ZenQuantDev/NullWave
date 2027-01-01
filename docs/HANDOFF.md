@@ -1,7 +1,7 @@
 # Handoff (01-Jan-2027)
 
 The one summary of the current state; other docs point here. Read this, then [PROJECT.md](PROJECT.md) (rules and decisions), then [ROADMAP.md](../ROADMAP.md) (all open work).
-Branches: `main` (0.7.0, released 01-Jan-2027), `dev/v0.7.0` (kept for its history), `dev/v0.7.1` (about 18-Jan-2027) and `dev/v0.7.2` (new features). Finished work is in [CHANGELOG.md](../CHANGELOG.md).
+Branches: `main` (0.7.0, released 01-Jan-2027), `dev/v0.7.0` (kept for its history), `dev/v0.7.1` (18-Jan-2027) and `dev/v0.7.2` (about 31-Jan-2027), both finished, and `dev/v0.7.3` (12-Feb-2027), the only one that is worked on. Finished work is in [CHANGELOG.md](../CHANGELOG.md).
 The docs were cleaned up on 23-Dec-2026: older records, diaries and full specs of built features are in git at commit `d6c77f2` (`git show d6c77f2:docs/<file>`).
 
 ## Start here
@@ -18,7 +18,7 @@ The docs were cleaned up on 23-Dec-2026: older records, diaries and full specs o
   - Every push is also tested on Fedora and Arch in containers on GitHub (state: [PLAN-0.7.3.md](PLAN-0.7.3.md), part 2).
 - **Everything that can go into 0.7.3, with the approved Docker checks, the dates of the three releases and the wish for a one-click release: [PLAN-0.7.3.md](PLAN-0.7.3.md).**
 - **Next in 0.7.3, in this order:**
-  1. Before 18-Jan-2027: design the one-click release (PLAN-0.7.3, "Releasing with one click").
+  1. Before 18-Jan-2027: the one-click release. Approved on 01-Jan-2027; the script and the workflow are on `dev/v0.7.3`. Next: bring them onto `main`, then prepare 0.7.1 ([PLAN-RELEASE.md](PLAN-RELEASE.md), tasks 3 and 4). The code was checked for doubles the same day, nothing changed yet: [CODE-STRUCTURE.md](CODE-STRUCTURE.md).
   2. On the Fedora laptop: try five downloads at once, and look at the gear instead of the logo in the dock (`tar.gz`).
   3. Owner decides: "Send to phone" straight over USB (a new feature, not looked into yet).
   4. Keep an eye on `SettingsViewBindingTests.A_painting_ends_the_slideshow...`: it failed once on 0.7.1 and the error was not written down. Save the output if it happens again.
