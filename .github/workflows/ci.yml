@@ -101,8 +101,9 @@ jobs:
         include:
           - image: fedora:latest
             install: dnf install -y -q git tar gzip util-linux libicu vlc-libs vlc-plugins-base ffmpeg-free xorg-x11-server-Xvfb xorg-x11-xauth libICE libSM fontconfig dejavu-sans-fonts dbus-daemon
+          # The image has no machine number, and without one the D-Bus library does not connect. A real PC always has it.
           - image: archlinux:latest
-            install: pacman -Syu --noconfirm --needed git tar gzip util-linux icu libvlc vlc-plugins-base ffmpeg xorg-server-xvfb xorg-xauth libice libsm fontconfig ttf-dejavu dbus
+            install: pacman -Syu --noconfirm --needed git tar gzip util-linux icu libvlc vlc-plugins-base ffmpeg xorg-server-xvfb xorg-xauth libice libsm fontconfig ttf-dejavu dbus && systemd-machine-id-setup && ln -sfn /etc/machine-id /var/lib/dbus/machine-id
     name: linux-distros (${{ matrix.image }})
     runs-on: ubuntu-latest
     container: ${{ matrix.image }}

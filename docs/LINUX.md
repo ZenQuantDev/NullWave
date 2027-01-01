@@ -14,6 +14,9 @@ The work logs of December 2026 are in git: `git show d6c77f2:docs/LINUX.md`.
 - Self-update was proven with a throwaway copy (update source pointed at a local folder, versions 0.6.6 and 0.6.7):
   the AppImage found, downloaded and applied the update, replaced itself and relaunched. **No 0.6.7 exists in the
   repo.** The real GitHub feed is still untested.
+- Every push is also built and tested on GitHub in a Fedora and an Arch container (job `linux-distros` in `ci.yml`):
+  all tests and the smoke walk on a virtual screen. It does not cover sound, tray, media keys, keyring or the look.
+  Results: [PLAN-0.7.3.md](PLAN-0.7.3.md), part 2.
 - The x64 AppImage runs on Ubuntu 24.04 (container, only `libvlc5`) and on a Fedora with no libvlc symlinks. An
   AppImage needs FUSE 2 (`fuse-libs` on Fedora, `libfuse2` on Ubuntu 22.04+) or `--appimage-extract-and-run`.
 - The arm64 build is genuine aarch64 and its checksums verify, but it was only run on GitHub's ARM64 machine (24-Dec-2026: tar.gz, all 77 smoke steps, no song played, AppImage not tried).

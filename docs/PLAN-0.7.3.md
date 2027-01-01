@@ -30,7 +30,7 @@ No new features yet. Done on 01-Jan-2027 ([PLAN-0.7.2.md](PLAN-0.7.2.md), "Speed
 | 1.3 | Plugin store: the 19 signed packages (`artifacts/store/`) were not found on the PC on 01-Jan-2027; if they are lost, pack again without Deezer, sign MusicBrainz 1.2.0 and Last.fm 1.0.1, publish the list | Claude prepares, owner signs | S |
 | 1.4 | Version number, name (a painting), changelog in plain words, release notes | Claude, owner picks the name | S |
 | 1.5 | Move onto `main` by pull request, all checks green | Claude, after a yes | M |
-| 1.6 | Fedora: tests, five downloads at once | owner or Docker (part 2) | S |
+| 1.6 | Fedora: five downloads at once (the tests now run in a container, part 2) | owner | S |
 
 ## 2. Docker for testing (approved by the owner, 01-Jan-2027)
 
@@ -50,6 +50,12 @@ No new features yet. Done on 01-Jan-2027 ([PLAN-0.7.2.md](PLAN-0.7.2.md), "Speed
 5. Update LINUX.md, TESTING.md and ROADMAP.md.
 
 It can only be tried on GitHub, so it needs a push.
+
+**State (01-Jan-2027):** the job `linux-distros` runs on every push and does not block yet.
+- **Fedora:** passed twice in a row: all 3,536 tests, and all 77 steps of the smoke walk.
+- **Arch:** 3,534 of 3,536 tests and all 77 steps of the smoke walk. The two others (`LinuxToastSinkTests`) failed only because of the container: its image has no machine number (`/etc/machine-id`), and without one the D-Bus library does not connect. A real PC always has it, so NullWave was not changed; the job now makes one. Look at the next run to see that all pass.
+- Left out as on Ubuntu: the tests that need VLC itself (`NeedsVlc`).
+- **Next:** make it blocking once both have passed several times in a row.
 
 ## 3. Small things that help every user
 

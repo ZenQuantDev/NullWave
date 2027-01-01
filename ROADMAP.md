@@ -10,7 +10,7 @@
 | **v0.7.0** | "Christmas Rose" | Released 01-Jan-2027, with the website |
 | **v0.7.1** | "The Great Wave", 18-Jan-2027, **finished** | **Bug fixes and similar, no new features** (owner, 25-Dec-2026). Already planned or built: **pairing** for own devices and friends, the main topic ([docs/PAIRING.md](docs/PAIRING.md); parts may move to 0.7.2 or 0.7.3). Also: finish and show what is still hidden behind `--dev`, better tags, convert songs and covers, saved fingerprints, more plugins in the store |
 | **v0.7.2** | a painting, about 31-Jan-2027, **finished** | **New features**: the 14 in [docs/NEXT-FEATURES.md](docs/NEXT-FEATURES.md) (parts may come later). Also lasting song keys (computed on the PC, no network), which the phone server needs; quality-of-life items |
-| **v0.7.3** | a painting, 12-Feb-2027 | Planned so far: "Send to phone" straight to a phone on a USB cable, remembering what was sent, without Syncthing (not looked into yet). Docker checks on Fedora and Arch (approved). The whole list: [docs/PLAN-0.7.3.md](docs/PLAN-0.7.3.md) |
+| **v0.7.3** | a painting, 12-Feb-2027 | Planned so far: "Send to phone" straight to a phone on a USB cable, remembering what was sent, without Syncthing (not looked into yet). Done: checks on Fedora and Arch in containers after every push (not blocking yet). The whole list: [docs/PLAN-0.7.3.md](docs/PLAN-0.7.3.md) |
 | **v0.8.0** | a flower | **Phone server** (Subsonic, without accounts). After it: opt-in file recognition (AcoustID), then portable mode and microphone recognition if still wanted |
 
 Major releases get flower names, minor ones painting names ([docs/PROJECT.md](docs/PROJECT.md), "Releases and names").

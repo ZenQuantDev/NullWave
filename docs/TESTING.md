@@ -10,6 +10,8 @@ Only what is still open. Ticked items were removed on 23-Dec-2026 (last full lis
 
 ## How the automated tests are written
 
+GitHub runs them after every push on Windows, Ubuntu, Fedora and Arch (`.github/workflows/ci.yml`). By hand on Linux there is only what a container cannot show: sound, tray, media keys, keyring and the look.
+
 For logic with edges (limits, parsers, planners, state), tests are derived, not guessed:
 
 - **Equivalence classes:** split the inputs into groups that must behave alike (valid, empty, null, malformed, out of range) and test one of each.
