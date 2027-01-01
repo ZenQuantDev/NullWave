@@ -9,8 +9,8 @@
 | v0.5.0 to v0.6.6 | "Blue Orchid" (0.5.0), "Oxeye Daisy" (0.6.0) | Shipped, 0.6.6 on 20-Dec-2026. See [CHANGELOG.md](CHANGELOG.md) |
 | **v0.7.0** | "Christmas Rose" | Released 01-Jan-2027, with the website |
 | **v0.7.1** | "The Great Wave", 18-Jan-2027, **finished** | **Bug fixes and similar, no new features** (owner, 25-Dec-2026). Already planned or built: **pairing** for own devices and friends, the main topic ([docs/PAIRING.md](docs/PAIRING.md); parts may move to 0.7.2 or 0.7.3). Also: finish and show what is still hidden behind `--dev`, better tags, convert songs and covers, saved fingerprints, more plugins in the store |
-| **v0.7.2** | a painting, about 31-Jan-2027, **finished** | **New features**: the 14 in [docs/NEXT-FEATURES.md](docs/NEXT-FEATURES.md) (parts may come later). Also lasting song keys (computed on the PC, no network), which the phone server needs; quality-of-life items |
-| **v0.7.3** | a painting, 12-Feb-2027 | Planned so far: "Send to phone" straight to a phone on a USB cable, remembering what was sent, without Syncthing (not looked into yet). Done: checks on Fedora and Arch in containers after every push (not blocking yet). The whole list: [docs/PLAN-0.7.3.md](docs/PLAN-0.7.3.md) |
+| **v0.7.2** | "Impression, Sunrise", about 31-Jan-2027, **finished** | **New features**: the 14 in [docs/NEXT-FEATURES.md](docs/NEXT-FEATURES.md) (parts may come later). Also lasting song keys (computed on the PC, no network), which the phone server needs; quality-of-life items |
+| **v0.7.3** | "The Starry Night", 12-Feb-2027 | Planned so far: "Send to phone" straight to a phone on a USB cable, remembering what was sent, without Syncthing (not looked into yet). Done: checks on Fedora and Arch in containers after every push (not blocking yet). The whole list: [docs/PLAN-0.7.3.md](docs/PLAN-0.7.3.md) |
 | **v0.8.0** | a flower | **Phone server** (Subsonic, without accounts). After it: opt-in file recognition (AcoustID), then portable mode and microphone recognition if still wanted |
 
 Major releases get flower names, minor ones painting names ([docs/PROJECT.md](docs/PROJECT.md), "Releases and names").
@@ -46,11 +46,10 @@ Major releases get flower names, minor ones painting names ([docs/PROJECT.md](do
 | Website | GIF or short video of the app, also for README and Reddit | - |
 | Website | **The website through the year**: seasons, holidays, special days and the days of Georgia, built 24-Dec-2026. Left: sky by the hour, advent calendar (Dec 2027), the ideas the owner picks | [SITE-SEASONS](docs/SITE-SEASONS.md) |
 | Back end | A loud start of 0.05 s in some crossfades on Linux: not reproduced on 27-Dec-2026. The other small points of the code audit are fixed in 0.7.2 | [FEDORA-BUGS](docs/FEDORA-BUGS.md), "Left open" |
-| Plugins | **Own plugins in the store.** Built 24-Dec-2026: the store takes every kind except `Download` and `Search`, and a plugin's process gets only a short list of environment variables. **Next:** publish the signed packages with 0.7.1 (18, without Deezer), then stop bundling them (`BundlePlugins`) | [HANDOFF](docs/HANDOFF.md) |
+| Plugins | **Own plugins in the store.** Built 24-Dec-2026: the store takes every kind except `Download` and `Search`, and a plugin's process gets only a short list of environment variables. **Next:** publish the 17 packages signed on 01-Jan-2027 with 0.7.1, then stop bundling them (`BundlePlugins`) | [HANDOFF](docs/HANDOFF.md) |
 | Plugins | Unverified plugin install with warning and no-liability agreement (`StoreSafety.ConsentKey` is ready) | [PLUGINS.md](docs/PLUGINS.md) |
 | Plugins | `IMusicSearchProvider` interface, search ranking | [research 14](docs/RESEARCH.md#14-online-search-and-import-17-dec-2026) |
 | Storage | `ILibraryStore` interface plus contract tests (today `DatabaseService` is concrete; only an architecture test guards `using SQLite;`) | [PLANS.md](docs/PLANS.md) |
-| Interface | Toasts: longer text stays longer, "x3" on repeats, errors stay until closed | [UX-REVIEW 7e](docs/UX-REVIEW.md) |
 | Interface | Larger text mode | - |
 | Accessibility | Narrator and NVDA pass; **goal WCAG 2.2 AA**: text 4.5:1, icons 3:1, every control reachable by keyboard, visible focus, no traps, checked page by page and kept by tests. Linux screen readers wait for an Avalonia fix | [research 17](docs/RESEARCH.md#17-voice-search-and-accessibility-17-dec-2026) |
 | Packaging | AUR `nullwave-bin` (draft in `packaging/aur/`), nightly pre-release channel | 12d, 12e |
@@ -72,8 +71,6 @@ Why and in which order: [docs/PLAN-0.7.2.md](docs/PLAN-0.7.2.md), "Phone: what c
 
 | Item | When |
 | --- | --- |
-| "Send to phone" also writes `.m3u` playlists for Samsung Music, after a test on the owner's phone | 0.7.3 |
-| A short Help page for Syncthing, the advanced way | 0.7.3 |
 | Send straight to a phone on a USB cable and remember what was sent, without Syncthing | 0.7.3 |
 
 ### The rest

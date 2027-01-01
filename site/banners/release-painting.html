@@ -1,0 +1,39 @@
+<!doctype html>
+<!-- Banners of the release pages named after a painting, 1500 x 500, drawn twice as large by render.mjs. ?v=0.7.1
+     The paintings are the public-domain wallpapers of the app (THIRD-PARTY-NOTICES.md). A new release: add a line to `releases` and to render.mjs. -->
+<html lang="en"><head><meta charset="utf-8"><title>NullWave release</title>
+<style>
+@font-face { font-family: Anton; src: url("../fonts/anton-latin.woff2"); }
+:root { zoom: 2; }
+* { box-sizing: border-box; margin: 0; }
+body { position: relative; width: 1500px; height: 500px; overflow: hidden; color: var(--text); font-family: "Segoe UI", "Noto Sans", sans-serif; font-weight: 600; }
+svg { position: absolute; left: 0; top: 0; }
+#words { position: absolute; left: var(--left); top: 36px; bottom: 32px; display: flex; flex-direction: column; }
+.brand { display: flex; align-items: center; gap: 16px; font-size: 33px; }
+.brand img { width: 54px; }
+.brand span { color: var(--link); }
+h1 { font: 400 112px/1.07 Anton; white-space: pre; margin-top: 8px; }
+p { margin-top: auto; font-size: 27px; line-height: 1.2; white-space: pre; }
+.brand, h1, p { text-shadow: var(--shade); }
+</style></head><body><script>
+// top: how far the painting is moved up. cut: what is cut off at each side (bare canvas). shade: only where the painting is too restless behind words. from, to: where the sound line starts and how far it is played.
+const releases = {
+  '0.7.1': { art: 'great-wave.jpg', ratio: 1075 / 1600, top: 70, title: 'The Great\nWave', say: 'Safer library, cover editor,\nlong mixes as albums', left: 900, text: '#12294a', link: '#1f4f86', from: 900, to: 1240, played: '#1f4f86', rest: '#9fb0bd' },
+  '0.7.2': { art: 'impression-sunrise.jpg', ratio: 1240 / 1600, top: 175, title: 'Impression,\nSunrise', say: 'Faster start, song history\nand artist photos', left: 80, text: '#fff4e6', link: '#ffd0b0', from: 0, to: 925, played: '#f0694a', rest: '#9fb3ab' },
+  '0.7.3': { art: 'starry-night.jpg', ratio: 1267 / 1600, top: 24, cut: 24, shade: '0 0 3px #0c1c4c, 0 0 10px #0c1c4c, 0 0 22px #0c1c4c', title: 'The Starry\nNight', say: 'Download button, saved lyrics,\nplaylists for your phone', left: 80, text: '#fff8dc', link: '#ffe27a', from: 0, to: 925, played: '#ffd24a', rest: '#a9c3e6' },
+};
+const v = new URLSearchParams(location.search).get('v'), r = releases[v];
+for (const k of ['text', 'link']) document.documentElement.style.setProperty(`--${k}`, r[k]);
+document.documentElement.style.setProperty('--left', `${r.left}px`);
+document.documentElement.style.setProperty('--shade', r.shade ?? 'none');
+const cut = r.cut ?? 0, wide = 1500 + 2 * cut;
+let line = '';
+for (let i = 0, x = r.from; x < 1500; i++, x += 21) { // the waveform of banner.html
+  const t = 48 * (.1 + .9 * Math.abs(Math.sin(i * .9) * .45 + Math.sin(i * .37 + 1) * .55) * (.45 + .55 * Math.abs(Math.sin(i * .041 + .6))));
+  line += `<rect x="${x + (r.from ? 0 : 4)}" y="${374 - t / 2}" width="11" height="${t}" fill="${x < r.to ? r.played : r.rest}"/>`;
+}
+document.body.innerHTML = `<svg width="1500" height="500"><image href="../../Assets/Art/${r.art}" x="${-cut}" y="${-r.top}" width="${wide}" height="${wide * r.ratio}"/>${line}</svg>
+<div id="words"><div class="brand"><img src="../../Assets/Logo/nullwave.svg" alt="">NullWave <span>${v}</span></div><h1>${r.title}</h1><p>${r.say}</p></div>`;
+const art = new Image(); art.src = `../../Assets/Art/${r.art}`;
+Promise.all([document.fonts.load('10px Anton'), art.decode(), ...[...document.images].map((i) => i.decode())]).then(() => requestAnimationFrame(() => requestAnimationFrame(() => { document.body.dataset.ready = ''; })));
+</script></body></html>

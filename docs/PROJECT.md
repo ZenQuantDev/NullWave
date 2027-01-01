@@ -102,7 +102,7 @@ playing, playlists. Audiobooks are not used by the owner, but stay.
 | Bug found shortly before a release | Critical: fix it; move the date only if the time is too short. Small: write it down, fix it in the next version |
 | Time between releases | Two weeks is fine, three weeks to a month is fine too |
 | ARM64 | Test on GitHub's ARM64 machines if that works. If not, publish the files and say that they are not tested |
-| Name of 0.7.1 | "The Great Wave" |
+| Names of 0.7.1, 0.7.2 and 0.7.3 | "The Great Wave", "Impression, Sunrise", "The Starry Night". Their banners show the painting with the sound line (owner, 01-Jan-2027) |
 | Pairing ideas | All five are wanted: rescue, guest pass, mixtape, our mix, chain playlist |
 | Copied link | Offer it by itself ("Add this link?"), with a switch to turn it off. It must be safe: only web links, never other copied text, nothing sent before the click, nothing in the log |
 | Sync | The user chooses what and how. All details: [PAIRING.md](PAIRING.md), "Sync: owner's rules" |

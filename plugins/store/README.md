@@ -22,6 +22,7 @@ Run in the NullWave folder. `<list>` is `plugins.json` in a clone of NullWave-pl
 3. On the maintainer PC: `pwsh plugins/store/Sign-StoreList.ps1 -List <list> -KeyFile <path of your key>`.
    It signs every `TBD` entry and the list, then checks the result. If anything is wrong it stops and leaves the list as it was.
 4. In NullWave-plugins: create a release `somafm-1.0.0` and upload the zip that was signed. Do this before step 5, or the app offers a download that does not exist.
+   Many at once: `Get-ChildItem artifacts/store/*.zip | ForEach-Object { gh release create $_.BaseName $_.FullName --repo ZenQuantDev/NullWave-plugins --title $_.BaseName --notes "Plugin for NullWave" }`.
 5. Open a pull request there with `plugins.json` and `plugins.json.sig`, and merge it. The `verify` job then runs strict on
    `main` (list signature, entry signatures, downloads the zips and compares the hashes).
 6. Run the Website workflow with "publish": the Plugins page reads the list only when the site is built.

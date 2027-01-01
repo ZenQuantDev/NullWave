@@ -139,6 +139,7 @@ page. The full texts are the repository files, so they cannot drift apart.
 
 ## 8b. Posts, posters and stickers
 `node site/banners/render.mjs` makes all of them from one page (`site/banners/banner.html`) into `artifacts/banners`; it needs Firefox.
+The banners of releases named after a painting come from `release-painting.html`: `node site/banners/render.mjs release-`, then save them as WebP under 400 KB in `docs/screenshots/release-<version>.webp`.
 - **Idea:** the QR code sits in the waveform where the song is playing. One question or claim in Anton, one line that says what NullWave is, one address.
 - **Designs:** "Where is all your music?" (dark), "No ads. Just music." (true black), and one with a picture of the app.
 - **Sizes:** 1080x1080, 1080x1350, 1080x1920 (nothing important under the buttons of a story), 1200x675, header 1500x500 without a code. Paper: A3 and A4 with 3 mm to cut off, A4 for home printers

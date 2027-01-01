@@ -1,4 +1,4 @@
-// Makes every banner from banner.html with Firefox: node site/banners/render.mjs   (PNG for screens, PDF for paper, in artifacts/banners)
+// Makes every banner from banner.html with Firefox: node site/banners/render.mjs [start of a name]   (PNG for screens, PDF for paper, in artifacts/banners)
 import http from 'node:http'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { spawn } from 'node:child_process';
 
 const root = path.resolve(import.meta.dirname, '../..'), out = path.join(root, 'artifacts/banners');
@@ -17,13 +17,14 @@ const jobs = [
   paper('poster-A4-home', 210, 297, 0, { design: 'street', look: 'paper' }),
   paper('poster-A4-tear-off', 210, 297, 0, { design: 'street', look: 'paper', tabs: 1 }),
   paper('sticker-10cm-shop', 100, 100, 3, { design: 'street', look: 'dark' }),
-];
+  ...['0.7.1', '0.7.2', '0.7.3'].map((v) => screen(`release-${v}`, 3000, 1000, { page: 'release-painting.html', v })),
+].filter((job) => job.name.startsWith(process.argv[2] ?? ''));
 
-const types = { '.html': 'text/html', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.woff2': 'font/woff2' };
+const types = { '.html': 'text/html', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.woff2': 'font/woff2' };
 const server = http.createServer((q, r) => {
   const file = path.join(root, decodeURIComponent(q.url.split('?')[0]));
   // Only the files a banner needs, so nothing else of the folder can be read while this runs.
-  if (![path.join(root, 'site'), path.join(root, 'Assets/Logo')].some((d) => file.startsWith(d + path.sep)) || !fs.existsSync(file)) { r.writeHead(404); return r.end(); }
+  if (![path.join(root, 'site'), path.join(root, 'Assets/Logo'), path.join(root, 'Assets/Art')].some((d) => file.startsWith(d + path.sep)) || !fs.existsSync(file)) { r.writeHead(404); return r.end(); }
   r.writeHead(200, { 'content-type': types[path.extname(file)] ?? 'application/octet-stream' });
   fs.createReadStream(file).pipe(r);
 });
@@ -43,9 +44,9 @@ try {
   await call('session.new', { capabilities: {} });
   const context = (await call('browsingContext.getTree', {})).contexts[0].context;
   fs.mkdirSync(out, { recursive: true });
-  for (const { name, ...job } of jobs) {
+  for (const { name, page = 'banner.html', ...job } of jobs) {
     if (job.unit === 'px') await call('browsingContext.setViewport', { context, viewport: { width: job.w, height: job.h }, devicePixelRatio: 1 });
-    await call('browsingContext.navigate', { context, url: `http://127.0.0.1:${server.address().port}/site/banners/banner.html?${new URLSearchParams(job)}`, wait: 'complete' });
+    await call('browsingContext.navigate', { context, url: `http://127.0.0.1:${server.address().port}/site/banners/${page}?${new URLSearchParams(job)}`, wait: 'complete' });
     const done = await call('script.evaluate', { expression: `new Promise((ok) => { const t = setInterval(() => { if ('ready' in document.body.dataset) { clearInterval(t); ok(true); } }, 20); setTimeout(() => ok(false), 10000); })`, target: { context }, awaitPromise: true });
     if (!done.result.value) throw new Error(`${name} was not drawn`);
     const size = { width: (job.w + 2 * job.bleed) / 10, height: (job.h + 2 * job.bleed) / 10 };

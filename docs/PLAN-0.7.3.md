@@ -25,11 +25,11 @@ No new features yet. Done on 01-Jan-2027 ([PLAN-0.7.2.md](PLAN-0.7.2.md), "Speed
 - First the small fixes (part 3) and cleaning up the code: all doubles of [CODE-STRUCTURE.md](CODE-STRUCTURE.md). Done on 01-Jan-2027: 1, 2 and 4 to 7. Then plays from the phone (3.11); the owner's biggest annoyance is the sync between phone and PC.
 - NullWave is mainly for the owner, but open to anyone with the same problem. No friends use it yet. Nothing is removed.
 - The phone server stays planned for 0.8.0, because others may use another player.
-- Banners are wanted for 0.7.1, 0.7.2 and maybe 0.7.3.
-- 0.7.2 is called "Impression, Sunrise" (Monet); the owner left the painting names to us.
+- Banners for 0.7.1, 0.7.2 and 0.7.3 are made: the painting with the sound line (the owner chose it from three drafts).
+- 0.7.2 is called "Impression, Sunrise" (Monet), 0.7.3 "The Starry Night" (van Gogh); the owner left the painting names to us.
 - The recap, the import of Spotify's file and the full-screen player are shown to everyone in 0.7.3, after the owner has tried them (part 4), not in 0.7.1.
 - The i3 laptop hangs in a Windows update and is no test machine for now.
-- The signed plugin packages are probably lost: pack them again.
+- The signed plugin packages were lost and are packed again and signed.
 
 ## 1. Before the release
 
@@ -37,8 +37,8 @@ No new features yet. Done on 01-Jan-2027 ([PLAN-0.7.2.md](PLAN-0.7.2.md), "Speed
 |---|---|---|---|
 | 1.1 | Hand tests: [TESTING.md](TESTING.md), part 9, "Check these first" | owner | S |
 | 1.2 | Old laptop (i3): start time, memory, five downloads, 30 minutes of music. Folder `Desktop\NullWave-i3`. **Not possible now** (it hangs in a Windows update) | owner | S |
-| 1.3 | Plugin store: the 19 signed packages (`artifacts/store/`) were not found on the PC on 01-Jan-2027; if they are lost, pack again without Deezer, sign MusicBrainz 1.2.0 and Last.fm 1.0.1, publish the list | Claude prepares, owner signs | S |
-| 1.4 | Version number, name (a painting), changelog in plain words, release notes | Claude, owner picks the name | S |
+| 1.3 | Plugin store: 17 packages without Deezer are packed and listed (01-Jan-2027, [HANDOFF.md](HANDOFF.md)). Signed. Left: publish with 0.7.1, then take the plugins out of the package (`BundlePlugins`) in 0.7.3 (owner, 01-Jan-2027) | owner publishes, then Claude | S |
+| 1.4 | Version number, changelog in plain words, release notes. The name and the banner are done | Claude | S |
 | 1.5 | Move onto `main` by pull request, all checks green | Claude, after a yes | M |
 | 1.6 | Fedora: five downloads at once (the tests now run in a container, part 2) | owner | S |
 
