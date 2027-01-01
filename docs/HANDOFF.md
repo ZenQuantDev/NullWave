@@ -97,7 +97,7 @@ The owner approves the release by hand.
   All 12 pages were checked live in Edge at 1366 and 384 px. Left: the owner reads the legal pages (`PRIVACY.md`, `DISCLAIMER.md`, `SECURITY.md`, `site/legal.body.html`); Google should have read the sitemap by about 04-Jan-2027; Bing Webmaster Tools;
   the `winget` command on the download page when the WinGet PR is merged. Not checked: Safari, real phones, a click on "Install in NullWave" in a browser.
 - **Other stores** (Scoop, Copr, Chocolatey, AUR, Flathub): rules and steps are in [PUBLISHING.md](PUBLISHING.md). For Flathub the owner writes the manifest and the pull request, not an AI session. AUR needs an account; the corrected draft on `dev/v0.7.1` (`1abf11a`) was built and installed on Arch.
-- WinGet PR https://github.com/microsoft/winget-pkgs/pull/513610: sent for 0.6.6, validation passed, waits for a moderator (NullWave is not in the WinGet list yet, 01-Jan-2027). `winget.yml` skipped 0.7.0, because there is no token yet. After the merge: install line in README, then the
+- WinGet PR https://github.com/microsoft/winget-pkgs/pull/513610: sent for 0.6.6, waits for a moderator. On 01-Jan-2027 a moderator asked for manifest schema 1.28.0; pushed the same day (`423cc52`), the new check was still open then (NullWave is not in the WinGet list yet, 01-Jan-2027). `winget.yml` skipped 0.7.0, because there is no token yet. After the merge: install line in README, then the
   `WINGET_TOKEN` secret (classic token, `public_repo`) so `winget.yml` can send later versions.
 - Three playlists added 21-Dec 23:16-23:17 have to be added again.
 - SignPath: put off by the owner on 23-Dec-2026 (it wants independent reviews of the project first).

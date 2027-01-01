@@ -21,12 +21,20 @@ No new features yet. Done on 01-Jan-2027 ([PLAN-0.7.2.md](PLAN-0.7.2.md), "Speed
 
 **Releasing with one click** (owner, 01-Jan-2027; to be prepared later, before 18-Jan). **Built on `dev/v0.7.3`, not on `main` yet:** the merge of a new version onto `main` checks it, builds it and waits; the owner's approval makes the release, the tag and the website public. Design and open steps: [PLAN-RELEASE.md](PLAN-RELEASE.md).
 
+**Answers of the owner (01-Jan-2027):**
+- First the small fixes (part 3) and cleaning up the code: all doubles of [CODE-STRUCTURE.md](CODE-STRUCTURE.md). Then plays from the phone (3.11); the owner's biggest annoyance is the sync between phone and PC.
+- NullWave is mainly for the owner, but open to anyone with the same problem. No friends use it yet. Nothing is removed.
+- The phone server stays planned for 0.8.0, because others may use another player.
+- Banners are wanted for 0.7.1, 0.7.2 and maybe 0.7.3.
+- The i3 laptop hangs in a Windows update and is no test machine for now.
+- The signed plugin packages are probably lost: pack them again.
+
 ## 1. Before the release
 
 | # | What | Who | Size |
 |---|---|---|---|
 | 1.1 | Hand tests: [TESTING.md](TESTING.md), part 9, "Check these first" | owner | S |
-| 1.2 | Old laptop (i3): start time, memory, five downloads, 30 minutes of music. Folder `Desktop\NullWave-i3` | owner | S |
+| 1.2 | Old laptop (i3): start time, memory, five downloads, 30 minutes of music. Folder `Desktop\NullWave-i3`. **Not possible now** (it hangs in a Windows update) | owner | S |
 | 1.3 | Plugin store: the 19 signed packages (`artifacts/store/`) were not found on the PC on 01-Jan-2027; if they are lost, pack again without Deezer, sign MusicBrainz 1.2.0 and Last.fm 1.0.1, publish the list | Claude prepares, owner signs | S |
 | 1.4 | Version number, name (a painting), changelog in plain words, release notes | Claude, owner picks the name | S |
 | 1.5 | Move onto `main` by pull request, all checks green | Claude, after a yes | M |
@@ -71,6 +79,7 @@ It can only be tried on GitHub, so it needs a push.
 | 3.8 | Keyboard focus visible on song rows; popups grow from their button | open in UX-REVIEW | S |
 | 3.9 | Looks with a picture over 5 MB: shrink it instead of leaving it out | noted in the code (`SettingsViewModel.Looks`) | S |
 | 3.10 | Linux: looking for a running Steam game not on the window's thread | noted in the review | S |
+| 3.11 | **Plays from the phone:** read the file that [Pano Scrobbler](https://github.com/kawaiiDango/pano-scrobbler) writes on the phone (CSV or JSONL) into the song history, each play once | the owner listens mostly on the phone, and statistics and recap miss that. Decided on 01-Jan-2027: no NullWave phone app, no account. First a real file from the owner's phone with Samsung Music; then a design | M |
 
 ## 4. Finish what is built but hidden
 

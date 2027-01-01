@@ -145,7 +145,7 @@ It checks, for the `<Version>` in `NullWave.csproj` (called V):
 
   it stops when `main` no longer points to the built commit, makes the draft with the number `id` public (`gh api -X PATCH .../releases/ID -F draft=false -f make_latest=true`; a version with "-" becomes a pre-release), and a second step starts `site.yml` with `publish=true` and `winget.yml`, not for pre-releases.
 
-- [ ] **Step 5: try what can be tried without a release.**
+- [x] **Step 5: try what can be tried without a release.** Done on 01-Jan-2027 (run 53140723684): all as expected.
   - `npx -y js-yaml .github/workflows/release.yml` reads the file without an error.
   - Push to `dev/v0.7.3` and start the workflow there by hand. Expected: `plan` green with `release=false`, four builds and the smoke walks green, `publish-release` and `publish` skipped, no new draft on the Releases page.
 

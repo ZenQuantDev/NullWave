@@ -13,6 +13,7 @@ Search inside them; the longer ones start with a table of contents.
 | [PLAN-0.7.3.md](PLAN-0.7.3.md) | **What can go into 0.7.3**: everything open in one list, with sizes and a suggested order |
 | [PLAN-RELEASE.md](PLAN-RELEASE.md) | One-click release: how a release works, design and steps |
 | [CODE-STRUCTURE.md](CODE-STRUCTURE.md) | What is double, unclear or unused in the code and the docs, numbered, with a suggested order |
+| [ICM-ANALYSIS.md](ICM-ANALYSIS.md) | Would ICM folders make work easier? Analysis with pros, cons and a smaller way; an idea for later |
 | [OWNER-LIST-24-DEC.md](OWNER-LIST-24-DEC.md) | What the maintainer asked for on 24-Dec-2026 (website, app, 0.7.1), trimmed to what is still open |
 | [PROJECT.md](PROJECT.md) | The maintainer's rules and decisions that still apply |
 | [PUBLISHING.md](PUBLISHING.md) | Stores and package managers: their rules, what is ready, steps, sources |
