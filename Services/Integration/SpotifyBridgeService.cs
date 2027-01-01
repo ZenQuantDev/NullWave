@@ -1,9 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Net.Http;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 using NullWave.Helpers;
+using NullWave.Models;
 using Serilog;
 
 namespace NullWave.Services;
@@ -14,6 +17,8 @@ public class SpotifyBridgeResult
     public string SpotifyArtist { get; init; } = string.Empty;
     public string YouTubeUrl    { get; init; } = string.Empty;
     public string YouTubeTitle  { get; init; } = string.Empty;
+    /// <summary>The length of the song on Spotify; 0 when its page does not say.</summary>
+    public int    Seconds       { get; init; }
     public bool   Found         { get; init; }
     /// <summary>The link leads to an album or a playlist, not to one song.</summary>
     public bool   IsList        { get; init; }
@@ -48,7 +53,7 @@ public class SpotifyBridgeService
 
         Log.Information("[SpotifyBridge] Spotify metadata: {Title} by {Artist}", title, artist);
 
-        var (ytUrl, ytTitle) = await SearchYouTubeAsync(title, artist);
+        var (ytUrl, ytTitle) = await SearchYouTubeAsync(title, artist, page.Seconds);
         if (string.IsNullOrEmpty(ytUrl))
         {
             Log.Warning("[SpotifyBridge] No YouTube match for {Title} by {Artist}", title, artist);
@@ -62,7 +67,7 @@ public class SpotifyBridgeService
     internal static SpotifyBridgeResult ReadPage(string html)
     {
         var page = SpotifyPageParser.Parse(html);
-        return page.Kind is SpotifyPageKind.Album or SpotifyPageKind.Playlist ? new() { IsList = true } : new() { SpotifyTitle = page.Title, SpotifyArtist = page.Artist };
+        return page.Kind is SpotifyPageKind.Album or SpotifyPageKind.Playlist ? new() { IsList = true } : new() { SpotifyTitle = page.Title, SpotifyArtist = page.Artist, Seconds = page.DurationSeconds };
     }
 
     private static async Task<SpotifyBridgeResult> FetchSpotifyMetaAsync(string spotifyUrl)
@@ -79,9 +84,9 @@ public class SpotifyBridgeService
         }
     }
 
-    private async Task<(string Url, string Title)> SearchYouTubeAsync(string title, string artist)
+    private async Task<(string Url, string Title)> SearchYouTubeAsync(string title, string artist, int seconds)
     {
-        var ytDlpResult = await SearchViaYtDlpAsync(title, artist);
+        var ytDlpResult = await SearchViaYtDlpAsync(title, artist, seconds);
         if (!string.IsNullOrEmpty(ytDlpResult.Url)) return ytDlpResult;
 
         var apiKey = _config.GetYouTubeApiKey();
@@ -117,34 +122,21 @@ public class SpotifyBridgeService
         }
     }
 
-    private static async Task<(string Url, string Title)> SearchViaYtDlpAsync(string title, string artist)
+    private static async Task<(string Url, string Title)> SearchViaYtDlpAsync(string title, string artist, int seconds)
     {
         try
         {
-            var query = $"ytsearch1:{title} {artist} official audio";
-            var args = new List<string> { "--no-download", "--print", "id", "--print", "title" };
-            var proxyEnv = YtDlpArgs.AppendNetworkArgs(args, PreferencesService.Shared.Current);
-            args.Add("--"); // the query is never read as an option
-            args.Add(query);
-            var result = await ProcessRunner.RunAsync(
-                "yt-dlp",
-                args,
-                timeout: TimeSpan.FromSeconds(15),
-                resolveViaPath: true,
-                environment: proxyEnv);
-
-            if (result.ExitCode != 0) return (string.Empty, string.Empty);
-
-            var lines = result.StandardOutput.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-            if (lines.Length >= 2)
-                return ($"https://www.youtube.com/watch?v={lines[0]}", lines[1]);
-
-            return (string.Empty, string.Empty);
+            var found = await OnlineSearch.RunAsync(TrackSource.YouTube, $"{title} {artist} official audio", CancellationToken.None);
+            return BestMatch(found.Hits, seconds) is { } hit ? (hit.Url, hit.Title) : (string.Empty, string.Empty);
         }
         catch (Exception ex)
         {
-            Log.Error(ex, "[SpotifyBridge] yt-dlp search fallback failed");
+            Log.Error(ex, "[SpotifyBridge] yt-dlp search failed");
             return (string.Empty, string.Empty);
         }
     }
+
+    /// <summary>The first result that is about as long as the song, else the closest one: the very first can be a long mix.</summary>
+    internal static SearchHit? BestMatch(IReadOnlyList<SearchHit> hits, int seconds) =>
+        seconds <= 0 ? hits.FirstOrDefault() : hits.MinBy(h => Math.Max(30, Math.Abs(h.Duration.TotalSeconds - seconds)));
 }
