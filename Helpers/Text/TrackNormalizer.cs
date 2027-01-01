@@ -66,7 +66,7 @@ public static partial class TrackNormalizer
     public static string ArtistOfChannel(string name) => OfficialSuffixRegex().Replace(StripTopicSuffix(name), "").Trim();
 
     // "Bad Bunny x Drake": a lone lowercase x or × between spaces is a collaboration (an upper-case X in a name is not).
-    [GeneratedRegex(@"\s*(?:,|&|\bfeat\.?\b|\bft\.?\b|\bfeaturing\b|(?<=\s)(?-i:[x×])(?=\s))\s*", RegexOptions.IgnoreCase | RegexOptions.Compiled)]
+    [GeneratedRegex(@"\s*(?:,|&|\bfeat\b\.?|\bft\b\.?|\bfeaturing\b|(?<=\s)(?-i:[x×])(?=\s))\s*", RegexOptions.IgnoreCase | RegexOptions.Compiled)]
     private static partial Regex ArtistSeparatorRegex();
 
     [GeneratedRegex(@"\b(?:ft\.?|feat\.?|featuring|with|vs\.?)\s+(.+?)(?=\s*[\(\[\-–-]|$)", RegexOptions.IgnoreCase | RegexOptions.Compiled)]

@@ -16,8 +16,6 @@ public class AlbumArtService
     private readonly ILogger _logger = Log.ForContext<AlbumArtService>();
     private static readonly ConcurrentDictionary<string, byte> ActiveFetches = new();
 
-    public const string PlaceholderPath = "avares://NullWave/Assets/placeholder-art.png";
-
     public AlbumArtService(MetadataLookup metadata, Func<bool>? lookupsEnabled = null)
     {
         _metadata = metadata;

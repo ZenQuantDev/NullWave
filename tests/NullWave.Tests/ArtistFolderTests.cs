@@ -157,6 +157,17 @@ public sealed class ArtistFolderTests : IDisposable
     }
 
     [Fact]
+    public void A_song_removed_since_the_preview_is_left_alone()
+    {
+        var track = Song("Eminem", "Stan");
+        var plan = _library.PlanArtistFolders();
+        _library.Remove(track.Id);
+
+        Assert.Equal(new ArtistFolderResult(0, 1, 0), _library.ApplyArtistFolders(plan, null));
+        Assert.True(File.Exists(track.FilePath));
+    }
+
+    [Fact]
     public void The_file_goes_back_when_the_new_path_cannot_be_saved()
     {
         var track = Song("Eminem", "Stan");

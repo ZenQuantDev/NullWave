@@ -38,7 +38,6 @@ public partial class OnboardingWindow : Window
     public int CurrentStepIndex => _stepIndex;
     public bool IsLastStep => _isLastStep;
 
-    public static bool IsMacOs => OperatingSystem.IsMacOS();
     public static bool IsFedora { get; } = DetectFedora();
 
     private static bool DetectFedora()
@@ -57,11 +56,6 @@ public partial class OnboardingWindow : Window
         }
         return false;
     }
-
-    public string OsGuideLabel =>
-        OperatingSystem.IsWindows() ? "Windows" :
-        IsMacOs                     ? "macOS" :
-        IsFedora                    ? "Fedora Linux" : "Linux";
 
     // ---- Unattended CLI commands incorporating silent flags & RPM fusion swaps ----
 

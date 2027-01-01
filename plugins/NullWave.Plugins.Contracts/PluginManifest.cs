@@ -80,8 +80,8 @@ public interface IPluginCatalog
 }
 
 /// <summary>
-/// Phase 1: static catalog of planned plugins. All entries are "Planned".
-/// Phase 2 will replace this with a signed JSON feed fetched at runtime.
+/// The list of planned plugins from before the store. NullWave does not use it any more (the store reads a signed list);
+/// it stays because contracts 1.x only add members.
 /// </summary>
 public sealed class StaticPluginCatalog : IPluginCatalog
 {

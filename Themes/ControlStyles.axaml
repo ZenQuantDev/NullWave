@@ -724,6 +724,21 @@
     <Setter Property="Padding" Value="{DynamicResource CardPadding}"/>
     <Setter Property="Margin" Value="{DynamicResource CardMargin}"/>
   </Style>
+  <!--  Cards under one heading are one box with lines between the settings (AutoFitPanel sets these classes).  -->
+  <Style Selector="Border.settings-card.joined-above, Border.settings-card.joined-below">
+    <Setter Property="Padding" Value="{DynamicResource CardRowPadding}"/>
+  </Style>
+  <Style Selector="Border.settings-card.joined-below">
+    <Setter Property="CornerRadius" Value="6,6,0,0"/>
+    <Setter Property="Margin" Value="0"/>
+  </Style>
+  <Style Selector="Border.settings-card.joined-above">
+    <Setter Property="CornerRadius" Value="0,0,6,6"/>
+    <Setter Property="BorderThickness" Value="1,0,1,1"/>
+  </Style>
+  <Style Selector="Border.settings-card.joined-above.joined-below">
+    <Setter Property="CornerRadius" Value="0"/>
+  </Style>
   <Style Selector="Border.settings-banner">
     <Setter Property="Background" Value="{StaticResource BrushSurface2}"/>
     <Setter Property="BorderBrush" Value="{StaticResource BrushBorderSub}"/>
@@ -1040,6 +1055,39 @@
         <CrossFade Duration="0:0:0.2"/> <!-- CLR-prop Duration: cannot bind a resource; value already == DurationPage/Base -->
       </Setter.Value>
     </Setter>
+  </Style>
+
+  <!-- Drag and drop: the dragged row fades, a line shows where it lands, and it settles in after the drop (Views/Controls/RowDrag.cs). -->
+  <Style Selector=":is(Control).draggable-row Border.drop-line">
+      <Setter Property="Opacity" Value="0"/>
+      <Setter Property="RenderTransform" Value="scaleX(0.4)"/>
+  </Style>
+  <Style Selector=":is(Control).draggable-row.drop-above Border.drop-line.above, :is(Control).draggable-row.drop-below Border.drop-line.below">
+      <Setter Property="Opacity" Value="1"/>
+      <Setter Property="RenderTransform" Value="scaleX(1)"/>
+  </Style>
+  <Style Selector=":is(Control).draggable-row.dragging"><Setter Property="Opacity" Value="0.35"/></Style>
+  <!-- "motion" is off on the Minimal effects tier. -->
+  <Style Selector=".motion :is(Control).draggable-row Border.drop-line">
+      <Setter Property="Transitions">
+          <Transitions>
+              <DoubleTransition Property="Opacity" Duration="{DynamicResource DurationFast}"/>
+              <TransformOperationsTransition Property="RenderTransform" Duration="{DynamicResource DurationBase}" Easing="CubicEaseOut"/>
+          </Transitions>
+      </Setter>
+  </Style>
+  <Style Selector=".motion :is(Control).draggable-row">
+      <Setter Property="Transitions">
+          <Transitions><DoubleTransition Property="Opacity" Duration="{DynamicResource DurationFast}"/></Transitions>
+      </Setter>
+  </Style>
+  <Style Selector=".motion :is(Control).draggable-row.landed">
+      <Style.Animations>
+          <Animation Duration="0:0:0.35" Easing="CubicEaseOut">
+              <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0.2"/><Setter Property="TranslateTransform.Y" Value="-8"/></KeyFrame>
+              <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1"/><Setter Property="TranslateTransform.Y" Value="0"/></KeyFrame>
+          </Animation>
+      </Style.Animations>
   </Style>
 
   <!-- ToggleSwitch knob animation (Phase 3) -->

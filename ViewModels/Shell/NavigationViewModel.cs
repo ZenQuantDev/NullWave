@@ -31,8 +31,7 @@ public class NavigationViewModel : ViewModelBase
     private readonly Func<ICommand> _navigateAudiobooks;
     private readonly Func<ICommand> _navigateAlbums;
     private readonly Func<ICommand> _navigateArtists;
-
-    private List<string> _liveOrder = new();
+    private readonly Func<ICommand> _navigateFiles;
 
     private SidebarPill _currentPill = SidebarPill.Playlists;
     public SidebarPill CurrentPill
@@ -52,8 +51,6 @@ public class NavigationViewModel : ViewModelBase
         set { _isReorderDragging = value; OnPropertyChanged(); }
     }
 
-    public ICommand MoveUpCommand { get; }
-    public ICommand MoveDownCommand { get; }
     public ICommand UnpinCommand { get; }
     public ICommand SelectPillCommand { get; }
     public ICommand ToggleFolderCommand { get; }
@@ -71,6 +68,7 @@ public class NavigationViewModel : ViewModelBase
         Func<ICommand> navigateAlbums,
         Func<ICommand> navigateArtists,
         Func<ICommand> navigateAudiobooks,
+        Func<ICommand> navigateFiles,
         Action<Guid> navigateToPlaylist,
         Action<string> navigateToSmartPlaylist,
         Action<string>? applySearch = null)
@@ -87,9 +85,8 @@ public class NavigationViewModel : ViewModelBase
         _navigateLibrary = navigateLibrary;
         _navigateRadio = navigateRadio;
         _navigateAudiobooks = navigateAudiobooks;
+        _navigateFiles = navigateFiles;
 
-        MoveUpCommand = new RelayCommand<NavItem>(MoveUp);
-        MoveDownCommand = new RelayCommand<NavItem>(MoveDown);
         UnpinCommand = new RelayCommand<NavItem>(Unpin);
         SelectPillCommand = new RelayCommand<SidebarPill>(p => CurrentPill = p);
         ToggleFolderCommand = new RelayCommand<SidebarFolderNode>(node =>
@@ -103,12 +100,6 @@ public class NavigationViewModel : ViewModelBase
         RenameFolderCommand = new SafeRelayCommand<SidebarFolderNode>(async n => await RenameFolderAsync(n), errorScope: "folder");
         DeleteFolderCommand = new SafeRelayCommand<SidebarFolderNode>(async n => await DeleteFolderAsync(n), errorScope: "folder");
 
-        Items.CollectionChanged += (_, e) =>
-        {
-            if (e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Move)
-                PersistOrder();
-        };
-
         Rebuild();
     }
 
@@ -117,20 +108,6 @@ public class NavigationViewModel : ViewModelBase
         item.Type == NavItemType.PinnedPlaylist && item.TargetPlaylistId.HasValue
             ? $"pin:{item.TargetPlaylistId.Value}"
             : item.Key;
-
-    /// <summary>Moves a dragged sidebar item to a new index; ignores unknown items and out-of-range or unchanged positions.</summary>
-    public void MoveItem(NavItem draggedItem, int targetIndex)
-    {
-        if (draggedItem == null) return;
-        var draggedKey = NavKey(draggedItem);
-        var actualDraggedItem = Items.FirstOrDefault(item => NavKey(item) == draggedKey);
-        if (actualDraggedItem == null) return;
-
-        var oldIndex = Items.IndexOf(actualDraggedItem);
-        if (oldIndex < 0 || targetIndex < 0 || targetIndex >= Items.Count || oldIndex == targetIndex) return;
-
-        Items.Move(oldIndex, targetIndex);
-    }
 
     /// <summary>Rebuilds the sidebar list from the saved pins, keeping the currently active item active.</summary>
     public void Rebuild()
@@ -149,19 +126,11 @@ public class NavigationViewModel : ViewModelBase
         }
 
         // Core + pinned only. Smart playlists live inside the AI Playlists folder (see RefreshPlaylistLists).
-        var all = BuildCoreItems().Concat(pinnedItems).ToList();
-        var savedOrder = _liveOrder.Count > 0 ? _liveOrder : _prefs.Current.NavOrder;
-
-        var ordered = savedOrder.Count > 0
-            ? savedOrder
-                .Select(key => all.FirstOrDefault(i => NavKey(i) == key))
-                .Where(i => i != null)
-                .Cast<NavItem>()
-                .Concat(all.Where(i => !savedOrder.Contains(NavKey(i))))
-            : all;
+        var all = BuildCoreItems().Concat(pinnedItems).Append(BuildFilesItem());
 
         Items.Clear();
-        foreach (var item in ordered) Items.Add(item);
+        foreach (var item in all) Items.Add(item);
+        SidebarRows.Sort(Items, _prefs.Current.NavOrder);
 
         if (activeKey != null)
         {
@@ -261,6 +230,15 @@ public class NavigationViewModel : ViewModelBase
         };
     }
 
+    private NavItem BuildFilesItem() => new("FileBrowser", L("Files_NavTitle"), MaterialIconKind.FolderSearch, NavItemType.Core)
+    {
+        Command = new RelayCommand(() =>
+        {
+            _navigateFiles()?.Execute(null);
+            SetActivePage("FileBrowser");
+        })
+    };
+
     private NavItem? BuildAutoSuggestion()
     {
         var top = _playlists.GetAll().OrderByDescending(p => p.Tracks.Count).FirstOrDefault();
@@ -274,6 +252,9 @@ public class NavigationViewModel : ViewModelBase
         Decorate(item, top);
         return item;
     }
+
+    // Always the same id, so the order inside this folder is found again after a restart.
+    private static readonly Guid SmartFolderId = new("5b0d6f0e-3c1a-4f0e-9d0b-61a1f5c0a171");
 
     /// <summary>The most pins the sidebar accepts (FUTURE-DESIGN 6). Users who already have more keep them but cannot add.</summary>
     public const int MaxPins = 6;
@@ -392,6 +373,11 @@ public class NavigationViewModel : ViewModelBase
 
         InjectSmartPlaylistsIntoFolder();
 
+        var order = _prefs.Current.SidebarItemOrder;
+        SidebarRows.Sort(UnpinnedPlaylists, order.GetValueOrDefault(SidebarSections.Unpinned));
+        SidebarRows.Sort(FolderNodes, order.GetValueOrDefault(SidebarSections.Folders));
+        foreach (var node in FolderNodes) SidebarRows.Sort(node.Playlists, order.GetValueOrDefault(SidebarRows.FolderBox(node.Folder)));
+
         foreach (var item in Items)
         {
             if (item.Type == NavItemType.PinnedPlaylist && item.TargetPlaylistId.HasValue)
@@ -429,7 +415,7 @@ public class NavigationViewModel : ViewModelBase
         {
             if (FolderNodes.Count == 0)
             {
-                node = new SidebarFolderNode(new PlaylistFolder { Name = "AI Playlists" });
+                node = new SidebarFolderNode(new PlaylistFolder { Id = SmartFolderId, Name = "AI Playlists" });
                 FolderNodes.Add(node);
             }
             else return; // no AI folder and other folders exist: leave smart playlists hidden rather than misfiled
@@ -456,29 +442,6 @@ public class NavigationViewModel : ViewModelBase
 
     private static string GetSmartDisplayName(SmartPlaylistDefinition def)
         => LocalizationService.Instance[def.NameKey];
-
-    private void MoveUp(NavItem? item)
-    {
-        if (item == null) return;
-        var index = Items.IndexOf(item);
-        if (index <= 0) return;
-        Items.Move(index, index - 1);
-    }
-
-    private void MoveDown(NavItem? item)
-    {
-        if (item == null) return;
-        var index = Items.IndexOf(item);
-        if (index < 0 || index >= Items.Count - 1) return;
-        Items.Move(index, index + 1);
-    }
-
-    private void PersistOrder()
-    {
-        var order = Items.Select(NavKey).ToList();
-        _liveOrder = order;
-        _prefs.Update(p => p.NavOrder = order);
-    }
 
     /// <summary>Moves a playlist into a folder (null = top level). A playlist moved into a folder is unpinned first, then the lists refresh.</summary>
     public void MovePlaylistToFolder(Guid playlistId, Guid? folderId)

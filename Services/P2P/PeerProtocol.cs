@@ -6,6 +6,7 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -15,20 +16,53 @@ namespace NullWave.Services.P2P;
 public sealed record PeerMessage(string Type, string? Name = null, string? Token = null, string? Profile = null, string? Command = null)
 {
     public int V { get; init; } = PeerProtocol.Version;
+
+    /// <summary>What the sender is able to do (<see cref="PeerProtocol.CanLink"/>). Missing: 0.7.0, which only pairs and shows the profile.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string[]? Can { get; init; }
+
+    /// <summary>Where the sender listens. Missing when it does not.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? Port { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string[]? Hosts { get; init; }
+
+    /// <summary>On a lasting connection: the number of a request, and in the answer the number it belongs to.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? Id { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? Re { get; init; }
+
+    /// <summary>Lists: the offer's id, how many songs (for the volume command: 0 to 100), which part or song (in an offer: how many parts), and its bytes as base64.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? List { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? Count { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? Part { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Data { get; init; }
+
+    /// <summary>What is playing, in the answer to <see cref="PeerProtocol.GetNow"/>.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public PeerNow? Now { get; init; }
 }
 
 public static class PeerProtocol
 {
     // 2: the host confirms each pairing (Declined, PairingCode). Version 1 peers are refused, never paired unconfirmed.
+    // Do not raise it for new features: 0.7.0 refuses every other number. Add fields and name the feature in PeerMessage.Can.
     public const int Version = 2;
     public const int MaxMessageBytes = 64 * 1024;
 
     public const string Pair = "pair", Paired = "paired", Declined = "declined", Hello = "hello",
         GetProfile = "get_profile", Profile = "profile", Error = "error",
-        Control = "control", Ok = "ok", Denied = "denied";
+        Control = "control", Ok = "ok", Denied = "denied",
+        Link = "link", Ping = "ping", Bye = "bye",
+        ListOffer = "list_offer", ListGet = "list_get", ListCover = "list_cover", ListData = "list_data",
+        GetNow = "get_now", Now = "now";
+
+    /// <summary>In <see cref="PeerMessage.Can"/>: keeps a lasting connection (<see cref="PeerLink"/>).</summary>
+    public const string CanLink = "link";
+
+    /// <summary>Takes lists of songs, and tells and takes what a remote needs. Both only over a lasting connection.</summary>
+    public const string CanList = "list", CanRemote = "remote";
 
     /// <summary>The only commands a remote device can send. Anything else is refused.</summary>
-    public static readonly string[] Commands = ["play", "pause", "next", "previous"];
+    public static readonly string[] Commands = ["play", "pause", "next", "previous", Volume];
+
+    /// <summary>Carries its value in <see cref="PeerMessage.Count"/>. Needs full control: asking at every step of a slider makes no sense.</summary>
+    public const string Volume = "volume";
 
     /// <summary>
     /// Short authentication string both screens show: SHA-256 of UTF-8 "NullWave-pair-v{Version}\n{host key hash}\n{guest key hash}\n{token}",

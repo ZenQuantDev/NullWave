@@ -30,6 +30,13 @@ Waits use a timer that does not follow the clock, and a saved date in the future
 - **Left as it is, on purpose:** the month of cover protection after a restore (a future date keeps the protection, the safe side), the artist info cache (only lives longer),
   waiting scrobbles, start and performance logs, the caches in the store plugins. Listening time was already safe.
 
+### 27. Store plugins do not start when a proxy variable is set in both spellings
+
+- **Steps:** Linux, `https_proxy` and `HTTPS_PROXY` both set (some desktops and shells do that); start a plugin from the store.
+- **Expected:** the plugin starts.
+- **Actual:** it does not: `ChildProcess.ChildEnvironment` puts the names into a list that ignores upper and lower case, and the second spelling is refused as a duplicate. Found by reading the code, not run.
+- **Status:** only in 0.7.0. From 0.7.1 on a plugin gets a short list of variables, without the proxy ones, so this cannot happen there.
+
 ### Without a number
 
 - Leaving a radio stream took 0.94 s once (laut.fm to SomaFM); the window did not freeze. Not looked into.
@@ -191,17 +198,25 @@ An MP3 that was cut or joined afterwards still shows an estimate until it is pla
 | A song whose file is gone | the player stopped without a message |
 | `LinuxRootCurationTests` | failed while a USB stick was plugged in; the app was right, the test was too strict |
 
-Tried with real drags in a second, invisible GNOME session (mutter headless, a GTK window as source): on a page and on the sidebar, two files, one with "ü" in its name. Windows was not tried.
+Tried with real drags in a second, invisible GNOME session (mutter headless, a GTK window as source): on a page and on the sidebar, two files, one with "ü" in its name. Tried again on 25-Dec-2026 with the packages of run 51749572499: on Windows by mouse, on Fedora with the portable version and the AppImage, songs and folders. All pass.
 USB stick (exFAT), same session: songs added from the stick, the drive died while one played (a FUSE mount of its folder was killed, nobody pulled the real stick): the song played on for a few seconds from the buffer, then a message, no crash, all songs stay, and they play again when the drive is back.
 Not tried: starting the portable version from the stick, and pulling the real stick.
 
 **Passed by the owner's hand on Fedora, 24-Dec-2026:** crossfade and equalizer by ear, Stop during a playlist download, media keys and widget, second start, saved keys, smaller model on battery, support bundle, gamepad.
 
-**Left open, for after 0.7.0:**
-- When a song cannot start because its file is gone, the player shows the length of the song before it.
+**Found after the release, 01-Jan-2027** (in 0.7.0; plan: [PLAN-0.7.1-FIXES.md](PLAN-0.7.1-FIXES.md)):
+- Spotify links find nothing: Spotify gives a browser user agent no title (checked live). **Fixed in 0.7.1.**
+- Rebuild adds the songs in `_orphans` to the library and leaves the files there; emptying that folder then deletes them. **Fixed in 0.7.1.**
+- With a library that was read only in part, "Sweep orphaned files" and "Repair paths" still run, playlists of one name are merged, and a saved playlist loses its unread songs. **Fixed in 0.7.1.**
+- "feat." leaves its dot at the guest's name in the tags. **Fixed in 0.7.1**; files tagged before keep it until their tags are written again.
+- A save that finds the database busy or the disk full is lost. **Fixed in 0.7.1.**
+- The window stopped answering for 2 to 6 s during several downloads: starting yt-dlp and waiting for it held threads the window needed. **Fixed in 0.7.1** (`ProcessRunner`).
+
+**Left open, for after 0.7.0.** The queue and the page of a deleted playlist are **fixed in 0.7.1** (Task 6 of the plan); SoundCloud, 32-bit FLAC and backups are fixed in 0.7.2; the loud crossfade start on Linux could not be reproduced:
+- When a song cannot start because its file is gone, the player shows the length of the song before it. **Fixed in 0.7.1**: it shows the length saved with the song, also while a song is still downloading.
 - Closing NullWave or "Restart to update" in the first seconds after adding a YouTube link does not ask, and the link is gone (seen once on Windows, 24-Dec-2026). Cause, read in the code: `TrackInputViewModel.AddTrackAsync`
   waits for the lookup (needed for the "split this mix?" question) before the song is in the library, and `MainWindow.MustAsk` knows only downloads. Idea: count a running add as busy too.
-  Users of 0.7.0 do not have this gap: the question is still hidden, so without `--dev` the song is saved at once (the Windows copy did run in dev mode). Fixed and tried in the 0.7.1 work.
+  Users of 0.7.0 do not have this gap: the question is still hidden, so without `--dev` the song is saved at once (the Windows copy did run in dev mode). **Fixed in 0.7.1**: a running add counts as busy.
 - The last song of a playlist plays a second time in its own place when it was queued by hand or moved up in the queue, and comes back when it was taken out of the queue. In library order the
   songs after the playing one can play again after the end when an earlier song was queued by hand.
 - Moving a song in the playing playlist, or putting one back in the middle, rebuilds the automatic part of the queue, so an order made there by hand is lost.

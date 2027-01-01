@@ -82,6 +82,25 @@ public sealed class OrphanSweepTests : IDisposable
     }
 
     [Fact]
+    public async Task A_library_that_was_read_only_in_part_moves_and_relinks_nothing()
+    {
+        var known = Path.Combine(_root, "known.mp3");
+        var unread = Path.Combine(_root, "Artist - Song.mp3"); // its song could not be read
+        File.WriteAllText(known, "known");
+        File.WriteAllText(unread, "unread");
+        _library.Add(new Track { Title = "Known", Artist = "Artist", FilePath = known, Source = TrackSource.Local });
+        var missing = new Track { Title = "Song", Artist = "Artist", FilePath = Path.Combine(_root, "gone.mp3"), Source = TrackSource.Local };
+        _library.Add(missing);
+        typeof(DatabaseService).GetProperty(nameof(DatabaseService.LoadFailed))!.SetValue(_db, true);
+
+        var result = await OrphanSweepCoordinator.SweepAsync(_library, _root, _root, (_, _) => Task.FromResult(true));
+
+        Assert.True(result.GuardRefused);
+        Assert.True(File.Exists(unread));
+        Assert.False(_library.TryRelink(missing));
+    }
+
+    [Fact]
     public void Dry_run_changes_nothing_and_known_files_are_not_swept()
     {
         var known = Path.Combine(_root, "known.mp3");

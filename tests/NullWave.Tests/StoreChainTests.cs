@@ -96,7 +96,7 @@ public sealed class StoreChainTests : IDisposable
     {
         { "accessApiKeys", "network" },
         { "executeProcesses", "network" },
-        { "kind", "radio" },
+        { "kind", "match" },
         { "id", "match" },
     };
 

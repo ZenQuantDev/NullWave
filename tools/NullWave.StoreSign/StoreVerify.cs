@@ -82,6 +82,10 @@ internal static class StoreVerify
         return problems.Count == 0 ? 0 : 1;
     }
 
+    // The same combinations as OutOfProcessProvider.Create in the app; a test compares the two.
+    internal static readonly HashSet<string> SupportedKinds =
+        ["Radio", "Metadata", "Weather", "Scrobble", "Metadata+Scrobble", "Mood", "Lyrics", "PlaylistImport", "Discovery"];
+
     private static string? Str(JsonElement e, string name) =>
         e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
 
@@ -96,8 +100,8 @@ internal static class StoreVerify
             if (string.IsNullOrWhiteSpace(Str(e, field))) problems.Add($"{at}: {field} is missing.");
 
         if (!e.TryGetProperty("kinds", out var kinds) || kinds.ValueKind != JsonValueKind.Array || kinds.GetArrayLength() == 0
-            || kinds.EnumerateArray().Any(k => k.ValueKind != JsonValueKind.String || k.GetString() != "Radio"))
-            problems.Add($"{at}: only radio plugins can be installed from the store for now.");
+            || !SupportedKinds.Contains(string.Join("+", kinds.EnumerateArray().Select(k => k.ToString()).Order(StringComparer.Ordinal))))
+            problems.Add($"{at}: the store cannot carry plugins of this kind.");
 
         var domains = Domains(e);
         if (domains == null) problems.Add($"{at}: allowedDomains must list the websites from the package's plugin.json (an empty list if there are none).");

@@ -6,9 +6,11 @@ Search inside them; the longer ones start with a table of contents.
 | --- | --- |
 | [GUIDE.md](GUIDE.md) | For users and developers: install, sources and API keys, Mood Mix, architecture, troubleshooting, dev control channel |
 | [HANDOFF.md](HANDOFF.md) | **Start here:** current state, next steps, what waits for the maintainer, what was already checked |
+| [PLAN-0.7.1-FIXES.md](PLAN-0.7.1-FIXES.md) | The bugs of 0.7.0 that 0.7.1 fixes: causes, tests, order, what is done |
 | [FUTURE-DESIGN.md](FUTURE-DESIGN.md) | Written designs for later versions, and what was decided for the parts already built |
-| [NEXT-FEATURES.md](NEXT-FEATURES.md) | 14 worked-out ideas of 25-Dec-2026: what each does, its rules, limits and steps, the order, questions for the owner |
+| [NEXT-FEATURES.md](NEXT-FEATURES.md) | 14 worked-out ideas of 25-Dec-2026: planned for 0.7.2; what each does, its rules, limits and steps, the order, questions for the owner |
 | [guides/](guides/README.md) | How to build those 14, one guide each: files, names, tests, order of work, texts. Shared rules first. Nothing is started |
+| [OWNER-LIST-24-DEC.md](OWNER-LIST-24-DEC.md) | What the maintainer asked for on 24-Dec-2026 (website, app, 0.7.1), with the state of each point. Its line about website changes on `dev/v0.7.0` no longer applies: that branch is closed |
 | [PROJECT.md](PROJECT.md) | The maintainer's rules and decisions that still apply |
 | [PUBLISHING.md](PUBLISHING.md) | Stores and package managers: their rules, what is ready, steps, sources |
 | [FEDORA-BUGS.md](FEDORA-BUGS.md) | Bugs found on Fedora with their status, and what was tested there |
@@ -21,8 +23,9 @@ Search inside them; the longer ones start with a table of contents.
 | [LINUX.md](LINUX.md) | Packages for Linux, known limits, things learned, the Fedora laptop |
 | [RESEARCH.md](RESEARCH.md) | Results of the studies behind the plans, with sources |
 | [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md) | Colours, type, layout, motion and picture rules for the app and the website |
+| [SITE-SEASONS.md](SITE-SEASONS.md) | Plan for the website through the year: seasons, holidays, special days, order of work |
 | [UX-REVIEW.md](UX-REVIEW.md) | Look and usability rules, and what is still open |
-| [RELEASE-NOTES-0.7.0.md](RELEASE-NOTES-0.7.0.md) | Text of the GitHub release (the Release workflow uses it) |
+| [RELEASE-NOTES-0.7.0.md](RELEASE-NOTES-0.7.0.md), [0.7.1](RELEASE-NOTES-0.7.1.md) | Text of the GitHub release (the Release workflow uses it) |
 | [CODE-SIGNING-POLICY.md](CODE-SIGNING-POLICY.md) | Who may sign releases and how |
 
 Outside docs: [README](../README.md), [ROADMAP](../ROADMAP.md), [CHANGELOG](../CHANGELOG.md), [CONTRIBUTING](../CONTRIBUTING.md),

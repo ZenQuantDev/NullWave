@@ -27,6 +27,7 @@ When you use certain features, NullWave may contact these external services:
 - **musicbrainz.org**: MusicBrainz track and artist lookups (no key). On by default, used when Last.fm is not set up; turn it off in Settings → Integrations
 - **en.wikipedia.org / ru.wikipedia.org**: Artist biography from Wikipedia (no key), asked together with the other metadata sources and shown when none of them has a full one. Sends the artist name only (the Russian site when the name is written in Cyrillic)
 - **coverartarchive.org**: Album covers for MusicBrainz matches
+- **api.acoustid.org**: Only when you press "Identify by sound" on a song, and only after you entered your own AcoustID key. Sends a fingerprint of the first two minutes (numbers that describe the sound; it cannot be played), the length of the song and the key. No file name, title or path. You see the answer before anything is changed
 - **api.listenbrainz.org**: ListenBrainz scrobbling, only when the plugin is on (your user token)
 - **libre.fm**: Libre.fm scrobbling, only when the plugin is on and connected
 
@@ -53,7 +54,7 @@ When you open the radio directory or search in it, every radio plugin that is sw
 
 ### External Plugins
 
-Plugins from the plugin store run in a separate process and make their web requests through NullWave, to the addresses shown before you install them. On Linux that process is not confined. Plugins you add from a folder or zip file run in-process with NullWave's own privileges and may make their own network calls. NullWave asks for your approval, showing the plugin's declared permissions, before a user-installed plugin runs for the first time and again whenever its files change. The statement that NullWave does not transmit your data applies to NullWave itself, not to third-party plugins.
+Plugins from the plugin store run in a separate process and make their web requests through NullWave, to the addresses shown before you install them and, for local AI plugins, the server address you type in their settings. On Linux that process is not confined. Plugins you add from a folder or zip file run in-process with NullWave's own privileges and may make their own network calls. NullWave asks for your approval, showing the plugin's declared permissions, before a user-installed plugin runs for the first time and again whenever its files change. The statement that NullWave does not transmit your data applies to NullWave itself, not to third-party plugins.
 
 ### Downloads (via yt-dlp)
 
@@ -62,7 +63,12 @@ Plugins from the plugin store run in a separate process and make their web reque
 - **audiomack.com**: Audiomack audio downloads and metadata
 - **archive.org**: Internet Archive audio downloads
 - **mixcloud.com**: Mixcloud audio downloads
+- **sponsor.ajay.app** (SponsorBlock): only when "Cut non-music parts of YouTube videos" is on (off by default). yt-dlp asks it which parts of a video are not music, with the first 4 characters of a hash of the video id, so the site does not learn the exact video
 - **github.com**: yt-dlp version checks and updates
+
+### Clipboard
+
+When you open the "Add track" box or your profile, NullWave looks at the text you copied last, on your PC only. If it is a web link or a profile code, NullWave offers to use it. A link with a user name or password in it is never offered. Nothing is looked up or sent before you press that button. Settings > General > "Offer copied links" turns this off.
 
 ### Online search (command palette, Ctrl+K)
 
@@ -70,8 +76,8 @@ Plugins from the plugin store run in a separate process and make their web reque
 
 ### Plugin Store (signed plugin list)
 
-- **raw.githubusercontent.com**: only when you press Refresh in the plugin store (Settings > Integrations) or open a plugin install link, such as "Install in NullWave" on the website (or, if you switch it on, once a day to show "update available"), NullWave downloads the signed plugin list (`plugins.json` and its signature) from the NullWave-plugins repository. The request is a plain GET: GitHub sees your IP address and the app's User-Agent. NullWave sends no id and no list of your installed plugins. The list is checked against a public key built into the app before anything from it is used; a copy is kept on your PC so the store still opens offline.
-- **github.com** (release downloads): when you press Install or Update on a plugin, or open its install link, its package is downloaded from that repository's releases (GitHub may redirect to its own download servers). The package must match the hash and signature in the list, and NullWave asks you before installing.
+- **raw.githubusercontent.com**: only when you open the Store tab or press Refresh there (Settings > Integrations), open a plugin install link, such as "Install in NullWave" on the website, or press Install in the window that offers NullWave's own plugins after the setup or an update (or, if you switch it on, once a day to show "update available"), NullWave downloads the signed plugin list (`plugins.json` and its signature) from the NullWave-plugins repository. The request is a plain GET: GitHub sees your IP address and the app's User-Agent. NullWave sends no id and no list of your installed plugins. The list is checked against a public key built into the app before anything from it is used; a copy is kept on your PC so the store still opens offline.
+- **github.com** (release downloads): when you press Install or Update on a plugin, open its install link, or press Install in the window that offers NullWave's own plugins, its package is downloaded from that repository's releases (GitHub may redirect to its own download servers). The package must match the hash and signature in the list, and NullWave asks you before installing (once for all plugins you ticked in that window).
 
 ### Local AI
 
@@ -90,6 +96,10 @@ Profile > Sharing has "Allow pairing on this network". It is off at every start,
 Pairing uses a one-time invite (QR code or text, valid 5 minutes) that contains this computer's local address, the port, the hash of your public key and a random token. Show it only to the device you are pairing. Connections use TLS 1.3 with certificates on both sides, and each side accepts only the other's exact public key. When a device uses the invite, this computer asks "wants to pair" and shows a 6-digit code that the other screen also shows; nothing is saved on either side unless you press Allow within 60 seconds. Deny or no answer uses up the invite.
 
 A paired device receives your computer name and your signed profile card (name, bio, top artists, tags and tracks, badges, counts). No files, audio, library or API keys are sent. Each side saves the other's computer name, key hash and pairing date in the preferences file; "Remove" deletes the entry. Diagnostics exports leave this list out.
+
+"Keep reachable" (in development, shown only with `--dev`; off by default) keeps the listener on while NullWave runs, also after a restart, so that paired devices can connect again. A device without an open invite that is not paired is refused. With it on, NullWave tries the saved local addresses of your paired devices at start, after a network change and then at most every 5 minutes, and keeps one encrypted connection open to each. Paired devices see that you are online and learn this computer's local and VPN addresses and port. Each side also saves the other's addresses, when it was last seen, and whether you marked it as yours or a friend's (this mark is not sent). "Remove" tells the other device if it is online.
+
+Two more parts are in development and shown only with `--dev`. **Send a list:** you pick songs or a playlist and one paired device, and see every line before it goes out. It contains titles, artists, albums, track numbers, lengths, tags, public web links and the MusicBrainz id, and only if ticked your notes, favorite marks and small covers. It never contains music files, file paths, play counts or keys. The other person decides whether to open it. **Remote:** a device you allow under "What this device may do" (or marked as yours) sees the current song, position, volume and the next five songs, and can ask to play, pause, skip or, with full control, change the volume. Both use the same encrypted connection; no server is involved.
 
 Profile share strings you copy yourself (`NW2.`) contain the same profile card plus your public key and a signature.
 

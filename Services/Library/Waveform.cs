@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+using NullWave.Helpers;
 using Serilog;
 
 namespace NullWave.Services;
@@ -35,7 +36,7 @@ public static class Waveform
     public static async Task<float[]?> ComputeAsync(string path, int bins, CancellationToken ct = default)
     {
         if (!File.Exists(path)) return null;
-        var psi = new ProcessStartInfo("ffmpeg") { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true };
+        var psi = new ProcessStartInfo(PlatformHelper.ResolveExecutable("ffmpeg")) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true };
         foreach (var a in new[] { "-v", "quiet", "-nostdin", "-i", path, "-vn", "-ac", "1", "-ar", SampleRate.ToString(), "-f", "s16le", "-" })
             psi.ArgumentList.Add(a);
         try

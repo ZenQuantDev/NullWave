@@ -93,7 +93,6 @@ public class DownloadService
     private static readonly Regex SiParamRegex2 = new(@"\?si=[^&]*&", RegexOptions.Compiled | RegexOptions.IgnoreCase);
     private static readonly Regex SiParamRegex3 = new(@"\?si=[^&]*$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
     
-    private static readonly Regex ListParamRegex = new(@"[?&]list=[^&]*", RegexOptions.Compiled);
     private static readonly string[] AudioExts = { ".mp3", ".m4a", ".ogg", ".opus", ".wav", ".flac" };
 
     private readonly HashSet<string> _activeDownloads = new();
@@ -658,7 +657,7 @@ public class DownloadService
             Log.Warning("[DownloadService] ffmpeg missing: skipping metadata/thumbnail embedding and audio transcoding.");
         }
 
-        args.AddRange(SponsorBlockArgs(_prefsService.Current.SkipNonMusicParts && DevMode.ShowV07Features, src, useFfmpeg)); // held back
+        args.AddRange(SponsorBlockArgs(_prefsService.Current.SkipNonMusicParts, src, useFfmpeg));
 
         var useAria2c = _prefsService.Current.UseAria2c && await IsAria2cAvailableAsync();
         var proxyEnv = await AppendSpeedAndAuthArgsAsync(args, useAria2c);

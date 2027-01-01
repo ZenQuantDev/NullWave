@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.IO;
 using NullWave.Models;
 
@@ -16,7 +17,7 @@ internal static class LocalTagCache
     private static readonly ConcurrentDictionary<string, Entry> Cache = new(StringComparer.Ordinal);
 
     private readonly record struct Entry(long WriteTicks, long Length, (string Title, string Artist, TimeSpan Duration) Tags,
-        (string? Album, int TrackNumber, MediaType MediaType)? Details);
+        (string? Album, int TrackNumber, MediaType MediaType, IReadOnlyList<string> Tags)? Details);
 
     /// <summary>Returns cached tags only if the file's modified time and size still match what was cached.</summary>
     public static bool TryGet(string path, out (string Title, string Artist, TimeSpan Duration) tags)
@@ -26,8 +27,8 @@ internal static class LocalTagCache
         return found != null;
     }
 
-    /// <summary>Album, track number and media type from the same read, or null when the file was not read or has changed.</summary>
-    public static (string? Album, int TrackNumber, MediaType MediaType)? Details(string path) => Find(path)?.Details;
+    /// <summary>Album, track number, media type and genre tags from the same read, or null when the file was not read or has changed.</summary>
+    public static (string? Album, int TrackNumber, MediaType MediaType, IReadOnlyList<string> Tags)? Details(string path) => Find(path)?.Details;
 
     private static Entry? Find(string path) =>
         Cache.TryGetValue(path, out var entry) && TryStamp(path, out var ticks, out var length)
@@ -35,7 +36,7 @@ internal static class LocalTagCache
 
     /// <summary>Caches a file's tags with its modified time and size; the cache is cleared when it reaches its size limit.</summary>
     public static void Store(string path, (string Title, string Artist, TimeSpan Duration) tags,
-        (string? Album, int TrackNumber, MediaType MediaType)? details = null)
+        (string? Album, int TrackNumber, MediaType MediaType, IReadOnlyList<string> Tags)? details = null)
     {
         if (!TryStamp(path, out var ticks, out var length)) return;
         if (Cache.Count >= MaxEntries) Cache.Clear(); // simple bound: the next passes refill what is still needed

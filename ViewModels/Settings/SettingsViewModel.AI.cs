@@ -49,6 +49,9 @@ public partial class SettingsViewModel
     private string? ModelInUse => AIFeaturesEnabled && AiServiceState == AIServiceState.Running && _installedModels != null
         ? LocalAIService.PickInstalled(WantedModel, _installedModels) : null;
 
+    /// <summary>An app that loads its models itself has nothing to choose from until it answers.</summary>
+    public bool ShowModels => CanDownloadModel || _installedModels is { Count: > 0 };
+
     public System.Collections.Generic.IReadOnlyList<ModelRow> ModelRows =>
         BuildModelRows(_installedModels, SelectedModel, ModelInUse, _hardware, CanDownloadModel, ShowAllModels, L);
 
@@ -59,9 +62,10 @@ public partial class SettingsViewModel
         bool Has(string id) => installed?.Any(i => LocalAIService.IsSameModel(i, id)) == true;
         var known = (all ? AIModelCatalog.All : AIModelCatalog.Ladder).Select(m => m.OllamaId)
             .Concat(AIModelCatalog.All.Select(m => m.OllamaId).Where(id => Has(id) || id == picked))
-            .Where(id => installed == null || canDownload || Has(id) || id == picked); // an app that cannot download: only what it has
+            .Append(picked)
+            .Where(id => installed == null || canDownload || Has(id)); // an app that cannot download: only what it has
         var others = (installed ?? []).Where(i => !AIModelCatalog.All.Any(m => LocalAIService.IsSameModel(i, m.OllamaId)));
-        return known.Concat(others).Append(picked).Where(id => !string.IsNullOrWhiteSpace(id)).Distinct(StringComparer.OrdinalIgnoreCase)
+        return known.Concat(others).Where(id => !string.IsNullOrWhiteSpace(id)).Distinct(StringComparer.OrdinalIgnoreCase)
             .Select(id => (Id: id, Model: AIModelCatalog.All.FirstOrDefault(m => m.OllamaId == id)))
             .OrderBy(x => x.Model?.WeightSizeGB ?? double.MaxValue)
             .Select(x =>
@@ -85,6 +89,27 @@ public partial class SettingsViewModel
 
     [RelayCommand] private void PickModel(string id) => SelectedModel = id;
 
+    [ObservableProperty] private string _otherModel = string.Empty;
+    [ObservableProperty] private string _otherModelNote = string.Empty; // under the box: the download line is at the top of the page
+
+    /// <summary>Uses the typed model; downloads it first when it is not on this PC.</summary>
+    [RelayCommand]
+    private async Task UseOtherModelAsync()
+    {
+        var name = OtherModel.Trim();
+        if (name.Length == 0 || IsDownloadingModel) return;
+        OtherModelNote = IsModelName(name) ? string.Empty : L("Settings_Smart_Other_Bad");
+        if (OtherModelNote.Length > 0) return;
+        if (_installedModels?.FirstOrDefault(i => LocalAIService.IsSameModel(i, name)) is { } here) PickModel(here);
+        else await DownloadModelAsync(name);
+        if (LocalAIService.IsSameModel(SelectedModel, name)) OtherModel = string.Empty;
+        else OtherModelNote = L("Settings_Smart_Other_Failed");
+    }
+
+    /// <summary>"gemma3", "gemma3:12b", "someone/model:tag" or "hf.co/someone/model:tag".</summary>
+    internal static bool IsModelName(string name) =>
+        name.Length <= 200 && System.Text.RegularExpressions.Regex.IsMatch(name, @"^[A-Za-z0-9][\w.-]*(/[\w.-]+){0,3}(:[\w.-]+)?$");
+
     /// <summary>Models to choose from for battery use: the downloaded ones, plus the saved choice.</summary>
     public System.Collections.Generic.IReadOnlyList<string> BatteryModelOptions =>
         (_installedModels ?? []).Append(BatteryModel).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
@@ -92,7 +117,7 @@ public partial class SettingsViewModel
 
     private void RaiseModels()
     {
-        foreach (var name in new[] { nameof(ModelRows), nameof(AIStatusText), nameof(AIStatusDotBrush), nameof(CanDownloadWanted), nameof(DownloadWantedLabel) })
+        foreach (var name in new[] { nameof(ShowModels), nameof(ModelRows), nameof(AIStatusText), nameof(AIStatusDotBrush), nameof(CanDownloadWanted), nameof(DownloadWantedLabel) })
             OnPropertyChanged(name);
     }
 
@@ -125,8 +150,8 @@ public partial class SettingsViewModel
     /// <summary>Only a backend that can pull models (Ollama) offers downloads. Re-read on every status change.</summary>
     public bool CanDownloadModel => _localAI.CanDownloadModels;
 
-    private bool IsWantedMissing => AiServiceState == AIServiceState.Running && _installedModels?.Any(i => LocalAIService.IsSameModel(i, WantedModel)) == false;
-    public bool CanDownloadWanted => IsWantedMissing && CanDownloadModel;
+    private bool IsWantedMissing => AiServiceState == AIServiceState.Running && CanDownloadModel && _installedModels?.Any(i => LocalAIService.IsSameModel(i, WantedModel)) == false;
+    public bool CanDownloadWanted => IsWantedMissing;
     public string DownloadWantedLabel => AIModelCatalog.All.FirstOrDefault(m => m.OllamaId == WantedModel) is { } m
         ? string.Format(L("Settings_Smart_DownloadSize"), m.WeightSizeGB) : L("Settings_Smart_Download");
 
@@ -134,11 +159,12 @@ public partial class SettingsViewModel
     public string AIStatusText => !AIFeaturesEnabled ? L("Settings_Dynamic_AI_Desc_Stopped") : AiServiceState switch
     {
         AIServiceState.Running when _installedModels == null => L("Settings_Dynamic_AI_Desc_Loading"),
-        AIServiceState.Running when ModelInUse is not { } used => L("Settings_Smart_Status_NoModel"),
-        AIServiceState.Running when IsWantedMissing => string.Format(L("Settings_Smart_Status_Instead"), ModelName(WantedModel), ModelName(ModelInUse!)),
-        AIServiceState.Running => string.Format(L("Settings_Smart_Status_InUse"), ModelName(WantedModel)),
+        AIServiceState.Running when ModelInUse == null => L("Settings_Smart_Status_NoModel"),
+        AIServiceState.Running when IsWantedMissing && ModelInUse is { } used => string.Format(L("Settings_Smart_Status_Instead"), ModelName(WantedModel), ModelName(used)),
+        AIServiceState.Running when ModelInUse is { } used => string.Format(L("Settings_Smart_Status_InUse"), ModelName(used)),
         AIServiceState.Starting => L("Settings_Dynamic_AI_Desc_Loading"),
-        _ => L("Settings_Dynamic_AI_Desc_Error")
+        _ when SelectedAiApp is { Manifest.Id: "jan" } jan && jan.SecretSettings.All(s => !s.HasStoredSecret) => L("Settings_Smart_Status_JanKey"), // it refuses every call without one
+        _ => string.Format(L("Settings_Dynamic_AI_Desc_Error"), SelectedAiApp?.Name ?? "Ollama")
     };
 
     // Looked up for the current theme variant: the plain indexer misses colours that differ between light and dark, which left the dot invisible.

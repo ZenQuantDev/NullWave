@@ -112,11 +112,11 @@ public class PluginStoreTests : IDisposable
     }
 
     [Fact]
-    public async Task A_store_install_that_is_not_radio_only_is_listed_as_a_problem()
+    public async Task A_store_install_of_a_kind_without_its_own_process_is_listed_as_a_problem()
     {
         var dir = Path.Combine(User, "testradio");
         Directory.CreateDirectory(dir);
-        File.WriteAllText(Path.Combine(dir, "plugin.json"), Manifest(kind: "Lyrics"));
+        File.WriteAllText(Path.Combine(dir, "plugin.json"), Manifest(kind: "Download"));
         File.WriteAllText(Path.Combine(dir, PluginStore.Marker), "");
         var discovery = new PluginDiscovery(User);
 
@@ -170,12 +170,13 @@ public class PluginStoreTests : IDisposable
         var package = Package(Manifest());
         Assert.Contains("newer", await Refused(Entry(package) with { MinHostVersion = "99.0.0" }, package));
         Assert.Contains("plugin API", await Refused(Entry(package) with { ApiVersion = "2.0" }, package));
-        Assert.Contains("radio", await Refused(Entry(package) with { Kinds = [ProviderKind.Weather] }, package));
+        Assert.Contains("kind", await Refused(Entry(package) with { Kinds = [ProviderKind.Download] }, package));
+        Assert.Contains("does not match", await Refused(Entry(package) with { Kinds = [ProviderKind.Weather] }, package));
 
         foreach (var (manifest, expected) in new[]
                  {
                      (Manifest(extra: ", \"minHostVersion\": \"99.0.0\""), "newer"),
-                     (Manifest(kind: "Weather"), "radio"),
+                     (Manifest(kind: "Weather"), "does not match"),
                      (Manifest(permissions: "\"readLibrary\": true"), "network access"),
                      (Manifest(version: "2.0.0"), "does not match"),
                  })
@@ -276,12 +277,11 @@ public class PluginStoreTests : IDisposable
 
     private static PluginHost Host(PluginManifest manifest) => new(null!, null!, manifest);
 
-    private async Task<OutOfProcessRadioProvider> StartAsync(int timeoutSeconds = 30, int maxMessage = 1 << 20, string? permissions = null)
+    private async Task<StoreRadioProvider> StartAsync(int timeoutSeconds = 30, int maxMessage = 1 << 20, string? permissions = null)
     {
         var dir = PluginDir(permissions: permissions);
         var manifest = PluginTrust.ReadManifest(dir, out _)!;
-        var provider = new OutOfProcessRadioProvider(manifest, dir, TimeSpan.FromSeconds(timeoutSeconds), maxMessage,
-            () => new Preferences { ProxyMode = "Off" });
+        var provider = new StoreRadioProvider(new StorePlugin(manifest, dir) { CallTimeout = TimeSpan.FromSeconds(timeoutSeconds), MaxMessage = maxMessage });
         Assert.True(await provider.InitializeAsync(Host(manifest)));
         return provider;
     }
@@ -290,7 +290,7 @@ public class PluginStoreTests : IDisposable
     public async Task Child_process_round_trip()
     {
         Environment.SetEnvironmentVariable("NULLWAVE_LASTFM_KEY", "secret-not-for-plugins");
-        OutOfProcessRadioProvider? provider = null;
+        StoreRadioProvider? provider = null;
         try
         {
             provider = await StartAsync();
@@ -304,7 +304,7 @@ public class PluginStoreTests : IDisposable
             Assert.Null(Assert.Single(await provider.SearchStationsAsync("file")).StreamUrl);
             Assert.Equal("none", Assert.Single(await provider.SearchStationsAsync("env")).Name);
 
-            var blocked = await Assert.ThrowsAsync<InvalidOperationException>(() => provider.SearchStationsAsync("blocked"));
+            var blocked = await Assert.ThrowsAsync<System.Net.Http.HttpRequestException>(() => provider.SearchStationsAsync("blocked"));
             Assert.Contains("allowedDomains", blocked.Message);
         }
         finally
@@ -334,8 +334,14 @@ public class PluginStoreTests : IDisposable
             {
                 var context = await server.GetContextAsync();
                 var big = context.Request.Url!.AbsolutePath == "/big";
-                var bytes = System.Text.Encoding.UTF8.GetBytes(big ? new string('a', 700_000) : "from the app é");
-                context.Response.OutputStream.Write(bytes); context.Response.Close();
+                var bytes = System.Text.Encoding.UTF8.GetBytes(big ? new string('a', 1_000_000) : context.Request.Url!.AbsolutePath == "/mid" ? new string('a', 700_000) : "from the app é");
+                try
+                {
+                    // More than the app passes on, in pieces: it stops reading at its limit.
+                    for (var i = 0; i < (big ? 40 : 1); i++) context.Response.OutputStream.Write(bytes);
+                    context.Response.Close();
+                }
+                catch (System.Net.HttpListenerException) { }
             }
         });
 
@@ -343,7 +349,9 @@ public class PluginStoreTests : IDisposable
         try
         {
             Assert.Equal("from the app é", Assert.Single(await provider.SearchStationsAsync($"fetch:http://127.0.0.1:{port}/ok")).Name);
-            var big = await Assert.ThrowsAsync<InvalidOperationException>(() => provider.SearchStationsAsync($"fetch:http://127.0.0.1:{port}/big"));
+            // Larger than one message: it arrives in pieces.
+            Assert.Equal("700000", Assert.Single(await provider.SearchStationsAsync($"length:http://127.0.0.1:{port}/mid")).Name);
+            var big = await Assert.ThrowsAsync<System.Net.Http.HttpRequestException>(() => provider.SearchStationsAsync($"fetch:http://127.0.0.1:{port}/big"));
             Assert.Contains("too large", big.Message);
         }
         finally { await provider.ShutdownAsync(); server.Stop(); }
@@ -397,7 +405,7 @@ public class PluginStoreTests : IDisposable
     public async Task On_Windows_the_child_cannot_start_processes_or_pass_the_memory_ceiling()
     {
         if (!OperatingSystem.IsWindows()) return;
-        OutOfProcessRadioProvider? provider = null;
+        StoreRadioProvider? provider = null;
         try
         {
             provider = await StartAsync();
@@ -434,10 +442,10 @@ public class PluginStoreTests : IDisposable
         PluginDir();
         var discovery = new PluginDiscovery(User, TimeSpan.FromSeconds(30));
         var (_, plugin) = Assert.Single(await discovery.DiscoverAndLoadAsync(Host));
-        Assert.IsType<OutOfProcessRadioProvider>(plugin);
+        Assert.IsType<StoreRadioProvider>(plugin);
         await plugin.ShutdownAsync();
 
-        PluginDir(kind: "Weather");
+        PluginDir(kind: "Download");
         Assert.Empty(await discovery.DiscoverAndLoadAsync(Host));
     }
 }

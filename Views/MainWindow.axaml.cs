@@ -181,6 +181,7 @@ public partial class MainWindow : Window
             {
                 try { await new OnboardingWindow(vm.Settings).ShowDialog(this); }
                 catch (Exception ex) { Log.Warning(ex, "[MainWindow] Onboarding wizard failed to show"); }
+                vm.OfferStarterPlugins(afterSetup: true);
             }
         }
         catch (Exception ex)
@@ -521,25 +522,9 @@ public partial class MainWindow : Window
     {
         if (DataContext is not MainViewModel vm) return;
         
-        // Only pre-fill if the user hasn't already started typing
-        if (!string.IsNullOrWhiteSpace(vm.Input.InputUrl)) return;
-
-        try
-        {
-            var text = await ClipboardHelper.GetTextAsync();
-            
-            if (!string.IsNullOrWhiteSpace(text) && Uri.TryCreate(text, UriKind.Absolute, out var uri))
-            {
-                // Only pre-fill HTTP/HTTPS URLs (ignore file paths or random text)
-                if (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)
-                {
-                    vm.Input.InputUrl = text.Trim();
-                }
-            }
-        }
-        catch (Exception ex)
-        {
-            Log.Debug(ex, "[MainWindow] Clipboard pre-fill failed or was blocked by OS");
-        }
+        // Only offered: a link in the box is looked up online, so that waits for a click.
+        vm.Input.CopiedLink = null;
+        if (vm.Settings.OfferCopiedText && string.IsNullOrWhiteSpace(vm.Input.InputUrl))
+            vm.Input.CopiedLink = ClipboardHelper.WebLink(await ClipboardHelper.GetTextAsync());
     }
 }

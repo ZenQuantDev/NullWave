@@ -62,7 +62,7 @@ public class ProviderPluginsTests
     public void Ai_models_and_answer_are_read_from_the_openai_shapes()
     {
         Assert.Equal(new[] { "qwen2.5-7b", "llama-3.2-3b" },
-            OpenAICompatPlugin.ParseModels(Json("""{"object":"list","data":[{"id":"qwen2.5-7b"},{"id":"llama-3.2-3b"}]}""")));
+            OpenAICompatPlugin.ParseModels(Json("""{"object":"list","data":[{"id":"text-embedding-nomic-embed-text-v1.5"},{"id":"qwen2.5-7b"},{"id":"llama-3.2-3b"}]}""")));
         Assert.Empty(OpenAICompatPlugin.ParseModels(Json("""{"error":"x"}""")));
 
         Assert.Equal("{\"indices\":[1]}",

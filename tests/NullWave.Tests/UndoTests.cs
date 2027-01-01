@@ -82,7 +82,7 @@ public sealed class UndoTests : IDisposable
         using var prefs = new PreferencesService(Path.Combine(_dir, "prefs.json"));
         prefs.Update(p => p.AutoSuggestPinEnabled = false);
         var nav = new NullWave.ViewModels.NavigationViewModel(prefs, _playlists, new SmartPlaylistService(_library, TimeProvider.System),
-            () => null!, () => null!, () => null!, () => null!, () => null!, () => null!, _ => { }, _ => { });
+            () => null!, () => null!, () => null!, () => null!, () => null!, () => null!, () => null!, _ => { }, _ => { });
         nav.RefreshPlaylistLists();
         Assert.Contains(list, nav.UnpinnedPlaylists);
     }

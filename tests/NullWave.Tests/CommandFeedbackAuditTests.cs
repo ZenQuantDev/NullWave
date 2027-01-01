@@ -19,9 +19,10 @@ public class CommandFeedbackAuditTests(ITestOutputHelper output)
 
     // Reviewed 19-Dec-2026. Each change shows on the same screen (the setting moves, the item disappears, the dialog closes) or is a
     // developer tool, so a toast would only repeat it. DeleteApiKeys and DeleteLogs were silent and now toast.
+    // 24-Dec-2026: DeclineOffer ("No, thanks" to a list from a paired device): the offer disappears.
     private static readonly HashSet<string> Known = new(StringComparer.Ordinal)
     {
-        "Accept", "CompleteOnboarding", "DevPurgeArtCache", "DevRefreshBinariesAsync", "RemoveRecentWallpaper", "ResetAppearance",
+        "Accept", "CompleteOnboarding", "DeclineOffer", "DevPurgeArtCache", "DevRefreshBinariesAsync", "RemoveRecentWallpaper", "ResetAppearance",
         "ResetEqualizer", "SelectWallpaperScene", "SetEffectsMode", "StopSlideshow", "TogglePinCurrentFolder",
     };
 

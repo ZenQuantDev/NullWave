@@ -88,8 +88,8 @@ public sealed class StoreVerifyTests : IDisposable
     public void Invalid_ids_fail(string id) => Assert.Equal(1, Verify(Index(Entry(id)), [], true, out _));
 
     [Fact]
-    public void Only_radio_kinds_are_accepted_for_now() =>
-        Assert.Equal(1, Verify(Index(Entry(kinds: "\"Lyrics\"")), [], true, out _));
+    public void A_kind_without_its_own_process_is_refused() =>
+        Assert.Equal(1, Verify(Index(Entry(kinds: "\"Download\"")), [], true, out _));
 
     [Theory]
     [InlineData("")]

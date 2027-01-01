@@ -43,8 +43,6 @@ public static class TrustedKeys
         return false;
     }
 
-    public static IReadOnlyCollection<string> AllKeyIds => Keys.Keys;
-
 #if DEBUG
     /// <summary>Adds a temporary key for tests.</summary>
     public static void RegisterForTest(string keyId, byte[] publicKey)

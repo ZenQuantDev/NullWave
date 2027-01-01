@@ -22,7 +22,45 @@ public partial class LibraryService
     /// the source passport (link, date) and the normal tags. Files the library already uses are left alone. A file that
     /// matches an entry whose own file is gone is linked to that entry instead of adding a second one.
     /// </summary>
-    public RebuildResult RebuildFromFiles(CancellationToken ct = default) => ImportAudioFiles(EnumerateDownloadedAudio(), ct);
+    public RebuildResult RebuildFromFiles(CancellationToken ct = default)
+    {
+        var result = ImportAudioFiles(EnumerateDownloadedAudio(), ct);
+        LeaveSetAsideFolders(ct);
+        return result;
+    }
+
+    // Files that were set aside (the leftover sweep, the recycle fallback). Adding them again would undo that.
+    private static bool IsSetAside(string file) =>
+        Path.GetFileName(Path.GetDirectoryName(file)) is OrphansFolder or RecycleBin.FallbackFolder;
+
+    // A song of the library must not live where leftovers are kept: someone emptying that folder would delete it.
+    private void LeaveSetAsideFolders(CancellationToken ct)
+    {
+        foreach (var track in GetAll().Where(t => !string.IsNullOrEmpty(t.FilePath) && IsSetAside(t.FilePath!)).ToList())
+        {
+            ct.ThrowIfCancellationRequested();
+            lock (_fileOps)
+            {
+                var from = track.FilePath!;
+                try
+                {
+                    if (!IsManagedDownload(from) || !File.Exists(from)) continue;
+                    var to = FileNamer.FreePath(Path.GetDirectoryName(Path.GetDirectoryName(from))!, Path.GetFileName(from));
+                    File.Move(from, to);
+                    track.FilePath = to;
+                    if (!_db.TryUpdate(track)) { track.FilePath = from; File.Move(to, from); continue; }
+                    FileOperationJournal.Instance.Record(FileOpType.Move, from, to, track.Id);
+                    StateVersion++;
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    // No path in the log: it has the song name in it.
+                    Log.Warning("[Rebuild] could not move a file back (track {Id}): {Reason}", track.Id, ex.GetType().Name);
+                }
+            }
+        }
+        FileOperationJournal.Instance.Flush();
+    }
 
     /// <summary>Adds the audio files in one folder (subfolders too) that the library does not know yet, where they lie.</summary>
     public RebuildResult ImportFolder(string folder, CancellationToken ct = default, bool remember = false, TimeSpan settle = default)
@@ -50,16 +88,18 @@ public partial class LibraryService
 
     private bool WasRemoved(string file) { lock (_removedLock) return LoadRemoved().Contains(file); }
 
-    private void RememberRemoved(string? file, bool removed)
+    private void RememberRemoved(string? file, bool removed) => RememberRemoved([file], removed);
+
+    private void RememberRemoved(IEnumerable<string?> files, bool removed)
     {
-        if (string.IsNullOrEmpty(file)) return;
         lock (_removedLock)
         {
             var set = LoadRemoved();
-            if (!(removed ? set.Add(file) : set.Remove(file))) return;
+            var changed = files.Where(f => !string.IsNullOrEmpty(f) && (removed ? set.Add(f) : set.Remove(f))).Select(f => f!).ToList();
+            if (changed.Count == 0) return;
             try
             {
-                if (removed) File.AppendAllLines(RemovedFilesPath, [file]); // a bulk remove must not rewrite the list per track
+                if (removed) File.AppendAllLines(RemovedFilesPath, changed); // added at the end: the list is not rewritten
                 else File.WriteAllLines(RemovedFilesPath, set);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log.Warning(ex, "[Library] Could not save the removed-files list"); }
@@ -121,7 +161,7 @@ public partial class LibraryService
                 var source = passport == null ? TrackSource.Local : SourceDetector.Detect(passport.SourceUrl);
                 var track = new Track
                 {
-                    Title = title, Artist = artist, Album = album ?? sharedAlbum, TrackNumber = number, Duration = duration,
+                    Title = title, Artist = artist, Album = album ?? sharedAlbum, TrackNumber = number, Duration = duration, Tags = _metadata.FetchTags(file),
                     FilePath = file, Url = passport?.SourceUrl,
                     Source = source == TrackSource.Unknown ? TrackSource.Local : source,
                     MediaType = _metadata.DetectLocalMediaType(file),
@@ -136,6 +176,7 @@ public partial class LibraryService
                 { named.FilePath = file; named.SourceHash ??= track.SourceHash; Update(named); relinked++; }
                 else if (named != null) { skipped++; if (remember) _notImported[file] = written; }
                 else if (FindEntryWithoutFile(track) is { } existing) { existing.FilePath = file; existing.SourceHash ??= track.SourceHash; Update(existing); relinked++; }
+                else if (IsSetAside(file)) skipped++;
                 else if (IsDuplicate(track)) { skipped++; if (remember) _notImported[file] = written; }   // the library already has this song with a working file
                 else { Add(track); added++; }
             }

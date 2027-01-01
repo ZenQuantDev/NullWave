@@ -216,9 +216,12 @@ public static class TrackEditor
     }
 
     /// <summary>Runs ffmpeg and says whether it made the file. A half-written output is removed.</summary>
-    public static async Task<bool> RunAsync(IReadOnlyList<string> args, string output, CancellationToken ct)
+    public static Task<bool> RunAsync(IReadOnlyList<string> args, string output, CancellationToken ct) => RunAsync(args, output, TimeSpan.FromMinutes(10), ct);
+
+    /// <param name="limit">null: only <paramref name="ct"/> stops it.</param>
+    public static async Task<bool> RunAsync(IReadOnlyList<string> args, string output, TimeSpan? limit, CancellationToken ct)
     {
-        var result = await ProcessRunner.RunAsync("ffmpeg", args.ToList(), TimeSpan.FromMinutes(10), ct);
+        var result = await ProcessRunner.RunAsync("ffmpeg", args.ToList(), limit, ct);
         var ok = result.ExitCode == 0 && File.Exists(output) && new FileInfo(output).Length > 0;
         if (ok) return true;
         Log.Warning("[TrackEditor] ffmpeg failed (exit {Code}): {Error}", result.ExitCode, Tail(result.StandardError));

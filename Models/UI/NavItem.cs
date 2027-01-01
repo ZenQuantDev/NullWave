@@ -19,8 +19,6 @@ public partial class NavItem : ObservableObject
     [ObservableProperty] private MaterialIconKind _iconKind;
     [ObservableProperty] private bool _isActive;
     [ObservableProperty] private bool _isAutoSuggested;
-    [ObservableProperty] private bool _isDragging;
-    [ObservableProperty] private bool _isDropTarget;
     [ObservableProperty] private string? _artPath;
     [ObservableProperty] private string? _subtitle;
     [ObservableProperty] private Playlist? _playlist;

@@ -21,7 +21,7 @@ public class PinnedSearchTests : IDisposable
         var library = new LibraryService(_db, null, _prefs, startBackgroundWork: false);
         var noCommand = () => (System.Windows.Input.ICommand)new NullWave.Helpers.RelayCommand(() => { });
         _nav = new NavigationViewModel(_prefs, new PlaylistService(_db, library), new SmartPlaylistService(library, TimeProvider.System),
-            noCommand, noCommand, noCommand, noCommand, noCommand, noCommand, _ => { }, _ => { }, _ran.Add);
+            noCommand, noCommand, noCommand, noCommand, noCommand, noCommand, noCommand, _ => { }, _ => { }, _ran.Add);
     }
 
     public void Dispose()

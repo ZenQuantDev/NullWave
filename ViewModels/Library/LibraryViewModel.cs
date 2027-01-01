@@ -162,6 +162,25 @@ public partial class LibraryViewModel : ObservableObject
 
     public bool HasSearchQuery => !string.IsNullOrEmpty(SearchQuery);
 
+    /// <summary>What to do when the list is empty; depends on the page.</summary>
+    public string EmptyHint => LocalizationService.Instance[this switch
+    {
+        { HasSearchQuery: true } or { ActiveSourceFilter: not null } => "Library_Empty_NoMatch",
+        { IsFavoritesView: true } => "Library_Empty_Favorites",
+        { MediaTypeFilter: MediaType.Radio } => "Library_Empty_Radio",
+        { MediaTypeFilter: MediaType.Audiobook } => "Library_Empty_Audiobooks",
+        _ => "Library_Empty_Desc",
+    }];
+
+    public Material.Icons.MaterialIconKind EmptyIcon => this switch
+    {
+        { HasSearchQuery: true } or { ActiveSourceFilter: not null } => Material.Icons.MaterialIconKind.Magnify,
+        { IsFavoritesView: true } => Material.Icons.MaterialIconKind.StarOutline,
+        { MediaTypeFilter: MediaType.Radio } => Material.Icons.MaterialIconKind.Radio,
+        { MediaTypeFilter: MediaType.Audiobook } => Material.Icons.MaterialIconKind.BookOpenPageVariantOutline,
+        _ => Material.Icons.MaterialIconKind.MusicNote,
+    };
+
     public bool IsSortedByTitle => CurrentSort == SortField.Title;
     public bool IsSortedByArtist => CurrentSort == SortField.Artist;
     public bool IsSortedBySource => CurrentSort == SortField.Source;
@@ -193,7 +212,7 @@ public partial class LibraryViewModel : ObservableObject
     public bool IsAiPromptEnabled { get; set; }
 
     /// <summary>2.5: Callback to capture which playlists a track belongs to before deletion.</summary>
-    public Func<Guid, List<PlaylistService.Place>>? GetPlaylistMemberships { get; set; }
+    public Func<IReadOnlyCollection<Guid>, Dictionary<Guid, List<PlaylistService.Place>>>? GetPlaylistMemberships { get; set; }
     
     /// <summary>2.5: Callback to restore a track to its playlists after an Undo.</summary>
     public Action<List<(Track Track, List<PlaylistService.Place> Places)>>? RestorePlaylistMemberships { get; set; }
@@ -241,6 +260,14 @@ public partial class LibraryViewModel : ObservableObject
         }
     }
 
+    /// <summary>Puts the source filters back in their default order.</summary>
+    public void ResetSourceOrder()
+    {
+        BuildSourceFilters();
+        UpdateSourceCounts();
+        foreach (var filter in SourceFilters) filter.IsActive = filter.Source == ActiveSourceFilter;
+    }
+
     /// <summary>Refreshes the track count on every source filter and adds a filter for any source that has tracks but none yet.</summary>
     public void UpdateSourceCounts()
     {
@@ -266,6 +293,7 @@ public partial class LibraryViewModel : ObservableObject
                 new RelayCommand(() => SetSourceFilter(source))
             ) { TrackCount = count });
         }
+        SidebarRows.Sort(SourceFilters, _prefs.Current.SidebarItemOrder.GetValueOrDefault(SidebarSections.Sources));
     }
 
     /// <summary>Stores the current selection and its size.</summary>
@@ -367,6 +395,8 @@ public partial class LibraryViewModel : ObservableObject
             filter != _lastSourceFilter ||
             mediaTypeFilter != _lastMediaTypeFilter;
 
+        OnPropertyChanged(nameof(EmptyHint));
+        OnPropertyChanged(nameof(EmptyIcon));
         _lastQuery = query;
         _lastView = view;
         _lastSourceFilter = filter;

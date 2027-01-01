@@ -70,6 +70,18 @@ public class TrackNormalizerTests
         Assert.Equal(expectedCount, TrackNormalizer.SplitArtistCredits(input).Count);
     }
 
+    [Theory]
+    [InlineData("Eminem feat. Rihanna")]
+    [InlineData("Eminem Ft. Rihanna")]
+    [InlineData("Eminem feat.Rihanna")]
+    [InlineData("Eminem feat Rihanna")]
+    [InlineData("Eminem featuring Rihanna")]
+    public void The_dot_of_feat_is_not_part_of_the_guest(string input)
+    {
+        Assert.Equal(["Eminem", "Rihanna"], TrackNormalizer.SplitArtistCredits(input));
+        Assert.Equal("eminem & rihanna", TrackNormalizer.NormalizeArtistKey(input));
+    }
+
 
     // NORMALIZATION
 

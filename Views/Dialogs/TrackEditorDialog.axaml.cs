@@ -125,8 +125,7 @@ public partial class TrackEditorDialog : Window
         if (!ok) { Fail("TrackEdit_Failed"); return; }
         _previews.Add(file);
         if (Wave.Region != region) return; // the times changed while it was being cut
-        // Marked as radio: not scrobbled or counted, and it ends without moving on.
-        _listening = new Track { Title = _track.Title, Artist = _track.Artist, Url = file, MediaType = MediaType.Radio, AlbumArtPath = _track.AlbumArtPath };
+        _listening = new Track { Title = _track.Title, Artist = _track.Artist, FilePath = file, Source = _track.Source, Duration = region.To - region.From, AlbumArtPath = _track.AlbumArtPath };
         _play!(_listening);
         ListenButton.Content = LocalizationService.Instance["TrackEdit_ListenStop"];
     }

@@ -68,10 +68,10 @@ public class PlaylistViewModel : ViewModelBase
     public string HeaderMeta => TrackCollections.Summary(FilteredTracks, LocalizationService.Instance.TrackCount(FilteredTracks.Count));
 
     /// <summary>Creates a playlist from an M3U preview and adds every matched track. Unmatched entries are skipped. Selects the new playlist and toasts the count.</summary>
-    public async Task ImportM3uPlaylistAsync(M3uImportPreview preview, string playlistName)
+    public async Task ImportM3uPlaylistAsync(M3uImportPreview preview, string playlistName, string? description = null, int added = 0)
     {
         playlistName = _playlists.FreeName(playlistName);
-        var playlist = _playlists.CreateFrom(playlistName, preview.Matches.Select(m => m.MatchedTrack).OfType<Track>());
+        var playlist = _playlists.CreateFrom(playlistName, preview.Matches.Select(m => m.MatchedTrack).OfType<Track>(), description);
         NullActionLogger.PlaylistCreated(playlist.Id.ToString(), playlist.Name, nameof(PlaylistViewModel));
         foreach (var track in playlist.Tracks)
             NullActionLogger.PlaylistTrackAdded(playlist.Id.ToString(), track.Id.ToString(), nameof(PlaylistViewModel));
@@ -80,7 +80,7 @@ public class PlaylistViewModel : ViewModelBase
         SelectedPlaylist = playlist;
         PlaylistsChanged?.Invoke();
         
-        ImportTally.Show(playlistName, 0, preview.MatchedCount, preview.Matches.Where(m => m.MatchedTrack == null)
+        ImportTally.Show(playlistName, added, preview.MatchedCount - added, preview.Matches.Where(m => m.MatchedTrack == null)
             .Select(m => ImportTally.Line(m.Entry.Artist, m.Entry.Title, m.Entry.Target)).ToList());
     }
 
@@ -170,6 +170,8 @@ public class PlaylistViewModel : ViewModelBase
     public event Action<Playlist>? PinRequested;
     public event Action<Playlist>? UnpinRequested;
     public event Action? PlaylistsChanged;
+    /// <summary>The playlist that was open has been deleted, here or by a sync.</summary>
+    public event Action? OpenPlaylistGone;
     public event Action<Playlist>? PlayAllRequested;
     public event Action<Track>? TrackDetailRequested;
     public event Action<IEnumerable<Track>>? BulkQueueRequested;
@@ -286,6 +288,7 @@ public class PlaylistViewModel : ViewModelBase
             Playlists.Add(playlist);
         SelectedPlaylist = selectedId.HasValue ? Playlists.FirstOrDefault(p => p.Id == selectedId.Value) : null;
         RefreshPinnedState();
+        if (selectedId.HasValue && SelectedPlaylist == null) OpenPlaylistGone?.Invoke();
     }
 
     private async Task CreatePlaylistAsync()
@@ -309,8 +312,10 @@ public class PlaylistViewModel : ViewModelBase
         _playlists.Remove(target.Id);
         NullActionLogger.PlaylistDeleted(target.Id.ToString(), nameof(PlaylistViewModel));
         Playlists.Remove(target);
-        if (SelectedPlaylist?.Id == target.Id) SelectedPlaylist = null;
+        var wasOpen = SelectedPlaylist?.Id == target.Id;
+        if (wasOpen) SelectedPlaylist = null;
         PlaylistsChanged?.Invoke();
+        if (wasOpen) OpenPlaylistGone?.Invoke();
         Log.Information("[Playlist] Removed: {Name}", target.Name);
         ToastService.Instance.Show(
             message: string.Format(L("Playlist_Toast_Deleted"), target.Name),
@@ -436,12 +441,21 @@ public class PlaylistViewModel : ViewModelBase
     /// <summary>Asks the window to open the detail view for this track.</summary>
     public void OpenTrackDetail(Track track) => TrackDetailRequested?.Invoke(track);
 
-    /// <summary>Drag-reorder: moves a track inside the selected playlist and refreshes the list if the move worked.</summary>
-    public void MoveTrackInSelectedPlaylist(int fromIndex, int toIndex)
+    /// <summary>Moves tracks next to another one inside the selected playlist, when it is shown in its own order. False when nothing changed.</summary>
+    public bool MoveTracks(IReadOnlyCollection<Track> moved, Track target, bool below)
     {
-        if (SelectedPlaylist == null) return;
-        if (_playlists.MoveTrack(SelectedPlaylist.Id, fromIndex, toIndex))
-            RefreshFilteredTracks();
+        if (SelectedPlaylist == null || !IsDragReorderEnabled || !_playlists.MoveTracks(SelectedPlaylist.Id, moved, target, below)) return false;
+        RefreshFilteredTracks();
+        return true;
+    }
+
+    /// <summary>Moves tracks one place up (-1) or down (1).</summary>
+    public bool MoveTracks(IReadOnlyCollection<Track> moved, int direction)
+    {
+        var places = moved.Select(t => FilteredTracks.IndexOf(t)).Where(i => i >= 0).ToList();
+        if (places.Count == 0) return false;
+        var next = direction < 0 ? places.Min() - 1 : places.Max() + 1;
+        return next >= 0 && next < FilteredTracks.Count && MoveTracks(moved, FilteredTracks[next], below: direction > 0);
     }
 
     private void SetSort(SortField field)

@@ -78,8 +78,6 @@ public class ToastService : INotifyPropertyChanged
     }
 
     //  Test hooks (InternalsVisibleTo NullWave.Tests)
-    internal int QueuedCount { get { lock (_overflowLock) return _overflow.Count; } }
-
     internal void ResetForTests()
     {
         foreach (var cts in _timers.Values) cts.Cancel();

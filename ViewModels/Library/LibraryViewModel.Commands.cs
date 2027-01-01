@@ -69,7 +69,7 @@ public partial class LibraryViewModel
             recycleFile = await DialogService.Instance.ShowDialogAsync<bool>(new Views.ConfirmDialog(LocalizationService.Instance["Dialog_RemoveTrack_Title"], msg, holdToConfirm: true));
         }
 
-        var memberships = GetPlaylistMemberships?.Invoke(targetId) ?? [];
+        var memberships = GetPlaylistMemberships?.Invoke([targetId]).GetValueOrDefault(targetId) ?? [];
 
         bool shouldRecycle = recycleFile;
         await Task.Run(() => _library.Remove(targetId, shouldRecycle));
@@ -108,21 +108,23 @@ public partial class LibraryViewModel
         }
 
         // 2.5 FIX: Capture memberships for all targets BEFORE removing
-        var membershipsMap = targets.ToDictionary(t => t.Id, t => GetPlaylistMemberships?.Invoke(t.Id) ?? []);
+        var membershipsMap = GetPlaylistMemberships?.Invoke(targets.Select(t => t.Id).ToList()) ?? [];
 
-        await Task.Run(() => { foreach (var t in targets) _library.Remove(t.Id); });
+        await Task.Run(() => _library.Remove(targets.Select(t => t.Id).ToList()));
         NullActionLogger.User("BulkRemove", $"count={targets.Count}", "LibraryViewModel");
         TriggerRefresh(debounce: false);
 
         ToastService.Instance.Show(message: string.Format(LocalizationService.Instance["Toast_Library_RemovedMany"], targets.Count), type: ToastType.Warning, durationMs: 6000, actionText: LocalizationService.Instance["Common_Undo"],
-            actionCallback: () => 
-            { 
-                foreach (var t in targets) _library.Restore(t);
-                RestorePlaylistMemberships?.Invoke(targets.Select(t => (t, membershipsMap[t.Id])).ToList());
-                TriggerRefresh(debounce: false); 
-                ToastService.Instance.Show(LocalizationService.Instance["Toast_Library_RestoredMany"], ToastType.Success, durationMs: 2000, scope: "library-delete"); 
-            },
+            actionCallback: () => _ = UndoBulkRemoveAsync(targets, membershipsMap),
             scope: "library-delete");
+    }
+
+    private async Task UndoBulkRemoveAsync(List<Track> targets, Dictionary<Guid, List<PlaylistService.Place>> places)
+    {
+        await Task.Run(() => _library.Restore(targets)); // thousands of songs take a moment: not on the window's thread
+        RestorePlaylistMemberships?.Invoke(targets.Select(t => (t, places.GetValueOrDefault(t.Id) ?? [])).ToList());
+        TriggerRefresh(debounce: false);
+        ToastService.Instance.Show(LocalizationService.Instance["Toast_Library_RestoredMany"], ToastType.Success, durationMs: 2000, scope: "library-delete");
     }
 
     // Right-clicked row inside a multi-selection acts on the whole selection, like Explorer.
@@ -204,6 +206,16 @@ public partial class LibraryViewModel
         if (count > 0) TriggerRefresh(debounce: false);
         ToastService.Instance.Show(count > 0 ? string.Format(LocalizationService.Instance["Cover_BordersRemoved"], count)
             : LocalizationService.Instance["CoverEdit_NoBorders"], ToastType.Info, scope: "cover");
+    }
+
+    [RelayCommand]
+    private async Task ConvertAsync(object? scope)
+    {
+        var targets = Targets(scope);
+        if (targets.Count == 0) return;
+        var done = await DialogService.Instance.ShowDialogAsync<string?>(() => new Views.Dialogs.ConvertDialog(targets, _library));
+        TriggerRefresh(debounce: false); // also after Cancel: songs finished before it may play the new file
+        if (done != null) ToastService.Instance.Show(done, ToastType.Success, scope: "convert");
     }
 
     [RelayCommand]

@@ -210,17 +210,23 @@ public partial class LibraryService : IDisposable
     }
 
     /// <summary>Puts a removed track back exactly as it was (Undo). The rules for new songs do not count here: its drive may be unplugged, or a second song may have the same name.</summary>
-    public void Restore(Track track)
+    public void Restore(Track track) => Restore([track]);
+
+    /// <summary>The same for many tracks, saved in one transaction: one by one this froze the window for seconds.</summary>
+    public void Restore(IReadOnlyList<Track> tracks)
     {
+        List<Track> back;
         lock (_tracksLock)
         {
-            if (_tracks.Any(t => t.Id == track.Id)) return;
-            _tracks.Add(track);
+            var have = _tracks.Select(t => t.Id).ToHashSet();
+            back = tracks.Where(t => have.Add(t.Id)).ToList();
+            if (back.Count == 0) return;
+            _tracks.AddRange(back);
             StateVersion++;
             _identityIndexVersion = -1;
         }
-        _db.Insert(track);
-        RememberRemoved(track.FilePath, removed: false);
+        _db.RunInTransaction(() => { foreach (var t in back) _db.Insert(t); });
+        RememberRemoved(back.Select(t => t.FilePath), removed: false);
         OnLibraryChanged();
     }
 
@@ -241,25 +247,7 @@ public partial class LibraryService : IDisposable
     /// </summary>
     public void Remove(Guid id, bool recycleFile = false)
     {
-        Track? track;
-        lock (_tracksLock)
-        {
-            track = _tracks.FirstOrDefault(t => t.Id == id);
-            if (track == null) return;
-
-            _tracks.Remove(track);
-            StateVersion++;
-            _identityIndexVersion = -1; // rebuilt on the next check: it may be stale here, and another track can share a key
-        }
-
-        int removedFromQueue;
-        lock (_queue) removedFromQueue = _queue.RemoveAll(e => e.Track.Id == id);
-        if (removedFromQueue > 0) QueueChanged?.Invoke(this, EventArgs.Empty);
-
-        _db.Delete(id);
-        if (!recycleFile) RememberRemoved(track.FilePath, removed: true);
-        OnLibraryChanged();
-        TrackRemovedFromLibrary?.Invoke(this, id);
+        if (TakeOut([id], remember: !recycleFile) is not [var track]) return;
 
         if (recycleFile && !string.IsNullOrEmpty(track.FilePath) && File.Exists(track.FilePath))
         {
@@ -277,6 +265,34 @@ public partial class LibraryService : IDisposable
             }
             if (File.Exists(track.FilePath)) RememberRemoved(track.FilePath, removed: true); // still there, so the inbox would add it again
         }
+    }
+
+    /// <summary>Removes many tracks at once, in one database transaction. No file is touched.</summary>
+    public void Remove(IReadOnlyCollection<Guid> ids) => TakeOut(ids, remember: true);
+
+    private List<Track> TakeOut(IReadOnlyCollection<Guid> ids, bool remember)
+    {
+        var wanted = ids.ToHashSet();
+        List<Track> gone;
+        lock (_tracksLock)
+        {
+            gone = _tracks.Where(t => wanted.Contains(t.Id)).ToList();
+            if (gone.Count == 0) return gone;
+
+            _tracks.RemoveAll(t => wanted.Contains(t.Id));
+            StateVersion++;
+            _identityIndexVersion = -1; // rebuilt on the next check: it may be stale here, and another track can share a key
+        }
+
+        int removedFromQueue;
+        lock (_queue) removedFromQueue = _queue.RemoveAll(e => wanted.Contains(e.Track.Id));
+        if (removedFromQueue > 0) QueueChanged?.Invoke(this, EventArgs.Empty);
+
+        _db.RunInTransaction(() => { foreach (var t in gone) _db.Delete(t.Id); });
+        if (remember) RememberRemoved(gone.Select(t => t.FilePath), removed: true);
+        OnLibraryChanged();
+        foreach (var t in gone) TrackRemovedFromLibrary?.Invoke(this, t.Id);
+        return gone;
     }
 
     /// <summary>Replaces the stored copy of the track and queues the database write. Bumps <see cref="StateVersion"/> so views refresh.</summary>
@@ -417,8 +433,12 @@ public partial class LibraryService : IDisposable
         QueueChanged?.Invoke(this, EventArgs.Empty);
     }
     // By reference: the same track can sit in the queue twice (manual + auto-fill), and QueueEntry is a record.
-    /// <summary>Removes this exact queue entry (by reference), so two entries of one track are told apart.</summary>
-    public void RemoveFromQueue(QueueEntry entry)
+    /// <summary>The person moved an entry (null) or took this one out, so the queue is no longer as it was filled.</summary>
+    public event Action<QueueEntry?>? QueueArrangedByHand;
+
+    /// <summary>Removes this exact queue entry (by reference), so two entries of one track are told apart.
+    /// <paramref name="byHand"/> is false when the app drops one that played or left its list.</summary>
+    public void RemoveFromQueue(QueueEntry entry, bool byHand = true)
     {
         lock (_queue)
         {
@@ -426,6 +446,13 @@ public partial class LibraryService : IDisposable
             if (i < 0) return;
             _queue.RemoveAt(i);
         }
+        if (byHand) QueueArrangedByHand?.Invoke(entry);
+        QueueChanged?.Invoke(this, EventArgs.Empty);
+    }
+    /// <summary>Puts one automatic entry at this place (clamped to the queue).</summary>
+    public void InsertAutoQueue(int index, Track track)
+    {
+        lock (_queue) _queue.Insert(Math.Clamp(index, 0, _queue.Count), new QueueEntry(track, IsManual: false));
         QueueChanged?.Invoke(this, EventArgs.Empty);
     }
     /// <summary>Puts a saved queue back at start-up. Ignored if the queue already has entries.</summary>
@@ -475,6 +502,7 @@ public partial class LibraryService : IDisposable
             if (from < 0 || to < 0 || from >= _queue.Count || to >= _queue.Count) return false;
             var e = _queue[from]; _queue.RemoveAt(from); _queue.Insert(to, e);
         }
+        QueueArrangedByHand?.Invoke(null);
         QueueChanged?.Invoke(this, EventArgs.Empty);
         return true;
     }

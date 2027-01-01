@@ -46,6 +46,17 @@ public class MixChaptersTests
     }
 
     [Theory]
+    [InlineData(3, "3. Investigations", "Investigations")]
+    [InlineData(3, "03) Investigations", "Investigations")]
+    [InlineData(3, "[03] Investigations", "Investigations")]
+    [InlineData(3, "4. Investigations", "4. Investigations")]
+    [InlineData(7, "7 Rings", "7 Rings")]
+    [InlineData(1, "1.5 Seconds", "1.5 Seconds")]
+    [InlineData(2, "2.", "2.")]
+    public void The_list_number_of_a_chapter_is_not_part_of_the_title(int number, string chapter, string expected) =>
+        Assert.Equal(expected, MixChapters.TrackInfo(new MixChapter(number, chapter, TimeSpan.Zero), "DJ").Title);
+
+    [Theory]
     [InlineData("007 Song.mp3", 7)]
     [InlineData("12 - x.opus", 12)]
     [InlineData("no number.mp3", 0)]

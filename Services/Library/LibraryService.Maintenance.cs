@@ -88,6 +88,9 @@ public partial class LibraryService
         return true;
     }
 
+    /// <summary>The library was not read, or only in part: a song that is missing here may still exist.</summary>
+    internal bool LoadFailed => _db.LoadFailed;
+
     /// <summary>Full paths of every file a track points at.</summary>
     internal HashSet<string> LinkedFiles() =>
         GetAll().Where(t => !string.IsNullOrEmpty(t.FilePath)).Select(t => Path.GetFullPath(t.FilePath!)).ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -95,6 +98,7 @@ public partial class LibraryService
     /// <summary>Downloaded audio that no track points at: a file belongs to one track.</summary>
     private IEnumerable<string> EnumerateUnlinkedAudio()
     {
+        if (LoadFailed) return []; // a file may belong to a song that could not be read
         var linked = LinkedFiles();
         return EnumerateDownloadedAudio().Where(f => !linked.Contains(Path.GetFullPath(f)));
     }
@@ -481,6 +485,15 @@ public partial class LibraryService
         return changed.Count;
     }
 
+    /// <summary>Gives songs without tags the genre and year in their own files. A song that has tags is left alone. Returns how many changed.</summary>
+    public int SetMissingTags(IReadOnlyList<(Track Track, List<string> Tags)> found)
+    {
+        var changed = found.Where(f => f.Track.Tags.Count == 0 && f.Tags.Count > 0).ToList();
+        foreach (var (track, tags) in changed) track.Tags = tags;
+        if (changed.Count > 0) { SaveAll(changed.ConvertAll(c => c.Track)); StateVersion++; }
+        return changed.Count;
+    }
+
     /// <summary>Repairs one mislabelled album: the old title is the album, the old artist is the song.</summary>
     public int FixMislabelledAlbum(MislabelledAlbum group, string artist)
     {
@@ -497,6 +510,20 @@ public partial class LibraryService
         }
         StateVersion++;
         return group.Tracks.Count;
+    }
+
+    /// <summary>Takes over the names AcoustID gave, for the songs the user ticked. An album that is already there stays.</summary>
+    public int ApplyIdentified(IReadOnlyList<(Track Track, SongMatch Match)> accepted)
+    {
+        foreach (var (track, match) in accepted)
+        {
+            (track.Title, track.Artist, track.TitleForceCleaned) = (match.Title, match.Artist, true);
+            if (string.IsNullOrWhiteSpace(track.Album)) track.Album = match.Album ?? track.Album;
+            (track.AcoustId, track.MbRecordingId) = (match.AcoustId, match.RecordingId);
+            UpdateFileTags(track, userEdit: true);
+        }
+        if (accepted.Count > 0) { SaveAll(accepted.Select(a => a.Track).ToList()); StateVersion++; }
+        return accepted.Count;
     }
 
     public sealed record TitleChange(Track Track, string NewTitle, string NewArtist, string? NewAlbum)
@@ -589,9 +616,9 @@ public partial class LibraryService
 
         var known = LinkedFiles();
 
-        if (known.Count == 0)
+        if (known.Count == 0 || LoadFailed)
         {
-            Log.Warning("[LibraryService] SweepOrphanedFiles aborted: Database has 0 linked files. Refusing to delete downloads.");
+            Log.Warning("[LibraryService] SweepOrphanedFiles aborted: the library has no linked files or could not be read completely.");
             return (0, -1, 0, 0); 
         }
 

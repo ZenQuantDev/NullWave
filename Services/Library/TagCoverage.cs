@@ -15,7 +15,7 @@ public sealed record TagCoverage(int Total, int Tagged, int NoAlbum, double Aver
     {
         var songs = tracks.Where(t => t.IsMusic).ToList();
         var tags = songs.Select(t => t.Tags.Select(g => g.Trim().ToLowerInvariant()).Where(g => g.Length > 0).Distinct().ToList()).ToList();
-        var counts = tags.SelectMany(g => g).GroupBy(g => g).Select(g => (Tag: g.Key, Count: g.Count()))
+        var counts = tags.SelectMany(g => g).Where(g => !Integration.TagNames.IsYear(g)).GroupBy(g => g).Select(g => (Tag: g.Key, Count: g.Count()))
             .OrderByDescending(x => x.Count).ThenBy(x => x.Tag, StringComparer.Ordinal).Take(top).ToList();
         return new TagCoverage(
             songs.Count,

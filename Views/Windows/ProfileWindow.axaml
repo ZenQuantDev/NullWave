@@ -461,8 +461,13 @@
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate x:DataType="vm:UserProfileViewModel+ArtistStat">
                                                         <StackPanel Spacing="4" HorizontalAlignment="Center">
-                                                            <Border Width="48" Height="48" CornerRadius="{StaticResource RadiusFull}" Background="{StaticResource BrushAccentDim}">
-                                                                <material:MaterialIcon Kind="AccountMusic" Width="24" Height="24" Foreground="{StaticResource BrushAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                            <Border Width="64" Height="64" CornerRadius="{StaticResource RadiusFull}" Background="{StaticResource BrushAccentDim}" ClipToBounds="True">
+                                                                <Panel>
+                                                                    <material:MaterialIcon Kind="AccountMusic" Width="28" Height="28" Foreground="{StaticResource BrushAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                                                           IsVisible="{Binding ImagePath, Converter={x:Static ObjectConverters.IsNull}}"/>
+                                                                    <Image attached:AsyncImage.SourcePath="{Binding ImagePath}" attached:AsyncImage.DecodeWidth="128" Stretch="UniformToFill"
+                                                                           IsVisible="{Binding ImagePath, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                                                                </Panel>
                                                             </Border>
                                                             <TextBlock Text="{Binding Name}" FontSize="{DynamicResource FontSizeSm}" FontWeight="Medium" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                                                             <TextBlock Text="{Binding PlaysText}" FontSize="{DynamicResource FontSizeXs}" Foreground="{StaticResource BrushTextMuted}" HorizontalAlignment="Center"/>

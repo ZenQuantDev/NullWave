@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pvm="using:NullWave.ViewModels.Settings"
              xmlns:models="using:NullWave.Models"
+             xmlns:p2p="using:NullWave.Services.P2P"
              xmlns:loc="using:NullWave.Helpers.Localization"
              x:Class="NullWave.Views.Controls.DevicesView"
              x:DataType="pvm:DevicesViewModel">
@@ -18,6 +19,16 @@
                     <ToggleSwitch x:Name="AllowPairingSwitch" Grid.Column="1" VerticalAlignment="Center"
                                   AutomationProperties.Name="{loc:Loc Settings_Devices_Allow_Title}"
                                   IsChecked="{Binding IsPairingAllowed, Mode=TwoWay}"/>
+                </Grid>
+
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" IsVisible="{Binding ShowLinks}">
+                    <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
+                        <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Devices_Keep_Title}"/>
+                        <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Devices_Keep_Desc}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <ToggleSwitch x:Name="KeepReachableSwitch" Grid.Column="1" VerticalAlignment="Center"
+                                  AutomationProperties.Name="{loc:Loc Settings_Devices_Keep_Title}"
+                                  IsChecked="{Binding KeepReachable, Mode=TwoWay}"/>
                 </Grid>
 
                 <StackPanel Spacing="8" IsVisible="{Binding InviteText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
@@ -39,6 +50,11 @@
                         BorderBrush="{StaticResource BrushBorder}" BorderThickness="1" CornerRadius="{StaticResource RadiusMd}" Padding="12">
                     <StackPanel Spacing="10">
                         <TextBlock Classes="setting-title" x:Name="PairPromptText" Text="{Binding PairPrompt}" TextWrapping="Wrap"/>
+                        <ComboBox x:Name="NewDeviceKindBox" MinWidth="200" HorizontalAlignment="Left" IsVisible="{Binding IsChoosingKind}"
+                                  AutomationProperties.Name="{loc:Loc Settings_Devices_Kind}" SelectedIndex="{Binding NewDeviceKind, Mode=TwoWay}">
+                            <ComboBoxItem Content="{loc:Loc Settings_Devices_Kind_Friend}"/>
+                            <ComboBoxItem Content="{loc:Loc Settings_Devices_Kind_Mine}"/>
+                        </ComboBox>
                         <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsAskingToPair}">
                             <Button x:Name="AllowPairButton" Classes="secondary" Content="{loc:Loc Settings_Devices_AllowPair}" Command="{Binding AllowPairCommand}"/>
                             <Button x:Name="DenyPairButton" Classes="ghost" Content="{loc:Loc Settings_Devices_DenyPair}" Command="{Binding DenyPairCommand}"/>
@@ -48,27 +64,60 @@
 
                 <TextBlock Classes="setting-desc" Text="{Binding Status}" IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" TextWrapping="Wrap"/>
 
+                <ItemsControl ItemsSource="{Binding Offers}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="p2p:ListOffer">
+                            <Border BorderBrush="{StaticResource BrushBorder}" BorderThickness="1" CornerRadius="{StaticResource RadiusMd}" Padding="12" Margin="0,0,0,8">
+                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                                    <StackPanel Spacing="2">
+                                        <TextBlock Classes="setting-title" Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Classes="setting-note" Text="{Binding DeviceName}"/>
+                                    </StackPanel>
+                                    <Button Grid.Column="1" Classes="secondary" Content="{loc:Loc Share_Look}" VerticalAlignment="Center"
+                                            Command="{Binding $parent[ItemsControl].((pvm:DevicesViewModel)DataContext).LookCommand}" CommandParameter="{Binding}"/>
+                                    <Button Grid.Column="2" Classes="ghost" Content="{loc:Loc Share_NoThanks}" VerticalAlignment="Center"
+                                            Command="{Binding $parent[ItemsControl].((pvm:DevicesViewModel)DataContext).DeclineOfferCommand}" CommandParameter="{Binding}"/>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
                 <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Devices_None}" IsVisible="{Binding HasNoDevices}"/>
                 <ItemsControl ItemsSource="{Binding Devices}">
                     <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="models:PairedDevice">
+                        <DataTemplate x:DataType="pvm:DeviceRow">
                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,4">
                                 <StackPanel Spacing="2">
-                                    <TextBlock Classes="setting-title" Text="{Binding Name}"/>
-                                    <TextBlock Classes="setting-note" Text="{Binding PairedUtc, StringFormat='{}{0:yyyy-MM-dd}'}"/>
-                                    <TextBlock Classes="setting-note" Text="{Binding KeyHash}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding KeyHash}"/>
+                                    <TextBlock Classes="setting-title" Text="{Binding Device.Name}"/>
+                                    <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding State, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                        <Ellipse Width="8" Height="8" Margin="0,0,6,0" VerticalAlignment="Center" Fill="{StaticResource BrushStatusSuccess}" IsVisible="{Binding IsOnline}"/>
+                                        <TextBlock Grid.Column="1" Classes="setting-note" Text="{Binding State}" TextWrapping="Wrap"/>
+                                    </Grid>
+                                    <TextBlock Classes="setting-note" Text="{Binding Device.PairedUtc, StringFormat='{}{0:yyyy-MM-dd}'}"/>
+                                    <TextBlock Classes="setting-note" Text="{Binding ShortKey}" HorizontalAlignment="Left" ToolTip.Tip="{Binding Device.KeyHash}"/>
+                                    <ComboBox MinWidth="200" HorizontalAlignment="Left" Margin="0,4,0,0"
+                                              IsVisible="{Binding $parent[ItemsControl].((pvm:DevicesViewModel)DataContext).ShowLinks}"
+                                              AutomationProperties.Name="{loc:Loc Settings_Devices_Kind}"
+                                              Loaded="OnKindLoaded" SelectionChanged="OnKindChanged">
+                                        <ComboBoxItem Content="{loc:Loc Settings_Devices_Kind_Friend}"/>
+                                        <ComboBoxItem Content="{loc:Loc Settings_Devices_Kind_Mine}"/>
+                                    </ComboBox>
                                     <ComboBox MinWidth="200" HorizontalAlignment="Left" Margin="0,4,0,0"
                                               IsVisible="{Binding $parent[ItemsControl].((pvm:DevicesViewModel)DataContext).ShowAccess}"
-                                              AutomationProperties.Name="{loc:Loc Settings_Devices_Access}"
+                                              AutomationProperties.Name="{loc:Loc Settings_Devices_Access}" ToolTip.Tip="{loc:Loc Settings_Devices_Access_Tip}"
                                               Loaded="OnAccessLoaded" SelectionChanged="OnAccessChanged">
                                         <ComboBoxItem Content="{loc:Loc Settings_Devices_Access_ReadOnly}"/>
                                         <ComboBoxItem Content="{loc:Loc Settings_Devices_Access_Ask}"/>
                                         <ComboBoxItem Content="{loc:Loc Settings_Devices_Access_Full}"/>
                                     </ComboBox>
                                 </StackPanel>
-                                <Button Grid.Column="1" Classes="ghost" Content="{loc:Loc Settings_Devices_Remove}" VerticalAlignment="Center"
+                                <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Center">
+                                <Button Classes="secondary" Content="{loc:Loc Remote_Open}" IsVisible="{Binding CanRemote}" HorizontalAlignment="Stretch" Click="OnRemote"/>
+                                <Button Classes="ghost" Content="{loc:Loc Settings_Devices_Remove}" HorizontalAlignment="Stretch"
                                         Command="{Binding $parent[ItemsControl].((pvm:DevicesViewModel)DataContext).RemoveCommand}"
-                                        CommandParameter="{Binding}"/>
+                                        CommandParameter="{Binding Device}"/>
+                                </StackPanel>
                             </Grid>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>

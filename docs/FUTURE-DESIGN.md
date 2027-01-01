@@ -6,6 +6,14 @@ Contents: 1 Track identity and fingerprinting - 2 Song recognition - 3 Subsonic 
 
 ## 1. Track identity and fingerprinting (foundation, build before song recognition and Subsonic)
 
+**State, 24-Dec-2026 (0.7.1): built.** "Find duplicates by sound" keeps the fingerprint of each song (`SoundMatcher.SavedPrintAsync`, folder `sound` in the data folder, about 8 KB for a song of 4 minutes), so a second check reads only new or changed files. "Identify by sound" in the song menu (`SongIdentifier`) asks AcoustID, shows the names, and saves only what stays ticked, together with `AcoustId` and `MbRecordingId`.
+- FFmpeg makes the fingerprints, so neither `fpcalc` nor AcoustID.NET is needed.
+- The `Fingerprint` column stays empty: it would put every fingerprint into memory with the library. The MusicBrainz id is the better key anyway, because two encodings of a song have different fingerprints.
+- **Hidden until the maintainer registers NullWave** (free, acoustid.org/new-application) and puts the key into `SongIdentifier.AppKey`. AcoustID says to ship this key with the app, so it is not a secret.
+- **From 1 Jan 2027 AcoustID also wants a key of each user** (free, acoustid.org/api-key). It goes into Settings > API keys. AcoustID is free for non-commercial use and for open-source apps.
+- Not built: identifying new imports by itself, a list of all songs without tags in Maintenance, covers from the Cover Art Archive, the "possible mismatch" warning.
+- Checked with made-up answers and a real fingerprint from FFmpeg. **Not checked with the real service: that needs the key.**
+
 **Today:** `Track.Id` is a random `Guid` made on this install (`Models/Library/Track.cs`). The same song on two PCs has two ids, and the same song in two formats is two tracks. That blocks sharing links, sync, Subsonic ids and good duplicate detection.
 
 **Plan:** add stable, optional keys on each track and never replace `Id`:
@@ -97,7 +105,7 @@ This changes the first version: play counts and favorites are not read-only, and
 
 - Velopack signs files itself during `vpk pack` (`--signParams` for signtool switches, `--signTemplate` with a `{{file}}` placeholder; 10 files per call by default), because the Setup and Update programs are signed at different points of the build. Its docs say to get signing working on one binary first and to use absolute paths ([docs.velopack.io/packaging/signing](https://docs.velopack.io/packaging/signing)).
 - SignPath works the other way: the build uploads an artifact, SignPath signs it and, for the free open-source tier, a maintainer approves each request by hand (see docs/CODE-SIGNING-POLICY.md). A synchronous `vpk` call that waits for a human is awkward, and vpk would call it several times per build. **Not tested.**
-- Options to prototype before applying: (a) sign only our own binaries (NullWave.exe, DLLs) in the published folder through the SignPath GitHub action *before* `vpk pack`, accept that Setup.exe/Update.exe stay unsigned; (b) a `--signTemplate` script that submits to SignPath and waits; (c) sign the finished Setup.exe afterward and rebuild the update feed hashes. Choose after a prototype.
+- Options to prototype before applying: (a) sign only our own binaries (NullWave.exe, DLLs) in the published folder through the SignPath GitHub action *before* `vpk pack`, accept that Setup.exe/Update.exe stay unsigned; (b) a `--signTemplate` script that submits to SignPath and waits; (c) sign the finished Setup.exe afterward and rebuild the update feed hashes. **Chosen after a trial on 23-Dec-2026: (a) plus Setup.exe signed after packing, see 12b.**
 - SmartScreen: signing does not guarantee instant trust; reputation builds over time even for signed files (sources disagree, plan for warnings to stay at first). The certificate is issued to the SignPath Foundation, which then appears as publisher.
 - Requirements and attribution line: unchanged, see docs/CODE-SIGNING-POLICY.md.
 
@@ -200,9 +208,14 @@ Planned workflow for `release.yml`, Windows jobs only:
 1. `dotnet publish` (as today in `build-release.ps1`), then `actions/upload-artifact` of the publish folder.
 2. `signpath/github-action-submit-signing-request` (pin the commit, as other actions are pinned) with `wait-for-completion: true`, a long `wait-for-completion-timeout-in-seconds` (manual approval; the old default 600 s is too short) and `output-artifact-directory: signed`. The SignPath artifact configuration signs only our own files: `NullWave.exe`, `NullWave*.dll`, plugin DLLs. Third-party DLLs are not signed by us (Foundation rule: sign only what the project builds).
 3. `build-release.ps1` gets a `-PublishDir signed` switch so `vpk pack` packs the signed folder instead of publishing again.
-4. Setup.exe and Update.exe come from Velopack. First prototype leaves them unsigned (option a in 4b). Then try a second signing request for `Setup.exe` after `vpk pack` and check that it still installs (Velopack stores the package inside Setup.exe; whether signing afterwards breaks it is **not tested**).
+4. Setup.exe and Update.exe come from Velopack. First prototype leaves them unsigned (option a in 4b). Then a second signing request for `Setup.exe` after `vpk pack`. **Tried 23-Dec-2026** with a throwaway certificate in Windows Sandbox (x64, self-contained): our 20 files signed before packing, `Setup.exe` after it; it installed, started and updated from 0.7.0 to 0.7.1 (`Update.exe apply` with a local package), and our files were still signed afterwards. `Update.exe` inside the package stays unsigned. SHA256SUMS must be written after the second signing. Not tried: SignPath itself, ARM64, the framework-dependent installer, SmartScreen.
 5. Test policy first: SignPath offers a test-signing policy with a test certificate; prototype on `dev/*` with it, so no approvals and no real certificate are used.
 - Linux files are not signed (SignPath Foundation is for Windows Authenticode here); SHA256SUMS stays.
+- Conditions read again on signpath.org/terms, 23-Dec-2026: every signed file needs the same product name and product version (done for the plugins in `plugins/Directory.Build.props`; checked: 20 files, all "NullWave" with the app's version);
+  the words "Code signing policy" on the home page and on the download/release pages, with the attribution line, the roles and the privacy policy; the project must already be released in the form that is signed; MFA for GitHub and SignPath; every release approved by hand.
+  The publisher shown by Windows is SignPath Foundation, not ZenQuant. The application form could not be read without a browser.
+- **Put off by the owner, 23-Dec-2026.** It is free, but SignPath also judges the project's reputation and may refuse anyone. HardwareVisualizer (190 stars) was refused after about six weeks because it had no
+  independent reviews, articles or community discussions ([report](https://zenn.dev/shm_7ec/articles/signpath-oss-code-signing?locale=en)). Apply when the website is online and NullWave has a few of those. Until then releases stay unsigned, with SHA256SUMS.
 - Done when: a test-signed Setup.exe installs, updates from the previous version, and `Get-AuthenticodeSignature` shows our exe signed.
 
 ### 12c. WinGet (smallest public channel)
@@ -439,6 +452,9 @@ Every text colour against every background of its mode.
 
 ## 19. Better metadata (for 0.7.1; owner answers 22-Dec-2026 in 19g; step 0 built)
 
+**State, 24-Dec-2026 (0.7.1):** steps 1 and 2 are built (`TagNames`, `LibraryService.SetMissingTags`). The year is a tag, kept only together with a genre: a song with nothing but a year
+would count as tagged, and in a YouTube download it is the day of the upload. Years do not count as "similar" and are left out of the top tags. Steps 3 and 4 wait for the numbers from the owner's library.
+
 **Goal:** tracks carry enough genre, year and tags that mood playlists, "similar track" picks and search have something to work with. Nothing is written to a file or saved without the user seeing it first (the existing rule).
 
 ### 19a. What exists today (checked 22-Dec-2026)
@@ -508,7 +524,7 @@ An old signed list served again would be valid, so the list carries a top-level 
 2. Update checks are off by default.
 3. Store plugins stay radio only in 0.7.0.
 
-## 21. Website v1 (built, not published; owner answers 22-Dec-2026 in 21g)
+## 21. Website v1 (public since 01-Jan-2027; owner answers 22-Dec-2026 in 21g)
 
 Builds on section 5 (what else it can hold) and 5b (banners). Look and rules: [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md).
 
@@ -655,7 +671,8 @@ Card on top of Library: yes, to try. Preview: left rail.
 
 ## 27. Built ahead and hidden: five features (owner, 24-Dec-2026)
 
-The owner wants these built in the `dev/v0.7.1` branch to save time later, and hidden until a later version: library sync, full-screen player, yearly recap, downloadable wallpapers, system notifications.
+**Changed by the owner on 25-Dec-2026: new features go to 0.7.2, not into the 0.7.1 branch.** Where this section says 0.7.1, the plan of 24-Dec-2026 speaks.
+The owner wanted these built in the `dev/v0.7.1` branch to save time later, and hidden until a later version: library sync, full-screen player, yearly recap, downloadable wallpapers, system notifications.
 This is the plan, not the spec. Each one gets a short spec, approved by the owner, before its code.
 Worked out since (25-Dec-2026): designs in [NEXT-FEATURES.md](NEXT-FEATURES.md), build guides in [guides/](guides/README.md).
 
@@ -676,13 +693,13 @@ What is built now is checked first (owner). As a list (proposal): 0.7.0 is relea
 |---|---|---|---|
 | **System notifications** | `NotificationRouter` with tests, not wired; plan in [PLANS.md](PLANS.md) | sending on Windows and Linux, a switch (off by default), only when the window is not in front | - |
 | **Full-screen player** | lyrics, covers, controls, gamepad | the page itself; it must not change the look of the main window | designs for the owner to choose from |
-| **Yearly recap** | seconds listened per day (`ListeningSegments`, since 0.6.6), play count and last play per song | **which song was played when.** Nothing saves it, so top songs or artists of a year cannot be worked out afterwards | song history first (27d), in 0.7.1 |
+| **Yearly recap** | seconds listened per day (`ListeningSegments`, since 0.6.6), play count and last play per song | **which song was played when.** Nothing saves it, so top songs or artists of a year cannot be worked out afterwards | song history first (27d), in 0.7.2 |
 | **Downloadable wallpapers** | `WallpaperCatalog`: safe download with size and SHA-256 check; the address is a placeholder | a repository with the list, the page, a limit for the cache | pictures with a clear licence, chosen by the owner; the address in `PRIVACY.md` |
 | **Library sync** | the owner's rules ([PAIRING.md](PAIRING.md), "Sync") | step 8 of pairing: change stamps, deletions, preview, backup | pairing steps 5b and 7 first; a spec, because a mistake here can lose data |
 
-### 27d. Song history: the one with a date (owner, 24-Dec-2026: yes, 0.7.1 may save it for everyone)
+### 27d. Song history: the one with a date (owner, 24-Dec-2026: yes, it may be saved for everyone)
 
-A recap for December 2027 can only show songs from the day saving starts. So this part ships switched on in 0.7.1, while the recap itself stays hidden. It is built after the present work is checked, like the rest.
+A recap for December 2027 can only show songs from the day saving starts. So this part ships switched on in 0.7.2 (first planned for 0.7.1), while the recap itself stays hidden. It is built after the present work is checked, like the rest.
 
 **Two designs exist, the owner chooses one:** this one, and an own table with one row per play ([guide 01](guides/01-song-history.md#two-designs-one-to-choose), which compares both). Do not build both.
 

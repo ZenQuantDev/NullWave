@@ -26,6 +26,17 @@ public class KeepPlayingSimilarTests
     }
 
     [Fact]
+    public void Tags_match_in_any_case_and_the_same_year_is_not_similar()
+    {
+        var current = T("now", "A", "Rock", "1999");
+        var year = T("year", "B", "jazz", "1999");
+        var genre = T("genre", "C", "rock");
+        var nav = Navigator(year, genre, current);
+        nav.CurrentTrack = current;
+        Assert.Equal(genre, nav.GenerateSimilar(5, []).First());
+    }
+
+    [Fact]
     public void Recently_played_go_last_so_a_small_library_never_runs_dry()
     {
         var current = T("now", "A");

@@ -34,6 +34,8 @@ public partial class ProfileWindow : Window
         Loaded -= OnWindowLoaded;
         if (DataContext is not UserProfileViewModel vm) return;
         vm.EnsureShareAssets();
+        vm.ShowArtistPhotos();
+        if (!vm.OfferCopiedText) return;
 
         try
         {
@@ -48,8 +50,9 @@ public partial class ProfileWindow : Window
 
             if (string.Equals(payload.Code, vm.ShareCode, StringComparison.OrdinalIgnoreCase)) return;
 
-            vm.ImportShareString(encoded);
-            ToastService.Instance.Show(string.Format(LocalizationService.Instance["Toast_Profile_FoundInClipboard"], payload.Name), ToastType.Info);
+            var loc = LocalizationService.Instance;
+            ToastService.Instance.Show(string.Format(loc["Toast_Profile_FoundInClipboard"], payload.Name), ToastType.Info, durationMs: 10000,
+                actionText: loc["Toast_Profile_Compare"], actionCallback: () => vm.ImportShareString(encoded), scope: "clipboard-profile");
         }
         catch (Exception ex)
         {
@@ -88,6 +91,7 @@ public partial class ProfileWindow : Window
     {
         if (DataContext is not UserProfileViewModel vm) return;
         vm.EnsureShareAssets();
+        vm.ShowArtistPhotos();
         var topLevel = GetTopLevel(this);
         if (topLevel == null) return;
         var file = await topLevel.StorageProvider.SaveFileAsync(new FilePickerSaveOptions

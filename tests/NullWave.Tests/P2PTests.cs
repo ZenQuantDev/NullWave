@@ -68,8 +68,9 @@ public sealed class P2PTests : IDisposable
         var prefs = new PreferencesService(Path.Combine(_dir, name + Guid.NewGuid().ToString("N") + ".json"));
         var node = new PeerNode(id, prefs,
             () => Task.FromResult(ProfileShareService.Encode(new ProfileSharePayload { Name = name }, id)), clock ?? _clock, name)
-        { Timeout = TimeSpan.FromSeconds(5), ConfirmTimeout = confirmTimeout ?? TimeSpan.FromSeconds(5), ConfirmPair = r => _confirm(r),
-            RunCommand = c => { _ran.Add(c); return Task.FromResult(true); }, ConfirmCommand = (_, c, ct) => _askCommand(c, ct) };
+        { Timeout = TimeSpan.FromSeconds(5), RetryWaits = [TimeSpan.FromMilliseconds(100)], ConfirmTimeout = confirmTimeout ?? TimeSpan.FromSeconds(5), ConfirmPair = r => _confirm(r),
+            RunCommand = c => { _ran.Add(c); return Task.FromResult(true); }, ConfirmCommand = (_, c, ct) => _askCommand(c, ct),
+            NowPlaying = () => Task.FromResult<PeerNow?>(new PeerNow("Song", "Band", 200, 20, true, 70, ["A - B"])), SetVolume = v => { _ran.Add($"volume {v}"); return Task.FromResult(true); } };
         _owned.Add(prefs);
         _owned.Add(node);
         if (listen) node.Start(IPAddress.Loopback, 0);
@@ -335,18 +336,6 @@ public sealed class P2PTests : IDisposable
     }
 
     [Fact]
-    public async Task A_used_invite_is_named_as_the_reason()
-    {
-        var host = NewPeer("host", listen: true);
-        var invite = host.Node.CreateInvite();
-        await NewPeer("first").Node.JoinAsync(invite);
-
-        var ex = await Assert.ThrowsAsync<PeerException>(() => NewPeer("second").Node.JoinAsync(invite));
-
-        Assert.Equal(LocalizationService.Instance["Settings_Devices_Refused"], ex.Message);
-    }
-
-    [Fact]
     public async Task Repeated_failures_throttle_the_address()
     {
         var host = NewPeer("host", listen: true);
@@ -359,6 +348,294 @@ public sealed class P2PTests : IDisposable
         await Assert.ThrowsAnyAsync<Exception>(() => guest.Node.JoinAsync(invite));
         _clock.Offset = TimeSpan.FromMinutes(2);
         await guest.Node.JoinAsync(invite);
+    }
+
+    // ---- Lists and remote (docs/PAIRING.md, steps 4 and 5a) ----
+
+    private static SharedList BigList(int songs) => new("Winter", Enumerable.Range(0, songs)
+        .Select(i => new SharedSong($"Song {i}", "Band") { Url = $"https://youtu.be/{i:00000000000}", Note = Convert.ToBase64String(RandomNumberGenerator.GetBytes(300)) }).ToList());
+
+    [Fact]
+    public async Task A_friend_can_send_a_list_and_it_arrives_whole_after_the_user_accepts()
+    {
+        var (host, guest) = await LinkedPair();
+        ListOffer? offer = null;
+        host.Node.ListOffered += o => offer = o;
+        var cover = Path.Combine(_dir, "cover.png");
+        using (var bmp = new SkiaSharp.SKBitmap(900, 600))
+        {
+            bmp.Erase(SkiaSharp.SKColors.Teal);
+            using var png = bmp.Encode(SkiaSharp.SKEncodedImageFormat.Png, 100);
+            File.WriteAllBytes(cover, png.ToArray());
+        }
+        var list = BigList(700); // several parts of 40 KB
+        Assert.True(guest.Node.Can(host.Id.PublicKeyHash, PeerProtocol.CanList));
+
+        Assert.True(await guest.Node.OfferListAsync(host.Id.PublicKeyHash, list, [cover, null]));
+        Assert.Equal(("guest", "Winter", 700), (offer!.DeviceName, offer.Name, offer.Count));
+        Assert.True(offer.Parts > 3);
+        Assert.False(await guest.Node.OfferListAsync(host.Id.PublicKeyHash, list, [])); // one unanswered offer at a time
+
+        var got = await host.Node.FetchListAsync(offer);
+        Assert.Equal(list.Songs.Select(s => (s.Title, s.Url, s.Note)), got.Songs.Select(s => (s.Title, s.Url, s.Note)));
+        using (var picture = SkiaSharp.SKBitmap.Decode(await host.Node.FetchCoverAsync(offer, 0))) Assert.Equal((256, 170), (picture.Width, picture.Height));
+        Assert.Null(await host.Node.FetchCoverAsync(offer, 1));
+        await Assert.ThrowsAsync<IOException>(() => host.Node.FetchCoverAsync(offer, 2)); // not in the list
+
+        Assert.True(await guest.Node.OfferListAsync(host.Id.PublicKeyHash, list, [])); // answered: the next one may come
+        host.Node.DeclineList(offer!);
+        Assert.True(await guest.Node.OfferListAsync(host.Id.PublicKeyHash, list, []));
+    }
+
+    [Fact]
+    public async Task A_list_is_only_given_to_the_device_it_was_offered_to_and_only_for_half_an_hour()
+    {
+        var (host, guest) = await LinkedPair();
+        ListOffer? offer = null;
+        host.Node.ListOffered += o => offer = o;
+        var third = NewPeer("third");
+        await third.Node.JoinAsync(host.Node.CreateInvite());
+        third.Node.StartLinks();
+        await Until(() => Online(third, host), "third online");
+
+        await host.Node.OfferListAsync(guest.Id.PublicKeyHash, BigList(1), []); // nobody listens for lists there
+        await guest.Node.OfferListAsync(host.Id.PublicKeyHash, BigList(1), []);
+        var link = third.Node.LinkOf(host.Id.PublicKeyHash)!;
+        Assert.Equal(PeerProtocol.Denied, (await link.RequestAsync(new(PeerProtocol.ListGet) { List = offer!.Id, Part = 0 }, TimeSpan.FromSeconds(5))).Type);
+
+        _clock.Offset = TimeSpan.FromMinutes(31);
+        await Assert.ThrowsAsync<IOException>(() => host.Node.FetchListAsync(offer));
+    }
+
+    [Fact]
+    public void A_list_carries_no_paths_and_what_arrives_is_cleaned()
+    {
+        var file = new Track { Title = "T", Artist = "A", FilePath = @"C:\Users\me\song.mp3", Url = @"C:\Users\me\song.mp3", Notes = "private", IsFavorite = true, PlayCount = 9 };
+        var plain = SharedList.From("L", null, [new Track { Title = " " }, file, new Track { Title = "R", MediaType = MediaType.Radio }], notes: false, favorites: false, covers: true).Songs.Single();
+        Assert.Equal((null, null, false, false), (plain.Url, plain.Note, plain.Favorite, plain.HasCover));
+        Assert.DoesNotContain("Users", JsonSerializer.Serialize(plain));
+        Assert.Equal("private", SharedList.From("L", null, [file], notes: true, favorites: true, covers: false).Songs.Single().Note);
+
+        var evil = new SharedList("a\u202Eb\n", [new("x\0y", new string('z', 5000)) { Url = "http://127.0.0.1/", Seconds = -5, RecordingId = "../..", Tags = ["ok", " "] }, new(" ", "A"), new("t", "a") { Url = "file:///c:/x" }]);
+        var clean = SharedList.Decode(evil.Encode());
+        Assert.Equal(("ab", 2), (clean.Name, clean.Songs.Count));
+        var song = clean.Songs[0];
+        Assert.Equal(("x y", 300, null, 0, null, "ok"), (song.Title, song.Artist.Length, song.Url, song.Seconds, song.RecordingId, song.Tags!.Single()));
+        Assert.Null(clean.Songs[1].Url);
+
+        Assert.Throws<InvalidDataException>(() => SharedList.Decode([1, 2, 3]));
+        Assert.Throws<InvalidDataException>(() => SharedList.Decode(new SharedList("L", []).Encode()));
+        Assert.Throws<InvalidDataException>(() => SharedList.Decode(new SharedList("L", [new("t", new string('a', 17 * 1024 * 1024))]).Encode())); // tiny when packed
+        Assert.Null(SharedList.CleanCover([1, 2, 3]));
+    }
+
+    [Fact]
+    public async Task The_remote_sees_and_does_only_what_the_owner_allows()
+    {
+        var (host, guest) = await LinkedPair();
+        var (toHost, key) = (host.Id.PublicKeyHash, guest.Id.PublicKeyHash);
+        Assert.Null(await guest.Node.GetNowAsync(toHost)); // a friend sees nothing at first
+        Assert.Equal(RemoteResult.Denied, await guest.Node.SendCommandAsync(toHost, "pause"));
+
+        host.Node.SetAccess(key, DeviceAccess.Ask);
+        var now = await guest.Node.GetNowAsync(toHost);
+        Assert.Equal(("Song", 70, DeviceAccess.Ask), (now!.Title, now.Volume, now.Control));
+        Assert.Equal(RemoteResult.Done, await guest.Node.SendCommandAsync(toHost, "next"));
+        Assert.Equal(RemoteResult.Denied, await guest.Node.SendCommandAsync(toHost, PeerProtocol.Volume, 10)); // not asked for every step of a slider
+
+        host.Node.SetMine(key, true);
+        Assert.Equal(RemoteResult.Done, await guest.Node.SendCommandAsync(toHost, PeerProtocol.Volume, 10));
+        Assert.Equal(RemoteResult.Denied, await guest.Node.SendCommandAsync(toHost, PeerProtocol.Volume, 101));
+        Assert.Equal(["next", "volume 10"], _ran);
+
+        guest.Node.StopLinks();
+        await Until(() => !Online(guest, host), "offline");
+        Assert.Equal(RemoteResult.Unreachable, await guest.Node.SendCommandAsync(toHost, "next"));
+    }
+
+    // ---- Lasting connections ----
+
+    private static async Task Until(Func<bool> condition, string what)
+    {
+        for (var i = 0; i < 200; i++)
+        {
+            if (condition()) return;
+            await Task.Delay(50);
+        }
+        Assert.Fail("Did not happen within 10 seconds: " + what);
+    }
+
+    private async Task<(Peer Host, Peer Guest)> LinkedPair(bool guestListens = false)
+    {
+        var host = NewPeer("host", listen: true);
+        var guest = NewPeer("guest", listen: guestListens);
+        await guest.Node.JoinAsync(host.Node.CreateInvite());
+        host.Node.StartLinks();
+        guest.Node.StartLinks();
+        await Until(() => Online(host, guest) && Online(guest, host), "both online");
+        return (host, guest);
+    }
+
+    private static bool Online(Peer here, Peer other) => here.Node.IsOnline(other.Id.PublicKeyHash);
+    private static PairedDevice Saved(Peer here) => here.Prefs.Current.PairedDevices.Single();
+
+    [Fact]
+    public async Task A_lasting_connection_works_in_both_directions_when_only_one_side_can_connect()
+    {
+        var (host, guest) = await LinkedPair(); // the guest does not listen, like a PC behind a firewall
+        var ask = new PeerMessage(PeerProtocol.GetProfile);
+
+        var fromHost = guest.Node.LinkOf(host.Id.PublicKeyHash)!.RequestAsync(ask, TimeSpan.FromSeconds(5));
+        var fromGuest = host.Node.LinkOf(guest.Id.PublicKeyHash)!.RequestAsync(ask, TimeSpan.FromSeconds(5));
+
+        Assert.Equal("host", ProfileShareService.Decode((await fromHost).Profile!)!.Name);
+        Assert.Equal("guest", ProfileShareService.Decode((await fromGuest).Profile!)!.Name);
+    }
+
+    [Fact]
+    public async Task When_both_sides_connect_one_connection_stays()
+    {
+        var (host, guest) = await LinkedPair(guestListens: true);
+        await Until(() => Saved(host).Addresses.Length > 0, "the host knows where the guest listens");
+        await Task.Delay(500); // time for a second connection to appear and settle
+
+        var a = host.Node.LinkOf(guest.Id.PublicKeyHash);
+        var b = guest.Node.LinkOf(host.Id.PublicKeyHash);
+        Assert.NotEqual(a!.OpenedHere, b!.OpenedHere); // two ends of the same connection
+        await Task.Delay(500);
+        Assert.Same(a, host.Node.LinkOf(guest.Id.PublicKeyHash)); // and it does not flap
+    }
+
+    [Fact]
+    public async Task A_device_comes_back_by_itself_after_the_other_one_restarted()
+    {
+        var (host, guest) = await LinkedPair();
+        var port = host.Node.LocalEndpoint!.Port;
+
+        host.Node.Stop();
+        await Until(() => !Online(guest, host), "guest notices");
+        Assert.NotNull(Saved(guest).LastSeenUtc);
+        host.Node.Start(IPAddress.Loopback, port);
+        await Until(() => Online(guest, host), "online again");
+
+        guest.Node.StopLinks(); // off and on at once must not leave the device without a search
+        guest.Node.StartLinks();
+        await Until(() => Online(guest, host) && Online(host, guest), "online after switching off and on");
+    }
+
+    [Fact]
+    public async Task Removing_a_device_disconnects_it_and_tells_it()
+    {
+        var (host, guest) = await LinkedPair();
+
+        host.Node.Unpair(guest.Id.PublicKeyHash);
+
+        await Until(() => Saved(guest).EndedByPeer, "guest is told");
+        Assert.False(Online(guest, host));
+        await Task.Delay(400);
+        Assert.False(Online(host, guest)); // and it does not come back
+
+        await guest.Node.JoinAsync(host.Node.CreateInvite());
+        await Until(() => Online(guest, host), "online after pairing again");
+        Assert.False(Saved(guest).EndedByPeer);
+    }
+
+    [Fact]
+    public async Task A_device_that_cannot_keep_a_connection_is_only_marked_as_seen()
+    {
+        var host = NewPeer("old", listen: true); // links off: its hello has no "Can", like 0.7.0
+        var guest = NewPeer("guest");
+        await guest.Node.JoinAsync(host.Node.CreateInvite());
+        _clock.Offset = TimeSpan.FromHours(1);
+        guest.Node.StartLinks();
+
+        await Until(() => Saved(guest).LastSeenUtc > DateTime.UtcNow.AddMinutes(30), "seen");
+        Assert.False(Online(guest, host));
+        await Assert.ThrowsAsync<PeerException>(async () => // asking for it anyway is refused
+        {
+            await using var session = await guest.Node.ConnectAsync(IPAddress.Loopback, host.Node.LocalEndpoint!.Port, host.Id.PublicKeyHash);
+            await session.RequestAsync(new(PeerProtocol.Link), PeerProtocol.Ok);
+        });
+    }
+
+    [Fact]
+    public async Task A_new_device_is_a_friends_and_marking_it_as_mine_sets_what_it_may_do()
+    {
+        var host = NewPeer("host", listen: true);
+        var guest = NewPeer("guest");
+        await guest.Node.JoinAsync(host.Node.CreateInvite());
+        var key = guest.Id.PublicKeyHash;
+        Assert.Equal((false, DeviceAccess.ReadOnly), (Saved(host).IsMine, Saved(host).Access));
+
+        host.Node.SetMine(key, true);
+        Assert.Equal((true, DeviceAccess.Full), (Saved(host).IsMine, Saved(host).Access));
+        await guest.Node.JoinAsync(host.Node.CreateInvite());
+        Assert.True(Saved(host).IsMine); // pairing again keeps it
+
+        host.Node.SetMine(key, false);
+        Assert.Equal((false, DeviceAccess.ReadOnly), (Saved(host).IsMine, Saved(host).Access));
+    }
+
+    [Fact]
+    public async Task A_used_invite_is_named_as_the_reason()
+    {
+        var host = NewPeer("host", listen: true);
+        var invite = host.Node.CreateInvite();
+        await NewPeer("first").Node.JoinAsync(invite);
+
+        var ex = await Assert.ThrowsAsync<PeerException>(() => NewPeer("second").Node.JoinAsync(invite));
+
+        Assert.Equal(LocalizationService.Instance["Settings_Devices_Refused"], ex.Message);
+    }
+
+    // Two ends of a plain local connection, to test PeerLink without a handshake.
+    private async Task<(Stream A, Stream B)> StreamPair()
+    {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var a = new TcpClient();
+        await a.ConnectAsync((IPEndPoint)listener.LocalEndpoint);
+        var b = await listener.AcceptTcpClientAsync();
+        _owned.Add(a);
+        _owned.Add(b);
+        return (a.GetStream(), b.GetStream());
+    }
+
+    private static Task<PeerMessage> Echo(PeerMessage m, CancellationToken _) => Task.FromResult(new PeerMessage(PeerProtocol.Ok, Name: m.Name));
+
+    [Fact]
+    public async Task A_silent_connection_ends_and_a_sign_of_life_keeps_it()
+    {
+        var (a, b) = await StreamPair();
+        var link = new PeerLink(a, true, Echo) { SilenceLimit = TimeSpan.FromMilliseconds(600), PingInterval = TimeSpan.FromMilliseconds(100) };
+        var run = link.RunAsync(default);
+        for (var i = 0; i < 6; i++)
+        {
+            await PeerProtocol.WriteAsync(b, new(PeerProtocol.Ping), default);
+            await Task.Delay(200);
+        }
+        Assert.False(run.IsCompleted); // twice the limit has passed, but it was not silent
+
+        var waiting = link.RequestAsync(new(PeerProtocol.Hello), TimeSpan.FromSeconds(10));
+        await run.WaitAsync(TimeSpan.FromSeconds(5)); // the other end stays connected but says nothing
+        Assert.True(DateTime.UtcNow - link.LastHeardUtc > TimeSpan.FromMilliseconds(500)); // the silence does not count as "seen"
+        await Assert.ThrowsAsync<IOException>(() => waiting);
+    }
+
+    [Fact]
+    public async Task A_link_survives_unknown_requests_and_ends_a_flood()
+    {
+        var (a, b) = await StreamPair();
+        var run = new PeerLink(a, true, Echo).RunAsync(default);
+
+        await PeerProtocol.WriteAsync(b, new("from-the-future"), default); // no number: ignored
+        await PeerProtocol.WriteAsync(b, new(PeerProtocol.Hello, Name: "x") { Id = 7 }, default);
+        var reply = await PeerProtocol.ReadAsync(b, default);
+        Assert.Equal((7, "x"), (reply!.Re, reply.Name));
+
+        try { for (var i = 0; i < 1000; i++) await PeerProtocol.WriteAsync(b, new(PeerProtocol.Ping), default); }
+        catch (IOException) { }
+        await run.WaitAsync(TimeSpan.FromSeconds(5));
     }
 
     // ---- Framing ----

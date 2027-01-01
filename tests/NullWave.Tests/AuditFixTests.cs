@@ -100,7 +100,7 @@ public sealed class AuditFixTests : IDisposable
     public async Task A_SoundCloud_set_can_be_stopped_while_a_name_is_looked_up()
     {
         var stopped = false;
-        await ImportListAsync("soundcloud_set_hangs", "https://soundcloud.com/someone/sets/a-set", async service => stopped = await service.StopAllAsync(TimeSpan.FromSeconds(5)));
+        await ImportListAsync("soundcloud_set_hangs", "https://soundcloud.com/someone/sets/other-set", async service => stopped = await service.StopAllAsync(TimeSpan.FromSeconds(5)));
         Assert.True(stopped);
         Assert.Empty(_library.GetAll());
     }

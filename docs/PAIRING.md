@@ -2,6 +2,7 @@
 
 The main topic of the 0.7.x releases, for everyone who uses NullWave: your own devices **and** friends. Work happens on `dev/v0.7.1`.
 Owner, 23-Dec-2026: all steps below should be built; each part ships when it is ready, in 0.7.1, 0.7.2 or 0.7.3. The owner's own ideas about sync are still to come.
+**Owner, 01-Jan-2027:** pairing stays hidden in 0.7.1; the release does not wait for it.
 Unfinished parts stay behind `DevMode.ShowV07Features`.
 
 Older research: [PLANS.md](PLANS.md) ("P2P research", "Paired devices: access levels and Tailscale"). Listen Together and shared playlists: [FUTURE-DESIGN.md](FUTURE-DESIGN.md) section 15.
@@ -12,7 +13,9 @@ Decisions D5 and D15: [PROJECT.md](PROJECT.md).
 Works: a one-time invite (QR or text, 5 minutes), the same 6-digit code on both screens, Allow or Deny, TLS 1.3 with the other side's key pinned, Remove. It is in Profile > Sharing.
 Tested 23-Dec-2026 between a PC and Windows Sandbox: same code on both, Deny, used invite refused. Tailscale between two PCs is ticked in TESTING.md.
 
-**Once paired, the devices cannot do anything together.** What is missing in the code:
+**State, 24-Dec-2026:** steps 1, 2, 4 and 5a are built on `dev/v0.7.1`, hidden behind `DevMode.ShowV07Features` (see "State of steps 4 and 5a"). Step 3 is not started.
+
+What was missing on 23-Dec-2026, before these steps:
 
 | Gap | Where |
 |---|---|
@@ -55,6 +58,8 @@ D15 said "library sync over the internet first". Changed 23-Dec-2026: sync is st
 | Send music files | yes | never (owner, 23-Dec-2026) |
 | Compare and sync the library | yes | never |
 
+As built (24-Dec-2026): seeing what plays has no switch of its own. It comes with "Ask me every time" or "Full control" under "What this device may do", and an own device always sees it. Marking a device as yours sets "Full control". The volume needs "Full control".
+
 ### What a list contains
 
 Owner, 23-Dec-2026: send all the information, not only names.
@@ -95,7 +100,16 @@ NullWave should explain this in three steps on the Sharing page, with a link.
 - **Later, to be researched:** iroh (connects two PCs directly, falls back to a relay). 1.0 is out (June 2026) with Python, Node.js, Swift and Kotlin; for .NET only a C library that has to be built by hand (checked 23-Dec-2026). A relay sees addresses, not content, and somebody has to run it.
 - SIPSorcery stays excluded (D5).
 
-## Design of steps 1 and 2 (proposal, waits for the owner's yes)
+## Design of steps 1 and 2 (approved by the owner, 23-Dec-2026)
+
+**State, 23-Dec-2026:** built on `dev/v0.7.1`, hidden behind `DevMode.ShowV07Features` (`Services/P2P/PeerLink.cs`, `PeerNode.Links.cs`, `DevicesViewModel`).
+Tried between the Windows PC (0.7.1) and the Fedora laptop (0.7.0) over Wi-Fi: same code, paired, found again after a restart without an invite, no lasting connection because 0.7.0 cannot.
+Tried later that day with 0.7.1 on four systems at once (this Windows PC, the Fedora laptop, Ubuntu 26.04 and Arch in Hyper-V), every pair of them: same code on both sides each time, online within a second of Allow, up to three connections per device.
+Restart: found again after 1.4 s without an invite. App frozen for 100 s (stands in for sleep): offline on the other side after 75 s, online again 5 s after it went on. Removed: the other side says so at once, and pairing again works. A host clock 4 hours fast did no harm.
+Not tried yet: Tailscale, real sleep, a change of network, the Windows firewall question and Windows as host, Deny, a used invite between two machines, "Keep reachable" off, "My device" and the access levels, hours online.
+Improved after that: "Last seen" shows the last sign of life, not the end of the connection; the row shows the short key (full key in the tooltip); the log names the device by the first 8 characters of its key.
+Left as it is (harmless): one needless attempt right after a guest pairs; devices behind another PC save that PC's address. A clock set back while an invite is open keeps the invite valid for longer (FEDORA-BUGS 19): a timer
+that ignores the clock would not count sleep on Linux, so it is no clear gain.
 
 **Goal.** Two paired devices find each other again without a new invite, show who is online, and keep one connection open that later steps (remote, lists) use.
 **Not in it:** sending anything new. After this step you see "Online" and can mark a device as yours or a friend's.
@@ -132,6 +146,20 @@ NullWave should explain this in three steps on the Sharing page, with a link.
 1. Saved data, `Can`, mine or friend. 2. The lasting connection. 3. Finding each other again. 4. Page, Russian texts, `PRIVACY.md` (port open while "Keep reachable" is on, online state visible to paired devices).
 
 **Tests:** old version on either side, both connect at once, cable pulled, PC asleep, address changed, removed while connected, flood of messages, stranger, one-way reachability (Windows firewall closed on one side).
+
+## State of steps 4 and 5a (24-Dec-2026)
+
+Code: `Services/P2P/SharedList.cs`, `PeerNode.Features.cs`, `ViewModels/Shell/MainViewModel.Sharing.cs`, `Views/Dialogs/SendListDialog`, `RemoteWindow`.
+
+**Send a list.** Right-click songs or a playlist > "Send the list to ...". A window shows every line that will be sent; covers are ticked, notes and favorites are not. The other side gets an offer ("Look" or "No, thanks").
+Nothing is fetched before "Look". Then the M3U import window opens and shows what is here and what is missing. Missing songs with a public web link can be added as links; nothing is downloaded. Small covers follow for the added songs.
+Limits: 2000 songs, 4 MB packed, one unanswered offer per device, an offer lives 30 minutes, covers 256 px and at most 40 KB, decoded and saved again.
+Not sent yet: the playlist's own cover, and the fingerprint.
+
+**Remote.** Button "Remote" on a device that is online: song, time, previous, play or pause, next, the next five songs, and volume with "Full control". It asks every 2 seconds and only while the window is open.
+
+Tried between two copies on one PC (loopback): pair, send, look, import with a cover, refuse with "Read only", ask and allow, full control, volume.
+Not tried: two real machines, Tailscale, Linux, 0.7.0 on the other side, a cut connection in the middle of a list, a very long list in the app.
 
 ## Recommended order for the first release
 

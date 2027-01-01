@@ -3,6 +3,69 @@
 All notable changes to NullWave will be documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.7.1] - 18-Jan-2027
+
+### Added
+
+- **Cover editor**: right-click a song > "Edit cover..." crops, turns, mirrors and straightens the picture, removes borders, and sets size, format
+  and quality. The original picture is kept, so you can go back at any time. "Remove cover borders" works on several songs at once.
+- **Long mixes become albums**: adding a YouTube video over 20 minutes with at least 3 chapters asks whether to save each chapter as its own
+  track. Switch the question off in Settings > Downloads.
+- **Cut non-music parts of YouTube videos** (Settings > Downloads, off by default): leaves out intros, outros and talking that SponsorBlock users
+  marked. Needs FFmpeg.
+- **Convert songs and covers**: right-click one or more songs > "Convert..." writes them as MP3, M4A, OGG, Opus or FLAC, or saves their covers as JPEG, PNG
+  or WebP. The original songs stay, and tags, cover and lyrics are copied. The library keeps the old files unless you tick "Play the new files from now on". Songs need FFmpeg.
+- **Genre and year**: a song added from your disk keeps the genre and year in its file as tags. For songs that are in the library already: Settings > Maintenance >
+  Library health > Check > "Read genres from the files". Nothing is looked up online, and tags you have stay.
+- **Copied links**: the "Add track" box offers the link you copied, and Profile offers to compare with a copied profile code. Nothing happens until you press the button.
+  Settings > General > "Offer copied links" turns it off.
+- **A link is no longer lost when you close NullWave right after adding it**: while it is still being looked up, NullWave now asks like it does for running downloads.
+- **Other model** (Settings > Smart features): type the name of any Ollama model that is not in the list to download and use it.
+- **"Finish setting up"** at the top of the library after setup: what is still missing, with one button for each point.
+- **More plugins in the store**: besides radio, the store can now carry plugins for lyrics, music info, weather, scrobbling, local AI,
+  playlist import and suggestions. The plugins that come with NullWave can get newer versions there without a new NullWave. The new version is
+  used after the next start; uninstalling it goes back to the one that came with NullWave, and your keys and settings stay.
+- **Dragging songs in a playlist** looks like the queue: the song fades, a line shows where it will land, and several selected songs move together.
+- **Your own order in the sidebar**: the pencil lets you drag entries inside every box (library, filters, sources, folders, playlists). An entry never leaves its box.
+- **"Choose your plugins"**: a NullWave without plugins shows this window at the start. Pick what you want; it comes from the signed store, and nothing is fetched before you press the button.
+
+### Changed
+
+- Settings > Integrations: plugins you can install look like the ones you have, sorted by what they do, with the store in its own tab.
+- Settings: boxes that belong together are now one box, on every page.
+- Settings > API keys shows a key field only while the plugin that uses it is installed.
+- Local AI: only one AI app is used at a time. Ollama is the default, LM Studio the second recommendation. Models that cannot answer are no longer offered, answers of very small models are understood, and Jan says when it needs a key.
+- The command palette runs an entry with one click.
+- One spelling per tag: "Hip Hop", "hip-hop" and "HipHop" are now the same tag when tags come from a file or an online source. "Keep playing similar" compares tags in any case.
+- An empty Radio, Audiobooks or Favorites page and a search without results now say what to do on that page.
+- Local AI plugins (Ollama, LM Studio, llama.cpp, Jan, KoboldCpp) reach the address you typed through NullWave, like every other plugin.
+- **Faster with many songs**: removing thousands of songs takes a fraction of a second instead of several, and Undo no longer freezes the window for seconds.
+- **Faster adding**: a song added from a YouTube link shows in the library in about 4 seconds instead of 7.
+
+### Fixed
+
+- Listening to a YouTube result in the online search failed, and the player called it radio.
+- The profile shows photos of your top artists instead of a person icon (from Deezer or Last.fm, if that plugin and automatic lookups are on). Photos seen once stay available offline.
+- A search in a playlist that finds nothing no longer says that the playlist is empty.
+- A song whose file is gone, or that is still downloading, shows its own length in the player instead of the length of the song before it.
+- **Spotify links work again**: Spotify gave NullWave an empty page, so every link was "not found on YouTube". A link to an album or playlist now says that only single songs can be looked up. NullWave also compares the length, so it no longer offers a long mix in place of the song.
+- Rebuilding the library brought files back from the "_orphans" folder and left them there, so emptying that folder deleted songs.
+  It no longer adds from there, and library songs found there are moved back.
+- When a damaged library can be read only in part, "Sweep orphaned files", "Repair paths" and the clean-up of playlists with the same name leave everything alone, and changing a playlist no longer drops the songs that were not read.
+- When the database is busy or the disk is full, saves wait and are tried again.
+- The guest in "Artist feat. Guest" was called ". Guest" in the song details and in the tags written into music files.
+- NullWave no longer stops reacting for seconds while several songs download at once.
+- **The queue plays every song once**: a song queued by hand, moved or taken out no longer plays a second time in its own place, and an order made by hand stays when the playlist changes.
+- A song added to a playlist reaches the queue also while a sorted page of it plays, and after the playing playlist was emptied, Next no longer goes on in the library.
+- After the open playlist is deleted, the page goes to the library instead of staying empty.
+- A song that is twice in a playlist no longer stays there once after it was merged with a duplicate.
+
+### Security
+
+- A small picture file that claims a huge size (over 120 megapixels) is no longer opened; it could fill the memory.
+- Windows: started from another folder, NullWave no longer runs a yt-dlp or ffmpeg that lies in that folder.
+- The separate process of a store plugin gets only a short list of harmless environment variables. Before, it got everything except NullWave's own.
+
 ## [0.7.0] - 01-Jan-2027
 
 "Christmas Rose".

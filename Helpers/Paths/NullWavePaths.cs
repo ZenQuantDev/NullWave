@@ -92,6 +92,7 @@ public static class NullWavePaths
     }
     public static string ArtCacheDir  => Path.Combine(DataDir, "art");
     public static string LyricsCacheDir => Path.Combine(DataDir, "lyrics");
+    public static string SoundPrintsDir => Path.Combine(DataDir, "sound");   // fingerprints for "Find duplicates by sound"
 
     /// <summary>Cover the user picked by hand ("custom_…"), the automatic cover kept for Reset ("orig_…"),
     /// or the cover editor's untouched picture and settings ("src_…", "edit_…").

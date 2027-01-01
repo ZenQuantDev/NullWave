@@ -212,7 +212,7 @@ public sealed class SettingsViewBindingTests
     public async Task Setup_card_lists_open_points_and_closes_itself_when_all_are_solved()
     {
         var before = DevMode.ShowV07Features;
-        DevMode.ShowV07Features = true;
+        DevMode.ShowV07Features = false; // shown to everyone
         try
         {
             SettingsViewModel? seen = null;
@@ -275,6 +275,35 @@ public sealed class SettingsViewBindingTests
             finally { Services.LocalizationService.Instance.SetLanguage("en-US"); }
         });
 
+    [Fact]
+    public Task Only_one_local_AI_app_stays_on() => CollectBindingErrors(
+        vm => new Window { Width = 1200, Height = 900, Content = new NullWave.Views.Settings.SmartSortingTab { DataContext = vm } }, (_, window) =>
+        {
+            var vm = (SettingsViewModel)((Control)window.Content!).DataContext!;
+            Assert.Equal(["ollama", "lmstudio"], vm.AiApps.Select(r => r.Manifest.Id));
+            vm.KeepOneAiApp(); // both start on here
+            Assert.Equal("ollama", Assert.Single(vm.AiApps, r => r.IsEnabled).Manifest.Id);
+
+            vm.SelectedAiApp = vm.AiApps[1];
+            Assert.Equal("lmstudio", Assert.Single(vm.AiApps, r => r.IsEnabled).Manifest.Id);
+            Assert.Equal("lmstudio", vm.SelectedAiApp?.Manifest.Id);
+
+            vm.AiApps[1].UserToggled(false); // none is fine too
+            Assert.Null(vm.SelectedAiApp);
+
+            // One installed while the page shows another: the dropdown must not write its old choice back.
+            var late = vm.AiApps[1];
+            vm.PluginRows.Remove(late);
+            vm.AiApps[0].UserToggled(true);
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            Assert.Equal("ollama", vm.SelectedAiApp?.Manifest.Id);
+            vm.PluginRows.Add(late);
+            late.UserToggled(true);
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            Assert.Equal(["ollama", "lmstudio"], vm.AiApps.Select(r => r.Manifest.Id));
+            Assert.Equal("lmstudio", Assert.Single(vm.AiApps, r => r.IsEnabled).Manifest.Id);
+        });
+
     // Onboarding opens on every start until it is finished; it must not undo a language the user already picked.
     [Fact]
     public async Task Onboarding_keeps_a_language_the_user_already_picked()
@@ -323,7 +352,7 @@ public sealed class SettingsViewBindingTests
     public void Last_fm_scrobbling_is_off_until_the_user_turns_it_on() => Assert.False(new NullWave.Models.Preferences().ScrobbleToLastFm);
 
     [Fact]
-    public async Task Audio_sections_are_shown_and_mix_splitting_stays_hidden()
+    public async Task Audio_sections_and_mix_splitting_are_shown_to_everyone()
     {
         var before = DevMode.ShowV07Features;
         DevMode.ShowV07Features = false; // also when the shell sets NULLWAVE_DEV
@@ -339,7 +368,7 @@ public sealed class SettingsViewBindingTests
                 });
             await CollectBindingErrors(
                 vm => new Window { Width = 900, Height = 700, Content = new NullWave.Views.Settings.DownloadsTab { DataContext = vm } },
-                (_, window) => Assert.False(((NullWave.Views.Settings.DownloadsTab)window.Content!)
+                (_, window) => Assert.True(((NullWave.Views.Settings.DownloadsTab)window.Content!)
                     .FindControl<ToggleSwitch>("SplitMixSwitch")!.IsEffectivelyVisible));
         }
         finally { DevMode.ShowV07Features = before; }

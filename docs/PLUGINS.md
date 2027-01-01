@@ -12,10 +12,10 @@ Contents:
 
 ## Writing a NullWave plugin
 
-Plugin API **1.2**. This guide describes what the app does today.
+Plugin API **1.3** (what each version added: [CHANGELOG](../plugins/NullWave.Plugins.Contracts/CHANGELOG.md)). This guide describes what the app does today.
 
-> A plugin runs inside NullWave with its full rights. The permissions in `plugin.json` are shown to the user
-> and limit the `host` services; they are not a sandbox.
+> A plugin installed from a folder or zip runs inside NullWave with its full rights. The permissions in `plugin.json` are shown to the user
+> and limit the `host` services; they are not a sandbox. Plugins from the store run in their own process (section 8).
 
 ### 1. A working example
 
@@ -155,7 +155,7 @@ such a plugin is not loaded. To use yours instead of a built-in one, switch the 
 | `author`, `description` | no | Fill them in: shown to the user and searched. |
 | `kinds` | yes | At least one of `Download`, `Metadata`, `Search`, `PlaylistImport`, `Radio`, `Mood`, `Weather`, `Scrobble`, `Lyrics`, `Discovery`. |
 | `entryPoint` | yes | `Namespace.Type, AssemblyName`; the file must be `AssemblyName.dll` in the plugin folder. |
-| `apiVersion` | no | `1.0`, `1.1` or `1.2`; missing means 1.0. Use `1.1` for lyrics, `1.2` for playlist import and discovery. A newer one is refused. |
+| `apiVersion` | no | `1.0` to `1.3`; missing means 1.0. Use `1.1` for lyrics, `1.2` for playlist import and discovery, `1.3` for `allowsHost`. A newer one is refused. |
 | `minHostVersion` | no | Oldest NullWave version, as `major.minor.patch`. |
 | `enabledByDefault` | no | `false` makes the plugin start switched off. |
 | `permissions` | no | See below. |
@@ -166,7 +166,8 @@ such a plugin is not loaded. To use yours instead of a built-in one, switch the 
 The last two are shown in the prompt, but no `host` call uses them yet.
 
 `settings`: each has `key`, `kind` (`Bool`, `Number`, `Text`, `Url`, `Secret`, `Select`) and `label`;
-optionally `description`, `default`, `min`/`max`/`step` (numbers) and `options` (select).
+optionally `description`, `default`, `min`/`max`/`step` (numbers), `options` (select) and `allowsHost` (API 1.3: the user types the
+address of their own server here, and `host.Http` may contact it besides `allowedDomains`; the question before installing says so).
 **`default` is always a string**: `"5"`, not `5`. `Secret` values go to the encrypted key store.
 Lists must not be `null`.
 
@@ -183,6 +184,8 @@ What your class implements decides what it is used for, not `kinds`.
 | `IWeatherProvider` | Current weather for a place. |
 | `IScrobbleProvider` | Account connection and sending listens. |
 | `IMoodProvider` | A local AI model backend. |
+| `IPlaylistImportProvider` | Reading a playlist from a link (API 1.2). |
+| `IDiscoveryProvider` | Song suggestions (API 1.2). |
 | `IDownloadProvider` | Downloading from an address. |
 | `IPlaylistImportProvider` | Reading a playlist from a link you recognise (API 1.2). |
 | `IDiscoveryProvider` | Recommendations from recent tracks (API 1.2). |
@@ -196,7 +199,8 @@ The exact methods are in
 
 `InitializeAsync` receives an `IPluginHost`:
 
-- `Http`: the only network way that follows your `allowedDomains`, redirects included. Times out after 15 s.
+- `Http`: the only network way that follows your `allowedDomains`, redirects included. Times out after 15 s; for plugins of the
+  kind `Mood` there is no limit, because a local model can take minutes: set your own limits and use the `CancellationToken`.
 - `GetSetting<T>`, `SetSetting<T>`, `SettingChanged`.
 - `GetApiKey`, `SetApiKey`: need `accessApiKeys` and the name in `apiKeys`. The keys are your plugin's own: you
   cannot read the user's Last.fm or other keys, or another plugin's, by using their names.
@@ -224,8 +228,9 @@ settings. Updating keeps them. Other settings are kept.
 
 ### 8. The plugin store
 
-Settings > Integrations: Refresh, Install, Update; `nullwave://plugin/install?id=<id>` links from the website do the same as Install. The package format and the signing tool are in [Plugin store](#plugin-store). Store installs are limited to radio plugins that ask for network access
-only, and run in a separate process without events, pop-ups, API keys or secret settings.
+Settings > Integrations: Refresh, Install, Update; `nullwave://plugin/install?id=<id>` links from the website do the same as Install. The package format and signing tool are in
+[Plugin store](#plugin-store). Store plugins may be of every kind except `Download` and `Search`, may ask for network
+access only, and run in a separate process without events or pop-ups. Only NullWave's own plugins (Last.fm, OpenWeather and so on) may also use keys, and only the ones named in their `plugin.json`.
 
 ### Start from the template
 
@@ -376,10 +381,8 @@ The registry is modelled on [Nuclear](https://github.com/nukeop/nuclear). Where 
 
 ## Plugin store
 
-**State (23-Dec-2026): works.** Settings > Integrations fetches the list from the index repository `ZenQuantDev/NullWave-plugins`, checks it, and installs and
-updates plugins. The first signed list has SomaFM and laut.fm (1.0.0); both were installed from it on Windows and Fedora, and played there on Fedora (on Windows they were played from a test list). The public key is in
-`Services/Plugins/Store/StoreSignature.cs`; the maintainer keeps the private key on their own PC (never in the repo, a log or a chat). The app makes no request
-for the store until the user presses Refresh or opens an install link (or switches on the daily update check, off by default).
+**State (24-Dec-2026): in use.** The first signed list has SomaFM and laut.fm. From 0.7.1 the store takes the other kinds too, and NullWave's own 17 plugins move there. The build property `BundlePlugins` (`NullWave.csproj`) says whether the app still comes with them: `true` until the signed list with all of them is published, then `false`. Without them NullWave asks once, in the window "Choose your plugins" (`StarterPlugins.cs`): after the setup it offers a first set, and after an update only the plugins the user had switched on. Nothing is downloaded before the user presses Install. Settings > Integrations > Store fetches the list from the index repository
+`ZenQuantDev/NullWave-plugins`, checks it, and installs and updates plugins (owner steps: `plugins/store/README.md`). The store key pair is real: the public key is in `Services/Plugins/Store/StoreSignature.cs`; the maintainer keeps the private key on their own PC (never in the repo, a log or a chat). The app makes no request for the store until the user opens the Store tab, presses Install in the first-plugins window or opens an install link. (Looking for plugin updates once a day is off until switched on.)
 
 ### Index format
 
@@ -423,22 +426,25 @@ A zip with `plugin.json` at its root, the entry-point DLL and its dependencies (
 - At most 20 MB zipped, 50 MB unpacked, 500 entries.
 - No absolute paths, `..`, `:`, names ending in a dot or space, or files starting with `.nullwave`.
 - `id`: `a-z 0-9 . _ -`, at most 64 characters. `id` and `version` equal in `plugin.json` and the index.
-- Kind: Radio only. Permissions: `network` and `allowedDomains` only.
+- Kinds: one kind per plugin (or `Metadata` and `Scrobble` together), every kind except `Download` and `Search` (NullWave 0.7.0: `Radio` only), and equal in `plugin.json` and the index. Permissions: `network` and `allowedDomains` only; `accessApiKeys` only for NullWave's own plugins.
 - `apiVersion` and `minHostVersion` must fit the running app.
-- An id used by a bundled or hand-installed plugin is refused. An older version than the installed one is refused.
+- An id used by a hand-installed plugin is refused. An older version than the installed one is refused.
+- As long as NullWave comes with its own plugins (`BundlePlugins`), they keep that copy. A signed store version is used instead of it only when it is newer; it starts at the next start of NullWave.
+  If its files were changed or it does not start, NullWave uses the bundled copy. Uninstalling it goes back to the bundled copy and keeps the keys. Without a bundled copy, uninstalling removes the plugin with its settings and keys.
 
 ### How an installed store plugin runs
 
 The installer writes a `.nullwave-store` file into `<data>/plugins/<id>`. Discovery then starts
 `NullWave --plugin-host <folder>` (a hidden mode of the app, so there is no second executable to publish) and talks
-to it with one JSON object per line over stdin/stdout, at most 1 MB per message. A call that gets no answer in 8 s,
-a bad or over-long message, or a crash ends the child; the next call starts a new one. Removing the marker changes
+to it with one JSON object per line over stdin/stdout, at most 1 MB per message. A call that gets no answer in 8 s
+(a local AI model may take as long as it needs), a bad or over-long message, or a crash ends the child; the next call starts a new one.
+A cancelled call is stopped in the child too. A child that nobody used for 3 minutes is closed. Removing the marker changes
 the folder's fingerprint, so the plugin needs approval again.
 
 **Confinement depends on the system.** On Windows 10 and 11 the child runs in an AppContainer inside a Job Object: no network (NullWave makes its web requests for it), no files except the app folder and the plugin's own folder (so no key store, library or other plugins), no other processes, 1 GiB memory cap, and it ends with NullWave. NullWave checks once per run that this works; if it cannot (for example the .NET install is not readable to an AppContainer), plugins run in the Job Object only and the log says so. On Linux and macOS the child is an ordinary process with the user's rights: it can read files and open sockets; this is not a sandbox there yet. Plan and measurements: [research/13](RESEARCH.md#13-plugin-sandboxing-analysis-and-plan-12-dec-2026). To let the child read, NullWave adds read rights for "ALL APPLICATION PACKAGES" to its own folder (where Windows has not already) and for the plugin's AppContainer to the plugin's folder.
-`host.Http` in the child is made by NullWave itself: the child sends the request over the pipe, and the app applies `allowedDomains` (every redirect step), the circuit breaker and the user's proxy setting, password included, which the plugin never sees. Bodies are limited to 512 KB each way. `allowedDomains` limits only `host.Http`: the child can still open its own sockets until the AppContainer stage. What the child gets: crash, hang and memory isolation, no `NULLWAVE_*`
-environment variables, no library, keys, toasts or dialogs, and only `http`/`https` stream and logo URLs are
-accepted from it.
+`host.Http` in the child is made by NullWave itself: the child sends the request over the pipe, and the app applies `allowedDomains` (every redirect step), the circuit breaker and the user's proxy setting, password included, which the plugin never sees. A request may be 512 KB and an answer 32 MB. Without the AppContainer `allowedDomains` limits only `host.Http`: the child can still open its own sockets. What the child gets: crash, hang and memory isolation, a short list of
+harmless environment variables (`ChildProcess.ChildEnvironment`), its own settings and declared keys, no library, toasts or dialogs. Only `http`/`https` addresses are
+accepted from it. It can change only its own settings and keys, through the app.
 
 ### Publishing a plugin or a new version (maintainer)
 
@@ -447,7 +453,7 @@ list: the Plugins page is only as new as the last build.
 
 ### Not covered
 
-Key rotation or revocation, switching off an installed plugin that was withdrawn, and non-radio kinds.
+Key rotation or revocation, switching off an installed plugin that was withdrawn, and plugins of the kinds `Download` and `Search`.
 
 ---
 

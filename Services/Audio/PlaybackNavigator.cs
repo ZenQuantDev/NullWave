@@ -179,8 +179,9 @@ public partial class PlaybackNavigator : ObservableObject
             _shuffleDeck.Remove(CurrentTrack.Id);
     }
 
-    /// <summary>The next tracks that will play, for the queue display. Follows shuffle if it is on.</summary>
-    public List<Track> GenerateUpcoming(int count)
+    /// <summary>The next tracks that will play, for the queue display. Follows shuffle if it is on.
+    /// In list order they follow <paramref name="after"/> when the list has it, else the current song.</summary>
+    public List<Track> GenerateUpcoming(int count, Track? after = null)
     {
         var queue = NavigationPool();
         if (queue.Count == 0) return new List<Track>();
@@ -189,7 +190,8 @@ public partial class PlaybackNavigator : ObservableObject
 
         if (!IsShuffle)
         {
-            var startIdx = CurrentTrack != null && _trackIndexMap.TryGetValue(CurrentTrack.Id, out var idx)
+            var from = after != null && _trackIndexMap.ContainsKey(after.Id) ? after : CurrentTrack;
+            var startIdx = from != null && _trackIndexMap.TryGetValue(from.Id, out var idx)
                 ? idx + 1
                 : 0;
 
@@ -328,7 +330,7 @@ public partial class PlaybackNavigator : ObservableObject
     /// <summary>Same artist +5, each shared tag +2, favourite +1, each recent skip −1; ties in random order.</summary>
     private List<Track> RankSimilar(Track current, IReadOnlyList<Track> pool, HashSet<Guid> skip)
     {
-        var currentTags = current.Tags.ToHashSet();
+        var currentTags = current.Tags.Where(t => !Integration.TagNames.IsYear(t)).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         return pool
             .Where(t =>

@@ -60,6 +60,7 @@ public static class ThumbSidecar
         {
             if (UsableSidecar(path, 1) != null) return false; // lost a race: already built
 
+            if (!ImageLoad.Fits(path)) return false;
             using var src = SKBitmap.Decode(path);
             if (src == null || src.Width <= SidecarWidth) return false;
             if (src.Info.AlphaType != SKAlphaType.Opaque) return false; // JPEG sidecar would bake transparency: skip

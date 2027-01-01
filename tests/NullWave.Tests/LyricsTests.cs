@@ -204,7 +204,10 @@ public class LyricsServiceTests
 
             Assert.Equal(LyricsKind.Synced, found.Kind);
             Assert.Equal(["Hello world", "Next line"], found.Lines.Select(l => l.Text));
-            Assert.Equal(TimeSpan.FromSeconds(Array.FindIndex(texts, t => t.Contains("Next")) + 1), found.Lines[1].Time);
+            var next = Array.FindIndex(texts, t => t.Contains("Next")) + 1;
+            Assert.Equal(TimeSpan.FromSeconds(next), found.Lines[1].Time);
+            using var file = TagLib.File.Create(path);
+            Assert.Equal($"[00:01.00] Hello world\n[00:0{next}.00] Next line", FileLyrics.AsText(file)); // for formats without timed frames
         }
         finally { Directory.Delete(dir, true); }
     }

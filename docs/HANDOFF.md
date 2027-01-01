@@ -1,12 +1,27 @@
-# Handoff (25-Dec-2026)
+# Handoff (01-Jan-2027)
 
 The one summary of the current state; other docs point here. Read this, then [PROJECT.md](PROJECT.md) (rules and decisions), then [ROADMAP.md](../ROADMAP.md) (all open work).
-Branch `dev/v0.7.0`, release 02-Jan-2027. Finished work is in [CHANGELOG.md](../CHANGELOG.md).
+Branches: `main` (0.7.0, released 01-Jan-2027), `dev/v0.7.0` (kept for its history) and `dev/v0.7.1` (this one, about 18-Jan-2027). Finished work is in [CHANGELOG.md](../CHANGELOG.md).
 The docs were cleaned up on 23-Dec-2026: older records, diaries and full specs of built features are in git at commit `d6c77f2` (`git show d6c77f2:docs/<file>`).
 
 ## Start here
 
-**State.** 0.7.0 is feature-complete and in **feature freeze** (owner, 22-Dec-2026): only fixes, texts and docs. New ideas go to `ROADMAP.md` for 0.7.1 or later.
+**Now (01-Jan-2027): 0.7.1 is ready, apart from the owner's hand tests.** What was fixed, how it was checked and the 8 things to try: [PLAN-0.7.1-FIXES.md](PLAN-0.7.1-FIXES.md). Work goes on in `dev/v0.7.3`; nothing more is built here.
+- **Fixed:** Spotify links, Rebuild and `_orphans`, a library that was read only in part, the dot of "feat.", saves while the database is busy, the freeze during downloads, the queue, two security gaps. Faster: adding, removing and undoing many songs. Seven small bugs are left to 0.7.2.
+- **Release on 18-Jan-2027:** the owner tries the 8 things, then 0.7.1 moves onto `main` as `release/v0.7.1`. The text of the release is [RELEASE-NOTES-0.7.1.md](RELEASE-NOTES-0.7.1.md); a banner is not made yet. The Reddit post is better after that.
+
+**What goes where (owner, 25-Dec-2026):**
+
+| Version | What | State |
+|---|---|---|
+| 0.7.0, `main` | nothing more | **released 01-Jan-2027**. The branch `dev/v0.7.0` stays, without new commits |
+| 0.7.1, branch `dev/v0.7.1` | bug fixes and similar, and what is already built there | finished; released on 18-Jan-2027 |
+| 0.7.2, branch `dev/v0.7.2` | new features | all built (26-Dec-2026), most hidden; waits for the owner's hand tests. State: `docs/PLAN-0.7.2.md` on that branch |
+
+**What a new session does next:** nothing here; go to `dev/v0.7.3`. Commit and push only after the owner's yes.
+**Known bugs:** [FEDORA-BUGS.md](FEDORA-BUGS.md), "Left open, for after 0.7.0"; most are tasks of the plan.
+
+**State.** 0.7.0 is released.
 There is no 0.6.7. Schema 13 is in: no more database changes in 0.7.0. Debug and Release build with 0 warnings, 2619 tests pass (25-Dec-2026, Fedora).
 
 **Code audit, 24-Dec-2026: finished.** The back end was read for bugs, then the fixes and the code around them twice more. The list, with what is left: [FEDORA-BUGS.md](FEDORA-BUGS.md), "Code audit of 24-Dec-2026".
@@ -17,8 +32,8 @@ There is no 0.6.7. Schema 13 is in: no more database changes in 0.7.0. Debug and
 | Second and third look, 29 + 18 points | fixed on Fedora: library and data `664720f`, downloads and track editor `0f953a8`, playback `68bf42f` |
 | Website, 8 small findings | the Windows session has merged the patch into its 0.7.1 work |
 | Small points left open | listed in FEDORA-BUGS.md, planned for 0.7.1 (`ROADMAP.md`); none stops the release |
-| Windows, at `f498aa0` | tests, builds, "Wipe everything" and "Restart to update" are fine. One small gap found (FEDORA-BUGS, "Left open": a link that is still looked up); it only shows with `--dev` |
-| Fourth look, 24-Dec-2026 evening | two small bugs fixed with tests on Fedora (shuffle, "Split into parts"), and two traps in the release plan (step 4 below) |
+| Windows, at `f498aa0` | tests, builds, "Wipe everything" and "Restart to update" are fine. One small gap found (FEDORA-BUGS, "Left open": a link that is still looked up); it only shows with `--dev`, and is fixed in 0.7.1 |
+| Fourth look, 24-Dec-2026 evening | two small bugs fixed with tests on Fedora (shuffle, "Split into parts"), and two traps in the release plan (now in "For the next release" below) |
 | Fifth look, 24-Dec-2026 night | the code behind the windows, read for the first time: four small bugs fixed (seek bar, "Add to playlist", one English text, a file name) |
 | Sixth look, 24-Dec-2026 night | the settings pages and the view models: nine bugs fixed with tests. The worst: changing the language could switch automatic update checks off (0.6.6 has it too) |
 | Packages of `f498aa0` on Linux x64 (Windows session, Ubuntu and Arch VMs) | AppImage, tar.gz, "Installed from", locked and reset keyring, no keyring at all, a SoundCloud set of 50, tray: all pass. Three small bugs found and fixed (FEDORA-BUGS, "Found in the VMs") |
@@ -27,57 +42,46 @@ There is no 0.6.7. Schema 13 is in: no more database changes in 0.7.0. Debug and
 Who does what: the Windows session has the website, the front end, `dev/v0.7.1` and all testing (owner, 24-Dec-2026: the PC is stronger, and it has the Sandbox and the VMs); the Fedora session has the back end and the docs of 0.7.0.
 
 **Shown to everyone since 23-Dec-2026:** lyrics, plugin store, all audio features, track editor, command palette with online search. To see what users see: `--dev --release-view`.
-**Still hidden (0.7.1):** cover editor, splitting long mixes, cutting non-music parts, "Finish setting up" card, access levels for paired devices.
-Changelog lines to use when two of them are shown:
-- Pasting a long YouTube video (over 20 minutes, at least 3 chapters) asks whether to split it into one album, one track per chapter. Switch the question off in Settings > Downloads.
-- Settings > Downloads: "Cut non-music parts of YouTube videos" (SponsorBlock, needs FFmpeg), for new downloads.
+**Still hidden in 0.7.0:** cover editor, splitting long mixes, cutting non-music parts, "Finish setting up" card, access levels for paired devices. 0.7.1 shows all but the last.
 
-**`dev/v0.7.0` is closed (owner, 25-Dec-2026):** no more commits there, on either session; what follows for it is only the release (step 4). No features are built on `dev/v0.7.1` for now either, only bug fixes, until the owner says so.
-
-**Next, in this order:**
-1. Owner: the boxes still open in [HOME-TESTS.md](HOME-TESTS.md) (support bundle, laptop battery, audio by ear), section B of
-   [FEDORA-CHECKLIST-0.7.0.md](FEDORA-CHECKLIST-0.7.0.md), and Stop once on a real playlist download. Claude's part of the Fedora checklist is done; results and bugs are in [FEDORA-BUGS.md](FEDORA-BUGS.md).
-   Open there: the pairing clock (item 19) and the small points under "Left open" of the code audit; none stops the release. 5 and 6 are not ours.
-2. Release banner: done (owner, 24-Dec-2026: the drawn flower). Picture `docs/screenshots/release-0.7.0.webp`, source `site/banners/release-0.7.0.html`. It is at the top of the release notes and shows once the tag `v0.7.0` exists.
-3. Release rehearsal: built again 24-Dec-2026 (run 51599235415 from `2741c50`, all green, nothing published). The portable builds for Windows x64,
-   Windows ARM64 and Linux ARM64 walked through all 77 steps on GitHub, 0 failed, with an empty library, so no song was played there.
-   The Windows x64 packages passed in the Sandbox (24-Dec-2026, screen 1520 x 823): update from 0.6.6 with 50 songs kept, all windows fit, MP3 length in the library, seek bar, profile name at quit, update schedule after language changes, logo, `nullwave://` link, plugin install, second start, portable. **Left:** four small fixes came after them (FEDORA-BUGS, "Four small points"), so it was built once more: run 51633644011 from `abed1cc`, 24-Dec-2026, all green, nothing published. **Its x64 packages passed too** (Windows session, 24-Dec-2026; Windows Sandbox, Ubuntu 26.04.1, Arch), no bug found: 0.6.6 to 0.7.0 with 50 songs and the crossfade setting kept, lengths and bitrates on the Files page, the four small fixes, 77 of 77 steps. Not tried: the built-in updater on Linux (the AppImage was replaced by hand), sound by ear. **App code changed after it** (dragging files into the window, message for a missing file; FEDORA-BUGS, "Found by the owner's hand test"; then artist biographies and "Roxy Music", taken over from 0.7.1 with the owner's yes).
-   **So it was built once more: run 51749572499 from `a5c3321`, 25-Dec-2026, all green (both ARM64 walks too), nothing published.** **Its Windows x64 packages passed** (25-Dec-2026, Windows Sandbox), no bug found: songs and a folder dragged with the mouse from Explorer onto a page and onto the sidebar, the message for a song that is already in the library and for a missing file, biographies for "Crystal Castles official" and "Roxy Music", 0.6.6 to 0.7.0 with 50 songs kept, 77 of 77 steps. Not tried with these packages: Linux x64 (dragging there too), sound by ear.
-   The Linux x64 packages passed too (Windows session, 24-Dec-2026): portable and AppImage on Ubuntu 26.04.1 and Arch, 77 of 77 steps each, a 40 s MP3 shows its length before playing and plays.
-   CI of `9a63f18` failed once on Linux (24-Dec-2026) and passed when run again: `EmptiedKeyTests` could not start, "a different thread owns it". Not an app bug: between two UI tests the first thread that asks owns Avalonia's dispatcher, and late background work of an earlier test can be that thread (same error reproduced with a test thread; which test it was on CI is not known). The test setup (`BuildAvaloniaApp` in `SettingsViewBindingTests`) now asks first: much rarer, not impossible. If it comes back, run the job again.
-4. Release, 02-Jan-2027 (version, CHANGELOG date and `docs/RELEASE-NOTES-0.7.0.md` are ready; change the date in CHANGELOG if the day moves): PR to `main`, then tag `v0.7.0` on `main`.
-   **Do not count on the "Rebase and merge" button:** GitHub allows it for at most [100 commits](https://docs.github.com/en/repositories/creating-and-managing-repositories/repository-limits), and this branch has more than 130, one of them a merge commit, which `main` refuses.
-   **And never open the PR from `dev/v0.7.0` itself:** GitHub deletes the branch of a merged PR by itself (it did so with `dev/v0.6.6`), and this one must stay (step 5).
-   The way (owner's yes, 24-Dec-2026; ask once more before the last push to `main`; 0.6.6 with its 192 commits also reached `main` by a push):
-   `git fetch origin main`, `git switch -c release/v0.7.0 dev/v0.7.0`, `git rebase origin/main`, push that branch, open the PR from it, wait until CI is green, then `git push origin release/v0.7.0:main`. GitHub then shows the PR as merged.
-   The owner may push there (exception in the rules of `main`). Tried on 24-Dec-2026 in a throwaway copy, without pushing: 2 seconds, no conflict, 124 commits, the same files.
-   The tag builds a draft and then waits: GitHub asks the owner to approve (Actions > the run > Review deployments, within 30 days). Look at the draft first. Approve publishes it and starts the WinGet workflow; Reject leaves the draft.
-   The approval comes from the environment `release` (Settings > Environments, reviewer ZenQuantDev, only `v*` tags). `verify` stops the run if the reviewer is missing.
-   A failed smoke walk stops the release too. If the runner was at fault, run the job again.
-5. After the release: publish the website (below). **Keep the branch `dev/v0.7.0`:** the commits get new ids on `main`, and the older docs are in git only at `d6c77f2` on this branch.
+**0.7.0 was released on 01-Jan-2027:** `main` and tag `v0.7.0` at `26ea16f`, 46 files on the release page, banner in place. The website is public since the same day (below).
+- **Keep the branch `dev/v0.7.0`:** its commits have new ids on `main`, and the older docs are in git only at `d6c77f2` on this branch.
+- **For the next release:** CI on `release/<version>` has to be green in every check, CodeQL too, not only the test runs. "Rebase and merge" takes at most [100 commits](https://docs.github.com/en/repositories/creating-and-managing-repositories/repository-limits) and no merge commits;
+  0.7.0 went `git switch -c release/v0.7.0 dev/v0.7.0`, `git rebase origin/main`, PR, then `git push origin release/v0.7.0:main` (GitHub shows the PR as merged). Never open the PR from a `dev/` branch: GitHub deletes the branch of a merged PR.
+- **The tag** builds a draft and waits for the owner: Actions > the run > Review deployments (within 30 days). Approve there, do not publish the draft by hand: that works too, but the run then ends as "cancelled". The approval comes from the environment `release`; a failed smoke walk stops the release.
+- Never tried: updating to 0.7.0 with the built-in updater on Linux, a real ARM64 machine. The rehearsal of 25-Dec-2026 is in git (`git show 26ea16f:docs/HANDOFF.md`).
+- If CI fails with "a different thread owns it" (`EmptiedKeyTests`, seen once): not an app bug, run the job again.
 
 **0.7.1 (branch `dev/v0.7.1`, target about 18-Jan-2027; owner, 23-Dec-2026):** main topic **pairing**, for own devices and friends: plan, steps and ideas in [PAIRING.md](PAIRING.md) (parts may ship in 0.7.2 or 0.7.3).
-Also: show the features still hidden, better tags (first the owner sends the numbers of the library health button, then decide how much of FUTURE-DESIGN 19), convert songs and covers; the full list is in `ROADMAP.md`.
 **Deadline (owner, 24-Dec-2026): most features are finished by 04-Jan-2027.** After that the owner has no time for big work, so everything that needs them (trying the app, choosing designs, sign-ups, texts) comes before that day.
-**Open, owner decides in January:** does 0.7.1 wait for pairing, or does pairing move to 0.7.2 if it is not tested in time? Not decided on 24-Dec-2026; ask again around 10-Jan-2027.
-**After the present work is checked** (owner, 24-Dec-2026): sync, full-screen player, yearly recap, downloadable wallpapers and system notifications, built in the 0.7.1 branch but hidden until a later version. Plan and start conditions: [FUTURE-DESIGN 27](FUTURE-DESIGN.md). Designs of these and nine more: [NEXT-FEATURES.md](NEXT-FEATURES.md); how to build each: [guides/](guides/README.md) (25-Dec-2026). Do not start them yet.
+**Pairing stays hidden in 0.7.1** (owner, 01-Jan-2027): the release does not wait for it.
+**New features go to 0.7.2** (owner, 25-Dec-2026; before that five of them were to be built hidden in the 0.7.1 branch): song history, sync, full-screen player, yearly recap, downloadable wallpapers, system notifications and eight more. Designs: [NEXT-FEATURES.md](NEXT-FEATURES.md); how to build each: [guides/](guides/README.md); background: [FUTURE-DESIGN 27](FUTURE-DESIGN.md). Not started.
 **New rule:** at most 15 commits a day per session ([PROJECT.md](PROJECT.md), "Standing rules").
-Fixes for 0.7.0 go to `dev/v0.7.0` first and are then taken over into `dev/v0.7.1`.
-`main` allows no merge commits. After the release (step 4) move the new branch: `git rebase --onto origin/main dev/v0.7.0 dev/v0.7.1`. The owner approves the release by hand.
+State 25-Dec-2026, pushed, with the app code of 0.7.0 merged in (Debug and Release without warnings, 2727 tests pass on Windows and Fedora); the full list is in `ROADMAP.md`:
+- Shown to everyone since 24-Dec-2026: cover editor, splitting long mixes, cutting non-music parts, "Finish setting up". Tried in the app by Claude, **not yet by the owner**; to hide one again, put `DevMode.ShowV07Features` back.
+- New: convert songs and covers, genre and year from the song's own file, copied links offered by a button, "Other model" box, hints on empty pages (details in `CHANGELOG.md`).
+- Plugin store takes every plugin kind except `Download` and `Search`. 19 plugins are signed and ready in `artifacts/store/`, the list in `artifacts/NullWave-plugins` (branch `feat/bundled-plugins`; neither is in git, only on this PC).
+  Publish them **together with 0.7.1, not before**: steps in `artifacts/store/PUBLISH.md`. A rebase changes the commit id in the list: run `make-list.mjs` and `Sign-StoreList.ps1` again, never pack again.
+- Pairing: steps 1, 2, 4 (remote) and 5a (send a list) built, still hidden behind `--dev` ([PAIRING.md](PAIRING.md)). Left before showing it: two real machines, Tailscale, Linux; then remove the switch in `DevicesViewModel` (`ShowAccess`, `ShowLinks`). Not started: step 3 (find devices) and 5b to 9.
+- **Owner's list of 24-Dec-2026** ([OWNER-LIST-24-DEC.md](OWNER-LIST-24-DEC.md)): website scenes, dragging, sidebar order, settings, plugin page, API keys, local AI, fingerprints, artist photos, offline test. Built and tested by Claude, **not yet by the owner**.
+  - Fingerprints: `SongIdentifier.AppKey` is empty, so "Identify by sound" is hidden. The owner registers NullWave at acoustid.org/new-application (free) and the key goes there. Never tried with the real service.
+  - Plugins leave the package with one switch: `BundlePlugins` in `NullWave.csproj` to `false`, **after** the signed list is published (`artifacts/store/PUBLISH.md`, step 6). New users then get the "Choose your plugins" window.
+- Better tags: genres from MusicBrainz as suggestions wait for the owner's numbers (Settings > Maintenance > Library health > Check).
+**Not on top of `main` yet (01-Jan-2027).** `main` allows no merge commits. 0.7.1 moves as part of its release, 0.7.2 once after it: note the old tip, rebase, and at the end the difference to the old tip may hold only the files of the release.
+Tried locally on 01-Jan-2027: it works, and all tests passed on Windows. That trial is out of date as soon as 0.7.1 gets its fixes, so do it again then. A force-push needs the owner's yes.
+The owner approves the release by hand.
 
 **Owner answers of 24-Dec-2026** (sync, phone, download button, full-screen player, bugs before a release): [PROJECT.md](PROJECT.md), "Owner answers of 24-Dec-2026".
 
 **Waiting for the owner:**
-- **Clipboard question.** Reading the clipboard has not worked since Avalonia 12 (`ClipboardHelper.GetTextAsync` looks for methods that no longer exist). The fix is
-  one line (`await clipboard.TryGetTextAsync()`), but it was **not** made: opening the Add box would then look up a copied link online without a click, and
-  opening Profile would load a copied profile code by itself. `PRIVACY.md` says nothing about it. Proposal: 0.7.1, with a small "Add this link?" message first.
-- **Website:** `pwsh site/build.ps1 -Out site-out`, look at it, best also on the S25. The changed legal texts (`PRIVACY.md`, `DISCLAIMER.md`, `SECURITY.md`, `site/legal.body.html`) need the owner's eye.
-  **After** the 0.7.0 release: Settings > Pages > GitHub Actions, run the Website workflow on `main` with "publish". It refuses while the newest release is older than the source.
-  Then: put the address into the repository's "Website" field, give `sitemap.xml` to Google Search Console and Bing Webmaster Tools, share a link once to see the preview,
-  and add the `winget` command to the download page when the WinGet PR is merged.
-  Not checked: Chrome, Safari, real phones (also how smooth the snow is), a click on "Install in NullWave" in a browser.
+- **Song history (0.7.2):** own table (A) or columns in the streak's table (B)? Proposed: A. This and the other questions on the new features: [NEXT-FEATURES.md](NEXT-FEATURES.md), "Questions for the owner".
+- **Copied links** (0.7.1): the Add box and Profile offer what you copied, and nothing is looked up before you press the button. `PRIVACY.md` says so. In 0.7.0 reading the clipboard does nothing.
+- **Website:** public since 01-Jan-2027: <https://zenquantdev.github.io/NullWave/>, in the repository's "Website" field, confirmed in Google Search Console with a tag in `site/template.html` (keep it), `sitemap.xml` sent.
+  Publish again after a change on `main`: run the Website workflow there with "publish". It refuses while the newest release is older than the source. Try a change first with `pwsh site/build.ps1 -Out site-out`.
+  All 12 pages were checked live in Edge at 1366 and 384 px. Left: the owner reads the legal pages (`PRIVACY.md`, `DISCLAIMER.md`, `SECURITY.md`, `site/legal.body.html`); Google should have read the sitemap by about 04-Jan-2027; Bing Webmaster Tools;
+  the `winget` command on the download page when the WinGet PR is merged. Not checked: Safari, real phones, a click on "Install in NullWave" in a browser.
 - **Other stores** (Scoop, Copr, Chocolatey, AUR, Flathub): rules and steps are in [PUBLISHING.md](PUBLISHING.md). For Flathub the owner writes the manifest and the pull request, not an AI session. AUR needs an account; the corrected draft on `dev/v0.7.1` (`1abf11a`) was built and installed on Arch.
-- WinGet PR https://github.com/microsoft/winget-pkgs/pull/513610: validation passed, waits for a moderator (still open 23-Dec-2026). After the merge: install line in README, then the
+- WinGet PR https://github.com/microsoft/winget-pkgs/pull/513610: sent for 0.6.6, validation passed, waits for a moderator (NullWave is not in the WinGet list yet, 01-Jan-2027). `winget.yml` skipped 0.7.0, because there is no token yet. After the merge: install line in README, then the
   `WINGET_TOKEN` secret (classic token, `public_repo`) so `winget.yml` can send later versions.
 - Three playlists added 21-Dec 23:16-23:17 have to be added again.
 - SignPath: put off by the owner on 23-Dec-2026 (it wants independent reviews of the project first).
@@ -116,7 +120,6 @@ Fixes for 0.7.0 go to `dev/v0.7.0` first and are then taken over into `dev/v0.7.
   no connect-time guard in `UrlGuard` (reason in the file); `LoudnessScanner` measures files without a result again on each scan (`shortcut:` comment in the code).
 
 ## Not checked by anyone yet
-- The fixes of 24-Dec-2026: on any system a real SoundCloud set and a real keyring that is locked or was reset.
 - Settings > Integrations in true black, and an outside author on a card in the running app (needs an outside plugin).
 - Linux: the tray and its menu (GNOME shows no tray icons without an extension; starting NullWave again brings the window back); the dock icon of the 0.7.0 AppImage, by eye.
 - Owner, 24-Dec-2026: there is no ARM64 machine and no SignPath licence. ARM64 was started on GitHub's machines only: playing a song, the installer and the AppImage are not tried. SignPath stays untested. A USB stick is there for the test below.
@@ -134,7 +137,7 @@ Fixes for 0.7.0 go to `dev/v0.7.0` first and are then taken over into `dev/v0.7.
   yt-dlp ends with the app through `ChildProcessJob` on Windows; Linux has no such safety net after a crash.
 - **Library:** merges and removals go through one ordered queue (`MainViewModel.QueueLibraryChange`, `PlaylistService.ApplyLibraryChanges`); `LibraryService.SaveAll`
   saves a run in one transaction; `DatabaseService.CopyIfValid` is the one way to write a backup; `DownloadService.ActiveJobs` changes only under `_jobsLock`.
-- **Schema 13:** `ContentHash`, `Fingerprint`, `AcoustId`, `MbRecordingId`, `TrackKey.For`. Nothing fills or reads them before 0.7.2. 0.6.6 opens such a library with a
+- **Schema 13:** `ContentHash`, `Fingerprint`, `AcoustId`, `MbRecordingId`, `TrackKey.For`. 0.7.0 neither fills nor reads them; 0.7.1 does. 0.6.6 opens such a library with a
   warning and refuses to restore a backup made from it. The marker for the backup before an upgrade includes the schema version.
 - **Playback:** `--file-caching=200` keeps the end of songs (`AudioSettings.EngineArgs`; numbers in PLANS.md); `CheckCrossfadeLaterAsync` times gapless;
   `EdgeSilence` skips silence; pauses inside an album are kept (`PlaybackNavigator.PeekNext`); `PlayerViewModel.StopsAtEnd` is "Auto-play next".
@@ -146,7 +149,7 @@ Fixes for 0.7.0 go to `dev/v0.7.0` first and are then taken over into `dev/v0.7.
 
 ## Plugin index repo `ZenQuantDev/NullWave-plugins`
 - Public, SHA-256 object format (`actions/checkout` does not work; the workflows fetch by hand). `main` is protected: PR and the check `validate` required, owner bypass.
-- CI `verify` runs `verify-index` from `ZenQuantDev/NullWave` at `dev/v0.7.0`: switch it to `main` after the release, then make it required.
+- CI `verify` runs `verify-index` from `ZenQuantDev/NullWave` at `dev/v0.7.0`: switch it to `main` now that 0.7.0 is out, then make it required.
 - `plugins.json` has SomaFM and laut.fm 1.0.0 since 23-Dec-2026, signed by the owner (`serial` 1). Do not pack them again: the hashes are in the list. The clone with the zips is in
   `artifacts/` on the owner's PC, not in git. Steps for the next plugin or version (owner only, the key stays on the owner's PC): `plugins/store/README.md`.
 
