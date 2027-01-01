@@ -115,7 +115,7 @@ jobs:
       - name: Install what NullWave needs
         run: |
           ${{ matrix.install }}
-          ffmpeg -version | head -1
+          ffmpeg -version
 
       - uses: actions/checkout@v7
 
@@ -131,7 +131,8 @@ jobs:
           chown -R tester: .
           as_user() { runuser -u tester -- env HOME=/home/tester PATH="$PATH" DOTNET_NOLOGO=1 DOTNET_CLI_TELEMETRY_OPTOUT=1 "$@"; }
           as_user dotnet build -warnaserror:RS0030
-          as_user dotnet test --no-build --logger trx --results-directory TestResults --filter "Category!=NeedsVlc"
+          # A test that hangs is named and ended after 4 minutes, instead of using up the 30.
+          as_user dotnet test --no-build --verbosity normal --logger trx --results-directory TestResults --blame-hang-timeout 4m --blame-hang-dump-type none --filter "Category!=NeedsVlc"
 
       - name: Smoke test on a virtual screen
         if: success() || failure()
