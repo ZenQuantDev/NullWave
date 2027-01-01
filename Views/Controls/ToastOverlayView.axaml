@@ -77,6 +77,8 @@
                                                FontSize="{DynamicResource FontSizeSm}"
                                                Foreground="{StaticResource BrushTextPrimary}" VerticalAlignment="Center"
                                                TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding CountText}" Margin="6,0,0,0" FontSize="{DynamicResource FontSizeSm}"
+                                               Foreground="{StaticResource BrushTextMuted}" VerticalAlignment="Center"/>
                                 </Grid>
                                 <TextBlock Text="{Binding Message}"
                                            FontSize="{DynamicResource FontSizeXs}"

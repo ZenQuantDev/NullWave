@@ -48,6 +48,9 @@ public sealed class SyncService
     /// <summary>What is synced with a device. Nothing for a friend's device, and nothing while the library could not be read.</summary>
     public SyncKinds KindsOf(string keyHash) => !_db.LoadFailed && Find(keyHash) is { IsMine: true } device ? device.Sync : SyncKinds.None;
 
+    /// <summary>The library could not be read whole: nothing is synced until the next start.</summary>
+    public bool IsPartlyRead => _db.LoadFailed;
+
     private SyncKinds AllKinds => _prefs.Current.PairedDevices.Where(d => d.IsMine).Aggregate(SyncKinds.None, (all, d) => all | d.Sync);
     private bool InUse => _book != null || AllKinds != SyncKinds.None;
 
@@ -223,7 +226,7 @@ public sealed class SyncService
     // Unread songs would be noted as taken out. The questions stay open, and the window says that it did not work.
     private void ThrowIfPartlyRead()
     {
-        if (_db.LoadFailed) throw new InvalidOperationException("The library was read only in part.");
+        if (IsPartlyRead) throw new InvalidOperationException("The library was read only in part.");
     }
 
     public void Answer(string id, bool takeTheirs)

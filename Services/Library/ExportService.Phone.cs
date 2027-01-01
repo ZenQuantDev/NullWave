@@ -84,15 +84,14 @@ public partial class ExportService
                 }
             }
 
-            var names = ViewModels.ExportViewModel.PlaylistFileNames(playlists.Select(p => p.Name));
-            for (var i = 0; i < playlists.Count; i++)
+            foreach (var (playlist, name) in PhonePlaylistFiles(playlists))
             {
-                var entries = PhonePlaylistEntries(playlists[i].Tracks, destDir, list);
+                var entries = PhonePlaylistEntries(playlist.Tracks, destDir, list);
                 if (entries.Count == 0) continue;
                 // Our own file from last time is replaced, somebody else's with the same name is not.
-                var key = PhoneFolderPlan.PlaylistKey + names[i];
-                var path = list.TryGetValue(key, out var ours) ? Path.Combine(destDir, ours) : FileNamer.FreePath(destDir, names[i]);
-                M3uWriter.WriteFile(path, M3uWriter.Build(entries, path, new M3uWriteOptions(RelativePaths: true, PlaylistName: playlists[i].Name), _ => true).Text);
+                var key = PhoneFolderPlan.PlaylistKey + name;
+                var path = list.TryGetValue(key, out var ours) ? Path.Combine(destDir, ours) : FileNamer.FreePath(destDir, name);
+                M3uWriter.WriteFile(path, M3uWriter.Build(entries, path, new M3uWriteOptions(RelativePaths: true, PlaylistName: playlist.Name), _ => true).Text);
                 list[key] = Path.GetFileName(path);
                 if (state != null && Probe(path) is { } written) state[key] = new PhoneCopy(0, 0, "", written.Bytes, written.WriteUtcMs);
             }
@@ -112,6 +111,11 @@ public partial class ExportService
         albumFolders && !string.IsNullOrWhiteSpace(t.Album) ? $"{FolderName(artist)}/{FolderName(t.Album)}" : FolderName(artist);
 
     private static string PhoneName(Track t) => Clip(FileNamer.Sanitize(t.Title), 120);
+
+    /// <summary>The files of every playlist: .m3u8, and the same as .m3u for players that refuse the first (Samsung Music, car radios).</summary>
+    private static List<((string Name, IReadOnlyList<Track> Tracks) Playlist, string File)> PhonePlaylistFiles(IReadOnlyList<(string Name, IReadOnlyList<Track> Tracks)> playlists) =>
+        playlists.Zip(ViewModels.ExportViewModel.PlaylistFileNames(playlists.Select(p => p.Name)))
+            .SelectMany(p => new[] { (p.First, p.Second), (p.First, Path.ChangeExtension(p.Second, ".m3u")) }).ToList();
 
     private static List<Track> PhonePlaylistEntries(IReadOnlyList<Track> tracks, string destDir, Dictionary<string, string> list) => tracks.Where(t => list.ContainsKey(t.Id.ToString()))
         .Select(t => new Track { Title = t.Title, Artist = t.Artist, Duration = t.Duration, FilePath = Path.Combine(destDir, list[t.Id.ToString()]) }).ToList();

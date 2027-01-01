@@ -332,6 +332,26 @@ public sealed class SyncServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Sync_says_why_it_does_nothing_when_the_library_was_only_partly_read()
+    {
+        var key = new string('a', 64);
+        _prefs.Update(p => p.PairedDevices = [.. p.PairedDevices.Select(d => d with { KeyHash = key })]);
+        var id = new IdentityService(new KeyStoreService(Path.Combine(_dir, "why.enc"), RandomNumberGenerator.GetBytes(32)));
+        var (shown, future) = (DevMode.ShowV07Features, DevMode.ShowFutureFeatures);
+        (DevMode.ShowV07Features, DevMode.ShowFutureFeatures) = (true, true);
+        try
+        {
+            using var vm = new DevicesViewModel(_prefs, () => id) { SyncFactory = _ => _sync };
+            typeof(DatabaseService).GetProperty(nameof(DatabaseService.LoadFailed))!.SetValue(_db, true);
+            var why = LocalizationService.Instance["Library_PartlyRead"];
+            Assert.Equal(why, (await vm.SyncNowAsync(key)).Status);
+            Assert.Equal(why, (await vm.AcceptSyncAsync(key, Sent())).Status);
+            Assert.False(_sync.IsAccepted(key));
+        }
+        finally { (DevMode.ShowV07Features, DevMode.ShowFutureFeatures) = (shown, future); }
+    }
+
+    [Fact]
     public async Task Keeping_everything_answers_all_questions_at_once()
     {
         foreach (var title in (string[])["a", "b", "c", "d", "e", "f"]) Song(title);

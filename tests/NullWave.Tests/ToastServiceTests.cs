@@ -184,7 +184,8 @@ public class ToastServiceTests : IDisposable
         await Task.Delay(100);
         Assert.False(toast.IsDismissing);
 
-        ToastService.Instance.CompleteLiveActivity(toast, "Done", lingerMs: 60);
+        ToastService.Instance.CompleteLiveActivity(toast, "Done");
+        ToastService.Instance.ResumeAutoDismiss(toast, ms: 60);
         Assert.Same(toast, ToastService.Instance.StartLiveActivity("Working", "again", scope: "unit-live"));
         await Task.Delay(150);
         Assert.False(toast.IsDismissing);
@@ -200,6 +201,70 @@ public class ToastServiceTests : IDisposable
         Assert.Same(toast, again);
         Assert.Equal("Renamed", again.Title);
         Assert.Equal("second", again.Message);
+    }
+
+    [Fact]
+    public void A_longer_text_stays_longer_and_a_short_one_as_long_as_asked()
+    {
+        Assert.Equal(4000, ToastService.Instance.Show("Saved", title: "Done").DurationMs);
+        Assert.Equal(12_000, ToastService.Instance.Show(new string('a', 196), title: "Info").DurationMs);
+        Assert.Equal(15_000, ToastService.Instance.Show("Saved", title: "Done", durationMs: 15_000, scope: "x").DurationMs);
+    }
+
+    [Fact]
+    public async Task An_error_stays_until_it_is_closed()
+    {
+        var error = ToastService.Instance.Show("boom", ToastType.Error, scope: "s");
+        ToastService.Instance.ResumeAutoDismiss(error, ms: 20); // the pointer was over it
+        await Task.Delay(100);
+        Assert.False(error.IsDismissing);
+
+        ToastService.Instance.Show("worked now", ToastType.Success, scope: "s"); // it is no error any more
+        ToastService.Instance.ResumeAutoDismiss(error, ms: 20);
+        await Task.Delay(150);
+        Assert.True(error.IsDismissing);
+    }
+
+    [Fact]
+    public void Only_the_two_newest_errors_stay_so_that_other_messages_still_get_a_place()
+    {
+        var errors = Enumerable.Range(0, 4).Select(i => ToastService.Instance.Show("boom " + i, ToastType.Error)).ToList();
+        Assert.Equal([true, true, false, false], errors.Select(ToastService.Instance.IsCountingDown));
+    }
+
+    [Fact]
+    public void The_same_message_again_counts_instead_of_stacking()
+    {
+        for (var i = 0; i < 3; i++) ToastService.Instance.Show("boom", ToastType.Error);
+        ToastService.Instance.Show("boom", ToastType.Warning); // another kind is another message
+        Assert.Equal([3, 1], ToastService.Instance.ActiveToasts.Select(t => t.Count));
+        Assert.Equal("×3", ToastService.Instance.ActiveToasts[0].CountText);
+        Assert.Equal("", ToastService.Instance.ActiveToasts[1].CountText);
+
+        var scoped = ToastService.Instance.Show("not found", scope: "s");
+        ToastService.Instance.Show("not found", scope: "s");
+        Assert.Equal(2, scoped.Count);
+        ToastService.Instance.Show("found", scope: "s");
+        Assert.Equal(1, scoped.Count);
+    }
+
+    [Fact]
+    public void A_repeat_of_a_waiting_message_counts_there()
+    {
+        for (var i = 0; i < ToastService.MaxVisibleToasts; i++) ToastService.Instance.Show("text " + i);
+        var waiting = ToastService.Instance.Show("later");
+        Assert.Same(waiting, ToastService.Instance.Show("later"));
+        Assert.Equal(2, waiting.Count);
+        Assert.False(ToastService.Instance.IsCountingDown(waiting)); // or it would be gone before it is shown
+    }
+
+    [Fact]
+    public void Messages_with_a_button_are_never_merged()
+    {
+        // Two Undo buttons undo two different things.
+        ToastService.Instance.Show("Removed", actionText: "Undo", actionCallback: () => { });
+        ToastService.Instance.Show("Removed", actionText: "Undo", actionCallback: () => { });
+        Assert.Equal(2, ToastService.Instance.ActiveToasts.Count);
     }
 
     [Fact]

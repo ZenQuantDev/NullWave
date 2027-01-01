@@ -920,6 +920,16 @@ public sealed class P2PTests : IDisposable
         Assert.Equal(["--dev"], UriSchemeRegistrar.SanitizeArgs(["--dev"]));
     }
 
+    [Theory]
+    [InlineData("/home/u/NullWave.AppImage", "/tmp/.mount_x/usr/bin/NullWave", false, "/home/u/NullWave.AppImage")]
+    [InlineData(null, "/home/u/Apps/NullWave/NullWave", false, "/home/u/Apps/NullWave/NullWave")] // the tar.gz
+    [InlineData(null, "/opt/nullwave/NullWave", true, null)]                                      // a package brought its own entry
+    [InlineData(null, "/home/u/src/NullWave/bin/Debug/net10.0/NullWave", false, null)]            // dotnet run
+    [InlineData(null, "/usr/lib/dotnet/dotnet", false, null)]
+    [InlineData(null, null, false, null)]
+    public void The_menu_entry_is_for_the_program_the_user_starts(string? appImage, string? process, bool packaged, string? expected) =>
+        Assert.Equal(expected, UriSchemeRegistrar.ProgramForMenu(appImage, process, packaged));
+
     [Fact]
     public void The_logo_for_the_desktop_entry_is_inside_the_app()
     {

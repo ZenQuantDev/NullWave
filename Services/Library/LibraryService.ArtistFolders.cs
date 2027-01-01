@@ -96,6 +96,7 @@ public partial class LibraryService
                             continue;
                         }
                         FileOperationJournal.Instance.Record(FileOpType.Move, from, to, track.Id);
+                        LyricsFile.Follow(from, to);
                         moved++;
                     }
                     catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

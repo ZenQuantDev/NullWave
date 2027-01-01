@@ -90,6 +90,17 @@ public sealed class LyricsViewModel : ViewModelBase
         _lyrics.SetOffset(TimingKey(_track), _offset);
         OnPropertyChanged(nameof(TimingText));
         SetPosition(_position);
+        SaveFile();
+    }
+
+    /// <summary>The last writing of a .lrc file; they run one after another.</summary>
+    internal Task Saving { get; private set; } = Task.CompletedTask;
+
+    private void SaveFile()
+    {
+        if (!PreferencesService.Shared.Current.SaveLyricsFiles || _track?.FilePath is not { } song || _current is not { } lyrics) return;
+        var sooner = _offset;
+        Saving = Saving.ContinueWith(_ => LyricsFile.Save(song, lyrics, sooner), TaskScheduler.Default);
     }
     public event Action<TimeSpan>? SeekRequested;
     public bool IsSynced => _current?.Kind == LyricsKind.Synced;
@@ -251,6 +262,7 @@ public sealed class LyricsViewModel : ViewModelBase
             { Kind: LyricsKind.Instrumental } => LyricsPanelState.Instrumental,
             _ => LyricsPanelState.Lines,
         };
+        SaveFile();
         if (CanTime) Hints.Show("lyrics-timing", L("Hint_LyricsTiming"));
     }
 

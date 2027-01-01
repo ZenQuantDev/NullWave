@@ -43,7 +43,6 @@ Major releases get flower names, minor ones painting names ([docs/PROJECT.md](do
 | Library | **Better tags** (genre, year), so that smart playlists differ more. Built 24-Dec-2026: genre and year from the song's own file, one spelling per tag. Left: genres from MusicBrainz as suggestions, after the owner's numbers from the library health button | 19 |
 | Library | **Fingerprints**: saved, and "Identify by sound" (AcoustID), built 24-Dec-2026. Hidden until the owner registers NullWave at AcoustID (`SongIdentifier.AppKey`); never tried with the real service | 1, 2, 22 |
 | Library | **Convert songs and covers**: built 24-Dec-2026, right-click > "Convert..." (`TrackConverter`, `ConvertDialog`). Left: the owner tries it | - |
-| Add | Download button on a song that is only a link | [PROJECT](docs/PROJECT.md) |
 | Website | GIF or short video of the app, also for README and Reddit | - |
 | Website | **The website through the year**: seasons, holidays, special days and the days of Georgia, built 24-Dec-2026. Left: sky by the hour, advent calendar (Dec 2027), the ideas the owner picks | [SITE-SEASONS](docs/SITE-SEASONS.md) |
 | Back end | A loud start of 0.05 s in some crossfades on Linux: not reproduced on 27-Dec-2026. The other small points of the code audit are fixed in 0.7.2 | [FEDORA-BUGS](docs/FEDORA-BUGS.md), "Left open" |

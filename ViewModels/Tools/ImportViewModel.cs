@@ -297,13 +297,13 @@ public class ImportViewModel : ViewModelBase
 
         // "Ask" or unrecognized value: prompt the user.
         var dialog = new Views.ConfirmDialog(
-            LocalizationService.Instance["Import_Mode_Title"], LocalizationService.Instance["Import_Mode_Text"]);
+            LocalizationService.Instance["Import_Mode_Title"], LocalizationService.Instance["Import_Mode_Text"]).Safe();
         return await DialogService.Instance.ShowDialogAsync<bool>(dialog);
     }
 
     private static async Task<bool> AskIncludeSubfoldersAsync()
     {
-        var dialog = new Views.ConfirmDialog(LocalizationService.Instance["Import_Subfolders_Title"], LocalizationService.Instance["Import_Subfolders_Text"]);
+        var dialog = new Views.ConfirmDialog(LocalizationService.Instance["Import_Subfolders_Title"], LocalizationService.Instance["Import_Subfolders_Text"]).Safe();
         return await DialogService.Instance.ShowDialogAsync<bool>(dialog);
     }
 }

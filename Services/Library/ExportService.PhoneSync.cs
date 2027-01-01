@@ -135,10 +135,10 @@ public partial class ExportService
                 }
             }
 
-            var names = ViewModels.ExportViewModel.PlaylistFileNames(playlists.Select(p => p.Name));
-            for (var i = 0; i < playlists.Count; i++) WritePhonePlaylist(playlists[i], names[i], dir, list, state);
+            var files = PhonePlaylistFiles(playlists);
+            foreach (var (playlist, file) in files) WritePhonePlaylist(playlist, file, dir, list, state);
             if (options.Removal != PhoneRemoval.None)
-                foreach (var key in list.Keys.Where(k => k.StartsWith(PhoneFolderPlan.PlaylistKey, StringComparison.Ordinal)).Except(names.Select(n => PhoneFolderPlan.PlaylistKey + n)).ToList())
+                foreach (var key in list.Keys.Where(k => k.StartsWith(PhoneFolderPlan.PlaylistKey, StringComparison.Ordinal)).Except(files.Select(f => PhoneFolderPlan.PlaylistKey + f.File)).ToList())
                     if (state.TryGetValue(key, out var facts) && Probe(Path.Combine(dir, list[key])) is { } there && facts.Untouched(there)) RemovePhoneFile(dir, key, list, state);
 
             if (failed > 0) Log.Warning("[Export] Phone folder: {Count} songs could not be copied or removed", failed);

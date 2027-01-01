@@ -82,7 +82,7 @@ public partial class MainViewModel
             foreach (var item in dead.Take(10)) message.AppendLine($"  • {item.Track.Title}");
 
             var confirmed = await DialogService.Instance.ShowDialogAsync<bool>(
-                new Views.ConfirmDialog(LocalizationService.Instance["RadioHeal_RepairTitle"], message.ToString()));
+                new Views.ConfirmDialog(LocalizationService.Instance["RadioHeal_RepairTitle"], message.ToString()).Safe());
             if (!confirmed) return;
 
             var changed = await _radioHealer.ApplyAsync(preview);

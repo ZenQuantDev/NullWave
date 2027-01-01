@@ -290,6 +290,10 @@ Export to the same folder again later: only new songs are copied.
 
 Point at the lyrics and press **Sooner** or **Later** (half a second each). NullWave remembers it for that song.
 
+### Lyrics for other players
+
+Settings > Audio > **Save timed lyrics beside the song** writes a `.lrc` file next to the song when its lyrics are shown. Your own `.lrc` files are never changed.
+
 ### Move your settings to another PC
 
 Settings > Maintenance saves look, sound, playback and sidebar to a file and loads it again. Keys, folders, devices,

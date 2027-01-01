@@ -16,7 +16,8 @@ The docs were cleaned up on 23-Dec-2026: older records, diaries and full specs o
   - Security check of the whole app: two gaps closed (pictures that claim a huge size, programs planted in the start folder), the rest found in order ([PLAN-0.7.2.md](PLAN-0.7.2.md), "Security check"). What is encrypted and what is not is in [SECURITY.md](../SECURITY.md).
   - The same code written twice is now there once (YouTube ids, sorting, colour picker, ffmpeg, writing small files, small helpers): about 360 lines less. What is open: [CODE-STRUCTURE.md](CODE-STRUCTURE.md).
   - A Spotify link takes the YouTube result that is about as long as the song; it took the first one, which can be a mix of 20 minutes. Your own transition is marked between the two songs ([guide 13](guides/13-own-transition.md)).
-  - Debug and Release build without warnings, all 3573 tests pass on Windows. Not run on Linux by hand.
+  - All small fixes of part 3 of [PLAN-0.7.3.md](PLAN-0.7.3.md) except 3.11 (waits for the owner's file from Pano). Looked at in a hidden Windows Sandbox; what is left to try is in that table.
+  - Debug and Release build without warnings, all 3612 tests pass on Windows. Not run on Linux by hand.
   - Every push is also tested on Fedora and Arch in containers on GitHub (state: [PLAN-0.7.3.md](PLAN-0.7.3.md), part 2).
 - **Everything that can go into 0.7.3, with the approved Docker checks, the dates of the three releases and the wish for a one-click release: [PLAN-0.7.3.md](PLAN-0.7.3.md).**
 - **Next in 0.7.3, in this order:**

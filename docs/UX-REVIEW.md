@@ -30,8 +30,7 @@ What came out of the reviews of 15-Dec-2026 (app) and 23-Dec-2026 (website). Wha
 - **Staggered row entry** (`DurationStagger` and `StaggerMaxItems` exist in `Themes/Motion.axaml`): 20-30 ms per row, only the first screenful, only on page change, never on scroll.
 - **Interruptible motion:** a second click during a page or sidebar transition continues from the current state.
 - **Shared cover transition** (small cover grows into Now Playing and back): needs the full-screen player (built for 0.7.2, hidden).
-- `PopupMotion` always grows from the top left; popups that open upward or to the left should grow from their button.
-- Keyboard focus ring: not yet checked on track rows.
+- Done 01-Jan-2027: popups grow from their button (a right-click menu from its top left corner); the ring shows on song rows with the arrow keys too.
 - Title face of its own: decide later.
 - `UrlGuard` has no check at connect time for names that lead to private addresses, on purpose (it would break users behind a company proxy). Look at it again if the app ever serves others.
 
@@ -66,9 +65,9 @@ In browser units (CSS pixels). The Pixel 7 and tablet sizes are estimates: check
 | Rule | Today (`ToastService`) |
 |---|---|
 | Hover pauses | yes |
-| Longer text, longer time | no: 4 s unless the caller sets a time, and always 4 s after hovering |
+| Longer text, longer time | yes: 2 s and 50 ms for each letter, or longer when the caller asks for it |
 | Stack, then fan | no: up to 4 in a list, 8 more wait. Fine for a desktop app; leave it |
-| Repeats get a count | no: a repeated message appears again, unless the caller gave it a scope |
-| Errors stay | no: errors close by themselves too, some after 5 or 10 s |
+| Repeats get a count | yes: "×3" beside the title, when the text is the same and there is no button |
+| Errors stay | yes, the two newest until they are closed; older ones close by themselves |
 
-Proposal (not built): reading time from the text length, "x3" on repeats, and errors stay until closed.
+Built on 01-Jan-2027 for 0.7.3.

@@ -66,6 +66,7 @@ public static class SettingsFile
         [nameof(Preferences.KeepAwakeWhilePlaying)] = null,
         [nameof(Preferences.KeepPlayingSimilar)] = null,
         [nameof(Preferences.PreferFileLyrics)] = null,
+        [nameof(Preferences.SaveLyricsFiles)] = null,
         [nameof(Preferences.AutoResumeAudiobooks)] = null,
         [nameof(Preferences.AudiobookPlaybackRate)] = (0.5d, 3d),
         [nameof(Preferences.SkipPenaltyWindowSeconds)] = new[] { "5", "10", "15", "20", "30" },

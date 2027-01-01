@@ -71,18 +71,18 @@ It can only be tried on GitHub, so it needs a push.
 
 | # | What | Why | Size |
 |---|---|---|---|
-| 3.1 | **Messages (toasts):** longer text stays longer, repeats show "x3", errors stay until closed | errors disappear before they are read ([UX-REVIEW](UX-REVIEW.md), 7e) | S |
-| 3.2 | **Download button** on a song that is only a link | decided 24-Dec-2026, not built | S |
-| 3.3 | **Playlists for phone and car** as `.m3u` beside `.m3u8` | Samsung Music refused `.m3u8`; needs one test on the owner's phone | S |
-| 3.4 | **Lyrics as `.lrc` beside the song**, as a switch | phones, car radios and Jellyfin can read them ([RESEARCH 19](RESEARCH.md#19-docker-and-jellyfin-01-jan-2027)) | S to M |
-| 3.5 | Help page for Syncthing | the advanced way to keep a phone up to date | S |
-| 3.6 | Logo instead of a gear in the Linux dock (`tar.gz`) | seen by the owner | S |
-| 3.7 | Sync and follow buttons say why they do nothing when the library was read only in part | open from the review of 27-Dec-2026 | S |
-| 3.8 | Keyboard focus visible on song rows; popups grow from their button | open in UX-REVIEW | S |
-| 3.9 | Looks with a picture over 5 MB: shrink it instead of leaving it out | noted in the code (`SettingsViewModel.Looks`) | S |
-| 3.10 | Linux: looking for a running Steam game not on the window's thread | noted in the review | S |
+| 3.1 | **Messages (toasts):** longer text stays longer, repeats show "x3", errors stay until closed | errors disappear before they are read ([UX-REVIEW](UX-REVIEW.md), 7e) | **done 01-Jan-2027**. Also: the same message twice shows "×2"; only the two newest errors stay, older ones close |
+| 3.2 | **Download button** on a song that is only a link | decided 24-Dec-2026, not built | **done 01-Jan-2027**. A button in the Status column and "Download" in the right-click menu, also for several songs |
+| 3.3 | **Playlists for phone and car** as `.m3u` beside `.m3u8` | Samsung Music refused `.m3u8`; needs one test on the owner's phone | **done 01-Jan-2027**: both files everywhere. Left: the test on the phone. A player that reads both kinds shows each playlist twice |
+| 3.4 | **Lyrics as `.lrc` beside the song**, as a switch | phones, car radios and Jellyfin can read them ([RESEARCH 19](RESEARCH.md#19-docker-and-jellyfin-01-jan-2027)) | **done 01-Jan-2027**: Settings > Audio > Lyrics, off at first. Written when timed lyrics are shown. Not yet: for the whole library at once, and into the phone folder |
+| 3.5 | Help page for Syncthing | the advanced way to keep a phone up to date | **done 01-Jan-2027**: Settings > Help, "Music on your phone" |
+| 3.6 | Logo instead of a gear in the Linux dock (`tar.gz`) | seen by the owner | **done 01-Jan-2027**: the `tar.gz` writes its menu entry at the start, as the AppImage does. Left: one look on the Fedora laptop |
+| 3.7 | Sync and follow buttons say why they do nothing when the library was read only in part | open from the review of 27-Dec-2026 | **done 01-Jan-2027**: following had it already, sync did not |
+| 3.8 | Keyboard focus visible on song rows; popups grow from their button | open in UX-REVIEW | **done 01-Jan-2027**. Cause: Avalonia moves the focus with the arrow keys as if it was a click |
+| 3.9 | Looks with a picture over 5 MB: shrink it instead of leaving it out | noted in the code (`SettingsViewModel.Looks`) | **done 01-Jan-2027**: smaller JPEG that fits into 5 MB |
+| 3.10 | Linux: looking for a running Steam game not on the window's thread | noted in the review | **done 01-Jan-2027**: beside the player, after the play is saved |
 | 3.11 | **Plays from the phone:** read the file that [Pano Scrobbler](https://github.com/kawaiiDango/pano-scrobbler) writes on the phone (CSV or JSONL) into the song history, each play once | the owner listens mostly on the phone, and statistics and recap miss that. Decided on 01-Jan-2027: no NullWave phone app, no account. First a real file from the owner's phone with Samsung Music; then a design | M |
-| 3.12 | **Question windows:** "Yes" is orange, the colour of a warning, also for harmless questions ("Save each chapter as its own track?"). Keep it for deleting and similar | seen in the owner's test of 01-Jan-2027 | S |
+| 3.12 | **Question windows:** "Yes" is orange, the colour of a warning, also for harmless questions ("Save each chapter as its own track?"). Keep it for deleting and similar | seen in the owner's test of 01-Jan-2027 | **done 01-Jan-2027**: six kinds of questions; deleting, permissions, restoring and clean-ups stay orange |
 
 ## 4. Finish what is built but hidden
 
@@ -141,4 +141,13 @@ A test wants the newest entry of `CHANGELOG.md` to match the version, so these l
 
 - Fixed: a playlist file that names a song by its YouTube Shorts or live link finds the song you already have.
 - Changed: your own transition between two songs is marked on the line between them, with its length; a click opens it.
+- Added: a download button on songs that are only a link, in the list and in the right-click menu.
+- Added: timed lyrics can be saved as a `.lrc` file beside the song (Settings > Audio; off at first).
+- Added: playlists for the phone and exported folders come as `.m3u` too, for players and car radios that refuse `.m3u8`.
+- Added: Help has a page about music on your phone, with a cable or with Syncthing.
+- Changed: messages stay as long as it takes to read them, the same message shows "×2" instead of appearing again, and errors stay until you close them (the two newest).
+- Changed: "Yes" is orange only where something can be lost.
+- Changed: a look whose background is over 5 MB is saved with a smaller picture instead of without it.
+- Fixed: the arrow keys show which song is in focus; menus grow from the button that opened them.
+- Fixed: on Linux, the `tar.gz` shows the logo in the dock instead of a gear, and looking for a running game no longer holds up the window.
 - Changed: library and playlists put equal songs in the same order, from A to Z by title, also when sorted downwards.

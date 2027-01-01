@@ -52,6 +52,9 @@ public static class TrackMenu
         var addFav = targets.Any(t => !t.IsFavorite);
         entries.Add(AppMenu.Item(L[addFav ? "ContextMenu_AddFavorite" : "ContextMenu_RemoveFavorite"],
             addFav ? MaterialIconKind.StarOutline : MaterialIconKind.StarOffOutline, lib.BulkToggleFavoriteCommand, targets));
+        if (targets.Any(t => t.CanDownload))
+            entries.Add(AppMenu.Action(L["ContextMenu_Download"], MaterialIconKind.Download,
+                () => { foreach (var t in targets.Where(t => t.CanDownload)) root.Player.DownloadTrackCommand.Execute(t); }));
         entries.Add(AppMenu.Sep());
 
         if (!many) entries.Add(AppMenu.Action(L["ContextMenu_ViewDetails"], MaterialIconKind.InformationOutline, () => root.Detail.OpenFor(track)));

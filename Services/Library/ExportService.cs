@@ -132,6 +132,7 @@ public partial class ExportService
                 var result = M3uWriter.Build(exportedTracks, m3uPath,
                     new M3uWriteOptions(RelativePaths: true, PlaylistName: "Exported Playlist"));
                 M3uWriter.WriteFile(m3uPath, result.Text);
+                M3uWriter.WriteFile(FileNamer.FreePath(destDir, "playlist.m3u"), result.Text); // some car radios and phones refuse .m3u8
             }
 
             return new ExportFolderResult(copied, skipped, failed, m3uPath);

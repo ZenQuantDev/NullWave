@@ -26,6 +26,25 @@ public class LookFileTests
     }
 
     [Fact]
+    public void A_picture_that_is_too_large_is_made_smaller()
+    {
+        using var noise = new SkiaSharp.SKBitmap(2600, 1300);
+        var bytes = new byte[noise.ByteCount];
+        new Random(1).NextBytes(bytes);
+        System.Runtime.InteropServices.Marshal.Copy(bytes, 0, noise.GetPixels(), bytes.Length);
+        using var png = noise.Encode(SkiaSharp.SKEncodedImageFormat.Png, 100);
+        var large = png.ToArray();
+        Assert.True(large.Length > LookFile.MaxImageBytes);
+
+        var small = LookFile.Shrink(large)!;
+
+        Assert.InRange(small.Length, 1, LookFile.MaxImageBytes);
+        using var back = SkiaSharp.SKBitmap.Decode(small);
+        Assert.Equal(2d, back.Width / (double)back.Height, 2);
+        Assert.Null(LookFile.Shrink(new byte[100])); // not a picture
+    }
+
+    [Fact]
     public void Round_trip_keeps_every_setting()
     {
         var p = new Preferences

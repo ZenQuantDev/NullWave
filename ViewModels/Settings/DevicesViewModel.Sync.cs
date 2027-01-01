@@ -101,6 +101,7 @@ public partial class DevicesViewModel
     public async Task<SyncOutcome> SyncNowAsync(string keyHash, bool byHand = true)
     {
         if (Sync is not { } sync || Find(keyHash) is not { } device) return new SyncOutcome("");
+        if (sync.IsPartlyRead) return new SyncOutcome(L("Library_PartlyRead"));
         if (device.Sync == SyncKinds.None) return new SyncOutcome(L("Sync_NothingTicked"));
         if (_node?.Can(keyHash, PeerProtocol.CanSync) != true) return new SyncOutcome(L(_node?.IsOnline(keyHash) == true ? "Sync_NoSync" : "Sync_Offline", device.Name));
         if (!_syncing.Add(keyHash)) return new SyncOutcome(L("Sync_Running"));
@@ -138,6 +139,7 @@ public partial class DevicesViewModel
     /// <summary>The user accepted the preview: backup first, then the sync. Never throws.</summary>
     public async Task<SyncOutcome> AcceptSyncAsync(string keyHash, SyncSnapshot theirs)
     {
+        if (Sync?.IsPartlyRead == true) return new SyncOutcome(L("Library_PartlyRead"));
         if (Sync is not { } sync || !_syncing.Add(keyHash)) return new SyncOutcome(L("Sync_Running"));
         try
         {

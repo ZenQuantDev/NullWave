@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Threading.Tasks;
 using NullWave.Helpers;
 using NullWave.Models;
 
@@ -32,10 +33,15 @@ public partial class LibraryService
             Seconds = seconds,
             DayKey = ListeningStreaks.DayKey(startUtc, TimeZoneInfo.Local).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             Kind = track.MediaType.ToString(),
-            GameId = CurrentGame?.Invoke(),
         };
-        return _db.SavePlay(play) ? play.Id : null;
+        if (!_db.SavePlay(play)) return null;
+        // Beside the player: on Linux this reads the list of all running programs.
+        if (CurrentGame is { } game) GameNoted = Task.Run(() => { if (game() is { } id) _db.SetPlayGame(play.Id, id); });
+        return play.Id;
     }
+
+    /// <summary>Done when the last saved play knows its game.</summary>
+    internal Task GameNoted { get; private set; } = Task.CompletedTask;
 
     /// <summary>Corrects how long a saved play was heard, once the song has ended.</summary>
     public void UpdatePlaySeconds(string playId, double seconds) => _db.UpdatePlaySeconds(playId, seconds);

@@ -52,7 +52,7 @@ class Program
                     .OnBeforeUninstallFastCallback(_ => UriSchemeRegistrar.UnregisterWindows());
         }
         velopack.Run();
-        UriSchemeRegistrar.RegisterLinuxIfAppImage();
+        UriSchemeRegistrar.RegisterLinux();
 
         NullWavePaths.EnsureDirectories();
 

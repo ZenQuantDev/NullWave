@@ -146,7 +146,7 @@ public partial class SyncViewModel : ObservableObject, IDisposable
         catch (Exception ex)
         {
             Log.Error(ex, "[Sync] The answer was not saved");
-            Status = L("Sync_Failed");
+            Status = L(_sync.IsPartlyRead ? "Library_PartlyRead" : "Sync_Failed");
             return;
         }
         Details = ""; // it still counted this question

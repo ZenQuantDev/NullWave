@@ -63,7 +63,7 @@ Waits use a timer that does not follow the clock, and a saved date in the future
 | 17 | File sizes stay English in Russian | Units are translated. The decimal sign follows the system (from 0.7.2: a comma in Russian) |
 | 18 | Linux: an expired invite says "refused" | On Linux the read ends with an empty answer instead of an error; treated the same now |
 | 20 | NullWave opens 10 s late while the keyring is closed or missing | The identity key is made when Profile or pairing first needs it. If the keyring never answers, the key lasts until NullWave closes |
-| 21 | GNOME shows a gear instead of the logo in the dock | `StartupWMClass` was missing in the menu entry. Without a menu entry (`tar.gz`, `dotnet run`) GNOME still shows the gear |
+| 21 | GNOME shows a gear instead of the logo in the dock | `StartupWMClass` was missing in the menu entry. Without a menu entry (`dotnet run`) GNOME still shows the gear; the `tar.gz` writes one since 0.7.3 (not seen by eye) |
 | 22 | "Member since" always shows the current month | The date of the first start is stored again |
 | 23 | Linux: the same for a profile without a date | `Directory.GetCreationTimeUtc` gives the last change on Linux. The date of the first song counts when it is older. Limit: without songs Linux still shows a later month |
 | 24 | A full test run left 7 keys in the real keyring | On Linux the tests run without a D-Bus session. A scratch folder deleted by hand still leaves its key behind (harmless) |

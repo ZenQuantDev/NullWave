@@ -87,6 +87,7 @@ public partial class SettingsViewModel
 
     public bool OfferMixSplit { get => _prefsService.Current.OfferMixSplit; set { _prefsService.Update(p => p.OfferMixSplit = value); OnPropertyChanged(); } }
     public bool PreferFileLyrics { get => _prefsService.Current.PreferFileLyrics; set { _prefsService.Update(p => p.PreferFileLyrics = value); OnPropertyChanged(); } }
+    public bool SaveLyricsFiles { get => _prefsService.Current.SaveLyricsFiles; set { _prefsService.Update(p => p.SaveLyricsFiles = value); OnPropertyChanged(); } }
     public bool SkipNonMusicParts { get => _prefsService.Current.SkipNonMusicParts; set { _prefsService.Update(p => p.SkipNonMusicParts = value); OnPropertyChanged(); } }
     public bool SortDownloadsByArtist { get => _prefsService.Current.SortDownloadsByArtist; set { _prefsService.Update(p => p.SortDownloadsByArtist = value); OnPropertyChanged(); } }
     public bool UseAria2c { get => _prefsService.Current.UseAria2c; set { _prefsService.Update(p => p.UseAria2c = value); OnPropertyChanged(); } }

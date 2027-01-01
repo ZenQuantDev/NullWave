@@ -37,9 +37,12 @@ public static class FileLyrics
 
     /// <summary>The file's lyrics as text that every format can hold; timed lines as "[mm:ss.xx] words".</summary>
     internal static string? AsText(TagLib.File file) => Timed(file) is { } lines
-        ? string.Join('\n', lines.Select(l => string.Create(System.Globalization.CultureInfo.InvariantCulture,
-            $"[{(int)l.Time.TotalMinutes:00}:{l.Time.Seconds:00}.{l.Time.Milliseconds / 10:00}] {l.Text}")))
+        ? Stamped(lines)
         : file.Tag.Lyrics;
+
+    /// <summary>"[mm:ss.xx] words", one line each.</summary>
+    internal static string Stamped(IEnumerable<LyricsLine> lines) => string.Join('\n', lines.Select(l => string.Create(System.Globalization.CultureInfo.InvariantCulture,
+        $"[{(int)l.Time.TotalMinutes:00}:{l.Time.Seconds:00}.{l.Time.Milliseconds / 10:00}] {l.Text}")));
 
     // SYLT holds one entry per line, or one per word with a line break where a new line starts.
     private static List<LyricsLine> Lines(TagLib.Id3v2.SynchedText[] entries)

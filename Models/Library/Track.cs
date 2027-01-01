@@ -45,14 +45,14 @@ public class Track : NotifyBase
         } 
     }
     
-    public string? Url { get => _url; set => SetField(ref _url, value); }
+    public string? Url { get => _url; set { if (SetField(ref _url, value)) OnPropertyChanged(nameof(CanDownload)); } }
     public string? FilePath
     {
         get => _filePath;
         set
         {
             if (!string.IsNullOrEmpty(_filePath) && _filePath != value) ContentHash = null; // the key of the old file
-            SetField(ref _filePath, value);
+            if (SetField(ref _filePath, value)) OnPropertyChanged(nameof(CanDownload));
         }
     }
     public string? AlbumArtPath { get => _albumArtPath; set => SetField(ref _albumArtPath, value); }
@@ -69,6 +69,7 @@ public class Track : NotifyBase
                 OnPropertyChanged(nameof(IsRadio));
                 OnPropertyChanged(nameof(IsAudiobook));
                 OnPropertyChanged(nameof(IsMusic));
+                OnPropertyChanged(nameof(CanDownload));
             }
         } 
     }
@@ -77,6 +78,8 @@ public class Track : NotifyBase
     public bool IsRadio => _mediaType == MediaType.Radio;
     public bool IsAudiobook => _mediaType == MediaType.Audiobook;
     public bool IsMusic => _mediaType == MediaType.Music;
+    /// <summary>A song that is only a web link so far.</summary>
+    public bool CanDownload => string.IsNullOrEmpty(_filePath) && !IsRadio && _url?.StartsWith("http", StringComparison.OrdinalIgnoreCase) == true;
 
     public bool IsFavorite { get => _isFavorite; set => SetField(ref _isFavorite, value); }
     public int PlayCount { get => _playCount; set => SetField(ref _playCount, value); }

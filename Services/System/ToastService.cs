@@ -40,6 +40,8 @@ public class ToastService : INotifyPropertyChanged
 
     public const int MaxVisibleToasts = 4;
     public const int MaxQueuedToasts = 8;
+    /// <summary>Errors stay until they are closed, but only the newest: with more of them no other message would find a place.</summary>
+    private const int MaxStayingErrors = 2;
 
     private readonly ConcurrentDictionary<Guid, CancellationTokenSource> _timers = new();
     // Shown toasts change on the UI thread, but Show and StartLiveActivity search them from any thread (Mood Mix, downloads).
@@ -183,6 +185,7 @@ public class ToastService : INotifyPropertyChanged
 
         RunOnUiThread(Apply);
 
+        lingerMs = ReadingMs(notification.Title, finalMessage, lingerMs);
         // If it's on screen, start the linger countdown now; if it's still queued,
         // carry the linger time so DisplayToast schedules it when it finally shows.
         RunOnUiThread(() =>
@@ -208,7 +211,7 @@ public class ToastService : INotifyPropertyChanged
 
         var existing = !string.IsNullOrEmpty(scope)
             ? Find(t => t.Scope == scope && !t.IsDismissing)
-            : null;
+            : actionCallback == null ? FindSame(message, type, title) : null;
 
         var notification = existing ?? new LiveNotification
         {
@@ -222,11 +225,12 @@ public class ToastService : INotifyPropertyChanged
         if (!string.IsNullOrWhiteSpace(title)) notification.Title = title;
         else if (existing == null) notification.Title = LocalizationService.Instance["Toast_Title_" + type];
 
+        notification.Count = existing is { IsLiveActivity: false } && existing.Message == message && existing.Type == type ? existing.Count + 1 : 1;
         notification.Message = message;
         notification.DetailedMessage = detailedMessage;
         notification.Type = type;
         notification.Priority = priority;
-        notification.DurationMs = durationMs;
+        notification.DurationMs = durationMs = ReadingMs(notification.Title, message, durationMs);
 
         // Reusing a live activity = completion: finalize its progress bar.
         if (existing != null && existing.IsLiveActivity)
@@ -251,7 +255,7 @@ public class ToastService : INotifyPropertyChanged
         void ShowInWindow()
         {
             if (existing == null) AddToast(notification);
-            else ScheduleDismiss(notification, durationMs); // resets countdown on reuse
+            else if (Find(t => t == notification) != null) ScheduleDismiss(notification, durationMs); // resets countdown on reuse; a waiting one has none
         }
 
         if (!important && type != ToastType.Error) ShowInWindow();
@@ -281,13 +285,27 @@ public class ToastService : INotifyPropertyChanged
     }
 
     /// <summary>Restarts the countdown after the pointer leaves. A running activity has none.</summary>
-    public void ResumeAutoDismiss(LiveNotification n, int ms = 4000)
+    public void ResumeAutoDismiss(LiveNotification n, int? ms = null)
     {
-        if (!n.IsLiveActivity || n.IsCompleted) ScheduleDismiss(n, ms);
+        if (!n.IsLiveActivity || n.IsCompleted) ScheduleDismiss(n, ms ?? n.DurationMs);
     }
+
+    /// <summary>2 s to notice it and 50 ms for each letter, or longer when the caller wants that.</summary>
+    private static int ReadingMs(string title, string message, int asked) => Math.Max(asked, 2000 + 50 * (title.Length + message.Length));
+
+    internal bool IsCountingDown(LiveNotification n) => _timers.ContainsKey(n.Id);
 
     //  Internals
     private LiveNotification? Find(Func<LiveNotification, bool> match) { lock (_toastsLock) return ActiveToasts.FirstOrDefault(match); }
+
+    /// <summary>A message without a scope or button that says the same, on screen or waiting.</summary>
+    private LiveNotification? FindSame(string message, ToastType type, string title)
+    {
+        bool Same(LiveNotification t) => t is { Scope: "Main", IsLiveActivity: false, IsDismissing: false, ShowActionButton: false }
+            && t.Type == type && t.Message == message && (title.Length == 0 || t.Title == title);
+        if (Find(Same) is { } shown) return shown;
+        lock (_overflowLock) return _overflow.FirstOrDefault(Same);
+    }
 
     private void AddToast(LiveNotification n)
     {
@@ -359,6 +377,18 @@ public class ToastService : INotifyPropertyChanged
     private void ScheduleDismiss(LiveNotification n, int ms)
     {
         if (_timers.TryRemove(n.Id, out var old)) old.Cancel();
+        if (n.Type == ToastType.Error)
+        {
+            List<LiveNotification> errors;
+            lock (_toastsLock) errors = ActiveToasts.Where(t => t.Type == ToastType.Error && !t.IsDismissing).ToList();
+            foreach (var older in errors.SkipLast(MaxStayingErrors).Where(t => !IsCountingDown(t))) StartCountdown(older, older.DurationMs);
+            if (errors.TakeLast(MaxStayingErrors).Contains(n)) return;
+        }
+        else StartCountdown(n, ms);
+    }
+
+    private void StartCountdown(LiveNotification n, int ms)
+    {
         var cts = new CancellationTokenSource();
         _timers[n.Id] = cts;
         _ = Task.Run(async () =>

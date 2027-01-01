@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
+using SkiaSharp;
 using NullWave.Helpers;
 using NullWave.Models;
 
@@ -132,6 +133,22 @@ public static class LookFile
         try { bytes = Convert.FromBase64String(base64); }
         catch (FormatException) { return false; }
         return bytes.Length is > 0 and <= MaxImageBytes;
+    }
+
+    /// <summary>A picture over 5 MB as a smaller JPEG that fits; null when it is not a picture.</summary>
+    public static byte[]? Shrink(byte[] image)
+    {
+        using var full = ImageLoad.Upright(image, SKColors.Black);
+        if (full == null) return null;
+        foreach (var side in (int[])[3840, 2560, 1920, 1280])
+        {
+            var k = Math.Min(1, (double)side / Math.Max(full.Width, full.Height));
+            using var small = full.Resize(new SKImageInfo(Math.Max(1, (int)Math.Round(full.Width * k)), Math.Max(1, (int)Math.Round(full.Height * k))),
+                new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear));
+            using var jpeg = small?.Encode(SKEncodedImageFormat.Jpeg, 90);
+            if (jpeg is { Size: > 0 and <= MaxImageBytes }) return jpeg.ToArray();
+        }
+        return null;
     }
 
     /// <summary>What applying the look would change, as (field, now, after); fields the look keeps are left out.</summary>

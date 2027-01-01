@@ -272,6 +272,77 @@ public class LyricsServiceTests
     }
 
     [Fact]
+    public void Timed_lyrics_are_saved_beside_the_song_and_a_file_of_the_user_is_never_touched()
+    {
+        var dir = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "nw-lyrics-" + Guid.NewGuid().ToString("N"))).FullName;
+        try
+        {
+            string song = Path.Combine(dir, "a.b.mp3"), lrc = Path.Combine(dir, "a.b.lrc");
+            File.WriteAllText(song, "");
+
+            LyricsFile.Save(song, Plain, TimeSpan.Zero);
+            Assert.False(File.Exists(lrc)); // without times a player has nothing to follow
+
+            LyricsFile.Save(song, Synced, TimeSpan.Zero);
+            Assert.Equal("[re:NullWave]\n[00:01.00] a\n[00:05.00] b\n", File.ReadAllText(lrc));
+            LyricsFile.Save(song, Synced, TimeSpan.FromSeconds(1.5)); // the user moved the words sooner
+            Assert.Equal("[re:NullWave]\n[00:00.00] a\n[00:03.50] b\n", File.ReadAllText(lrc));
+
+            File.WriteAllText(lrc, "[00:01.00] mine");
+            LyricsFile.Save(song, Synced, TimeSpan.Zero);
+            Assert.Equal("[00:01.00] mine", File.ReadAllText(lrc));
+
+            LyricsFile.Save(Path.Combine(dir, "gone.mp3"), Synced, TimeSpan.Zero); // the song is not there any more
+            Assert.Equal(2, Directory.GetFiles(dir).Length);
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    [Fact]
+    public void Saved_lyrics_go_where_their_song_goes()
+    {
+        var dir = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "nw-lyrics-" + Guid.NewGuid().ToString("N"))).FullName;
+        try
+        {
+            string from = Path.Combine(dir, "a.mp3"), to = Path.Combine(dir, "b.mp3");
+            File.WriteAllText(Path.Combine(dir, "a.lrc"), "words");
+            LyricsFile.Follow(from, to);
+            Assert.Equal(["b.lrc"], Directory.GetFiles(dir).Select(Path.GetFileName));
+            File.WriteAllText(Path.Combine(dir, "a.lrc"), "others");
+            LyricsFile.Follow(from, to); // the name is taken: both stay
+            Assert.Equal("words", File.ReadAllText(Path.Combine(dir, "b.lrc")));
+            LyricsFile.Follow(Path.Combine(dir, "none.mp3"), from);
+            Assert.Equal(2, Directory.GetFiles(dir).Length);
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Lyrics_are_saved_only_when_the_switch_is_on(bool on)
+    {
+        var (service, registry, dir) = Make();
+        registry.Register(new FakeLyrics("fake-save", Synced));
+        Directory.CreateDirectory(dir);
+        var before = PreferencesService.Shared.Current.SaveLyricsFiles;
+        try
+        {
+            PreferencesService.Shared.Update(p => p.SaveLyricsFiles = on);
+            var song = Path.Combine(dir, "song.mp3");
+            File.WriteAllText(song, "");
+            var vm = new NullWave.ViewModels.LyricsViewModel(service);
+            vm.SetTrack(new NullWave.Models.Track { Title = "t", Artist = "a", FilePath = song });
+            vm.IsShownElsewhere = true;
+            for (var i = 0; i < 100 && !vm.HasLines; i++) await Task.Delay(20);
+            Assert.True(vm.HasLines);
+            await vm.Saving;
+            Assert.Equal(on, File.Exists(Path.Combine(dir, "song.lrc")));
+        }
+        finally { PreferencesService.Shared.Update(p => p.SaveLyricsFiles = before); Directory.Delete(dir, true); }
+    }
+
+    [Fact]
     public void A_missing_or_damaged_file_has_no_lyrics()
     {
         Assert.Null(FileLyrics.Read(null));

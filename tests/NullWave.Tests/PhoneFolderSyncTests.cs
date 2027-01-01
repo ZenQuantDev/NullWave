@@ -322,7 +322,7 @@ public sealed class PhoneFolderSyncTests : IDisposable
         _clock.Advance(TimeSpan.FromMinutes(3));
         await _sync.Running;
         Assert.Single(_results);
-        Assert.Contains("Two", File.ReadAllText(Directory.GetFiles(Out, "Mix.m3u*").Single()));
+        Assert.Contains("Two", File.ReadAllText(Directory.GetFiles(Out, "Mix.m3u8").Single()));
     }
 
     [Fact]
@@ -363,7 +363,7 @@ public sealed class PhoneFolderSyncTests : IDisposable
         var (one, unread) = (Song("One"), Song("Unread"));
         var list = _playlists.CreateFrom("Whole mix", [one, unread]);
         await First();
-        var m3u = Directory.GetFiles(Out, "Whole mix.m3u*").Single();
+        var m3u = Directory.GetFiles(Out, "Whole mix.m3u8").Single();
         var before = File.ReadAllText(m3u);
         Assert.Contains("Unread", before);
 

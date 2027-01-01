@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using NullWave.Helpers;
 using NullWave.Models;
 using NullWave.Services;
@@ -176,22 +177,39 @@ public sealed class PlayHistoryTests : IDisposable
     }
 
     [Fact]
-    public void A_play_during_a_game_knows_the_game()
+    public async Task A_play_during_a_game_knows_the_game()
     {
         var song = Song("Fast");
         _library.RecordPlay(song.Id);
         _library.CurrentGame = () => "steam:1";
         _library.RecordPlay(song.Id);
+        await _library.GameNoted;
         Assert.Equal([null, "steam:1"], Plays().Select(p => p.GameId));
         var (songs, days) = _db.GetGamePlays("steam:1");
         Assert.Equal(((song.Id, 1), 1), (Assert.Single(songs), days));
     }
 
     [Fact]
-    public void Forgetting_a_game_keeps_its_plays()
+    public async Task Looking_for_the_game_does_not_hold_up_the_player()
+    {
+        using var go = new System.Threading.ManualResetEventSlim();
+        _library.CurrentGame = () => go.Wait(10_000) ? "steam:1" : null;
+        var id = _library.RecordPlay(Song("Fast").Id);
+        Assert.NotNull(id);
+        Assert.Null(Assert.Single(Plays()).GameId); // saved, while the search still runs
+        _library.UpdatePlaySeconds(id, 90);
+        go.Set();
+        await _library.GameNoted;
+        var play = Assert.Single(Plays());
+        Assert.Equal(("steam:1", 90d), (play.GameId, play.Seconds));
+    }
+
+    [Fact]
+    public async Task Forgetting_a_game_keeps_its_plays()
     {
         _library.CurrentGame = () => "steam:1";
         _library.RecordPlay(Song("Fast").Id);
+        await _library.GameNoted;
         _db.SaveGame(new GameRecord { Id = "steam:1", Name = "Race" });
         _db.ForgetGame("steam:1");
         Assert.Null(Assert.Single(Plays()).GameId);

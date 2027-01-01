@@ -282,6 +282,24 @@
         </StackPanel>
       </Border>
 
+      <!-- PHONE -->
+      <TextBlock Classes="section-label" Text="{loc:Loc Help_Phone_Section}" Margin="0,16,0,12"/>
+      <Border Classes="settings-card">
+        <StackPanel Spacing="12">
+          <StackPanel Spacing="4">
+            <TextBlock Classes="setting-title" Text="{loc:Loc Help_Phone_Cable_Title}"/>
+            <TextBlock Classes="setting-note" TextWrapping="Wrap" Text="{loc:Loc Help_Phone_Cable_Desc}"/>
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Classes="setting-title" Text="{loc:Loc Help_Phone_Sync_Title}"/>
+            <TextBlock Classes="setting-note" TextWrapping="Wrap" Text="{loc:Loc Help_Phone_Sync_Desc}"/>
+            <TextBlock Classes="setting-note" TextWrapping="Wrap" Text="{loc:Loc Help_Phone_Sync_Steps}"/>
+            <TextBlock Classes="setting-note" TextWrapping="Wrap" Text="{loc:Loc Help_Phone_Sync_Note}"/>
+            <Button Classes="ghost" Padding="8,4" HorizontalAlignment="Left" Content="{loc:Loc Settings_Help_Api_Open}" Command="{Binding OpenUrlCommand}" CommandParameter="https://syncthing.net/downloads/"/>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
       <!-- TROUBLESHOOTING -->
       <TextBlock Classes="section-label" Text="{loc:Loc Settings_Help_Section_Trouble}" Margin="0,16,0,12"/>
       <Border Classes="settings-card">

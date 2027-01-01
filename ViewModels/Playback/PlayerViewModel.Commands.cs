@@ -24,7 +24,7 @@ public partial class PlayerViewModel
                 return;
             }
             NullActionLogger.ImportStarted(t.Url, nameof(PlayerViewModel));
-            await _download.DownloadAsync(t.Id.ToString(), t.Url, _settings.AudioFormat, _settings.AudioQuality);
+            await _download.DownloadAsync(t.Id.ToString(), t.Url, _settings.AudioFormat, _settings.AudioQuality, title: t.Title, artist: t.Artist);
         });
 
         SeekBackwardCommand = new RelayCommand(() => SeekRelative(-10));

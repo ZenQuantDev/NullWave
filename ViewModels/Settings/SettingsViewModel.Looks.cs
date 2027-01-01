@@ -41,8 +41,9 @@ public partial class SettingsViewModel
         {
             if (p.WallpaperStyle == "Custom" && File.Exists(p.WallpaperPath))
             {
-                if (new FileInfo(p.WallpaperPath).Length <= LookFile.MaxImageBytes) image = await File.ReadAllBytesAsync(p.WallpaperPath);
-                else imageLeftOut = true; // shortcut: no re-encode to fit 5 MB; such looks save without the picture
+                image = await File.ReadAllBytesAsync(p.WallpaperPath);
+                if (image.Length > LookFile.MaxImageBytes) image = await Task.Run(() => LookFile.Shrink(image));
+                imageLeftOut = image == null;
             }
             await using var stream = await file.OpenWriteAsync();
             stream.SetLength(0);

@@ -38,6 +38,12 @@ public partial class LiveNotification : ObservableObject
     [ObservableProperty] private string _detailedMessage = string.Empty;
     [ObservableProperty] private string _scope = "Main";
 
+    /// <summary>How often this message came while it was on screen or waiting.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CountText))]
+    private int _count = 1;
+    public string CountText => Count > 1 ? $"×{Count}" : "";
+
     // Distinguishes between a quick fading toast and an ongoing live activity task
     [ObservableProperty] private bool _isLiveActivity;
 

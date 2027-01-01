@@ -279,7 +279,10 @@ public partial class LibraryService : IDisposable
             if (IsManagedDownload(track.FilePath))
             {
                 if (RecycleBin.SendToRecycleBin(track.FilePath))
+                {
                     Log.Information("[LibraryService] Recycled file for track {Title}", track.Title);
+                    LyricsFile.Remove(track.FilePath);
+                }
                 else
                     Log.Warning("[LibraryService] Failed to recycle file for track {Title}: {Path}", track.Title, track.FilePath);
             }

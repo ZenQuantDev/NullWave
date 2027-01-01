@@ -4,7 +4,7 @@
 
 **Open and unverified**
 - One try with the owner's phone and Syncthing: songs arrived and played, renames and removals followed. The first copy was slow (about 1.4 MB/s). **Playlists did not work:** Samsung Music refused the `.m3u8`.
-- Planned next: also write playlists as `.m3u` (after a test on the phone); a short Syncthing page in Help. Later idea (0.7.3, not looked into): send straight to a phone over USB.
+- Since 01-Jan-2027 (0.7.3) every playlist is written as `.m3u` too, and Help has "Music on your phone". Not tried on the phone: does Samsung Music take the `.m3u`, and does another player show each playlist twice? Later idea (0.7.3, not looked into): send straight to a phone over USB.
 - Not tried: a longer run with the phone, Russian, dark, the one-hour time gap on a real FAT stick.
 - When shown: `GUIDE.md` (Syncthing on both sides, **Send Only** on the PC, or a song deleted on the phone is deleted here and copied again).
 

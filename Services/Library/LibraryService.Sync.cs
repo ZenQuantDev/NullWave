@@ -90,6 +90,7 @@ public partial class LibraryService
             if (!dryRun)
             {
                 File.Move(track.FilePath!, target);
+                LyricsFile.Follow(track.FilePath!, target);
                 track.FilePath = target;
                 _db.Update(track);
             }

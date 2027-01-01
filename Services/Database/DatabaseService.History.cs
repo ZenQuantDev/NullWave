@@ -18,6 +18,10 @@ public partial class DatabaseService
     public void UpdatePlaySeconds(string playId, double seconds) =>
         ChangePlays("UPDATE Plays SET Seconds = ? WHERE Id = ?", seconds, playId);
 
+    /// <summary>Notes the game that ran during a play.</summary>
+    public void SetPlayGame(string playId, string gameId) =>
+        ChangePlays("UPDATE Plays SET GameId = ? WHERE Id = ?", gameId, playId);
+
     /// <summary>Gives the plays of one song to another one (duplicates were merged).</summary>
     public void MovePlays(Guid from, Guid to) =>
         ChangePlays("UPDATE Plays SET TrackId = ? WHERE TrackId = ?", to.ToString(), from.ToString());

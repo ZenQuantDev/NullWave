@@ -360,8 +360,19 @@
                                 <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding !IsRadio}">
                                     <Path Data="{x:Static helpers:RowIcons.CheckCircle16}" Stretch="None" Width="16" Height="16"
                                           Fill="{StaticResource BrushGreen}" IsVisible="{Binding FilePath, Converter={x:Static ObjectConverters.IsNotNull}}"/>
-                                    <Path Data="{x:Static helpers:RowIcons.CloudOff16}" Stretch="None" Width="16" Height="16"
-                                          Fill="{StaticResource BrushTextMuted}" IsVisible="{Binding FilePath, Converter={x:Static ObjectConverters.IsNull}}"/>
+                                    <Button Classes="icon-btn sm" IsVisible="{Binding CanDownload}" CommandParameter="{Binding}"
+                                            Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).Player.DownloadTrackCommand}"
+                                            ToolTip.Tip="{loc:Loc Library_Tooltip_Download}" AutomationProperties.Name="{loc:Loc Library_Tooltip_Download}">
+                                        <Path Data="{x:Static helpers:RowIcons.Download16}" Stretch="None" Width="16" Height="16" Fill="{StaticResource BrushTextSecondary}"/>
+                                    </Button>
+                                    <Path Data="{x:Static helpers:RowIcons.CloudOff16}" Stretch="None" Width="16" Height="16" Fill="{StaticResource BrushTextMuted}">
+                                        <Path.IsVisible>
+                                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                                <Binding Path="FilePath" Converter="{x:Static ObjectConverters.IsNull}"/>
+                                                <Binding Path="!CanDownload"/>
+                                            </MultiBinding>
+                                        </Path.IsVisible>
+                                    </Path>
                                     <Border Background="Transparent" ToolTip.Tip="{loc:Loc Follow_Gone}" AutomationProperties.Name="{loc:Loc Follow_Gone}">
                                         <Border.IsVisible>
                                             <MultiBinding Converter="{x:Static converters:GoneOnlineConverter.Instance}">

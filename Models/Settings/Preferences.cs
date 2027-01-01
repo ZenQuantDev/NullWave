@@ -125,6 +125,8 @@ public class Preferences
     public bool LyricsLargeText { get; set; }
     /// <summary>Lyrics stored in the song file win over online ones.</summary>
     public bool PreferFileLyrics { get; set; } = true;
+    /// <summary>Timed lyrics are written as a .lrc file beside the song when they are shown.</summary>
+    public bool SaveLyricsFiles { get; set; }
     public bool SidebarCollapsed { get; set; } = false;
     public string LastPage { get; set; } = "Library";
     public bool HasCompletedOnboarding { get; set; } = false;

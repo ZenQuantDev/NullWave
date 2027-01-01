@@ -353,7 +353,7 @@ public class TrackInputViewModel : ViewModelBase
             var importList = listKind == YouTubeListKind.Mix
                 ? (mixCount = await DialogService.Instance.ShowDialogAsync<int?>(new Views.Dialogs.MixImportDialog(offerSingleSong: true))) is not null
                 : await DialogService.Instance.ShowDialogAsync<bool>(new Views.ConfirmDialog(
-                    loc["Dialog_YtPlaylist_Title"], loc["Dialog_YtPlaylist_Message"]));
+                    loc["Dialog_YtPlaylist_Title"], loc["Dialog_YtPlaylist_Message"]).Safe());
 
             if (importList)
             {
@@ -588,7 +588,7 @@ public class TrackInputViewModel : ViewModelBase
         if (probe == null || !MixChapters.ShouldOffer(_lastFetchedDuration, probe.Chapters.Count)) return false;
         var loc = LocalizationService.Instance;
         if (!await DialogService.Instance.ShowDialogAsync<bool>(new Views.ConfirmDialog(
-                loc["Dialog_SplitMix_Title"], string.Format(loc["Dialog_SplitMix_Message"], probe.Chapters.Count)))) return false;
+                loc["Dialog_SplitMix_Title"], string.Format(loc["Dialog_SplitMix_Message"], probe.Chapters.Count)).Safe())) return false;
 
         ClearInputs();
         IsUrlInputVisible = false;
@@ -858,7 +858,7 @@ public class TrackInputViewModel : ViewModelBase
         if (window == null) return;
 
         var message = string.Format(LocalizationService.Instance["Spotify_Match_Text"], result.YouTubeTitle, result.SpotifyTitle, result.SpotifyArtist);
-        var dialog = new Views.ConfirmDialog(LocalizationService.Instance["Spotify_Match_Title"], message);
+        var dialog = new Views.ConfirmDialog(LocalizationService.Instance["Spotify_Match_Title"], message).Safe();
         var confirmed = await dialog.ShowDialog<bool>(window);
         if (!confirmed) return;
 

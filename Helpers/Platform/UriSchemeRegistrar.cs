@@ -57,16 +57,23 @@ public static class UriSchemeRegistrar
         if (OperatingSystem.IsWindows()) Registry.CurrentUser.DeleteSubKeyTree(WindowsKey, throwOnMissingSubKey: false);
     }
 
-    /// <summary>AppImage has no install step, so the entry is (re)written when the AppImage starts.</summary>
-    public static void RegisterLinuxIfAppImage()
+    /// <summary>Which program the menu entry starts: the AppImage, or the unpacked tar.gz. Null: a package brought its own entry, or this is a build folder of a developer.</summary>
+    internal static string? ProgramForMenu(string? appImage, string? process, bool packaged) =>
+        !string.IsNullOrEmpty(appImage) ? appImage
+        : packaged || process?.EndsWith("/NullWave", StringComparison.Ordinal) != true || process.Contains("/bin/Debug/") || process.Contains("/bin/Release/") ? null
+        : process;
+
+    /// <summary>AppImage and tar.gz have no install step, so the entry is (re)written when NullWave starts. Without one GNOME shows a gear instead of the logo.</summary>
+    public static void RegisterLinux()
     {
-        var appImage = Environment.GetEnvironmentVariable("APPIMAGE");
-        if (!OperatingSystem.IsLinux() || string.IsNullOrEmpty(appImage)) return;
+        if (!OperatingSystem.IsLinux()) return;
+        var packaged = File.Exists("/usr/share/applications/" + DesktopFileName);
+        if (ProgramForMenu(Environment.GetEnvironmentVariable("APPIMAGE"), Environment.ProcessPath, packaged) is not { } program) return;
         try
         {
             var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "applications");
             var file = Path.Combine(dir, DesktopFileName);
-            var entry = DesktopEntry(appImage, WriteIcon());
+            var entry = DesktopEntry(program, WriteIcon());
             if (File.Exists(file) && File.ReadAllText(file) == entry) return;
             Directory.CreateDirectory(dir);
             File.WriteAllText(file, entry);

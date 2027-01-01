@@ -80,6 +80,35 @@ public sealed class PhoneExportTests : IDisposable
         Assert.Contains("\nA/Two.m4a", File.ReadAllText(Path.Combine(Out, "Mix_2.m3u8")));
     }
 
+    [Fact]
+    public async Task Playlists_are_also_written_as_m3u_for_players_that_refuse_m3u8()
+    {
+        Track[] songs = [Song("A", "One"), Song("A", "Two")];
+        await Export(songs, null, ("Vol. 2", songs));
+        await Export(songs, null, ("Vol. 2", songs));
+        Assert.Equal(["Vol. 2.m3u", "Vol. 2.m3u8"], Directory.GetFiles(Out, "Vol*").Select(Path.GetFileName).Order());
+        Assert.Equal(File.ReadAllText(Path.Combine(Out, "Vol. 2.m3u8")), File.ReadAllText(Path.Combine(Out, "Vol. 2.m3u")));
+    }
+
+    [Fact]
+    public async Task Both_files_of_a_playlist_follow_it_in_the_folder_that_updates_itself()
+    {
+        var (a, b) = (Song("A", "One"), Song("A", "Two"));
+        await Sync([a, b], lists: ("Mix", [a]));
+        await Sync([a, b], lists: ("Mix", [a, b]));
+        foreach (var name in new[] { "Mix.m3u8", "Mix.m3u" }) Assert.Contains("A/Two.m4a", File.ReadAllText(Path.Combine(Out, name)));
+        await Sync([a, b]); // the playlist was deleted
+        Assert.Empty(Directory.GetFiles(Out, "Mix*"));
+    }
+
+    [Fact]
+    public async Task A_folder_of_songs_gets_both_kinds_of_playlist()
+    {
+        Directory.CreateDirectory(Out);
+        await new ExportService().ExportToFolderAsync([Song("A", "One")], Out);
+        Assert.Equal(["playlist.m3u", "playlist.m3u8"], Directory.GetFiles(Out, "playlist*").Select(Path.GetFileName).Order());
+    }
+
     // --- the folder that updates itself ---
 
     private readonly System.Collections.Generic.List<string> _recycled = [];
@@ -215,7 +244,7 @@ public sealed class PhoneExportTests : IDisposable
     {
         var (a, b) = (Song("A", "One"), Song("A", "Two"));
         await Sync([a, b], lists: ("Mix", [a, b]));
-        var mix = Directory.GetFiles(Out, "Mix.m3u*").Single();
+        var mix = Directory.GetFiles(Out, "Mix.m3u8").Single();
         var before = File.GetLastWriteTimeUtc(mix);
         await Task.Delay(30);
         await Sync([a, b], lists: ("Mix", [a, b]));
@@ -231,7 +260,7 @@ public sealed class PhoneExportTests : IDisposable
     {
         var a = Song("A", "One");
         await Sync([a], lists: ("Mix", [a]));
-        var mix = Directory.GetFiles(Out, "Mix.m3u*").Single();
+        var mix = Directory.GetFiles(Out, "Mix.m3u8").Single();
         File.WriteAllText(mix, "mine");
         await Sync([a], lists: ("Mix", [a]));
         await Sync([a]);

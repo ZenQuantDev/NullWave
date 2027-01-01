@@ -50,6 +50,7 @@ public partial class LibraryService
                     track.FilePath = to;
                     if (!_db.TryUpdate(track)) { track.FilePath = from; File.Move(to, from); continue; }
                     FileOperationJournal.Instance.Record(FileOpType.Move, from, to, track.Id);
+                    LyricsFile.Follow(from, to);
                     StateVersion++;
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

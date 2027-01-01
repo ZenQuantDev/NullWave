@@ -2,6 +2,7 @@ using System;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
+using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.VisualTree;
 
@@ -16,6 +17,16 @@ public sealed class KeptList : ListBox
     protected override Type StyleKeyOverride => typeof(ListBox);
 
     internal void Keep(Control row) => LogicalChildren.Add(row);
+
+    /// <summary>With the arrow keys Avalonia moves the focus as if the row was clicked, so its ring stayed away.</summary>
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        if (!e.Handled || e.Key is not (Key.Up or Key.Down or Key.PageUp or Key.PageDown or Key.Home or Key.End)) return;
+        if (TopLevel.GetTopLevel(this)?.FocusManager is not { } focus || focus.GetFocusedElement() is not ListBoxItem row || row.Classes.Contains(":focus-visible")) return;
+        focus.Focus(null); // the same row cannot be focused twice
+        row.Focus(NavigationMethod.Directional);
+    }
 }
 
 /// <summary>Shows the item of a row of a <see cref="KeptList"/>. A list empties a row that left the screen before the next item gets it,
