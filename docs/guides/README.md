@@ -2,7 +2,7 @@
 
 One short record per feature of 0.7.2: what exists, where the code is, the rules that still apply and what is open. **What** a feature is for is in [NEXT-FEATURES.md](../NEXT-FEATURES.md); the state of the whole version is in [PLAN-0.7.2.md](../PLAN-0.7.2.md).
 
-All are built except 17 (dropped). 12 has only its code, 19 waits for a real file. **Hidden** means `DevMode.ShowFutureFeatures`.
+All are built except 17 (dropped). 12 has only its code, 19 read a real file well and waits for the owner's try in the app. **Hidden** means `DevMode.ShowFutureFeatures`.
 
 ## Index
 
@@ -26,7 +26,7 @@ All are built except 17 (dropped). 12 has only its code, 19 waits for a real fil
 | [16 Settings as a file](16-settings-file.md) | everyone | Russian and dark |
 | [17 Spotify as a plugin](17-spotify-plugin.md) | - | dropped, replaced by 19 |
 | [18 Free sources instead of paid ones](18-free-sources.md) | everyone | signing two plugins |
-| [19 Playlists from Spotify's data file](19-spotify-playlists-file.md) | hidden | a real file |
+| [19 Playlists from Spotify's data file](19-spotify-playlists-file.md) | hidden | the owner's try in the app |
 
 ## How to use a guide
 

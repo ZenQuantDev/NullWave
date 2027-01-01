@@ -1,24 +1,22 @@
-# Handoff (27-Dec-2026)
+# Handoff (01-Jan-2027)
 
 The one summary of the current state; other docs point here. Read this, then [PROJECT.md](PROJECT.md) (rules and decisions), then [ROADMAP.md](../ROADMAP.md) (all open work).
-Branches: `dev/v0.7.0` (release 02-Jan-2027), `dev/v0.7.1` (about 18-Jan-2027) and `dev/v0.7.2` (new features). Finished work is in [CHANGELOG.md](../CHANGELOG.md).
+Branches: `main` (0.7.0, released 01-Jan-2027), `dev/v0.7.0` (kept for its history), `dev/v0.7.1` (about 18-Jan-2027) and `dev/v0.7.2` (new features). Finished work is in [CHANGELOG.md](../CHANGELOG.md).
 The docs were cleaned up on 23-Dec-2026: older records, diaries and full specs of built features are in git at commit `d6c77f2` (`git show d6c77f2:docs/<file>`).
 
 ## Start here
 
-**Now (01-Jan-2027): 0.7.1 is ready, apart from the owner's hand tests.** What was fixed, how it was checked and the 8 things to try: [PLAN-0.7.1-FIXES.md](PLAN-0.7.1-FIXES.md). Work goes on in `dev/v0.7.3`; nothing more is built here.
-- **Fixed:** Spotify links, Rebuild and `_orphans`, a library that was read only in part, the dot of "feat.", saves while the database is busy, the freeze during downloads, the queue, two security gaps. Faster: adding, removing and undoing many songs. Seven small bugs are left to 0.7.2.
-- **Release on 18-Jan-2027:** the owner tries the 8 things, then 0.7.1 moves onto `main` as `release/v0.7.1`. The text of the release is [RELEASE-NOTES-0.7.1.md](RELEASE-NOTES-0.7.1.md); a banner is not made yet. The Reddit post is better after that.
+**Now (01-Jan-2027): work goes on in `dev/v0.7.1`,** where the bugs of 0.7.0 are fixed with the code of this branch. Read `docs/PLAN-0.7.1-FIXES.md` and `docs/HANDOFF.md` **there**. Nothing changes here until 0.7.1 is released; then this branch moves onto `main` once.
 
 **What goes where (owner, 25-Dec-2026):**
 
 | Version | What | State |
 |---|---|---|
-| 0.7.0, branch `dev/v0.7.0` | nothing more | **closed**: no commits, on either session. Only the release is left (step 4 below) |
+| 0.7.0, `main` | nothing more | **released 01-Jan-2027**. The branch `dev/v0.7.0` stays, without new commits |
 | 0.7.1, branch `dev/v0.7.1` | bug fixes and similar, and what is already built there | open for fixes. No new features |
 | 0.7.2, branch `dev/v0.7.2` | new features: the 14 in [NEXT-FEATURES.md](NEXT-FEATURES.md), records in [guides/](guides/README.md) | all 14 are built (26-Dec-2026, Windows laptop; the wallpapers only as code), most hidden behind `--dev`. Also built: free sources instead of Last.fm, and playlists from Spotify's data file (hidden). Then seven audits: 27 bugs fixed, a faster start, sidebar, song list and import, one font. Then the fixes of the owner's hand tests and a second speed round (remove, undo and sort thousands of songs). 3448 tests pass on Windows and Fedora, Debug and Release build without warnings on Fedora (27-Dec-2026); not tried by hand on Fedora. **All committed and pushed** (26 and 27-Dec-2026). Then a review on Fedora and the old bugs, 3523 tests pass on Fedora, version set to 0.7.2 (27-Dec-2026). What to check: [TESTING.md](TESTING.md), part 9. State and what comes next: [PLAN-0.7.2.md](PLAN-0.7.2.md) |
 
-**What a new session does next:** nothing by itself. Ask the owner. **Review findings of 27-Dec-2026:** fixed; what is still open, and what can be done next, is in [PLAN-0.7.2.md](PLAN-0.7.2.md#review-on-fedora-27-dec-2026). Waiting are the owner's look at 0.7.2 ([PLAN-0.7.2.md](PLAN-0.7.2.md), "Waits for the owner"), the release of 0.7.0 on 02-Jan-2027 (step 4) and what is listed under "Waiting for the owner".
+**What a new session does next:** nothing by itself. Ask the owner. **Review findings of 27-Dec-2026:** fixed; what is still open, and what can be done next, is in [PLAN-0.7.2.md](PLAN-0.7.2.md#review-on-fedora-27-dec-2026). Waiting are the owner's look at 0.7.2 ([PLAN-0.7.2.md](PLAN-0.7.2.md), "Waits for the owner") and what is listed under "Waiting for the owner".
 **Known bugs:** the ones left open after 0.7.0 are fixed in 0.7.2 (27-Dec-2026), except a rare loud start of a crossfade on Linux that could not be reproduced. See [FEDORA-BUGS.md](FEDORA-BUGS.md).
 
 **State.** 0.7.0 is released.
@@ -54,7 +52,7 @@ Who does what: the Windows session has the website, the front end, `dev/v0.7.1` 
 
 **0.7.1 (branch `dev/v0.7.1`, target about 18-Jan-2027; owner, 23-Dec-2026):** main topic **pairing**, for own devices and friends: plan, steps and ideas in [PAIRING.md](PAIRING.md) (parts may ship in 0.7.2 or 0.7.3).
 **Deadline (owner, 24-Dec-2026): most features are finished by 04-Jan-2027.** After that the owner has no time for big work, so everything that needs them (trying the app, choosing designs, sign-ups, texts) comes before that day.
-**Open, owner decides in January:** does 0.7.1 wait for pairing, or does pairing move to 0.7.2 if it is not tested in time? Not decided on 24-Dec-2026, and the rule of 25-Dec-2026 (new features to 0.7.2) did not name pairing; ask again around 10-Jan-2027.
+**Pairing stays hidden in 0.7.1** (owner, 01-Jan-2027): the release does not wait for it.
 **New features go to 0.7.2** (owner, 25-Dec-2026; before that five of them were to be built hidden in the 0.7.1 branch): song history, sync, full-screen player, yearly recap, downloadable wallpapers, system notifications and eight more. Designs: [NEXT-FEATURES.md](NEXT-FEATURES.md); what was built: [guides/](guides/README.md); background: [FUTURE-DESIGN 27](FUTURE-DESIGN.md).
 **New rule:** compact commits, at most 10-12 a day, urgent ones not counted ([PROJECT.md](PROJECT.md), "Standing rules").
 State 25-Dec-2026, pushed, with the app code of 0.7.0 merged in (Debug and Release without warnings, 2727 tests pass on Windows and Fedora); the full list is in `ROADMAP.md`:
@@ -76,8 +74,6 @@ The owner approves the release by hand.
 
 **Waiting for the owner:**
 - **0.7.1 and the fixes of 0.7.2** (27-Dec-2026): some fixes made on `dev/v0.7.2` are for bugs that 0.7.1 has too ("Sweep orphaned files" and "Repair paths" with a partly read library, "feat." in tags: [PLAN-0.7.2.md](PLAN-0.7.2.md#audit-of-the-five-commits-26-dec-2026)). Should they be ported, or does 0.7.1 ship without them?
-- **Release reminder:** a scheduled task ("NullWave 0.7.0 release day") writes to the owner on 02-Jan-2027 at 10:00 (UTC+4). The PC has to be on with Remote Control running. It only reads.
-  Its text still names the "Rebase and merge" button: follow step 4 above instead.
 - **0.7.2:** look at the finished features. What each one waits for: [PLAN-0.7.2.md](PLAN-0.7.2.md).
 - **Copied links** (0.7.1): the Add box and Profile offer what you copied, and nothing is looked up before you press the button. `PRIVACY.md` says so. In 0.7.0 reading the clipboard does nothing.
 - **Website:** public since 01-Jan-2027: <https://zenquantdev.github.io/NullWave/>, in the repository's "Website" field, confirmed in Google Search Console with a tag in `site/template.html` (keep it), `sitemap.xml` sent.

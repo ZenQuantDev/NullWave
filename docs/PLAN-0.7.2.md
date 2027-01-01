@@ -27,7 +27,7 @@ What is being built on `dev/v0.7.2`, in which order, what was found while checki
 | 16 | Library sync | [14](guides/14-library-sync.md) | hidden | **built, not properly verified** (owner, 26-Dec-2026): never run with two real devices. Tried with two copies of NullWave on this PC: pairing, preview, first sync both ways, by itself within a minute, a conflict in the settings, a playlist deleted on one side, one of them offline, Russian, black theme, nothing with `--release-view`. A look for changes takes 30 to 60 ms with 5,000 songs, the first sync under a second. Not tried: two real devices, Linux |
 | - | Spotify plugin | [17](guides/17-spotify-plugin.md) | - | **dropped** by the owner (26-Dec-2026), replaced by 18 |
 | 17 | Free sources instead of Last.fm | [18](guides/18-free-sources.md) | yes | **done** (26-Dec-2026), all 4 tasks. 20 public songs: 19 with tags. Tried in the app: photos with credit (light, dark, Russian, offline), similar artists, Spotify song and album link. Also fixed: no Spotify link worked at all. Not checked: the tooltip in the profile by hand, a run over a large library. |
-| 18 | Playlists from Spotify's data file | [19](guides/19-spotify-playlists-file.md) | hidden | **done except the real file** (26-Dec-2026), tasks 1 to 3. 30 new public songs: 27 found, none wrong. Tried in the app with made-up files: 3 playlists with search, 30 playlists with 3,000 songs, Stop, consent refused, dark, Russian. Not checked: a real file, hundreds of searches in one go. |
+| 18 | Playlists from Spotify's data file | [19](guides/19-spotify-playlists-file.md) | hidden | **done except the owner's try in the app**, tasks 1 to 3 (26-Dec-2026). A real file was read on 01-Jan-2027 without changes to the code: 4 playlists with 188 songs and 23 liked songs, none skipped. 30 new public songs: 27 found, none wrong. Tried in the app with made-up files: 3 playlists with search, 30 playlists with 3,000 songs, Stop, consent refused, dark, Russian. Not checked: a real file, hundreds of searches in one go. |
 
 After the 16 features: 3222 tests passed then; now 3448 ([review](#review-on-fedora-27-dec-2026)).
 
@@ -81,7 +81,7 @@ On Linux the look for a running Steam game (noted above) also runs on the window
 3. **Quieter while friends talk:** is Discord's own Attenuation enough? Then this one can go.
 4. **Wallpapers:** 39 are chosen (all of [the 40](https://claude.ai/artifact/GopDGyRfdU4aGvk4kJVhw6) except number 15). Ready in `Desktop\NullWave-wallpapers`: files, previews, `SOURCES.md` and the list. Left for the owner: make the repository, sign the list.
 5. **Library sync:** the rules are approved and it is built. Left: two real devices for a week, with a backup of both libraries before.
-6. **Order "Account data" at Spotify** (free, takes some days) and give Claude the ZIP: the last task of [guide 19](guides/19-spotify-playlists-file.md). Then decide whether everybody gets it.
+6. **Playlists from Spotify:** the real file reads well (01-Jan-2027). Try the import in the app with `--dev`, then decide whether everybody gets it ([guide 19](guides/19-spotify-playlists-file.md)).
 7. **Take a look** at everything under "Decisions made while building", which was decided without the owner.
 
 ## Next (27-Dec-2026)
@@ -91,16 +91,16 @@ On Linux the look for a running Steam game (noted above) also runs on the window
 **Can be done next without the owner's hands:**
 - A logo in the Linux dock for the portable `tar.gz` and for a run from the source folder: GNOME shows a gear, because only the AppImage writes a `.desktop` file (seen by the owner from the source folder; the `tar.gz` by reading the code).
 - The points under "Left as they are" in the review, if wanted.
-- Carry the fixes that 0.7.1 needs too over to `dev/v0.7.1` (only with the owner's yes).
+- Carry the fixes that 0.7.1 needs too over to `dev/v0.7.1`: started on 01-Jan-2027, state in `docs/PLAN-0.7.1-FIXES.md` on that branch.
 
 In this order. Nothing here is started without the owner's word. Before any hand test of sync: back up both libraries, and use libraries that were never synced.
 
 1. **The owner tries the last fixes:** [TESTING.md](TESTING.md), part 9, "Check these first". Not tried by anyone: a SoundCloud short link against the real site, a click on a real Linux notification, the larger lyrics line and the dropped row on screen, anything of this on Windows.
-2. **02-Jan-2027: release 0.7.0** (the only fixed date): [HANDOFF.md](HANDOFF.md), "Next, in this order", step 4.
-3. **Before 04-Jan-2027**, while the owner has time: order the Spotify "Account data" file now (it takes days); then the phone folder with Samsung Music, a real Discord call, a real game, library sync on two devices (backups first), the wallpapers repository, and signing MusicBrainz 1.2.0 and Last.fm 1.0.1 (after that, take `nullwave-store.key` out of the project folder again).
+2. **0.7.0 is released** (01-Jan-2027).
+3. **Before 04-Jan-2027**, while the owner has time: try the Spotify import; then the phone folder with Samsung Music, a real Discord call, a real game, library sync on two devices (backups first), the wallpapers repository, and signing MusicBrainz 1.2.0 and Last.fm 1.0.1 (after that, take `nullwave-store.key` out of the project folder again).
 4. **Left to build in 0.7.2:** `.m3u` playlists for the phone (after the phone test) and a short Syncthing page in Help.
 5. **Left to look into:** the window stops answering for 2 to 6 s during several downloads; the MusicBrainz plugin's `JsonReaderException`; games outside Steam; a choice of full-screen backgrounds; Fedora.
-6. **0.7.1, about 18-Jan-2027:** Deezer out of the signed list before it is published; decide about pairing around 10-Jan.
+6. **0.7.1, about 18-Jan-2027:** Deezer out of the signed list before it is published; pairing stays hidden (owner, 01-Jan-2027).
 7. **0.7.3:** send songs straight to a phone over USB.
 
 ## First hand test (26-Dec-2026)

@@ -1,6 +1,6 @@
 # Guide 19: Playlists from Spotify's data file
 
-**State:** tasks 1 to 3 built on 26-Dec-2026, **hidden**. Task 4 waits for a real file. It replaces the [Spotify plugin](17-spotify-plugin.md).
+**State:** tasks 1 to 3 built on 26-Dec-2026, **hidden**. Task 4: a real file was read on 01-Jan-2027 without changes to the code: 4 playlists with 188 songs and 23 liked songs, none skipped. Left: the owner tries the import in the app and decides whether everybody gets it. It replaces the [Spotify plugin](17-spotify-plugin.md).
 
 ## What it does
 
@@ -30,11 +30,11 @@
 
 ### Task 4: The real file
 
-- [ ] The owner orders "Account data" at Spotify and gives Claude the ZIP. Only the field names of the two files are looked at; nothing else is opened.
+- [x] The owner orders "Account data" at Spotify and gives Claude the ZIP (01-Jan-2027). Only the field names of the two files are looked at; nothing else is opened.
 - [ ] Compare with the reader, above all liked songs and local files, and correct the reader and its test samples.
 - [ ] Then ask the owner whether everybody gets it. If yes: `CHANGELOG.md`, `GUIDE.md`, `README.md`, a line in `PRIVACY.md` that the file is only read here.
 
-**Not checked:** a real file of today, the liked songs' format, searching hundreds of songs in one go. While the search runs, the main window is blocked by this one; music keeps playing.
+**Not checked:** the import of the real file in the app, searching hundreds of songs in one go. While the search runs, the main window is blocked by this one; music keeps playing.
 
 ## Not in it
 
