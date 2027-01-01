@@ -26,7 +26,7 @@ Search inside them; the longer ones start with a table of contents.
 | [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md) | Colours, type, layout, motion and picture rules for the app and the website |
 | [SITE-SEASONS.md](SITE-SEASONS.md) | Plan for the website through the year: seasons, holidays, special days, order of work |
 | [UX-REVIEW.md](UX-REVIEW.md) | Look and usability rules, and what is still open |
-| [RELEASE-NOTES-0.7.0.md](RELEASE-NOTES-0.7.0.md) | Text of the GitHub release (the Release workflow uses it) |
+| [RELEASE-NOTES-0.7.0.md](RELEASE-NOTES-0.7.0.md), [0.7.1](RELEASE-NOTES-0.7.1.md), [0.7.2](RELEASE-NOTES-0.7.2.md) | Text of the GitHub release (the Release workflow uses it) |
 | [CODE-SIGNING-POLICY.md](CODE-SIGNING-POLICY.md) | Who may sign releases and how |
 
 Outside docs: [README](../README.md), [ROADMAP](../ROADMAP.md), [CHANGELOG](../CHANGELOG.md), [CONTRIBUTING](../CONTRIBUTING.md),

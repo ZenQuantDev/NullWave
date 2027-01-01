@@ -73,7 +73,7 @@ public sealed class LinuxToastSinkTests
     }
 
     [Fact]
-    public void A_desktop_that_does_not_answer_is_hung_up_on_and_left_alone_for_a_while()
+    public async Task A_desktop_that_does_not_answer_is_hung_up_on_and_left_alone_for_a_while()
     {
         if (OperatingSystem.IsWindows()) return;
         var dir = Directory.CreateTempSubdirectory("nw-bus-").FullName;
@@ -82,10 +82,18 @@ public sealed class LinuxToastSinkTests
             using var listener = new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
             listener.Bind(new UnixDomainSocketEndPoint(Path.Combine(dir, "bus")));
             listener.Listen(2);
-            var sink = new LinuxToastSink("unix:path=" + Path.Combine(dir, "bus"));
+            var address = "unix:path=" + Path.Combine(dir, "bus");
+            var sink = new LinuxToastSink(address);
 
-            Assert.False(sink.Show("Title", "Text"));
+            var first = Stopwatch.StartNew();
+            var show = Task.Run(() => sink.Show("Title", "Text"));
+            if (await Task.WhenAny(show, Task.Delay(10_000)) != show) Assert.Fail("Show itself does not come back. " + await WhyAsync(address));
+            Assert.False(await show);
+            first.Stop();
 
+            // Accept alone would wait for ever if NullWave never called.
+            if (!listener.Poll(TimeSpan.FromSeconds(5), SelectMode.SelectRead))
+                Assert.Fail($"NullWave did not call the desktop; Show took {first.Elapsed}. " + await WhyAsync(address));
             using var desktop = listener.Accept();
             desktop.ReceiveTimeout = 5000; // throws while NullWave keeps the connection open
             var buffer = new byte[256];
@@ -96,5 +104,16 @@ public sealed class LinuxToastSinkTests
             Assert.True(second.Elapsed < TimeSpan.FromMilliseconds(500), $"the window waited again: {second.Elapsed}");
         }
         finally { Directory.Delete(dir, true); }
+    }
+
+    /// <summary>What the D-Bus library says about this address, each step with its time.</summary>
+    private static async Task<string> WhyAsync(string address)
+    {
+        var (time, connection) = (Stopwatch.StartNew(), new DBusConnection(address));
+        var problem = await Record.ExceptionAsync(() => connection.ConnectAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(3)));
+        var connected = time.Elapsed;
+        var closing = Task.Run(connection.Dispose);
+        var closed = await Task.WhenAny(closing, Task.Delay(3000)) == closing;
+        return $"Connecting: {connected}, {problem?.ToString() ?? "no error"}; closing {(closed ? "works" : "hangs")}.";
     }
 }

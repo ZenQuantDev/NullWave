@@ -6,7 +6,8 @@ The docs were cleaned up on 23-Dec-2026: older records, diaries and full specs o
 
 ## Start here
 
-**Now (01-Jan-2027): this is `dev/v0.7.3`,** made from `dev/v0.7.2`, for bug fixes and improvements overall (owner). The version still says 0.7.2. The owner starts each topic; ideas: [PLAN-0.7.2.md](PLAN-0.7.2.md), "Next", and `ROADMAP.md`.
+**Now (01-Jan-2027): this is `dev/v0.7.3`,** made from `dev/v0.7.2`, for bug fixes and improvements overall (owner). The version still says 0.7.2. The owner starts each topic; the list: [PLAN-0.7.3.md](PLAN-0.7.3.md).
+- **0.7.1 and 0.7.2 are finished and pushed (01-Jan-2027): no commits there any more** (owner). Both wait only for the owner's hand tests and their release. The 8 tests of 0.7.1 are in `docs/PLAN-0.7.1-FIXES.md` on `dev/v0.7.1`, those of 0.7.2 in [TESTING.md](TESTING.md), part 9. Neither has a banner yet.
 - **Done in 0.7.3 (01-Jan-2027, Windows laptop):**
   - The app no longer stalls for seconds during several downloads (cause and numbers: [PLAN-0.7.2.md](PLAN-0.7.2.md), "Seen in the log"). A download started with the play button was measured too: no hitch over 0.25 s.
   - The search for songs of a playlist file stops at once when YouTube blocks it; it could start a few more lookups. This also made `SongFinderTests.Five_failures...` unreliable.
@@ -16,11 +17,10 @@ The docs were cleaned up on 23-Dec-2026: older records, diaries and full specs o
   - Debug and Release build without warnings, all 3536 tests pass on Windows. Not run on Linux by hand.
 - **Everything that can go into 0.7.3, with the approved Docker checks, the dates of the three releases and the wish for a one-click release: [PLAN-0.7.3.md](PLAN-0.7.3.md).**
 - **Next in 0.7.3, in this order:**
-  1. Before 18-Jan-2027: copy the big fixes and speed-ups to `dev/v0.7.1`, once (list in PLAN-0.7.3). Otherwise work only on this branch (owner, 01-Jan-2027).
+  1. Before 18-Jan-2027: design the one-click release (PLAN-0.7.3, "Releasing with one click").
   2. On the Fedora laptop: run the tests, try five downloads at once, and look at the gear instead of the logo in the dock (`tar.gz`).
   3. Owner decides: "Send to phone" straight over USB (a new feature, not looked into yet).
   4. Keep an eye on `SettingsViewBindingTests.A_painting_ends_the_slideshow...`: it failed once on 0.7.1 and the error was not written down. Save the output if it happens again.
-- **`dev/v0.7.1` and `dev/v0.7.2` are left alone** (owner), except for the one copy of the big fixes into 0.7.1 (above). The big bugs of 0.7.0 are fixed on `dev/v0.7.1`. Smaller ones (the queue, seven small bugs) are still open there, but already fixed here. State: `docs/PLAN-0.7.1-FIXES.md` on that branch.
 - **Order of release stays 0.7.1, 0.7.2, 0.7.3:** the updater only offers higher numbers. Each branch moves onto `main` after the one before it is released.
 
 **What goes where (owner, 25-Dec-2026):**
@@ -28,7 +28,7 @@ The docs were cleaned up on 23-Dec-2026: older records, diaries and full specs o
 | Version | What | State |
 |---|---|---|
 | 0.7.0, `main` | nothing more | **released 01-Jan-2027**. The branch `dev/v0.7.0` stays, without new commits |
-| 0.7.1, branch `dev/v0.7.1` | bug fixes and similar, and what is already built there | open for fixes. No new features |
+| 0.7.1, branch `dev/v0.7.1` | bug fixes and similar, and what is already built there | **finished**, release 18-Jan-2027 |
 | 0.7.2, branch `dev/v0.7.2` | new features: the 14 in [NEXT-FEATURES.md](NEXT-FEATURES.md), records in [guides/](guides/README.md) | all 14 are built (26-Dec-2026, Windows laptop; the wallpapers only as code), most hidden behind `--dev`. Also built: free sources instead of Last.fm, and playlists from Spotify's data file (hidden). Then seven audits: 27 bugs fixed, a faster start, sidebar, song list and import, one font. Then the fixes of the owner's hand tests and a second speed round (remove, undo and sort thousands of songs). 3448 tests pass on Windows and Fedora, Debug and Release build without warnings on Fedora (27-Dec-2026); not tried by hand on Fedora. **All committed and pushed** (26 and 27-Dec-2026). Then a review on Fedora and the old bugs, 3523 tests pass on Fedora, version set to 0.7.2 (27-Dec-2026). What to check: [TESTING.md](TESTING.md), part 9. State and what comes next: [PLAN-0.7.2.md](PLAN-0.7.2.md) |
 
 **What a new session does next:** nothing by itself. Ask the owner. **Review findings of 27-Dec-2026:** fixed; what is still open, and what can be done next, is in [PLAN-0.7.2.md](PLAN-0.7.2.md#review-on-fedora-27-dec-2026). Waiting are the owner's look at 0.7.2 ([PLAN-0.7.2.md](PLAN-0.7.2.md), "Waits for the owner") and what is listed under "Waiting for the owner".

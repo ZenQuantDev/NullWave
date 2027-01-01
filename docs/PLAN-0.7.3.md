@@ -16,8 +16,7 @@ No new features yet. Done on 01-Jan-2027 ([PLAN-0.7.2.md](PLAN-0.7.2.md), "Speed
 | 0.7.2 | about 31-Jan-2027 | the new features that are built ([PLAN-0.7.2.md](PLAN-0.7.2.md)) |
 | 0.7.3 | 12-Feb-2027 | this list |
 
-- Daily work stays on the newest branch, `dev/v0.7.3`. Its code already has everything of the other two (checked 01-Jan-2027: a trial merge of `dev/v0.7.1` changes three lines of one test file, and docs).
-- **Copied to `dev/v0.7.1` once, before 18-Jan:** the stall during several downloads, the two security gaps, the speed-ups, and the queue bugs (Task 6 of `docs/PLAN-0.7.1-FIXES.md` on that branch). Line for line, with a trial merge against both newer branches. 0.7.2 gets them when it moves onto the released 0.7.1.
+- **0.7.1 and 0.7.2 are finished and pushed (01-Jan-2027).** Work goes on only here. This branch already has all code of both: a trial merge of `dev/v0.7.1`, with this branch winning, changes nothing.
 - After each release the next branch moves onto `main`.
 
 **Releasing with one click** (owner, 01-Jan-2027; to be prepared later, before 18-Jan). Today a tag builds a draft and waits for the owner's approval (`release.yml`), but moving the branch onto `main`, the version, the tag and the release notes are done by hand. Wanted: one button in GitHub Actions that checks all of this, and the owner only approves. Design first.
@@ -28,7 +27,7 @@ No new features yet. Done on 01-Jan-2027 ([PLAN-0.7.2.md](PLAN-0.7.2.md), "Speed
 |---|---|---|---|
 | 1.1 | Hand tests: [TESTING.md](TESTING.md), part 9, "Check these first" | owner | S |
 | 1.2 | Old laptop (i3): start time, memory, five downloads, 30 minutes of music. Folder `Desktop\NullWave-i3` | owner | S |
-| 1.3 | Plugin store: take Deezer out of the list, sign MusicBrainz 1.2.0 and Last.fm 1.0.1, publish the list | Claude prepares, owner signs | S |
+| 1.3 | Plugin store: the 19 signed packages (`artifacts/store/`) were not found on the PC on 01-Jan-2027; if they are lost, pack again without Deezer, sign MusicBrainz 1.2.0 and Last.fm 1.0.1, publish the list | Claude prepares, owner signs | S |
 | 1.4 | Version number, name (a painting), changelog in plain words, release notes | Claude, owner picks the name | S |
 | 1.5 | Move onto `main` by pull request, all checks green | Claude, after a yes | M |
 | 1.6 | Fedora: tests, five downloads at once | owner or Docker (part 2) | S |
