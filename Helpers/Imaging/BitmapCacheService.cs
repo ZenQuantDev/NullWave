@@ -167,15 +167,16 @@ public static class BitmapCacheService
                     ThumbSidecar.DeleteFor(path);
                 }
 
+                if (!ImageLoad.Fits(path)) return null;
                 ThumbSidecar.ScheduleBuild(path);
                 using var fs = File.OpenRead(path);
                 return Bitmap.DecodeToWidth(fs, width);
             }
-            return new Bitmap(path);
+            return ImageLoad.Fits(path) ? new Bitmap(path) : null;
         }
         catch
         {
-            try { return new Bitmap(path); } catch { return null; }
+            try { return ImageLoad.Fits(path) ? new Bitmap(path) : null; } catch { return null; }
         }
     }
 

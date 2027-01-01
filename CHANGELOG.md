@@ -8,6 +8,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Fixed
 
 - NullWave no longer stops reacting for seconds while several songs download at once.
+- Removing thousands of songs no longer freezes the window for a second or two, also while a long list plays.
+- A song that is twice in a playlist no longer stays there once after it was merged with a duplicate.
+
+### Security
+
+- A small picture file that claims a huge size (over 120 megapixels) is no longer opened; it could fill the memory.
+- Windows: started from another folder, NullWave no longer runs a yt-dlp or ffmpeg that lies in that folder.
+
+### Changed
+
+- A song added from a YouTube link shows in the library in about 4 seconds instead of 7.
 
 ## [0.7.2] - not released yet
 

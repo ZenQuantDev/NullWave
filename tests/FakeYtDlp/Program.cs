@@ -20,6 +20,11 @@ switch (mode)
         File.WriteAllText(fakeFile, "fake audio data");
         Console.WriteLine(fakeFile);
         break;
+    case "lookup": // one song; every question is written down. "FAST" in the link: the quick way fails
+        File.AppendAllText(Path.Combine(outDir, "asked.log"), (Array.IndexOf(args, "--extractor-args") >= 0 ? "quick " : "full ") + args[^1] + "\n");
+        if (args[^1].Contains("FAST") && Array.IndexOf(args, "--extractor-args") >= 0 || args[^1].Contains("GONE")) { Console.Error.WriteLine("ERROR: not available"); Environment.Exit(1); }
+        Console.WriteLine($"A Song\nAn Artist\n{(args[^1].Contains("NOCOVER") ? "http://127.0.0.1:9/cover.jpg" : "NA")}\n{(args[^1].Contains("NOLENGTH") ? "NA" : "213")}");
+        break;
     case "playlist": // the list itself, then a normal download for each track
         if (Array.IndexOf(args, "--flat-playlist") >= 0)
         {
@@ -32,7 +37,7 @@ switch (mode)
         break;
     case "soundcloud_set_hangs":
     case "soundcloud_set": // SoundCloud lists some songs of a set as a bare link; their names come from a second question
-        if (Array.IndexOf(args, "--flat-playlist") >= 0) { Console.WriteLine("{\"id\":\"47127631\",\"url\":\"https://api-v2.soundcloud.com/tracks/47127631\"}"); break; }
+        if (Array.IndexOf(args, "--flat-playlist") >= 0) { var id = args[^1].EndsWith("other-set") ? "47127632" : "47127631"; Console.WriteLine($"{{\"id\":\"{id}\",\"url\":\"https://api-v2.soundcloud.com/tracks/{id}\"}}"); break; }
         if (mode == "soundcloud_set_hangs") goto case "hang";
         if (Array.IndexOf(args, "--no-download") >= 0) { Console.WriteLine("Real Name\nReal Artist\nNA\n60"); break; }
         goto case "success";

@@ -240,7 +240,7 @@ public sealed class PlayerShuffleTests
     public Task Songs_taken_out_of_a_playlist_are_not_played_from_it_or_its_sorted_copy(bool own) => WithPlayer(p => p.QueueAutoFillSize = 20, (player, library, _, _) =>
     {
         var list = Songs(6); var songs = list.Tracks.ToList(); player.PlayPlaylist(list, songs[1]);
-        foreach (var i in new[] { 0, 1, 3 }) { if (own) list.Tracks.Remove(songs[i]); player.ForgetTrackFrom(list.Id, songs[i].Id); }
+        foreach (var i in new[] { 0, 1, 3 }) { if (own) list.Tracks.Remove(songs[i]); player.ForgetTracksFrom(list.Id, [songs[i].Id]); }
         Jobs();
         Assert.Equal([2, 4, 5], Heard(player, songs));
     });
@@ -448,7 +448,7 @@ public sealed class PlayerShuffleTests
     {
         using var db = new DatabaseService();
         var playlists = new PlaylistService(db, library);
-        playlists.TrackPutIn += player.AddedToList; // as the window wires it
+        playlists.TracksPutIn += player.AddedToList; // as the window wires it
         var songs = Songs(4).Tracks.ToList(); foreach (var t in songs) library.Add(t);
         var real = playlists.Create($"Sorted {Guid.NewGuid():N}");
         try
@@ -526,6 +526,30 @@ public sealed class PlayerShuffleTests
         if (ownList) foreach (var i in gone) list.Tracks.Remove(songs[i]);
         foreach (var i in gone) player.ForgetTrack(songs[i].Id);
         Assert.Equal([4, 5, 6, 7], Heard(player, songs));
+    });
+
+    [Fact]
+    public Task Songs_removed_and_merged_together_leave_the_right_ones_to_play() => WithPlayer(p => p.QueueAutoFillSize = 20, (player, library, _, _) =>
+    {
+        var list = Songs(10);
+        var songs = list.Tracks.ToList();
+        player.PlayPlaylist(list, songs[4]);
+        var kept = new Track { Title = "Kept" };
+        player.ForgetTracks([(songs[1].Id, null), (songs[6].Id, kept), (songs[6].Id, null), (songs[8].Id, null), (songs[2].Id, songs[9]), (songs[2].Id, null), (Guid.NewGuid(), null)]); Jobs();
+        Assert.Equal([songs[0], songs[3], songs[4], songs[5], kept, songs[7], songs[9]], list.Tracks);
+        Assert.Equal([songs[5], kept, songs[7], songs[9]], Enumerable.Range(0, 4).Select(_ => Next(player)!));
+    });
+
+    [Fact]
+    public Task A_song_listed_twice_leaves_no_copy_to_play_after_a_merge() => WithPlayer(p => p.QueueAutoFillSize = 20, (player, _, _, _) =>
+    {
+        var list = Songs(4);
+        var songs = list.Tracks.ToList();
+        list.Tracks.Add(songs[1]);
+        player.PlayPlaylist(list, songs[0]);
+        var kept = new Track { Title = "Kept" };
+        player.ForgetTracks([(songs[1].Id, kept), (songs[1].Id, null)]); Jobs();
+        Assert.Equal([songs[0], kept, songs[2], songs[3]], list.Tracks);
     });
 
     [Fact]

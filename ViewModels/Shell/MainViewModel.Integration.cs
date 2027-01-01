@@ -46,7 +46,7 @@ public partial class MainViewModel
 
             // The playlists first: the player may be playing one of them, and a song gone from it can no longer be replaced.
             if (_playlists.ApplyLibraryChanges(changes)) Playlist.Refresh();
-            foreach (var (id, kept) in changes) Player?.ForgetTrack(id, kept);
+            Player?.ForgetTracks(changes);
             foreach (var (id, kept) in changes) if (kept == null) Detail?.CloseIfShowing(id);
         });
     }
@@ -284,8 +284,8 @@ public partial class MainViewModel
         _library.TrackMerged += (oldId, kept) => QueueLibraryChange(oldId, kept);
         _library.TrackRemovedFromLibrary += (_, id) => _downloadService.CancelTrack(id.ToString());
         _library.TrackRemovedFromLibrary += (_, id) => QueueLibraryChange(id, null);
-        _playlists.TrackTakenOut += (list, id) => Player?.ForgetTrackFrom(list, id);
-        _playlists.TrackPutIn += (list, track) => Player?.AddedToList(list, track);
+        _playlists.TracksTakenOut += (list, ids) => Player?.ForgetTracksFrom(list, ids);
+        _playlists.TracksPutIn += (list, tracks) => Player?.AddedToList(list, tracks);
         Playlist.RequestCreatePlaylistName = async () =>
         {
             var dialog = new Views.Dialogs.CreatePlaylistDialog();

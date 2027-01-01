@@ -53,29 +53,58 @@ public partial class PlayerViewModel
     /// <summary>A track removed from the library also leaves the list being played; a merged duplicate is replaced there by
     /// <paramref name="kept"/>. Call it after the playlists were changed: the list can be a playlist itself (already
     /// changed then) or a copy of what a page showed.</summary>
-    public void ForgetTrack(Guid id, Track? kept = null)
+    public void ForgetTrack(Guid id, Track? kept = null) => ForgetTracks([(id, kept)]);
+
+    /// <summary>The same for many at once, in their order; the queue follows once.</summary>
+    public void ForgetTracks(System.Collections.Generic.IReadOnlyCollection<(Guid Id, Track? Kept)> changes)
     {
         if (_activePlaylist == null) return;
-        var index = IndexInList(id);
-        if (kept != null)
+        var tracks = _activePlaylist.Tracks;
+        var listed = ListedIds();
+        var gone = new System.Collections.Generic.HashSet<Guid>();
+        var removed = false;
+        void TakeOut()
         {
-            if (index >= 0 && IndexInList(kept.Id) < 0) _activePlaylist.Tracks[index] = kept;
-            // Only when it took the old place: from elsewhere in the list it would move the place there.
-            if (_listedTrack?.Id == id && IndexInList(kept.Id) == _activePlaylistIndex) _listedTrack = kept;
-            return; // the removal of the duplicate follows
+            for (var i = tracks.Count - 1; i >= 0 && gone.Count > 0; i--)
+                if (gone.Contains(tracks[i].Id)) tracks.RemoveAt(i); // OnListEdited moves the place
+            gone.Clear();
         }
-        if (index >= 0) _activePlaylist.Tracks.RemoveAt(index); // OnListEdited moves the place
-        FollowListEdits(false);
+        foreach (var (id, kept) in changes)
+        {
+            if (kept != null)
+            {
+                TakeOut();
+                if (listed.Contains(id) && listed.Add(kept.Id))
+                {
+                    tracks[IndexInList(id)] = kept;
+                    if (IndexInList(id) < 0) listed.Remove(id); // listed twice: the other copy still has to go
+                }
+                // Only when it took the old place: from elsewhere in the list it would move the place there.
+                if (_listedTrack?.Id == id && IndexInList(kept.Id) == _activePlaylistIndex) _listedTrack = kept;
+                continue; // the removal of the duplicate follows
+            }
+            removed = true;
+            if (listed.Remove(id)) gone.Add(id);
+        }
+        TakeOut();
+        if (removed) FollowListEdits(false);
     }
 
-    /// <summary>The same for a song taken out of one playlist only.</summary>
-    public void ForgetTrackFrom(Guid playlist, Guid id) { if (_activePlaylist?.Id == playlist) ForgetTrack(id); }
-
-    /// <summary>A song added to the playlist that is playing, also when what plays is a sorted or filtered copy of it.</summary>
-    public void AddedToList(Guid playlist, Track track)
+    /// <summary>The same for songs taken out of one playlist only.</summary>
+    public void ForgetTracksFrom(Guid playlist, System.Collections.Generic.IReadOnlyCollection<Guid> ids)
     {
-        if (_activePlaylist?.Id == playlist && IndexInList(track.Id) < 0) _activePlaylist.Tracks.Add(track);
+        if (_activePlaylist?.Id == playlist) ForgetTracks(ids.Select(id => (id, (Track?)null)).ToList());
     }
+
+    /// <summary>Songs added to the playlist that is playing, also when what plays is a sorted or filtered copy of it.</summary>
+    public void AddedToList(Guid playlist, System.Collections.Generic.IReadOnlyCollection<Track> tracks)
+    {
+        if (_activePlaylist?.Id != playlist) return;
+        var listed = ListedIds();
+        foreach (var track in tracks) if (listed.Add(track.Id)) _activePlaylist.Tracks.Add(track);
+    }
+
+    private System.Collections.Generic.HashSet<Guid> ListedIds() => _activePlaylist!.Tracks.Select(t => t.Id).ToHashSet();
 
     // In list order: songs already played out of their turn, or taken out of the queue, are passed over
     // until the person picks a song again. Not used while shuffled: the deck does that there.

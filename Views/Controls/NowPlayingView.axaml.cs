@@ -195,7 +195,7 @@ public partial class NowPlayingView : UserControl
             using (var data = SKData.Create(file))
             using (var codec = SKCodec.Create(data))
             {
-                if (codec == null) return default;
+                if (codec == null || !ImageLoad.Fits(codec)) return default;
                 (width, height) = (codec.Info.Width, codec.Info.Height);
             }
             file.Position = 0;

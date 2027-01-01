@@ -156,7 +156,7 @@ public sealed class SyncServiceTests : IDisposable
         _theirs.Lists[mine.Id] = _theirs.Lists[mine.Id] with { Songs = [ids[2], ids[0]], Name = "Best" };
 
         var taken = new List<Guid>();
-        _playlists.TrackTakenOut += (_, id) => taken.Add(id);
+        _playlists.TracksTakenOut += (_, ids) => taken.AddRange(ids);
         _sync.Run(Peer, Sent());
         Assert.Same(mine, _playlists.GetAll().Single());
         Assert.Equal(("Best", "c a"), (mine.Name, string.Join(" ", mine.Tracks.Select(t => t.Title))));

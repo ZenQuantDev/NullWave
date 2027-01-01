@@ -11,7 +11,9 @@ The docs were cleaned up on 23-Dec-2026: older records, diaries and full specs o
   - The app no longer stalls for seconds during several downloads (cause and numbers: [PLAN-0.7.2.md](PLAN-0.7.2.md), "Seen in the log"). A download started with the play button was measured too: no hitch over 0.25 s.
   - The search for songs of a playlist file stops at once when YouTube blocks it; it could start a few more lookups. This also made `SongFinderTests.Five_failures...` unreliable.
   - `WallpaperAppearanceTests.Custom_wallpaper_source...` no longer fails when its picture is still being read.
-  - Debug and Release build without warnings, all 3524 tests pass.
+  - Review of the above and a third speed round (numbers, causes and what was left alone: [PLAN-0.7.2.md](PLAN-0.7.2.md), "Speed, third round"): a link is looked up once instead of twice and with fewer questions; songs leave playlists and the playing list together; three faults in how the output of yt-dlp and ffmpeg is read.
+  - Security check of the whole app: two gaps closed (pictures that claim a huge size, programs planted in the start folder), the rest found in order ([PLAN-0.7.2.md](PLAN-0.7.2.md), "Security check"). What is encrypted and what is not is in [SECURITY.md](../SECURITY.md).
+  - Debug and Release build without warnings, all 3536 tests pass on Windows. Not run on Linux by hand.
 - **Next in 0.7.3, in this order:**
   1. Owner decides: copy the download fix to `dev/v0.7.1`? It reads the output the same way there, so the stall is likely there too (not measured).
   2. On the Fedora laptop: run the tests, try five downloads at once, and look at the gear instead of the logo in the dock (`tar.gz`).

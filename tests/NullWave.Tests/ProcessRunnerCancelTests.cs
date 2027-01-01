@@ -26,6 +26,20 @@ public class ProcessRunnerCancelTests
     }
 
     [Fact]
+    public async Task A_line_handler_that_fails_does_not_stop_the_reading()
+    {
+        var (exe, args) = OperatingSystem.IsWindows()
+            ? ("cmd", new[] { "/c", "for /L %i in (1,1,20) do @echo line" })
+            : ("sh", new[] { "-c", "for i in $(seq 20); do echo line; done" });
+        var seen = 0;
+
+        var result = await ProcessRunner.RunWithStreamingAsync(exe, args,
+            _ => { if (++seen == 1) throw new InvalidOperationException("a bad line"); }, timeout: TimeSpan.FromSeconds(20));
+
+        Assert.Equal((0, 20), (result.ExitCode, seen));
+    }
+
+    [Fact]
     public async Task Many_running_helpers_do_not_hold_up_the_rest_of_the_app()
     {
         var (exe, args) = OperatingSystem.IsWindows()
