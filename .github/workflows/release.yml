@@ -173,7 +173,7 @@ jobs:
                   [ -z "$public" ] || { echo "v$VERSION is already public. Its files stay as they are."; exit 1; }
                   ids=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq ".[] | select(.draft and .tag_name == \"v$VERSION\") | .id")
                   for id in $ids; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"; done
-            - uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
+            - uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
               id: draft
               with:
                   files: assets/**
