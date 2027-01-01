@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
 using System.ComponentModel; 
 using System.Text;
 using System.Threading;
@@ -64,26 +65,23 @@ public static class ProcessRunner
 
         using var process = new Process { StartInfo = psi };
         
-        // Always hook up both streams to prevent OS buffer deadlocks
-        process.OutputDataReceived += (_, e) => 
-        { 
-            if (e.Data == null) return; 
-            if (capture) stdout.AppendLine(e.Data); 
-            onOut?.Invoke(e.Data); 
-        };
-        process.ErrorDataReceived += (_, e) => 
-        { 
-            if (e.Data == null) return; 
-            if (capture) stderr.AppendLine(e.Data); 
-            onErr?.Invoke(e.Data); 
-        };
+        // Always read both streams to prevent OS buffer deadlocks. Each on a thread of its own: reading a pipe blocks, and a few
+        // yt-dlp at once took every thread of the pool, so the whole app waited for seconds.
+        Task Read(StreamReader stream, StringBuilder all, Action<string>? onLine) => Task.Factory.StartNew(() =>
+        {
+            while (stream.ReadLine() is { } line)
+            {
+                if (capture) all.AppendLine(line);
+                onLine?.Invoke(line);
+            }
+        }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+        Task output;
 
         try
         {
             process.Start();
             if (executable == "yt-dlp" && OperatingSystem.IsWindows()) ChildProcessJob.Add(process); // a download must not outlive NullWave
-            process.BeginOutputReadLine();
-            process.BeginErrorReadLine();
+            output = Task.WhenAll(Read(process.StandardOutput, stdout, onOut), Read(process.StandardError, stderr, onErr));
         }
         catch (Win32Exception wex) when (wex.NativeErrorCode is 2 or 3)
         {
@@ -116,7 +114,7 @@ public static class ProcessRunner
         try
         {
             await process.WaitForExitAsync(cts.Token);
-            process.WaitForExit(); // Required to ensure async stream handlers finish flushing
+            await output.WaitAsync(cts.Token); // the last lines
             if (killed) throw new OperationCanceledException(); // it ended because of the kill
             
             return new ProcessResult(process.ExitCode, stdout.ToString(), stderr.ToString(), false, false);

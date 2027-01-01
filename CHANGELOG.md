@@ -5,6 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- NullWave no longer stops reacting for seconds while several songs download at once.
+
 ## [0.7.2] - not released yet
 
 ### Added
@@ -108,7 +112,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - The separate process of a store plugin gets only a short list of harmless environment variables. Before, it got everything except NullWave's own.
 
-## [0.7.0] - 02-Jan-2027
+## [0.7.0] - 01-Jan-2027
 
 "Christmas Rose".
 

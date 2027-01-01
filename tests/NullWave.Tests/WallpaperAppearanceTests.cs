@@ -287,10 +287,7 @@ public class WallpaperAppearanceTests : IDisposable
 
             Assert.True(WallpaperService.Instance.HasActiveWallpaper);
         }
-        finally
-        {
-            File.Delete(path);
-        }
+        finally { try { File.Delete(path); } catch (IOException) { } } // the decode may still hold the file
     }
 
     [Fact]
