@@ -1,5 +1,7 @@
 ## NullWave v0.7.2 - "Impression, Sunrise"
 
+![NullWave 0.7.2 Impression, Sunrise: faster start, song history and artist photos](https://raw.githubusercontent.com/ZenQuantDev/NullWave/v0.7.2/docs/screenshots/release-0.7.2.webp)
+
 A faster start, a history of what you played, and artist photos without any key.
 
 ### 📥 Which file to download?
