@@ -13,6 +13,7 @@ Decisions are in [PROJECT.md](PROJECT.md). The studies of December 2026 for what
 - [16. Music for the game you are playing](#16-music-for-the-game-you-are-playing-17-dec-2026)
 - [17. Voice search and accessibility](#17-voice-search-and-accessibility-17-dec-2026)
 - [18. Several audio outputs at once](#18-several-audio-outputs-at-once-17-dec-2026)
+- [19. Docker and Jellyfin](#19-docker-and-jellyfin-01-jan-2027)
 
 ---
 
@@ -609,3 +610,56 @@ LibVLC has no built-in way to send one stream to several devices
    up. Off by default; the normal path stays as it is.
 
 Needs real hardware to test.
+
+## 19. Docker and Jellyfin (01-Jan-2027)
+
+Question of the owner: is there a reason to support them, and what could make developing or using NullWave better? Nothing is built or tried, and nothing is decided. "(unverified)" = not checked against a primary source.
+
+**Short answer:** Docker is useful for *testing*, not for running NullWave. Jellyfin is useful as a *place songs come from* (NullWave plays what is on a home server), but only if the owner or users have such a server. Neither is needed for 0.7.1 or 0.7.2.
+
+### Docker for users: no
+
+- NullWave is a desktop app: sound, tray, media keys, keyring, drag and drop and the graphics card all belong to the desktop. In a container each of them has to be passed in by hand, or the whole desktop is shown in a browser (as the [LinuxServer images](https://docs.linuxserver.io/images/docker-baseimage-selkies/) do).
+- On Linux, Flatpak solves the same problem properly (ROADMAP, 0.8.0+). On Windows the installer does.
+- A NullWave *server* without a window would fit Docker well, but it would be a second product: the services sit in the same project as the window today. Navidrome and Jellyfin already do this job. Only worth a thought after the phone server of 0.8.0.
+
+### Docker for developing: useful, small
+
+| Idea | What it gives | Cost |
+|---|---|---|
+| **D1. Real servers as test partners** | Navidrome and Jellyfin start with one command, with made-up songs. Needed for section J below and to compare answers for the phone server | small; only when one of those is built |
+| **D2. Fedora and Arch in CI** | CI tests Windows and Ubuntu only; Fedora is tested by hand on the laptop. A container job could build, test and start the `tar.gz` on both | about a day; can come at any time. GitHub's Ubuntu machines have Docker already |
+| D3. Linux tests on the Windows PC | the tests run on Linux without the laptop | needs WSL and Docker or Podman on the PC (none is installed); the Hyper-V machines `nw-ubuntu` and `nw-arch` do it already, so little gain |
+| D4. A ready-made container for contributors | nothing to install | one maintainer, .NET is enough: no |
+
+Limits: no real sound card and no real desktop in a container, so tray, media keys, keyring and the look still need a real machine.
+
+### What Jellyfin is
+
+A free media server at home (films, series, music) with apps for phone and TV. [Navidrome](https://www.navidrome.org/docs/usage/features/jellyfin/) is the same for music only. Navidrome speaks the Subsonic API and, as an experiment, also the Jellyfin API. Jellyfin has no Subsonic API of its own, only [third-party plugins](https://github.com/williamkray/subfin-plugin). [Feishin](https://github.com/jeffvli/feishin) is a desktop player for all of them.
+
+### Jellyfin and NullWave: three directions
+
+| Idea | What the user gets | Size | Notes |
+|---|---|---|---|
+| **J1. NullWave as a player for a home server** | songs of the server appear beside local ones: search, play, playlists, favorites; moods, weather and smart playlists work on them too | large: several weeks (estimate) | the only one that brings something Feishin does not have: one library from files, links *and* a server |
+| **J2. Live well beside a server** | the download folder is also a good Jellyfin or Navidrome library: clean tags and covers, lyrics as `.lrc` beside the song, playlists as `.m3u8` | small: days | no address, no key, no network. Shares its work with the `.m3u` playlists for the phone that are still open in 0.7.2. Jellyfin reads [`.lrc` beside a song](https://jellyfin.org/docs/general/server/media/music/); that it takes over `.m3u8` files is unverified |
+| **J3. NullWave as a server** | phone apps play NullWave's library | planned for 0.8.0 (Subsonic) | stay with Subsonic. The Jellyfin API as a second language, as Navidrome does it, only if phone users ask for it |
+
+**A way to the phone that needs no new code:** Jellyfin or Navidrome on the PC reads NullWave's download folder, and a phone app (Finamp, Jellify, Symfonium) plays it. The PC has to be on. Worth trying before building more for the phone. J2 makes it better.
+
+### What J1 would need
+
+1. **Which language first:** Subsonic covers Navidrome and many others; Jellyfin needs its own code. One interface for both, one built first, depending on which server people really have.
+2. **The plugin system is not enough.** `IPlaylistImportProvider` gives plain web addresses. The secret would be part of the address and land unencrypted in the library. Needed: a new kind of source whose songs keep only a server id, and a key in the key store.
+3. **Playing.** Since [Jellyfin 12.0](https://github.com/jellyfin/jellyfin/releases/tag/v12.0) a secret in the address is refused; it goes into the [`Authorization` header](https://gist.github.com/nielsvanvelzen/ea047d9028f676185832e51ffaf12a6f). LibVLC seems to offer no way to set that header (unverified). So NullWave would have to fetch the song itself and hand it to the player.
+4. **Signing in** with Quick Connect: the app shows a code, the user approves it on the server. No password is typed into NullWave.
+5. **Security:** the address filter (`UrlGuard`) blocks private addresses on purpose, and a home server has one. One exception for exactly the server the user entered, never for addresses that come from elsewhere. Warn when it is plain `http`. Add it to `PRIVACY.md`.
+6. Offline: a song of a server that is off must look like a song on an unplugged drive, not like a deleted one.
+
+### Suggested order
+
+1. **J2** in 0.7.2 or 0.7.3, together with the `.m3u` playlists: small, and everybody with a server, a phone or a car stick gains.
+2. **D2** whenever there is a free day: it replaces part of the hand tests on Fedora.
+3. **J1** not before 0.8.0, and only when a real user has a server. Begin with a throwaway try of playing (point 3), because that decides the rest.
+4. **Not:** NullWave in Docker, a server without a window, the Jellyfin API as a server.

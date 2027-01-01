@@ -14,12 +14,13 @@ The docs were cleaned up on 23-Dec-2026: older records, diaries and full specs o
   - Review of the above and a third speed round (numbers, causes and what was left alone: [PLAN-0.7.2.md](PLAN-0.7.2.md), "Speed, third round"): a link is looked up once instead of twice and with fewer questions; songs leave playlists and the playing list together; three faults in how the output of yt-dlp and ffmpeg is read.
   - Security check of the whole app: two gaps closed (pictures that claim a huge size, programs planted in the start folder), the rest found in order ([PLAN-0.7.2.md](PLAN-0.7.2.md), "Security check"). What is encrypted and what is not is in [SECURITY.md](../SECURITY.md).
   - Debug and Release build without warnings, all 3536 tests pass on Windows. Not run on Linux by hand.
+- **Everything that can go into 0.7.3, with the approved Docker checks, the dates of the three releases and the wish for a one-click release: [PLAN-0.7.3.md](PLAN-0.7.3.md).**
 - **Next in 0.7.3, in this order:**
-  1. Owner decides: copy the download fix to `dev/v0.7.1`? It reads the output the same way there, so the stall is likely there too (not measured).
+  1. Before 18-Jan-2027: copy the big fixes and speed-ups to `dev/v0.7.1`, once (list in PLAN-0.7.3). Otherwise work only on this branch (owner, 01-Jan-2027).
   2. On the Fedora laptop: run the tests, try five downloads at once, and look at the gear instead of the logo in the dock (`tar.gz`).
   3. Owner decides: "Send to phone" straight over USB (a new feature, not looked into yet).
   4. Keep an eye on `SettingsViewBindingTests.A_painting_ends_the_slideshow...`: it failed once on 0.7.1 and the error was not written down. Save the output if it happens again.
-- **`dev/v0.7.1` and `dev/v0.7.2` are left alone** (owner). The big bugs of 0.7.0 are fixed on `dev/v0.7.1`. Smaller ones (the queue, seven small bugs) are still open there, but already fixed here. State: `docs/PLAN-0.7.1-FIXES.md` on that branch.
+- **`dev/v0.7.1` and `dev/v0.7.2` are left alone** (owner), except for the one copy of the big fixes into 0.7.1 (above). The big bugs of 0.7.0 are fixed on `dev/v0.7.1`. Smaller ones (the queue, seven small bugs) are still open there, but already fixed here. State: `docs/PLAN-0.7.1-FIXES.md` on that branch.
 - **Order of release stays 0.7.1, 0.7.2, 0.7.3:** the updater only offers higher numbers. Each branch moves onto `main` after the one before it is released.
 
 **What goes where (owner, 25-Dec-2026):**

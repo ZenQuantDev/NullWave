@@ -10,7 +10,7 @@ Contents: 1 Track identity and fingerprinting - 2 Song recognition - 3 Subsonic 
 - FFmpeg makes the fingerprints, so neither `fpcalc` nor AcoustID.NET is needed. It must be a build with Chromaprint: the Windows "essentials" build has none, and comparing by sound then does nothing (seen 26-Dec-2026).
 - The `Fingerprint` column stays empty (the fingerprints are files in `sound`): it would put every fingerprint into memory with the library. The MusicBrainz id is the better key anyway, because two encodings of a song have different fingerprints.
 - **Hidden until the maintainer registers NullWave** (free, acoustid.org/new-application) and puts the key into `SongIdentifier.AppKey`. AcoustID says to ship this key with the app, so it is not a secret.
-- **From 1 Jan 2027 AcoustID also wants a key of each user** (free, acoustid.org/api-key). It goes into Settings > API keys. AcoustID is free for non-commercial use and for open-source apps.
+- **From 1 Jan 2027 AcoustID also wants a key of each user** (free, acoustid.org/api-key). It goes into Settings > API keys. Since then the user does not have to copy it: [the service](https://acoustid.org/webservice) can hand the app a link and a short code, and the user only approves (read 01-Jan-2027, not built). The key shown after signing in on the website is this one, not the application key. AcoustID is free for non-commercial use and for open-source apps.
 - Not built: identifying new imports by itself, a list of all songs without tags in Maintenance, covers from the Cover Art Archive, the "possible mismatch" warning.
 - Checked with made-up answers and a real fingerprint from FFmpeg. **Not checked with the real service: that needs the key.**
 

@@ -10,6 +10,7 @@ Search inside them; the longer ones start with a table of contents.
 | [NEXT-FEATURES.md](NEXT-FEATURES.md) | 14 worked-out ideas of 25-Dec-2026: the designs behind 0.7.2 (all built, most hidden) |
 | [guides/](guides/README.md) | One short record per 0.7.2 feature: what it does, where the code is, its limits, what is open. Shared rules first |
 | [PLAN-0.7.2.md](PLAN-0.7.2.md) | State of 0.7.2: what is built, open review findings, what was decided while building, what waits for the maintainer |
+| [PLAN-0.7.3.md](PLAN-0.7.3.md) | **What can go into 0.7.3**: everything open in one list, with sizes and a suggested order |
 | [OWNER-LIST-24-DEC.md](OWNER-LIST-24-DEC.md) | What the maintainer asked for on 24-Dec-2026 (website, app, 0.7.1), trimmed to what is still open |
 | [PROJECT.md](PROJECT.md) | The maintainer's rules and decisions that still apply |
 | [PUBLISHING.md](PUBLISHING.md) | Stores and package managers: their rules, what is ready, steps, sources |
