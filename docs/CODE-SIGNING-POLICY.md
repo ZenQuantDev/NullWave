@@ -10,7 +10,7 @@ portable zip, for x64 and ARM64. Linux files are not signed this way (they are c
 
 ## Where the files come from
 
-Only builds made by the `Release` workflow (`.github/workflows/release.yml`) on GitHub Actions, from a commit tagged `v*` on
+Only builds made by the `Release` workflow (`.github/workflows/release.yml`) on GitHub Actions, from a commit on
 `main` in this repository (`ZenQuantDev/NullWave`). Nothing built on a personal computer is signed.
 
 ## Who may do what

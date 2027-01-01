@@ -47,7 +47,8 @@ same person; it also needs write access and goes through pull requests like any 
 
 ## Releases and names
 
-- The git tag is plain (`v0.7.0`). The GitHub release title adds a name: `NullWave v0.7.0 - "Name"`.
+- How a release is made: [PLAN-RELEASE.md](PLAN-RELEASE.md). The merge onto `main` builds it, the owner's approval publishes it together with the website.
+- The git tag is plain (`v0.7.0`) and is made by that approval. The GitHub release title adds a name: `NullWave v0.7.0 - "Name"`.
 - **Major** releases (0.5.0 Blue Orchid, 0.6.0 Oxeye Daisy, 0.7.0 Christmas Rose) are named after a **flower**, and the flower also gives the signature edition its colors.
 - **Minor** releases (0.7.1, 0.7.2 ...) are named after a **painting** (the wallpapers already in the app: Starry Night, The Great Wave, Impression Sunrise, Starry Rhone, The Fighting
   Temeraire, Earthrise). Topic words like "Foundations" or "Launch Readiness" are not names; 0.6.6 and older keep theirs in the history.

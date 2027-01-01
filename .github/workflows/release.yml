@@ -29,8 +29,11 @@ jobs:
               shell: bash
               env: { GH_TOKEN: "${{ github.token }}" }
               run: |
-                  gh api "repos/$GITHUB_REPOSITORY/environments/release" --jq '.protection_rules[].type' | grep -qx required_reviewers \
+                  gh api "repos/$GITHUB_REPOSITORY/environments/release" --jq '.protection_rules[].type' | grep -x required_reviewers \
                       || { echo "The environment 'release' has no required reviewer (Settings > Environments)"; exit 1; }
+                  # If the environment does not allow main, GitHub refuses "publish" and nobody can approve. Another branch never gets there.
+                  gh api "repos/$GITHUB_REPOSITORY/environments/release/deployment-branch-policies" --jq '.branch_policies[] | select(.type == "branch") | .name' > allowed
+                  grep -x main allowed || { echo "The environment 'release' does not allow the branch main (Settings > Environments)"; [ "$GITHUB_REF" != refs/heads/main ] || exit 1; }
             - uses: actions/checkout@v7
             - name: What to do
               id: plan
@@ -62,6 +65,8 @@ jobs:
             - uses: actions/checkout@v7
             - uses: actions/setup-dotnet@v6
               with: { global-json-file: global.json }
+            # Without ffmpeg some tests fail and others are skipped, so a failed install stops the release.
+            - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
             - run: dotnet test --verbosity minimal --filter "Category!=NeedsVlc"
 
     # One script for every Windows/Linux target: Setup.exe + Portable.zip (Windows, full + fx channels)
@@ -158,11 +163,14 @@ jobs:
               run: |
                   cp "docs/RELEASE-NOTES-$VERSION.md" notes.md
                   echo "title=$(head -1 notes.md | tr -d '\r' | sed 's/^## //')" >> "$GITHUB_OUTPUT"
-            # A draft of an earlier run would keep its old files. Only drafts: a public release is never touched.
+            # A draft of an earlier run would keep its old files. The upload below would also replace the files of a public release
+            # (when a job of an old run is started again), so that stops here.
             - name: Remove an older draft of this version
               shell: bash
               env: { GH_TOKEN: "${{ github.token }}" }
               run: |
+                  public=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq ".[] | select((.draft | not) and .tag_name == \"v$VERSION\") | .id")
+                  [ -z "$public" ] || { echo "v$VERSION is already public. Its files stay as they are."; exit 1; }
                   ids=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq ".[] | select(.draft and .tag_name == \"v$VERSION\") | .id")
                   for id in $ids; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"; done
             - uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6

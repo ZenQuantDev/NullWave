@@ -36,7 +36,11 @@ If something is missing (no name, no exact date, wrong version), step 2 stops at
 | The website is published by a separate run | It starts after the release |
 | The release is built with .NET `10.0.x`, the tests run with `global.json` | Both use `global.json` |
 
-**If the last step fails:** open the draft on the Releases page and press **Publish release**. That is how 0.7.0 went out, and it worked. WinGet then starts by itself, the website needs Actions > Website > Run workflow with "publish" ticked.
+**If the last step fails:** open the draft on the Releases page and press **Publish release**. That is how 0.7.0 went out, and it worked. WinGet then starts by itself, the website needs Actions > Website > Run workflow with "publish" ticked. Not when the message says that `main` has changed: then approve the newer run.
+
+**If only the website or WinGet did not start:** start them by hand under Actions, the website with "publish" ticked, WinGet with the tag.
+
+**Between the merge and the approval** the website cannot be published, because `main` already has the new version and the newest release is the old one. It stops with an error and stays as it is.
 
 **Wrong release published:** it is not taken back. The fix is the next version (rule 5 in [PROJECT.md](PROJECT.md)).
 
@@ -76,7 +80,7 @@ If something is missing (no name, no exact date, wrong version), step 2 stops at
 Cases that could hurt, and the task that covers each:
 
 1. A push to `main` without a new version (a text correction): no release starts. Task 2, step 5.
-2. `main` changes while a draft waits: the old run is cancelled, the draft is replaced, not doubled. Task 2, step 3; seen for real in task 3.
+2. `main` changes while a draft waits: the old run is cancelled, the draft is replaced, not doubled. Task 2, step 3; the cancelling itself is seen only when `main` changes while 0.7.1 waits.
 3. Somebody starts the workflow on another branch: packages are built for trying, no draft. Task 2, step 5.
 4. 0.7.2 is merged before 0.7.1 is public: stopped by nothing in the files, so the pull request of 0.7.2 is opened only after the release of 0.7.1. Task 4.
 5. The changelog still says "about 31-Jan-2027": stopped with a clear message. Task 1.
@@ -147,12 +151,13 @@ It checks, for the `<Version>` in `NullWave.csproj` (called V):
 
 ## Task 3: bring it onto `main`
 
-- [ ] **Step 1:** branch `release/one-click` from `origin/main` with only the files of tasks 1 and 2, pull request (after the owner's yes), all checks green, merge.
-- [ ] **Step 2:** the merge itself is the first test. `main` says 0.7.0, which is public. Expected: the run "Release" ends after `plan`, all other jobs are skipped.
+- [ ] **Step 1: the setting** (after the owner's yes). Settings > Environments > `release` allows only tags `v*`. Add the branch `main`, or nobody can approve a release. The job `plan` checks it.
+- [ ] **Step 2:** branch `release/one-click` from `origin/main` with only the files of tasks 1 and 2 and this plan, pull request (after the owner's yes), all checks green, merge.
+- [ ] **Step 3:** the merge itself is the first test. `main` says 0.7.0, which is public. Expected: the run "Release" ends after `plan`, all other jobs are skipped.
 
 ## Task 4: prepare 0.7.1
 
-- [ ] **Step 1: the branch.** `release/v0.7.1` starts at the local `move2/v0.7.1` (0.7.1 already on top of `main`, 30 commits), then `git rebase origin/main`, then `git cherry-pick e309c4c c043f84`. In a conflict the side of 0.7.1 wins, except in `.github/workflows/`.
+- [ ] **Step 1: the branch.** `release/v0.7.1` starts at the local `move2/v0.7.1` (0.7.1 already on top of `main`, 30 commits), then `git rebase origin/main`, then `git cherry-pick -X theirs e309c4c c043f84` ("theirs" is 0.7.1 here; only documents conflict). In a conflict the side of 0.7.1 wins, except in `.github/workflows/`.
 - [ ] **Step 2: compare.** `git diff origin/dev/v0.7.1 release/v0.7.1 --stat` may show only files that `main` got after the branches parted (workflows, `tools/check-release.sh`, packaging, website) and documents. Any `.cs` or `.axaml` file in the list is a mistake.
 - [ ] **Step 3: check.** `bash tools/check-release.sh 0.7.0` ends with `0.7.1`. Debug and Release build without warnings, all tests pass (2,780 on `dev/v0.7.1`).
 - [ ] **Step 4: try the packages.** Push the branch (after a yes) and start "Release" on it by hand. The owner tries `Setup.exe` from the artifacts: update from 0.7.0, library still there.
@@ -164,7 +169,7 @@ It checks, for the `<Version>` in `NullWave.csproj` (called V):
 
 ## Task 5: documents
 
-- [ ] `HANDOFF.md` ("For the next release", "The tag"), `PROJECT.md` (release protocol) and `PLAN-0.7.3.md` describe the new way; the steps with the hand-made tag go away.
+- [x] `HANDOFF.md` ("For the next release", "The tag"), `PROJECT.md` ("Releases and names"), `PLAN-0.7.3.md`, `README.md` and `CODE-SIGNING-POLICY.md` describe the new way; the steps with the hand-made tag go away.
 
 ## What is not known yet
 

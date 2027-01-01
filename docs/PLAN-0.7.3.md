@@ -19,7 +19,7 @@ No new features yet. Done on 01-Jan-2027 ([PLAN-0.7.2.md](PLAN-0.7.2.md), "Speed
 - **0.7.1 and 0.7.2 are finished and pushed (01-Jan-2027).** Work goes on only here. This branch already has all code of both: a trial merge of `dev/v0.7.1`, with this branch winning, changes nothing.
 - After each release the next branch moves onto `main`.
 
-**Releasing with one click** (owner, 01-Jan-2027; to be prepared later, before 18-Jan). Today a tag builds a draft and waits for the owner's approval (`release.yml`), but moving the branch onto `main`, the version, the tag and the release notes are done by hand. Wanted: one button in GitHub Actions that checks all of this, and the owner only approves. **Approved and being built: [PLAN-RELEASE.md](PLAN-RELEASE.md).**
+**Releasing with one click** (owner, 01-Jan-2027; to be prepared later, before 18-Jan). **Built on `dev/v0.7.3`, not on `main` yet:** the merge of a new version onto `main` checks it, builds it and waits; the owner's approval makes the release, the tag and the website public. Design and open steps: [PLAN-RELEASE.md](PLAN-RELEASE.md).
 
 ## 1. Before the release
 

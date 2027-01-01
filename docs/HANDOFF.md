@@ -18,7 +18,7 @@ The docs were cleaned up on 23-Dec-2026: older records, diaries and full specs o
   - Every push is also tested on Fedora and Arch in containers on GitHub (state: [PLAN-0.7.3.md](PLAN-0.7.3.md), part 2).
 - **Everything that can go into 0.7.3, with the approved Docker checks, the dates of the three releases and the wish for a one-click release: [PLAN-0.7.3.md](PLAN-0.7.3.md).**
 - **Next in 0.7.3, in this order:**
-  1. Before 18-Jan-2027: the one-click release. Approved on 01-Jan-2027; the script and the workflow are on `dev/v0.7.3`. Next: bring them onto `main`, then prepare 0.7.1 ([PLAN-RELEASE.md](PLAN-RELEASE.md), tasks 3 and 4). The code was checked for doubles the same day, nothing changed yet: [CODE-STRUCTURE.md](CODE-STRUCTURE.md).
+  1. Before 18-Jan-2027: the one-click release. Approved on 01-Jan-2027; the script and the workflow are on `dev/v0.7.3`. Next: allow the branch `main` in the GitHub environment `release` (owner; without it nobody can approve), bring them onto `main`, then prepare 0.7.1 ([PLAN-RELEASE.md](PLAN-RELEASE.md), tasks 3 and 4). The code was checked for doubles the same day, nothing changed yet: [CODE-STRUCTURE.md](CODE-STRUCTURE.md).
   2. On the Fedora laptop: try five downloads at once, and look at the gear instead of the logo in the dock (`tar.gz`).
   3. Owner decides: "Send to phone" straight over USB (a new feature, not looked into yet).
   4. Keep an eye on `SettingsViewBindingTests.A_painting_ends_the_slideshow...`: it failed once on 0.7.1 and the error was not written down. Save the output if it happens again.
@@ -60,9 +60,9 @@ Who does what: the Windows session has the website, the front end, `dev/v0.7.1` 
 
 **0.7.0 was released on 01-Jan-2027:** `main` and tag `v0.7.0` at `26ea16f`, 46 files on the release page, banner in place. The website is public since the same day (below).
 - **Keep the branch `dev/v0.7.0`:** its commits have new ids on `main`, and the older docs are in git only at `d6c77f2` on this branch.
-- **For the next release:** CI on `release/<version>` has to be green in every check, CodeQL too, not only the test runs. "Rebase and merge" takes at most [100 commits](https://docs.github.com/en/repositories/creating-and-managing-repositories/repository-limits) and no merge commits;
+- **For the next release** (all steps: [PLAN-RELEASE.md](PLAN-RELEASE.md)): CI on `release/<version>` has to be green in every check, CodeQL too, not only the test runs. "Rebase and merge" takes at most [100 commits](https://docs.github.com/en/repositories/creating-and-managing-repositories/repository-limits) and no merge commits;
   0.7.0 went `git switch -c release/v0.7.0 dev/v0.7.0`, `git rebase origin/main`, PR, then `git push origin release/v0.7.0:main` (GitHub shows the PR as merged). Never open the PR from a `dev/` branch: GitHub deletes the branch of a merged PR.
-- **The tag** builds a draft and waits for the owner: Actions > the run > Review deployments (within 30 days). Approve there, do not publish the draft by hand: that works too, but the run then ends as "cancelled". The approval comes from the environment `release`; a failed smoke walk stops the release.
+- **No tag by hand any more** (as soon as the new workflow is on `main`): the merge onto `main` builds a draft and waits for the owner: Actions > the run > Review deployments (within 30 days). The approval makes the tag, the release and the website public. Publish the draft by hand only if that last step fails. The approval comes from the environment `release`; a failed smoke walk stops the release.
 - Never tried: updating to 0.7.0 with the built-in updater on Linux, a real ARM64 machine. The rehearsal of 25-Dec-2026 is in git (`git show 26ea16f:docs/HANDOFF.md`).
 - If CI fails with "a different thread owns it" (`EmptiedKeyTests`, seen once): not an app bug, run the job again.
 

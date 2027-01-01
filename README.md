@@ -196,7 +196,7 @@ dotnet run
 .\measure-startup.ps1 -ExePath .\publish\full\NullWave.exe -Runs 7
 ```
 
-Pushing a `v*` tag runs the Release workflow, which builds every target, drafts the GitHub Release with the notes from `docs/RELEASE-NOTES-<version>.md` (or CHANGELOG), and publishes it once the maintainer approves. For a manual build, upload everything in `publish-artifacts/`. The `fx` installer fetches the .NET 10 Desktop Runtime; `full` bundles it. Bundled LibVLC is pruned to an audio-only plugin set, so local `.webm`/`.mka` files are not supported in release builds.
+A new version that reaches `main` starts the Release workflow. It checks the version, the notes and the changelog, builds every target, drafts the GitHub Release with the notes from `docs/RELEASE-NOTES-<version>.md`, and publishes it with its tag once the maintainer approves. For a manual build, upload everything in `publish-artifacts/`. The `fx` installer fetches the .NET 10 Desktop Runtime; `full` bundles it. Bundled LibVLC is pruned to an audio-only plugin set, so local `.webm`/`.mka` files are not supported in release builds.
 
 ---
 
