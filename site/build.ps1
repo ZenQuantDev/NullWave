@@ -18,6 +18,10 @@ $address = 'https://zenquantdev.github.io/NullWave/'
 if (Test-Path $Out) { Remove-Item $Out -Recurse -Force }
 $img = New-Item -ItemType Directory -Force (Join-Path $Out 'img')
 Copy-Item (Join-Path $PSScriptRoot 'style.css'), (Join-Path $PSScriptRoot 'theme.js'), (Join-Path $PSScriptRoot 'front.js'), (Join-Path $PSScriptRoot 'decor.js') $Out
+# Browsers keep files for a while. A new page with the style kept from the last version looks broken, so the addresses change with the files.
+$stamp = '?v=' + (Get-FileHash -InputStream ([IO.MemoryStream]::new([Text.Encoding]::UTF8.GetBytes((('style.css', 'theme.js', 'front.js', 'decor.js' | ForEach-Object { (Get-FileHash (Join-Path $PSScriptRoot $_)).Hash }) -join ''))))).Hash.Substring(0, 8).ToLowerInvariant()
+$script = Join-Path (Resolve-Path $Out) 'theme.js'
+[IO.File]::WriteAllText($script, [IO.File]::ReadAllText($script).Replace("load('front.js'", "load('front.js$stamp'").Replace("load('decor.js'", "load('decor.js$stamp'"))
 Copy-Item (Join-Path $root 'Assets/Logo/nullwave.svg') $img
 Copy-Item (Join-Path $PSScriptRoot 'img/*.webp'), (Join-Path $PSScriptRoot 'img/share.jpg') $img
 Copy-Item (Join-Path $PSScriptRoot 'fonts'), (Join-Path $PSScriptRoot 'clips') $Out -Recurse
@@ -99,7 +103,7 @@ function Write-Page([string] $file, [string] $title, [string] $description, [str
     $mainClass = if ($kind -eq 'home') { '' } else { ' class="wrap"' }   # the front page has bands from edge to edge
     $here = $address + $(if ($file -ne 'index.html') { $file })   # one address per page for search engines
     $canonical = if ($file -eq '404.html') { "<meta name=`"robots`" content=`"noindex`">`n" } else { "<link rel=`"canonical`" href=`"$here`">`n<meta property=`"og:url`" content=`"$here`">`n" }
-    $html = $template.Replace('{{base}}', $base).Replace('{{address}}', $canonical).Replace('{{data}}', $data).Replace('{{mainclass}}', $mainClass).Replace('{{site}}', $address).Replace('{{kind}}', $kind).Replace('{{file}}', $(if ($base) { $file })).Replace('{{title}}', $enc::HtmlEncode($full)).Replace('{{description}}', $enc::HtmlEncode($description)).Replace('{{nav}}', $nav).Replace('{{body}}', $body)
+    $html = $template.Replace('style.css"', "style.css$stamp`"").Replace('theme.js"', "theme.js$stamp`"").Replace('{{base}}', $base).Replace('{{address}}', $canonical).Replace('{{data}}', $data).Replace('{{mainclass}}', $mainClass).Replace('{{site}}', $address).Replace('{{kind}}', $kind).Replace('{{file}}', $(if ($base) { $file })).Replace('{{title}}', $enc::HtmlEncode($full)).Replace('{{description}}', $enc::HtmlEncode($description)).Replace('{{nav}}', $nav).Replace('{{body}}', $body)
     [IO.File]::WriteAllText((Join-Path (Resolve-Path $Out) $file), $html)
 }
 
@@ -326,7 +330,7 @@ foreach ($f in Get-ChildItem $Out -Filter *.html) {
     foreach ($m in [regex]::Matches($text, '<(img|script|iframe|link|source)\b[^>]*>')) {
         $tag = $m.Value
         if ($tag -match '\b(src|href|srcset)="(https?:)?//' -and -not $tag.StartsWith("<link rel=`"canonical`" href=`"$address")) { $problems += "$($f.Name): loads from another site: $tag" }
-        if ($tag -match '^<iframe' -or ($tag -match '^<script' -and $tag -notin '<script src="theme.js">', '<script type="application/ld+json">')) { $problems += "$($f.Name): not allowed: $tag" }
+        if ($tag -match '^<iframe' -or ($tag -match '^<script' -and $tag -notin "<script src=`"theme.js$stamp`">", '<script type="application/ld+json">')) { $problems += "$($f.Name): not allowed: $tag" }
         if ($tag -match '^<img' -and $tag -notmatch '\balt="') { $problems += "$($f.Name): image without alt text: $tag" }
         if ($tag -match '^<(?:img|source)[^>]*\bsrc(?:set)?="([^"]+)"' -and -not (Test-Path (Join-Path $Out $Matches[1]))) { $problems += "$($f.Name): missing image $($Matches[1])" }
     }
