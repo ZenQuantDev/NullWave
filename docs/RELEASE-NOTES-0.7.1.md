@@ -1,7 +1,5 @@
 ## NullWave v0.7.1 - "The Great Wave"
 
-![NullWave 0.7.1 The Great Wave: safer library, cover editor, long mixes as albums](https://raw.githubusercontent.com/ZenQuantDev/NullWave/v0.7.1/docs/screenshots/release-0.7.1.webp)
-
 Important bug fixes, faster work with many songs, and a few new tools for your library.
 
 ### 📥 Which file to download?
