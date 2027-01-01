@@ -6,7 +6,7 @@ Size: **S** small, **M** medium, **L** large. These are estimates, nothing was m
 
 ## Already in 0.7.3
 
-No new features yet. Done on 01-Jan-2027 ([PLAN-0.7.2.md](PLAN-0.7.2.md), "Speed, third round" and "Security check"): no stalls during several downloads, songs added and removed much faster, two security gaps closed, and small bugs. Commits `0ca625a` and `7f7cd20`.
+The small fixes of part 3, and before them ([PLAN-0.7.2.md](PLAN-0.7.2.md), "Speed, third round" and "Security check"): no stalls during several downloads, songs added and removed much faster, two security gaps closed, and small bugs. An overview of everything: [HANDOFF.md](HANDOFF.md), "Progress at a glance".
 
 ## Three releases (decided by the owner, 01-Jan-2027)
 

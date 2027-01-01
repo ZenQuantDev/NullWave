@@ -4,10 +4,56 @@ The one summary of the current state; other docs point here. Read this, then [PR
 Branches: `main` (0.7.0, released 01-Jan-2027), `dev/v0.7.0` (kept for its history), `dev/v0.7.1` (18-Jan-2027) and `dev/v0.7.2` (about 31-Jan-2027), both finished, and `dev/v0.7.3` (12-Feb-2027), the only one that is worked on. Finished work is in [CHANGELOG.md](../CHANGELOG.md).
 The docs were cleaned up on 23-Dec-2026: older records, diaries and full specs of built features are in git at commit `d6c77f2` (`git show d6c77f2:docs/<file>`).
 
+## Progress at a glance (01-Jan-2027, evening)
+
+**Done**
+
+| What | Where |
+|---|---|
+| 0.7.0 is released, with the website | `main` |
+| 0.7.1 "The Great Wave": finished, in pull request 37, on top of `main`, with its banner | `release/v0.7.1` |
+| 0.7.2 "Impression, Sunrise": finished, waits for its turn | `dev/v0.7.2` |
+| No more stalls during several downloads; adding, removing and undoing many songs is much faster; two security gaps closed | 0.7.1, 0.7.2 and 0.7.3 |
+| A Spotify link finds the song and not a long mix | 0.7.1 (pull request 37) and 0.7.3 |
+| Small fixes of part 3 of [PLAN-0.7.3.md](PLAN-0.7.3.md): download button on links, lyrics as `.lrc`, `.m3u`, readable messages, help for the phone and more | 0.7.3 |
+| The same code written twice is there once (points 1, 2 and 4 to 7 of [CODE-STRUCTURE.md](CODE-STRUCTURE.md)) | 0.7.3 |
+| One-click release: merge, then one approval | on `main` (pull request 36) |
+| Every push is tested on Windows, Ubuntu, Fedora and Arch | GitHub |
+| New website with seasons and scenes is public | `main` (pull request 38) |
+| Banners for 0.7.1, 0.7.2 and 0.7.3 "The Starry Night" | `docs/screenshots/` |
+| 17 plugin packages made, list signed | only on the owner's PC, `artifacts/` |
+
+**Only `dev/v0.7.3` is worked on** (owner, 01-Jan-2027: no going back to the older branches). 0.7.1 and 0.7.2 get only their release steps.
+
+**Started, not finished**
+
+| What | What is missing |
+|---|---|
+| Website looks broken after an update, if the browser kept the old style file | repaired on `dev/v0.7.3` and in pull request 37; goes online with 0.7.1 |
+| Plugins leave NullWave (0.7.3) | 0.7.1 released, then the list published, then `BundlePlugins` to `false` |
+| Plays from the phone (3.11) | a Pano Scrobbler file from the owner |
+| "Identify by sound" | the AcoustID **application** key |
+| Full-screen player, recap, Spotify import, "A month ago" | the owner tries them, then they are shown to everyone |
+| Same code in the song rows (point 8 of CODE-STRUCTURE) | measure scrolling before and after |
+| Plugins can suggest songs, but the app never asks them (point 3) | the owner decides: use it or remove it |
+| WinGet, [pull request 513610](https://github.com/microsoft/winget-pkgs/pull/513610) | Microsoft; then the README line and `WINGET_TOKEN` |
+| Fedora and Arch checks | make them blocking after several green runs |
+
+**Next, by date**
+
+| When | Owner | Claude |
+|---|---|---|
+| now | copy `nullwave-store.key` and `artifacts/` to a second place | works on `dev/v0.7.3` only |
+| before 10-Jan | tests 1 to 7 with `NullWave-0.7.1-Portable.zip` | asks first if they show a serious bug |
+| 18-Jan | "Rebase and merge" pull request 37, approve, publish the plugin list | gives the commands, then takes the plugins out of 0.7.3 |
+| before 31-Jan | tests of 0.7.2 ([TESTING.md](TESTING.md), part 9) | `release/v0.7.2` with banner and the Spotify link fix |
+| before 12-Feb | tries the hidden features, `.m3u` in Samsung Music, the logo in the Fedora dock | shows the features, raises the version to 0.7.3, `release/v0.7.3` |
+| if there is time | | sending songs to the phone over USB, first a small try (5.1) |
+
 ## Start here
 
 **Now (01-Jan-2027): this is `dev/v0.7.3`,** made from `dev/v0.7.2`, for bug fixes and improvements overall (owner). The version still says 0.7.2. The owner starts each topic; the list: [PLAN-0.7.3.md](PLAN-0.7.3.md).
-- **0.7.1 and 0.7.2 are finished and pushed (01-Jan-2027): no commits there any more** (owner). Both wait only for the owner's hand tests and their release. **0.7.1 is in pull request 37** (branch `release/v0.7.1`; it alone has the fix of the Spotify link, 0.7.3 has it too). The owner merges it, and approves the release on 18-Jan-2027. **The new website goes online before 0.7.1** (owner, 01-Jan-2027): one commit from branch `site/seasons` onto `main`, with the plugin texts of 0.7.0. After that `release/v0.7.1` is put on top of `main` again. Updating 0.7.0 to 0.7.1 was tried in Windows Sandbox, with the installer and with the update package: songs, playlist and settings stay. The owner's tests of 01-Jan-2027 were made on 0.7.3, not on 0.7.1. The 8 tests of 0.7.1 are in `docs/PLAN-0.7.1-FIXES.md` on `dev/v0.7.1`, those of 0.7.2 in [TESTING.md](TESTING.md), part 9. Banners for 0.7.1, 0.7.2 and 0.7.3 exist (`docs/screenshots/release-<version>.webp`). The one of 0.7.1 has to be in pull request 37 before the merge; the one of 0.7.2, with the first lines of its release notes, goes into its release branch.
+- **0.7.1 and 0.7.2 are finished and pushed (01-Jan-2027): no commits there any more** (owner). Both wait only for the owner's hand tests and their release. **0.7.1 is in pull request 37** (branch `release/v0.7.1`; it alone has the fix of the Spotify link, 0.7.3 has it too). The owner merges it, and approves the release on 18-Jan-2027. **The new website is online since 01-Jan-2027**, before 0.7.1 (pull request 38, with the plugin texts of 0.7.0); `release/v0.7.1` was put on top of it. Updating 0.7.0 to 0.7.1 was tried in Windows Sandbox, with the installer and with the update package: songs, playlist and settings stay. The owner's tests of 01-Jan-2027 were made on 0.7.3, not on 0.7.1. The 8 tests of 0.7.1 are in `docs/PLAN-0.7.1-FIXES.md` on `dev/v0.7.1`, those of 0.7.2 in [TESTING.md](TESTING.md), part 9. Banners for 0.7.1, 0.7.2 and 0.7.3 exist (`docs/screenshots/release-<version>.webp`). The one of 0.7.1 is in pull request 37; the one of 0.7.2, with the first lines of its release notes, goes into its release branch.
 - **Done in 0.7.3 (01-Jan-2027, Windows laptop):**
   - The app no longer stalls for seconds during several downloads (cause and numbers: [PLAN-0.7.2.md](PLAN-0.7.2.md), "Seen in the log"). A download started with the play button was measured too: no hitch over 0.25 s.
   - The search for songs of a playlist file stops at once when YouTube blocks it; it could start a few more lookups. This also made `SongFinderTests.Five_failures...` unreliable.
