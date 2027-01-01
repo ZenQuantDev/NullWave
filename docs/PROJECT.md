@@ -111,6 +111,9 @@ playing, playlists. Audiobooks are not used by the owner, but stay.
 | Full-screen player | Yes, like Spotify's; the same thing as TV mode |
 | Built ahead, hidden | Sync, full-screen player, yearly recap, downloadable wallpapers and system notifications. **Changed on 25-Dec-2026:** not in the 0.7.1 branch but in 0.7.2, like all new features ([NEXT-FEATURES](NEXT-FEATURES.md)). First the present work is checked |
 | What goes where (25-Dec-2026) | 0.7.0 is released, `dev/v0.7.0` is closed. Bug fixes and similar go to 0.7.1, new features to 0.7.2 |
+| Bugs of 0.7.0 (01-Jan-2027) | Fixed on `dev/v0.7.1`, no branch of their own. They must not conflict with `dev/v0.7.2` |
+| Pairing in 0.7.1 (01-Jan-2027) | Stays hidden; the release does not wait for it |
+| Old branches (01-Jan-2027) | Cleaned up on the PC and on GitHub when everything is finished, not before |
 | Song history | NullWave may save (from 0.7.2) which songs are played, only on the PC, with a switch to turn it off. The yearly recap needs it |
 | Yearly recap | Yes, made only on the PC |
 | Languages | Georgian first, then other common ones. Made and checked by the community; AI alone is not enough of a check |

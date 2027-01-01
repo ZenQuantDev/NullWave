@@ -37,8 +37,7 @@ Major releases get flower names, minor ones painting names ([docs/PROJECT.md](do
 
 | Area | Item | Design |
 | --- | --- | --- |
-| Plugins | **Bug, Linux:** a store plugin does not start when both `https_proxy` and `HTTPS_PROXY` are set ([FEDORA-BUGS](docs/FEDORA-BUGS.md), item 27) | - |
-| Pairing | Own devices and friends: reconnect, remote, sending, permissions | [PAIRING.md](docs/PAIRING.md) |
+| Pairing | Own devices and friends: reconnect, remote, sending, permissions. **Stays hidden in 0.7.1** (owner, 01-Jan-2027) | [PAIRING.md](docs/PAIRING.md) |
 | Hidden features | Cover editor, splitting long mixes, cutting non-music parts, "Finish setting up": shown since 24-Dec-2026. Left: the owner tries them; access levels for paired devices stay hidden with pairing | 24, 26 |
 | Library | **Better tags** (genre, year), so that smart playlists differ more. Built 24-Dec-2026: genre and year from the song's own file, one spelling per tag. Left: genres from MusicBrainz as suggestions, after the owner's numbers from the library health button | 19 |
 | Library | **Fingerprints**: saved, and "Identify by sound" (AcoustID), built 24-Dec-2026. Hidden until the owner registers NullWave at AcoustID (`SongIdentifier.AppKey`); never tried with the real service | 1, 2, 22 |
@@ -46,7 +45,7 @@ Major releases get flower names, minor ones painting names ([docs/PROJECT.md](do
 | Add | Download button on a song that is only a link | [PROJECT](docs/PROJECT.md) |
 | Website | GIF or short video of the app, also for README and Reddit | - |
 | Website | **The website through the year**: seasons, holidays, special days and the days of Georgia, with a "Season" menu, built 24-Dec-2026. Left: sky by the hour, advent calendar (Dec 2027), the ideas the owner picks | [SITE-SEASONS](docs/SITE-SEASONS.md) |
-| Back end | Small points left open by the code audit: a song queued by hand that plays twice, short SoundCloud links to sets, a loud start of 0.05 s in some crossfades on Linux, and others. The owner deals with them later (25-Dec-2026) | [FEDORA-BUGS](docs/FEDORA-BUGS.md), "Left open" |
+| Back end | **Bugs of 0.7.0**, being fixed since 01-Jan-2027: Spotify links, songs at risk after Rebuild or with a damaged library, lost saves, the queue, and small ones | [PLAN-0.7.1-FIXES](docs/PLAN-0.7.1-FIXES.md) |
 | Plugins | **Own plugins in the store.** Built 24-Dec-2026: the store takes every kind except `Download` and `Search`, and a plugin's process gets only a short list of environment variables. **Next:** publish the 19 signed packages with 0.7.1, then stop bundling them (`BundlePlugins`) | [HANDOFF](docs/HANDOFF.md) |
 | Plugins | Unverified plugin install with warning and no-liability agreement (`StoreSafety.ConsentKey` is ready) | [PLUGINS.md](docs/PLUGINS.md) |
 | Plugins | `IMusicSearchProvider` interface, search ranking | [research 14](docs/RESEARCH.md#14-online-search-and-import-17-dec-2026) |

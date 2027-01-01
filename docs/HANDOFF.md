@@ -6,16 +6,21 @@ The docs were cleaned up on 23-Dec-2026: older records, diaries and full specs o
 
 ## Start here
 
+**Now (01-Jan-2027): the bugs of 0.7.0 are being fixed on this branch.** Plan, causes, tests and state: [PLAN-0.7.1-FIXES.md](PLAN-0.7.1-FIXES.md).
+- **Part 1, the big ones, is done:** Spotify links, Rebuild and `_orphans`, a library that was read only in part, the dot of "feat.", saves while the database is busy. **Next: Part 2** (Task 6 queue, Task 7 seven small bugs, Task 8 the freeze during downloads).
+- **Rule:** the fixes exist on `dev/v0.7.2`. Copy their lines exactly and run the merge check of the plan after each task.
+- **Before 0.7.1 can be released:** the owner tries its new features by hand (none tried yet); Deezer leaves the signed plugin list; then 0.7.1 moves onto `main`. The Reddit post is better after that.
+
 **What goes where (owner, 25-Dec-2026):**
 
 | Version | What | State |
 |---|---|---|
 | 0.7.0, `main` | nothing more | **released 01-Jan-2027**. The branch `dev/v0.7.0` stays, without new commits |
 | 0.7.1, branch `dev/v0.7.1` | bug fixes and similar, and what is already built there | open for fixes. No new features |
-| 0.7.2, no branch yet | new features: the 14 in [NEXT-FEATURES.md](NEXT-FEATURES.md), guides in [guides/](guides/README.md) | not started; the owner starts each one |
+| 0.7.2, branch `dev/v0.7.2` | new features | all built (26-Dec-2026), most hidden; waits for the owner's hand tests. State: `docs/PLAN-0.7.2.md` on that branch |
 
-**What a new session does next:** nothing by itself. Ask the owner. Waiting is what is listed under "Waiting for the owner".
-**Known bugs, the owner deals with them later (25-Dec-2026); do not start on them unasked:** the last song of a playlist can play twice when it was queued by hand, and a few smaller ones. The list: [FEDORA-BUGS.md](FEDORA-BUGS.md), "Left open, for after 0.7.0".
+**What a new session does next:** the next open task of [PLAN-0.7.1-FIXES.md](PLAN-0.7.1-FIXES.md). Commit and push only after the owner's yes.
+**Known bugs:** [FEDORA-BUGS.md](FEDORA-BUGS.md), "Left open, for after 0.7.0"; most are tasks of the plan.
 
 **State.** 0.7.0 is released.
 There is no 0.6.7. Schema 13 is in: no more database changes in 0.7.0. Debug and Release build with 0 warnings, 2619 tests pass (25-Dec-2026, Fedora).
@@ -29,7 +34,7 @@ There is no 0.6.7. Schema 13 is in: no more database changes in 0.7.0. Debug and
 | Website, 8 small findings | the Windows session has merged the patch into its 0.7.1 work |
 | Small points left open | listed in FEDORA-BUGS.md, planned for 0.7.1 (`ROADMAP.md`); none stops the release |
 | Windows, at `f498aa0` | tests, builds, "Wipe everything" and "Restart to update" are fine. One small gap found (FEDORA-BUGS, "Left open": a link that is still looked up); it only shows with `--dev`, and is fixed in 0.7.1 |
-| Fourth look, 24-Dec-2026 evening | two small bugs fixed with tests on Fedora (shuffle, "Split into parts"), and two traps in the release plan (step 4 below) |
+| Fourth look, 24-Dec-2026 evening | two small bugs fixed with tests on Fedora (shuffle, "Split into parts"), and two traps in the release plan (now in "For the next release" below) |
 | Fifth look, 24-Dec-2026 night | the code behind the windows, read for the first time: four small bugs fixed (seek bar, "Add to playlist", one English text, a file name) |
 | Sixth look, 24-Dec-2026 night | the settings pages and the view models: nine bugs fixed with tests. The worst: changing the language could switch automatic update checks off (0.6.6 has it too) |
 | Packages of `f498aa0` on Linux x64 (Windows session, Ubuntu and Arch VMs) | AppImage, tar.gz, "Installed from", locked and reset keyring, no keyring at all, a SoundCloud set of 50, tray: all pass. Three small bugs found and fixed (FEDORA-BUGS, "Found in the VMs") |
@@ -50,7 +55,7 @@ Who does what: the Windows session has the website, the front end, `dev/v0.7.1` 
 
 **0.7.1 (branch `dev/v0.7.1`, target about 18-Jan-2027; owner, 23-Dec-2026):** main topic **pairing**, for own devices and friends: plan, steps and ideas in [PAIRING.md](PAIRING.md) (parts may ship in 0.7.2 or 0.7.3).
 **Deadline (owner, 24-Dec-2026): most features are finished by 04-Jan-2027.** After that the owner has no time for big work, so everything that needs them (trying the app, choosing designs, sign-ups, texts) comes before that day.
-**Open, owner decides in January:** does 0.7.1 wait for pairing, or does pairing move to 0.7.2 if it is not tested in time? Not decided on 24-Dec-2026, and the rule of 25-Dec-2026 (new features to 0.7.2) did not name pairing; ask again around 10-Jan-2027.
+**Pairing stays hidden in 0.7.1** (owner, 01-Jan-2027): the release does not wait for it.
 **New features go to 0.7.2** (owner, 25-Dec-2026; before that five of them were to be built hidden in the 0.7.1 branch): song history, sync, full-screen player, yearly recap, downloadable wallpapers, system notifications and eight more. Designs: [NEXT-FEATURES.md](NEXT-FEATURES.md); how to build each: [guides/](guides/README.md); background: [FUTURE-DESIGN 27](FUTURE-DESIGN.md). Not started.
 **New rule:** at most 15 commits a day per session ([PROJECT.md](PROJECT.md), "Standing rules").
 State 25-Dec-2026, pushed, with the app code of 0.7.0 merged in (Debug and Release without warnings, 2727 tests pass on Windows and Fedora); the full list is in `ROADMAP.md`:
@@ -63,8 +68,8 @@ State 25-Dec-2026, pushed, with the app code of 0.7.0 merged in (Debug and Relea
   - Fingerprints: `SongIdentifier.AppKey` is empty, so "Identify by sound" is hidden. The owner registers NullWave at acoustid.org/new-application (free) and the key goes there. Never tried with the real service.
   - Plugins leave the package with one switch: `BundlePlugins` in `NullWave.csproj` to `false`, **after** the signed list is published (`artifacts/store/PUBLISH.md`, step 6). New users then get the "Choose your plugins" window.
 - Better tags: genres from MusicBrainz as suggestions wait for the owner's numbers (Settings > Maintenance > Library health > Check).
-**On top of the released 0.7.0 since 01-Jan-2027:** 0.7.1 and 0.7.2 were moved onto `main`, without merge commits and without the old copies of 0.7.0 commits. Their commits have new ids: a clone from before needs `git fetch` and `git reset --hard origin/<branch>` (nothing unpushed may be in it).
-Keep it so: do not merge `main` into them, rebase; 0.7.2 stays on top of 0.7.1.
+**Not on top of `main` yet (01-Jan-2027).** `main` allows no merge commits. 0.7.1 moves as part of its release, 0.7.2 once after it: note the old tip, rebase, and at the end the difference to the old tip may hold only the files of the release.
+Tried locally on 01-Jan-2027: it works, and all tests passed on Windows. That trial is out of date as soon as 0.7.1 gets its fixes, so do it again then. A force-push needs the owner's yes.
 The owner approves the release by hand.
 
 **Owner answers of 24-Dec-2026** (sync, phone, download button, full-screen player, bugs before a release): [PROJECT.md](PROJECT.md), "Owner answers of 24-Dec-2026".
@@ -76,7 +81,7 @@ The owner approves the release by hand.
   Publish again after a change on `main`: run the Website workflow there with "publish". It refuses while the newest release is older than the source. Try a change first with `pwsh site/build.ps1 -Out site-out`.
   All 12 pages were checked live in Edge at 1366 and 384 px. Left: the owner reads the legal pages (`PRIVACY.md`, `DISCLAIMER.md`, `SECURITY.md`, `site/legal.body.html`); Google should have read the sitemap by about 04-Jan-2027; Bing Webmaster Tools;
   the `winget` command on the download page when the WinGet PR is merged. Not checked: Safari, real phones, a click on "Install in NullWave" in a browser.
-- **Other stores** (Scoop, Copr, Chocolatey, AUR, Flathub): rules and steps are in [PUBLISHING.md](PUBLISHING.md). For Flathub the owner writes the manifest and the pull request, not an AI session. AUR needs an account; the corrected draft on `dev/v0.7.1` (`756fcb3`) was built and installed on Arch.
+- **Other stores** (Scoop, Copr, Chocolatey, AUR, Flathub): rules and steps are in [PUBLISHING.md](PUBLISHING.md). For Flathub the owner writes the manifest and the pull request, not an AI session. AUR needs an account; the corrected draft on `dev/v0.7.1` (`1abf11a`) was built and installed on Arch.
 - WinGet PR https://github.com/microsoft/winget-pkgs/pull/513610: sent for 0.6.6, validation passed, waits for a moderator (NullWave is not in the WinGet list yet, 01-Jan-2027). `winget.yml` skipped 0.7.0, because there is no token yet. After the merge: install line in README, then the
   `WINGET_TOKEN` secret (classic token, `public_repo`) so `winget.yml` can send later versions.
 - Three playlists added 21-Dec 23:16-23:17 have to be added again.

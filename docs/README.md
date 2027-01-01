@@ -6,6 +6,7 @@ Search inside them; the longer ones start with a table of contents.
 | --- | --- |
 | [GUIDE.md](GUIDE.md) | For users and developers: install, sources and API keys, Mood Mix, architecture, troubleshooting, dev control channel |
 | [HANDOFF.md](HANDOFF.md) | **Start here:** current state, next steps, what waits for the maintainer, what was already checked |
+| [PLAN-0.7.1-FIXES.md](PLAN-0.7.1-FIXES.md) | The bugs of 0.7.0 that 0.7.1 fixes: causes, tests, order, what is done |
 | [FUTURE-DESIGN.md](FUTURE-DESIGN.md) | Written designs for later versions, and what was decided for the parts already built |
 | [NEXT-FEATURES.md](NEXT-FEATURES.md) | 14 worked-out ideas of 25-Dec-2026: planned for 0.7.2; what each does, its rules, limits and steps, the order, questions for the owner |
 | [guides/](guides/README.md) | How to build those 14, one guide each: files, names, tests, order of work, texts. Shared rules first. Nothing is started |

@@ -22,7 +22,45 @@ public partial class LibraryService
     /// the source passport (link, date) and the normal tags. Files the library already uses are left alone. A file that
     /// matches an entry whose own file is gone is linked to that entry instead of adding a second one.
     /// </summary>
-    public RebuildResult RebuildFromFiles(CancellationToken ct = default) => ImportAudioFiles(EnumerateDownloadedAudio(), ct);
+    public RebuildResult RebuildFromFiles(CancellationToken ct = default)
+    {
+        var result = ImportAudioFiles(EnumerateDownloadedAudio(), ct);
+        LeaveSetAsideFolders(ct);
+        return result;
+    }
+
+    // Files that were set aside (the leftover sweep, the recycle fallback). Adding them again would undo that.
+    private static bool IsSetAside(string file) =>
+        Path.GetFileName(Path.GetDirectoryName(file)) is OrphansFolder or RecycleBin.FallbackFolder;
+
+    // A song of the library must not live where leftovers are kept: someone emptying that folder would delete it.
+    private void LeaveSetAsideFolders(CancellationToken ct)
+    {
+        foreach (var track in GetAll().Where(t => !string.IsNullOrEmpty(t.FilePath) && IsSetAside(t.FilePath!)).ToList())
+        {
+            ct.ThrowIfCancellationRequested();
+            lock (_fileOps)
+            {
+                var from = track.FilePath!;
+                try
+                {
+                    if (!IsManagedDownload(from) || !File.Exists(from)) continue;
+                    var to = FileNamer.FreePath(Path.GetDirectoryName(Path.GetDirectoryName(from))!, Path.GetFileName(from));
+                    File.Move(from, to);
+                    track.FilePath = to;
+                    if (!_db.TryUpdate(track)) { track.FilePath = from; File.Move(to, from); continue; }
+                    FileOperationJournal.Instance.Record(FileOpType.Move, from, to, track.Id);
+                    StateVersion++;
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    // No path in the log: it has the song name in it.
+                    Log.Warning("[Rebuild] could not move a file back (track {Id}): {Reason}", track.Id, ex.GetType().Name);
+                }
+            }
+        }
+        FileOperationJournal.Instance.Flush();
+    }
 
     /// <summary>Adds the audio files in one folder (subfolders too) that the library does not know yet, where they lie.</summary>
     public RebuildResult ImportFolder(string folder, CancellationToken ct = default, bool remember = false, TimeSpan settle = default)
@@ -136,6 +174,7 @@ public partial class LibraryService
                 { named.FilePath = file; named.SourceHash ??= track.SourceHash; Update(named); relinked++; }
                 else if (named != null) { skipped++; if (remember) _notImported[file] = written; }
                 else if (FindEntryWithoutFile(track) is { } existing) { existing.FilePath = file; existing.SourceHash ??= track.SourceHash; Update(existing); relinked++; }
+                else if (IsSetAside(file)) skipped++;
                 else if (IsDuplicate(track)) { skipped++; if (remember) _notImported[file] = written; }   // the library already has this song with a working file
                 else { Add(track); added++; }
             }

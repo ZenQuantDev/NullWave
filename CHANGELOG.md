@@ -46,6 +46,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - The profile shows photos of your top artists instead of a person icon (from Deezer or Last.fm, if that plugin and automatic lookups are on). Photos seen once stay available offline.
 - A search in a playlist that finds nothing no longer says that the playlist is empty.
 - A song whose file is gone, or that is still downloading, shows its own length in the player instead of the length of the song before it.
+- **Spotify links work again**: Spotify gave NullWave an empty page, so every link was "not found on YouTube". A link to an album or playlist now says that only single songs can be looked up.
+- Rebuilding the library brought files back from the "_orphans" folder and left them there, so emptying that folder deleted songs.
+  It no longer adds from there, and library songs found there are moved back.
+- When a damaged library can be read only in part, "Sweep orphaned files", "Repair paths" and the clean-up of playlists with the same name leave everything alone, and changing a playlist no longer drops the songs that were not read.
+- When the database is busy or the disk is full, saves wait and are tried again.
+- The guest in "Artist feat. Guest" was called ". Guest" in the song details and in the tags written into music files.
 
 ### Security
 
