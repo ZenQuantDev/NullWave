@@ -5,6 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- NullWave no longer stops reacting for seconds while several songs download at once.
+
 ## [0.7.2] - not released yet
 
 ### Added

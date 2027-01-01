@@ -6,7 +6,17 @@ The docs were cleaned up on 23-Dec-2026: older records, diaries and full specs o
 
 ## Start here
 
-**Now (01-Jan-2027): this is `dev/v0.7.3`,** made from `dev/v0.7.2`, for bug fixes and improvements overall (owner). Nothing is built here yet and the version still says 0.7.2. The owner starts each topic; ideas: [PLAN-0.7.2.md](PLAN-0.7.2.md), "Next", and `ROADMAP.md`.
+**Now (01-Jan-2027): this is `dev/v0.7.3`,** made from `dev/v0.7.2`, for bug fixes and improvements overall (owner). The version still says 0.7.2. The owner starts each topic; ideas: [PLAN-0.7.2.md](PLAN-0.7.2.md), "Next", and `ROADMAP.md`.
+- **Done in 0.7.3 (01-Jan-2027, Windows laptop):**
+  - The app no longer stalls for seconds during several downloads (cause and numbers: [PLAN-0.7.2.md](PLAN-0.7.2.md), "Seen in the log"). A download started with the play button was measured too: no hitch over 0.25 s.
+  - The search for songs of a playlist file stops at once when YouTube blocks it; it could start a few more lookups. This also made `SongFinderTests.Five_failures...` unreliable.
+  - `WallpaperAppearanceTests.Custom_wallpaper_source...` no longer fails when its picture is still being read.
+  - Debug and Release build without warnings, all 3524 tests pass.
+- **Next in 0.7.3, in this order:**
+  1. Owner decides: copy the download fix to `dev/v0.7.1`? It reads the output the same way there, so the stall is likely there too (not measured).
+  2. On the Fedora laptop: run the tests, try five downloads at once, and look at the gear instead of the logo in the dock (`tar.gz`).
+  3. Owner decides: "Send to phone" straight over USB (a new feature, not looked into yet).
+  4. Keep an eye on `SettingsViewBindingTests.A_painting_ends_the_slideshow...`: it failed once on 0.7.1 and the error was not written down. Save the output if it happens again.
 - **`dev/v0.7.1` and `dev/v0.7.2` are left alone** (owner). The big bugs of 0.7.0 are fixed on `dev/v0.7.1`. Smaller ones (the queue, seven small bugs) are still open there, but already fixed here. State: `docs/PLAN-0.7.1-FIXES.md` on that branch.
 - **Order of release stays 0.7.1, 0.7.2, 0.7.3:** the updater only offers higher numbers. Each branch moves onto `main` after the one before it is released.
 

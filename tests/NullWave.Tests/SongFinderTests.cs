@@ -116,11 +116,23 @@ public class SongFinderTests
     public async Task Five_failures_in_a_row_stop_the_search(bool throws)
     {
         var asked = 0;
-        var found = await SongFinder.FindAsync([.. Enumerable.Range(0, 60).Select(i => Song($"Song {i}"))], (query, _) =>
-            Interlocked.Increment(ref asked) <= 4 ? Task.FromResult(Answer(query)) : throws ? throw new InvalidOperationException("no yt-dlp") : Task.FromResult(new SearchOutcome([], true)), null, default);
+        var answered = new Counted(4); // the failures wait for the four answers: an answer that comes late rightly starts the count again
+        var found = await SongFinder.FindAsync([.. Enumerable.Range(0, 60).Select(i => Song($"Song {i}"))], async (query, _) =>
+        {
+            if (Interlocked.Increment(ref asked) <= 4) return Answer(query);
+            await answered.Reached;
+            return throws ? throw new InvalidOperationException("no yt-dlp") : new SearchOutcome([], true);
+        }, answered, default);
         Assert.True(found.Blocked);
         Assert.Equal(4, found.Found.Count);
         Assert.InRange(asked, 9, 12);
+    }
+
+    private sealed class Counted(int wanted) : IProgress<int>
+    {
+        private readonly TaskCompletionSource _reached = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public Task Reached => _reached.Task;
+        public void Report(int value) { if (value >= wanted) _reached.TrySetResult(); }
     }
 
     [Fact]

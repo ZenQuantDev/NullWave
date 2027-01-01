@@ -67,21 +67,13 @@ public static class ProcessRunner
         
         // Always read both streams to prevent OS buffer deadlocks. Each on a thread of its own: reading a pipe blocks, and a few
         // yt-dlp at once took every thread of the pool, so the whole app waited for seconds.
-        // shortcut: a program that outlives the killed one and keeps its pipe open holds both threads until it ends.
         Task Read(StreamReader stream, StringBuilder all, Action<string>? onLine) => Task.Factory.StartNew(() =>
         {
-            using (stream) // Process.Dispose leaves it open
-                try
-                {
-                    while (stream.ReadLine() is { } line)
-                    {
-                        if (capture) all.AppendLine(line);
-                        // Reading goes on: a full pipe would stop the program until the time limit.
-                        try { onLine?.Invoke(line); }
-                        catch (Exception ex) { Log.Error(ex, "[ProcessRunner] A line of {Exe} could not be handled", executable); }
-                    }
-                }
-                catch (IOException ex) { Log.Debug(ex, "[ProcessRunner] The output of {Exe} broke off", executable); }
+            while (stream.ReadLine() is { } line)
+            {
+                if (capture) all.AppendLine(line);
+                onLine?.Invoke(line);
+            }
         }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
         Task output;
 

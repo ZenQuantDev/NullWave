@@ -85,6 +85,7 @@ public static partial class SongFinder
         {
             await Parallel.ForEachAsync(songs.DistinctBy(Key), new ParallelOptions { MaxDegreeOfParallelism = AtOnce, CancellationToken = stop.Token }, async (song, token) =>
             {
+                if (stop.IsCancellationRequested) return; // the loop hears of a stop a moment later and starts more
                 SearchOutcome outcome;
                 try { outcome = await search($"{song.Artist} {song.Title}", token); }
                 catch (Exception ex) when (ex is not OperationCanceledException)

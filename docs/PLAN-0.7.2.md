@@ -27,7 +27,7 @@ What is being built on `dev/v0.7.2`, in which order, what was found while checki
 | 16 | Library sync | [14](guides/14-library-sync.md) | hidden | **built, not properly verified** (owner, 26-Dec-2026): never run with two real devices. Tried with two copies of NullWave on this PC: pairing, preview, first sync both ways, by itself within a minute, a conflict in the settings, a playlist deleted on one side, one of them offline, Russian, black theme, nothing with `--release-view`. A look for changes takes 30 to 60 ms with 5,000 songs, the first sync under a second. Not tried: two real devices, Linux |
 | - | Spotify plugin | [17](guides/17-spotify-plugin.md) | - | **dropped** by the owner (26-Dec-2026), replaced by 18 |
 | 17 | Free sources instead of Last.fm | [18](guides/18-free-sources.md) | yes | **done** (26-Dec-2026), all 4 tasks. 20 public songs: 19 with tags. Tried in the app: photos with credit (light, dark, Russian, offline), similar artists, Spotify song and album link. Also fixed: no Spotify link worked at all. Not checked: the tooltip in the profile by hand, a run over a large library. |
-| 18 | Playlists from Spotify's data file | [19](guides/19-spotify-playlists-file.md) | hidden | **done except the owner's try in the app**, tasks 1 to 3 (26-Dec-2026). A real file was read on 01-Jan-2027 without changes to the code: 4 playlists with 188 songs and 23 liked songs, none skipped. 30 new public songs: 27 found, none wrong. Tried in the app with made-up files: 3 playlists with search, 30 playlists with 3,000 songs, Stop, consent refused, dark, Russian. Not checked: a real file, hundreds of searches in one go. |
+| 18 | Playlists from Spotify's data file | [19](guides/19-spotify-playlists-file.md) | hidden | **done except the owner's try in the app**, tasks 1 to 3 (26-Dec-2026). A real file was read on 01-Jan-2027 without changes to the code: 4 playlists with 188 songs and 23 liked songs, none skipped. 30 new public songs: 27 found, none wrong. Tried in the app with made-up files: 3 playlists with search, 30 playlists with 3,000 songs, Stop, consent refused, dark, Russian. Not checked: hundreds of searches in one go. |
 
 After the 16 features: 3222 tests passed then; now 3448 ([review](#review-on-fedora-27-dec-2026)).
 
@@ -99,7 +99,7 @@ In this order. Nothing here is started without the owner's word. Before any hand
 2. **0.7.0 is released** (01-Jan-2027).
 3. **Before 04-Jan-2027**, while the owner has time: try the Spotify import; then the phone folder with Samsung Music, a real Discord call, a real game, library sync on two devices (backups first), the wallpapers repository, and signing MusicBrainz 1.2.0 and Last.fm 1.0.1 (after that, take `nullwave-store.key` out of the project folder again).
 4. **Left to build in 0.7.2:** `.m3u` playlists for the phone (after the phone test) and a short Syncthing page in Help.
-5. **Left to look into:** the window stops answering for 2 to 6 s during several downloads; the MusicBrainz plugin's `JsonReaderException`; games outside Steam; a choice of full-screen backgrounds; Fedora.
+5. **Left to look into:** the MusicBrainz plugin's `JsonReaderException` (the plugin catches it and goes on; not seen again on 01-Jan-2027); games outside Steam; a choice of full-screen backgrounds; Fedora.
 6. **0.7.1, about 18-Jan-2027:** Deezer out of the signed list before it is published; pairing stays hidden (owner, 01-Jan-2027).
 7. **0.7.3:** send songs straight to a phone over USB.
 
@@ -120,7 +120,7 @@ The owner tried the full-screen player, song history, notifications and speed. F
 
 On the Minimal effects level (NullWave picks it on battery) there is still no motion and no background, as everywhere else.
 
-**Seen in the log, not fixed yet:** the window stopped answering for 2 to 6 seconds a few times while several downloads ran (Debug build); the YouTube API answered "BadRequest" to every request (probably the saved key).
+**Seen in the log:** the window stopped answering for 2 to 6 seconds a few times while several downloads ran. Fixed in 0.7.3 (01-Jan-2027): reading the output of each yt-dlp and ffmpeg blocked two threads of the shared pool, and a few at once took them all. `ProcessRunner` now reads on threads of its own; with five songs at once the longest wait fell from 12.6 s to 1.2 s (Debug build, Windows), and was 0.9 s in a Release build. Not checked on Linux. **Not fixed yet:** the YouTube API answered "BadRequest" to every request (probably the saved key).
 **Open:** games outside Steam are not detected; a choice of backgrounds for the full-screen player.
 
 ## Full test (26-Dec-2026)
@@ -308,7 +308,7 @@ Not tried: a real click on a notification, the hints after an import.
 | 5 | A click on a Windows notification does nothing | The sink only calls `Show`; no click handler | Handle `Activated`: restore and focus the window |
 | 6 | One song was not cut | Parts are cut only while downloading; its download is older than the log | Download it again |
 | 7 | YouTube API answers `BadRequest`; the key card still shows a check mark | The mark means "not empty" | Test the key on save and say when it is refused |
-| 8 | `ListenBrainz did not answer: JsonReaderException` (MusicBrainz plugin) | Not looked into | Look into it |
+| 8 | `ListenBrainz did not answer: JsonReaderException` (MusicBrainz plugin) | The answer was not JSON; the plugin catches it and goes on without ListenBrainz. Two famous songs got a proper answer on 01-Jan-2027 | Nothing, unless it comes back |
 | 9 | Users do not find the maintenance tools | No hint at the moment they would help | Owner to choose (hints, a results summary, a Help page) |
 
 No NullWave logo on the full-screen cover (recommendation). Phone folder with Syncthing, tried 26-Dec-2026 on the owner's phone: songs arrive and play, renames and removals follow. The first copy was slow (about 1.4 MB/s). Samsung Music did not take the `.m3u8` playlist. The test setup was removed from the laptop afterwards.
