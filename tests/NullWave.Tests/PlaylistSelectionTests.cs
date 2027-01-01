@@ -31,6 +31,27 @@ public sealed class PlaylistSelectionTests : IDisposable
     }
 
     [Fact]
+    public void Deleting_the_open_playlist_says_so_and_Refresh_after_a_deletion_elsewhere_too()
+    {
+        var first = _playlists.Create("Going");
+        var second = _playlists.Create("Gone elsewhere");
+        _vm.Refresh();
+        var gone = 0;
+        _vm.OpenPlaylistGone += () => gone++;
+
+        _vm.SelectById(first.Id);
+        _vm.Refresh();
+        Assert.Equal(0, gone);
+        _vm.RemovePlaylistCommand.Execute(null);
+        Assert.Equal(1, gone);
+
+        _vm.SelectById(second.Id);
+        _playlists.Remove(second.Id); // as a sync does
+        _vm.Refresh();
+        Assert.Equal(2, gone);
+    }
+
+    [Fact]
     public void One_click_opens_the_playlist_page()
     {
         // The page binds IsVisible to HasActivePlaylist; it must be announced when a playlist is picked.

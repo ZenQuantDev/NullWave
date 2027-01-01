@@ -6,20 +6,19 @@ The docs were cleaned up on 23-Dec-2026: older records, diaries and full specs o
 
 ## Start here
 
-**Now (01-Jan-2027): the bugs of 0.7.0 are being fixed on this branch.** Plan, causes, tests and state: [PLAN-0.7.1-FIXES.md](PLAN-0.7.1-FIXES.md).
-- **Part 1, the big ones, is done:** Spotify links, Rebuild and `_orphans`, a library that was read only in part, the dot of "feat.", saves while the database is busy. **Next: Part 2** (Task 6 queue, Task 7 seven small bugs, Task 8 the freeze during downloads).
-- **Rule:** the fixes exist on `dev/v0.7.2`. Copy their lines exactly and run the merge check of the plan after each task.
-- **Before 0.7.1 can be released:** the owner tries its new features by hand (none tried yet); Deezer leaves the signed plugin list; then 0.7.1 moves onto `main`. The Reddit post is better after that.
+**Now (01-Jan-2027): 0.7.1 is ready, apart from the owner's hand tests.** What was fixed, how it was checked and the 8 things to try: [PLAN-0.7.1-FIXES.md](PLAN-0.7.1-FIXES.md). Work goes on in `dev/v0.7.3`; nothing more is built here.
+- **Fixed:** Spotify links, Rebuild and `_orphans`, a library that was read only in part, the dot of "feat.", saves while the database is busy, the freeze during downloads, the queue, two security gaps. Faster: adding, removing and undoing many songs. Seven small bugs are left to 0.7.2.
+- **Release on 18-Jan-2027:** the owner tries the 8 things, then 0.7.1 moves onto `main` as `release/v0.7.1`. The text of the release is [RELEASE-NOTES-0.7.1.md](RELEASE-NOTES-0.7.1.md); a banner is not made yet. The Reddit post is better after that.
 
 **What goes where (owner, 25-Dec-2026):**
 
 | Version | What | State |
 |---|---|---|
 | 0.7.0, `main` | nothing more | **released 01-Jan-2027**. The branch `dev/v0.7.0` stays, without new commits |
-| 0.7.1, branch `dev/v0.7.1` | bug fixes and similar, and what is already built there | open for fixes. No new features |
+| 0.7.1, branch `dev/v0.7.1` | bug fixes and similar, and what is already built there | finished; released on 18-Jan-2027 |
 | 0.7.2, branch `dev/v0.7.2` | new features | all built (26-Dec-2026), most hidden; waits for the owner's hand tests. State: `docs/PLAN-0.7.2.md` on that branch |
 
-**What a new session does next:** the next open task of [PLAN-0.7.1-FIXES.md](PLAN-0.7.1-FIXES.md). Commit and push only after the owner's yes.
+**What a new session does next:** nothing here; go to `dev/v0.7.3`. Commit and push only after the owner's yes.
 **Known bugs:** [FEDORA-BUGS.md](FEDORA-BUGS.md), "Left open, for after 0.7.0"; most are tasks of the plan.
 
 **State.** 0.7.0 is released.

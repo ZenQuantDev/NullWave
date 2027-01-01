@@ -39,6 +39,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - One spelling per tag: "Hip Hop", "hip-hop" and "HipHop" are now the same tag when tags come from a file or an online source. "Keep playing similar" compares tags in any case.
 - An empty Radio, Audiobooks or Favorites page and a search without results now say what to do on that page.
 - Local AI plugins (Ollama, LM Studio, llama.cpp, Jan, KoboldCpp) reach the address you typed through NullWave, like every other plugin.
+- **Faster with many songs**: removing thousands of songs takes a fraction of a second instead of several, and Undo no longer freezes the window for seconds.
+- **Faster adding**: a song added from a YouTube link shows in the library in about 4 seconds instead of 7.
 
 ### Fixed
 
@@ -52,9 +54,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - When a damaged library can be read only in part, "Sweep orphaned files", "Repair paths" and the clean-up of playlists with the same name leave everything alone, and changing a playlist no longer drops the songs that were not read.
 - When the database is busy or the disk is full, saves wait and are tried again.
 - The guest in "Artist feat. Guest" was called ". Guest" in the song details and in the tags written into music files.
+- NullWave no longer stops reacting for seconds while several songs download at once.
+- **The queue plays every song once**: a song queued by hand, moved or taken out no longer plays a second time in its own place, and an order made by hand stays when the playlist changes.
+- A song added to a playlist reaches the queue also while a sorted page of it plays, and after the playing playlist was emptied, Next no longer goes on in the library.
+- After the open playlist is deleted, the page goes to the library instead of staying empty.
+- A song that is twice in a playlist no longer stays there once after it was merged with a duplicate.
 
 ### Security
 
+- A small picture file that claims a huge size (over 120 megapixels) is no longer opened; it could fill the memory.
+- Windows: started from another folder, NullWave no longer runs a yt-dlp or ffmpeg that lies in that folder.
 - The separate process of a store plugin gets only a short list of harmless environment variables. Before, it got everything except NullWave's own.
 
 ## [0.7.0] - 01-Jan-2027

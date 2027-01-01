@@ -2,7 +2,23 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: superpowers:executing-plans, task by task, in this session (the owner wants no extra agents). Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**State, 01-Jan-2027:** Part 1 (Tasks 0 to 5) is done, except the live check in Task 1. Next is Part 2, Task 6.
+**State, 01-Jan-2027: all work on the code is done.** What was taken over at the end:
+- **Task 6 (queue):** from `7d61400`, without transitions, notifications and lyrics. 13 of its tests failed on the old code, all pass now.
+- **Task 7 (seven small bugs): left to 0.7.2** (owner, 01-Jan-2027: 0.7.1 only gets big fixes and optimizations).
+- **Task 8 (freeze during downloads):** solved on `dev/v0.7.3` (`0ca625a`) and copied from there.
+- **Also:** two security gaps, faster adding, and songs removed or merged together (`7f7cd20` of 0.7.3), and removing and undoing thousands of songs at once (`48b1565` of 0.7.2).
+- **Checked on Windows:** Debug and Release without warnings, 2,780 tests, 0 failed. Merged into `dev/v0.7.3` in memory, with the newer branch winning every conflict, the code is exactly that of 0.7.3.
+- **For the merge:** conflicts are expected in `LibraryService.cs`, `PlaylistService.cs`, `PlayerViewModel.Playback.cs`, `MainViewModel.Integration.cs` and `PlayerShuffleTests.cs`. The newer branch wins.
+
+**To try by hand before the release** (owner, about 20 minutes):
+1. Paste a Spotify song link into "Add track": the song is found.
+2. Add a YouTube playlist with 5 or more songs and click around while it downloads: the window answers.
+3. Play a playlist, move a song up in the queue, take one out, press Next to the end: every song plays once.
+4. Right-click a song > "Edit cover...": cut, save, and go back to the original.
+5. Add a mix over 20 minutes with chapters: NullWave asks whether to split it.
+6. Right-click a song > "Convert..." to MP3.
+7. Select many songs, remove them, press Undo: they are back, also in their playlists.
+8. Update an installed 0.7.0 to 0.7.1: songs and settings stay.
 
 **Goal:** The bugs of the released 0.7.0 are fixed on `dev/v0.7.1`, and `dev/v0.7.2` can take that work in later without a conflict or a lost line.
 
@@ -158,5 +174,5 @@ Each line: test first, then the hunk from 0.7.2, then the merge check.
 | What | Who |
 |---|---|
 | Try the new things of 0.7.1 by hand: cover editor, splitting long mixes, cutting non-music parts, converting, dragging, sidebar order, settings, plugins page. None was tried by the owner yet | owner |
-| Deezer out of the signed plugin list before it is published (its terms) | Claude prepares, owner signs |
+| Not needed for the release: the signed plugin list. The 19 packages in `artifacts/store/` were not found on the PC on 01-Jan-2027; if so, pack and sign them again, **without Deezer** (its terms). Until then the plugins ship inside the app, as before | Claude packs, owner signs |
 | 0.7.1 onto `main`: release steps in `HANDOFF.md` | Claude, after a yes |

@@ -85,7 +85,7 @@ public static class ThumbnailDownloader
     internal static bool IsPicture(byte[] bytes)
     {
         using var codec = SkiaSharp.SKCodec.Create(new MemoryStream(bytes));
-        return codec != null;
+        return ImageLoad.Fits(codec);
     }
 
     /// <summary>Downloads one address to this path, trimmed and in the chosen format; false when there is no usable picture.</summary>

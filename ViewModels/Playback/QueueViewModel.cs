@@ -79,7 +79,7 @@ public class QueueViewModel : ViewModelBase
         PlayNowCommand = new RelayCommand<QueueEntry>(e =>
         {
             // The entry leaves the queue once its song is the current one, so it does not play a second time.
-            if (e != null && PlayTrackRequested?.Invoke(e.Track) == true) _library.RemoveFromQueue(e);
+            if (e != null && PlayTrackRequested?.Invoke(e.Track) == true) _library.RemoveFromQueue(e, byHand: false);
         });
     }
 

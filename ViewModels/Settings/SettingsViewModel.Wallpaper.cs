@@ -356,6 +356,10 @@ public partial class SettingsViewModel
 
     private static bool DecodesAsImage(System.IO.Stream stream)
     {
+        using (var data = SkiaSharp.SKData.Create(stream))
+        using (var codec = SkiaSharp.SKCodec.Create(data))
+            if (!ImageLoad.Fits(codec)) return false; // a look file from someone else brings its own picture
+        stream.Position = 0;
         using var bitmap = Bitmap.DecodeToWidth(stream, 64);
         return bitmap.PixelSize.Width > 0 && bitmap.PixelSize.Height > 0;
     }

@@ -13,8 +13,10 @@ public class PlaylistService
     private readonly List<Playlist> _deleted = new(); // this session's, so Undo of a song or a merge reaches them too
     private readonly DatabaseService _db;
 
-    /// <summary>(playlist, song): taken out of one playlist. The player may be playing a sorted copy of it.</summary>
-    public event Action<Guid, Guid>? TrackTakenOut;
+    /// <summary>(playlist, songs): taken out of one playlist, all at once. The player may be playing a sorted copy of it.</summary>
+    public event Action<Guid, IReadOnlyCollection<Guid>>? TracksTakenOut;
+    /// <summary>Tracks were added to, or put back into, one playlist, all at once.</summary>
+    public event Action<Guid, IReadOnlyCollection<Track>>? TracksPutIn;
 
     /// <summary>Loads playlists and folders from the database, matching each playlist's tracks to the live library objects, and removes duplicate playlists.</summary>
     public PlaylistService(DatabaseService db, LibraryService library)
@@ -115,6 +117,7 @@ public class PlaylistService
         // NEW: Track the exact time it was added to this specific playlist
         playlist.TrackDateAdded[track.Id] = DateTime.UtcNow;
         _db.SavePlaylist(playlist);
+        TracksPutIn?.Invoke(playlistId, [track]);
         return true;
     }
 
@@ -130,6 +133,7 @@ public class PlaylistService
             playlist.TrackDateAdded[track.Id] = DateTime.UtcNow;
         }
         if (added.Count > 0) _db.SavePlaylist(playlist);
+        if (added.Count > 0) TracksPutIn?.Invoke(playlistId, added);
         return added.Count;
     }
 
@@ -145,7 +149,7 @@ public class PlaylistService
             playlist.Tracks.RemoveAt(i);
         }
         _db.SavePlaylist(playlist);
-        foreach (var id in gone) TrackTakenOut?.Invoke(playlistId, id);
+        TracksTakenOut?.Invoke(playlistId, gone);
     }
 
     /// <summary>Takes one track out of one playlist. False if either is not found.</summary>
@@ -160,7 +164,7 @@ public class PlaylistService
         playlist.Tracks.Remove(track);
         playlist.TrackDateAdded.Remove(trackId); // Clean up dictionary
         _db.SavePlaylist(playlist);
-        TrackTakenOut?.Invoke(playlistId, trackId);
+        TracksTakenOut?.Invoke(playlistId, [trackId]);
         return true;
     }
 
@@ -319,12 +323,19 @@ public class PlaylistService
     public readonly record struct Place(Guid PlaylistId, int Index, DateTime Added);
 
     /// <summary>Where this track is: every playlist that has it, with its place and the date it was added.</summary>
-    public List<Place> GetPlaces(Guid trackId)
+    public List<Place> GetPlaces(Guid trackId) => GetPlaces([trackId])[trackId];
+
+    /// <summary>The same for many tracks, going through each playlist only once.</summary>
+    public Dictionary<Guid, List<Place>> GetPlaces(IReadOnlyCollection<Guid> trackIds)
     {
-        var places = new List<Place>();
+        var places = trackIds.Distinct().ToDictionary(id => id, _ => new List<Place>());
         foreach (var playlist in _playlists.Concat(_deleted))
             for (var i = 0; i < playlist.Tracks.Count; i++)
-                if (playlist.Tracks[i].Id == trackId) { places.Add(new Place(playlist.Id, i, playlist.GetDateAdded(trackId))); break; }
+            {
+                var id = playlist.Tracks[i].Id;
+                if (places.TryGetValue(id, out var found) && (found.Count == 0 || found[^1].PlaylistId != playlist.Id))
+                    found.Add(new Place(playlist.Id, i, playlist.GetDateAdded(id)));
+            }
         return places;
     }
 
@@ -335,13 +346,17 @@ public class PlaylistService
         {
             if ((GetById(group.Key) ?? _deleted.FirstOrDefault(p => p.Id == group.Key)) is not { } playlist) continue;
             var known = playlist.Tracks.Select(t => t.Id).ToHashSet();
+            var back = new List<Track>();
             foreach (var (track, place) in group.OrderBy(x => x.Place.Index)) // from the top, so every place is right again when its turn comes
             {
                 if (!known.Add(track.Id)) continue;
                 playlist.Tracks.Insert(Math.Min(place.Index, playlist.Tracks.Count), track);
                 playlist.TrackDateAdded[track.Id] = place.Added;
+                back.Add(track);
             }
-            if (!_deleted.Contains(playlist)) _db.SavePlaylist(playlist);
+            if (_deleted.Contains(playlist)) continue;
+            if (back.Count > 0) TracksPutIn?.Invoke(playlist.Id, back);
+            _db.SavePlaylist(playlist);
         }
     }
 
@@ -356,20 +371,35 @@ public class PlaylistService
     public bool ApplyLibraryChanges(IReadOnlyList<(Guid Id, Track? Kept)> changes)
     {
         var changed = new HashSet<Playlist>();
-        foreach (var (id, kept) in changes)
-            foreach (var playlist in _playlists.Concat(_deleted))
+        foreach (var playlist in _playlists.Concat(_deleted))
+        {
+            var tracks = playlist.Tracks;
+            var ids = tracks.Select(t => t.Id).ToHashSet();
+            var gone = new HashSet<Guid>(); // taken out together: thousands of songs one by one froze the window for seconds
+            void TakeOut()
             {
-                if (playlist.Tracks.FirstOrDefault(t => t.Id == id) is not { } old) continue;
-                if (kept == null) playlist.Tracks.Remove(old);
-                else if (playlist.Tracks.Any(t => t.Id == kept.Id)) continue; // the removal that follows a merge drops the old one
+                for (var i = tracks.Count - 1; i >= 0 && gone.Count > 0; i--)
+                    if (gone.Contains(tracks[i].Id)) tracks.RemoveAt(i);
+                gone.Clear();
+            }
+            foreach (var (id, kept) in changes)
+            {
+                if (!ids.Contains(id)) continue;
+                if (kept == null) gone.Add(id);
+                else if (ids.Contains(kept.Id)) continue; // the removal that follows a merge drops the old one
                 else
                 {
-                    playlist.Tracks[playlist.Tracks.IndexOf(old)] = kept;
+                    TakeOut();
+                    tracks[tracks.IndexOf(tracks.First(t => t.Id == id))] = kept;
+                    ids.Add(kept.Id);
                     if (playlist.TrackDateAdded.TryGetValue(id, out var added)) playlist.TrackDateAdded[kept.Id] = added;
                 }
+                if (kept == null || !tracks.Any(t => t.Id == id)) ids.Remove(id); // listed twice: the other copy still has to go
                 playlist.TrackDateAdded.Remove(id);
                 changed.Add(playlist);
             }
+            TakeOut();
+        }
         foreach (var playlist in changed.Except(_deleted)) _db.SavePlaylist(playlist);
         return changed.Count > 0;
     }

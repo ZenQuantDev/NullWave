@@ -1,5 +1,17 @@
 # Security policy
 
+## How your data is protected
+
+- **API keys** are encrypted with the key store of your system: DPAPI on Windows, the Secret Service (keyring) on Linux. Without
+  one they are kept in memory only.
+- **Encrypted backups** use AES-256-GCM; the key comes from your password with PBKDF2-SHA256 and 600,000 rounds. A lost password
+  cannot be recovered.
+- **The plugin store** is signed (Ed25519), and every plugin is checked against its SHA-256 before it is unpacked.
+- **Not encrypted:** the library, the settings and the logs (keys are removed from logs). They are protected by your user
+  account; on Linux only you can open the folder. Use the disk encryption of your system (BitLocker, LUKS) if others can reach your disk.
+- **Updates** come from GitHub over HTTPS. They are not code-signed.
+- A few radio stations only offer plain HTTP; others on the network can see that you listen to them.
+
 ## Plugins
 
 The app loads its bundled provider plugins from the application directory

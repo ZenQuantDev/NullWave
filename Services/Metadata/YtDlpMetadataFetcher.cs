@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
@@ -16,6 +18,13 @@ public class YtDlpMetadataFetcher
 {
     private readonly string _sourceName;
     private readonly PreferencesService _prefsService;
+
+    // Adding a link asks for it twice: for the form, then for the song. One answer takes yt-dlp seconds.
+    private static readonly ConcurrentDictionary<string, (string Title, string Artist, string? ThumbnailPath, TimeSpan Duration)> Known = new();
+    private const int KnownLimit = 200;
+
+    // Names and length need none of YouTube's stream addresses, and those cost about two of five seconds.
+    private static readonly string[] Quick = ["--extractor-args", "youtube:player_skip=js;player_client=android_vr"];
 
     // FIX: Accept an optional PreferencesService for testability
     public YtDlpMetadataFetcher(string sourceName, PreferencesService? prefs = null)
@@ -33,6 +42,8 @@ public class YtDlpMetadataFetcher
         {
             return (string.Empty, string.Empty, null, TimeSpan.Zero);
         }
+
+        if (Known.TryGetValue(url, out var known) && (known.ThumbnailPath == null || File.Exists(known.ThumbnailPath))) return known;
 
         try
         {
@@ -56,7 +67,10 @@ public class YtDlpMetadataFetcher
             args.Add("--");
             args.Add(url);
 
-            var result = await ProcessRunner.RunAsync("yt-dlp", args.ToArray(), TimeSpan.FromSeconds(15), ct, resolveViaPath: true, environment: proxyEnv);
+            Task<ProcessResult> Ask(IList<string> a) => ProcessRunner.RunAsync("yt-dlp", a, TimeSpan.FromSeconds(15), ct, resolveViaPath: true, environment: proxyEnv);
+            var quick = _sourceName == "YouTube";
+            var result = await Ask(quick ? [.. Quick, .. args] : args);
+            if (quick && result.ExitCode != 0 && !result.TimedOut && !result.Canceled) result = await Ask(args); // a video this way cannot read
 
             if (result.ExitCode != 0 || result.TimedOut || result.Canceled)
             {
@@ -84,6 +98,12 @@ public class YtDlpMetadataFetcher
             }
 
             Log.Information("[{Source}] metadata fetched: {Title} by {Artist}", _sourceName, title, artist);
+            // Only a whole answer: a cover that failed to load or the length of a live stream can be there the next time.
+            if (title.Length > 0 && duration > TimeSpan.Zero && (string.IsNullOrEmpty(thumbUrl) || thumbPath != null))
+            {
+                if (Known.Count >= KnownLimit) Known.Clear();
+                Known[url] = (title, artist, thumbPath, duration);
+            }
             return (title, artist, thumbPath, duration);
         }
         catch (Exception ex)

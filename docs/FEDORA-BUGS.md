@@ -210,9 +210,9 @@ Not tried: starting the portable version from the stick, and pulling the real st
 - With a library that was read only in part, "Sweep orphaned files" and "Repair paths" still run, playlists of one name are merged, and a saved playlist loses its unread songs. **Fixed in 0.7.1.**
 - "feat." leaves its dot at the guest's name in the tags. **Fixed in 0.7.1**; files tagged before keep it until their tags are written again.
 - A save that finds the database busy or the disk full is lost. **Fixed in 0.7.1.**
-- The window stopped answering for 2 to 6 s during several downloads (Debug build, 26-Dec-2026; cause not known). Open: Task 8.
+- The window stopped answering for 2 to 6 s during several downloads: starting yt-dlp and waiting for it held threads the window needed. **Fixed in 0.7.1** (`ProcessRunner`).
 
-**Left open, for after 0.7.0** (Tasks 6 and 7 of the plan, except the loud crossfade start on Linux, which could not be reproduced):
+**Left open, for after 0.7.0.** The queue and the page of a deleted playlist are **fixed in 0.7.1** (Task 6 of the plan); SoundCloud, 32-bit FLAC and backups are fixed in 0.7.2; the loud crossfade start on Linux could not be reproduced:
 - When a song cannot start because its file is gone, the player shows the length of the song before it. **Fixed in 0.7.1**: it shows the length saved with the song, also while a song is still downloading.
 - Closing NullWave or "Restart to update" in the first seconds after adding a YouTube link does not ask, and the link is gone (seen once on Windows, 24-Dec-2026). Cause, read in the code: `TrackInputViewModel.AddTrackAsync`
   waits for the lookup (needed for the "split this mix?" question) before the song is in the library, and `MainWindow.MustAsk` knows only downloads. Idea: count a running add as busy too.

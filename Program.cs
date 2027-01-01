@@ -35,6 +35,12 @@ class Program
         // --home <dir> must win before anything resolves a path (NullWavePaths reads NULLWAVE_HOME on each access).
         if (NullWave.Services.DevControl.DevStartupFlags.Parse(args).Home is { Length: > 0 } home)
             Environment.SetEnvironmentVariable("NULLWAVE_HOME", Path.GetFullPath(home));
+        else if (Environment.GetEnvironmentVariable("NULLWAVE_HOME") is { } relative && !string.IsNullOrWhiteSpace(relative))
+            Environment.SetEnvironmentVariable("NULLWAVE_HOME", Path.GetFullPath(relative));
+
+        // Windows looks for a program named without a folder (yt-dlp, ffmpeg, explorer) in the current folder first, and so does
+        // yt-dlp. Started from a downloads folder, NullWave would run an ffmpeg.exe that someone else put there.
+        if (OperatingSystem.IsWindows()) Environment.CurrentDirectory = Environment.SystemDirectory;
 
         // Install/update/uninstall hooks only: a dev or portable run never touches the registry.
         // The registrar does nothing off Windows.

@@ -212,7 +212,7 @@ public partial class LibraryViewModel : ObservableObject
     public bool IsAiPromptEnabled { get; set; }
 
     /// <summary>2.5: Callback to capture which playlists a track belongs to before deletion.</summary>
-    public Func<Guid, List<PlaylistService.Place>>? GetPlaylistMemberships { get; set; }
+    public Func<IReadOnlyCollection<Guid>, Dictionary<Guid, List<PlaylistService.Place>>>? GetPlaylistMemberships { get; set; }
     
     /// <summary>2.5: Callback to restore a track to its playlists after an Undo.</summary>
     public Action<List<(Track Track, List<PlaylistService.Place> Places)>>? RestorePlaylistMemberships { get; set; }
