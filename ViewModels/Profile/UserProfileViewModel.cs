@@ -10,7 +10,6 @@ using System.Windows.Input;
 using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
@@ -346,21 +345,15 @@ public partial class UserProfileViewModel : ViewModelBase, IDisposable
         catch (AggregateException ex) { Log.Error(ex, "Failed to save user profile."); }
     }
 
+    private readonly object _writeLock = new();
+
     private async Task WriteProfileAsync()
     {
-        string dir = NullWavePaths.DataDir;
-        if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
         string filePath = NullWavePaths.ProfilePath;
         var data = new ProfileData(Username, Bio, string.IsNullOrEmpty(_avatarPath) ? null : Path.GetFileName(_avatarPath), string.IsNullOrEmpty(_bannerImagePath) ? null : Path.GetFileName(_bannerImagePath), _installId, _createdAt);
         string json = JsonSerializer.Serialize(data, new JsonSerializerOptions { WriteIndented = true });
         // Written aside and swapped in: a crash half way must not leave a cut-off profile, which loads as blank.
-        var temp = $"{filePath}.{Guid.NewGuid():N}.tmp";
-        try
-        {
-            await File.WriteAllTextAsync(temp, json);
-            File.Move(temp, filePath, overwrite: true);
-        }
-        finally { if (File.Exists(temp)) File.Delete(temp); }
+        await Task.Run(() => { lock (_writeLock) AtomicFile.Write(filePath, json); }); // the timer and the quit can save at once
         _savedUsername = data.Username; _savedBio = data.Bio; _savedHasAvatar = HasAvatar; _savedAvatarPath = _avatarPath; _savedBannerImagePath = _bannerImagePath;
     }
 

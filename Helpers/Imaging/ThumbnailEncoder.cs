@@ -22,7 +22,6 @@ public static class ThumbnailEncoder
     /// the format of the file's extension. Never enlarges. Returns true when the file was rewritten.</summary>
     public static bool Apply(string path, int maxSide)
     {
-        var tmp = path + ".enc.tmp";
         try
         {
             if (!File.Exists(path)) return false;
@@ -48,15 +47,12 @@ public static class ThumbnailEncoder
             }
             using (scaled)
             using (var data = bitmap.Encode(format, 90))
-            using (var fs = File.Create(tmp))
-                data.SaveTo(fs);
-            File.Move(tmp, path, overwrite: true);
+                AtomicFile.Write(path, data.ToArray(), flush: false);
             return true;
         }
         catch (Exception ex)
         {
             Log.Warning(ex, "[ThumbnailEncoder] Could not convert {Path}", path);
-            try { if (File.Exists(tmp)) File.Delete(tmp); } catch { }
             return false;
         }
     }

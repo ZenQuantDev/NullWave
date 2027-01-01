@@ -270,7 +270,7 @@ public sealed partial class DevControlCommands
             : [];
 
     private static Window? MainWindow() =>
-        (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow;
+        DialogService.Instance.MainWindow;
 
     private static Window? FindWindow(string name) =>
         Windows().FirstOrDefault(w => string.Equals(w.GetType().Name, name, StringComparison.OrdinalIgnoreCase)

@@ -5,7 +5,6 @@ using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Input.Platform;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
@@ -50,24 +49,15 @@ public partial class UserProfileViewModel
 
     private async Task CopyInstallIdAsync()
     {
-        try
-        {
-            if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop && desktop.MainWindow?.Clipboard is { } clipboard)
-            {
-                // The key hash is what new badges bind to (P7); the short Install ID is for display.
-                await clipboard.SetTextAsync($"{InstallId}\nKey hash: {_identity.PublicKeyHash}");
-                ToastService.Instance.Show(LocalizationService.Instance["Profile_Account_CopyId_Done"], ToastType.Success);
-            }
-        }
-        catch (Exception ex) { Log.Warning(ex, "Failed to copy Install ID to clipboard."); }
+        // The key hash is what new badges bind to (P7); the short Install ID is for display.
+        if (await ClipboardHelper.SetTextAsync($"{InstallId}\nKey hash: {_identity.PublicKeyHash}"))
+            ToastService.Instance.Show(LocalizationService.Instance["Profile_Account_CopyId_Done"], ToastType.Success);
     }
 
     private async Task PickBannerImageAsync()
     {
-        if (Application.Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop || desktop.MainWindow == null) return;
-        var topLevel = TopLevel.GetTopLevel(desktop.MainWindow);
-        if (topLevel == null) return;
-        var files = await topLevel.StorageProvider.OpenFilesAsync(new FilePickerOpenOptions { Title = LocalizationService.Instance["Picker_Banner"], FileTypeFilter = new[] { FilePickerFileTypes.ImageAll }, AllowMultiple = false });
+        if (DialogService.Instance.MainWindow is not { } main) return;
+        var files = await main.StorageProvider.OpenFilesAsync(new FilePickerOpenOptions { Title = LocalizationService.Instance["Picker_Banner"], FileTypeFilter = new[] { FilePickerFileTypes.ImageAll }, AllowMultiple = false });
         var file = files.FirstOrDefault();
         if (file == null) return;
         string? oldBannerPath = BannerImagePath;
@@ -97,10 +87,8 @@ public partial class UserProfileViewModel
 
     private async Task PickAvatarAsync()
     {
-        if (Application.Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop || desktop.MainWindow == null) return;
-        var topLevel = TopLevel.GetTopLevel(desktop.MainWindow);
-        if (topLevel == null) return;
-        var files = await topLevel.StorageProvider.OpenFilesAsync(new FilePickerOpenOptions { Title = LocalizationService.Instance["Picker_Avatar"], FileTypeFilter = new[] { FilePickerFileTypes.ImageAll }, AllowMultiple = false });
+        if (DialogService.Instance.MainWindow is not { } main) return;
+        var files = await main.StorageProvider.OpenFilesAsync(new FilePickerOpenOptions { Title = LocalizationService.Instance["Picker_Avatar"], FileTypeFilter = new[] { FilePickerFileTypes.ImageAll }, AllowMultiple = false });
         var file = files.FirstOrDefault();
         if (file == null) return;
         string? oldAvatarPath = _avatarPath;
@@ -159,11 +147,8 @@ public partial class UserProfileViewModel
 
     private async Task CopyShareStringAsync()
     {
-        if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime d && d.MainWindow?.Clipboard is { } cb)
-        {
-            await cb.SetTextAsync(ShareString);
+        if (await ClipboardHelper.SetTextAsync(ShareString))
             ToastService.Instance.Show(LocalizationService.Instance["Toast_Profile_ShareCopied"], ToastType.Success);
-        }
     }
 
     // FIX: Changed from 'private' to 'public' so ProfileWindow.axaml.cs can access it directly

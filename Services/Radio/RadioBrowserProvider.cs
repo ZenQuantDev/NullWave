@@ -21,8 +21,7 @@ public class RadioBrowserProvider
     private static HttpClient CreateHttpClient()
     {
         var client = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
-        var version = typeof(RadioBrowserProvider).Assembly.GetName().Version?.ToString(3) ?? "0";
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("NullWave/" + version);
+        client.DefaultRequestHeaders.UserAgent.ParseAdd(AppVersionInfo.UserAgent);
         return client;
     }
 

@@ -19,13 +19,15 @@ No new features yet. Done on 01-Jan-2027 ([PLAN-0.7.2.md](PLAN-0.7.2.md), "Speed
 - **0.7.1 and 0.7.2 are finished and pushed (01-Jan-2027).** Work goes on only here. This branch already has all code of both: a trial merge of `dev/v0.7.1`, with this branch winning, changes nothing.
 - After each release the next branch moves onto `main`.
 
-**Releasing with one click** (owner, 01-Jan-2027; to be prepared later, before 18-Jan). **Built on `dev/v0.7.3`, not on `main` yet:** the merge of a new version onto `main` checks it, builds it and waits; the owner's approval makes the release, the tag and the website public. Design and open steps: [PLAN-RELEASE.md](PLAN-RELEASE.md).
+**Releasing with one click** (owner, 01-Jan-2027; to be prepared later, before 18-Jan). **Built, and on `main` since 01-Jan-2027:** the merge of a new version onto `main` checks it, builds it and waits; the owner's approval makes the release, the tag and the website public. Design and open steps: [PLAN-RELEASE.md](PLAN-RELEASE.md).
 
 **Answers of the owner (01-Jan-2027):**
-- First the small fixes (part 3) and cleaning up the code: all doubles of [CODE-STRUCTURE.md](CODE-STRUCTURE.md). Then plays from the phone (3.11); the owner's biggest annoyance is the sync between phone and PC.
+- First the small fixes (part 3) and cleaning up the code: all doubles of [CODE-STRUCTURE.md](CODE-STRUCTURE.md). Done on 01-Jan-2027: 1, 2 and 4 to 7. Then plays from the phone (3.11); the owner's biggest annoyance is the sync between phone and PC.
 - NullWave is mainly for the owner, but open to anyone with the same problem. No friends use it yet. Nothing is removed.
 - The phone server stays planned for 0.8.0, because others may use another player.
 - Banners are wanted for 0.7.1, 0.7.2 and maybe 0.7.3.
+- 0.7.2 is called "Impression, Sunrise" (Monet); the owner left the painting names to us.
+- The recap, the import of Spotify's file and the full-screen player are shown to everyone in 0.7.3, after the owner has tried them (part 4), not in 0.7.1.
 - The i3 laptop hangs in a Windows update and is no test machine for now.
 - The signed plugin packages are probably lost: pack them again.
 
@@ -131,3 +133,10 @@ Suggested for 0.7.3: 4.1 to 4.4 and 4.11. They need one PC and little time. 4.15
 3. The owner tries 4.1 to 4.4 while that is built; AcoustID after the key.
 4. Part 1, then the release.
 5. 5.1 only if there is time; else it moves to a later version.
+
+## For the changelog of 0.7.3
+
+A test wants the newest entry of `CHANGELOG.md` to match the version, so these lines go in when the version is raised to 0.7.3:
+
+- Fixed: a playlist file that names a song by its YouTube Shorts or live link finds the song you already have.
+- Changed: library and playlists put equal songs in the same order, from A to Z by title, also when sorted downwards.

@@ -182,7 +182,7 @@ public sealed class AppProxy : IWebProxy
         {
             Timeout = TimeSpan.FromSeconds(10),
         };
-        http.DefaultRequestHeaders.UserAgent.ParseAdd("NullWave-ProxyTest");
+        http.DefaultRequestHeaders.UserAgent.ParseAdd(AppVersionInfo.UserAgent);
         var sw = Stopwatch.StartNew();
         try
         {

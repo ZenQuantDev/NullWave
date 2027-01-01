@@ -69,17 +69,9 @@ public static class OnlineSearch
         var files = Directory.GetFiles(Path.GetTempPath(), name + ".*");
         if (result.ExitCode == 0 && !result.Canceled && files.Length == 1) return files[0];
 
-        foreach (var file in files) DeleteQuietly(file); // stopped half-way
+        foreach (var file in files) PathHelper.TryDelete(file); // stopped half-way
         if (!result.Canceled) Log.Warning("[OnlineSearch] Nothing to listen to (exit {Exit}, timed out {TimedOut}): {Error}", result.ExitCode, result.TimedOut, LastLine(result.StandardError));
         return null;
-    }
-
-    // shortcut: a file the player still holds stays in the temp folder until the system clears it.
-    /// <summary>Deletes a file made for listening.</summary>
-    public static void DeleteQuietly(string file)
-    {
-        try { File.Delete(file); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log.Debug(ex, "[OnlineSearch] Listen file left behind"); }
     }
 
     /// <summary>One JSON object per line. Lines that are not a track of this source are skipped.</summary>

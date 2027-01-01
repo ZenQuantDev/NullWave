@@ -41,7 +41,7 @@ public partial class PlaylistsView : DockPanel
     private void OnListContextRequested(object? sender, ContextRequestedEventArgs e)
     {
         if (sender is not ListBox list) return;
-        var track = FindRowTrack(e.Source as Visual);
+        var track = Menus.TrackMenu.SongAt(e.Source as Visual);
         if (track == null) return;
         e.Handled = true;
         BuildRowMenu(track).ShowAt(list, true);
@@ -50,20 +50,9 @@ public partial class PlaylistsView : DockPanel
     private void OnRowMenuClick(object? sender, RoutedEventArgs e)
     {
         if (sender is not Button btn) return;
-        var track = FindRowTrack(btn);
+        var track = Menus.TrackMenu.SongAt(btn);
         if (track == null) return;
         BuildRowMenu(track).ShowAt(btn);
-    }
-
-    private static Track? FindRowTrack(Visual? source)
-    {
-        var v = source;
-        while (v != null)
-        {
-            if (v.DataContext is Track t) return t;
-            v = v.GetVisualParent();
-        }
-        return null;
     }
 
     private MenuFlyout BuildRowMenu(Track track)

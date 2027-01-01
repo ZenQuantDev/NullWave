@@ -5,6 +5,7 @@ using System.Threading;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using NullWave.Helpers;
 using NullWave.Models;
 using NullWave.Services;
 
@@ -35,8 +36,8 @@ public partial class TrackEditorDialog : Window
         _stop = stop;
         _track = track;
         _service = service;
-        Heading.Text = $"{track.Title}  ·  {TrackEditor.FormatTime(track.Duration)}";
-        ToBox.PlaceholderText = TrackEditor.FormatTime(track.Duration);
+        Heading.Text = $"{track.Title}  ·  {DurationFormatter.Format(track.Duration)}";
+        ToBox.PlaceholderText = DurationFormatter.Format(track.Duration);
         Select(split: false);
         Wave.Duration = track.Duration;
         BuildRuler();
@@ -84,7 +85,7 @@ public partial class TrackEditorDialog : Window
     private void OnUseChapters(object? sender, RoutedEventArgs e)
     {
         if (_chapterPlan is not { } plan) return;
-        _chapterText = string.Join(", ", plan.Cuts.Select(TrackEditor.FormatTime));
+        _chapterText = string.Join(", ", plan.Cuts.Select(DurationFormatter.Format));
         SplitBox.Text = _chapterText;   // the titles are used for as long as the user leaves these times alone
     }
 
@@ -107,7 +108,7 @@ public partial class TrackEditorDialog : Window
 
         StopListening(); // the times changed: what was playing is no longer the chosen part
         ListenButton.IsVisible = _play != null && _track.FilePath != null && end > start && end <= _track.Duration;
-        ListenButton.Content = string.Format(LocalizationService.Instance["TrackEdit_Listen"], TrackEditor.FormatTime(end - start));
+        ListenButton.Content = string.Format(LocalizationService.Instance["TrackEdit_Listen"], DurationFormatter.Format(end - start));
     }
 
     /// <summary>Cuts the chosen part to a temporary file, the same way Create does, and plays that.</summary>
@@ -156,7 +157,7 @@ public partial class TrackEditorDialog : Window
     {
         for (var i = 0; i < 5; i++)
         {
-            var label = new TextBlock { Text = TrackEditor.FormatTime(_track.Duration * i / 4.0), Classes = { "setting-note" } };
+            var label = new TextBlock { Text = DurationFormatter.Format(_track.Duration * i / 4.0), Classes = { "setting-note" } };
             label.HorizontalAlignment = i == 0 ? Avalonia.Layout.HorizontalAlignment.Left
                 : i == 4 ? Avalonia.Layout.HorizontalAlignment.Right : Avalonia.Layout.HorizontalAlignment.Center;
             Grid.SetColumn(label, i);
@@ -166,12 +167,12 @@ public partial class TrackEditorDialog : Window
 
     private void OnWavePicked(TimeSpan time, bool secondary)
     {
-        var text = TrackEditor.FormatTime(time);
+        var text = DurationFormatter.Format(time);
         if (!_split) { (secondary ? ToBox : FromBox).Text = text; return; }
         var cuts = TrackEditor.ParseCuts(SplitBox.Text) ?? [];
         if (secondary) { if (cuts.Count > 0) cuts.Remove(cuts.OrderBy(c => Math.Abs((c - time).TotalSeconds)).First()); }
         else cuts.Add(time);
-        SplitBox.Text = string.Join(", ", cuts.Distinct().OrderBy(c => c).Select(TrackEditor.FormatTime));
+        SplitBox.Text = string.Join(", ", cuts.Distinct().OrderBy(c => c).Select(DurationFormatter.Format));
     }
 
     private void OnCropMode(object? sender, RoutedEventArgs e) => Select(false);

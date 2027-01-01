@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.VisualTree;
 using Material.Icons;
 using NullWave.Helpers;
 using NullWave.Models;
@@ -21,6 +23,10 @@ public enum TrackMenuSurface { Library, Playlist }
 /// </summary>
 public static class TrackMenu
 {
+    /// <summary>The song of the row that was clicked, or null beside the rows.</summary>
+    public static Track? SongAt(Visual? source) =>
+        source?.GetSelfAndVisualAncestors().Select(v => v.DataContext).OfType<Track>().FirstOrDefault();
+
     /// <summary>The right-click menu of a song. With several songs selected it works on all of them and leaves out what fits only one.</summary>
     public static MenuFlyout Build(MainViewModel root, LibraryViewModel lib, Track track,
         IReadOnlyList<Track> selection, TrackMenuSurface surface)

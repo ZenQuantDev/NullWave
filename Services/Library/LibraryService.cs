@@ -338,28 +338,23 @@ public partial class LibraryService : IDisposable
     }
 
     /// <summary>Sorts by the chosen field. For Length, tracks with an unknown length go last in both directions.</summary>
-    internal static IReadOnlyList<Track> SortTracks(IEnumerable<Track> source, SortField field, bool ascending)
+    internal static IReadOnlyList<Track> SortTracks(IEnumerable<Track> source, SortField field, bool ascending, Playlist? playlist = null)
     {
-        if (field == SortField.Length)
+        if (field == SortField.Custom) return source.ToList();
+        return (field switch
         {
-            var known = source.Where(t => t.Duration > TimeSpan.Zero).ToList();
-            var zero = source.Where(t => t.Duration <= TimeSpan.Zero);
-            var ordered = ascending ? known.OrderBy(t => t.Duration) : known.OrderByDescending(t => t.Duration);
-            return ordered.ThenBy(t => t.Title, StringComparer.OrdinalIgnoreCase).Concat(zero).ToList();
-        }
+            SortField.Title => By(t => t.Title).ThenBy(t => t.Artist),
+            SortField.Artist => By(t => t.Artist),
+            SortField.Source => By(t => t.Source),
+            SortField.PlayCount => By(t => t.PlayCount),
+            SortField.LastPlayed => By(t => t.LastPlayed),
+            SortField.Length => ascending
+                ? source.OrderBy(t => t.Duration <= TimeSpan.Zero).ThenBy(t => t.Duration)
+                : source.OrderBy(t => t.Duration <= TimeSpan.Zero).ThenByDescending(t => t.Duration),
+            _ => By(t => playlist?.GetDateAdded(t.Id) ?? t.DateAdded)
+        }).ThenBy(t => t.Title, StringComparer.OrdinalIgnoreCase).ToList();
 
-        Func<Track, object?> key = field switch
-        {
-            SortField.Title => t => t.Title,
-            SortField.Artist => t => t.Artist,
-            SortField.Source => t => t.Source,
-            SortField.PlayCount => t => t.PlayCount,
-            SortField.LastPlayed => t => t.LastPlayed,
-            _ => t => t.DateAdded
-        };
-
-        var sorted = ascending ? source.OrderBy(key) : source.OrderByDescending(key);
-        return sorted.ThenBy(t => t.Title, StringComparer.OrdinalIgnoreCase).ToList();
+        IOrderedEnumerable<Track> By<T>(Func<Track, T> key) => ascending ? source.OrderBy(key) : source.OrderByDescending(key);
     }
 
     /// <summary>Plain "contains" search in title and artist (case ignored); an empty query returns everything sorted.</summary>

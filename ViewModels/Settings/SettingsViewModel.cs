@@ -10,7 +10,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Input.Platform;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
@@ -428,8 +427,8 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     #region Commands - General & Appearance
     [RelayCommand] private async Task BrowseDownloadDirAsync()
     {
-        if (Application.Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop || desktop.MainWindow == null) return;
-        var folders = await desktop.MainWindow.StorageProvider.OpenFoldersAsync(new FolderPickerOpenOptions
+        if (DialogService.Instance.MainWindow is not { } main) return;
+        var folders = await main.StorageProvider.OpenFoldersAsync(new FolderPickerOpenOptions
         {
             Title = LocalizationService.Instance["Settings_Downloads_Picker_Title"]
         });
@@ -438,8 +437,8 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     
     [RelayCommand] private async Task BrowseInboxFolderAsync()
     {
-        if (Application.Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop || desktop.MainWindow == null) return;
-        var folders = await desktop.MainWindow.StorageProvider.OpenFoldersAsync(new FolderPickerOpenOptions
+        if (DialogService.Instance.MainWindow is not { } main) return;
+        var folders = await main.StorageProvider.OpenFoldersAsync(new FolderPickerOpenOptions
         {
             Title = LocalizationService.Instance["Settings_Downloads_Inbox_Picker"]
         });
@@ -501,8 +500,8 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
             return;
         }
         var extension = encrypt ? EncryptedBackup.Extension : ".db";
-        if (Application.Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop || desktop.MainWindow == null) return;
-        var file = await desktop.MainWindow.StorageProvider.SaveFileAsync(new FilePickerSaveOptions
+        if (DialogService.Instance.MainWindow is not { } main) return;
+        var file = await main.StorageProvider.SaveFileAsync(new FilePickerSaveOptions
         {
             Title = LocalizationService.Instance["Settings_Maintenance_Backup_Picker_Title"],
             SuggestedFileName = $"nullwave_backup_{DateTime.UtcNow:yyyyMMdd_HHmm}{extension}",

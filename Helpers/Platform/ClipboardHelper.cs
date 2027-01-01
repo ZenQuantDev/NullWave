@@ -3,7 +3,6 @@ using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Input.Platform;
 using NullWave.Models;
 using NullWave.Services;
@@ -72,12 +71,5 @@ public static class ClipboardHelper
             && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps) && uri.UserInfo.Length == 0 ? text : null;
     }
 
-    private static IClipboard? GetClipboard()
-    {
-        if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop && desktop.MainWindow != null)
-        {
-            return TopLevel.GetTopLevel(desktop.MainWindow)?.Clipboard;
-        }
-        return null;
-    }
+    private static IClipboard? GetClipboard() => DialogService.Instance.MainWindow?.Clipboard;
 }

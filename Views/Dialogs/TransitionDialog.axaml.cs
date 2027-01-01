@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using NullWave.Helpers;
 using NullWave.Models;
 using NullWave.Services;
 using NullWave.Views.Controls;
@@ -104,7 +105,7 @@ public partial class TransitionDialog : Window
     private static void Draw(WaveformPicker wave, TextBlock left, TextBlock right, IReadOnlyList<float>? peaks, TimeSpan length,
         (TimeSpan From, TimeSpan To) view, (TimeSpan From, TimeSpan To)? overlap, (TimeSpan From, TimeSpan To)? heard)
     {
-        (left.Text, right.Text) = (TrackEditor.FormatTime(view.From), TrackEditor.FormatTime(view.To));
+        (left.Text, right.Text) = (DurationFormatter.Format(view.From), DurationFormatter.Format(view.To));
         wave.Duration = view.To - view.From;
         wave.Peaks = Part(peaks, length, view);
         wave.Region = heard is { } h ? (h.From - view.From, h.To - view.From) : null;
@@ -127,7 +128,7 @@ public partial class TransitionDialog : Window
     internal static string Time(TimeSpan t)
     {
         var tenths = (long)(t.TotalMilliseconds / 100) % 10;
-        return TrackEditor.FormatTime(t) + (tenths > 0 ? "." + tenths : "");
+        return DurationFormatter.Format(t) + (tenths > 0 ? "." + tenths : "");
     }
 
     internal static bool TryTime(string? text, out TimeSpan time) => TrackEditor.TryParseTime(text?.Replace(',', '.'), out time);

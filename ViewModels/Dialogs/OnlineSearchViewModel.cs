@@ -129,7 +129,7 @@ public sealed partial class OnlineSearchViewModel : ObservableObject
         Cancel();
         if (_files.Count == 0) return;
         await Task.Delay(1000); // the player lets go of its file a moment after the stop
-        foreach (var file in _files) OnlineSearch.DeleteQuietly(file);
+        foreach (var file in _files) PathHelper.TryDelete(file);
         _files.Clear();
     }
 
@@ -148,7 +148,7 @@ public sealed partial class OnlineSearchViewModel : ObservableObject
         finally { row.IsFetching = false; }
         if (cts.IsCancellationRequested)
         {
-            if (file != null) OnlineSearch.DeleteQuietly(file);
+            if (file != null) PathHelper.TryDelete(file);
             return;
         }
         if (file == null)

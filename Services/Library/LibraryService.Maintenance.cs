@@ -2,7 +2,6 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Threading;
@@ -120,7 +119,7 @@ public partial class LibraryService
         // A missing folder usually means an unplugged drive: then only a file carrying this track's own id or video id may
         // replace the path (that still repairs a moved folder), never a look-alike name.
         var folderThere = FolderReachable(track.FilePath!);
-        var urlId = ExtractYouTubeId(track.Url);
+        var urlId = YouTubeLink.IdOf(track.Url);
         var id8 = track.Id.ToString("N")[..8];
         var wanted = folderThere ? TrackNormalizer.NormalizeForCompare($"{track.Artist} - {track.Title}") : string.Empty;
         return f => MatchesRelinkCandidate(f, id8, urlId, wanted);
@@ -177,13 +176,6 @@ public partial class LibraryService
             && TrackNormalizer.NormalizeForCompare(fileName) == wanted;
     }
 
-    private static string? ExtractYouTubeId(string? url)
-    {
-        if (string.IsNullOrEmpty(url)) return null;
-        var match = Regex.Match(url, @"(?:v=|\/)([0-9A-Za-z_-]{11})");
-        return match.Success ? match.Groups[1].Value : null;
-    }
-
     private async Task BackfillAlbumArt()
     {
         if (_metadata == null) return;
@@ -228,7 +220,7 @@ public partial class LibraryService
             if (ct.IsCancellationRequested) break; // keep what was fetched; the rest is fetched next start
             try
             {
-                var id = YouTubeMetadataFetcher.ExtractYouTubeId(t.Url!);
+                var id = YouTubeLink.IdOf(t.Url);
                 if (string.IsNullOrEmpty(id)) continue;
                 var path = YouTubeMetadataFetcher.FetchThumbnailAsync(id).GetAwaiter().GetResult();
                 if (!string.IsNullOrEmpty(path)) results.Add((t, path));

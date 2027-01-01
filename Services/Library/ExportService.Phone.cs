@@ -128,13 +128,7 @@ public partial class ExportService
             TagForPhone(temp, t, artist, albumWins);
             return temp;
         }
-        catch { DeleteQuietly(temp); throw; }
-    }
-
-    private static void DeleteQuietly(string path)
-    {
-        try { File.Delete(path); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* the drive is gone */ }
+        catch { PathHelper.TryDelete(temp); throw; }
     }
 
     /// <summary>An artist or album name that every file system accepts, at most 80 characters.</summary>
@@ -184,7 +178,6 @@ public partial class ExportService
     {
         var text = JsonSerializer.Serialize(content);
         if (File.Exists(path) && File.ReadAllText(path) == text) return; // every write is carried to the phone
-        File.WriteAllText(path + ".tmp", text);
-        File.Move(path + ".tmp", path, overwrite: true);
+        AtomicFile.Write(path, text, flush: false);
     }
 }

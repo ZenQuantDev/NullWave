@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using NullWave.Helpers;
 using NullWave.Plugins.Contracts;
 using NullWave.Services.Plugins;
 using Serilog;
@@ -81,9 +82,7 @@ public sealed class ScrobbleBacklog(string path, Func<DateTime>? utcNow = null)
         try
         {
             if (entries.Count == 0) { File.Delete(path); return; }
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            File.WriteAllText(path + ".tmp", JsonSerializer.Serialize(entries.TakeLast(MaxEntries)));
-            File.Move(path + ".tmp", path, overwrite: true);
+            AtomicFile.Write(path, JsonSerializer.Serialize(entries.TakeLast(MaxEntries)));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

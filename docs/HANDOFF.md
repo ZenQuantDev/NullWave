@@ -14,11 +14,12 @@ The docs were cleaned up on 23-Dec-2026: older records, diaries and full specs o
   - `WallpaperAppearanceTests.Custom_wallpaper_source...` no longer fails when its picture is still being read.
   - Review of the above and a third speed round (numbers, causes and what was left alone: [PLAN-0.7.2.md](PLAN-0.7.2.md), "Speed, third round"): a link is looked up once instead of twice and with fewer questions; songs leave playlists and the playing list together; three faults in how the output of yt-dlp and ffmpeg is read.
   - Security check of the whole app: two gaps closed (pictures that claim a huge size, programs planted in the start folder), the rest found in order ([PLAN-0.7.2.md](PLAN-0.7.2.md), "Security check"). What is encrypted and what is not is in [SECURITY.md](../SECURITY.md).
-  - Debug and Release build without warnings, all 3536 tests pass on Windows. Not run on Linux by hand.
+  - The same code written twice is now there once (YouTube ids, sorting, colour picker, ffmpeg, writing small files, small helpers): about 360 lines less. What is open: [CODE-STRUCTURE.md](CODE-STRUCTURE.md).
+  - Debug and Release build without warnings, all 3567 tests pass on Windows. Not run on Linux by hand.
   - Every push is also tested on Fedora and Arch in containers on GitHub (state: [PLAN-0.7.3.md](PLAN-0.7.3.md), part 2).
 - **Everything that can go into 0.7.3, with the approved Docker checks, the dates of the three releases and the wish for a one-click release: [PLAN-0.7.3.md](PLAN-0.7.3.md).**
 - **Next in 0.7.3, in this order:**
-  1. Before 18-Jan-2027: the one-click release. Approved on 01-Jan-2027; the script and the workflow are on `dev/v0.7.3`. Next: allow the branch `main` in the GitHub environment `release` (owner; without it nobody can approve), bring them onto `main`, then prepare 0.7.1 ([PLAN-RELEASE.md](PLAN-RELEASE.md), tasks 3 and 4). The code was checked for doubles the same day, nothing changed yet: [CODE-STRUCTURE.md](CODE-STRUCTURE.md).
+  1. Before 18-Jan-2027: the one-click release. Approved on 01-Jan-2027; the script and the workflow are on `dev/v0.7.3`. The branch `main` is allowed in the GitHub environment `release`. On `main` since 01-Jan-2027 (pull request 36; the run ended after `plan`, as it should). Next: prepare 0.7.1 ([PLAN-RELEASE.md](PLAN-RELEASE.md), tasks 3 and 4).
   2. On the Fedora laptop: try five downloads at once, and look at the gear instead of the logo in the dock (`tar.gz`).
   3. Owner decides: "Send to phone" straight over USB (a new feature, not looked into yet).
   4. Keep an eye on `SettingsViewBindingTests.A_painting_ends_the_slideshow...`: it failed once on 0.7.1 and the error was not written down. Save the output if it happens again.

@@ -189,7 +189,7 @@ public partial class ExportService
             try { File.Delete(old); }
             catch { File.Delete(dest); throw; }
         }
-        catch { DeleteQuietly(temp); throw; }
+        catch { PathHelper.TryDelete(temp); throw; }
     }
 
     /// <summary>Where a copy goes: its old place while that still fits, otherwise the first free name.</summary>

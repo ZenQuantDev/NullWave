@@ -166,7 +166,7 @@ var places = new[]
                 Clean(f.Tag.Title),
                 Clean(f.Tag.FirstPerformer),
                 Clean(f.Tag.Album),
-                d > TimeSpan.Zero ? FormatDuration(d) : null,
+                d > TimeSpan.Zero ? DurationFormatter.Format(d) : null,
                 details.Length > 0 ? details : null);
         }
         catch (UnauthorizedAccessException ex)
@@ -343,11 +343,6 @@ var places = new[]
     private static string UnescapeMountPath(string s) =>
         s.Replace("\\040", " ").Replace("\\011", "\t").Replace("\\012", "\n").Replace("\\134", "\\");
     private static string? Clean(string? s) => string.IsNullOrWhiteSpace(s) ? null : s;
-
-    /// <summary>Formats a length as m:ss, or h:mm:ss from one hour up.</summary>
-    public static string FormatDuration(TimeSpan d) => d.TotalHours >= 1
-        ? $"{(int)d.TotalHours}:{d.Minutes:00}:{d.Seconds:00}"
-        : $"{d.Minutes}:{d.Seconds:00}";
 
     private static FileStream OpenRead(string path) =>
         new(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);

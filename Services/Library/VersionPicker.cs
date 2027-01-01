@@ -73,7 +73,7 @@ public static partial class VersionPicker
 
     // One video has several addresses (youtu.be/…, watch?v=…&list=…): compare its id.
     private static bool IsLinkOf(Track song, SearchHit hit) =>
-        song.Url == hit.Url || (hit.Url.Split("v=") is [_, var id] && song.Url?.Contains(id, StringComparison.Ordinal) == true);
+        song.Url == hit.Url || (YouTubeLink.IdOf(hit.Url) is { } id && id == YouTubeLink.IdOf(song.Url));
 
     /// <summary>The songs worth asking about: a file from YouTube whose title names no version.</summary>
     public static bool CanCheck(Track song) => song is { IsMusic: true, Source: TrackSource.YouTube } && song.Duration > TimeSpan.Zero && !NamesVersion(song.Title);

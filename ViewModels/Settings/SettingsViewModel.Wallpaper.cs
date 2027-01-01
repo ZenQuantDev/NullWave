@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
-using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
 using CommunityToolkit.Mvvm.Input;
@@ -137,8 +136,8 @@ public partial class SettingsViewModel
     [RelayCommand]
     private async Task ChooseSlideshowFolderAsync()
     {
-        if (Application.Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop || desktop.MainWindow == null) return;
-        var folders = await desktop.MainWindow.StorageProvider.OpenFoldersAsync(new FolderPickerOpenOptions { Title = L("Settings_Appearance_Slideshow_Pick") });
+        if (DialogService.Instance.MainWindow is not { } main) return;
+        var folders = await main.StorageProvider.OpenFoldersAsync(new FolderPickerOpenOptions { Title = L("Settings_Appearance_Slideshow_Pick") });
         if (folders.Count == 0) return;
         var folder = folders[0].Path.LocalPath;
         var images = WallpaperSlideshow.Images(folder);
@@ -307,8 +306,8 @@ public partial class SettingsViewModel
     [RelayCommand]
     private async Task SelectWallpaperAsync()
     {
-        if (Application.Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop || desktop.MainWindow == null) return;
-        var files = await desktop.MainWindow.StorageProvider.OpenFilesAsync(new FilePickerOpenOptions
+        if (DialogService.Instance.MainWindow is not { } main) return;
+        var files = await main.StorageProvider.OpenFilesAsync(new FilePickerOpenOptions
         {
             Title = L("Settings_Appearance_Wallpaper_Browse"),
             AllowMultiple = false,

@@ -9,7 +9,6 @@ using System.Linq;
 using System.Net.Http;
 using System.Threading.Tasks;
 using Avalonia;
-using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Threading;
 using Avalonia.Platform.Storage;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -170,10 +169,10 @@ public partial class SettingsViewModel
     [RelayCommand]
     private async Task DevRelaunchOnboarding()
     {
-        if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop && desktop.MainWindow != null)
+        if (DialogService.Instance.MainWindow is { } main)
         {
             _prefsService.Update(p => p.HasCompletedOnboarding = false);
-            await new OnboardingWindow(this).ShowDialog(desktop.MainWindow);
+            await new OnboardingWindow(this).ShowDialog(main);
             _prefsService.Update(p => p.HasCompletedOnboarding = true);
         }
     }
@@ -181,10 +180,10 @@ public partial class SettingsViewModel
     [RelayCommand]
     private void DevShowWhatsNew()
     {
-        if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop && desktop.MainWindow != null)
+        if (DialogService.Instance.MainWindow is { } main)
         {
             var wn = new WhatsNewWindow("DEV");
-            wn.Show(desktop.MainWindow);
+            wn.Show(main);
         }
     }
 
@@ -203,8 +202,8 @@ public partial class SettingsViewModel
     [RelayCommand]
     private async Task DevExportSupportBundleAsync()
     {
-        if (Application.Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop || desktop.MainWindow == null) return;
-        var file = await desktop.MainWindow.StorageProvider.SaveFileAsync(new FilePickerSaveOptions
+        if (DialogService.Instance.MainWindow is not { } main) return;
+        var file = await main.StorageProvider.SaveFileAsync(new FilePickerSaveOptions
         {
             Title = "Export Support Bundle",
             SuggestedFileName = $"nullwave-support-{DateTime.UtcNow:yyyyMMdd-HHmmss}.zip",

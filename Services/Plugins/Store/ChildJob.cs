@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using NullWave.Helpers;
 using Serilog;
 
 namespace NullWave.Services.Plugins;
@@ -25,22 +26,13 @@ internal sealed class ChildJob : IDisposable
     public static ChildJob? TryAttach(nint process)
     {
         if (!OperatingSystem.IsWindows()) return null;
-        var job = CreateJobObject(0, null);
+        var job = JobObject.CreateJobObject(0, null);
         if (job == 0) return Fail("CreateJobObject");
-        var info = new JobObjectExtendedLimitInformation
-        {
-            BasicLimitInformation = new JobObjectBasicLimitInformation
-            {
-                LimitFlags = LimitKillOnJobClose | LimitActiveProcess | LimitProcessMemory,
-                ActiveProcessLimit = 1,
-            },
-            ProcessMemoryLimit = (nuint)MemoryLimitBytes,
-        };
-        if (!SetInformationJobObject(job, ExtendedLimitInformation, ref info, (uint)Marshal.SizeOf<JobObjectExtendedLimitInformation>())
-            || !AssignProcessToJobObject(job, process))
+        if (!JobObject.SetLimits(job, JobObject.KillOnClose | JobObject.ActiveProcessLimit | JobObject.ProcessMemoryLimit, activeProcesses: 1, processMemory: (nuint)MemoryLimitBytes)
+            || !JobObject.AssignProcessToJobObject(job, process))
         {
             var error = Marshal.GetLastWin32Error();
-            CloseHandle(job);
+            JobObject.CloseHandle(job);
             Log.Warning("[PluginProcess] Could not confine the plugin process (Win32 error {Error})", error);
             return null;
         }
@@ -58,40 +50,6 @@ internal sealed class ChildJob : IDisposable
     {
         var job = _job;
         _job = 0;
-        if (job != 0) CloseHandle(job);
+        if (job != 0) JobObject.CloseHandle(job);
     }
-
-    private const uint LimitActiveProcess = 0x8, LimitProcessMemory = 0x100, LimitKillOnJobClose = 0x2000;
-    private const int ExtendedLimitInformation = 9;
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct JobObjectBasicLimitInformation
-    {
-        public long PerProcessUserTimeLimit, PerJobUserTimeLimit;
-        public uint LimitFlags;
-        public nuint MinimumWorkingSetSize, MaximumWorkingSetSize;
-        public uint ActiveProcessLimit;
-        public nuint Affinity;
-        public uint PriorityClass, SchedulingClass;
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct IoCounters { public ulong Read, Write, Other, ReadBytes, WriteBytes, OtherBytes; }
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct JobObjectExtendedLimitInformation
-    {
-        public JobObjectBasicLimitInformation BasicLimitInformation;
-        public IoCounters IoInfo;
-        public nuint ProcessMemoryLimit, JobMemoryLimit, PeakProcessMemoryUsed, PeakJobMemoryUsed;
-    }
-
-    [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
-    private static extern nint CreateJobObject(nint attributes, string? name);
-    [DllImport("kernel32.dll", SetLastError = true)]
-    private static extern bool SetInformationJobObject(nint job, int infoClass, ref JobObjectExtendedLimitInformation info, uint size);
-    [DllImport("kernel32.dll", SetLastError = true)]
-    private static extern bool AssignProcessToJobObject(nint job, nint process);
-    [DllImport("kernel32.dll", SetLastError = true)]
-    private static extern bool CloseHandle(nint handle);
 }

@@ -110,9 +110,7 @@ public sealed class LoudnessScanner
         {
             string json;
             lock (_lock) json = JsonSerializer.Serialize(Load());
-            var tmp = _file + ".tmp";
-            File.WriteAllText(tmp, json);
-            File.Move(tmp, _file, overwrite: true);
+            AtomicFile.Write(_file, json, flush: false);
         }
         catch (Exception ex) { Log.Debug(ex, "[Loudness] Could not save {File}", _file); }
     }

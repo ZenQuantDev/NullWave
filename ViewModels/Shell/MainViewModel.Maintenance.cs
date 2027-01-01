@@ -4,7 +4,6 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia;
-using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Threading;
 using NullWave.Helpers.Logging;
 using NullWave.Models;
@@ -226,9 +225,9 @@ public partial class MainViewModel
             string? selectedFile = null;
             await Dispatcher.UIThread.InvokeAsync(async () =>
             {
-                if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop && desktop.MainWindow != null)
+                if (DialogService.Instance.MainWindow is { } main)
                 {
-                    var files = await desktop.MainWindow.StorageProvider.OpenFilesAsync(new Avalonia.Platform.Storage.FilePickerOpenOptions
+                    var files = await main.StorageProvider.OpenFilesAsync(new Avalonia.Platform.Storage.FilePickerOpenOptions
                     {
                         Title = LocalizationService.Instance["Settings_Maintenance_Restore_Picker_Title"],
                         AllowMultiple = false,
@@ -248,7 +247,7 @@ public partial class MainViewModel
                 // Asked here, not read from the Backup boxes: what is left in them may belong to another file.
                 var password = await Dispatcher.UIThread.InvokeAsync(async () =>
                 {
-                    if (Application.Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime { MainWindow: { } main }) return null;
+                    if (DialogService.Instance.MainWindow is not { } main) return null;
                     var dialog = new Views.ConfirmDialog(LocalizationService.Instance["Settings_Maintenance_Restore_Picker_Title"],
                         string.Format(LocalizationService.Instance["Settings_Maintenance_Restore_PasswordPrompt"], Path.GetFileName(selectedFile))).AskPassword();
                     return await dialog.ShowDialog<bool>(main) ? dialog.Password : null;

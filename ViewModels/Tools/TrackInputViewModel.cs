@@ -7,7 +7,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using Avalonia;
-using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using NullWave.Helpers;
@@ -520,11 +519,7 @@ public class TrackInputViewModel : ViewModelBase
         _lastFetchedThumbnail = null;
 
         // Canonicalize YouTube URLs to prevent duplicates from tracking params like &pp=
-        if (!string.IsNullOrEmpty(newTrack.Url) && (newTrack.Url.Contains("youtube.com") || newTrack.Url.Contains("youtu.be")))
-        {
-            var match = System.Text.RegularExpressions.Regex.Match(newTrack.Url, @"(?:v=|\/)([0-9A-Za-z_-]{11})");
-            if (match.Success) newTrack.Url = $"https://www.youtube.com/watch?v={match.Groups[1].Value}";
-        }
+        if (YouTubeLink.IdOf(newTrack.Url) is { } videoId) newTrack.Url = $"https://www.youtube.com/watch?v={videoId}";
 
         // Strip tracking params from display URLs for new sources to help duplicate detection
         if (source is TrackSource.Bandcamp or TrackSource.Audiomack or TrackSource.ArchiveOrg or TrackSource.Mixcloud)
@@ -784,8 +779,7 @@ public class TrackInputViewModel : ViewModelBase
 
     private async Task AddLocalFileAsync()
     {
-        var window = Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop
-            ? desktop.MainWindow : null;
+        var window = DialogService.Instance.MainWindow;
         if (window == null) return;
 
         var files = await window.StorageProvider.OpenFilesAsync(new FilePickerOpenOptions
@@ -860,8 +854,7 @@ public class TrackInputViewModel : ViewModelBase
             return;
         }
 
-        var window = Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop
-            ? desktop.MainWindow : null;
+        var window = DialogService.Instance.MainWindow;
         if (window == null) return;
 
         var message = string.Format(LocalizationService.Instance["Spotify_Match_Text"], result.YouTubeTitle, result.SpotifyTitle, result.SpotifyArtist);

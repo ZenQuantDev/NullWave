@@ -38,7 +38,7 @@ public class DependencyUpdateService
         Func<string, IList<string>, TimeSpan, Task<ProcessResult>>? packageProcessRunner = null)
     {
         _http = new HttpClient { Timeout = TimeSpan.FromSeconds(8) };
-        _http.DefaultRequestHeaders.Add("User-Agent", "NullWave-DepChecker");
+        _http.DefaultRequestHeaders.Add("User-Agent", AppVersionInfo.UserAgent);
         _packageProcessRunner = packageProcessRunner
             ?? ((executable, arguments, timeout) => ProcessRunner.RunAsync(executable, arguments, timeout: timeout));
     }

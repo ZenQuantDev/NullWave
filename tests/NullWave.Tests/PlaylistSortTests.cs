@@ -9,7 +9,7 @@ namespace NullWave.Tests;
 
 /// <summary>
 /// Phase 1.3 & 1.4: every sort option offered on a page must actually change the order.
-/// Exercises the pure <see cref="PlaylistViewModel.SortTracks"/> helper, so no database is needed.
+/// Exercises the pure <see cref="NullWave.Services.LibraryService.SortTracks"/> helper, which the library and the playlists share, so no database is needed.
 /// </summary>
 public sealed class PlaylistSortTests
 {
@@ -102,6 +102,23 @@ public sealed class PlaylistSortTests
         Assert.Equal("Delta", Sort(playlist, SortField.Length, ascending: false).Last().Title);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Equal_songs_go_by_title_from_A_to_Z_in_both_directions(bool ascending)
+    {
+        Track[] songs = [new() { Title = "b", Artist = "X" }, new() { Title = "C", Artist = "X" }, new() { Title = "A", Artist = "X" }];
+        foreach (var field in new[] { SortField.Artist, SortField.Source, SortField.PlayCount, SortField.LastPlayed, SortField.Length })
+            Assert.Equal(["A", "b", "C"], Titles(NullWave.Services.LibraryService.SortTracks(songs, field, ascending)));
+    }
+
+    [Fact]
+    public void Same_title_goes_by_artist()
+    {
+        Track[] songs = [new() { Title = "Home", Artist = "Zed" }, new() { Title = "Home", Artist = "Abe" }];
+        Assert.Equal(["Abe", "Zed"], NullWave.Services.LibraryService.SortTracks(songs, SortField.Title, true).Select(t => t.Artist));
+    }
+
     [Fact]
     public void Playlist_catalog_covers_every_sort_field()
     {
@@ -130,7 +147,7 @@ public sealed class PlaylistSortTests
     // --- Fixture -----------------------------------------------------------
 
     private static IEnumerable<Track> Sort(Playlist playlist, SortField field, bool ascending)
-        => PlaylistViewModel.SortTracks(playlist.Tracks, playlist, field, ascending);
+        => NullWave.Services.LibraryService.SortTracks(playlist.Tracks, field, ascending, playlist);
 
     private static IEnumerable<string> Titles(IEnumerable<Track> tracks) => tracks.Select(t => t.Title);
 

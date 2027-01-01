@@ -20,6 +20,7 @@ public class SettingsLocalizationTests
             "Views/Dialogs/DownloaderConsentView.axaml",
             "Views/Dialogs/M3uImportDialog.axaml",
             "Views/Dialogs/RadioMoodDialog.axaml",
+            "Views/Controls/AccentSections.axaml",
             "Views/Controls/AppearanceWallpaperView.axaml",
             "Views/Controls/DonutChartControl.axaml",
             "Views/Controls/DownloadManagerView.axaml",

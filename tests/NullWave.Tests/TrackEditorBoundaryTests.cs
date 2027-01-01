@@ -89,7 +89,7 @@ public class TrackEditorBoundaryTests
     [InlineData(3661, "1:01:01")]
     [InlineData(36000, "10:00:00")]
     public void Times_are_written_as_m_ss_until_an_hour_then_h_mm_ss(int seconds, string text) =>
-        Assert.Equal(text, TrackEditor.FormatTime(TimeSpan.FromSeconds(seconds)));
+        Assert.Equal(text, DurationFormatter.Format(TimeSpan.FromSeconds(seconds)));
 
     [Theory]
     [InlineData("10:00, 25:30", 2)]

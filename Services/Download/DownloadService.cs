@@ -1067,7 +1067,7 @@ public class DownloadService
     }
 
     /// <summary>The cover picture of a YouTube video, from its watch link.</summary>
-    internal static string YouTubeThumbnail(string watchUrl) => $"https://img.youtube.com/vi/{watchUrl[(watchUrl.IndexOf("v=", StringComparison.Ordinal) + 2)..]}/hqdefault.jpg";
+    internal static string YouTubeThumbnail(string watchUrl) => $"https://img.youtube.com/vi/{YouTubeLink.IdOf(watchUrl)}/hqdefault.jpg";
 
     /// <summary>Where one entry of a flat playlist listing lives. The thumbnail is known up front for YouTube only.</summary>
     internal static (string Url, TrackSource Source, string? Thumbnail)? PlaylistEntryLink(System.Text.Json.JsonElement entry, TrackSource listSource)
@@ -1082,8 +1082,7 @@ public class DownloadService
         if (source == TrackSource.YouTube)
         {
             var id = Str("id");
-            if (string.IsNullOrEmpty(id) && link != null && Regex.Match(link, @"(?:[?&]v=|youtu\.be/|/shorts/)([^&?/]+)") is { Success: true } m)
-                id = m.Groups[1].Value;
+            if (string.IsNullOrEmpty(id)) id = YouTubeLink.IdOf(link);
             return string.IsNullOrEmpty(id) ? null
                 : ($"https://www.youtube.com/watch?v={id}", source, $"https://img.youtube.com/vi/{id}/hqdefault.jpg");
         }

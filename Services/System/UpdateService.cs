@@ -134,7 +134,7 @@ public class UpdateService : IUpdateService
         try
         {
             using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(8) };
-            http.DefaultRequestHeaders.UserAgent.ParseAdd("NullWave-UpdateCheck");
+            http.DefaultRequestHeaders.UserAgent.ParseAdd(AppVersionInfo.UserAgent);
             var json = await http.GetStringAsync("https://api.github.com/repos/ZenQuantDev/NullWave/releases?per_page=30");
             using var doc = JsonDocument.Parse(json);
             var latest = UpdateVersioning.PickLatestRelease(doc.RootElement, IncludePreReleases);

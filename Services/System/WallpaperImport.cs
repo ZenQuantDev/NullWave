@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+using NullWave.Helpers;
 using Serilog;
 
 namespace NullWave.Services;
@@ -91,7 +92,7 @@ public static class WallpaperImport
 
             if (total > maxBytes)
             {
-                TryDelete(destination);
+                PathHelper.TryDelete(destination);
                 return new WallpaperImportResult(WallpaperImportStatus.TooLarge, null);
             }
 
@@ -112,7 +113,7 @@ public static class WallpaperImport
 
             if (!decodable)
             {
-                TryDelete(destination);
+                PathHelper.TryDelete(destination);
                 return new WallpaperImportResult(WallpaperImportStatus.DecodeFailed, null);
             }
 
@@ -120,22 +121,15 @@ public static class WallpaperImport
         }
         catch (OperationCanceledException)
         {
-            TryDelete(destination);
+            PathHelper.TryDelete(destination);
             throw;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
         {
             Log.Warning(ex, "[WallpaperImport] Import failed");
-            TryDelete(destination);
+            PathHelper.TryDelete(destination);
             return new WallpaperImportResult(WallpaperImportStatus.IoError, null);
         }
-    }
-
-    private static void TryDelete(string? path)
-    {
-        if (string.IsNullOrEmpty(path)) return;
-        try { File.Delete(path); }
-        catch (Exception ex) { Log.Debug(ex, "[WallpaperImport] Could not delete {Path}", path); }
     }
 }
 

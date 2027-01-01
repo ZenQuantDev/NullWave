@@ -43,5 +43,5 @@ public class YouTubeListLinkTests
     [InlineData("https://www.youtube.com/watch?v=../../x", null)]
     [InlineData(@"https://youtu.be/a\b", null)]
     public void Only_safe_video_ids_are_accepted(string url, string? expected)
-        => Assert.Equal(expected, NullWave.Services.Metadata.YouTubeMetadataFetcher.ExtractYouTubeId(url));
+        => Assert.Equal(expected, YouTubeLink.IdOf(url));
 }

@@ -63,9 +63,7 @@ public class FileOperationJournal
         {
             var recent = _ops.TakeLast(MaxRecords).ToList();
             var json = JsonSerializer.Serialize(recent, new JsonSerializerOptions { WriteIndented = true });
-            var tmp = _path + ".tmp";
-            File.WriteAllText(tmp, json);
-            File.Move(tmp, _path, overwrite: true);
+            AtomicFile.Write(_path, json);
         }
         catch (Exception ex) { Log.Warning(ex, "[Journal] Failed to save file-ops.json"); }
     }

@@ -519,33 +519,10 @@ public partial class PlaylistViewModel : ViewModelBase
             tracks = tracks.Where(t => t.Title.ToLowerInvariant().Contains(q) || t.Artist.ToLowerInvariant().Contains(q));
         }
 
-        var sorted = SortTracks(tracks, SelectedPlaylist, CurrentSort, SortAscending);
+        var sorted = LibraryService.SortTracks(tracks, CurrentSort, SortAscending, SelectedPlaylist);
         FilteredTracks.ReplaceAll(sorted);
         OnPropertyChanged(nameof(HeaderMeta));
         OnPropertyChanged(nameof(IsDragReorderEnabled));
         RefreshTransitions();
     }
-
-    /// <summary>Sorts tracks by the chosen field, with a second key to break ties (usually the title). Custom keeps the playlist order, and for Length tracks with no duration always go last.</summary>
-    internal static IEnumerable<Track> SortTracks(IEnumerable<Track> tracks, Playlist? playlist, SortField sort, bool ascending)
-        => (sort, ascending) switch
-        {
-            (SortField.Custom, _)         => tracks,
-            (SortField.Title, true)       => tracks.OrderBy(t => t.Title).ThenBy(t => t.Artist),
-            (SortField.Title, false)      => tracks.OrderByDescending(t => t.Title).ThenByDescending(t => t.Artist),
-            (SortField.Artist, true)      => tracks.OrderBy(t => t.Artist).ThenBy(t => t.Title),
-            (SortField.Artist, false)     => tracks.OrderByDescending(t => t.Artist).ThenByDescending(t => t.Title),
-            (SortField.Source, true)      => tracks.OrderBy(t => t.Source).ThenBy(t => t.Title),
-            (SortField.Source, false)     => tracks.OrderByDescending(t => t.Source).ThenByDescending(t => t.Title),
-            (SortField.DateAdded, true)   => tracks.OrderBy(t => playlist?.GetDateAdded(t.Id) ?? t.DateAdded).ThenBy(t => t.Title),
-            (SortField.DateAdded, false)  => tracks.OrderByDescending(t => playlist?.GetDateAdded(t.Id) ?? t.DateAdded).ThenByDescending(t => t.Title),
-            (SortField.PlayCount, true)   => tracks.OrderBy(t => t.PlayCount).ThenBy(t => t.Title),
-            (SortField.PlayCount, false)  => tracks.OrderByDescending(t => t.PlayCount).ThenByDescending(t => t.Title),
-            (SortField.LastPlayed, true)  => tracks.OrderBy(t => t.LastPlayed).ThenBy(t => t.Title),
-            (SortField.LastPlayed, false) => tracks.OrderByDescending(t => t.LastPlayed).ThenByDescending(t => t.Title),
-            (SortField.Length, true)      => tracks.OrderBy(t => t.Duration == TimeSpan.Zero ? 1 : 0).ThenBy(t => t.Duration).ThenBy(t => t.Title),
-            (SortField.Length, false)     => tracks.OrderBy(t => t.Duration == TimeSpan.Zero ? 1 : 0).ThenByDescending(t => t.Duration).ThenByDescending(t => t.Title),
-            (_, true)                     => tracks.OrderBy(t => t.DateAdded).ThenBy(t => t.Title),
-            (_, false)                    => tracks.OrderByDescending(t => t.DateAdded).ThenByDescending(t => t.Title)
-        };
 }

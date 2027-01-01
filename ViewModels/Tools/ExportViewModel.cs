@@ -7,7 +7,6 @@ using System.Threading.Tasks;
 using System.Windows.Input;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform.Storage;
 using NullWave.Helpers;
 using NullWave.Services;
@@ -52,7 +51,7 @@ public class ExportViewModel : ViewModelBase
 
     private async Task ExportAsync(string format)
     {
-        var window = Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop ? desktop.MainWindow : null;
+        var window = DialogService.Instance.MainWindow;
         if (window == null) { ErrorReporter.Report(LocalizationService.Instance["Toast_Export_Failed"], "export"); return; }
 
         var file = await window.StorageProvider.SaveFileAsync(new FilePickerSaveOptions
@@ -106,7 +105,7 @@ public class ExportViewModel : ViewModelBase
     /// <summary>Writes every playlist as its own M3U file into a folder the user picks: a backup of the playlists.</summary>
     private async Task ExportPlaylistsAsync()
     {
-        var window = Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop ? desktop.MainWindow : null;
+        var window = DialogService.Instance.MainWindow;
         if (window == null || _playlists == null) return;
         var all = _playlists.GetAll().ToList();
         if (all.Count == 0) { ToastService.Instance.Show(LocalizationService.Instance["Toast_ExportPlaylists_None"], ToastType.Info, scope: "export-playlists"); return; }
@@ -129,7 +128,7 @@ public class ExportViewModel : ViewModelBase
 
     private async Task ExportToFolderAsync()
     {
-        var window = Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop ? desktop.MainWindow : null;
+        var window = DialogService.Instance.MainWindow;
         if (window == null) return;
 
         var folders = await window.StorageProvider.OpenFoldersAsync(new FolderPickerOpenOptions

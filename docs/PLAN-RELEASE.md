@@ -151,9 +151,9 @@ It checks, for the `<Version>` in `NullWave.csproj` (called V):
 
 ## Task 3: bring it onto `main`
 
-- [ ] **Step 1: the setting** (after the owner's yes). Settings > Environments > `release` allows only tags `v*`. Add the branch `main`, or nobody can approve a release. The job `plan` checks it.
-- [ ] **Step 2:** branch `release/one-click` from `origin/main` with only the files of tasks 1 and 2 and this plan, pull request (after the owner's yes), all checks green, merge.
-- [ ] **Step 3:** the merge itself is the first test. `main` says 0.7.0, which is public. Expected: the run "Release" ends after `plan`, all other jobs are skipped.
+- [x] **Step 1: the setting** (after the owner's yes). Settings > Environments > `release` allows only tags `v*`. Add the branch `main`, or nobody can approve a release. The job `plan` checks it.
+- [x] **Step 2:** branch `release/one-click` from `origin/main` with only the files of tasks 1 and 2 and this plan, pull request (after the owner's yes), all checks green, merge.
+- [x] **Step 3** (done on 01-Jan-2027: pull request 36, run 53151986087, as expected)**:** the merge itself is the first test. `main` says 0.7.0, which is public. Expected: the run "Release" ends after `plan`, all other jobs are skipped.
 
 ## Task 4: prepare 0.7.1
 

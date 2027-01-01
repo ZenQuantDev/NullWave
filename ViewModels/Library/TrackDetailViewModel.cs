@@ -10,7 +10,6 @@ using System.Threading.Tasks;
 using System.Windows.Input;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Input.Platform;
 using Avalonia.Threading;
 using NullWave.Helpers.Converters;
@@ -500,30 +499,15 @@ public class TrackDetailViewModel : ViewModelBase
     {
         // P4: the sharing switch is enforced here too, not only by the hidden button.
         if (_currentTrack == null || !IsTrackSharingEnabled || string.IsNullOrEmpty(_identity.Fingerprint)) return;
-        var window = Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop ? desktop.MainWindow : null;
-        if (window == null) return;
-        var clipboard = TopLevel.GetTopLevel(window)?.Clipboard;
-        if (clipboard == null) return;
-
-        try
-        {
-            var shareUrl = ShareLink.Track(_identity.Fingerprint, _currentTrack.Id);
-            await clipboard.SetTextAsync(shareUrl);
+        if (await ClipboardHelper.SetTextAsync(ShareLink.Track(_identity.Fingerprint, _currentTrack.Id)))
             ToastService.Instance.Show(LocalizationService.Instance["Toast_Detail_ShareCopied"], ToastType.Success, durationMs: 4000);
-            Log.Information("Track share link copied"); // never log the link (P3)
-        }
-        catch (Exception ex)
-        {
-            Log.Error(ex, "Failed to copy track share link to clipboard.");
-            ToastService.Instance.Show(LocalizationService.Instance["Toast_Detail_ShareFailed"], ToastType.Error);
-        }
+        else ToastService.Instance.Show(LocalizationService.Instance["Toast_Detail_ShareFailed"], ToastType.Error);
     }
 
     private async Task RelinkFileAsync()
     {
         if (_currentTrack is not { } track) return; // kept: the panel can close or show another song while the cover loads
-        var window = Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop
-            ? desktop.MainWindow : null;
+        var window = DialogService.Instance.MainWindow;
         if (window == null) return;
 
         var result = await new Views.Dialogs.RelinkDialog(track.Url ?? "").ShowDialog<Views.Dialogs.RelinkResult>(window);

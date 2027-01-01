@@ -87,7 +87,7 @@ public class AlbumArtService
     private static async Task<string?> TryYouTubeAsync(Track track)
     {
         if (string.IsNullOrEmpty(track.Url)) return null;
-        var id = YouTubeMetadataFetcher.ExtractYouTubeId(track.Url);
+        var id = YouTubeLink.IdOf(track.Url);
         if (string.IsNullOrEmpty(id)) return null;
         return await YouTubeMetadataFetcher.FetchThumbnailAsync(id);
     }

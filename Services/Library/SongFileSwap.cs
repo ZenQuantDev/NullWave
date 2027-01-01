@@ -73,7 +73,7 @@ public sealed class SongFileSwap(LibraryService library) : IDisposable
         {
             Log.Warning("[Swap] The file was not replaced: {Error}", ex.GetType().Name);
             Log.Debug(ex, "[Swap]");
-            TryDelete(part);
+            PathHelper.TryDelete(part);
             return null;
         }
 
@@ -104,7 +104,7 @@ public sealed class SongFileSwap(LibraryService library) : IDisposable
                 await MoveAsync(undo.NewFile, aside);
                 try { File.Move(undo.Waiting, undo.OldFile); }
                 catch { File.Move(aside, undo.NewFile); throw; }
-                TryDelete(aside); // a download from a moment ago
+                PathHelper.TryDelete(aside); // a download from a moment ago
             });
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -141,7 +141,7 @@ public sealed class SongFileSwap(LibraryService library) : IDisposable
                 if (added.Length + moved.Length == 0) continue; // the list of all linked files is only worth building for leftovers
                 var linked = library.LinkedFiles();
                 foreach (var file in added)
-                    if (!PutBack(file, NewPrefix, NewEnding, linked)) TryDelete(file);
+                    if (!PutBack(file, NewPrefix, NewEnding, linked)) PathHelper.TryDelete(file);
                 foreach (var file in moved)
                     if (AudioFiles.IsAudio(Name(file, OldPrefix, OldEnding)) && _waiting.Values.All(u => u.Waiting != file) && !PutBack(file, OldPrefix, OldEnding, linked)) Recycle(file);
             }
@@ -180,12 +180,6 @@ public sealed class SongFileSwap(LibraryService library) : IDisposable
             try { File.Move(from, to, overwrite: true); return; }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException && attempt < 8 && File.Exists(from)) { await Task.Delay(250); }
         }
-    }
-
-    private static void TryDelete(string file)
-    {
-        try { File.Delete(file); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log.Debug(ex, "[Swap] File left behind"); }
     }
 
     public void Dispose()

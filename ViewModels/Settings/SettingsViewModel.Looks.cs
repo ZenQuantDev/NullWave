@@ -4,7 +4,6 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Avalonia;
-using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform.Storage;
 using CommunityToolkit.Mvvm.Input;
 using NullWave.Helpers;
@@ -18,7 +17,7 @@ namespace NullWave.ViewModels;
 public partial class SettingsViewModel
 {
     private static IStorageProvider? Storage =>
-        Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { MainWindow: { } w } ? w.StorageProvider : null;
+        DialogService.Instance.MainWindow?.StorageProvider;
 
     private static readonly FilePickerFileType LookFileType = new("NullWave look") { Patterns = new[] { "*" + LookFile.Extension } };
 

@@ -9,7 +9,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Input.Platform;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
@@ -416,17 +415,8 @@ public partial class SettingsViewModel
                    $"OS: {OsLabel} ({RuntimeInformation.OSDescription})\n" +
                    $"RID: {RuntimeInformation.RuntimeIdentifier}\n" +
                    $".NET: {Environment.Version}";
-        try
-        {
-            if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop
-                && desktop.MainWindow?.Clipboard is { } clipboard)
-            {
-                await clipboard.SetTextAsync(text);
-                ToastService.Instance.Show(LocalizationService.Instance["Toast_DebugInfo_Copied"], ToastType.Success);
-            }
-            else { ToastService.Instance.Show(LocalizationService.Instance["Toast_Clipboard_Failed"], ToastType.Warning); }
-        }
-        catch (Exception ex) { Log.Warning(ex, "[Settings] Failed to copy debug info"); }
+        if (await ClipboardHelper.SetTextAsync(text)) ToastService.Instance.Show(LocalizationService.Instance["Toast_DebugInfo_Copied"], ToastType.Success);
+        else ToastService.Instance.Show(LocalizationService.Instance["Toast_Clipboard_Failed"], ToastType.Warning);
     }
 
     private int _versionTapCount;

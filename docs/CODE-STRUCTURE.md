@@ -1,6 +1,12 @@
 # Code structure: what is double, unclear or unused (01-Jan-2027)
 
-A check of the whole repository at `c6c7be8` (`dev/v0.7.3`). **Nothing was changed.** The owner picks what gets fixed; the numbers stay, so "do 1 and 4" is enough.
+A check of the whole repository at `c6c7be8` (`dev/v0.7.3`). The numbers stay, so "do 13 and 14" is enough.
+
+**State (01-Jan-2027):** the owner wants all doubles fixed. **1, 2, 4, 5, 6 and 7 are done** (marked below; the text under them describes the code as it was). Open: 8 on its own with the scrolling measured before and after, 3 needs the owner, 9 and 12 after 0.7.3, 13 to 18 as small clean-up.
+- 1: `Helpers/Url/YouTubeLink.cs`. 2: `LibraryService.SortTracks`; equal songs now go from A to Z by title in both directions, also in playlists.
+- 4: `Views/Controls/AccentSections.axaml`, four templates and not one control, so that the cards keep their places in the columns.
+- 5: `LevelEnvelope.DecodeAsync`. 6: `Helpers/Paths/AtomicFile.cs`, used in 12 places. Left alone: keys, database backup, and the places that work on the temporary file first (covers, downloads, restoring settings).
+- 7: `DurationFormatter`, `ClipboardHelper`, `PathHelper.TryDelete`, `TrackMenu.SongAt`, `AppVersionInfo.UserAgent`, `Helpers/Platform/JobObject.cs`. The one "main window" property was already there: `DialogService.Instance.MainWindow`.
 
 - [Short answer](#short-answer)
 - [Must fix: two places give different answers](#must-fix-two-places-give-different-answers)
@@ -20,13 +26,13 @@ Size: S = under an hour, M = half a day, L = more than a day.
 
 ## Must fix: two places give different answers
 
-1. **The id of a YouTube video is read in six different ways** (size S to M)
+1. **Done. The id of a YouTube video is read in six different ways** (size S to M)
    - **Where:** `YouTubeMetadataFetcher.ExtractYouTubeId`, `LibraryService.Maintenance.ExtractYouTubeId`, `TrackInputViewModel` (about line 525), `M3uImporter.NormalizeUrl`, `DownloadService` (about line 1084), `VersionPicker.IsLinkOf`.
    - **Problem:** they accept different links. `youtube.com/shorts/ID`, `youtube.com/live/ID` and `watch?list=...&v=ID` give an id in some and nothing in others. The one in `LibraryService.Maintenance` also takes `some-artist` out of a SoundCloud link for an id. Example: a playlist file names a song by its `/shorts/` link, the library has it as `watch?v=`. The importer does not see that it is the same song.
    - **Why it is rarely seen:** links typed into the Add box are rewritten to `watch?v=` first.
    - **Fix:** one `YouTubeLink.IdOf(url)` in `Helpers/Url`, with a test for every form of link; the six places call it.
 
-2. **Songs are sorted by two functions** (S)
+2. **Done. Songs are sorted by two functions** (S)
    - **Where:** `LibraryService.SortTracks` and `PlaylistViewModel.SortTracks`.
    - **Problem:** equal songs come in a different order. Two songs with the same title are in artist order in a playlist; in the library they stay as they were. With "Z to A", a playlist also turns the second key around, the library does not.
    - **Fix:** one function with the playlist as an optional value (for its own date and order).
@@ -38,22 +44,22 @@ Size: S = under an hour, M = half a day, L = more than a day.
 
 ## Should fix: the same code twice
 
-4. **The colour picker of Settings is copied into the welcome window** (S)
+4. **Done. The colour picker of Settings is copied into the welcome window** (S)
    - **Where:** `AppearanceTab.axaml` from line 21 and `OnboardingWindow.axaml` from line 283: 133 equal lines. Inside them the list of colour dots is there twice again.
    - **If we skip it:** a new colour or a fix has to be made in two files, and one is easily forgotten.
    - **Fix:** one control, for example `Views/Controls/AccentPicker.axaml`.
 
-5. **ffmpeg is started twice in the same way to read a song's loudness** (S)
+5. **Done. ffmpeg is started twice in the same way to read a song's loudness** (S)
    - **Where:** `LevelEnvelope.DecodeAsync` and `Waveform.ComputeAsync`.
    - **Already happened:** on 01-Jan-2027 the two looked for ffmpeg in different ways, and only one was safe against a planted program. That is fixed, but the copy is still there.
    - **Fix:** `Waveform` calls `DecodeAsync` with its own sample rate and no time limit.
 
-6. **"Write to a temporary file, then put it in place" is written by hand in about 20 places** (M)
+6. **Done. "Write to a temporary file, then put it in place" is written by hand in about 20 places** (M)
    - **Where:** for example `PreferencesService`, `KeyStoreService`, `DownloadQueueStore`, `Keymap`, `LoudnessScanner`, `ScrobbleBacklog`, `FileOperationJournal`, `UserProfileViewModel` (two ways in one class).
    - **Problem:** some clean up the temporary file after a failure, some do not. Each new place can get it wrong.
    - **Fix:** one `AtomicFile.Write(path, text)` in `Helpers/Paths`. Leave `KeyStoreService` and the database backup alone: they do more than that on purpose.
 
-7. **Small helpers that exist twice** (S together)
+7. **Done. Small helpers that exist twice** (S together)
 
    | What | Keep | Remove |
    |---|---|---|

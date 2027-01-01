@@ -71,7 +71,7 @@ public partial class PluginStoreViewModel : ObservableObject
     private static readonly Lazy<HttpClient> Http = new(() =>
     {
         var c = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
-        c.DefaultRequestHeaders.UserAgent.ParseAdd("NullWave-PluginStore");
+        c.DefaultRequestHeaders.UserAgent.ParseAdd(AppVersionInfo.UserAgent);
         return c;
     });
 

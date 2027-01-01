@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using Avalonia;
 using Avalonia.Media;
 using Avalonia.Threading;
@@ -20,7 +21,8 @@ public partial class ThemeService : ObservableObject
         public Color PrimaryColor => Color.Parse(Primary);
         public Color SecondaryColor => Color.Parse(Secondary);
         public SolidColorBrush Brush => new SolidColorBrush(PrimaryColor);
-        public SolidColorBrush PrimaryBrush => new SolidColorBrush(PrimaryColor);
+        /// <summary>The dot in the colour lists: both colours for a duo, else the main one.</summary>
+        public IBrush Swatch => DuotoneAccents.Contains(this) ? SplitGradient : Brush;
 
         private LinearGradientBrush? _splitGradient;
         public LinearGradientBrush SplitGradient => _splitGradient ??= new()

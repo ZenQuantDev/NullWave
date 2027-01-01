@@ -304,11 +304,8 @@ public partial class UserProfileViewModel
                 return;
             }
             
-            Directory.CreateDirectory(Path.GetDirectoryName(_badgesPath)!);
             var next = new List<SignedBadge>(_grantedBadges) { badge };
-            var tmp = _badgesPath + ".tmp";
-            File.WriteAllText(tmp, JsonSerializer.Serialize(next));
-            File.Move(tmp, _badgesPath, overwrite: true);
+            AtomicFile.Write(_badgesPath, JsonSerializer.Serialize(next));
             _grantedBadges = next;
             
             Dispatcher.UIThread.Post(RefreshBadges);

@@ -71,17 +71,13 @@ public static class ThumbSidecar
             using var scaled = src.Resize(info, new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear));
             if (scaled == null) return false;
 
-            var tmp = SidecarPath(path) + ".tmp";
-            using (var data = scaled.Encode(SKEncodedImageFormat.Jpeg, JpegQuality))
-            using (var fs = File.Create(tmp))
-                data.SaveTo(fs);
-            File.Move(tmp, SidecarPath(path), overwrite: true);
+            using var data = scaled.Encode(SKEncodedImageFormat.Jpeg, JpegQuality);
+            AtomicFile.Write(SidecarPath(path), data.ToArray(), flush: false);
             return true;
         }
         catch (Exception ex)
         {
             Log.Debug(ex, "[ThumbSidecar] build failed for {Path}", path);
-            try { File.Delete(SidecarPath(path) + ".tmp"); } catch { }
             return false;
         }
         finally { BuildGate.Release(); }

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using NullWave.Helpers;
 using Serilog;
 
 namespace NullWave.Services;
@@ -89,9 +90,7 @@ public sealed class DownloadQueueStore
             if (worthSaving?.Invoke() == false) return;
             try
             {
-                var tmp = _path + ".tmp";
-                File.WriteAllText(tmp, JsonSerializer.Serialize(_state));
-                File.Move(tmp, _path, overwrite: true);
+                AtomicFile.Write(_path, JsonSerializer.Serialize(_state), flush: false);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {

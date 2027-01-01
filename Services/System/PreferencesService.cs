@@ -113,14 +113,7 @@ public class PreferencesService : IDisposable
         try
         {
             var json = JsonSerializer.Serialize(_prefs, new JsonSerializerOptions { WriteIndented = true });
-            Directory.CreateDirectory(Path.GetDirectoryName(_prefsPath)!);
-            var tmp = _prefsPath + ".tmp";
-            using (var file = File.Create(tmp))
-            {
-                file.Write(System.Text.Encoding.UTF8.GetBytes(json));
-                file.Flush(flushToDisk: true); // or a power cut after the move can leave an empty file
-            }
-            File.Move(tmp, _prefsPath, overwrite: true);
+            AtomicFile.Write(_prefsPath, json);
             Log.Debug("[PreferencesService] Saved preferences to {Path}", _prefsPath);
             return true;
         }

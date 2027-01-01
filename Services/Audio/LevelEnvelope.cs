@@ -65,16 +65,17 @@ public sealed class LevelEnvelope
     public static async Task<LevelEnvelope?> ComputeAsync(string path, CancellationToken ct = default)
         => await DecodeAsync(path, [], MaxSeconds, ct) is { } pcm ? FromPcm(pcm) : null;
 
-    /// <summary>16-bit mono samples of (a part of) the file at <see cref="SampleRate"/>, or null when it cannot be read.
-    /// <paramref name="seek"/>: ffmpeg options placed before the input.</summary>
-    internal static async Task<byte[]?> DecodeAsync(string path, string[] seek, int maxSeconds, CancellationToken ct)
+    /// <summary>16-bit mono samples of (a part of) the file, or null when it cannot be read.
+    /// <paramref name="seek"/>: ffmpeg options placed before the input. <paramref name="maxSeconds"/>: null for the whole file.</summary>
+    internal static async Task<byte[]?> DecodeAsync(string path, string[] seek, int? maxSeconds, CancellationToken ct, int sampleRate = SampleRate)
     {
         if (!File.Exists(path)) return null;
         var psi = new ProcessStartInfo(NullWave.Helpers.PlatformHelper.ResolveExecutable("ffmpeg"))
         {
             RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true,
         };
-        foreach (var a in new[] { "-v", "quiet", "-nostdin" }.Concat(seek).Concat(new[] { "-i", path, "-vn", "-ac", "1", "-ar", SampleRate.ToString(), "-t", maxSeconds.ToString(), "-f", "s16le", "-" }))
+        string[] limit = maxSeconds is { } seconds ? ["-t", seconds.ToString()] : [];
+        foreach (var a in (string[])["-v", "quiet", "-nostdin", .. seek, "-i", path, "-vn", "-ac", "1", "-ar", sampleRate.ToString(), .. limit, "-f", "s16le", "-"])
             psi.ArgumentList.Add(a);
         try
         {

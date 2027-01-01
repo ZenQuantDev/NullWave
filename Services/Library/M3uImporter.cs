@@ -93,7 +93,7 @@ public class M3uImporter
                     _byPath.TryAdd(path, t);
                 }
                 if (!string.IsNullOrEmpty(t.Url))
-                    _byUrl.TryAdd(NormalizeUrl(t.Url), t);
+                    _byUrl.TryAdd(UrlKey(t.Url), t);
                 var artist = TrackNormalizer.NormalizeForCompare(t.Artist);
                 _byName.TryAdd((TrackNormalizer.NormalizeForCompare(t.Title), artist), t);
                 var plain = PlainTitle(t.Title);
@@ -110,7 +110,7 @@ public class M3uImporter
                 if (!entry.IsUrl && TryGetFullPath(entry.Target) is { } path
                     && (_byExactPath.TryGetValue(path, out var byPath) || _byPath.TryGetValue(path, out byPath)))
                     return new M3uImportMatch(entry, byPath, M3uMatchType.PathMatch);
-                if (entry.IsUrl && _byUrl.TryGetValue(NormalizeUrl(entry.Target), out var byUrl))
+                if (entry.IsUrl && _byUrl.TryGetValue(UrlKey(entry.Target), out var byUrl))
                     return new M3uImportMatch(entry, byUrl, M3uMatchType.UrlMatch);
             }
 
@@ -142,31 +142,6 @@ public class M3uImporter
         }
     }
 
-    private static string NormalizeUrl(string url)
-    {
-        if (url.Contains("youtube.com") || url.Contains("youtu.be"))
-        {
-            try
-            {
-                var uri = new Uri(url);
-                var query = System.Web.HttpUtility.ParseQueryString(uri.Query);
-                var videoId = query["v"];
-                
-                if (string.IsNullOrEmpty(videoId) && url.Contains("youtu.be/"))
-                {
-                    var parts = url.Split("youtu.be/");
-                    if (parts.Length > 1)
-                        videoId = parts[1].Split('?')[0];
-                }
-                
-                return videoId != null ? $"youtube:{videoId}" : url;
-            }
-            catch
-            {
-                return url;
-            }
-        }
-        
-        return url;
-    }
+    // One video has several addresses: its id is the key.
+    private static string UrlKey(string url) => YouTubeLink.IdOf(url) is { } id ? $"youtube:{id}" : url;
 }

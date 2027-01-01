@@ -7,7 +7,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using Avalonia;
-using Avalonia.Controls.ApplicationLifetimes;
 using NullWave.Plugins.Contracts;
 using Avalonia.Threading;
 using NullWave.Helpers;
@@ -210,14 +209,14 @@ public partial class MainViewModel : ViewModelBase, IDisposable
 
     private static async System.Threading.Tasks.Task<bool> ConfirmAlbumsAsync(string message)
     {
-        if (Avalonia.Application.Current?.ApplicationLifetime is not Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime { MainWindow: { } owner })
+        if (DialogService.Instance.MainWindow is not { } owner)
             return false;
         return await new Views.ConfirmDialog(LocalizationService.Instance["Collections_Find"], message).Safe().ShowDialog<bool>(owner);
     }
 
     private static async System.Threading.Tasks.Task<bool> ReviewMislabelledAsync(System.Collections.Generic.IReadOnlyList<MislabelledGroupViewModel> groups)
     {
-        if (Avalonia.Application.Current?.ApplicationLifetime is not Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime { MainWindow: { } owner })
+        if (DialogService.Instance.MainWindow is not { } owner)
             return false;
         return await new Views.MislabelledDialog(groups).ShowDialog<bool>(owner);
     }

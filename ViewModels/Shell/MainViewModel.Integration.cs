@@ -530,7 +530,7 @@ public partial class MainViewModel
         // A click on a message brings the window back.
         Action show = () => Dispatcher.UIThread.Post(() =>
         {
-            if (Avalonia.Application.Current?.ApplicationLifetime is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime { MainWindow: Views.MainWindow window })
+            if (DialogService.Instance.MainWindow is Views.MainWindow window)
                 window.ShowFromTray();
         });
         INativeToastSink? sink = OperatingSystem.IsWindows() ? new WindowsToastSink() : OperatingSystem.IsLinux() ? new LinuxToastSink(clicked: show) : null;
@@ -890,8 +890,8 @@ public partial class MainViewModel
         Settings.ExportUntaggedTracksRequested += async () =>
         {
             var untagged = _library.GetAll().Where(t => t.Tags == null || t.Tags.Count == 0).ToList();
-            if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop && desktop.MainWindow != null)
-                await Settings.ReportExportReadyAsync(untagged, desktop.MainWindow);
+            if (DialogService.Instance.MainWindow is { } main)
+                await Settings.ReportExportReadyAsync(untagged, main);
         };
 
         Settings.ImportAiTagsRequested += async () =>

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
+using NullWave.Helpers;
 using NullWave.Models.FileSystem;
 using NullWave.Services.FileSystem;
 using NullWave.ViewModels;
@@ -186,7 +187,7 @@ public class LocaleSourceDuplicateTests
 
     [Fact]
     public void Duration_over_an_hour_keeps_hours()
-        => Assert.Equal("1:05:30", FileBrowserService.FormatDuration(TimeSpan.FromSeconds(3930)));
+        => Assert.Equal("1:05:30", DurationFormatter.Format(TimeSpan.FromSeconds(3930)));
 
     [Fact]
     public void ParentOf_root_goes_to_this_pc()

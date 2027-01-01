@@ -43,10 +43,6 @@ public static class TrackEditor
         return true;
     }
 
-    /// <summary>The same notation back: m:ss, or h:mm:ss from an hour up.</summary>
-    public static string FormatTime(TimeSpan t) =>
-        t.TotalHours >= 1 ? $"{(int)t.TotalHours}:{t.Minutes:00}:{t.Seconds:00}" : $"{t.Minutes}:{t.Seconds:00}";
-
     /// <summary>Cut points typed as "10:00, 25:30" (comma, semicolon or space between). Null when any of them is not a time.</summary>
     public static List<TimeSpan>? ParseCuts(string? text)
     {

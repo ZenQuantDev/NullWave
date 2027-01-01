@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using NullWave.Helpers;
 using NullWave.Models;
 using NullWave.Plugins.Contracts;
 using NullWave.Services;
@@ -18,7 +19,7 @@ public sealed partial class AlbumVersionRow(SearchHit hit, bool canUse) : Observ
 {
     public string Title => hit.Title;
     public string Channel => hit.Uploader;
-    public string Length => TrackEditor.FormatTime(hit.Duration);
+    public string Length => DurationFormatter.Format(hit.Duration);
     public string Url => hit.Url;
     public TimeSpan Duration => hit.Duration;
     /// <summary>False when another song of the library has this link.</summary>
@@ -81,7 +82,7 @@ public sealed partial class AlbumVersionViewModel(Track song, Func<string, strin
         // Nothing came back and a call failed meanwhile: the source was busy, not without an answer.
         if (found == null && ProviderCaller.Failures != failures) return "Version_Busy";
         if (!VersionPicker.IsSameSong(song, found) || found?.Duration is not { } albumLength) return "Version_Unknown";
-        LengthText = string.Format(Text("Version_Now"), TrackEditor.FormatTime(song.Duration), TrackEditor.FormatTime(albumLength));
+        LengthText = string.Format(Text("Version_Now"), DurationFormatter.Format(song.Duration), DurationFormatter.Format(albumLength));
         if (VersionPicker.AlbumLength(song, found) is not { } length) return "Version_Already";
         var outcome = await search(TrackSource.YouTube, $"{song.Artist} {song.Title}", _stop.Token);
         _stop.Token.ThrowIfCancellationRequested();
@@ -163,7 +164,7 @@ public sealed partial class AlbumVersionViewModel(Track song, Func<string, strin
 
     private static void Delete(AlbumVersionRow row)
     {
-        if (row.File is { } file) OnlineSearch.DeleteQuietly(file);
+        if (row.File is { } file) PathHelper.TryDelete(file);
         row.File = null;
     }
 

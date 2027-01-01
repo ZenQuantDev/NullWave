@@ -7,7 +7,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
@@ -333,7 +332,7 @@ public partial class WallpaperService : ObservableObject
         var slideshow = prefs.Current.WallpaperStyle == "Custom" && !string.IsNullOrEmpty(prefs.Current.WallpaperSlideshowFolder);
         if (prefs.Current.WallpaperStyle != "BuiltIn" && !slideshow) return;
         // Nothing to see while minimized or in the tray: skip the decode and the fade.
-        if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { MainWindow: { } window } &&
+        if (DialogService.Instance.MainWindow is { } window &&
             (!window.IsVisible || window.WindowState == WindowState.Minimized))
             return;
 

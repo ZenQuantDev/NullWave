@@ -1,7 +1,6 @@
 using System;
 using System.Net.Http;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Xml;
 using NullWave.Helpers;
@@ -9,7 +8,7 @@ using Serilog;
 
 namespace NullWave.Services.Metadata;
 
-public partial class YouTubeMetadataFetcher
+public class YouTubeMetadataFetcher
 {
     private readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(8) };
     private readonly Func<string> _getApiKey; // asked each time: the key can be saved while NullWave runs
@@ -25,18 +24,7 @@ public partial class YouTubeMetadataFetcher
             return (string.Empty, string.Empty, null, TimeSpan.Zero);
         }
 
-        if (url.Contains("youtu.be/"))
-        {
-            try
-            {
-                var uri = new Uri(url);
-                var videoId = uri.AbsolutePath.TrimStart('/');
-                if (!string.IsNullOrEmpty(videoId)) url = $"https://www.youtube.com/watch?v={videoId}";
-            }
-            catch (UriFormatException) { }
-        }
-
-        var id = ExtractYouTubeId(url);
+        var id = YouTubeLink.IdOf(url);
         if (string.IsNullOrEmpty(id)) return ($"YouTube track ({id})", "Unknown", null, TimeSpan.Zero);
 
         string? thumbnailPath = await FetchThumbnailAsync(id);
@@ -104,7 +92,7 @@ public partial class YouTubeMetadataFetcher
     /// <summary>Downloads the best available YouTube thumbnail (highest quality first, WebP or JPG); null when the id is not safe to use as a file name or nothing downloads.</summary>
     public static async Task<string?> FetchThumbnailAsync(string videoId)
     {
-        if (!SafeIdRegex().IsMatch(videoId)) return null; // it becomes a file name
+        if (!YouTubeLink.IsId(videoId)) return null; // it becomes a file name
 
         // Probe from highest quality (1080p) down to standard definition.
         // Includes both WebP and JPG formats. SkiaSharp handles decoding both.
@@ -119,20 +107,5 @@ public partial class YouTubeMetadataFetcher
         };
 
         return await ThumbnailDownloader.FetchWithFallbackAsync(urls, $"yt_{videoId}");
-    }
-
-    [GeneratedRegex(@"(?:youtube\.com\/watch\?v=|youtu\.be\/)([^&\s\?#]+)", RegexOptions.IgnoreCase)]
-    private static partial Regex YouTubeIdRegex();
-
-    // YouTube ids are letters, digits, "-" and "_"; anything else must not reach a file name or the API address.
-    [GeneratedRegex(@"^[A-Za-z0-9_-]+\z")]
-    private static partial Regex SafeIdRegex();
-
-    /// <summary>Gets the video id from a YouTube address, or null if it isn't a valid id.</summary>
-    public static string? ExtractYouTubeId(string url)
-    {
-        if (string.IsNullOrWhiteSpace(url)) return null;
-        var match = YouTubeIdRegex().Match(url);
-        return match.Success && SafeIdRegex().IsMatch(match.Groups[1].Value) ? match.Groups[1].Value : null;
     }
 }

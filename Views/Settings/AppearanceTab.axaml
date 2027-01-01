@@ -11,149 +11,22 @@
              x:DataType="vm:SettingsViewModel">
 
   <UserControl.Resources>
-    <converters:StringEqualsConverter x:Key="StrEq"/>
-    <converters:BoolToDimConverter x:Key="BoolToDim"/>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://NullWave/Views/Controls/AccentSections.axaml"/>
+      </ResourceDictionary.MergedDictionaries>
+      <converters:StringEqualsConverter x:Key="StrEq"/>
+      <converters:BoolToDimConverter x:Key="BoolToDim"/>
+    </ResourceDictionary>
   </UserControl.Resources>
 
   <ScrollViewer Padding="{DynamicResource PagePadding}" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
     <controls:AutoFitPanel MinColumnWidth="520" Spacing="20" MaxWidth="1700">
 
-      <!-- SIGNATURE EDITION -->
-      <StackPanel Spacing="0">
-        <TextBlock Classes="section-label" Text="{loc:Loc Settings_Appearance_Section_Signature}" Margin="{StaticResource MarginSectionLabel}"/>
-        <Border Classes="settings-card">
-          <Button Classes="flat" Command="{Binding SetAccentCommand}" CommandParameter="Christmas Rose">
-            <attached:PseudoClass.Active>
-              <Binding Path="AccentColor" Converter="{StaticResource StrEq}" ConverterParameter="Christmas Rose"/>
-            </attached:PseudoClass.Active>
-            <Grid ColumnDefinitions="Auto,*,Auto">
-              <Border Grid.Column="0" Width="44" Height="44" CornerRadius="{StaticResource RadiusFull}" Background="{StaticResource BrushAccentGradient}">
-                <material:MaterialIcon Kind="Flower" Width="22" Height="22" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-              </Border>
-              <StackPanel Grid.Column="1" Spacing="2" Margin="14,0" VerticalAlignment="Center">
-                <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Appearance_Signature_Title}"/>
-                <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Appearance_Signature_Desc}"/>
-              </StackPanel>
-              <Border Grid.Column="2" Width="22" Height="22" CornerRadius="{StaticResource RadiusFull}" Background="{StaticResource BrushAccent}"
-                      IsVisible="{Binding AccentColor, Converter={StaticResource StrEq}, ConverterParameter='Christmas Rose'}">
-                <material:MaterialIcon Kind="Check" Width="14" Height="14" Foreground="{StaticResource BrushTextOnAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-              </Border>
-            </Grid>
-          </Button>
-        </Border>
-      </StackPanel>
-
-      <!-- BASE COLORS -->
-      <StackPanel Spacing="0">
-        <TextBlock Classes="section-label" Text="{loc:Loc Settings_Appearance_Section_BaseColors}" Margin="{StaticResource MarginSectionLabel}"/>
-        <Border Classes="settings-card">
-          <ItemsControl ItemsSource="{Binding Source={x:Static services:ThemeService.BaseAccents}}">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="services:ThemeService+AccentDef">
-                <Button Classes="duo-chip"
-                        Command="{Binding $parent[ItemsControl].((vm:SettingsViewModel)DataContext).SetAccentCommand}"
-                        CommandParameter="{Binding Name}"
-                        Margin="0,0,8,8">
-                  <attached:PseudoClass.Active>
-                    <MultiBinding Converter="{x:Static converters:StringEqualsMultiConverter.Instance}">
-                      <Binding Path="$parent[ItemsControl].((vm:SettingsViewModel)DataContext).AccentColor"/>
-                      <Binding Path="Name"/>
-                    </MultiBinding>
-                  </attached:PseudoClass.Active>
-                  <StackPanel Orientation="Horizontal" Spacing="8">
-                    <Border Width="22" Height="22" CornerRadius="{StaticResource RadiusFull}" Background="{Binding PrimaryBrush}"/>
-                    <TextBlock VerticalAlignment="Center">
-                      <TextBlock.Text>
-                        <MultiBinding Converter="{x:Static converters:AccentNameConverter.Instance}">
-                          <Binding Path="Name"/>
-                          <Binding Source="{x:Static services:LocalizationService.Instance}" Path="Version"/>
-                        </MultiBinding>
-                      </TextBlock.Text>
-                    </TextBlock>
-                  </StackPanel>
-                </Button>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </Border>
-      </StackPanel>
-
-      <!-- ACCENT DUOS -->
-      <StackPanel Spacing="0">
-        <TextBlock Classes="section-label" Text="{loc:Loc Settings_Appearance_Section_AccentDuos}" Margin="{StaticResource MarginSectionLabel}"/>
-        <Border Classes="settings-card">
-          <ItemsControl ItemsSource="{x:Static services:ThemeService.DuotoneAccents}">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="services:ThemeService+AccentDef">
-                <Button Classes="duo-chip"
-                        Command="{Binding $parent[ItemsControl].((vm:SettingsViewModel)DataContext).SetAccentCommand}"
-                        CommandParameter="{Binding Name}"
-                        Margin="0,0,8,8">
-                  <attached:PseudoClass.Active>
-                    <MultiBinding Converter="{x:Static converters:StringEqualsMultiConverter.Instance}">
-                      <Binding Path="$parent[ItemsControl].((vm:SettingsViewModel)DataContext).AccentColor"/>
-                      <Binding Path="Name"/>
-                    </MultiBinding>
-                  </attached:PseudoClass.Active>
-                  <StackPanel Orientation="Horizontal" Spacing="8">
-                    <Border Width="22" Height="22" CornerRadius="{StaticResource RadiusFull}" Background="{Binding SplitGradient}"/>
-                    <TextBlock VerticalAlignment="Center">
-                      <TextBlock.Text>
-                        <MultiBinding Converter="{x:Static converters:AccentNameConverter.Instance}">
-                          <Binding Path="Name"/>
-                          <Binding Source="{x:Static services:LocalizationService.Instance}" Path="Version"/>
-                        </MultiBinding>
-                      </TextBlock.Text>
-                    </TextBlock>
-                  </StackPanel>
-                </Button>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </Border>
-      </StackPanel>
-
-      <!-- APP LOGO -->
-      <StackPanel Spacing="0">
-        <TextBlock Classes="section-label" Text="{loc:Loc Settings_Appearance_Section_Logo}" Margin="{StaticResource MarginSectionLabel}"/>
-        <Border Classes="settings-card">
-          <StackPanel Spacing="10">
-            <WrapPanel>
-              <Button Classes="duo-chip" Margin="0,0,8,8" Command="{Binding SetLogoLookCommand}" CommandParameter="Graphite">
-                <attached:PseudoClass.Active>
-                  <MultiBinding Converter="{x:Static converters:StringEqualsMultiConverter.Instance}">
-                    <Binding Path="LogoLook"/>
-                    <Binding Source="Graphite"/>
-                  </MultiBinding>
-                </attached:PseudoClass.Active>
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                  <controls:LogoMark Width="28" Height="28" Look="Graphite"/>
-                  <TextBlock Text="{loc:Loc Settings_Appearance_Logo_Graphite}" VerticalAlignment="Center"/>
-                </StackPanel>
-              </Button>
-              <Button Classes="duo-chip" Margin="0,0,8,8" Command="{Binding SetLogoLookCommand}" CommandParameter="White">
-                <attached:PseudoClass.Active>
-                  <MultiBinding Converter="{x:Static converters:StringEqualsMultiConverter.Instance}">
-                    <Binding Path="LogoLook"/>
-                    <Binding Source="White"/>
-                  </MultiBinding>
-                </attached:PseudoClass.Active>
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                  <controls:LogoMark Width="28" Height="28" Look="White"/>
-                  <TextBlock Text="{loc:Loc Settings_Appearance_Logo_White}" VerticalAlignment="Center"/>
-                </StackPanel>
-              </Button>
-            </WrapPanel>
-            <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Appearance_Logo_Desc}" TextWrapping="Wrap"/>
-          </StackPanel>
-        </Border>
-      </StackPanel>
+      <ContentControl Content="{Binding}" ContentTemplate="{StaticResource AccentSignature}"/>
+      <ContentControl Content="{Binding}" ContentTemplate="{StaticResource AccentBaseColors}"/>
+      <ContentControl Content="{Binding}" ContentTemplate="{StaticResource AccentDuos}"/>
+      <ContentControl Content="{Binding}" ContentTemplate="{StaticResource AppLogo}"/>
 
       <controls:AppearanceThemeModeView/>
 

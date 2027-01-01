@@ -10,6 +10,14 @@ public static class PathHelper
     /// <summary>Compares file paths as the system does: on Linux "Song.mp3" and "song.mp3" are two files.</summary>
     public static readonly StringComparer Comparer = OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
 
+    /// <summary>Deletes a file nobody needs any more. One that is still held or on an unplugged drive stays, without an error.</summary>
+    public static void TryDelete(string? path)
+    {
+        if (string.IsNullOrEmpty(path)) return;
+        try { File.Delete(path); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Serilog.Log.Debug(ex, "[PathHelper] File left behind"); }
+    }
+
     internal static bool IsInside(string path, string dir)
     {
         if (!path.StartsWith(dir, StringComparison.OrdinalIgnoreCase)) return false;

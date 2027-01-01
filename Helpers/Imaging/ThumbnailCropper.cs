@@ -46,19 +46,13 @@ public static class ThumbnailCropper
                     new SKRect(0, 0, content.Width, content.Height));
             }
 
-            var tmp = path + ".crop.tmp";
-            using (var data = cropped.Encode(SKEncodedImageFormat.Jpeg, 90))
-            using (var fs = File.Create(tmp))
-            {
-                data.SaveTo(fs);
-            }
-            File.Move(tmp, path, overwrite: true);
+            using var data = cropped.Encode(SKEncodedImageFormat.Jpeg, 90);
+            AtomicFile.Write(path, data.ToArray(), flush: false);
             return true;
         }
         catch (Exception ex)
         {
             Log.Warning(ex, "[ThumbnailCropper] Failed to trim {Path}", path);
-            try { if (File.Exists(path + ".crop.tmp")) File.Delete(path + ".crop.tmp"); } catch { }
             return false;
         }
     }

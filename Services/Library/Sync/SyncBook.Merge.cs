@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using NullWave.Helpers;
 
 namespace NullWave.Services.Sync;
 
@@ -112,7 +113,7 @@ public sealed partial class SyncBook
         foreach (var pair in sure) Link(pair.Theirs, pair.Ours);
         (result.Matched, result.Unsure) = (known.Count, unsure);
         var asked = unsure.Select(p => p.Theirs).ToHashSet();
-        foreach (var card in theirs.Songs.Where(c => asked.Contains(c.Id))) result.Names[card.Id] = $"{card.Artist} - {card.Title} ({TrackEditor.FormatTime(TimeSpan.FromSeconds(card.Seconds))})";
+        foreach (var card in theirs.Songs.Where(c => asked.Contains(c.Id))) result.Names[card.Id] = $"{card.Artist} - {card.Title} ({DurationFormatter.Format(TimeSpan.FromSeconds(card.Seconds))})";
         return all;
 
         void Link(Guid their, Guid our)

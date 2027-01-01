@@ -101,10 +101,8 @@ public static class ErrorReporter
     {
         try
         {
-            var clipboard = GetClipboard();
-            if (clipboard != null)
+            if (await ClipboardHelper.SetTextAsync(text))
             {
-                await clipboard.SetTextAsync(text);
                 ToastService.Instance.Show(
                     LocalizationService.Instance["Error_Copied"],
                     ToastType.Success,
@@ -126,15 +124,5 @@ public static class ErrorReporter
         {
             Log.Warning(ex, "[ErrorReporter] Failed to copy to clipboard");
         }
-    }
-
-    private static IClipboard? GetClipboard()
-    {
-        if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop
-            && desktop.MainWindow != null)
-        {
-            return TopLevel.GetTopLevel(desktop.MainWindow)?.Clipboard;
-        }
-        return null;
     }
 }
