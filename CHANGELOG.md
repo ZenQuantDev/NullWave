@@ -3,24 +3,7 @@
 All notable changes to NullWave will be documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
-## [Unreleased]
-
-### Fixed
-
-- NullWave no longer stops reacting for seconds while several songs download at once.
-- Removing thousands of songs no longer freezes the window for a second or two, also while a long list plays.
-- A song that is twice in a playlist no longer stays there once after it was merged with a duplicate.
-
-### Security
-
-- A small picture file that claims a huge size (over 120 megapixels) is no longer opened; it could fill the memory.
-- Windows: started from another folder, NullWave no longer runs a yt-dlp or ffmpeg that lies in that folder.
-
-### Changed
-
-- A song added from a YouTube link shows in the library in about 4 seconds instead of 7.
-
-## [0.7.2] - not released yet
+## [0.7.2] - about 31-Jan-2027
 
 ### Added
 
@@ -39,7 +22,6 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **MusicBrainz finds the album version of a song** instead of a concert recording, tells its album, and is asked again when it is busy.
 - **Faster**: on Windows NullWave starts in about half the time. With many playlists, making, renaming, moving or deleting one no longer freezes the window for up to a second.
   Long song lists scroll about three times as fast, the library and the pages of artists and albums open sooner, and adding many songs at once no longer makes the window stutter.
-- **Many songs at once**: removing them, undoing that and the preview of "Sort into artist folders" are five to ten times faster, and Undo no longer freezes the window for seconds.
 - **One font everywhere**: Inter, on Windows and Linux alike, also for codes, paths and logs. Before, Windows showed Segoe UI. Digits have one width, so running times no longer jump.
 
 ### Removed
@@ -48,8 +30,6 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
-- Rebuilding the library brought files back from the "_orphans" folder and left them there, so emptying that folder deleted songs.
-  It no longer adds from there, and library songs found there are moved back.
 - Covers with a few dark lines beside them are cut square, the saved ones too. Wide pictures stay as they are.
 - Saved covers that are a square picture inside a wide video frame lose the frame.
 - Dark theme: texts in the "Add track" panel ("Use the copied link", the link box) were black.
@@ -58,21 +38,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - A cover you changed while its song was playing stayed the old one in the player until the next song.
 - Synced lyrics light up a moment earlier; before, a line could change after it was already sung.
 - Lyrics start at the top again after a song change or a jump back to the intro. They could stay scrolled where the last line was.
-- **Spotify links work again**: Spotify gave NullWave an empty page, so every link was "not found on YouTube". A link to an album or playlist now says that only single songs can be looked up.
 - Texts about Last.fm: a key you already have still sends your plays for free; only its tags, photos and biographies need Last.fm Pro.
-- The guest in "Artist feat. Guest" was called ". Guest" in the song details and in the tags written into music files.
 - A folded "AI Playlists" folder in the sidebar opened by itself whenever a playlist changed.
 - After a change of the language, some texts on the settings pages were cut off until the page was opened again.
-- When a damaged library can be read only in part, "Sweep orphaned files", "Repair paths" and the clean-up of playlists with the same name leave everything alone. Before, they could take the songs that were not read for gone.
-- Changing a playlist with such a library no longer drops the songs that were not read.
-- The queue: a song queued by hand, moved or taken out no longer plays a second time in its own place, and an order made by hand stays when the playlist changes.
-- A song added to a playlist reaches the queue also while a sorted page of it plays.
 - SoundCloud short links and "albums" pages add the songs of their sets.
-- After the open playlist is deleted, the page goes to the library.
 - The lyrics line being sung is larger again, and buttons react to a press again.
 - "Reset all preferences" keeps paired devices and does not show the set-up again.
 - Joining 32-bit FLAC files keeps 32 bits; a large picture comes back from a backup.
-- When the database is busy or the disk is full, saves wait and are tried again.
 - Only the five newest backups made before an update are kept.
 
 ## [0.7.1] - 18-Jan-2027
@@ -111,6 +83,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - One spelling per tag: "Hip Hop", "hip-hop" and "HipHop" are now the same tag when tags come from a file or an online source. "Keep playing similar" compares tags in any case.
 - An empty Radio, Audiobooks or Favorites page and a search without results now say what to do on that page.
 - Local AI plugins (Ollama, LM Studio, llama.cpp, Jan, KoboldCpp) reach the address you typed through NullWave, like every other plugin.
+- **Faster with many songs**: removing thousands of songs takes a fraction of a second instead of several, and Undo no longer freezes the window for seconds.
+- **Faster adding**: a song added from a YouTube link shows in the library in about 4 seconds instead of 7.
 
 ### Fixed
 
@@ -118,9 +92,22 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - The profile shows photos of your top artists instead of a person icon (from Deezer or Last.fm, if that plugin and automatic lookups are on). Photos seen once stay available offline.
 - A search in a playlist that finds nothing no longer says that the playlist is empty.
 - A song whose file is gone, or that is still downloading, shows its own length in the player instead of the length of the song before it.
+- **Spotify links work again**: Spotify gave NullWave an empty page, so every link was "not found on YouTube". A link to an album or playlist now says that only single songs can be looked up.
+- Rebuilding the library brought files back from the "_orphans" folder and left them there, so emptying that folder deleted songs.
+  It no longer adds from there, and library songs found there are moved back.
+- When a damaged library can be read only in part, "Sweep orphaned files", "Repair paths" and the clean-up of playlists with the same name leave everything alone, and changing a playlist no longer drops the songs that were not read.
+- When the database is busy or the disk is full, saves wait and are tried again.
+- The guest in "Artist feat. Guest" was called ". Guest" in the song details and in the tags written into music files.
+- NullWave no longer stops reacting for seconds while several songs download at once.
+- **The queue plays every song once**: a song queued by hand, moved or taken out no longer plays a second time in its own place, and an order made by hand stays when the playlist changes.
+- A song added to a playlist reaches the queue also while a sorted page of it plays, and after the playing playlist was emptied, Next no longer goes on in the library.
+- After the open playlist is deleted, the page goes to the library instead of staying empty.
+- A song that is twice in a playlist no longer stays there once after it was merged with a duplicate.
 
 ### Security
 
+- A small picture file that claims a huge size (over 120 megapixels) is no longer opened; it could fill the memory.
+- Windows: started from another folder, NullWave no longer runs a yt-dlp or ffmpeg that lies in that folder.
 - The separate process of a store plugin gets only a short list of harmless environment variables. Before, it got everything except NullWave's own.
 
 ## [0.7.0] - 01-Jan-2027
