@@ -6,7 +6,9 @@ The docs were cleaned up on 23-Dec-2026: older records, diaries and full specs o
 
 ## Start here
 
-**Now (01-Jan-2027): work goes on in `dev/v0.7.1`,** where the bugs of 0.7.0 are fixed with the code of this branch. Read `docs/PLAN-0.7.1-FIXES.md` and `docs/HANDOFF.md` **there**. Nothing changes here until 0.7.1 is released; then this branch moves onto `main` once.
+**Now (01-Jan-2027): this is `dev/v0.7.3`,** made from `dev/v0.7.2`, for bug fixes and improvements overall (owner). Nothing is built here yet and the version still says 0.7.2. The owner starts each topic; ideas: [PLAN-0.7.2.md](PLAN-0.7.2.md), "Next", and `ROADMAP.md`.
+- **`dev/v0.7.1` and `dev/v0.7.2` are left alone** (owner). The big bugs of 0.7.0 are fixed on `dev/v0.7.1`. Smaller ones (the queue, seven small bugs) are still open there, but already fixed here. State: `docs/PLAN-0.7.1-FIXES.md` on that branch.
+- **Order of release stays 0.7.1, 0.7.2, 0.7.3:** the updater only offers higher numbers. Each branch moves onto `main` after the one before it is released.
 
 **What goes where (owner, 25-Dec-2026):**
 
