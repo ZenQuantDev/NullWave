@@ -1,0 +1,4 @@
+<g at="2398" room="36" class="snowman">
+<circle class="white one" cy="-12" r="15"/><g class="two"><path class="twig" d="M-9-37l-16-9M-19-43l-2-6M9-37l15-11M18-43l5 0"/><circle class="white" cy="-34" r="11"/><circle class="coal" cx="2" cy="-38" r="1.300"/><circle class="coal" cx="2" cy="-32" r="1.300"/></g>
+<g class="three"><circle class="white" cy="-51" r="8.500"/><circle class="coal" cx="-1" cy="-53" r="1.200"/><circle class="coal" cx="5" cy="-53" r="1.200"/><path class="lit" d="M2-51l9 2-9 1.500z"/><path class="arc" d="M-8.500-51a9.500 9.500 0 0 1 17 0"/><path class="ears" d="M-11.500-54h4v8h-4zM8-54h4v8h-4z"/></g>
+</g>
