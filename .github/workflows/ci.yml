@@ -91,3 +91,57 @@ jobs:
         with:
           name: test-results-${{ matrix.os }}
           path: TestResults/**/*.trx
+
+  # The same tests and the walk through every page on Fedora and Arch, each in a container with its own VLC and FFmpeg.
+  # Not blocking yet: it has to pass a few times in a row first (docs/PLAN-0.7.3.md, part 2).
+  linux-distros:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: fedora:latest
+            install: dnf install -y -q git tar gzip util-linux libicu vlc-libs vlc-plugins-base ffmpeg-free xorg-x11-server-Xvfb xorg-x11-xauth libICE libSM fontconfig dejavu-sans-fonts dbus-daemon
+          - image: archlinux:latest
+            install: pacman -Syu --noconfirm --needed git tar gzip util-linux icu libvlc vlc-plugins-base ffmpeg xorg-server-xvfb xorg-xauth libice libsm fontconfig ttf-dejavu dbus
+    name: linux-distros (${{ matrix.image }})
+    runs-on: ubuntu-latest
+    container: ${{ matrix.image }}
+    continue-on-error: true
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Install what NullWave needs
+        run: |
+          ${{ matrix.install }}
+          ffmpeg -version | head -1
+
+      - uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      # A container runs as root, who may write into every folder; some tests need one that refuses.
+      - name: Build and test as a normal user
+        run: |
+          useradd --create-home tester
+          chown -R tester: .
+          as_user() { runuser -u tester -- env HOME=/home/tester PATH="$PATH" DOTNET_NOLOGO=1 DOTNET_CLI_TELEMETRY_OPTOUT=1 "$@"; }
+          as_user dotnet build -warnaserror:RS0030
+          as_user dotnet test --no-build --logger trx --results-directory TestResults --filter "Category!=NeedsVlc"
+
+      - name: Smoke test on a virtual screen
+        if: success() || failure()
+        run: |
+          runuser -u tester -- env HOME=/home/tester PATH="$PATH" DOTNET_CLI_TELEMETRY_OPTOUT=1 \
+            xvfb-run -a dotnet run --project tools/NullWave.DevMcp -- --smoke --scratch
+
+      - name: Upload test results
+        uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: test-results-${{ startsWith(matrix.image, 'fedora') && 'fedora' || 'arch' }}
+          path: TestResults/**/*.trx
