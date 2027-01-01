@@ -49,9 +49,16 @@
     shot.append(video, button);
     update(); // names the button; nothing loads yet
     const start = () => {
-      new IntersectionObserver((e, me) => { if (!main.isConnected) return me.disconnect(); seen = e.at(-1).isIntersecting; update(); }, { threshold: .3 }).observe(shot);
-      new MutationObserver((_, me) => { if (main.isConnected) update(); else me.disconnect(); }).observe(root, { attributeFilter: ['data-theme'] });
-      dark.addEventListener('change', () => { if (main.isConnected) update(); });
+      if (!main.isConnected) return;
+      // Everything that watches is taken off once the page is left, so the old page can go from memory.
+      const off = new AbortController(), on = { signal: off.signal };
+      const look = () => { if (main.isConnected) return update(); sight.disconnect(); looks.disconnect(); off.abort(); };
+      const looks = new MutationObserver(look), sight = new IntersectionObserver((e) => { seen = e.at(-1).isIntersecting; look(); }, { threshold: .3 });
+      sight.observe(shot);
+      looks.observe(root, { attributeFilter: ['data-theme'] });
+      looks.observe(document.body, { attributeFilter: ['class'] }); // set at every page change (theme.js)
+      dark.addEventListener('change', look, on);
+      still.addEventListener('change', () => { if (still.matches) wanted = false; look(); }, on);
     };
     // The page itself comes first. The second after that is for Firefox 162: its tab crashes when a page is left just as a clip begins to load.
     const later = () => setTimeout(start, 1000);
@@ -70,6 +77,7 @@
     }).observe(box);
     new IntersectionObserver((e) => { seen = e.at(-1).isIntersecting; }).observe(box);
     const colors = watchColors(canvas, ['--groove', '--rose', '--pile']);
+    const dark = matchMedia('(prefers-color-scheme: dark)'), state = () => root.dataset.theme + root.dataset.scene + dark.matches;
     let look;
     // How loud the waveform is above a place, 0 to 1; the lights and fireworks follow it.
     window.site.sound = (x) => (box.isConnected && seen && me.playing ? loud[Math.round((2558 - w / 2 + x) / 8)] : undefined);
@@ -77,15 +85,15 @@
       playing: true,
       step(dt, now) {
         if (!seen) return;
-        if (me.playing) { time = (time + dt) % song; clock += dt; } else if (look === root.dataset.theme + root.dataset.scene) return; // stopped: drawn again only for a new look
+        if (me.playing) { time = (time + dt) % song; clock += dt; } else if (look === state()) return; // stopped: drawn again only for a new look
         me.draw(me.playing ? dt : 0, now);
       },
       draw(dt = 0, now = performance.now()) {
         if (!c) return;
         // The last second runs back to the start.
         const at = w * (time < song - 1 ? time / (song - 1) : (song - time) ** 3), t = clock, snowing = has('winter') && window.decor, gust = snowing ? window.decor.gust() : 0;
-        look = root.dataset.theme + root.dataset.scene;
-        const first = Math.max(0, Math.ceil((2560 - w / 2) / 8)), [groove, rose, white] = colors(now);
+        look = state();
+        const first = Math.max(0, Math.ceil((2560 - w / 2) / 8)), [groove, rose, white] = colors(now, !me.playing);
         c.clearRect(0, 0, w, h);
         c.fillStyle = rose; c.beginPath();
         let resting = false;
