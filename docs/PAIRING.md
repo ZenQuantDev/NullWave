@@ -1,7 +1,7 @@
 # Pairing: plan and ideas (23-Dec-2026)
 
 The main topic of the 0.7.x releases, for everyone who uses NullWave: your own devices **and** friends.
-Owner, 23-Dec-2026: all steps below should be built; each part ships when it is ready, in 0.7.1, 0.7.2 or 0.7.3.
+Owner, 23-Dec-2026: all steps below should be built; each part ships when it is ready. Owner, 01-Jan-2027: it stays hidden in 0.7.1 and no release waits for it.
 Unfinished parts stay hidden: pairing steps behind `DevMode.ShowV07Features`, library sync behind `DevMode.ShowFutureFeatures` as well.
 
 Older research: [PLANS.md](PLANS.md) ("P2P research", "Paired devices: access levels and Tailscale"). Listen Together and shared playlists: [FUTURE-DESIGN.md](FUTURE-DESIGN.md) section 15.

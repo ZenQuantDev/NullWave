@@ -9,6 +9,7 @@ source link again before you start. Technical designs are in [FUTURE-DESIGN.md](
 |---|---|---|---|---|
 | GitHub Releases | everyone | in use | nothing | every release |
 | WinGet | Windows | 0.6.6 sent, [PR 513610](https://github.com/microsoft/winget-pkgs/pull/513610) in review | a moderator | now |
+| Microsoft Store | Windows | nothing yet (read 02-Jan-2027) | the owner's account; a version without downloads; a package of the kind MSIX | try with 0.7.3, publish later |
 | AUR | Arch, Manjaro | draft in `packaging/aur/` | an AUR account, a test on Arch | after 0.7.0 |
 | Scoop, own bucket | Windows | nothing yet | nothing | after 0.7.0 |
 | Copr | Fedora | nothing yet | a Fedora account, a spec file, open questions below | after AUR and Scoop |
@@ -31,6 +32,28 @@ source link again before you start. Technical designs are in [FUTURE-DESIGN.md](
 - **Ready:** manifests, a Sandbox test, and `.github/workflows/winget.yml` for later versions. All steps: [packaging/winget/README.md](../packaging/winget/README.md).
 - **Left:** wait for the merge, then the README line and the `WINGET_TOKEN` secret.
 - **Not checked:** arm64, updating from an older version, the workflow itself.
+
+## Microsoft Store
+
+Read on 02-Jan-2027: [policies 7.20](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies), [accounts](https://learn.microsoft.com/en-us/windows/apps/publish/whats-new-individual-developer), [questions and answers](https://learn.microsoft.com/en-us/windows/apps/publish/faq/get-started-with-the-microsoft-store), [ways to publish](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/choose-distribution-path). Only a summary of section 11 of the policies was read, and no rule about downloading music was found in it (11.8 is "Illegal Activity"). A search found no report of a music downloader that was refused or removed; that proves nothing either way.
+
+- **Cost:** nothing for one person, when the account is made at <https://storedeveloper.microsoft.com>. It wants an official ID and a selfie. The country cannot be changed later. Not found: which countries are left out, a minimum age.
+- **Signing:** an **MSIX** package is signed by Microsoft for free and updated by the Store, so Windows shows no warning. Our present installer (EXE) would need a bought certificate for every file in it, so it is not an option.
+- **Review:** up to three business days for each version. The name can be reserved up to three months before.
+- **Needs:** privacy policy (`PRIVACY.md` on the website), age questions, pictures, true description, a yes from the user before listening data goes to Last.fm and similar.
+
+**What could get it refused**
+
+| NullWave today | Rule | Way out |
+|---|---|---|
+| Downloads from YouTube | content must be allowed by its owner (11.2) | a Store version **without** downloads, and a link to the website's full version only if the rules allow it |
+| Fetches `yt-dlp` | no programs of others unless they improve the product (10.2.3), and they must be named at the start of the description (10.2.4) | falls away without downloads |
+| Plugins are code that comes later | allowed, if they add nothing that breaks the rules (10.2.2) | only our signed list, without download plugins |
+| Updates itself | no rule found for apps; the Store does it | switch off with `install-source`, as for the other stores |
+
+**To try first (not known yet):** whether an MSIX version finds the library of the normal version, and what happens to the library when it is removed; whether plugins may start their own process there; the taskbar player.
+
+**Steps:** 1. owner: make the account, reserve "NullWave". 2. Claude: trial MSIX package, tested in Windows Sandbox. 3. Claude: Store version without downloads. 4. owner: pictures, questions, send. 5. Later: send new versions from GitHub.
 
 ## AUR (`nullwave-bin`)
 

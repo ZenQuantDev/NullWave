@@ -2,7 +2,7 @@
 
 A check of the whole repository at `c6c7be8` (`dev/v0.7.3`). The numbers stay, so "do 13 and 14" is enough.
 
-**State (01-Jan-2027):** the owner wants all doubles fixed. **1, 2, 4, 5, 6 and 7 are done** (marked below; the text under them describes the code as it was). Open: 8 on its own with the scrolling measured before and after, 3 needs the owner, 9 and 12 after 0.7.3, 13 to 18 as small clean-up.
+**State (01-Jan-2027):** the owner wants all doubles fixed. **1, 2, 4, 5, 6 and 7 are done** (marked below; the text under them describes the code as it was). Open: 8 on its own with the scrolling measured before and after, 3 needs the owner, 9 and 12 after 0.7.3, 15 to 18 and the rest of 13 as small clean-up (14 is done).
 - 1: `Helpers/Url/YouTubeLink.cs`. 2: `LibraryService.SortTracks`; equal songs now go from A to Z by title in both directions, also in playlists.
 - 4: `Views/Controls/AccentSections.axaml`, four templates and not one control, so that the cards keep their places in the columns.
 - 5: `LevelEnvelope.DecodeAsync`. 6: `Helpers/Paths/AtomicFile.cs`, used in 12 places. Left alone: keys, database backup, and the places that work on the temporary file first (covers, downloads, restoring settings).
@@ -40,7 +40,7 @@ Size: S = under an hour, M = half a day, L = more than a day.
 3. **Plugins can offer song suggestions, but the app never asks for them** (S to decide)
    - **Where:** `Services/Plugins/DiscoveryService.cs`, `IDiscoveryProvider` in the plugin contracts.
    - **Problem:** `PLUGINS.md` and the changelog offer this to plugin authors since API 1.2. Only the tests use the service. A plugin written for it does nothing.
-   - **Fix (owner decides):** connect it to "Auto-play next", or write in `PLUGINS.md` that it is not used yet. The interface itself must stay, because published plugins may contain it.
+   - **Decided by the owner on 02-Jan-2027:** keep it and make it work (3.14 in [PLAN-0.7.3.md](PLAN-0.7.3.md)). The choices were: connect it to "Auto-play next", or write in `PLUGINS.md` that it is not used yet. The interface itself must stay, because published plugins may contain it.
 
 ## Should fix: the same code twice
 
@@ -105,9 +105,9 @@ Size: S = under an hour, M = half a day, L = more than a day.
 
 ## Nice to have: unused things
 
-13. **Code nothing uses** (S): `LocalTimeConverter` (only a test), `FileBrowserService.ReadCoverArt`, `TrackListView.OnClearSelection`, `BadgeCatalog.GetGranted` (only a test), the developer setting `DevEffectsTierOverride` (no screen shows it), `LiveNotification.IsCancellable`. Four methods are marked as commands but are only called directly: `SelectWallpaperScene`, `SelectWallpaperBuiltIn`, `ApplyLanguage`, `ShowThisPcAsync`.
+13. **Partly done (02-Jan-2027). Code nothing uses** (S): removed are four converters, `ReadCoverArt`, `OnClearSelection`, `GetGranted` and the developer setting for the effects. Left: four methods are marked as commands but are only called directly: `SelectWallpaperScene`, `SelectWallpaperBuiltIn`, `ApplyLanguage`, `ShowThisPcAsync`.
 
-14. **Style values nothing uses** (S): about 35, for example `Space1` to `Space6`, `AvatarSm/Md/Lg`, `RadiusXl`, `ColorMood...` and `ColorSource...` in `Themes/`. `Space1` to `Space6` look like the rule for distances, but no page follows them. Either use them or remove them.
+14. **Done (02-Jan-2027). Style values nothing used** (S): about 40, for example `Space1` to `Space6`, `AvatarSm/Md/Lg`, `ColorMood...` and `ColorSource...`, and four style rules.
 
 15. **Converters are registered again in many views** (S): `StrEq` in 9 files, `BoolToIconKind`, `BoolNegation` and `StarBrush` in 5 each. Once in `App.axaml` is enough.
 

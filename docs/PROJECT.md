@@ -52,7 +52,7 @@ same person; it also needs write access and goes through pull requests like any 
 - **Major** releases (0.5.0 Blue Orchid, 0.6.0 Oxeye Daisy, 0.7.0 Christmas Rose) are named after a **flower**, and the flower also gives the signature edition its colors.
 - **Minor** releases (0.7.1, 0.7.2 ...) are named after a **painting** (the wallpapers already in the app: Starry Night, The Great Wave, Impression Sunrise, Starry Rhone, The Fighting
   Temeraire, Earthrise). Topic words like "Foundations" or "Launch Readiness" are not names; 0.6.6 and older keep theirs in the history.
-- Order: 0.7.0 (released 01-Jan-2027), 0.7.1 bug fixes, pairing and what is already built there, 0.7.2 new features and lasting song keys, 0.8.0 phone server (Subsonic), then song recognition ([ROADMAP](../ROADMAP.md)).
+- Order: 0.7.0 (released 01-Jan-2027), 0.7.1 (18-Jan-2027) bug fixes and optimizations, 0.7.2 (31-Jan-2027) new features, 0.7.3 (12-Feb-2027) improvements, 0.8.0 phone server (Subsonic), then song recognition ([ROADMAP](../ROADMAP.md)).
   Changed by the owner on 24-Dec-2026: the server comes before recognition, because the phone is where they listen most.
 
 ## Product decisions
@@ -112,7 +112,7 @@ playing, playlists. Audiobooks are not used by the owner, but stay.
 | Full-screen player | Yes, like Spotify's; the same thing as TV mode |
 | Built ahead, hidden | Sync, full-screen player, yearly recap, downloadable wallpapers and system notifications. **Changed on 25-Dec-2026:** not in the 0.7.1 branch but in 0.7.2, like all new features ([NEXT-FEATURES](NEXT-FEATURES.md)). All built on 26-Dec-2026; wallpapers only as code ([PLAN-0.7.2](PLAN-0.7.2.md)) |
 | What goes where (25-Dec-2026) | 0.7.0 is released, `dev/v0.7.0` is closed. Bug fixes and similar go to 0.7.1, new features to 0.7.2 |
-| Bugs of 0.7.0 (01-Jan-2027) | Fixed on `dev/v0.7.1`, no branch of their own. They must not conflict with `dev/v0.7.2` |
+| Older branches (01-Jan-2027) | Only `dev/v0.7.3` is worked on. 0.7.1 and 0.7.2 get only their release steps; a serious bug found in them is discussed with the owner first |
 | Pairing in 0.7.1 (01-Jan-2027) | Stays hidden; the release does not wait for it |
 | Old branches (01-Jan-2027) | Cleaned up on the PC and on GitHub when everything is finished, not before |
 | Song history | NullWave may save (from 0.7.2) which songs are played, only on the PC, with a switch to turn it off and a button to clear it, in its own table (26-Dec-2026). The yearly recap needs it |

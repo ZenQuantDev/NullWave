@@ -9,7 +9,7 @@
 
 ## What it does
 
-A page over the whole window in full screen with cover, lyrics and controls (also shuffle, 10 s skips and repeat). Opened by a button on the player bar or the command palette; closed by Esc, F11, Alt+Enter or its button, which gives the window back its old state. Controls and pointer hide after 3 s without movement. Covers and songs fade; the sung lyric line glows. The screen stays on while it is open and music plays.
+A page over the whole window in full screen with cover, lyrics and controls (also shuffle, 10 s skips, repeat, and since 02-Jan-2027 mute and volume). Opened by a button on the player bar or the command palette; closed by Esc, F11, Alt+Enter or its button, which gives the window back its old state. Controls and pointer hide after 3 s without movement. Covers and songs fade; the sung lyric line glows. The screen stays on while it is open and music plays.
 
 ## Where the code is
 

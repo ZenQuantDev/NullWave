@@ -40,7 +40,7 @@ Waits use a timer that does not follow the clock, and a saved date in the future
 ### Without a number
 
 - Leaving a radio stream took 0.94 s once (laut.fm to SomaFM); the window did not freeze. Not looked into.
-- Settings > Integrations right at the start: the window is busy for 1.4 s (tar.gz) to 2.6 s (Debug). Not seen on 27-Dec-2026 (dev build, opened 3 s after start).
+- Settings > Integrations right at the start: the window is busy for 1.4 s (tar.gz) to 2.6 s (Debug). Not seen on 27-Dec-2026 (dev build, opened 3 s after start). **Cause found and fixed on 02-Jan-2027** (0.7.3): each plugin that started made the whole page new. On Windows 3 s became 0.27 s; on Fedora it has to be tried again.
 
 ## Fixed
 
@@ -279,7 +279,7 @@ newest commit. Every run used an empty scratch folder. The letters are those of 
 | A2 | Packages of CI run 51395035237 (`613ecf9`): checksums; AppImage and tar.gz start, play mp3, flac, m4a, exit | passed, exit code 0 (tar.gz), only warnings: MusicBrainz answered 503 |
 | A3 | 0.6.6 AppImage with 50 songs, then this 0.7.0 AppImage on the same folder | 50 songs, Russian, Dark and crossfade of 7 s kept, backup made, schema 13, integrity ok |
 | - | `nullwave://plugin/install?id=...` with `xdg-open`, app open and app closed | passed: opens the question for the right plugin. SomaFM installed from the AppImage and started again with the next AppImage start |
-| - | Settings > Integrations right at the start | window busy for 2.0 to 2.6 s (Debug, twice), 1.4 s (tar.gz). Opening it later was not timed. Open, not looked into |
+| - | Settings > Integrations right at the start | window busy for 2.0 to 2.6 s (Debug, twice), 1.4 s (tar.gz). Opening it later was not timed. Fixed in 0.7.3 (02-Jan-2027), to be tried again on Fedora |
 
 **Not tested:** wipe (on purpose, item 11); updating a store plugin (there is no newer version yet); password backup and restore; that a second start brings the first window to the front; pairing with Windows as host, Deny, a used
 invite; the rest of section B (listening by ear, media keys and widget, tray, drag and drop, gamepad, battery, real keys in the keyring,

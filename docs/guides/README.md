@@ -27,6 +27,7 @@ All are built except 17 (dropped). 12 has only its code, 19 read a real file wel
 | [17 Spotify as a plugin](17-spotify-plugin.md) | - | dropped, replaced by 19 |
 | [18 Free sources instead of paid ones](18-free-sources.md) | everyone | signing two plugins |
 | [19 Playlists from Spotify's data file](19-spotify-playlists-file.md) | hidden | the owner's try in the app |
+| [20 Player in the Windows taskbar](20-taskbar-player.md), the small window when the song changes and the card on the desktop | hidden in 0.7.3 | the owner's try of the second and third round |
 
 ## How to use a guide
 

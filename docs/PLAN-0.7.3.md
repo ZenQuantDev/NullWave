@@ -1,8 +1,29 @@
-# Plan for 0.7.3 (01-Jan-2027)
+# Plan for 0.7.3 (02-Jan-2027)
 
 Everything that can go into 0.7.3, in one list. The owner picks; only the three releases, part 1 and Docker (part 2) are decided. Collected from ROADMAP, HANDOFF, PLAN-0.7.2, UX-REVIEW, TESTING, RESEARCH and the code.
 
 Size: **S** small, **M** medium, **L** large. These are estimates, nothing was measured.
+
+## Proposal: what 0.7.3 should be (02-Jan-2027, waits for the owner's yes)
+
+Six weeks are left (12-Feb-2027). In this order; whatever is not ready stays hidden and moves on, the date stays.
+
+| Step | What | Size | Needs |
+|---|---|---|---|
+| A | The bugs the owner found in the tests (3.13, 3.15 to 3.19) | S | **done 02-Jan-2027** |
+| B | **Player in the Windows taskbar** (5.8) | L | **built 02-Jan-2027** in three rounds; **stays hidden in 0.7.3** (owner) ([guide 20](guides/20-taskbar-player.md)) |
+| C | **Small window when the song changes** (5.9), shares its look with B | S to M | **built 02-Jan-2027**, hidden like B |
+| D | **Plays from the phone** (3.11) | M | the owner's yes to the design |
+| E | Full-screen player, recap, Spotify file, "A month ago" for everyone (4.1 to 4.4) | S | the owner has tried them |
+| F | "Identify by sound" (4.11) | S to M | the key is in (02-Jan-2027); a real try with the owner's user key |
+| G | Plugins that suggest songs (3.14), as part of "Keep playing similar" | M | design |
+| H | The plugins leave the package (1.3) | S | 0.7.1 is public |
+| I | **Microsoft Store** (5.10): account and name now, a trial package later | M | the owner said yes to a version without downloads, but only makes the account and reserves the name for now |
+| J | Version, changelog, release | S | everything above |
+
+Moved back if time is short, in this order: I, G, C. USB to the phone (5.1) leaves 0.7.3: B takes its place.
+
+**Taskbar player:** design, reasons and measured results are in [PLAN-TASKBAR-PLAYER.md](PLAN-TASKBAR-PLAYER.md) and [PLAN-TASKBAR-PLAYER-2.md](PLAN-TASKBAR-PLAYER-2.md); the third round and the card on the desktop in [PLAN-TASKBAR-PLAYER-3.md](PLAN-TASKBAR-PLAYER-3.md).
 
 ## Already in 0.7.3
 
@@ -13,13 +34,13 @@ The small fixes of part 3, and before them ([PLAN-0.7.2.md](PLAN-0.7.2.md), "Spe
 | Version | Date | What goes in |
 |---|---|---|
 | 0.7.1 | 18-Jan-2027 | big bug fixes and optimizations only |
-| 0.7.2 | about 31-Jan-2027 | the new features that are built ([PLAN-0.7.2.md](PLAN-0.7.2.md)) |
+| 0.7.2 | 31-Jan-2027 | the new features that are built ([PLAN-0.7.2.md](PLAN-0.7.2.md)) |
 | 0.7.3 | 12-Feb-2027 | this list |
 
-- **0.7.1 and 0.7.2 are finished and pushed (01-Jan-2027).** Work goes on only here. This branch already has all code of both: a trial merge of `dev/v0.7.1`, with this branch winning, changes nothing.
+- **0.7.1 and 0.7.2 are finished; their releases are prepared** (`release/v0.7.1`, `release/v0.7.2`). Work goes on only here. This branch already has all code of both: a trial merge of `dev/v0.7.1`, with this branch winning, changes nothing.
 - After each release the next branch moves onto `main`.
 
-**Releasing with one click** (owner, 01-Jan-2027; to be prepared later, before 18-Jan). **Built, and on `main` since 01-Jan-2027:** the merge of a new version onto `main` checks it, builds it and waits; the owner's approval makes the release, the tag and the website public. Design and open steps: [PLAN-RELEASE.md](PLAN-RELEASE.md).
+**Releasing with one click** (owner, 01-Jan-2027). **Built, and on `main` since 01-Jan-2027:** the merge of a new version onto `main` checks it, builds it and waits; the owner's approval makes the release, the tag and the website public. Design and open steps: [PLAN-RELEASE.md](PLAN-RELEASE.md).
 
 **Answers of the owner (01-Jan-2027):**
 - First the small fixes (part 3) and cleaning up the code: all doubles of [CODE-STRUCTURE.md](CODE-STRUCTURE.md). Done on 01-Jan-2027: 1, 2 and 4 to 7. Then plays from the phone (3.11); the owner's biggest annoyance is the sync between phone and PC.
@@ -81,8 +102,20 @@ It can only be tried on GitHub, so it needs a push.
 | 3.8 | Keyboard focus visible on song rows; popups grow from their button | open in UX-REVIEW | **done 01-Jan-2027**. Cause: Avalonia moves the focus with the arrow keys as if it was a click |
 | 3.9 | Looks with a picture over 5 MB: shrink it instead of leaving it out | noted in the code (`SettingsViewModel.Looks`) | **done 01-Jan-2027**: smaller JPEG that fits into 5 MB |
 | 3.10 | Linux: looking for a running Steam game not on the window's thread | noted in the review | **done 01-Jan-2027**: beside the player, after the play is saved |
-| 3.11 | **Plays from the phone:** read the file that [Pano Scrobbler](https://github.com/kawaiiDango/pano-scrobbler) writes on the phone (CSV or JSONL) into the song history, each play once | the owner listens mostly on the phone, and statistics and recap miss that. Decided on 01-Jan-2027: no NullWave phone app, no account. First a real file from the owner's phone with Samsung Music; then a design | M |
+| 3.11 | **Plays from the phone:** read the file that [Pano Scrobbler](https://github.com/kawaiiDango/pano-scrobbler) writes on the phone (CSV or JSONL) into the song history, each play once | the owner listens mostly on the phone, and statistics and recap miss that. Decided on 01-Jan-2027: no NullWave phone app, no account. The file came on 02-Jan-2027 (JSONL, Samsung Music, 29 plays) and can be read: one line per play with start time (UTC, in ms), artist, title, album and length, but no seconds heard. Left: the design, then the owner's yes | M |
 | 3.12 | **Question windows:** "Yes" is orange, the colour of a warning, also for harmless questions ("Save each chapter as its own track?"). Keep it for deleting and similar | seen in the owner's test of 01-Jan-2027 | **done 01-Jan-2027**: six kinds of questions; deleting, permissions, restoring and clean-ups stay orange |
+| 3.13 | **Songs from a Spotify link:** the picture of the video as the cover, and the same version of the song | found in the owner's test of 02-Jan-2027. The song is saved with the source Spotify, and only the source YouTube was asked for a picture, so a cover was guessed by name at MusicBrainz, which is often busy (503): no cover, a wrong one or the right one by luck. The search once took a remix of the same length | **done 02-Jan-2027**. Songs without a cover get it at the next start; a wrong cover stays until it is changed by hand. 0.7.1 and 0.7.2 have the same bug |
+| 3.15 | **Lyrics came 1 to 3 s late** and a jump landed 2 to 3 s beside the chosen place, in MP3 files with a changing bitrate (every download) | found in the owner's test of 02-Jan-2027 ("Flashing Lights"). VLC counts the place in an MP3 in bytes, not in seconds. Measured: 2.4 s behind at 0:42 | **done 02-Jan-2027**: the time counts now, and MP3 files are read by VLC's exact reader. Measured with the same song: no difference over 45 s, jumps within 0.2 s. A file with ReplayGain tags keeps the old reader, because the exact one ignores those tags: there a jump can still be off |
+| 3.16 | **"Sooner" and "Later" were never visible** | the style meant to show them never applied; the same mistake kept the controls of the full-screen player from fading | **done 02-Jan-2027**. Always visible in the side panel; in the full-screen player when the mouse is over the lyrics. A test now forbids such styles. 0.7.2 has this bug |
+| 3.17 | **The details panel opened with every new song** | the list puts its selection back after each change, and that counted as a click | **done 02-Jan-2027**; library and playlists |
+| 3.18 | **The Spotify file in "+ Add track" > File** | the owner looked for it there | **done 02-Jan-2027**; visible together with the import (4.3) |
+| 3.19 | **Messages in the old language** after a switch | a download that began before the switch kept its title | **done 02-Jan-2027**; also the text of the tray icon |
+| 3.20 | **Boxes with a choice kept the old language** until the settings were opened again | all 39 of them; Avalonia copies the chosen text once | **done 02-Jan-2027** (`Helpers/Localization/ChosenText.cs`) |
+| 3.21 | **Settings stayed in memory after closing** | the wallpaper page kept listening, so every visit left a whole window behind: 566 MB grew to 1,300 MB after 8 rounds through all pages | **done 02-Jan-2027**: 458 to 483 MB |
+| 3.22 | **The window froze for about 3 s** when Settings > Integrations was opened right after the start | every plugin that started made the whole page new | **done 02-Jan-2027**: 0.27 s. To be tried on Fedora |
+| 3.23 | **Less work for the processor** | the wave drew 30 pictures a second also behind other windows; some style rules watched every control; each save of the settings compiled the same code again | **done 02-Jan-2027**: playing behind another window about 30 % less, opening settings pages 14 % less |
+| 3.24 | **Card on the desktop:** the first place is on the main screen | with the taskbar at the top or left and several screens it could be another one | **done 02-Jan-2027**; not tried with several screens |
+| 3.14 | **Plugins that suggest songs** ([CODE-STRUCTURE.md](CODE-STRUCTURE.md), point 3): use them and make them work well | the owner decided on 02-Jan-2027: keep it and improve it | to do, design first |
 
 ## 4. Finish what is built but hidden
 
@@ -100,7 +133,7 @@ Each one is shown to everybody only after the owner has tried it. All are built;
 | 4.8 | New songs from your artists | 5 to 10 artists for a few days | owner |
 | 4.9 | System notifications | a click on a real one, Windows and Fedora | owner |
 | 4.10 | Music for games | one real Steam game | owner |
-| 4.11 | Identify by sound (AcoustID) | register NullWave for an **application key** (acoustid.org/new-application), then a first real try; better: sign in by a link instead of copying a key | owner, then Claude (S to M) |
+| 4.11 | Identify by sound (AcoustID) | the **application key** is in (02-Jan-2027). Left: a first real try; better: sign in by a link instead of copying a key | owner, then Claude (S to M) |
 | 4.12 | Phone folder | playlists (3.3), then the phone again | owner |
 | 4.13 | Quieter while friends talk | one real Discord call; drop it if Discord's own setting is enough | owner |
 | 4.14 | Downloadable wallpapers | a repository and a signed list; 39 pictures are ready | owner, then Claude (S) |
@@ -113,12 +146,16 @@ Suggested for 0.7.3: 4.1 to 4.4 and 4.11. They need one PC and little time. 4.15
 
 | # | What | Size | Note |
 |---|---|---|---|
-| 5.1 | **Send songs to a phone over USB** | L | the main idea for 0.7.3 so far. Windows shows a phone without a drive letter, so begin with a throwaway try |
+| 5.1 | **Send songs to a phone over USB** | L | was the main idea for 0.7.3; the proposal at the top moves it to a later version. Windows shows a phone without a drive letter, so begin with a throwaway try |
 | 5.2 | Genres from MusicBrainz as suggestions | M | smart playlists are often too alike because songs have few tags; needs the owner's numbers from Library health |
 | 5.3 | Accessibility: Narrator and NVDA, everything by keyboard | M to L | page by page |
 | 5.4 | Larger text mode | M | check first what the present text size setting already does |
 | 5.5 | Plugins from unknown makers, with a clear warning | M | a security decision for the owner |
 | 5.6 | Motion: rows appear one after another, moves can be interrupted, the cover grows into the player | M | look only; must not slow old PCs |
+| 5.8 | **Player in the Windows taskbar** | L | the owner's wish of 02-Jan-2027, seen in FluentFlyout ([RESEARCH 20](RESEARCH.md#20-fluentflyout-and-taskbar-players-02-jan-2027)). Design and plan: [PLAN-TASKBAR-PLAYER.md](PLAN-TASKBAR-PLAYER.md). Windows only |
+| 5.9 | **Small window when the song changes** (cover, title, artist, "Up next", 5 s) | S to M | built; only while NullWave is not in front; off at first; not over full-screen games |
+| 5.11 | **Song on the desktop** (first widget): a card behind all windows that stays with Win+D | M | built 02-Jan-2027, hidden like 5.8; off at first ([plan](PLAN-TASKBAR-PLAYER-3.md)) |
+| 5.10 | **Microsoft Store** | M | free, but probably without downloads ([PUBLISHING](PUBLISHING.md#microsoft-store)) |
 | 5.7 | AUR package, nightly builds | S to M | AUR needs an account of the owner |
 
 ## 6. Not in 0.7.3
@@ -129,11 +166,7 @@ Suggested for 0.7.3: 4.1 to 4.4 and 4.11. They need one PC and little time. 4.15
 
 ## Suggested order
 
-1. Docker checks (part 2): they then watch over everything that follows.
-2. 3.1, 3.2, 3.3, 3.4, 3.6 and 3.7.
-3. The owner tries 4.1 to 4.4 while that is built; AcoustID after the key.
-4. Part 1, then the release.
-5. 5.1 only if there is time; else it moves to a later version.
+The steps A to J of the proposal at the top. Beside them, when there is room: the same code in the song rows ([CODE-STRUCTURE.md](CODE-STRUCTURE.md), point 8).
 
 ## For the changelog of 0.7.3
 
@@ -151,3 +184,15 @@ A test wants the newest entry of `CHANGELOG.md` to match the version, so these l
 - Fixed: the arrow keys show which song is in focus; menus grow from the button that opened them.
 - Fixed: on Linux, the `tar.gz` shows the logo in the dock instead of a gear, and looking for a running game no longer holds up the window.
 - Changed: library and playlists put equal songs in the same order, from A to Z by title, also when sorted downwards.
+- Fixed: a song added with a Spotify link gets the picture of its video as the cover, not a guess or nothing, and is no longer mixed up with a remix of the same length.
+- Added: mute and volume in the full-screen player.
+- Fixed: lyrics came one to three seconds late in most MP3 files, and a jump in the song landed beside the chosen place.
+- Fixed: "Sooner" and "Later" for the lyrics can be seen.
+- Fixed: the details panel no longer opens by itself when a song is added or downloaded.
+- Fixed: after a change of language, messages of running downloads no longer end in the old one.
+- Added: "+ Add track" > File also takes the data file from Spotify.
+- Fixed: opening and closing Settings many times no longer uses more and more memory.
+- Fixed: the window no longer freezes for some seconds when Settings > Integrations is opened right after the start.
+- Fixed: after a change of language, closed choice boxes in Settings show the new language at once.
+- Changed: NullWave uses less processor time while it plays behind another window.
+- Added (**not in the changelog of 0.7.3**, hidden; for the version that shows it): a player in the Windows taskbar with the wave as its line, animations, a choice of cover, buttons, background and width, and a larger player on a click; a small window with the new song and what comes next; and a card with the song on the desktop (Settings > General; all off at first). The player can also show the sung line, hide its buttons until the mouse is there, and go to the second screen.

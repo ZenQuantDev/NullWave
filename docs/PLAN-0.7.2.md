@@ -1,12 +1,14 @@
-# Plan and state of 0.7.2 (27-Dec-2026)
+# Record of 0.7.2 (built 26-Dec-2026 to 01-Jan-2027)
 
-What is being built on `dev/v0.7.2`, in which order, what was found while checking the designs, and what is left. The designs are in [NEXT-FEATURES.md](NEXT-FEATURES.md), the steps in [guides/](guides/README.md).
+> **0.7.2 is finished.** This file tells what was built, checked and decided. What is done now is in [HANDOFF.md](HANDOFF.md), what the owner tests in [HOME-TESTS.md](HOME-TESTS.md), what comes next in [PLAN-0.7.3.md](PLAN-0.7.3.md).
+
+What was built on `dev/v0.7.2`, in which order, what was found while checking the designs, and what is left. The designs are in [NEXT-FEATURES.md](NEXT-FEATURES.md), the steps in [guides/](guides/README.md).
 
 **Committed and pushed** on 26 and 27-Dec-2026 (see `git log`). What comes next: [Next](#next-27-dec-2026). For each finished feature a patch with only that feature is also in `Desktop\NullWave-0.7.2-patches`.
 
-**State, 01-Jan-2027: 0.7.2 is finished, apart from the owner's hand tests.** It has the fixes and the speed-up of 01-Jan-2027 (`0ca625a`, `7f7cd20`), the changelog without what 0.7.1 already fixes, and its release text ([RELEASE-NOTES-0.7.2.md](RELEASE-NOTES-0.7.2.md); its name "Impression, Sunrise" is a proposal).
-Checked on Windows at `7f7cd20`: Debug and Release without warnings, 3,536 tests, 0 failed. Release about 31-Jan-2027, after 0.7.1: move onto `main` then, where the newer branch wins every conflict.
-Moved to 0.7.3: `.m3u` playlists and the Syncthing page (`docs/PLAN-0.7.3.md` on `dev/v0.7.3`). Hidden features stay hidden until the owner has tried them.
+**State, 01-Jan-2027: 0.7.2 is finished, apart from the owner's hand tests.** It has the fixes and the speed-up of 01-Jan-2027 (`0ca625a`, `7f7cd20`), the changelog without what 0.7.1 already fixes, and its release text ([RELEASE-NOTES-0.7.2.md](RELEASE-NOTES-0.7.2.md); its name is "Impression, Sunrise").
+Checked on Windows at `7f7cd20`: Debug and Release without warnings, 3,536 tests, 0 failed. Prepared for 31-Jan-2027 on `release/v0.7.2`, with the Spotify link fix: 3,542 tests, 0 failed.
+Built in 0.7.3 instead: `.m3u` playlists and the Syncthing page ([PLAN-0.7.3.md](PLAN-0.7.3.md)). Hidden features stay hidden until the owner has tried them.
 
 ## State
 
@@ -80,7 +82,7 @@ On Linux the look for a running Steam game (noted above) also runs on the window
 
 ## Waits for the owner
 
-1. **Deezer is out** (owner, 26-Dec-2026; before: its [terms](https://developers.deezer.com/termsofuse) allow only approved developers). Left for the owner: 0.7.0 and 0.7.1 still have the plugin. Take it out of the signed store list **before** it is published with 0.7.1, or it goes out once more. Artist photos now come from Wikipedia. MusicBrainz 1.2.0 and Last.fm 1.0.1 must be signed for the store.
+1. **Deezer is out** (owner, 26-Dec-2026; its [terms](https://developers.deezer.com/termsofuse) allow only approved developers). 0.7.0 and 0.7.1 still have the plugin; the store list signed on 01-Jan-2027 does not. Artist photos now come from Wikipedia.
 2. **Try by hand:** `TESTING.md`, part 9. First the phone folder, a real Discord call and a real game.
 3. **Quieter while friends talk:** is Discord's own Attenuation enough? Then this one can go.
 4. **Wallpapers:** 39 are chosen (all of [the 40](https://claude.ai/artifact/GopDGyRfdU4aGvk4kJVhw6) except number 15). Ready in `Desktop\NullWave-wallpapers`: files, previews, `SOURCES.md` and the list. Left for the owner: make the repository, sign the list.
@@ -90,22 +92,11 @@ On Linux the look for a running Steam game (noted above) also runs on the window
 
 ## Next (27-Dec-2026)
 
-**Done on the Fedora laptop, 27-Dec-2026:** all documents read and cleaned up; the 0.7.2 code reviewed and its findings fixed ([review](#review-on-fedora-27-dec-2026)); the bugs left open after 0.7.0 fixed ([FEDORA-BUGS.md](FEDORA-BUGS.md)); game detection tried with Terraria; the version set to 0.7.2.
+Done or moved on 01-Jan-2027: the fixes that 0.7.1 needs are in it, the packages are signed, `.m3u`, the Syncthing page and the logo in the Linux dock are built in 0.7.3. Left:
 
-**Can be done next without the owner's hands:**
-- A logo in the Linux dock for the portable `tar.gz` and for a run from the source folder: GNOME shows a gear, because only the AppImage writes a `.desktop` file (seen by the owner from the source folder; the `tar.gz` by reading the code).
-- The points under "Left as they are" in the review, if wanted.
-- Done on 01-Jan-2027: the fixes that 0.7.1 needs too are in `dev/v0.7.1` (`docs/PLAN-0.7.1-FIXES.md` on that branch).
-
-In this order. Nothing here is started without the owner's word. Before any hand test of sync: back up both libraries, and use libraries that were never synced.
-
-1. **The owner tries the last fixes:** [TESTING.md](TESTING.md), part 9, "Check these first". Not tried by anyone: a SoundCloud short link against the real site, a click on a real Linux notification, the larger lyrics line and the dropped row on screen, anything of this on Windows.
-2. **0.7.0 is released** (01-Jan-2027).
-3. **Before 04-Jan-2027**, while the owner has time: try the Spotify import; then the phone folder with Samsung Music, a real Discord call, a real game, library sync on two devices (backups first), the wallpapers repository, and signing MusicBrainz 1.2.0 and Last.fm 1.0.1 (after that, take `nullwave-store.key` out of the project folder again).
-4. **Moved to 0.7.3:** `.m3u` playlists for the phone (after the phone test) and a short Syncthing page in Help.
-5. **Left to look into:** the MusicBrainz plugin's `JsonReaderException` (the plugin catches it and goes on; not seen again on 01-Jan-2027); games outside Steam; a choice of full-screen backgrounds; Fedora.
-6. **0.7.1, about 18-Jan-2027:** Deezer out of the signed list before it is published; pairing stays hidden (owner, 01-Jan-2027).
-7. **0.7.3:** send songs straight to a phone over USB.
+- The owner's tests: [HOME-TESTS.md](HOME-TESTS.md), then part 9 of [TESTING.md](TESTING.md). Before any test of sync: back up both libraries, and use libraries that were never synced.
+- Not tried by anyone: a SoundCloud short link against the real site, a click on a real Linux notification.
+- To look into: the MusicBrainz plugin's `JsonReaderException` (the plugin catches it and goes on; not seen again on 01-Jan-2027); games outside Steam; a choice of full-screen backgrounds.
 
 ## First hand test (26-Dec-2026)
 

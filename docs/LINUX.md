@@ -1,6 +1,6 @@
 # Linux and Fedora
 
-Facts about NullWave on Linux: packages, sound, the test tools, known limits and what is still open. Bugs and test results: [FEDORA-BUGS.md](FEDORA-BUGS.md). What to test before 0.7.0: [FEDORA-CHECKLIST-0.7.0.md](FEDORA-CHECKLIST-0.7.0.md).
+Facts about NullWave on Linux: packages, sound, the test tools, known limits and what is still open. Bugs and test results: [FEDORA-BUGS.md](FEDORA-BUGS.md). What to test now: [HOME-TESTS.md](HOME-TESTS.md), part 6.
 The work logs of December 2026 are in git: `git show d6c77f2:docs/LINUX.md`.
 
 ## Packages

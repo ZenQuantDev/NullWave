@@ -186,7 +186,7 @@ From a report the maintainer pasted on 12-Dec-2026 (PommeBar, now-playing-taskba
 | D3 Cover-flow or record-shelf album browser | touches the main window |
 | D4 "Related songs" in the details panel | small |
 | D5 One "Deep Dive" artist view | reuse the existing providers and their cache |
-| D6 Mini-player window or taskbar widget | the window inside NullWave is the cheap version |
+| D6 Mini-player window or taskbar widget | the owner wants the taskbar one (02-Jan-2027): [section 20](#20-fluentflyout-and-taskbar-players-02-jan-2027) |
 | D7 `nullwave://play`, `pause`, `next` | cheap, but any web page could trigger it: needs a confirm setting |
 | D8 Local control API for users | privacy and security first (token, localhost only). `nullwave-dev` is a developer tool |
 | Visualizers | see [PLANS.md](PLANS.md#audio-system) |
@@ -663,3 +663,36 @@ A free media server at home (films, series, music) with apps for phone and TV. [
 2. **D2** whenever there is a free day: it replaces part of the hand tests on Fedora.
 3. **J1** not before 0.8.0, and only when a real user has a server. Begin with a throwaway try of playing (point 3), because that decides the rest.
 4. **Not:** NullWave in Docker, a server without a window, the Jellyfin API as a server.
+
+---
+
+## 20. FluentFlyout and taskbar players (02-Jan-2027)
+
+[FluentFlyout](https://github.com/unchihugo/FluentFlyout) shows the song of any player in the Windows taskbar and in small windows. C#, .NET 10, WPF. Read: README, licence, release notes, the first page of its issues, and the file that places the taskbar player. Not read: its settings, its main window, the single issues. Nothing was tried.
+
+**Licence: GPL-3.0 or later, and NullWave is MIT: ideas only, never code.** Write our own from Microsoft's documentation.
+
+| What it has | For NullWave |
+|---|---|
+| Player in the taskbar: cover, title, buttons, progress | **built** 02-Jan-2027 ([guide 20](guides/20-taskbar-player.md)), also without buttons and with a larger panel on a click |
+| Long titles scroll | **built**: once at a new song and under the mouse |
+| Left, middle or right; hidden while paused | **built**; ours is dragged to any free place |
+| Which screen; extra distance | **built**: main or second screen; no extra distance |
+| Mouse wheel for the volume, menu on right click | **built** |
+| Colour taken from the cover | **built**, with the code of NullWave's own accent |
+| Small window on a media key, "Up next" when a song ends | **built** for a song change (5.9), not for media keys |
+| Moving bars in the taskbar (visualizer) | the wave as progress line takes their place; bars that follow the sound: later, they cost more power |
+| Choose between several players | no: NullWave shows its own music |
+| Window for Caps Lock and Num Lock, its own volume window instead of the one of Windows | no: not about music, and it needs to listen to every key |
+| Translations by volunteers (Weblate) | later, with the community languages |
+| Store version that updates itself | see [PUBLISHING.md](PUBLISHING.md#microsoft-store) |
+
+**How its taskbar player works, in words:** its window becomes a child of the taskbar window of Explorer. Twice a second it reads where the taskbar, the Widgets button and the tray are, moves itself there, and cuts its window to the visible part, so that clicks beside it reach the taskbar. It does not look for free room. It has to start again when Explorer restarts or the screens change.
+
+**Known trouble (from its issues and release notes):** flickers when another program is in the taskbar too; jumps beside the weather button; wrong place with a taskbar that hides itself; overlaps on a second screen with a low resolution; high processor use together with programs that change the taskbar. Plan for the same.
+
+**Looked up for NullWave (02-Jan-2027):** no example of an Avalonia window inside the taskbar was found. Others report a [blurred window](https://redlib.hackliberty.org/r/windowsdev/comments/1fwo9p4/application_inside_taskbar_for_win11) and [drawing that gets out of step](https://learn.microsoft.com/en-us/answers/a/12736602) on Windows 11 (forum posts, not tried). On the owner's laptop (Windows 11 24H2, 1920 pixels at 125%, icons centred, no Widgets button) the icons took 849 to 1070 and the tray began at 1605, so about 680 points were free on the left.
+
+**What NullWave can reuse:** the three buttons in the taskbar preview (`ThumbnailButtons`), the Windows media controls (`SmtcMediaControls`), the entries of the tray menu (`TrayService`).
+
+Two more, seen only on pictures of the owner: a free Spotify player in the taskbar (Reddit, r/truespotify) with like, shuffle, repeat and volume; and one in the Microsoft Store with a larger panel above the taskbar and a small window when the song changes or stops.

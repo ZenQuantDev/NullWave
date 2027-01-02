@@ -1,12 +1,99 @@
-# Tests for the maintainer (22-Dec-2026)
+# What to test now, and how (01-Jan-2027)
 
-Only what is still open. What passed is listed in [HANDOFF.md](HANDOFF.md), "Already checked".
+For the maintainer. Tick what works; write what fails under its line.
 
-Do these on Windows first, then on Fedora ([FEDORA-CHECKLIST-0.7.0.md](FEDORA-CHECKLIST-0.7.0.md)). Tick when done, note failures under the item.
-You confirmed the upgrade and Wipe everything on 23-Dec-2026; those boxes are still open here because only you tick them.
-Use a scratch data folder for anything destructive: `NULLWAVE_HOME=<empty folder>`. Close your real NullWave first.
+**How**
+1. Close your usual NullWave.
+2. Open the folder `Desktop\NullWave-tests` and double-click a start file. These copies have their own empty library beside them; your real one is not touched.
+3. Add about 5 songs first.
 
-## Windows
+To start over, delete the folder `data 0.7.1` or `data 0.7.2` there. All tests in more detail: [TESTING.md](TESTING.md).
+
+## 1. 0.7.1, before 10-Jan-2027 (about 20 minutes)
+
+`Start 0.7.1.cmd`
+
+- [ ] 1. "Add track": paste a Spotify link of one song. The right song is found, not a long mix.
+- [ ] 2. Add a YouTube playlist with 5 or more songs, click around while it downloads. The window answers.
+- [ ] 3. Play a playlist, move a song up in the queue, take one out, press Next to the end. Every song plays once.
+- [ ] 4. Right-click a song > "Edit cover...": cut, save, then go back to the original.
+- [ ] 5. Add a YouTube mix over 20 minutes with chapters. NullWave asks whether to split it.
+- [ ] 6. Right-click a song > "Convert..." to MP3. The new file plays.
+- [ ] 7. Select many songs, remove them, press Undo. They are back, also in their playlists.
+
+## 2. 0.7.2, before 31-Jan-2027 (about 20 minutes)
+
+`Start 0.7.2.cmd`
+
+- [ ] Repeat 1 and 7 from above.
+- [ ] Settings > General: play two songs for a minute, then "Clear song history", hold Yes. It says that the history is cleared.
+- [ ] Settings > Maintenance: save the settings to a file, change the theme, load the file. The old theme is back.
+- [ ] Open the page of an artist you like. There is a photo with its credit.
+- [ ] Lyrics come early or late: point at them, press "Sooner" or "Later", play another song, come back. The timing is kept.
+- [ ] Look through the pages once in English and once in Russian. No text is cut off.
+- [ ] Sidebar: press the pencil, drag a playlist into a folder, restart. It is still there.
+
+## 3. Hidden features, before 12-Feb-2027
+
+`Start 0.7.2 with hidden features.cmd`. What works is shown to everyone in 0.7.3.
+
+- [ ] Full-screen player (button in the mini player): cover and lyrics change with the song; Esc brings the window back.
+- [ ] Yearly recap: open it, save the picture. It looks right with real covers.
+- [ ] Spotify import ("+" in the sidebar): your own file. Are they the right songs? Write down which are wrong.
+- [ ] "A month ago" mix: only shows with songs played a month ago, so look for it in your usual library after the update.
+
+## 4. New in 0.7.3
+
+In the project folder: `dotnet run --project NullWave.csproj -- --dev` (data in `~\NullWaveDev`).
+
+- [ ] A song that is only a link has a download button in the Status column. It downloads.
+- [ ] Settings > Audio > Lyrics: switch on the `.lrc` file, play a downloaded song with timed lyrics. A `.lrc` file lies beside the song.
+- [ ] Your own transition between two songs: the mark between them shows its length, a click opens it. Listen to it once.
+- [ ] Arrow keys in the song list: you see which song is in focus.
+- [ ] Play "Flashing Lights" with the lyrics open: the words come on time. Click a line in the middle: song and words still fit.
+- [ ] "Sooner" and "Later" are below the lyrics.
+- [ ] Select a song, close its details, download another song: the details stay closed.
+- [ ] "+ Add track" > File: choose the ZIP from Spotify. Its window opens with your playlists.
+- [ ] Start in Russian, begin a playlist download, switch to English: the message at the end is in English.
+- [ ] Add a song with a Spotify link: it has the picture of its video.
+- [ ] Settings > General > "Player in the taskbar": switch it on and play a song. It is sharp and covers no icon.
+- [ ] The same with TranslucentTB running: no flicker, no box behind the player, the text can be read on your wallpaper, TranslucentTB still works.
+- [ ] Drag it to the middle and to the right, restart NullWave: it is where you left it. Open many programs: it makes room or hides, and comes back.
+- [ ] Type in another program, press pause in the taskbar, go on typing: no click is needed.
+- [ ] Click on the names: the larger player opens; move inside the song. Esc closes it.
+- [ ] Drag on the line at the lower edge of the player: the song moves there, the player stays.
+- [ ] Skip a song, pause, play, move the mouse over the buttons: the movements look smooth, nothing flashes.
+- [ ] Try each choice in the settings card (cover, buttons, line, background, animations, width) and a scale of 100% or 150% (Windows settings > Display).
+- [ ] "Small window when the song changes" on, type in another program, let the song change: the window comes, your typing goes on, it leaves after 5 seconds.
+- [ ] The same while NullWave is in front, and in a full-screen game or video: no window.
+- [ ] Let the screen switch off while a song plays, then wake it: the player is there, the wave moves, and it covers no icon.
+- [ ] Turn the mouse wheel over the player: the line and the second row show the volume, then the song again.
+- [ ] "Buttons only under the mouse" on: the names have the room, the buttons come with the mouse and can be pressed.
+- [ ] "Sung line in place of the artist" on, a lyrics source on, a song with timed lyrics: the words fit what you hear.
+- [ ] With a second screen: Screen > "Second screen". Unplug it: the player comes back to the main one.
+- [ ] "Song on the desktop" on: drag the card, press Win+D twice, restart NullWave. It is still where you left it, behind your windows, and covers no icon you need.
+- [ ] The card while you type in another program: press pause on it, your typing goes on.
+- [ ] Open Settings right after the start and click Integrations at once: the window does not freeze. Also on the Fedora laptop.
+- [ ] Settings > Audio, switch the language: the closed choice boxes change at once.
+- [ ] Leave NullWave playing for some hours, open and close Settings now and then: the memory in the Task Manager does not keep growing.
+
+## 5. Phone
+
+- [ ] Copy a playlist folder made with "Send to phone". Does Samsung Music open the `.m3u` file?
+- [ ] Pano Scrobbler: play about 10 songs, export the file, give it to Claude.
+- [ ] Website on the phone, "Desktop site" off: reload once; the front page has colours, the menu works.
+
+## 6. Fedora laptop
+
+- [ ] Five downloads at once: the window answers.
+- [ ] `tar.gz` of the newest build: the dock shows the logo, not a gear.
+
+## Older, no hurry (written for 0.7.0, 22-Dec-2026)
+
+What passed is in [HANDOFF.md](HANDOFF.md), "Already checked". Use a scratch data folder for anything destructive: `NULLWAVE_HOME=<empty folder>`.
+You confirmed the upgrade and Wipe everything on 23-Dec-2026; those boxes are still open because only you tick them.
+
+### Windows
 
 - [ ] Upgrade: install 0.6.5, add a few tracks and settings, install this build over it. Library, settings, streak and profile are all still there.
   (Claude, 23-Dec: 0.6.6 to 0.7.0 passed in Windows Sandbox: songs, settings, language. Streak and profile not looked at.)
@@ -27,11 +114,11 @@ Use a scratch data folder for anything destructive: `NULLWAVE_HOME=<empty folder
 - [ ] USB stick (exFAT is fine; use a scratch data folder and copies of songs): add songs from the stick and play one. Pull the stick out while it plays: a message, no crash, the songs stay in the library.
   Put it back: they play again. Then unzip the Portable version on the stick and start it from there.
 
-## New on 22-Dec (0.7.0 branch)
+### New on 22-Dec (0.7.0 branch)
 
 - [ ] Smart features on the laptop: "Smaller model on battery" is shown and switches when you unplug it.
 
-## Fedora
+### Fedora
 
 The full list, split into what Claude can do and what needs you: [FEDORA-CHECKLIST-0.7.0.md](FEDORA-CHECKLIST-0.7.0.md).
 

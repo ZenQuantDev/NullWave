@@ -1,5 +1,7 @@
 # Owner's list, 24-Dec-2026: what is still open
 
+> Record of that day. What to test now is in [HOME-TESTS.md](HOME-TESTS.md), the state of today in [HANDOFF.md](HANDOFF.md).
+
 What the maintainer asked for on 24-Dec-2026 after looking at the website and testing 0.7.1. Everything else on the list was built and checked by Claude; **the maintainer has not yet said it is done.**
 
 ## Built, with a limit
@@ -13,7 +15,7 @@ What the maintainer asked for on 24-Dec-2026 after looking at the website and te
 
 ## Waits for the maintainer
 
-- **Plugins out of the package (W7):** publish the signed list together with 0.7.1, then set `BundlePlugins` to `false`. Deezer must come out of the list first (18 plugins) and two need signing again ([HANDOFF.md](HANDOFF.md), [PLAN-0.7.2.md](PLAN-0.7.2.md)).
+- **Plugins out of the package (W7):** the list is signed, without Deezer (01-Jan-2027). Published after 0.7.1 is public; the plugins leave in 0.7.3 ([HANDOFF.md](HANDOFF.md)).
 - **Fingerprints (A8):** saved on disk, "Identify by sound" built and hidden. Register NullWave at acoustid.org/new-application (free); never tried with the real service.
 - **Windows to look at (A11):**
   - [ ] Playlist and Queue: drag one song, then several.

@@ -1,6 +1,8 @@
 # Fedora checklist for 0.7.0 (23-Dec-2026)
 
-Goal: find what is broken on Linux before the release on 02-Jan-2027. Background: [LINUX.md](LINUX.md).
+> 0.7.0 is released (01-Jan-2027). What to test on Fedora now: [HOME-TESTS.md](HOME-TESTS.md), part 6. Part A still helps after a change of code; GitHub now does its step 1 on Fedora after every push.
+
+Goal then: find what is broken on Linux before the release. Background: [LINUX.md](LINUX.md).
 
 **Part A (what Claude can do alone) was run on 23-Dec-2026.** Results, and what was not tried: [FEDORA-BUGS.md](FEDORA-BUGS.md), "Tested on Fedora, 23-Dec-2026".
 Left: part B, for the owner. The single steps of part A are in git: `git show d6c77f2:docs/FEDORA-CHECKLIST-0.7.0.md`.
@@ -10,7 +12,6 @@ Left: part B, for the owner. The single steps of part A are in git: `git show d6
 - Read `CLAUDE.md` first. Do not commit or push unless the owner says so. Do not tick boxes here or in other files: the owner does.
 - Never use the real data (`~/NullWaveDev`, the default data folder, `~/.nullwave`), real keys or `.env`. Every run gets its own folder: `--home /tmp/nw-<name>`.
 - Never stop a NullWave you did not start. Delete your `/tmp/nw-*` folders at the end.
-- 0.7.0 is in feature freeze: report bugs, fix only small and safe ones, and show the fix before it is committed.
 - Write each problem into `docs/FEDORA-BUGS.md` (steps, expected, actual, cause, status). Say what was not tested.
 
 ## A. Repeat after a change of code

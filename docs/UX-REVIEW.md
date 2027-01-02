@@ -27,7 +27,7 @@ What came out of the reviews of 15-Dec-2026 (app) and 23-Dec-2026 (website). Wha
 
 ## Open
 
-- **Staggered row entry** (`DurationStagger` and `StaggerMaxItems` exist in `Themes/Motion.axaml`): 20-30 ms per row, only the first screenful, only on page change, never on scroll.
+- **Staggered row entry** (`DurationStagger` exists in `Themes/Motion.axaml`): 20-30 ms per row, only the first screenful, only on page change, never on scroll.
 - **Interruptible motion:** a second click during a page or sidebar transition continues from the current state.
 - **Shared cover transition** (small cover grows into Now Playing and back): needs the full-screen player (built for 0.7.2, hidden).
 - Done 01-Jan-2027: popups grow from their button (a right-click menu from its top left corner); the ring shows on song rows with the arrow keys too.

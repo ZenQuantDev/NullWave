@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: use superpowers:subagent-driven-development or superpowers:executing-plans to carry out the tasks. Steps use checkboxes.
 
-**Goal:** on release day the owner presses **Approve**, and the release goes public with everything that belongs to it. Ready before 0.7.1 (18-Jan-2027), and the same for 0.7.2 (about 31-Jan) and 0.7.3 (12-Feb).
+**Goal:** on release day the owner presses **Approve**, and the release goes public with everything that belongs to it. Ready before 0.7.1 (18-Jan-2027), and the same for 0.7.2 (31-Jan) and 0.7.3 (12-Feb).
 
-**State (01-Jan-2027): approved by the owner. Tasks 1 and 2 are built on `dev/v0.7.3`.** Not on `main` yet, so nothing releases by itself so far.
+**State (01-Jan-2027): approved by the owner and on `main`** (pull request 36). 0.7.1 waits in pull request 37, 0.7.2 is prepared on `release/v0.7.2`. The approval itself runs for the first time on 18-Jan-2027.
 
 ## How it will feel
 
@@ -83,7 +83,7 @@ Cases that could hurt, and the task that covers each:
 2. `main` changes while a draft waits: the old run is cancelled, the draft is replaced, not doubled. Task 2, step 3; the cancelling itself is seen only when `main` changes while 0.7.1 waits.
 3. Somebody starts the workflow on another branch: packages are built for trying, no draft. Task 2, step 5.
 4. 0.7.2 is merged before 0.7.1 is public: stopped by nothing in the files, so the pull request of 0.7.2 is opened only after the release of 0.7.1. Task 4.
-5. The changelog still says "about 31-Jan-2027": stopped with a clear message. Task 1.
+5. The changelog has no exact date, such as "about 31-Jan-2027": stopped with a clear message. Task 1.
 
 ## Task 1: the check script
 
@@ -165,7 +165,11 @@ It checks, for the `<Version>` in `NullWave.csproj` (called V):
 - [ ] **Step 6: the owner merges.** Expected after about 10 minutes: one draft "NullWave v0.7.1 - "The Great Wave"" with 46 files, and a run that waits.
 - [ ] **Step 7: 18-Jan-2027, the owner approves.** Then check: the release is the latest one, tag `v0.7.1` is on `main`, an installed 0.7.0 offers the update, the website is published.
 
-**0.7.2 and 0.7.3:** the same task again, each **after** the release before it is public (the small update packages are made from the last public release, and `main` must already hold it). 0.7.2 has about 20 commits more than 0.7.1; its changelog needs the exact date and the owner's yes to the name.
+**0.7.2 and 0.7.3:** the same task again, each **after** the release before it is public (the small update packages are made from the last public release, and `main` must already hold it). 0.7.2 has 24 commits more than 0.7.1.
+
+**0.7.2, state (01-Jan-2027):** steps 1 to 4 are done on `release/v0.7.2`, made with `git cherry-pick -X theirs origin/dev/v0.7.1..origin/dev/v0.7.2` on top of `release/v0.7.1`. Left, after 0.7.1 is public: `git rebase origin/main` (force-push with the owner's yes), all checks, pull request.
+
+**Compare in both directions.** "The newer branch wins" also drops lines of the older one without a word: here the one line that made the Spotify fix work, its tests, and the banner of 0.7.1. So look for every line that the older release branch added and the new one lacks. The same for 0.7.3.
 
 ## Task 5: documents
 

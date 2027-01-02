@@ -4,7 +4,7 @@ Plugins here are **not** bundled with NullWave. They are packed, signed by the m
 [NullWave-plugins](https://github.com/ZenQuantDev/NullWave-plugins). The app installs them from that signed list
 (every kind except `Download` and `Search`, with network access only; see `PluginStore`).
 
-The plugins in `plugins/NullWave.Plugins.*` ship with NullWave. From 0.7.1 they can also be in the store: a newer signed version there replaces the bundled copy. Pack them with the same script.
+The plugins in `plugins/NullWave.Plugins.*` ship with NullWave up to 0.7.2; in 0.7.3 they leave it and come from the store. From 0.7.1 they can also be in the store: a newer signed version there replaces the bundled copy. Pack them with the same script.
 
 | Plugin | What it does | Network |
 |---|---|---|
@@ -14,6 +14,7 @@ The plugins in `plugins/NullWave.Plugins.*` ship with NullWave. From 0.7.1 they 
 ## Release steps (maintainer)
 
 Run in the NullWave folder. `<list>` is `plugins.json` in a clone of NullWave-plugins.
+**State (01-Jan-2027):** steps 1 to 3 are done for 17 packages. Steps 4 to 6 wait until 0.7.1 is public. Do not repeat step 1.
 
 1. `pwsh plugins/store/Pack-StorePlugin.ps1 -Project plugins/store/NullWave.Store.SomaFm` writes
    `artifacts/store/somafm-1.0.0.zip` and prints its SHA-256. Pack once: packing again changes the hash.

@@ -1,5 +1,7 @@
 # Manual tests
 
+**What to test now, short and in order: [HOME-TESTS.md](HOME-TESTS.md).** This file is the long list behind it.
+
 Only what is still open. Ticked items were removed on 23-Dec-2026 (last full list: `git show d6c77f2:docs/TESTING.md`). Contents:
 
 - [How the automated tests are written](#how-the-automated-tests-are-written)
@@ -164,7 +166,7 @@ For everyone: song history, settings as a file, artist photos and similar artist
 - [ ] System notification: click one while NullWave is minimised. On Fedora: one message arrives at all.
 - [ ] Your own transition: set one between two songs you know well and listen to it.
 - [ ] Yearly recap: open it and save the picture; look at a song with a cover.
-- [ ] Phone folder: "Send to phone" into a **new** folder with "Keep this folder up to date", Syncthing to the phone. Add, correct and remove a song: the phone follows. Do the playlists work? (Samsung Music refused the `.m3u8` list on 26-Dec-2026; writing `.m3u` is not built yet.)
+- [ ] Phone folder: "Send to phone" into a **new** folder with "Keep this folder up to date", Syncthing to the phone. Add, correct and remove a song: the phone follows. Do the playlists work? (Samsung Music refused the `.m3u8` list on 26-Dec-2026; 0.7.3 writes `.m3u` too.)
 - [ ] Phone folder on a USB stick (FAT32 or exFAT): the second run copies nothing when nothing changed.
 - [ ] Album version: on a song from a music video, look for the album version, listen, swap, then Undo. Plays, playlists and cover stay.
 - [ ] New songs: follow 5 to 10 artists, small and Georgian ones too, and look at the Artists page after a few days.
