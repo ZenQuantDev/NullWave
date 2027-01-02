@@ -13,7 +13,7 @@ Six weeks are left (12-Feb-2027). In this order; whatever is not ready stays hid
 | A | The bugs the owner found in the tests (3.13, 3.15 to 3.19) | S | **done 02-Jan-2027** |
 | B | **Player in the Windows taskbar** (5.8) | L | **built 02-Jan-2027** in three rounds; **stays hidden in 0.7.3** (owner) ([guide 20](guides/20-taskbar-player.md)) |
 | C | **Small window when the song changes** (5.9), shares its look with B | S to M | **built 02-Jan-2027**, hidden like B |
-| D | **Plays from the phone** (3.11) | M | the owner's yes to the design |
+| D | **Plays from the phone** (3.11) | M | the [design](PLAN-PHONE-PLAYS.md) is written (02-Jan-2027); the owner's yes |
 | E | Full-screen player, recap, Spotify file, "A month ago" for everyone (4.1 to 4.4) | S | the owner has tried them |
 | F | "Identify by sound" (4.11) | S to M | the key is in (02-Jan-2027); a real try with the owner's user key |
 | G | Plugins that suggest songs (3.14), as part of "Keep playing similar" | M | design |
@@ -24,6 +24,35 @@ Six weeks are left (12-Feb-2027). In this order; whatever is not ready stays hid
 Moved back if time is short, in this order: I, G, C. USB to the phone (5.1) leaves 0.7.3: B takes its place.
 
 **Taskbar player:** design, reasons and measured results are in [PLAN-TASKBAR-PLAYER.md](PLAN-TASKBAR-PLAYER.md) and [PLAN-TASKBAR-PLAYER-2.md](PLAN-TASKBAR-PLAYER-2.md); the third round and the card on the desktop in [PLAN-TASKBAR-PLAYER-3.md](PLAN-TASKBAR-PLAYER-3.md).
+
+## New in 0.7.3: features only (02-Jan-2027)
+
+For the owner to choose from; fixes and speed are left out on purpose.
+
+**Ready, everybody sees them**
+1. Download button on songs that are only a link, also for several songs.
+2. Timed lyrics saved as an `.lrc` file beside the song (off at first).
+3. Playlists for the phone and exports as `.m3u` too, for car radios and Samsung Music.
+4. Help page "Music on your phone" (cable or Syncthing).
+5. Messages that stay long enough to read, count repeats ("×2"), and keep errors until closed.
+6. Your own transition is marked on the line between two songs.
+7. A saved look keeps its background when the picture is over 5 MB (smaller copy).
+8. Settings > Appearance in a new order, with ready-made looks that show their colours.
+
+**Built, shown to everybody once the owner has tried them**
+9. Full-screen player, with mute and volume.
+10. Yearly recap.
+11. Playlists from Spotify's file, also in "+ Add track" > File.
+12. "A month ago" mix.
+13. "Identify by sound": visible already, but never tried with a real song.
+
+**Built, stays hidden in 0.7.3**
+14. Player in the Windows taskbar, small window when the song changes, card with the song on the desktop, and their page in the settings.
+
+**Not built yet, planned for 0.7.3**
+15. Plays from the phone ([design](PLAN-PHONE-PLAYS.md)).
+16. Plugins that suggest songs (design missing).
+17. The plugins come from the store and no longer with NullWave (after 0.7.1 is public).
 
 ## Already in 0.7.3
 
@@ -102,7 +131,7 @@ It can only be tried on GitHub, so it needs a push.
 | 3.8 | Keyboard focus visible on song rows; popups grow from their button | open in UX-REVIEW | **done 01-Jan-2027**. Cause: Avalonia moves the focus with the arrow keys as if it was a click |
 | 3.9 | Looks with a picture over 5 MB: shrink it instead of leaving it out | noted in the code (`SettingsViewModel.Looks`) | **done 01-Jan-2027**: smaller JPEG that fits into 5 MB |
 | 3.10 | Linux: looking for a running Steam game not on the window's thread | noted in the review | **done 01-Jan-2027**: beside the player, after the play is saved |
-| 3.11 | **Plays from the phone:** read the file that [Pano Scrobbler](https://github.com/kawaiiDango/pano-scrobbler) writes on the phone (CSV or JSONL) into the song history, each play once | the owner listens mostly on the phone, and statistics and recap miss that. Decided on 01-Jan-2027: no NullWave phone app, no account. The file came on 02-Jan-2027 (JSONL, Samsung Music, 29 plays) and can be read: one line per play with start time (UTC, in ms), artist, title, album and length, but no seconds heard. Left: the design, then the owner's yes | M |
+| 3.11 | **Plays from the phone:** read the file that [Pano Scrobbler](https://github.com/kawaiiDango/pano-scrobbler) writes on the phone (CSV or JSONL) into the song history, each play once | the owner listens mostly on the phone, and statistics and recap miss that. Decided on 01-Jan-2027: no NullWave phone app, no account. The file came on 02-Jan-2027 (JSONL, Samsung Music, 29 plays) and can be read: one line per play with start time (UTC, in ms), artist, title, album and length, but no seconds heard. The [design](PLAN-PHONE-PLAYS.md) is written. Left: the owner's yes, then building | M |
 | 3.12 | **Question windows:** "Yes" is orange, the colour of a warning, also for harmless questions ("Save each chapter as its own track?"). Keep it for deleting and similar | seen in the owner's test of 01-Jan-2027 | **done 01-Jan-2027**: six kinds of questions; deleting, permissions, restoring and clean-ups stay orange |
 | 3.13 | **Songs from a Spotify link:** the picture of the video as the cover, and the same version of the song | found in the owner's test of 02-Jan-2027. The song is saved with the source Spotify, and only the source YouTube was asked for a picture, so a cover was guessed by name at MusicBrainz, which is often busy (503): no cover, a wrong one or the right one by luck. The search once took a remix of the same length | **done 02-Jan-2027**. Songs without a cover get it at the next start; a wrong cover stays until it is changed by hand. 0.7.1 and 0.7.2 have the same bug |
 | 3.15 | **Lyrics came 1 to 3 s late** and a jump landed 2 to 3 s beside the chosen place, in MP3 files with a changing bitrate (every download) | found in the owner's test of 02-Jan-2027 ("Flashing Lights"). VLC counts the place in an MP3 in bytes, not in seconds. Measured: 2.4 s behind at 0:42 | **done 02-Jan-2027**: the time counts now, and MP3 files are read by VLC's exact reader. Measured with the same song: no difference over 45 s, jumps within 0.2 s. A file with ReplayGain tags keeps the old reader, because the exact one ignores those tags: there a jump can still be off |
@@ -115,6 +144,7 @@ It can only be tried on GitHub, so it needs a push.
 | 3.22 | **The window froze for about 3 s** when Settings > Integrations was opened right after the start | every plugin that started made the whole page new | **done 02-Jan-2027**: 0.27 s. To be tried on Fedora |
 | 3.23 | **Less work for the processor** | the wave drew 30 pictures a second also behind other windows; some style rules watched every control; each save of the settings compiled the same code again | **done 02-Jan-2027**: playing behind another window about 30 % less, opening settings pages 14 % less |
 | 3.24 | **Card on the desktop:** the first place is on the main screen | with the taskbar at the top or left and several screens it could be another one | **done 02-Jan-2027**; not tried with several screens |
+| 3.25 | **Settings in a clearer order:** Appearance (theme, ready-made looks, colours, background, layout), a page of its own for the taskbar and the desktop | the owner on 02-Jan-2027: Appearance stays one page, but in a better order | **done 02-Jan-2027**; what was changed and what waits: [UX-REVIEW](UX-REVIEW.md#settings-and-the-new-parts-02-jan-2027) |
 | 3.14 | **Plugins that suggest songs** ([CODE-STRUCTURE.md](CODE-STRUCTURE.md), point 3): use them and make them work well | the owner decided on 02-Jan-2027: keep it and improve it | to do, design first |
 
 ## 4. Finish what is built but hidden
@@ -195,4 +225,6 @@ A test wants the newest entry of `CHANGELOG.md` to match the version, so these l
 - Fixed: the window no longer freezes for some seconds when Settings > Integrations is opened right after the start.
 - Fixed: after a change of language, closed choice boxes in Settings show the new language at once.
 - Changed: NullWave uses less processor time while it plays behind another window.
-- Added (**not in the changelog of 0.7.3**, hidden; for the version that shows it): a player in the Windows taskbar with the wave as its line, animations, a choice of cover, buttons, background and width, and a larger player on a click; a small window with the new song and what comes next; and a card with the song on the desktop (Settings > General; all off at first). The player can also show the sung line, hide its buttons until the mouse is there, and go to the second screen.
+- Changed: Settings > Appearance has a clearer order: theme, ready-made looks with their colours, one card for the accent colour, background, layout. Saving, loading and resetting your look are in one place.
+- Fixed: a slider that is switched off looks switched off, and the Christmas Rose card shows its own colours.
+- Added (**not in the changelog of 0.7.3**, hidden; for the version that shows it): a player in the Windows taskbar with the wave as its line, animations, a choice of cover, buttons, background and width, and a larger player on a click; a small window with the new song and what comes next; and a card with the song on the desktop (Settings > Taskbar and desktop; all off at first). The player can also show the sung line, hide its buttons until the mouse is there, and go to the second screen.

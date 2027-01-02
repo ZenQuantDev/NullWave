@@ -4,7 +4,7 @@ A check of the whole repository at `c6c7be8` (`dev/v0.7.3`). The numbers stay, s
 
 **State (01-Jan-2027):** the owner wants all doubles fixed. **1, 2, 4, 5, 6 and 7 are done** (marked below; the text under them describes the code as it was). Open: 8 on its own with the scrolling measured before and after, 3 needs the owner, 9 and 12 after 0.7.3, 15 to 18 and the rest of 13 as small clean-up (14 is done).
 - 1: `Helpers/Url/YouTubeLink.cs`. 2: `LibraryService.SortTracks`; equal songs now go from A to Z by title in both directions, also in playlists.
-- 4: `Views/Controls/AccentSections.axaml`, four templates and not one control, so that the cards keep their places in the columns.
+- 4: `Views/Controls/AccentSections.axaml`, two templates since 02-Jan-2027: one card with all colours, and the logo.
 - 5: `LevelEnvelope.DecodeAsync`. 6: `Helpers/Paths/AtomicFile.cs`, used in 12 places. Left alone: keys, database backup, and the places that work on the temporary file first (covers, downloads, restoring settings).
 - 7: `DurationFormatter`, `ClipboardHelper`, `PathHelper.TryDelete`, `TrackMenu.SongAt`, `AppVersionInfo.UserAgent`, `Helpers/Platform/JobObject.cs`. The one "main window" property was already there: `DialogService.Instance.MainWindow`.
 

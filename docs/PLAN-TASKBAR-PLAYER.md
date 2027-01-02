@@ -14,7 +14,7 @@ Point 5.8 of [PLAN-0.7.3.md](PLAN-0.7.3.md). The owner said yes on 02-Jan-2027 a
 
 | Part | Decision |
 |---|---|
-| On or off | off at first; Settings > General. Shown only with the hidden features until the owner has tried it |
+| On or off | off at first; Settings > Taskbar and desktop. Shown only with the hidden features until the owner has tried it |
 | What is in it | cover, title, artist, previous, pause, next, progress line |
 | Click | on the cover: opens NullWave; elsewhere: a larger player above the taskbar with a seek bar (added 02-Jan-2027, from the owner's picture of FluentFlyout) |
 | Mouse wheel | volume, 5% a step, as in the mini player |

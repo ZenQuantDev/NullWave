@@ -84,6 +84,7 @@ Why and in which order: [docs/PLAN-0.7.2.md](docs/PLAN-0.7.2.md), "Phone: what c
 | Interface | Press feedback, staggered row entry (`StaggerStep`), interruptible transitions, a small completion pulse on undo; shared cover transition (possible since the full-screen player of 0.7.2, still hidden) | [UX-REVIEW.md](docs/UX-REVIEW.md) | later |
 | Interface | True two-layer filter crossfade, only if the present pulse feels wrong | - | later |
 | Interface | Follow the system's reduced-motion setting on Linux | - | later |
+| Linux | The song in the panel: complete the media controls (MPRIS), a notification when the song changes, a help page for KDE and GNOME. No player of our own in the panel | [research 21](docs/RESEARCH.md#21-the-player-in-the-panel-on-linux-02-jan-2027) | when the owner wants it |
 | Packaging | Flatpak / Flathub (libvlc and ffmpeg built in the manifest); Scoop, Copr, Chocolatey | 12f, [PUBLISHING.md](docs/PUBLISHING.md) | 0.8.0+ |
 | Signing | SignPath: put off by the owner on 23-Dec-2026 | 4b, 12b | when the project has independent reviews |
 | Library | Phone library sync, batch export and archiving | [PAIRING.md](docs/PAIRING.md) | later |

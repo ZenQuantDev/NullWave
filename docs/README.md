@@ -14,6 +14,7 @@ Search inside them; the longer ones start with a table of contents.
 | [PLAN-TASKBAR-PLAYER.md](PLAN-TASKBAR-PLAYER.md) | Design and plan for the player in the Windows taskbar (built on 02-Jan-2027) |
 | [PLAN-TASKBAR-PLAYER-2.md](PLAN-TASKBAR-PLAYER-2.md) | Its second round: animations, settings, small window; ideas for later |
 | [PLAN-TASKBAR-PLAYER-3.md](PLAN-TASKBAR-PLAYER-3.md) | Its third round: volume, sung line, second screen, and the card with the song on the desktop |
+| [PLAN-PHONE-PLAYS.md](PLAN-PHONE-PLAYS.md) | Design: plays from the phone into the song history (waits for the owner's yes) |
 | [PLAN-RELEASE.md](PLAN-RELEASE.md) | How a release works, and the state of 0.7.1 and 0.7.2 |
 | [CODE-STRUCTURE.md](CODE-STRUCTURE.md) | What is double, unclear or unused in the code and the docs, numbered, with a suggested order |
 | [ICM-ANALYSIS.md](ICM-ANALYSIS.md) | Would ICM folders make work easier? Analysis with pros, cons and a smaller way; an idea for later |

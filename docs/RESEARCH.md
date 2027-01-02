@@ -14,6 +14,8 @@ Decisions are in [PROJECT.md](PROJECT.md). The studies of December 2026 for what
 - [17. Voice search and accessibility](#17-voice-search-and-accessibility-17-dec-2026)
 - [18. Several audio outputs at once](#18-several-audio-outputs-at-once-17-dec-2026)
 - [19. Docker and Jellyfin](#19-docker-and-jellyfin-01-jan-2027)
+- [20. FluentFlyout and taskbar players](#20-fluentflyout-and-taskbar-players-02-jan-2027)
+- [21. The player in the panel, on Linux](#21-the-player-in-the-panel-on-linux-02-jan-2027)
 
 ---
 
@@ -696,3 +698,29 @@ A free media server at home (films, series, music) with apps for phone and TV. [
 **What NullWave can reuse:** the three buttons in the taskbar preview (`ThumbnailButtons`), the Windows media controls (`SmtcMediaControls`), the entries of the tray menu (`TrayService`).
 
 Two more, seen only on pictures of the owner: a free Spotify player in the taskbar (Reddit, r/truespotify) with like, shuffle, repeat and volume; and one in the Microsoft Store with a larger panel above the taskbar and a small window when the song changes or stops.
+
+---
+
+## 21. The player in the panel, on Linux (02-Jan-2027)
+
+Question of the owner: how would the taskbar player, the small window and the desktop card work on Linux? Read: sources and documents named below. **Nothing was run on Linux.**
+
+**Short answer: do not build a player of our own for the panel.** GNOME and KDE draw their panel themselves, and on Wayland a program cannot choose where its window stands, so the way used on Windows does not exist. But both desktops already show a player for every program that speaks MPRIS, and NullWave does (`MprisMediaControls.cs`).
+
+| Desktop | What is there today |
+|---|---|
+| KDE Plasma | a widget in the panel with cover and song, mouse wheel for the volume, a larger player on a click: nearly our taskbar player |
+| GNOME | cover, title and buttons under the clock; extensions such as "Media Controls" put them into the panel |
+
+| Windows | On Linux | Size |
+|---|---|---|
+| Player in the taskbar | make our MPRIS complete: "open NullWave" (`Raise`, today switched off), shuffle, repeat, address of the song, lyrics | S |
+| Small window when the song changes | a normal notification with the cover that replaces the last one; off at first | S |
+| How to get it into the panel | a help page for the KDE widget and one GNOME extension, after trying both | S |
+| Card on the desktop | maybe as an Avalonia window through XWayland; has to be tried on Fedora first | M, unsure |
+
+**Not:** a GNOME extension of our own (breaks with new GNOME versions, has its own review), a KDE widget of our own, `layer-shell` (GNOME does not have it).
+
+Order, if the owner wants it: MPRIS, notification, help page, then a try of the card.
+
+Sources: [MPRIS](https://specifications.freedesktop.org/mpris-spec/latest/), [desktop notifications](https://specifications.freedesktop.org/notification-spec/latest/), [layer-shell](https://wayland.app/protocols/wlr-layer-shell-unstable-v1), [rules for GNOME extensions](https://gjs.guide/extensions/review-guidelines/review-guidelines.html), the code of GNOME Shell and of the `mediacontroller` widget in KDE's plasma-workspace.

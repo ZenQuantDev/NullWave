@@ -56,7 +56,7 @@ In the project folder: `dotnet run --project NullWave.csproj -- --dev` (data in 
 - [ ] "+ Add track" > File: choose the ZIP from Spotify. Its window opens with your playlists.
 - [ ] Start in Russian, begin a playlist download, switch to English: the message at the end is in English.
 - [ ] Add a song with a Spotify link: it has the picture of its video.
-- [ ] Settings > General > "Player in the taskbar": switch it on and play a song. It is sharp and covers no icon.
+- [ ] Settings > Taskbar and desktop: switch on the player and play a song. It is sharp and covers no icon.
 - [ ] The same with TranslucentTB running: no flicker, no box behind the player, the text can be read on your wallpaper, TranslucentTB still works.
 - [ ] Drag it to the middle and to the right, restart NullWave: it is where you left it. Open many programs: it makes room or hides, and comes back.
 - [ ] Type in another program, press pause in the taskbar, go on typing: no click is needed.

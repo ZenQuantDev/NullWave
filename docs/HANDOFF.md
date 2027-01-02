@@ -18,6 +18,7 @@ The docs were cleaned up on 23-Dec-2026: older records, diaries and full specs o
 | Small fixes of part 3 of [PLAN-0.7.3.md](PLAN-0.7.3.md): download button on links, lyrics as `.lrc`, `.m3u`, readable messages, help for the phone and more | 0.7.3 |
 | The bugs from the owner's tests (3.13, 3.15 to 3.19) and choice boxes in the old language (3.20) | 0.7.3 |
 | **Clean-up and speed (02-Jan-2027):** Settings no longer stay in memory, no more freeze of 3 s in Integrations, less work while playing in the background, unused code and styles removed (3.21 to 3.24) | 0.7.3 |
+| Settings (02-Jan-2027): Appearance in a clearer order, a page "Taskbar and desktop", one kind of row for its settings (3.25) | 0.7.3 |
 | The same code written twice is there once (points 1, 2 and 4 to 7 of [CODE-STRUCTURE.md](CODE-STRUCTURE.md)) | 0.7.3 |
 | One-click release: merge, then one approval | on `main` (pull request 36) |
 | Every push is tested on Windows, Ubuntu, Fedora and Arch | GitHub |
@@ -34,8 +35,10 @@ The docs were cleaned up on 23-Dec-2026: older records, diaries and full specs o
 - Taskbar player, after trying it: no problems found, but it needs animations, more settings, and the wave in place of the thin line. All built the same day. Not shown to everyone in 0.7.3. Then: "Start working on all of those ideas": volume on the line, buttons only under the mouse, sung line, choice of screen, and the first desktop widget, a card with the song ([third round](PLAN-TASKBAR-PLAYER-3.md)).
 
 **Open questions**
-1. Push `dev/v0.7.3`? The work of 02-Jan-2027 is committed, but **only on the laptop** until then.
-2. Delete the local branches `move/v0.7.1`, `move/v0.7.2`, `move2/v0.7.1`, `move2/v0.7.2` and the folders `wt-71`, `wt-move`? The folder `NullWave-0.7.0.1` has 5 files that were never committed: look at them first.
+1. Plays from the phone: yes to the [design](PLAN-PHONE-PLAYS.md), and its three questions?
+2. Settings: move online lookups and scrobbling to Integrations, the switch for experimental features to Smart features, and remove the card "Sharing and devices", which has only text? (B3 to B5 in [UX-REVIEW](UX-REVIEW.md#settings-and-the-new-parts-02-jan-2027))
+3. The owner thinks about: a search in the settings, ready looks for the taskbar player, star and next song in the full-screen player.
+4. The folder `NullWave-0.7.0.1` has 5 files that were never committed: look at them before it is deleted.
 
 **Started, not finished**
 
@@ -43,7 +46,7 @@ The docs were cleaned up on 23-Dec-2026: older records, diaries and full specs o
 |---|---|
 | Website looks broken after an update, if the browser kept the old style file | repaired on `dev/v0.7.3` and in pull request 37; goes online with 0.7.1 |
 | Plugins leave NullWave (0.7.3) | 0.7.1 released, then the list published, then `BundlePlugins` to `false` |
-| Plays from the phone (3.11) | the file is there (02-Jan-2027); a design and the owner's yes |
+| Plays from the phone (3.11) | the [design](PLAN-PHONE-PLAYS.md) is written (02-Jan-2027); the owner's yes |
 | **Player in the Windows taskbar** ([guide 20](guides/20-taskbar-player.md)) | three rounds, the small window at a song change (5.9) and the card on the desktop (5.11) are built; stays hidden in 0.7.3 (owner, 02-Jan-2027). The owner tries the second and third round |
 | "Identify by sound" | the application key is in and the service accepts it; a first real try with the owner's own user key |
 | Full-screen player, recap, Spotify import, "A month ago" | the owner tries them, then they are shown to everyone |
@@ -56,7 +59,7 @@ The docs were cleaned up on 23-Dec-2026: older records, diaries and full specs o
 
 | When | Owner | Claude |
 |---|---|---|
-| now | copy `nullwave-store.key` and `artifacts/` to a second place | works on `dev/v0.7.3` only |
+| now | copies `artifacts/` to a second place (the key is copied, 02-Jan-2027) | works on `dev/v0.7.3` only |
 | before 10-Jan | tests 1 to 7 of [HOME-TESTS.md](HOME-TESTS.md) (folder `Desktop\NullWave-tests`) | asks first if they show a serious bug |
 | 18-Jan | "Rebase and merge" pull request 37, approve, publish the plugin list | gives the commands, then takes the plugins out of 0.7.3 |
 | before 31-Jan | tests of 0.7.2 ([HOME-TESTS.md](HOME-TESTS.md), part 2) | after 0.7.1 is public: puts `release/v0.7.2` on top of `main` and opens its pull request |
@@ -104,7 +107,7 @@ The docs were cleaned up on 23-Dec-2026: older records, diaries and full specs o
 
 **Waiting for the owner:**
 - The tests in [HOME-TESTS.md](HOME-TESTS.md). After 04-Jan-2027 the owner has little time (owner, 24-Dec-2026), so the ones for 0.7.1 come first.
-- A second copy of `nullwave-store.key` and of `artifacts/`.
+- A second copy of `artifacts/` (the one of the key is made).
 - The four open Dependabot pull requests (27, 28, 30, 35): never merge them; Claude makes the change by hand if wanted. 27 and 28 belong to .NET 11 and wait.
 - Website: read the legal pages (`PRIVACY.md`, `DISCLAIMER.md`, `SECURITY.md`, `site/legal.body.html`); Bing Webmaster Tools.
 - WinGet, <https://github.com/microsoft/winget-pkgs/pull/513610>: sent for 0.6.6, schema 1.28.0 since 01-Jan-2027, waits for Microsoft. After the merge: the install line in README and on the download page, then the `WINGET_TOKEN` secret (classic token, `public_repo`), so that `winget.yml` sends later versions.
@@ -123,6 +126,7 @@ Older state (audits of 24-Dec-2026, the work on 0.7.1 and 0.7.2 day by day): `gi
   Not tried: the update button itself, which needs the public release; Linux by hand.
 - **Claude, 01-Jan-2027, Windows, `release/v0.7.1`:** 0.7.0 to 0.7.1 the same way, all 163 settings stay. `dev/v0.7.3`: 3,612 tests.
 - **Claude, 02-Jan-2027, Windows, `dev/v0.7.3`:** Debug and Release without warnings, also for Linux and Windows ARM64; 3,710 tests, run twice. Memory, freezes and processor time were measured in the running app before and after: all settings pages (8 rounds), 60 song changes with lyrics and covers, language and theme 10 times each, profile and full-screen player. Not measured: the track editor and other dialogs, right-click menus, the taskbar program over many hours. The taskbar player, three rounds ([second](PLAN-TASKBAR-PLAYER-2.md#results-02-jan-2027), [third with the card](PLAN-TASKBAR-PLAYER-3.md#results-02-jan-2027)): reviewed and fixed, tried in Windows Sandbox with the real NullWave, and the small program alone on the owner's laptop beside TranslucentTB ([results](PLAN-TASKBAR-PLAYER.md#results)).
+- **Claude, 02-Jan-2027, settings (3.25):** Debug and Release without warnings, also for Linux and Windows ARM64; 3,719 tests. Looked at: Appearance (light, dark, English, Russian), "Taskbar and desktop", step 2 of the welcome window. Not tried: keyboard only, a screen reader, Linux by hand.
 - **Claude, 01-Jan-2027, website:** all pictures load, front page looked at live in winter; spring, autumn, 390 px and the plugins page before publishing (Firefox).
 - **Claude, 24-Dec-2026, Fedora, with all fixes of the audit:** Debug and Release without warnings, 2574 tests, smoke walk 77 steps with 0 failures (its pictures were not looked through).
   Volume, mute and pause during a crossfade, measured on a silent sound device after the second look.
