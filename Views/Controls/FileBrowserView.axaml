@@ -12,8 +12,6 @@
     <converters:NodeTypeToIconConverter x:Key="NodeTypeToIcon"/>
     <converters:FileSizeConverter x:Key="FileSize"/>
     <converters:BoolToMaterialIconKindConverter x:Key="BoolToIconKind"/>
-    <converters:BoolToBrushConverter x:Key="ShowHiddenBrush"
-        TrueBrush="{StaticResource BrushAccent}" FalseBrush="{StaticResource BrushTextMuted}"/>
   </UserControl.Resources>
 
   <UserControl.Styles>

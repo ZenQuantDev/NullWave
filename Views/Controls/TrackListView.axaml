@@ -17,7 +17,6 @@
         <converters:BoolToBrushConverter x:Key="StarBrush" TrueBrush="{StaticResource BrushStarOn}" FalseBrush="{StaticResource BrushStarOff}"/>
         <converters:SortFieldDisplayConverter x:Key="SortFieldDisplay"/>
         <converters:BoolToSortIconConverter x:Key="BoolToSortIcon"/>
-        <converters:MediaTypeToVisibilityConverter x:Key="MediaTypeToVisibility"/>
         <converters:MediaTypeToIconKindConverter x:Key="MediaTypeToIconKind"/>
         <converters:RadioNowPlayingConverter x:Key="RadioNowPlaying"/>
 

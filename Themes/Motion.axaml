@@ -38,12 +38,8 @@
   <sys:TimeSpan x:Key="DurationPanel">0:0:0.20</sys:TimeSpan>     <!-- structural surface swap: right panel Width + sidebar bead (converged 220->200) -->
   <sys:TimeSpan x:Key="DurationToast">0:0:0.25</sys:TimeSpan>     <!-- toast border opacity -->
   <sys:TimeSpan x:Key="DurationProgress">0:0:0.30</sys:TimeSpan>  <!-- ProgressBar Value -->
-  <sys:TimeSpan x:Key="DurationDim">0:0:0.80</sys:TimeSpan>       <!-- OLED/idle dimmable fade -->
 
   <!-- ===== NEW: stagger + Doherty budget (no current equivalent) ===== -->
   <sys:TimeSpan x:Key="DurationStagger">0:0:0.03</sys:TimeSpan>   <!-- per-item entrance offset (principle 3) -->
-  <x:Int32      x:Key="StaggerMaxItems">12</x:Int32>              <!-- cap visible stagger; rest snap (restraint) -->
-  <sys:TimeSpan x:Key="DurationPerceivedInstant">0:0:0.10</sys:TimeSpan> <!-- target for tap→feedback -->
-  <sys:TimeSpan x:Key="DurationInteractiveCeiling">0:0:0.40</sys:TimeSpan> <!-- Doherty hard ceiling (principle 6) -->
 
 </ResourceDictionary>

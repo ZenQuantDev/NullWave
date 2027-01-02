@@ -94,29 +94,13 @@
     <Color x:Key="ColorAccent2Glow">#594C88</Color>
     <Color x:Key="ColorTextOnAccent">#FFFFFF</Color>
     <Color x:Key="ColorAccentText">#4E9BFF</Color>
-    <Color x:Key="ColorBlueDark">#2563EB</Color>
     
     <!-- Status Colors -->
     <Color x:Key="ColorStatusSuccess">#34D399</Color>
     <Color x:Key="ColorStatusWarning">#FCD34D</Color>
     <Color x:Key="ColorStatusError">#F87171</Color>
     <Color x:Key="ColorStatusInfo">#60A5FA</Color>
-    <Color x:Key="ColorStatusNeutral">#6B7A99</Color>
-    
-    <!-- Source Brand Colors -->
-    <Color x:Key="ColorSourceYouTube">#CC0000</Color>
-    <Color x:Key="ColorSourceSoundCloud">#E85A00</Color>
-    <Color x:Key="ColorSourceSpotify">#1DB954</Color>
-    <Color x:Key="ColorSourceLastFm">#D51007</Color>
-    <Color x:Key="ColorSourceLocal">#1A5276</Color>
-    
-    <!-- Mood Chart Colors -->
-    <Color x:Key="ColorMoodEnergetic">#F59E0B</Color>
-    <Color x:Key="ColorMoodMelancholy">#3B82F6</Color>
-    <Color x:Key="ColorMoodChill">#14B8A6</Color>
-    <Color x:Key="ColorMoodDark">#8B5CF6</Color>
-    <Color x:Key="ColorMoodHappy">#EC4899</Color>
-    <Color x:Key="ColorMoodFocus">#10B981</Color>
+
 
     <!-- BRUSHES -->
     <SolidColorBrush x:Key="BrushBase" Color="{DynamicResource ColorBase}"/>
@@ -131,17 +115,13 @@
     <SolidColorBrush x:Key="BrushHover" Color="{DynamicResource ColorHover}"/>
     <SolidColorBrush x:Key="BrushBorder" Color="{DynamicResource ColorBorder}"/>
     <SolidColorBrush x:Key="BrushBorderSub" Color="{DynamicResource ColorBorderSub}"/>
-    <SolidColorBrush x:Key="BrushSliderGroove" Color="{DynamicResource ColorSliderGroove}"/>
     <SolidColorBrush x:Key="BrushPlayerIcon" Color="{DynamicResource ColorPlayerIcon}"/>
     <SolidColorBrush x:Key="BrushAccent" Color="{DynamicResource ColorAccent}"/>
     <!-- Accent used as text or icon colour; always 4.5:1 against the page (AccentPalette.AccentText) -->
     <SolidColorBrush x:Key="BrushAccentText" Color="{DynamicResource ColorAccentText}"/>
     <SolidColorBrush x:Key="BrushAccentHover" Color="{DynamicResource ColorAccentHover}"/>
     <SolidColorBrush x:Key="BrushAccentDim" Color="{DynamicResource ColorAccentDim}"/>
-    <SolidColorBrush x:Key="BrushAccentGlow" Color="{DynamicResource ColorAccentGlow}"/>
     <SolidColorBrush x:Key="BrushAccent2" Color="{DynamicResource ColorAccent2}"/>
-    <SolidColorBrush x:Key="BrushAccent2Dim" Color="{DynamicResource ColorAccent2Dim}"/>
-    <SolidColorBrush x:Key="BrushAccent2Glow" Color="{DynamicResource ColorAccent2Glow}"/>
     <SolidColorBrush x:Key="BrushTextOnAccent" Color="{DynamicResource ColorTextOnAccent}"/>
     <SolidColorBrush x:Key="BrushInlineCode" Color="{DynamicResource ColorInlineCode}"/>
     
@@ -151,7 +131,6 @@
     </LinearGradientBrush>
     
     <SolidColorBrush x:Key="BrushBlue" Color="{DynamicResource ColorBlue}"/>
-    <SolidColorBrush x:Key="BrushBlueDark" Color="{DynamicResource ColorBlueDark}"/>
     <SolidColorBrush x:Key="BrushBlueDim" Color="{DynamicResource ColorBlueDim}"/>
     <SolidColorBrush x:Key="BrushAmber" Color="{DynamicResource ColorAmber}"/>
     <SolidColorBrush x:Key="BrushAmberDark" Color="{DynamicResource ColorAmberDark}"/>
@@ -188,5 +167,4 @@
     <SolidColorBrush x:Key="BrushStatusWarning" Color="{DynamicResource ColorStatusWarning}"/>
     <SolidColorBrush x:Key="BrushStatusError" Color="{DynamicResource ColorStatusError}"/>
     <SolidColorBrush x:Key="BrushStatusInfo" Color="{DynamicResource ColorStatusInfo}"/>
-    <SolidColorBrush x:Key="BrushStatusNeutral" Color="{DynamicResource ColorStatusNeutral}"/>
 </ResourceDictionary>

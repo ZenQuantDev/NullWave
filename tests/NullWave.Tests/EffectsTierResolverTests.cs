@@ -71,16 +71,16 @@ public class EffectsTierResolverTests
     }
 
     [Fact]
-    public void Dev_override_beats_everything_and_notifies()
+    public void Battery_hold_beats_the_graphics_card_and_notifies()
     {
         using var prefs = NewPrefs(auto: true);
-        var resolver = new EffectsTierResolver(prefs, () => null, post: a => a());
+        var resolver = new EffectsTierResolver(prefs, () => new HardwareInfo { HasNvidia = true }, post: a => a());
         var events = new List<string?>();
         resolver.PropertyChanged += (_, e) => events.Add(e.PropertyName);
 
-        resolver.SetDevOverride(EffectsTier.Standard);
+        resolver.SetBatteryOverride(EffectsTier.Minimal);
 
-        Assert.Equal(EffectsTier.Standard, resolver.Current);
+        Assert.Equal(EffectsTier.Minimal, resolver.Current);
         Assert.Contains(nameof(EffectsTierResolver.Current), events);
     }
 

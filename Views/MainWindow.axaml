@@ -18,7 +18,6 @@
         KeyDown="OnKeyDown">
     <Window.Resources>
         <converters:StringEqualsConverter x:Key="StringEqualsConverter"/>
-        <converters:BoolToGridLengthConverter x:Key="BoolToGridLength"/>
         <converters:BoolToDoubleConverter x:Key="BoolToDouble"/>
         <converters:SortFieldDisplayConverter x:Key="SortFieldDisplay"/>
         <converters:BoolToSortIconConverter x:Key="BoolToSortIcon"/>

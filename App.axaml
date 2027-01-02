@@ -10,7 +10,6 @@
         <ResourceDictionary>
             <!-- Globally available converters to prevent Flyout/Dialog KeyNotFoundExceptions -->
             <converters:BoolNegationConverter x:Key="BoolNegation"/>
-            <converters:BoolToOpacityConverter x:Key="BoolToOpacity"/>
             
             <ResourceDictionary.MergedDictionaries>
                 <ResourceInclude Source="avares://NullWave/Themes/Colors.axaml"/>

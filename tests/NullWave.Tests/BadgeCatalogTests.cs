@@ -57,7 +57,6 @@ public class HiddenBadgeTests
         foreach (var id in new[] { HiddenBadges.ChristmasRose, HiddenBadges.NightOwl })
             Assert.Equal(BadgeKind.Hidden, BadgeCatalog.GetById(id)?.Kind);
         Assert.DoesNotContain(BadgeCatalog.GetComputed(), d => d.Kind == BadgeKind.Hidden);
-        Assert.DoesNotContain(BadgeCatalog.GetGranted(), d => d.Kind == BadgeKind.Hidden);
     }
 
     [Fact]

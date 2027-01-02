@@ -88,10 +88,6 @@ public static class BadgeCatalog
     public static BadgeDefinition? GetById(string id) => 
         _definitions.TryGetValue(id, out var def) ? def : null;
 
-    /// <summary>Badges that are given out in signed form.</summary>
-    public static IEnumerable<BadgeDefinition> GetGranted() => 
-        _definitions.Values.Where(d => d.Kind == BadgeKind.Granted);
-
     /// <summary>Badges the app works out itself from the user's own numbers.</summary>
     public static IEnumerable<BadgeDefinition> GetComputed() => 
         _definitions.Values.Where(d => d.Kind == BadgeKind.Computed);

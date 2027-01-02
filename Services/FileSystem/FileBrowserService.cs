@@ -193,25 +193,6 @@ var places = new[]
         }
     }
 
-    /// <summary>Returns the first embedded picture of an audio file, or null if there is none or it can't be read.</summary>
-    public byte[]? ReadCoverArt(string path)
-    {
-        try
-        {
-            using var fs = OpenRead(path);
-            using var f = TagLib.File.Create(
-                new StreamAbstraction(Path.GetFileName(path), fs),
-                TagLib.ReadStyle.None);
-
-            return f.Tag.Pictures.FirstOrDefault()?.Data.Data;
-        }
-        catch (Exception ex)
-        {
-            Log.Debug("[FileBrowser] Cover art read failed for {Path}: {Message}", path, ex.Message);
-            return null;
-        }
-    }
-
     /// <summary>True when the path exists as a folder or a file; any access error counts as false.</summary>
     public Task<bool> IsPathAccessibleAsync(string path, CancellationToken ct = default)
     {

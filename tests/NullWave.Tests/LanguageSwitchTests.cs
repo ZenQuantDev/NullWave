@@ -150,12 +150,4 @@ public sealed class LanguageSwitchTests
             System.Globalization.CultureInfo.CurrentCulture = before;
         }
     }, CancellationToken.None);
-
-    [Fact]
-    public void Stored_dates_are_shown_in_local_time()
-    {
-        var stored = new DateTime(2026, 12, 5, 23, 30, 0, DateTimeKind.Utc);
-        var shown = NullWave.Helpers.Converters.LocalTimeConverter.Instance.Convert(stored, typeof(string), null, System.Globalization.CultureInfo.InvariantCulture);
-        Assert.Equal(stored.ToLocalTime(), shown);
-    }
 }

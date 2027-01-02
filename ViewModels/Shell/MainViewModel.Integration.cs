@@ -167,7 +167,6 @@ public partial class MainViewModel
             (manifest, dir) => PluginTrust.IsTrusted(_prefsService.Current, manifest, dir));
         Settings.ListAudioOutputs = _playbackService.OutputDevices;
         Settings.ClearYtDlpCacheRequested += OnClearYtDlpCacheRequested;
-        Settings.DevEffectsTierOverrideChanged += tier => _effectsTier.SetDevOverride(tier);
         Settings.EffectsTierPreferencesChanged += () =>
         {
             ApplyBatteryEffectsTier(_powerState.Current);

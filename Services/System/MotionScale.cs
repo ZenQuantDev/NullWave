@@ -16,7 +16,7 @@ public static class MotionScale
     private static readonly string[] Keys =
     [
         "DurationDip", "DurationMicro", "DurationPress", "DurationHoverReveal", "DurationFast", "DurationPage",
-        "DurationBase", "DurationPanel", "DurationToast", "DurationProgress", "DurationDim", "DurationStagger"
+        "DurationBase", "DurationPanel", "DurationToast", "DurationProgress", "DurationStagger"
     ];
 
     private static Dictionary<string, TimeSpan>? _designed;

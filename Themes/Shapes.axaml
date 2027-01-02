@@ -7,25 +7,11 @@
   <CornerRadius x:Key="RadiusMd">   6</CornerRadius>
   <CornerRadius x:Key="RadiusControl">8</CornerRadius>
   <CornerRadius x:Key="RadiusLg">  10</CornerRadius>
-  <CornerRadius x:Key="RadiusXl">  14</CornerRadius>
   <CornerRadius x:Key="RadiusFull">9999</CornerRadius>
   <CornerRadius x:Key="RadiusArt">   6</CornerRadius>
 
-  <!-- Spacing -->
-  <x:Double x:Key="Space1">  4</x:Double>
-  <x:Double x:Key="Space2">  8</x:Double>
-  <x:Double x:Key="Space3"> 12</x:Double>
-  <x:Double x:Key="Space4"> 16</x:Double>
-  <x:Double x:Key="Space5"> 20</x:Double>
-  <x:Double x:Key="Space6"> 24</x:Double>
-
   <!-- Margins -->
-  <Thickness x:Key="MarginNone">0</Thickness>
-  <Thickness x:Key="MarginXs">0,2</Thickness>
   <Thickness x:Key="MarginSm">0,4</Thickness>
-  <Thickness x:Key="MarginMd">0,8</Thickness>
-  <Thickness x:Key="MarginLg">0,12</Thickness>
-  <Thickness x:Key="MarginXl">0,16</Thickness>
   <Thickness x:Key="Margin2xl">0,24</Thickness>
   <Thickness x:Key="MarginSectionLabel">0,0,0,12</Thickness>
   <Thickness x:Key="MarginCard">0,0,0,16</Thickness>
@@ -34,7 +20,6 @@
   <!-- Layout dimensions (single source of truth) -->
   <x:Double x:Key="SidebarWidth">240</x:Double>
   <x:Double x:Key="MiniPlayerHeight">92</x:Double>
-  <x:Double x:Key="DetailPanelWidth">320</x:Double>
 
   <!-- Density tokens (rewritten at runtime by ThemeService) -->
   <x:Double x:Key="TrackRowHeight">44</x:Double>
@@ -53,11 +38,6 @@
   <x:Double x:Key="DetailArtHeight">220</x:Double>
   <x:Double x:Key="QueueRowHeight">48</x:Double>
   <x:Double x:Key="QueueArtSize">40</x:Double>
-
-  <!-- Avatar sizes -->
-  <x:Double x:Key="AvatarSm">32</x:Double>
-  <x:Double x:Key="AvatarMd">44</x:Double>
-  <x:Double x:Key="AvatarLg">64</x:Double>
 
   <!-- Profile specific tokens -->
   <x:Double x:Key="FontSizeProfileName">32</x:Double>
