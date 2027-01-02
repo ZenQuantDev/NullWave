@@ -39,7 +39,7 @@ public class AlbumArtService
             {
                 pathOrUrl = track.Source switch
                 {
-                    TrackSource.YouTube    => await TryYouTubeAsync(track),
+                    TrackSource.YouTube or TrackSource.Spotify => await TryYouTubeAsync(track), // the link of a Spotify song is its video
                     TrackSource.SoundCloud => await TrySoundCloudAsync(track),
                     _                      => null
                 };

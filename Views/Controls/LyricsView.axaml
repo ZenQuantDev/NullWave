@@ -59,15 +59,16 @@
         <Style Selector="ItemsControl.synced Button.lyric-line:pointerover /template/ ContentPresenter">
             <Setter Property="Background" Value="{StaticResource BrushSurface2}"/>
         </Style>
-        <!-- The timing buttons are there when asked for: the pointer over the lyrics, or the keyboard on them. -->
-        <Style Selector="StackPanel#TimingRow">
+        <!-- On the full-screen player the timing buttons show when asked for: the pointer over the lyrics, or the keyboard on them. -->
+        <Style Selector="StackPanel#TimingRow.stage">
             <Setter Property="Opacity" Value="0"/>
             <Setter Property="Transitions">
                 <Transitions><DoubleTransition Property="Opacity" Duration="{DynamicResource DurationProgress}"/></Transitions>
             </Setter>
         </Style>
-        <Style Selector="UserControl:pointerover StackPanel#TimingRow"><Setter Property="Opacity" Value="1"/></Style>
-        <Style Selector="StackPanel#TimingRow:focus-within"><Setter Property="Opacity" Value="1"/></Style>
+        <!-- :is, because the type of this view is LyricsView: a plain "UserControl" never matches it. -->
+        <Style Selector=":is(UserControl):pointerover StackPanel#TimingRow.stage"><Setter Property="Opacity" Value="1"/></Style>
+        <Style Selector="StackPanel#TimingRow.stage:focus-within"><Setter Property="Opacity" Value="1"/></Style>
         <!-- On the full-screen player: large and white on a dark picture (see IsStage). -->
         <Style Selector="ItemsControl.stage TextBlock.lyric">
             <Setter Property="FontSize" Value="{Binding $parent[UserControl].FontSize}"/>

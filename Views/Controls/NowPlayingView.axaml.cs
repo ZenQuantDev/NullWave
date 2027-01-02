@@ -103,6 +103,12 @@ public partial class NowPlayingView : UserControl
     private void OnAnyKey(object? sender, KeyEventArgs e) => _idle.Moved();
     private void OnCloseClick(object? sender, RoutedEventArgs e) => CloseRequested?.Invoke();
 
+    private void OnVolumeWheel(object? sender, PointerWheelEventArgs e)
+    {
+        _player.Volume = Math.Clamp(_player.Volume + (float)(e.Delta.Y * 0.05), 0f, 1f);
+        e.Handled = true;
+    }
+
     private void EndSeek()
     {
         if (!_seeking) return;
@@ -115,7 +121,7 @@ public partial class NowPlayingView : UserControl
         var hidden = _idle.Hidden;
         Controls.Opacity = CloseButton.Opacity = hidden ? 0 : 1;
         Curtain.IsVisible = hidden;
-        Seek.Animate = !hidden; // no frames for a bar that nobody sees
+        Seek.Animate = Volume.Animate = !hidden; // no frames for a bar that nobody sees
     }
 
     private void OnPlayerChanged(object? sender, PropertyChangedEventArgs e)

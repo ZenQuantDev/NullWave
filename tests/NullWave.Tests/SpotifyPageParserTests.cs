@@ -59,11 +59,31 @@ public class SpotifyPageParserTests
     public void The_YouTube_match_has_about_the_length_of_the_song(int song, int[] results, int expected)
     {
         var hits = results.Select((s, i) => new SearchHit(TrackSource.YouTube, $"{i}", "", "", TimeSpan.FromSeconds(s), null)).ToList();
-        Assert.Equal($"{expected}", SpotifyBridgeService.BestMatch(hits, song)?.Url);
+        Assert.Equal($"{expected}", SpotifyBridgeService.BestMatch(hits, song, "", "")?.Url);
+    }
+
+    [Theory] // YouTube put a remix of the same length first (seen 02-Jan-2027)
+    [InlineData("In the End", "Linkin Park", new[] { "Linkin Park - In The End (Mellen Gi & Tommee Profitt Remix)", "In the End" }, 1)]
+    [InlineData("In the End - Live", "Linkin Park", new[] { "In the End", "In the End (Live in Texas)" }, 1)]
+    [InlineData("Live Forever", "Oasis", new[] { "Oasis - Live Forever", "Live Forever (Karaoke)" }, 0)]
+    [InlineData("Lightning Crashes", "Live", new[] { "Live - Lightning Crashes", "Lightning Crashes" }, 0)] // the band is called that
+    [InlineData("In the End", "Linkin Park", new[] { "In the End (Remix)", "In the End (Cover)" }, 0)]       // nothing better
+    public void The_YouTube_match_is_the_same_version_of_the_song(string title, string artist, string[] results, int expected)
+    {
+        var hits = results.Select((t, i) => new SearchHit(TrackSource.YouTube, $"{i}", t, "", TimeSpan.FromSeconds(216), null)).ToList();
+        Assert.Equal($"{expected}", SpotifyBridgeService.BestMatch(hits, 216, title, artist)?.Url);
+        Assert.Equal($"{expected}", SpotifyBridgeService.BestMatch(hits, 0, title, artist)?.Url); // also when Spotify names no length
     }
 
     [Fact]
-    public void No_YouTube_result_is_no_match() => Assert.Null(SpotifyBridgeService.BestMatch([], 200));
+    public void A_remix_of_the_right_length_is_better_than_an_hour_long_mix()
+    {
+        SearchHit Hit(string title, int seconds) => new(TrackSource.YouTube, title, title, "", TimeSpan.FromSeconds(seconds), null);
+        Assert.Equal("Song (Remix)", SpotifyBridgeService.BestMatch([Hit("Song", 3600), Hit("Song (Remix)", 216)], 216, "Song", "Band")?.Url);
+    }
+
+    [Fact]
+    public void No_YouTube_result_is_no_match() => Assert.Null(SpotifyBridgeService.BestMatch([], 200, "", ""));
 
     [Fact]
     public void The_length_of_the_song_comes_from_its_page() =>

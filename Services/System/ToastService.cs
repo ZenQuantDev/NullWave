@@ -84,6 +84,16 @@ public class ToastService : INotifyPropertyChanged
             OnPropertyChanged(nameof(ShowDismissAll));
             OnPropertyChanged(nameof(HasActiveNotifications));
         };
+        LocalizationService.Instance.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(LocalizationService.Version)) RunOnUiThread(RetranslateTitles); };
+    }
+
+    /// <summary>A download that began before a language switch must not end with a message in the old language.</summary>
+    private void RetranslateTitles()
+    {
+        List<LiveNotification> all;
+        lock (_toastsLock) all = [.. ActiveToasts];
+        lock (_overflowLock) all.AddRange(_overflow);
+        foreach (var n in all) n.Title = LocalizationService.Instance.Retranslate(n.Title);
     }
 
     //  Test hooks (InternalsVisibleTo NullWave.Tests)

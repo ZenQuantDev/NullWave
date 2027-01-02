@@ -48,6 +48,27 @@ public class ToastServiceTests : IDisposable
 
     private static string[] InWindow => ToastService.Instance.ActiveToasts.Where(t => !t.IsDismissing).Select(t => t.Message).ToArray();
 
+    // The owner started in Russian, switched to English during a playlist download, and its message came with the Russian title.
+    [Fact]
+    public Task A_message_from_before_a_language_switch_ends_in_the_new_language() => SettingsViewBindingTests.Session.Dispatch(() =>
+    {
+        var l = LocalizationService.Instance;
+        l.SetLanguage("ru-RU");
+        try
+        {
+            string? title = null;
+            SystemMessages();
+            ToastService.Instance.Native = (t, _, _, _) => { title = t; return true; };
+            var activity = ToastService.Instance.StartLiveActivity(l["Toast_Batch_Title"], "1/2");
+            var named = ToastService.Instance.StartLiveActivity("Моё имя", "1/2"); // not one of ours: stays
+            l.SetLanguage("en-US");
+            ToastService.Instance.CompleteLiveActivity(activity, "2");
+            Assert.Equal("Downloading playlist", title);
+            Assert.Equal("Моё имя", named.Title);
+        }
+        finally { l.SetLanguage("en-US"); }
+    }, System.Threading.CancellationToken.None);
+
     [Fact]
     public void In_front_nothing_goes_to_the_system()
     {

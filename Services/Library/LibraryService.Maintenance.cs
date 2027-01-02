@@ -211,7 +211,7 @@ public partial class LibraryService
     private void BackfillYouTubeThumbnails(CancellationToken ct = default)
     {
         List<Track> yt;
-        lock (_tracksLock) { yt = _tracks.Where(t => t.Source == TrackSource.YouTube && string.IsNullOrEmpty(t.AlbumArtPath) && !string.IsNullOrEmpty(t.Url)).ToList(); }
+        lock (_tracksLock) { yt = _tracks.Where(t => t.Source is TrackSource.YouTube or TrackSource.Spotify && string.IsNullOrEmpty(t.AlbumArtPath) && !string.IsNullOrEmpty(t.Url)).ToList(); }
         if (yt.Count == 0) return;
 
         var results = new List<(Track Track, string Path)>();

@@ -118,6 +118,41 @@ public sealed class AutoFetchMetadataTests : IDisposable
         Assert.Equal(("Some Song", "Some Artist"), _provider.FirstAsked);
     }
 
+    // A guess by name gave a wrong cover or none, and MusicBrainz is often busy.
+    private static (Track Song, string Picture) SpotifySong(string id)
+    {
+        System.IO.Directory.CreateDirectory(NullWave.Helpers.NullWavePaths.ArtCacheDir);
+        var picture = System.IO.Path.Combine(NullWave.Helpers.NullWavePaths.ArtCacheDir, $"yt_{id}.jpg"); // already downloaded: no network needed
+        System.IO.File.WriteAllText(picture, "x");
+        return (new Track { Title = "Some Song", Artist = "Some Artist", Url = $"https://www.youtube.com/watch?v={id}", Source = TrackSource.Spotify }, picture);
+    }
+
+    [Fact]
+    public async Task A_song_from_a_Spotify_link_gets_the_picture_of_its_video()
+    {
+        var (song, picture) = SpotifySong("SpotifyTst1");
+        try
+        {
+            Assert.Equal(picture, await new AlbumArtService(_lookup).GetArtPathAsync(song));
+            Assert.Equal(0, _provider.Calls);
+        }
+        finally { System.IO.File.Delete(picture); }
+    }
+
+    [Fact]
+    public Task A_Spotify_song_without_a_cover_gets_it_at_the_next_start() => SettingsViewBindingTests.Session.Dispatch(() =>
+    {
+        var (song, picture) = SpotifySong("SpotifyTst2");
+        try
+        {
+            _library.Add(song);
+            _library.RebackfillThumbnails();
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            Assert.Equal(picture, song.AlbumArtPath);
+        }
+        finally { System.IO.File.Delete(picture); }
+    }, CancellationToken.None);
+
     private sealed class CountingProvider : IMetadataProvider
     {
         public (string Title, string Artist)? FirstAsked;

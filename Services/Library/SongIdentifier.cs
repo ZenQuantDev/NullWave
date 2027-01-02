@@ -24,10 +24,10 @@ public enum IdentifyResult { Done, NoFfmpeg, KeyRefused, Offline }
 public sealed class SongIdentifier(HttpClient http, string appKey, string userKey)
 {
     /// <summary>
-    /// NullWave's own application key. The maintainer gets it once on acoustid.org/new-application; AcoustID wants it shipped
-    /// with the app. Empty = not registered yet, and everything about AcoustID stays hidden.
+    /// NullWave's own application key, registered by the maintainer on 02-Jan-2027. Not a secret: AcoustID wants it shipped
+    /// with the app. Each user adds their own key beside it. Empty hides everything about AcoustID.
     /// </summary>
-    public static readonly string AppKey = "";
+    public static readonly string AppKey = "ge6zyXIcaS";
 
     public const string KeyName = "AcoustId"; // the user's own key in the key store; AcoustID requires one from 1 Jan 2027
     private const double GoodScore = 0.8;

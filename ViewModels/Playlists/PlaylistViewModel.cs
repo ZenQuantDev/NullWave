@@ -448,6 +448,10 @@ public partial class PlaylistViewModel : ViewModelBase
 
     /// <summary>Selects the first playlist when nothing is selected yet.</summary>
     public void SelectFirst() { if (SelectedPlaylist == null && Playlists.Count > 0) SelectById(Playlists[0].Id); }
+
+    /// <summary>The list changes and puts its selection back: not a choice of the user, so the detail panel stays as it is.</summary>
+    public bool IsRestoringSelection { get; private set; }
+
     /// <summary>Asks the window to open the detail view for this track.</summary>
     public void OpenTrackDetail(Track track) => TrackDetailRequested?.Invoke(track);
 
@@ -520,7 +524,9 @@ public partial class PlaylistViewModel : ViewModelBase
         }
 
         var sorted = LibraryService.SortTracks(tracks, CurrentSort, SortAscending, SelectedPlaylist);
-        FilteredTracks.ReplaceAll(sorted);
+        IsRestoringSelection = true;
+        try { FilteredTracks.ReplaceAll(sorted); }
+        finally { IsRestoringSelection = false; }
         OnPropertyChanged(nameof(HeaderMeta));
         OnPropertyChanged(nameof(IsDragReorderEnabled));
         RefreshTransitions();

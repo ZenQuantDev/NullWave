@@ -309,6 +309,21 @@ public partial class LibraryViewModel : ObservableObject
     /// <summary>Reloads the track list now, without waiting for the debounce.</summary>
     public void Refresh() => TriggerRefresh(debounce: false);
 
+    /// <summary>The list changes and puts its selection back: not a choice of the user, so the detail panel stays as it is.</summary>
+    public bool IsRestoringSelection { get; private set; }
+
+    /// <summary>A new list with the same song selected as before, if it is still there. Null first: choosing the same song again would tell nobody.</summary>
+    private void ReplaceTracks(IEnumerable<Track> list, Guid? selectedId)
+    {
+        IsRestoringSelection = true;
+        try
+        {
+            Tracks.ReplaceAll(list);
+            if (selectedId is { } id && Tracks.FirstOrDefault(t => t.Id == id) is { } selected) { SelectedTrack = null; SelectedTrack = selected; }
+        }
+        finally { IsRestoringSelection = false; }
+    }
+
     /// <summary>Called by TrackListView when the OLD list has finished fading out (the trough).
     /// Applies the deferred swap here — while opacity is 0 — then raises the fade-IN leg.</summary>
     public void CompleteListFadeOut(int seq)
@@ -316,14 +331,9 @@ public partial class LibraryViewModel : ObservableObject
         if (seq != _switchSeq || _pendingSwitchList is null) return; // superseded or already drained
         var list = _pendingSwitchList;
         _pendingSwitchList = null;
-        Tracks.ReplaceAll(list);
+        ReplaceTracks(list, _pendingPreviousSelectedId);
         UpdateSourceCounts();
         OnPropertyChanged(nameof(ResultCountLabel));
-        if (_pendingPreviousSelectedId.HasValue)
-        {
-            var ns = Tracks.FirstOrDefault(t => t.Id == _pendingPreviousSelectedId.Value);
-            if (ns != null) { SelectedTrack = null; SelectedTrack = ns; }
-        }
         if (_pendingWasSearch) NullActionLogger.SearchPerformed(_pendingSearchLog ?? string.Empty, Tracks.Count, "LibraryViewModel");
         _pendingPreviousSelectedId = null; _pendingWasSearch = false; _pendingSearchLog = null;
         IsListFadingOut = false;
@@ -445,20 +455,9 @@ public partial class LibraryViewModel : ObservableObject
 
                     AbortInFlightFadeIfNeeded();  // a search/sort landing mid-dip must not leave opacity < 1
 
-                    Guid? previousSelectedId = SelectedTrack?.Id;
-                    Tracks.ReplaceAll(list);
+                    ReplaceTracks(list, SelectedTrack?.Id);
                     UpdateSourceCounts();
                     OnPropertyChanged(nameof(ResultCountLabel));
-
-                    if (previousSelectedId.HasValue)
-                    {
-                        var newSelected = Tracks.FirstOrDefault(t => t.Id == previousSelectedId.Value);
-                        if (newSelected != null)
-                        {
-                            SelectedTrack = null;
-                            SelectedTrack = newSelected;
-                        }
-                    }
 
                     if (wasSearch) NullActionLogger.SearchPerformed(query ?? string.Empty, Tracks.Count, "LibraryViewModel");
                 });

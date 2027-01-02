@@ -183,7 +183,7 @@ public partial class TrackListView : DockPanel
                        ?? new List<Track>();
         vm.UpdateSelection(selected);
 
-        if (selected.Count == 1 && TopLevel.GetTopLevel(this)?.DataContext is MainViewModel root)
+        if (selected.Count == 1 && !vm.IsRestoringSelection && TopLevel.GetTopLevel(this)?.DataContext is MainViewModel root)
         {
             root.Detail.OpenFor(selected[0]);
         }
@@ -216,10 +216,5 @@ public partial class TrackListView : DockPanel
         {
             vm.PlayTrackCommand.Execute(vm.SelectedTrack);
         }
-    }
-
-    private void OnClearSelection(object? sender, RoutedEventArgs e)
-    {
-        TrackList?.SelectedItems?.Clear();
     }
 }

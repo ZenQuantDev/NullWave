@@ -247,6 +247,29 @@ public sealed class SpotifyImportTests : IDisposable
         Assert.Contains(page.Playlists, p => p.Name.StartsWith("Road (") && p.Tracks.Count == 1);
     }
 
+    // "+ Add track > File" offered audio files only, and the owner looked for the Spotify file there.
+    [Theory]
+    [InlineData(true, "my_spotify_data.zip", true)]
+    [InlineData(true, "Playlist1.JSON", true)]
+    [InlineData(true, "notes.txt", false)]
+    [InlineData(false, "my_spotify_data.zip", false)]
+    public void Add_track_takes_the_file_from_Spotify(bool shown, string file, bool taken)
+    {
+        var before = DevMode.ShowFutureFeatures;
+        DevMode.ShowFutureFeatures = shown;
+        try
+        {
+            var input = (TrackInputViewModel)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(TrackInputViewModel));
+            string? opened = null;
+            input.SpotifyFileChosen += path => opened = path;
+            Assert.Equal(taken, input.OpenSpotifyFile(file));
+            Assert.Equal(taken ? file : null, opened);
+            Assert.Equal(shown, TrackInputViewModel.FilePatterns.Contains("*.zip"));
+            Assert.Contains("*.mp3", TrackInputViewModel.FilePatterns);
+        }
+        finally { DevMode.ShowFutureFeatures = before; }
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

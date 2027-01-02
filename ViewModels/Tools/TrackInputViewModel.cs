@@ -777,6 +777,21 @@ public class TrackInputViewModel : ViewModelBase
         }
     }
 
+    private static readonly string[] SpotifyFiles = [".zip", ".json"];
+
+    /// <summary>"File" was used for the data file from Spotify, which has its own window.</summary>
+    public event Action<string>? SpotifyFileChosen;
+
+    internal static string[] FilePatterns =>
+        NullWave.Helpers.DevMode.ShowFutureFeatures ? [.. NullWave.Helpers.AudioFiles.Patterns, .. SpotifyFiles.Select(e => "*" + e)] : NullWave.Helpers.AudioFiles.Patterns;
+
+    internal bool OpenSpotifyFile(string path)
+    {
+        if (!NullWave.Helpers.DevMode.ShowFutureFeatures || !SpotifyFiles.Contains(System.IO.Path.GetExtension(path), StringComparer.OrdinalIgnoreCase)) return false;
+        SpotifyFileChosen?.Invoke(path);
+        return true;
+    }
+
     private async Task AddLocalFileAsync()
     {
         var window = DialogService.Instance.MainWindow;
@@ -790,13 +805,14 @@ public class TrackInputViewModel : ViewModelBase
             {
                 new FilePickerFileType("Audio Files")
                 {
-                    Patterns = NullWave.Helpers.AudioFiles.Patterns
+                    Patterns = FilePatterns
                 }
             }
         });
 
         if (files.Count == 0) return;
         var filePath = files[0].Path.LocalPath;
+        if (OpenSpotifyFile(filePath)) return;
         if (!_urlParser.IsSupportedAudioFile(filePath)) return;
 
         AddLocalTrack(filePath);
@@ -885,6 +901,7 @@ public class TrackInputViewModel : ViewModelBase
         NullActionLogger.TrackAdded(track.Id.ToString(), result.YouTubeUrl, nameof(TrackInputViewModel));
         TrackAdded?.Invoke();
         ToastService.Instance.Show(string.Format(LocalizationService.Instance["Spotify_Added"], track.Title), ToastType.Success, scope: "spotify");
+        _ = CacheCoverAsync(track);
         if (!_settings.DownloadOnAdd) return;
 
         _ = Task.Run(async () =>

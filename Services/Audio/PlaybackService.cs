@@ -325,6 +325,23 @@ public class PlaybackService : IDisposable
         }
     }
 
+    /// <summary>How far the song is, 0 to 1. VLC's own position counts bytes in an MP3, up to 3 s behind the sound when the bitrate changes.</summary>
+    internal static double Fraction(long time, long length, float position) =>
+        time >= 0 && length > 0 ? Math.Min(1, time / (double)length) : position;
+
+    /// <summary>VLC's usual MP3 reader also jumps by bytes, up to 3 s beside the chosen place. Its other one (avformat) is exact,
+    /// but ignores the tags for even loudness, so a song that has them keeps the usual one.</summary>
+    internal static bool NeedsExactReader(string path)
+    {
+        if (!path.EndsWith(".mp3", StringComparison.OrdinalIgnoreCase) || !File.Exists(path)) return false;
+        try
+        {
+            using var song = TagLib.File.Create(path, TagLib.ReadStyle.None);
+            return double.IsNaN(song.Tag.ReplayGainTrackGain) && double.IsNaN(song.Tag.ReplayGainAlbumGain);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or TagLib.CorruptFileException or TagLib.UnsupportedFormatException) { return false; }
+    }
+
     private Media CreateMedia(string path)
     {
         var isUrl = path.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
@@ -335,6 +352,7 @@ public class PlaybackService : IDisposable
             media.AddOption(":network-caching=1500");
             media.AddOption(":http-reconnect");
         }
+        else if (NeedsExactReader(path)) media.AddOption(":demux=avformat,any"); // any: some Linux packages of VLC come without avformat
         return media;
     }
 
@@ -484,11 +502,12 @@ public class PlaybackService : IDisposable
         }
         var media = _mediaGeneration;
         if (media != Volatile.Read(ref _playRequestGeneration)) return; // a skip is loading: this is still the old track
+        var position = (float)Fraction(player.Time, player.Length, e.Position);
         _uiPost(() =>
         {
             // Checked again on delivery: a skip or a crossfade may have started while this was queued.
             if (media == Volatile.Read(ref _playRequestGeneration) && ReferenceEquals(player, PositionSource))
-                PositionChanged?.Invoke(e.Position);
+                PositionChanged?.Invoke(position);
         });
     }
 

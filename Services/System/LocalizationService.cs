@@ -17,6 +17,7 @@ public class LocalizationService : INotifyPropertyChanged
 
     private string _currentLanguage = "en-US";
     private Dictionary<string, string> _activeDictionary = Locales.English;
+    private Dictionary<string, string> _previousDictionary = Locales.English;
     private int _version; // Bump on every language change to force binding re-evaluation
 
     public static List<KeyValuePair<string, string>> SupportedLanguages { get; } =
@@ -37,6 +38,10 @@ public class LocalizationService : INotifyPropertyChanged
             return $"[{key}]";
         }
     }
+
+    /// <summary>After a switch: a title written in the language before, in the current one. Any other text stays.</summary>
+    internal string Retranslate(string title) =>
+        _previousDictionary.Where(p => p.Value == title).OrderByDescending(p => p.Key.StartsWith("Toast_")).Select(p => this[p.Key]).FirstOrDefault() ?? title;
 
     /// <summary>"1 track", "5 tracks", in the plural form of the current language.</summary>
     public string TrackCount(int count) =>
@@ -83,6 +88,7 @@ public class LocalizationService : INotifyPropertyChanged
         if (_currentLanguage == normalized && _version > 0) return;
 
         _currentLanguage = normalized;
+        _previousDictionary = _activeDictionary;
         _activeDictionary = Locales.GetDictionary(_currentLanguage);
         _version++;
         UseMonthNamesOf(_currentLanguage);

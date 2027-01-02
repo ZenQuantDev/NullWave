@@ -127,7 +127,7 @@ public class SpotifyBridgeService
         try
         {
             var found = await OnlineSearch.RunAsync(TrackSource.YouTube, $"{title} {artist} official audio", CancellationToken.None);
-            return BestMatch(found.Hits, seconds) is { } hit ? (hit.Url, hit.Title) : (string.Empty, string.Empty);
+            return BestMatch(found.Hits, seconds, title, artist) is { } hit ? (hit.Url, hit.Title) : (string.Empty, string.Empty);
         }
         catch (Exception ex)
         {
@@ -136,7 +136,13 @@ public class SpotifyBridgeService
         }
     }
 
-    /// <summary>The first result that is about as long as the song, else the closest one: the very first can be a long mix.</summary>
-    internal static SearchHit? BestMatch(IReadOnlyList<SearchHit> hits, int seconds) =>
-        seconds <= 0 ? hits.FirstOrDefault() : hits.MinBy(h => Math.Max(30, Math.Abs(h.Duration.TotalSeconds - seconds)));
+    /// <summary>The first result that is about as long as the song and the same version of it, else the closest one: the very first can be a long mix or a remix.</summary>
+    internal static SearchHit? BestMatch(IReadOnlyList<SearchHit> hits, int seconds, string title, string artist) =>
+        hits.MinBy(h => (seconds <= 0 ? 0 : Math.Max(30, Math.Abs(h.Duration.TotalSeconds - seconds))) + (IsOtherVersion(h.Title, title, artist) ? 60 : 0)); // another version counts like a minute too much
+
+    private static bool IsOtherVersion(string hit, string title, string artist)
+    {
+        var (found, wanted) = (VersionPicker.VersionWords(hit), VersionPicker.VersionWords(title));
+        return wanted.Except(found).Any() || found.Except(wanted).Except(VersionPicker.VersionWords(artist)).Any(); // a band can be called "Live"
+    }
 }

@@ -43,6 +43,7 @@ public partial class LyricsView : UserControl
         {
             if (!value) return;
             LinesList.Classes.Add("stage");
+            TimingRow.Classes.Add("stage");
             TimingLabel.Foreground = Avalonia.Media.Brushes.White;   // on the dark picture in every theme
             BorderThickness = default;
             Rows.Children.RemoveAll([HeaderRow, SongRow, EmptyState, CreditRow]);

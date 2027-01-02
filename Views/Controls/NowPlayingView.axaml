@@ -40,7 +40,7 @@
             <Setter Property="Background" Value="{DynamicResource BrushAccentHover}"/>
             <Setter Property="Foreground" Value="{DynamicResource BrushTextOnAccent}"/>
         </Style>
-        <Style Selector="UserControl.motion :is(Control).fades">
+        <Style Selector=":is(UserControl).motion :is(Control).fades">
             <Setter Property="Transitions">
                 <Transitions><DoubleTransition Property="Opacity" Duration="{DynamicResource DurationProgress}"/></Transitions>
             </Setter>
@@ -92,7 +92,8 @@
                     <TextBlock Classes="on-stage" Text="{loc:Loc MiniPlayer_LiveStream}" FontSize="16" IsVisible="{Binding !Player.IsBuffering}"/>
                     <TextBlock Classes="on-stage" Text="{loc:Loc Player_Status_Buffering}" FontSize="16" IsVisible="{Binding Player.IsBuffering}"/>
                 </StackPanel>
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="16">
+                <Grid ColumnDefinitions="*,Auto,*">
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="16">
                     <Button Classes="stage-btn" Classes.on="{Binding Player.IsShuffleNormal}" Classes.smart="{Binding Player.IsSmartShuffle}" Command="{Binding Player.CycleShuffleCommand}" VerticalAlignment="Center"
                             ToolTip.Tip="{Binding Player.ShuffleTooltip}" AutomationProperties.Name="{Binding Player.ShuffleTooltip}">
                         <material:MaterialIcon Kind="{Binding Player.ShuffleIconKind}" Width="24" Height="24"/>
@@ -130,6 +131,24 @@
                         <material:MaterialIcon Kind="{Binding Player.RepeatIconKind}" Width="24" Height="24"/>
                     </Button>
                 </StackPanel>
+                <!-- At the right edge; the bar gets shorter in a narrow window. -->
+                <Grid Grid.Column="2" Margin="16,0,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="1000*" MaxWidth="140"/>
+                    </Grid.ColumnDefinitions>
+                    <Button Grid.Column="1" Classes="stage-btn" Command="{Binding Player.ToggleMuteCommand}" VerticalAlignment="Center"
+                            ToolTip.Tip="{loc:Loc MiniPlayer_Tooltip_Mute}" AutomationProperties.Name="{loc:Loc MiniPlayer_Tooltip_Mute}">
+                        <material:MaterialIcon Kind="{Binding Player.VolumeIconKind}" Width="24" Height="24"/>
+                    </Button>
+                    <controls:WaveSeekBar x:Name="Volume" Grid.Column="2" Height="44" Minimum="0" Maximum="1" Value="{Binding Player.Volume, Mode=TwoWay}"
+                                          IsPlaying="{Binding Player.IsPlaying}" FrameIntervalMs="{Binding WaveFrameIntervalMs}" VerticalAlignment="Center"
+                                          WaveBrush="{DynamicResource BrushAccent}" GrooveBrush="#55FFFFFF" ThumbBrush="{DynamicResource BrushAccent}"
+                                          PointerWheelChanged="OnVolumeWheel"
+                                          ToolTip.Tip="{loc:Loc MiniPlayer_Tooltip_Volume}" AutomationProperties.Name="{loc:Loc MiniPlayer_Tooltip_Volume}"/>
+                </Grid>
+                </Grid>
             </StackPanel>
         </Grid>
 
