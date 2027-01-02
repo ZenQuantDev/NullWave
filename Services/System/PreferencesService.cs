@@ -112,7 +112,7 @@ public class PreferencesService : IDisposable
         if (_unreadable) return false;
         try
         {
-            var json = JsonSerializer.Serialize(_prefs, new JsonSerializerOptions { WriteIndented = true });
+            var json = JsonSerializer.Serialize(_prefs, JsonText.Indented);
             AtomicFile.Write(_prefsPath, json);
             Log.Debug("[PreferencesService] Saved preferences to {Path}", _prefsPath);
             return true;

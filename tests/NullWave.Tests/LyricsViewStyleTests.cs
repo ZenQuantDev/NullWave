@@ -2,6 +2,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using NullWave.ViewModels;
@@ -37,6 +38,47 @@ public sealed class LyricsViewStyleTests
         Assert.Equal((size, 1.0), (System.Math.Round(Scale("sung"), 3), System.Math.Round(Scale("other"), 3)));
         window.Close();
     }, CancellationToken.None);
+
+    // The owner never saw them: a style for "UserControl" does not reach LyricsView, and nothing said where to point.
+    [Theory]
+    [InlineData(false, 1, 1)]
+    [InlineData(true, 0, 1)] // the full-screen player: only with the pointer over the lyrics
+    public Task The_timing_buttons_can_be_seen(bool stage, double alone, double pointedAt) => SettingsViewBindingTests.Session.Dispatch(() =>
+    {
+        var view = new LyricsView { IsStage = stage };
+        var window = new Window { Width = 500, Height = 600, Content = view };
+        window.Show();
+        var row = view.FindControl<StackPanel>("TimingRow")!;
+        row.Transitions = null;
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(alone, row.Opacity);
+
+        window.MouseMove(new Avalonia.Point(250, 300));
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(pointedAt, row.Opacity);
+        window.Close();
+    }, CancellationToken.None);
+
+    // Every view has its own type, so "UserControl.x" matches none of them and the style does nothing, without a warning.
+    [Fact]
+    public void No_style_asks_for_a_plain_UserControl()
+    {
+        var bad = new[] { "Views", "Themes" }.SelectMany(d => System.IO.Directory.EnumerateFiles(System.IO.Path.Combine(NullWave.Tests.Support.RepoFiles.Root, d), "*.axaml", System.IO.SearchOption.AllDirectories))
+            .Where(f => System.Text.RegularExpressions.Regex.IsMatch(System.IO.File.ReadAllText(f), "Selector=\"([^\"]*[ ,])?UserControl[.:#\\[ \"]"));
+        Assert.Empty(bad);
+    }
+
+    // Without a type in front, Avalonia watches every control above each control the style could be for; opening a page took a quarter longer.
+    [Fact]
+    public void No_style_watches_every_control_above()
+    {
+        var bad = new[] { "Views", "Themes" }.SelectMany(d => System.IO.Directory.EnumerateFiles(System.IO.Path.Combine(NullWave.Tests.Support.RepoFiles.Root, d), "*.axaml", System.IO.SearchOption.AllDirectories))
+            .SelectMany(f => System.Text.RegularExpressions.Regex.Matches(System.IO.File.ReadAllText(f), "Selector=\"([^\"]+)\"")
+                .SelectMany(m => m.Groups[1].Value.Split(',')).Select(s => s.Trim())
+                .Where(s => System.Text.RegularExpressions.Regex.IsMatch(s, @"^(\.|:is\(Control\))\S* +[^>/\s]"))
+                .Select(s => System.IO.Path.GetFileName(f) + ": " + s));
+        Assert.Empty(bad);
+    }
 
     // An animation on TranslateTransform.Y made Avalonia give every control a transform of its own,
     // which no style could then change (the sung line, the pressed buttons).

@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using Avalonia;
 using Avalonia.Automation;
@@ -34,7 +35,7 @@ internal static class AccessibleNames
         if (text is { Count: > 0 })
             Link(button, text.FirstOrDefault(t => t.IsVisible && !string.IsNullOrWhiteSpace(t.Text)) ?? text[0]);
         else if (ToolTip.GetTip(button) is string tip)
-            button.SetValue(AutomationProperties.NameProperty, tip, BindingPriority.Style);
+            Put(button, AutomationProperties.NameProperty, tip);
     }
 
     private static void Label(Control control)
@@ -58,6 +59,17 @@ internal static class AccessibleNames
         }
     }
 
-    private static void Link(Control control, TextBlock label) =>
-        control.SetValue(AutomationProperties.LabeledByProperty, label, BindingPriority.Style);
+    private static void Link(Control control, TextBlock label) => Put(control, AutomationProperties.LabeledByProperty, label);
+
+    // The name this class gave a control. Disposing it takes the name away again.
+    private static readonly AttachedProperty<IDisposable?> OwnProperty =
+        AvaloniaProperty.RegisterAttached<Control, IDisposable?>("Own", typeof(AccessibleNames));
+
+    /// <summary>A value set as a style is kept next to the earlier ones, so the earlier one goes first: a button is loaded again with every page change.</summary>
+    private static void Put<T>(Control control, StyledProperty<T> property, T value)
+    {
+        if (Equals(control.GetValue(property), value)) return;
+        control.GetValue(OwnProperty)?.Dispose();
+        control.SetValue(OwnProperty, control.SetValue(property, value, BindingPriority.Style));
+    }
 }

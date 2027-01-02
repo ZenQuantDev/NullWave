@@ -104,7 +104,7 @@ public class ExternalAITagService
             tracks = trackList
         };
 
-        var json = JsonSerializer.Serialize(payload, new JsonSerializerOptions { WriteIndented = true });
+        var json = JsonSerializer.Serialize(payload, JsonText.Indented);
         Log.Information("[ExternalAI] Generated JSON export for {Count} tracks", trackList.Count);
         return json;
     }

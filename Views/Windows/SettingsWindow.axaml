@@ -25,7 +25,7 @@
             <Setter Property="Margin" Value="8,8"/>
             <Setter Property="HorizontalAlignment" Value="Stretch"/>
         </Style>
-        <Style Selector=".collapsed Border.settings-group-sep">
+        <Style Selector="Border.settings-navrail.collapsed Border.settings-group-sep">
             <Setter Property="Margin" Value="12,8"/>
         </Style>
         <Style Selector="TextBlock.settings-group-label">
@@ -35,7 +35,7 @@
             <Setter Property="Margin" Value="8,12,8,4"/>
             <Setter Property="LetterSpacing" Value="1"/>
         </Style>
-        <Style Selector=".collapsed TextBlock.settings-group-label">
+        <Style Selector="Border.settings-navrail.collapsed TextBlock.settings-group-label">
             <Setter Property="IsVisible" Value="False"/>
         </Style>
         
@@ -58,35 +58,35 @@
         </Style>
 
         <!-- Compact mode overrides -->
-        <Style Selector=".collapsed Button.nav /template/ ContentPresenter,
-                        .collapsed Button.nav:pointerover /template/ ContentPresenter,
-                        .collapsed Button.nav:pressed /template/ ContentPresenter,
-                        .collapsed Button.nav.active /template/ ContentPresenter">
+        <Style Selector="Border.settings-navrail.collapsed Button.nav /template/ ContentPresenter,
+                        Border.settings-navrail.collapsed Button.nav:pointerover /template/ ContentPresenter,
+                        Border.settings-navrail.collapsed Button.nav:pressed /template/ ContentPresenter,
+                        Border.settings-navrail.collapsed Button.nav.active /template/ ContentPresenter">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderBrush" Value="Transparent"/>
         </Style>
-        <Style Selector=".collapsed Button.nav Border.art-tile">
+        <Style Selector="Border.settings-navrail.collapsed Button.nav Border.art-tile">
             <Setter Property="Width" Value="36"/>
             <Setter Property="Height" Value="36"/>
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="CornerRadius" Value="{StaticResource RadiusLg}"/>
         </Style>
-        <Style Selector=".collapsed Button.nav:pointerover Border.art-tile">
+        <Style Selector="Border.settings-navrail.collapsed Button.nav:pointerover Border.art-tile">
             <Setter Property="Background" Value="{StaticResource BrushHover}"/>
         </Style>
-        <Style Selector=".collapsed Button.nav.active Border.art-tile">
+        <Style Selector="Border.settings-navrail.collapsed Button.nav.active Border.art-tile">
             <Setter Property="Background" Value="{StaticResource BrushAccentDim}"/>
         </Style>
-        <Style Selector=".collapsed Button.nav material|MaterialIcon">
+        <Style Selector="Border.settings-navrail.collapsed Button.nav material|MaterialIcon">
             <Setter Property="Width" Value="18"/>
             <Setter Property="Height" Value="18"/>
             <Setter Property="Foreground" Value="{StaticResource BrushTextSecondary}"/>
         </Style>
-        <Style Selector=".collapsed Button.nav:pointerover material|MaterialIcon">
+        <Style Selector="Border.settings-navrail.collapsed Button.nav:pointerover material|MaterialIcon">
             <Setter Property="Foreground" Value="{StaticResource BrushTextPrimary}"/>
         </Style>
-        <Style Selector=".collapsed Button.nav.active material|MaterialIcon">
+        <Style Selector="Border.settings-navrail.collapsed Button.nav.active material|MaterialIcon">
             <Setter Property="Foreground" Value="{DynamicResource BrushAccentText}"/>
         </Style>
 

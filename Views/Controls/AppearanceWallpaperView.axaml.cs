@@ -64,12 +64,16 @@ public partial class AppearanceWallpaperView : UserControl
         {
             if (e.PropertyName is nameof(SettingsViewModel.WallpaperFocalX) or nameof(SettingsViewModel.WallpaperFocalY)) Place();   // Centre button, reset, import
         }
-        DataContextChanged += (_, _) =>
+        void Watch(SettingsViewModel? vm)
         {
             if (watched != null) watched.PropertyChanged -= OnVmChanged;
-            watched = DataContext as SettingsViewModel;
+            watched = vm;
             if (watched != null) watched.PropertyChanged += OnVmChanged;
             Place();
-        };
+        }
+        // Only while shown: the settings live as long as the app and would keep the whole closed window.
+        AttachedToVisualTree += (_, _) => Watch(DataContext as SettingsViewModel);
+        DetachedFromVisualTree += (_, _) => Watch(null);
+        DataContextChanged += (_, _) => { if (TopLevel.GetTopLevel(this) != null) Watch(DataContext as SettingsViewModel); };
     }
 }

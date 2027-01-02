@@ -16,20 +16,21 @@ namespace NullWave.ViewModels;
 public enum LyricsPanelState { NoTrack, NoSource, Loading, NotFound, Instrumental, Lines }
 
 /// <summary>One line in the panel; <see cref="IsCurrent"/> drives the highlight, <see cref="IsPast"/> dims sung lines.</summary>
-public sealed class LyricsLineItem(string text, TimeSpan time = default) : ViewModelBase
+// Not a ViewModelBase: that one remembers every object for a language change, and a song has up to a hundred lines.
+public sealed class LyricsLineItem(string text, TimeSpan time = default) : CommunityToolkit.Mvvm.ComponentModel.ObservableObject
 {
     private bool _isCurrent, _isPast;
     public string Text { get; } = text;
     public TimeSpan Time { get; } = time;
-    public bool IsCurrent { get => _isCurrent; set { if (_isCurrent == value) return; _isCurrent = value; OnPropertyChanged(); } }
-    public bool IsPast { get => _isPast; set { if (_isPast == value) return; _isPast = value; OnPropertyChanged(); } }
+    public bool IsCurrent { get => _isCurrent; set => SetProperty(ref _isCurrent, value); }
+    public bool IsPast { get => _isPast; set => SetProperty(ref _isPast, value); }
 }
 
 /// <summary>The lyrics side panel, opened like Queue and Track details. Loads only while open.</summary>
 public sealed class LyricsViewModel : ViewModelBase
 {
     private readonly LyricsService _lyrics;
-    private bool _isOpen, _isShownElsewhere;
+    private bool _isOpen, _isShownElsewhere, _isShownInTaskbar;
     private Track? _track;
     private Lyrics? _current;
     private int _currentIndex = -1;

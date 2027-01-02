@@ -177,7 +177,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
 
             row.PropertyChanged += OnPluginRowChanged;
             PluginRows.Add(row);
-            Hub.Refresh(PluginRows);
+            RefreshHubSoon();
             if (_pluginsStarted && row.IsEnabled && IsAiApp(row)) // installed just now
             {
                 KeepOneAiApp(row);
@@ -185,6 +185,15 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
             }
             RaisePluginGates();
         });
+    }
+
+    // Every refresh builds all cards again; the plugins of a start come one by one, so one refresh serves those that wait in line.
+    private bool _hubRefreshWaits;
+    private void RefreshHubSoon()
+    {
+        if (_hubRefreshWaits) return;
+        _hubRefreshWaits = true;
+        Avalonia.Threading.Dispatcher.UIThread.Post(() => { _hubRefreshWaits = false; Hub.Refresh(PluginRows); }, Avalonia.Threading.DispatcherPriority.Background);
     }
 
     private bool _pluginsStarted;
@@ -394,7 +403,6 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     public event Action<int>? MaxDownloadsPerSiteChanged;
     public event Action? ModelChoiceChanged;
     public event Action<bool>? AIFeaturesEnabledChanged;
-    public event Action<EffectsTier?>? DevEffectsTierOverrideChanged;
     public event Action? EffectsTierPreferencesChanged;
     public event Action? RepairPathsRequested;
     public event Action? ReimportAssetsRequested;

@@ -27,6 +27,9 @@ using Serilog.Events;
 using NullWave.Tests.Support;
 using Xunit;
 
+// One app for all tests, as in real use. With one per test, late background work of an earlier test could take the next one's thread.
+[assembly: Avalonia.Headless.AvaloniaTestIsolation(Avalonia.Headless.AvaloniaTestIsolationLevel.PerAssembly)]
+
 namespace NullWave.Tests;
 
 /// <summary>
@@ -232,6 +235,32 @@ public sealed class SettingsViewBindingTests
             .Select(x => $"{x.GetType().Name} {x.Name} near '{Near(x)}'")));
         Assert.True(unnamed.Count == 0, $"{tab}: {unnamed.Count} without a name\n" + string.Join("\n", unnamed));
     }
+
+    // The closed box showed the old language until the page was opened again: it keeps a copy of the chosen text.
+    [Fact]
+    public Task A_closed_choice_box_follows_the_language() => Session.Dispatch(() =>
+    {
+        var before = LocalizationService.Instance.CurrentLanguage;
+        var chosen = new ComboBoxItem { [!ContentControl.ContentProperty] = (Avalonia.Data.Binding)new NullWave.Helpers.Localization.LocExtension("Common_Cancel").ProvideValue(null!) };
+        var box = new ComboBox { Items = { new ComboBoxItem { Content = "JPEG" }, chosen }, SelectedIndex = 1 };
+        var window = new Window { Content = box };
+        try
+        {
+            LocalizationService.Instance.SetLanguage("en-US");
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            var english = box.SelectionBoxItem;
+            LocalizationService.Instance.SetLanguage("ru-RU");
+            Dispatcher.UIThread.RunJobs();
+            Assert.NotEqual(english, box.SelectionBoxItem);
+            Assert.Equal(chosen.Content, box.SelectionBoxItem);
+            box.SelectedIndex = 0;
+            LocalizationService.Instance.SetLanguage("en-US");
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal("JPEG", box.SelectionBoxItem); // a text that is not chosen changes nothing
+        }
+        finally { LocalizationService.Instance.SetLanguage(before); window.Close(); }
+    }, default);
 
     private static string Near(Control c) => c.GetLogicalAncestors().Take(4)
         .SelectMany(a => a.GetLogicalDescendants().OfType<TextBlock>()).Select(t => t.Text).FirstOrDefault(t => !string.IsNullOrWhiteSpace(t)) ?? "";

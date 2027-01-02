@@ -84,8 +84,11 @@ public partial class SettingsViewModel
 
     private void OnPluginRowChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        OnPropertyChanged(nameof(IntegrationsNeedsAttention));
-        OnPropertyChanged(nameof(ApiKeysNeedsAttention));
+        if (e.PropertyName == nameof(PluginRowViewModel.NeedsAttention)) // one of the 13 a plugin raises; each of these two goes to every control on the pages
+        {
+            OnPropertyChanged(nameof(IntegrationsNeedsAttention));
+            OnPropertyChanged(nameof(ApiKeysNeedsAttention));
+        }
         // Asked only once the plugin has started; before that no app would seem to answer.
         if (e.PropertyName == nameof(PluginRowViewModel.IsBusy) && sender is PluginRowViewModel { IsBusy: false } ready && ready == SelectedAiApp)
             _ = CheckAIConnectionAsync();

@@ -19,7 +19,7 @@ public partial class ExportService
     /// <summary>Writes the tracks to a file as indented JSON.</summary>
     public void ExportToJson(IReadOnlyList<Track> tracks, string filePath)
     {
-        var json = JsonSerializer.Serialize(tracks, new JsonSerializerOptions { WriteIndented = true });
+        var json = JsonSerializer.Serialize(tracks, JsonText.Indented);
         File.WriteAllText(filePath, json);
     }
 

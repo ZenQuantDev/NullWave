@@ -189,7 +189,7 @@ public sealed class Keymap
             root.Remove("bindings");
             root["version"] ??= 1;
             root["bindings"] = bindings;
-            AtomicFile.Write(path, root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+            AtomicFile.Write(path, root.ToJsonString(JsonText.Indented));
             return true;
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
@@ -224,7 +224,7 @@ public sealed class Keymap
     /// <summary>The standard keys as JSON, in the form of the key file a user can write.</summary>
     public static string DefaultsJson() => JsonSerializer.Serialize(
         new { version = 1, bindings = Defaults.ToDictionary(d => d.Action.ToString(), d => d.Gestures) },
-        new JsonSerializerOptions { WriteIndented = true });
+        JsonText.Indented);
 
     /// <summary>Display text for a gesture: Avalonia's platform names, with arrows shown as "← Left" and "Page Up".</summary>
     public static string Format(KeyGesture g)

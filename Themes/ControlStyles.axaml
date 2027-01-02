@@ -21,16 +21,6 @@
     <Setter Property="Foreground" Value="{DynamicResource BrushBase}"/>
   </Style>
 
-  <!--  DANGER ZONE CARD  -->
-  <Style Selector="Border.settings-card-danger">
-    <Setter Property="Background" Value="{StaticResource BrushSurface2}"/>
-    <Setter Property="BorderBrush" Value="{StaticResource BrushRed}"/>
-    <Setter Property="BorderThickness" Value="1"/>
-    <Setter Property="CornerRadius" Value="{StaticResource RadiusMd}"/>
-    <Setter Property="Padding" Value="{DynamicResource CardPadding}"/>
-    <Setter Property="Margin" Value="{DynamicResource CardMargin}"/>
-  </Style>
-
   <!--  GLOBAL TEXT DEFAULTS  -->
   <Style Selector="TextBlock">
     <Setter Property="Foreground" Value="{StaticResource BrushTextPrimary}"/>
@@ -60,18 +50,6 @@
   </Style>
   <Style Selector="Window.wallpaper-active Menu.chrome">
     <Setter Property="Background" Value="{DynamicResource BrushSurfaceTranslucent}"/>
-  </Style>
-  <Style Selector="UserControl.chrome">
-    <Setter Property="Background" Value="{DynamicResource BrushSurface}"/>
-  </Style>
-  <Style Selector="Window.wallpaper-active UserControl.chrome">
-    <Setter Property="Background" Value="{DynamicResource BrushSurfaceTranslucent}"/>
-  </Style>
-  <Style Selector="UserControl.chrome-heavy">
-    <Setter Property="Background" Value="{DynamicResource BrushSurface}"/>
-  </Style>
-  <Style Selector="Window.wallpaper-active UserControl.chrome-heavy">
-    <Setter Property="Background" Value="{DynamicResource BrushSurfaceHeavyTranslucent}"/>
   </Style>
   <Style Selector="Border.wallpaper-row-header">
     <Setter Property="Background" Value="Transparent"/>
@@ -551,9 +529,6 @@
       </Transitions>
     </Setter>
   </Style>
-  <Style Selector="Grid.draggable-row.drop-target">
-    <Setter Property="Background" Value="{StaticResource BrushAccentDim}"/>
-  </Style>
 
   <!--  SLIDE-IN PANEL HEADER  -->
   <Style Selector="StackPanel.panel-header">
@@ -947,19 +922,6 @@
       <Setter Property="attached:SmoothScrollBehavior.IsEnabled" Value="True"/>
   </Style>
   
-  <!-- TARGETED STATIC DIMMING (OLED / Idle) -->
-  <Style Selector="Border.dimmable">
-    <Setter Property="Opacity" Value="1.0"/>
-    <Setter Property="Transitions">
-      <Transitions>
-        <DoubleTransition Property="Opacity" Duration="{DynamicResource DurationDim}" Easing="CubicEaseOut"/>
-      </Transitions>
-    </Setter>
-  </Style>
-  <Style Selector="Border.dimmable.idle-dim">
-    <Setter Property="Opacity" Value="0.35"/>
-  </Style>
-
   <!--  KEYBOARD FOCUS ADORNMENTS  -->
   <!-- One ring for keyboard and controller focus on every control, drawn on the control's own edge.
        Replaces Fluent's thin black/white rectangle, which disappears on both themes.
@@ -1071,17 +1033,17 @@
   </Style>
 
   <!-- Drag and drop: the dragged row fades, a line shows where it lands, and it settles in after the drop (Views/Controls/RowDrag.cs). -->
-  <Style Selector=":is(Control).draggable-row Border.drop-line">
+  <Style Selector="Border.drop-line">
       <Setter Property="Opacity" Value="0"/>
       <Setter Property="RenderTransform" Value="scaleX(0.4)"/>
   </Style>
-  <Style Selector=":is(Control).draggable-row.drop-above Border.drop-line.above, :is(Control).draggable-row.drop-below Border.drop-line.below">
+  <Style Selector="Grid.draggable-row.drop-above Border.drop-line.above, Grid.draggable-row.drop-below Border.drop-line.below">
       <Setter Property="Opacity" Value="1"/>
       <Setter Property="RenderTransform" Value="scaleX(1)"/>
   </Style>
   <Style Selector=":is(Control).draggable-row.dragging"><Setter Property="Opacity" Value="0.35"/></Style>
   <!-- "motion" is off on the Minimal effects tier. -->
-  <Style Selector=".motion :is(Control).draggable-row Border.drop-line">
+  <Style Selector=":is(ItemsControl).motion Border.drop-line">
       <Setter Property="Transitions">
           <Transitions>
               <DoubleTransition Property="Opacity" Duration="{DynamicResource DurationFast}"/>
@@ -1089,7 +1051,7 @@
           </Transitions>
       </Setter>
   </Style>
-  <Style Selector=".motion :is(Control).draggable-row">
+  <Style Selector=":is(ItemsControl).motion Grid.draggable-row">
       <Setter Property="Transitions">
           <Transitions><DoubleTransition Property="Opacity" Duration="{DynamicResource DurationFast}"/></Transitions>
       </Setter>

@@ -273,6 +273,9 @@ public sealed class SourcePassportTests : IDisposable
         var track = new Track { Title = "Sweden", Artist = "C418", FilePath = path, Source = TrackSource.Local };
         library.Add(track);
 
+        // Another program (or the cover reader after Add) can hold the file for a moment; the song stayed among the leftovers then.
+        var held = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+        _ = System.Threading.Tasks.Task.Delay(250).ContinueWith(_ => held.Dispose(), System.Threading.Tasks.TaskScheduler.Default);
         library.RebuildFromFiles();
 
         Assert.Equal(Path.Combine(_work, "C418 - Sweden [nw-1b2c3d4e].wav"), track.FilePath);

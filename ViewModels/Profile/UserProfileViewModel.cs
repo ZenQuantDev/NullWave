@@ -351,7 +351,7 @@ public partial class UserProfileViewModel : ViewModelBase, IDisposable
     {
         string filePath = NullWavePaths.ProfilePath;
         var data = new ProfileData(Username, Bio, string.IsNullOrEmpty(_avatarPath) ? null : Path.GetFileName(_avatarPath), string.IsNullOrEmpty(_bannerImagePath) ? null : Path.GetFileName(_bannerImagePath), _installId, _createdAt);
-        string json = JsonSerializer.Serialize(data, new JsonSerializerOptions { WriteIndented = true });
+        string json = JsonSerializer.Serialize(data, JsonText.Indented);
         // Written aside and swapped in: a crash half way must not leave a cut-off profile, which loads as blank.
         await Task.Run(() => { lock (_writeLock) AtomicFile.Write(filePath, json); }); // the timer and the quit can save at once
         _savedUsername = data.Username; _savedBio = data.Bio; _savedHasAvatar = HasAvatar; _savedAvatarPath = _avatarPath; _savedBannerImagePath = _bannerImagePath;

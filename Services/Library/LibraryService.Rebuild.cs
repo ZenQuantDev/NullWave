@@ -46,7 +46,11 @@ public partial class LibraryService
                 {
                     if (!IsManagedDownload(from) || !File.Exists(from)) continue;
                     var to = FileNamer.FreePath(Path.GetDirectoryName(Path.GetDirectoryName(from))!, Path.GetFileName(from));
-                    File.Move(from, to);
+                    for (var attempt = 1; ; attempt++) // something can hold the file for a moment, as when tags are saved
+                    {
+                        try { File.Move(from, to); break; }
+                        catch (IOException) when (attempt < 4) { Thread.Sleep(150); }
+                    }
                     track.FilePath = to;
                     if (!_db.TryUpdate(track)) { track.FilePath = from; File.Move(to, from); continue; }
                     FileOperationJournal.Instance.Record(FileOpType.Move, from, to, track.Id);
