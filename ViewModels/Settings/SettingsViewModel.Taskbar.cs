@@ -1,5 +1,6 @@
 using System;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using NullWave.Models;
 
 namespace NullWave.ViewModels;
@@ -52,7 +53,8 @@ public partial class SettingsViewModel
     // The small program gets the words (taskbar/NullWave.Taskbar/PlayerState.cs).
     private static readonly string[] TaskbarCovers = ["square", "round", "record", "none"], TaskbarButtons = ["all", "favorite", "play", "none"],
         TaskbarLines = ["wave", "plain", "none"], TaskbarBacks = ["none", "card", "cover"], TaskbarMotions = ["normal", "slow", "off"],
-        TaskbarScreens = ["main", "second"], CardSizes = ["small", "normal", "large"];
+        TaskbarScreens = ["main", "second", "third", "fourth"], TaskbarColours = ["cover", "nullwave", "windows", "plain"],
+        CardSizes = ["small", "normal", "large"], CardBacks = ["solid", "glass", "cover", "none"];
     private static readonly int[] SongWindowTimes = [3, 5, 8, 12];
 
     public int TaskbarPlayerCover { get => Place(TaskbarCovers, _prefsService.Current.TaskbarPlayerCover); set => Choose(TaskbarCovers, value, (p, v) => p.TaskbarPlayerCover = v); }
@@ -61,8 +63,17 @@ public partial class SettingsViewModel
     public int TaskbarPlayerBack { get => Place(TaskbarBacks, _prefsService.Current.TaskbarPlayerBack); set => Choose(TaskbarBacks, value, (p, v) => p.TaskbarPlayerBack = v); }
     public int TaskbarPlayerMotion { get => Place(TaskbarMotions, _prefsService.Current.TaskbarPlayerMotion); set => Choose(TaskbarMotions, value, (p, v) => p.TaskbarPlayerMotion = v); }
     public int TaskbarPlayerScreen { get => Place(TaskbarScreens, _prefsService.Current.TaskbarPlayerScreen); set => Choose(TaskbarScreens, value, (p, v) => p.TaskbarPlayerScreen = v); }
+    public int TaskbarPlayerColour { get => Place(TaskbarColours, _prefsService.Current.TaskbarPlayerColour); set => Choose(TaskbarColours, value, (p, v) => p.TaskbarPlayerColour = v); }
+    public int DesktopCardBack { get => Place(CardBacks, _prefsService.Current.DesktopCardBack); set => Choose(CardBacks, value, (p, v) => p.DesktopCardBack = v); }
     public int DesktopCardSize { get => Place(CardSizes, _prefsService.Current.DesktopCardSize); set => Choose(CardSizes, value, (p, v) => p.DesktopCardSize = v); }
     public int SongWindowTime { get => Place(SongWindowTimes, _prefsService.Current.SongWindowSeconds); set => Choose(SongWindowTimes, value, (p, v) => p.SongWindowSeconds = v); }
+
+    // The box offers as many screens as this PC has, and one that was chosen while it was plugged in.
+    public bool HasThirdScreen => ScreenCount >= 3 || TaskbarPlayerScreen >= 2;
+    public bool HasFourthScreen => ScreenCount >= 4 || TaskbarPlayerScreen >= 3;
+    private static int ScreenCount => OperatingSystem.IsWindows() ? GetSystemMetrics(Monitors) : 1;
+    private const int Monitors = 80;
+    [DllImport("user32.dll")] private static extern int GetSystemMetrics(int what);
 
     /// <summary>The number of a word. Unknown (a file changed by hand): the first.</summary>
     private static int Place<T>(T[] choices, T chosen) => Math.Max(0, Array.IndexOf(choices, chosen));
@@ -112,12 +123,6 @@ public partial class SettingsViewModel
         set { _prefsService.Update(p => p.DesktopCard = value); OnPropertyChanged(); OnPropertyChanged(nameof(ShowTaskbarLooks)); }
     }
 
-    public bool DesktopCardSeeThrough
-    {
-        get => _prefsService.Current.DesktopCardSeeThrough;
-        set { _prefsService.Update(p => p.DesktopCardSeeThrough = value); OnPropertyChanged(); }
-    }
-
     public bool DesktopCardLocked
     {
         get => _prefsService.Current.DesktopCardLocked;
@@ -133,7 +138,7 @@ public partial class SettingsViewModel
 
     /// <summary>The card as the small program wants it; null while it is off.</summary>
     internal Services.TaskbarCard? TaskbarCard => !DesktopCard ? null
-        : new(_prefsService.Current.DesktopCardX, _prefsService.Current.DesktopCardY, CardSizes[DesktopCardSize], DesktopCardSeeThrough, DesktopCardLocked);
+        : new(_prefsService.Current.DesktopCardX, _prefsService.Current.DesktopCardY, CardSizes[DesktopCardSize], CardBacks[DesktopCardBack], DesktopCardLocked);
 
     /// <summary>A small window above the taskbar when the song changes.</summary>
     public bool SongWindow
@@ -144,13 +149,10 @@ public partial class SettingsViewModel
 
     /// <summary>All choices above, as the small program wants them.</summary>
     internal Services.TaskbarLooks TaskbarLooks => new(TaskbarCovers[TaskbarPlayerCover], TaskbarButtons[TaskbarPlayerButtons], TaskbarLines[TaskbarPlayerLine],
-        TaskbarBacks[TaskbarPlayerBack], TaskbarPlayerWidth, TaskbarPlayerArtist, TaskbarPlayerScroll, TaskbarMotions[TaskbarPlayerMotion], TaskbarPlayerCoverColour, TaskbarPlayerHover, TaskbarScreens[TaskbarPlayerScreen]);
+        TaskbarBacks[TaskbarPlayerBack], TaskbarPlayerWidth, TaskbarPlayerArtist, TaskbarPlayerScroll, TaskbarMotions[TaskbarPlayerMotion], TaskbarPlayerHover, TaskbarScreens[TaskbarPlayerScreen]);
 
     internal int SongWindowSeconds => SongWindowTimes[SongWindowTime];
 
-    public bool TaskbarPlayerCoverColour
-    {
-        get => _prefsService.Current.TaskbarPlayerCoverColour;
-        set { _prefsService.Update(p => p.TaskbarPlayerCoverColour = value); OnPropertyChanged(); }
-    }
+    /// <summary>The colour of the line as a word; TaskbarPlayer knows the colours themselves.</summary>
+    internal string TaskbarLineColour => TaskbarColours[TaskbarPlayerColour];
 }

@@ -120,8 +120,8 @@ internal sealed class TaskbarWindow
     {
         _songTimer.Stop();
         if (_screenOff || _panel != null || !_state.Announce || LookAround() < 5) return;
-        var second = _state.Looks.Screen == "second";
-        var taskbar = _on ?? await Task.Run(() => Taskbar.Read(second));
+        var screen = _state.Looks.ScreenNumber;
+        var taskbar = _on ?? await Task.Run(() => Taskbar.Read(screen));
         if (taskbar == null || taskbar.Height > taskbar.Width || _song != null || _panel != null || _state.Song == null || !_state.Announce) return;
         var window = _song = new AboveWindow(new PlayerView(Look.Song, Send, by => Send("volume", "by", by), _ => { }), 320, focus: false) { Light = taskbar.Light };
         window.View.Show(_state);
@@ -164,12 +164,12 @@ internal sealed class TaskbarWindow
         _reading = true;
         try
         {
-            var (at, second) = (_at, _state.Looks.Screen == "second");
-            var taskbar = await Task.Run(() => Taskbar.Read(second));
+            var (at, screen) = (_at, _state.Looks.ScreenNumber);
+            var taskbar = await Task.Run(() => Taskbar.Read(screen));
             if (!_state.Shown) return;
             if (taskbar != null) Put(taskbar); // not readable just now: stay as it is
             // Dragged, or another screen chosen, while it was read: once more with the new wish.
-            if (at != _at || second != (_state.Looks.Screen == "second")) _ = Dispatcher.CurrentDispatcher.BeginInvoke(Follow);
+            if (at != _at || screen != _state.Looks.ScreenNumber) _ = Dispatcher.CurrentDispatcher.BeginInvoke(Follow);
         }
         catch (Exception ex) { _ = Task.Run(() => Console.Error.WriteLine(ex.Message)); Remove(); } // tried again at the next tick
         finally { _reading = false; }

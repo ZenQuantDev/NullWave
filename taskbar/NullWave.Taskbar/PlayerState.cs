@@ -14,6 +14,7 @@ internal sealed class PlayerState
     [DataMember(Name = "artist")] public string? Artist { get; set; }
     [DataMember(Name = "cover")] public string? Cover { get; set; }        // path of the picture; null = a note is shown
     [DataMember(Name = "colour")] public string? Colour { get; set; }      // main colour of the cover, "#RRGGBB"
+    [DataMember(Name = "accent")] public string? Accent { get; set; }      // of the line, as the user chose it; null = as the text
     [DataMember(Name = "playing")] public bool Playing { get; set; }
     [DataMember(Name = "progress")] public double Progress { get; set; }   // 0 to 1; below 0 = radio, no line
     [DataMember(Name = "length")] public double Length { get; set; }       // in seconds
@@ -25,13 +26,13 @@ internal sealed class PlayerState
     [DataMember(Name = "announce")] public bool Announce { get; set; }     // a new song may open the small window
     [DataMember(Name = "seconds")] public int Seconds { get; set; }        // and it stays this long
     [DataMember(Name = "volume")] public double Volume { get; set; }
-    [DataMember(Name = "lyric")] public string? Lyric { get; set; }        // null = not wanted, empty = nothing is sung just now
+    [DataMember(Name = "lyric")] public SungLine? Lyric { get; set; }      // null = not wanted
     [DataMember(Name = "card")] public CardLooks? Card { get; set; }       // null = no card on the desktop
     [DataMember(Name = "texts")] public PlayerTexts Texts { get; set; } = new();
     [OnDeserialized] private void Complete(StreamingContext _) => (Looks, Texts) = (Looks ?? new(), Texts ?? new()); // the reader skips what stands above
 }
 
-/// <summary>What the user chose in Settings > General. The words are in SettingsViewModel.Taskbar.cs; NullWave sends no others.</summary>
+/// <summary>What the user chose in Settings > Taskbar and desktop. The words are in SettingsViewModel.Taskbar.cs; NullWave sends no others.</summary>
 [DataContract]
 internal sealed class PlayerLooks
 {
@@ -43,9 +44,9 @@ internal sealed class PlayerLooks
     [DataMember(Name = "artist")] public bool Artist { get; set; }
     [DataMember(Name = "scroll")] public bool Scroll { get; set; }
     [DataMember(Name = "motion")] public string? Motion { get; set; }
-    [DataMember(Name = "colour")] public bool Colour { get; set; }
     [DataMember(Name = "hover")] public bool Hover { get; set; }
     [DataMember(Name = "screen")] public string? Screen { get; set; }
+    public int ScreenNumber => Screen switch { "second" => 1, "third" => 2, "fourth" => 3, _ => 0 };
     public int ButtonCount => Buttons switch { "none" => 0, "play" => 1, "favorite" => 4, _ => 3 };
 }
 
@@ -56,8 +57,17 @@ internal sealed class CardLooks
     [DataMember(Name = "x")] public double? X { get; set; }
     [DataMember(Name = "y")] public double? Y { get; set; }
     [DataMember(Name = "size")] public string? Size { get; set; }
-    [DataMember(Name = "seeThrough")] public bool SeeThrough { get; set; }
+    [DataMember(Name = "back")] public string? Back { get; set; }
     [DataMember(Name = "locked")] public bool Locked { get; set; }
+}
+
+/// <summary>The words that are sung now; an empty text = nothing just now. Line: its number in the song. Seconds: until the next line, 0 = nothing follows.</summary>
+[DataContract]
+internal sealed class SungLine
+{
+    [DataMember(Name = "text")] public string? Text { get; set; }
+    [DataMember(Name = "line")] public int Line { get; set; }
+    [DataMember(Name = "seconds")] public double Seconds { get; set; }
 }
 
 /// <summary>The words on the buttons, in the language of NullWave: this program has no texts of its own.</summary>

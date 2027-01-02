@@ -118,10 +118,10 @@ public static class SettingsFile
         nameof(Preferences.LastSeenVersion), nameof(Preferences.UnlockedExclusiveWallpapers), nameof(Preferences.EnableExperimentalFeatures), nameof(Preferences.ForceAllFeatures),
         nameof(Preferences.SingleLetterShortcuts), nameof(Preferences.StreakReminderLastDay), nameof(Preferences.ControllerEnabled), nameof(Preferences.CloseToTray),
         nameof(Preferences.TaskbarPlayer), nameof(Preferences.TaskbarPlayerAt), nameof(Preferences.TaskbarPlayerHidePaused),
-        nameof(Preferences.TaskbarPlayerCoverColour), nameof(Preferences.TaskbarPlayerCover), nameof(Preferences.TaskbarPlayerButtons), nameof(Preferences.TaskbarPlayerLine),
+        nameof(Preferences.TaskbarPlayerColour), nameof(Preferences.TaskbarPlayerCover), nameof(Preferences.TaskbarPlayerButtons), nameof(Preferences.TaskbarPlayerLine),
         nameof(Preferences.TaskbarPlayerBack), nameof(Preferences.TaskbarPlayerWidth), nameof(Preferences.TaskbarPlayerArtist), nameof(Preferences.TaskbarPlayerScroll),
         nameof(Preferences.TaskbarPlayerHover), nameof(Preferences.TaskbarPlayerLyrics), nameof(Preferences.TaskbarPlayerScreen),
-        nameof(Preferences.DesktopCard), nameof(Preferences.DesktopCardX), nameof(Preferences.DesktopCardY), nameof(Preferences.DesktopCardSize), nameof(Preferences.DesktopCardSeeThrough), nameof(Preferences.DesktopCardLocked),
+        nameof(Preferences.DesktopCard), nameof(Preferences.DesktopCardX), nameof(Preferences.DesktopCardY), nameof(Preferences.DesktopCardSize), nameof(Preferences.DesktopCardBack), nameof(Preferences.DesktopCardLocked),
         nameof(Preferences.TaskbarPlayerMotion), nameof(Preferences.SongWindow), nameof(Preferences.SongWindowSeconds),
     };
 

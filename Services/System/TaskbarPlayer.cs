@@ -7,6 +7,9 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Channels;
 using System.Threading.Tasks;
+using Avalonia;
+using Avalonia.Media;
+using Avalonia.Platform;
 using Avalonia.Threading;
 using NullWave.Helpers;
 using NullWave.Services.Plugins.Store;
@@ -16,18 +19,21 @@ using Serilog;
 namespace NullWave.Services;
 
 /// <summary>
-/// Everything the small program shows. Song: the id, to see a change; Cover null = a note; Colour: of the cover, if it has one;
+/// Everything the small program shows. Song: the id, to see a change; Cover null = a note; Colour: of the cover, if it has one; Accent: of the line, null = as the text;
 /// Progress below 0 = no line; Length in seconds; At: 0 = left end, 1 = right end; Announce: a new song may open the small window for Seconds;
-/// Lyric: null = not wanted, empty = nothing is sung now; Card: null = no card on the desktop.
+/// Lyric: null = not wanted; Card: null = no card on the desktop.
 /// </summary>
-internal sealed record TaskbarPlayerState(string? Song, string Title, string Artist, string? Cover, string? Colour, bool Playing, double Progress, double Length,
-    bool Favorite, bool Shown, double At, TaskbarLooks Looks, string? UpNext, bool Announce, int Seconds, double Volume, string? Lyric, TaskbarCard? Card, TaskbarTexts Texts);
+internal sealed record TaskbarPlayerState(string? Song, string Title, string Artist, string? Cover, string? Colour, string? Accent, bool Playing, double Progress, double Length,
+    bool Favorite, bool Shown, double At, TaskbarLooks Looks, string? UpNext, bool Announce, int Seconds, double Volume, TaskbarLyric? Lyric, TaskbarCard? Card, TaskbarTexts Texts);
 
-/// <summary>What the user chose; the words are in SettingsViewModel.Preferences.cs.</summary>
-internal sealed record TaskbarLooks(string Cover, string Buttons, string Line, string Back, int Width, bool Artist, bool Scroll, string Motion, bool Colour, bool Hover, string Screen);
+/// <summary>What the user chose; the words are in SettingsViewModel.Taskbar.cs.</summary>
+internal sealed record TaskbarLooks(string Cover, string Buttons, string Line, string Back, int Width, bool Artist, bool Scroll, string Motion, bool Hover, string Screen);
 
 /// <summary>The card on the desktop. X and Y: its upper left corner in real pixels, null = the small program chooses.</summary>
-internal sealed record TaskbarCard(double? X, double? Y, string Size, bool SeeThrough, bool Locked);
+internal sealed record TaskbarCard(double? X, double? Y, string Size, string Back, bool Locked);
+
+/// <summary>The words that are sung now; empty = nothing just now. Line: its number, so that the same words twice are seen as two. Seconds: until the next line, 0 = nothing follows.</summary>
+internal sealed record TaskbarLyric(string Text, int Line, double Seconds);
 
 internal sealed record TaskbarTexts(string Previous, string PlayPause, string Next, string Favorite, string Open, string UpNext, string Volume);
 
@@ -57,6 +63,8 @@ internal sealed class TaskbarPlayer : IDisposable
         _vm.Settings.PropertyChanged += OnSettingsChanged;
         _vm.Lyrics.PropertyChanged += OnLyricsChanged;
         LocalizationService.Instance.PropertyChanged += OnLanguageChanged;
+        ThemeService.Instance.PropertyChanged += OnThemeChanged;
+        if (_windows != null) _windows.ColorValuesChanged += OnWindowsColoursChanged;
         Update();
     }
 
@@ -99,6 +107,25 @@ internal sealed class TaskbarPlayer : IDisposable
         if (e.PropertyName == nameof(LocalizationService.Version)) UpdateSoon();
     }
 
+    private void OnThemeChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(ThemeService.Accent)) UpdateSoon();
+    }
+
+    private readonly IPlatformSettings? _windows = Application.Current?.PlatformSettings;
+    private void OnWindowsColoursChanged(object? sender, PlatformColorValues e) => UpdateSoon();
+
+    /// <summary>The colour of the line for the choice in the settings; null = as the text. A cover without a colour, or not looked at yet, gives NullWave's.</summary>
+    internal static string? LineColour(string choice, string? cover, string nullWave, string? windows) => choice switch
+    {
+        "cover" => cover ?? nullWave,
+        "windows" => windows,
+        "plain" => null,
+        _ => nullWave,
+    };
+
+    private static string Hex(Color c) => $"#{c.R:X2}{c.G:X2}{c.B:X2}";
+
     private void UpdateSoon() => Dispatcher.UIThread.Post(Update);
 
     private bool _disposed;
@@ -120,10 +147,11 @@ internal sealed class TaskbarPlayer : IDisposable
         var song = player.CurrentTrack?.Id.ToString();
         if (song != _song) (_song, _upNext) = (song, settings.SongWindow && player.NextUp is { } next ? next.Title : null); // asked once: the list is long
         var state = new TaskbarPlayerState(song, player.CurrentTrackDisplay, player.CurrentArtistOrNowPlayingDisplay, player.AlbumArtPath, _colour,
+            LineColour(settings.TaskbarLineColour, _colour, Hex(ThemeService.Instance.Accent), _windows is { } w ? Hex(w.GetColorValues().AccentColor1) : null),
             player.IsPlaying, Line(player.Position, player.IsRadio, seconds), seconds, player.IsCurrentFavorite,
             settings.TaskbarPlayer && ShouldShow(player.CurrentTrack != null, player.IsPlaying, settings.TaskbarPlayerHidePaused, DateTime.UtcNow - _stoppedAt),
             settings.TaskbarPlayerAt, settings.TaskbarLooks, _upNext, settings.SongWindow && !IsInFront(), settings.SongWindowSeconds,
-            Math.Round(player.Volume, 2), _vm.Lyrics.IsShownInTaskbar ? _vm.Lyrics.SungLine ?? "" : null, settings.TaskbarCard,
+            Math.Round(player.Volume, 2), _vm.Lyrics.IsShownInTaskbar ? new(_vm.Lyrics.SungLine ?? "", _vm.Lyrics.CurrentIndex, _vm.Lyrics.SungSeconds) : null, settings.TaskbarCard,
             new(l["Tray_Previous"], l[player.IsPlaying ? "Remote_Pause" : "Tray_Play"], l["Tray_Next"], l[player.IsCurrentFavorite ? "ContextMenu_RemoveFavorite" : "ContextMenu_AddFavorite"], l["Tray_Show"], l["Remote_UpNext"], l["Remote_Volume"]));
         if (state == _last) return;
         _last = state;
@@ -154,7 +182,7 @@ internal sealed class TaskbarPlayer : IDisposable
         _colourOf = cover;
         var found = cover == null ? null : await Task.Run(() => WallpaperService.SamplePixels(cover) is { } pixels ? WallpaperRules.DominantColor(pixels) : null);
         if (_colourOf != cover) return; // the next song was faster
-        _colour = found is { } c ? $"#{c.R:X2}{c.G:X2}{c.B:X2}" : null;
+        _colour = found is { } c ? Hex(Color.FromRgb(c.R, c.G, c.B)) : null;
         UpdateSoon();
     }
 
@@ -249,6 +277,8 @@ internal sealed class TaskbarPlayer : IDisposable
         _vm.Settings.PropertyChanged -= OnSettingsChanged;
         _vm.Lyrics.PropertyChanged -= OnLyricsChanged;
         LocalizationService.Instance.PropertyChanged -= OnLanguageChanged;
+        ThemeService.Instance.PropertyChanged -= OnThemeChanged;
+        if (_windows != null) _windows.ColorValuesChanged -= OnWindowsColoursChanged;
         Stop();
     }
 }

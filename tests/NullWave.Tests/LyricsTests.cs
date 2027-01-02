@@ -334,6 +334,9 @@ public class LyricsServiceTests
             Assert.Null(vm.SungLine);
             vm.SetPosition(TimeSpan.FromSeconds(4));
             Assert.Equal(vm.Lines[0].Text, vm.SungLine);
+            Assert.Equal((vm.Lines[1].Time - vm.Lines[0].Time).TotalSeconds, vm.SungSeconds); // how long it is the current one
+            vm.SetPosition(TimeSpan.FromHours(1));
+            Assert.Equal(0, vm.SungSeconds); // nothing follows the last line
             vm.SetTrack(new NullWave.Models.Track { Title = "t2", Artist = "a" });
             Assert.Null(vm.SungLine); // not a line of the song before
             for (var i = 0; i < 100 && !vm.HasLines; i++) await Task.Delay(20);

@@ -48,7 +48,7 @@ public sealed class MemoryTests
             GC.Collect();
             GC.WaitForPendingFinalizers();
         }
-        Assert.False(page.IsAlive, tab + " is still in memory after its window was closed");
+        Assert.False(page.IsAlive, page.Target is { } kept ? tab + " is still in memory after its window was closed, held by:\n" + HeldBy.Path(kept, vm) : "");
         GC.KeepAlive(vm);
     }, default);
 

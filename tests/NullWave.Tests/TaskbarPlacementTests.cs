@@ -64,6 +64,21 @@ public sealed class TaskbarPlacementTests
     [Fact]
     public void A_card_larger_than_the_screen_shows_its_upper_left_corner() => Assert.Equal((0, 0), Placement.OnScreen(50, 50, 3000, 2000, [(0, 0, 1920, 1032)]));
 
+    // Two columns of desktop icons at the left and one at the right, each 95 x 122.
+    private static readonly (int, int, int, int)[] Icons = [.. from x in new[] { 0, 95, 1822 } from y in new[] { 2, 124, 246 } select (x, y, x + 95, y + 120)];
+
+    [Theory] // a card of 400 x 200
+    [InlineData(900, 300, 900, 300)]    // free already
+    [InlineData(1496, 24, 1414, 24)]    // the first place, over the right column: beside it
+    [InlineData(20, 100, 198, 100)]     // dragged onto the left columns
+    [InlineData(0, 340, 0, 374)]        // below them is nearer
+    public void The_card_covers_no_icon(int x, int y, int left, int top) =>
+        Assert.Equal((left, top), Placement.Clear(x, y, 400, 200, 8, Screens, Icons));
+
+    [Fact]
+    public void Without_a_free_place_the_card_stays_where_it_was_wanted() =>
+        Assert.Equal((50, 50), Placement.Clear(50, 50, 400, 200, 8, [(0, 0, 1920, 1032)], [(0, 0, 1920, 1032)]));
+
     private static readonly (string, int, int)[] Buttons =
         [("StartButton", 518, 574), ("SearchButton", 577, 852), ("Appid: Microsoft.Windows.Explorer", 909, 964), ("SystemTrayIcon", 1206, 1261)];
 

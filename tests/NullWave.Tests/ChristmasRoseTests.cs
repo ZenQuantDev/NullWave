@@ -172,9 +172,10 @@ public class ChristmasRoseTests
     }
 
     [Fact]
-    public void An_unknown_accent_name_falls_back_to_the_default_accent_not_the_edition()
+    public void A_new_NullWave_starts_with_the_colour_of_its_release_and_an_unknown_name_gives_the_same()
     {
-        Assert.Equal(new NullWave.Models.Preferences().AccentColor, NullWave.Services.ThemeService.Lookup("No such accent").Name);
-        Assert.Equal("Christmas Rose", NullWave.Services.ThemeService.Lookup("christmas rose").Name);
+        Assert.Equal(ThemeService.CodenameAccent.Name, new Preferences().AccentColor);
+        Assert.Same(ThemeService.CodenameAccent, ThemeService.Lookup("No such accent"));
+        Assert.Same(ThemeService.CodenameAccent, ThemeService.Lookup("christmas rose"));
     }
 }

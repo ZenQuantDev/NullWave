@@ -76,7 +76,7 @@ The tables below describe how it was before.
 | # | Today | Better |
 |---|---|---|
 | B1 | Player in the taskbar, card on the desktop and small song window stand in General, under "App" | a page of their own, **"Taskbar and desktop"**, only on Windows |
-| B2 | Cover, background, animations, colour, lyrics and long titles also change the desktop card, but stand inside the taskbar player | one card **"Look of both"** on that page, then one card for each feature with only its own options |
+| B2 | Cover, background, animations, colour, lyrics and long titles also change the desktop card, but stand inside the taskbar player | one card **"Look of both"** on that page, then one card for each feature with only its own options. Since 02-Jan-2027 the background is in each card: the same word meant two things |
 | B3 | Online lookups, scrobbling and provider routing are in General | move to Integrations, where the plugins and accounts are |
 | B4 | The switch for experimental features is at the end of General, but it only opens "Smart features" and one menu item in the profile | move it to the top of Smart features |
 | B5 | "Sharing and devices" in General has no setting, only text | remove it; Profile > Sharing explains it |

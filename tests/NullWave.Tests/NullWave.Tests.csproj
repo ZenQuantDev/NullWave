@@ -29,8 +29,10 @@
     <Compile Include="..\..\tools\NullWave.DevMcp\PipeClient.cs" Link="DevMcp\PipeClient.cs" />
     <!-- Badge issuer core (tools/BadgeIssuer) as linked source, tested with a throwaway in-memory key. -->
     <Compile Include="..\..\tools\BadgeIssuer\BadgeIssue.cs" Link="BadgeIssuer\BadgeIssue.cs" />
-    <!-- Where the taskbar player goes (taskbar/NullWave.Taskbar, a .NET Framework program) as linked source. -->
+    <!-- Where the taskbar player goes, and what it does with words and colours (taskbar/NullWave.Taskbar, a .NET Framework program) as linked source. -->
     <Compile Include="..\..\taskbar\NullWave.Taskbar\Placement.cs" Link="Taskbar\Placement.cs" />
+    <Compile Include="..\..\taskbar\NullWave.Taskbar\SungParts.cs" Link="Taskbar\SungParts.cs" />
+    <Compile Include="..\..\taskbar\NullWave.Taskbar\LineColour.cs" Link="Taskbar\LineColour.cs" />
   </ItemGroup>
 
   <ItemGroup>

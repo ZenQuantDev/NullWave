@@ -28,6 +28,8 @@
               <ComboBox SelectedIndex="{Binding TaskbarPlayerScreen, Mode=TwoWay}">
                 <ComboBoxItem Content="{loc:Loc Settings_Desktop_Taskbar_Screen_Main}"/>
                 <ComboBoxItem Content="{loc:Loc Settings_Desktop_Taskbar_Screen_Second}"/>
+                <ComboBoxItem Content="{loc:Loc Settings_Desktop_Taskbar_Screen_Third}" IsVisible="{Binding HasThirdScreen}"/>
+                <ComboBoxItem Content="{loc:Loc Settings_Desktop_Taskbar_Screen_Fourth}" IsVisible="{Binding HasFourthScreen}"/>
               </ComboBox>
             </controls:SettingRow>
             <controls:SettingRow Classes="sub" Title="{loc:Loc Settings_Desktop_Taskbar_Width}" Description="{Binding TaskbarPlayerWidth, StringFormat='{}{0} px'}">
@@ -52,6 +54,13 @@
                 <ComboBoxItem Content="{loc:Loc Settings_Desktop_Taskbar_Line_Wave}"/>
                 <ComboBoxItem Content="{loc:Loc Settings_Desktop_Taskbar_Line_Plain}"/>
                 <ComboBoxItem Content="{loc:Loc Settings_Desktop_Taskbar_None}"/>
+              </ComboBox>
+            </controls:SettingRow>
+            <controls:SettingRow Classes="sub" Title="{loc:Loc Settings_Desktop_Taskbar_Back}">
+              <ComboBox SelectedIndex="{Binding TaskbarPlayerBack, Mode=TwoWay}">
+                <ComboBoxItem Content="{loc:Loc Settings_Desktop_Taskbar_None}"/>
+                <ComboBoxItem Content="{loc:Loc Settings_Desktop_Taskbar_Back_Card}"/>
+                <ComboBoxItem Content="{loc:Loc Settings_Desktop_Taskbar_Back_Cover}"/>
               </ComboBox>
             </controls:SettingRow>
             <controls:SettingRow Classes="sub" Title="{loc:Loc Settings_Desktop_Taskbar_Artist}">
@@ -79,8 +88,13 @@
                 <ComboBoxItem Content="{loc:Loc Settings_Desktop_Card_Size_Large}"/>
               </ComboBox>
             </controls:SettingRow>
-            <controls:SettingRow Classes="sub" Title="{loc:Loc Settings_Desktop_Card_SeeThrough}">
-              <ToggleSwitch IsChecked="{Binding DesktopCardSeeThrough, Mode=TwoWay}"/>
+            <controls:SettingRow Classes="sub" Title="{loc:Loc Settings_Desktop_Taskbar_Back}">
+              <ComboBox SelectedIndex="{Binding DesktopCardBack, Mode=TwoWay}">
+                <ComboBoxItem Content="{loc:Loc Settings_Desktop_Card_Back_Solid}"/>
+                <ComboBoxItem Content="{loc:Loc Settings_Desktop_Card_Back_Glass}"/>
+                <ComboBoxItem Content="{loc:Loc Settings_Desktop_Taskbar_Back_Cover}"/>
+                <ComboBoxItem Content="{loc:Loc Settings_Desktop_Taskbar_None}"/>
+              </ComboBox>
             </controls:SettingRow>
             <controls:SettingRow Classes="sub" Title="{loc:Loc Settings_Desktop_Card_Locked}">
               <ToggleSwitch IsChecked="{Binding DesktopCardLocked, Mode=TwoWay}"/>
@@ -101,13 +115,6 @@
               <ComboBoxItem Content="{loc:Loc Settings_Desktop_Taskbar_None}"/>
             </ComboBox>
           </controls:SettingRow>
-          <controls:SettingRow Classes="sub" Title="{loc:Loc Settings_Desktop_Taskbar_Back}">
-            <ComboBox SelectedIndex="{Binding TaskbarPlayerBack, Mode=TwoWay}">
-              <ComboBoxItem Content="{loc:Loc Settings_Desktop_Taskbar_None}"/>
-              <ComboBoxItem Content="{loc:Loc Settings_Desktop_Taskbar_Back_Card}"/>
-              <ComboBoxItem Content="{loc:Loc Settings_Desktop_Taskbar_Back_Cover}"/>
-            </ComboBox>
-          </controls:SettingRow>
           <controls:SettingRow Classes="sub" Title="{loc:Loc Settings_Desktop_Taskbar_Motion}">
             <ComboBox SelectedIndex="{Binding TaskbarPlayerMotion, Mode=TwoWay}">
               <ComboBoxItem Content="{loc:Loc Settings_Desktop_Taskbar_Motion_Normal}"/>
@@ -116,7 +123,12 @@
             </ComboBox>
           </controls:SettingRow>
           <controls:SettingRow Classes="sub" Title="{loc:Loc Settings_Desktop_Taskbar_Colour}">
-            <ToggleSwitch IsChecked="{Binding TaskbarPlayerCoverColour, Mode=TwoWay}"/>
+            <ComboBox SelectedIndex="{Binding TaskbarPlayerColour, Mode=TwoWay}">
+              <ComboBoxItem Content="{loc:Loc Settings_Desktop_Taskbar_Back_Cover}"/>
+              <ComboBoxItem Content="{loc:Loc Settings_Desktop_Taskbar_Colour_NullWave}"/>
+              <ComboBoxItem Content="{loc:Loc Settings_Desktop_Taskbar_Colour_Windows}"/>
+              <ComboBoxItem Content="{loc:Loc Settings_Desktop_Taskbar_Colour_Plain}"/>
+            </ComboBox>
           </controls:SettingRow>
           <controls:SettingRow Classes="sub" Title="{loc:Loc Settings_Desktop_Taskbar_Scroll}">
             <ToggleSwitch IsChecked="{Binding TaskbarPlayerScroll, Mode=TwoWay}"/>

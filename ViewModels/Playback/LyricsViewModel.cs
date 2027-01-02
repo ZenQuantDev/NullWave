@@ -167,6 +167,9 @@ public sealed class LyricsViewModel : ViewModelBase
     /// <summary>The line that is sung now; null for lyrics without times, before the first line and in a pause.</summary>
     public string? SungLine => CurrentIndex >= 0 && CurrentIndex < Lines.Count && !string.IsNullOrWhiteSpace(Lines[CurrentIndex].Text) ? Lines[CurrentIndex].Text.Trim() : null;
 
+    /// <summary>Seconds from the start of this line to the next one; 0 when nothing follows.</summary>
+    public double SungSeconds => CurrentIndex >= 0 && CurrentIndex + 1 < Lines.Count ? (Lines[CurrentIndex + 1].Time - Lines[CurrentIndex].Time).TotalSeconds : 0;
+
     public LyricsPanelState State
     {
         get => _state;

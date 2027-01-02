@@ -58,6 +58,9 @@ public class SettingsApplyTests
         Assert.Equal((false, "main"), (settings.TaskbarLooks.Hover, settings.TaskbarLooks.Screen));
         (settings.TaskbarPlayerHover, settings.TaskbarPlayerScreen) = (true, 1);
         Assert.Equal((true, "second"), (settings.TaskbarLooks.Hover, settings.TaskbarLooks.Screen));
+        settings.TaskbarPlayerScreen = 3;
+        Assert.Equal("fourth", settings.TaskbarLooks.Screen);
+        Assert.True(settings.HasThirdScreen && settings.HasFourthScreen); // chosen with that screen plugged in: the box still says so without it
     });
 
     [Fact]
@@ -65,10 +68,10 @@ public class SettingsApplyTests
     {
         Assert.Null(settings.TaskbarCard);
         settings.DesktopCard = true;
-        Assert.Equal(new TaskbarCard(null, null, "normal", false, false), settings.TaskbarCard); // no place yet: the small program chooses one
+        Assert.Equal(new TaskbarCard(null, null, "normal", "solid", false), settings.TaskbarCard); // no place yet: the small program chooses one
         settings.PlaceDesktopCard(-1500.5, 40);
-        (settings.DesktopCardSize, settings.DesktopCardSeeThrough, settings.DesktopCardLocked) = (2, true, true);
-        Assert.Equal(new TaskbarCard(-1500.5, 40, "large", true, true), settings.TaskbarCard);
+        (settings.DesktopCardSize, settings.DesktopCardBack, settings.DesktopCardLocked) = (2, 3, true);
+        Assert.Equal(new TaskbarCard(-1500.5, 40, "large", "none", true), settings.TaskbarCard);
     });
 
     [Fact]

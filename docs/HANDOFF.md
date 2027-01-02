@@ -18,13 +18,13 @@ The docs were cleaned up on 23-Dec-2026: older records, diaries and full specs o
 | Small fixes of part 3 of [PLAN-0.7.3.md](PLAN-0.7.3.md): download button on links, lyrics as `.lrc`, `.m3u`, readable messages, help for the phone and more | 0.7.3 |
 | The bugs from the owner's tests (3.13, 3.15 to 3.19) and choice boxes in the old language (3.20) | 0.7.3 |
 | **Clean-up and speed (02-Jan-2027):** Settings no longer stay in memory, no more freeze of 3 s in Integrations, less work while playing in the background, unused code and styles removed (3.21 to 3.24) | 0.7.3 |
-| Settings (02-Jan-2027): Appearance in a clearer order, a page "Taskbar and desktop", one kind of row for its settings (3.25) | 0.7.3 |
+| Settings (02-Jan-2027): Appearance in a clearer order, a page "Taskbar and desktop", one kind of row for its settings (3.25). A new NullWave starts with the accent Christmas Rose | 0.7.3 |
 | The same code written twice is there once (points 1, 2 and 4 to 7 of [CODE-STRUCTURE.md](CODE-STRUCTURE.md)) | 0.7.3 |
 | One-click release: merge, then one approval | on `main` (pull request 36) |
 | Every push is tested on Windows, Ubuntu, Fedora and Arch | GitHub |
 | New website with seasons and scenes is public | `main` (pull request 38) |
 | Banners for 0.7.1, 0.7.2 and 0.7.3 "The Starry Night" | `docs/screenshots/` |
-| 17 plugin packages made, list signed | only on the owner's PC, `artifacts/` |
+| 17 plugin packages made, list signed | on the owner's PC, `artifacts/`, and in the owner's backup (02-Jan-2027) |
 
 **Only `dev/v0.7.3` is worked on** (owner, 01-Jan-2027: no going back to the older branches). 0.7.1 and 0.7.2 get only their release steps.
 
@@ -47,7 +47,7 @@ The docs were cleaned up on 23-Dec-2026: older records, diaries and full specs o
 | Website looks broken after an update, if the browser kept the old style file | repaired on `dev/v0.7.3` and in pull request 37; goes online with 0.7.1 |
 | Plugins leave NullWave (0.7.3) | 0.7.1 released, then the list published, then `BundlePlugins` to `false` |
 | Plays from the phone (3.11) | the [design](PLAN-PHONE-PLAYS.md) is written (02-Jan-2027); the owner's yes |
-| **Player in the Windows taskbar** ([guide 20](guides/20-taskbar-player.md)) | three rounds, the small window at a song change (5.9) and the card on the desktop (5.11) are built; stays hidden in 0.7.3 (owner, 02-Jan-2027). The owner tries the second and third round |
+| **Player in the Windows taskbar** ([guide 20](guides/20-taskbar-player.md)) | three rounds, the small window at a song change (5.9) and the card on the desktop (5.11) are built; stays hidden in 0.7.3 (owner, 02-Jan-2027). The owner tried the second and third round: four faults, repaired the same day; another try is open |
 | "Identify by sound" | the application key is in and the service accepts it; a first real try with the owner's own user key |
 | Full-screen player, recap, Spotify import, "A month ago" | the owner tries them, then they are shown to everyone |
 | Same code in the song rows (point 8 of CODE-STRUCTURE) | measure scrolling before and after |
@@ -59,7 +59,7 @@ The docs were cleaned up on 23-Dec-2026: older records, diaries and full specs o
 
 | When | Owner | Claude |
 |---|---|---|
-| now | copies `artifacts/` to a second place (the key is copied, 02-Jan-2027) | works on `dev/v0.7.3` only |
+| now | done: `artifacts/` and the key are copied (02-Jan-2027) | works on `dev/v0.7.3` only |
 | before 10-Jan | tests 1 to 7 of [HOME-TESTS.md](HOME-TESTS.md) (folder `Desktop\NullWave-tests`) | asks first if they show a serious bug |
 | 18-Jan | "Rebase and merge" pull request 37, approve, publish the plugin list | gives the commands, then takes the plugins out of 0.7.3 |
 | before 31-Jan | tests of 0.7.2 ([HOME-TESTS.md](HOME-TESTS.md), part 2) | after 0.7.1 is public: puts `release/v0.7.2` on top of `main` and opens its pull request |
@@ -107,7 +107,6 @@ The docs were cleaned up on 23-Dec-2026: older records, diaries and full specs o
 
 **Waiting for the owner:**
 - The tests in [HOME-TESTS.md](HOME-TESTS.md). After 04-Jan-2027 the owner has little time (owner, 24-Dec-2026), so the ones for 0.7.1 come first.
-- A second copy of `artifacts/` (the one of the key is made).
 - The four open Dependabot pull requests (27, 28, 30, 35): never merge them; Claude makes the change by hand if wanted. 27 and 28 belong to .NET 11 and wait.
 - Website: read the legal pages (`PRIVACY.md`, `DISCLAIMER.md`, `SECURITY.md`, `site/legal.body.html`); Bing Webmaster Tools.
 - WinGet, <https://github.com/microsoft/winget-pkgs/pull/513610>: sent for 0.6.6, schema 1.28.0 since 01-Jan-2027, waits for Microsoft. After the merge: the install line in README and on the download page, then the `WINGET_TOKEN` secret (classic token, `public_repo`), so that `winget.yml` sends later versions.

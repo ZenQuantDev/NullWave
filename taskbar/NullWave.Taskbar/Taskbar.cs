@@ -17,12 +17,12 @@ internal static class Taskbar
     /// <summary>Windows' own colours are light.</summary>
     public static bool Light => Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "SystemUsesLightTheme", 0) is 1;
 
-    /// <summary>Call off the UI thread: Explorer may answer slowly. Null: no taskbar, or its icons could not be read just now. second: the one of another screen, if there is one.</summary>
-    public static TaskbarState? Read(bool second)
+    /// <summary>Call off the UI thread: Explorer may answer slowly. Null: no taskbar, or its icons could not be read just now. screen: 0 = the main one; 1 = the second, and so on, from left to right; the main one when there is no such taskbar.</summary>
+    public static TaskbarState? Read(int screen)
     {
         try
         {
-            var window = second ? FindWindow("Shell_SecondaryTrayWnd", null) : IntPtr.Zero;
+            var window = screen > 0 ? Others().ElementAtOrDefault(screen - 1) : IntPtr.Zero;
             if (window == IntPtr.Zero) window = FindWindow("Shell_TrayWnd", null);
             if (window == IntPtr.Zero || !GetWindowRect(window, out var bar)) return null;
             var (width, height) = (bar.Right - bar.Left, bar.Bottom - bar.Top);
@@ -54,6 +54,15 @@ internal static class Taskbar
             Console.Error.WriteLine(ex.Message);
             return null;
         }
+    }
+
+    /// <summary>The taskbars of the other screens. Windows lists them in any order, so their place decides: the numbers stay when it starts again.</summary>
+    private static IEnumerable<IntPtr> Others()
+    {
+        var found = new List<(IntPtr Window, Rect At)>();
+        for (var w = IntPtr.Zero; (w = FindWindowEx(IntPtr.Zero, w, "Shell_SecondaryTrayWnd", null)) != IntPtr.Zero;)
+            if (GetWindowRect(w, out var at)) found.Add((w, at));
+        return found.OrderBy(t => t.At.Left).ThenBy(t => t.At.Top).Select(t => t.Window);
     }
 
     /// <summary>Windows that other programs (FluentFlyout and the like) have put into the taskbar: they keep their place.</summary>

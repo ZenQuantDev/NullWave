@@ -70,6 +70,11 @@ In the project folder: `dotnet run --project NullWave.csproj -- --dev` (data in 
 - [ ] Turn the mouse wheel over the player: the line and the second row show the volume, then the song again.
 - [ ] "Buttons only under the mouse" on: the names have the room, the buttons come with the mouse and can be pressed.
 - [ ] "Sung line in place of the artist" on, a lyrics source on, a song with timed lyrics: the words fit what you hear.
+- [ ] The same with a long line: it comes in parts, nothing moves, and you can read it, in the taskbar and on the card.
+- [ ] "Color of the line": each of the four choices; "Windows" changes when you change the accent in Windows.
+- [ ] Cover "None" and, on the card, Background "None": both are gone, and the words can be read on your wallpaper.
+- [ ] Drag the card onto a desktop icon: it goes beside it.
+- [ ] A new NullWave (empty data folder) starts in the colours of Christmas Rose.
 - [ ] With a second screen: Screen > "Second screen". Unplug it: the player comes back to the main one.
 - [ ] "Song on the desktop" on: drag the card, press Win+D twice, restart NullWave. It is still where you left it, behind your windows, and covers no icon you need.
 - [ ] The card while you type in another program: press pause on it, your typing goes on.

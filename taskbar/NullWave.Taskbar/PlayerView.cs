@@ -10,6 +10,7 @@ using System.Windows.Input;
 using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Media.Effects;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using System.Windows.Threading;
@@ -70,9 +71,9 @@ internal sealed class PlayerView
           <Border x:Name="Card" CornerRadius="7"/>
           <StackPanel Margin="14">
             <DockPanel>
-              <Grid x:Name="Art" DockPanel.Dock="Left" Style="{StaticResource Cover}" Width="84" Height="84">
+              <Grid x:Name="Art" DockPanel.Dock="Left" Style="{StaticResource Cover}" Width="84" Height="84" Margin="0,0,14,0">
         """ + Cover + """
-              <StackPanel VerticalAlignment="Center" Margin="14,0,0,0">
+              <StackPanel x:Name="Words" VerticalAlignment="Center">
                 <StackPanel x:Name="Names">
                   <ContentControl x:Name="TitleHere" FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Center" Focusable="False"/>
                   <ContentControl x:Name="ArtistHere" FontSize="12" Opacity="0.75" HorizontalAlignment="Center" Focusable="False"/>
@@ -105,7 +106,8 @@ internal sealed class PlayerView
         """;
 
     private readonly Look _look;
-    private readonly ScrollText _title = new(), _artist = new(wait: 0.5, speed: 60); // a sung line is gone soon
+    private readonly ScrollText _title = new(), _artist = new();
+    private readonly SungText _sung;
     private readonly DispatcherTimer _volumeSeen = new() { Interval = TimeSpan.FromSeconds(1.2) }; // runs while the volume is shown
     private readonly SolidColorBrush _ink = new(Colors.White), _back = new(Colors.Transparent); // text and buttons; the card behind them
     private readonly TranslateTransform _names = new(); // the small step up of a new title
@@ -114,7 +116,6 @@ internal sealed class PlayerView
     private PlayerState _state = new();
     private string? _cover = ""; // none yet; null = a song without one
     private AnimationClock? _turning;    // null = the record lies still
-    private string? _second;             // the line below the title, as shown now
     private bool _light, _shown, _still; // _shown: a first state has come, so a change may move
 
     /// <summary>command: a button, as NullWave knows it. volume: steps of the mouse wheel. seek: a place in the song, 0 to 1.</summary>
@@ -125,6 +126,7 @@ internal sealed class PlayerView
         TextElement.SetForeground(Root, _ink);
         Find<ContentControl>("TitleHere")!.Content = _title;
         Find<ContentControl>("ArtistHere")!.Content = _artist;
+        _sung = new SungText(rows: look == Look.Small ? 1 : 2, centred: look != Look.Small);
         Find<StackPanel>("Names")!.RenderTransform = _names;
         Art.RenderTransform = _angle;
         foreach (var picture in new[] { Picture, Before }) RenderOptions.SetBitmapScalingMode(picture, BitmapScalingMode.HighQuality);
@@ -157,7 +159,23 @@ internal sealed class PlayerView
     }
 
     public Grid Root { get; }
-    public bool IsCover(DependencyObject? clicked) => clicked is Visual v && (v == Art || Art.IsAncestorOf(v));
+    /// <summary>A click there opens NullWave. Without a cover the names do it, but not in the taskbar, where they open the larger player.</summary>
+    public bool IsCover(DependencyObject? clicked)
+    {
+        UIElement opens = Art.Visibility == Visibility.Visible || _look == Look.Small ? Art : Find<StackPanel>("Names")!;
+        return clicked is Visual v && (v == opens || opens.IsAncestorOf(v));
+    }
+
+    /// <summary>The card without a background: a shadow keeps the words readable on any wallpaper. Not on the line, which is drawn all the time.</summary>
+    public bool Bare
+    {
+        set
+        {
+            foreach (var name in new[] { "Words", "Time", "Length" })
+                Find<FrameworkElement>(name)!.Effect = value ? new DropShadowEffect { BlurRadius = 6, ShadowDepth = 1, Opacity = 0.9 } : null;
+        }
+    }
+
     private Grid Art => Find<Grid>("Art")!;
     private Border Picture => Find<Border>("Picture")!;
     private Border Before => Find<Border>("Before")!;
@@ -283,14 +301,16 @@ internal sealed class PlayerView
     /// <summary>The line below the title: the volume while it changes, the words that are sung, or the artist.</summary>
     private void Second()
     {
-        var (words, volume) = (_look != Look.Song && !string.IsNullOrEmpty(_state.Lyric), _volumeSeen.IsEnabled);
+        var (lyric, volume) = (_look == Look.Song ? null : _state.Lyric, _volumeSeen.IsEnabled);
         var artist = _look != Look.Small || _state.Looks.Artist ? _state.Artist : "";
-        var text = volume ? $"{_state.Texts.Volume} {Math.Round(_state.Volume * 100)}%" : words ? _state.Lyric : artist;
+        var text = volume ? $"{_state.Texts.Volume} {Math.Round(_state.Volume * 100)}%" : artist;
+        _artist.Text = text;
+        if (lyric != null) _sung.Show(lyric, _state.Playing);
         var place = Find<ContentControl>("ArtistHere")!;
-        if (_state.Lyric != null && !volume && !_still && text != _second) Motion.To(place, UIElement.OpacityProperty, 0.75, Motion.Come, Motion.Even, from: 0.2);
-        _artist.Text = _second = text;
-        // With the words wanted it stays between two lines too, else the title would jump up and down.
-        Visible(place, !string.IsNullOrEmpty(text) || (_state.Lyric != null && _look != Look.Song));
+        place.Content = volume || string.IsNullOrEmpty(lyric?.Text) ? _artist : _sung;
+        // With the words wanted its room stays between two lines too, else everything would jump up and down.
+        place.MinHeight = lyric == null ? 0 : _sung.Rows * Math.Ceiling(place.FontSize * place.FontFamily.LineSpacing);
+        Visible(place, lyric != null || !string.IsNullOrEmpty(text));
     }
 
     /// <summary>The volume was changed, or its time on the line is over.</summary>
@@ -320,7 +340,7 @@ internal sealed class PlayerView
     private void Arrange()
     {
         var (song, looks) = (_state.Progress >= 0, _state.Looks); // radio has no end
-        var cover = looks.Cover == "none" && _look != Look.Small ? "square" : looks.Cover;
+        var cover = looks.Cover;
         Visible(Art, cover != "none");
         var size = Art.Width;
         Picture.CornerRadius = Before.CornerRadius = new CornerRadius(cover == "square" ? Math.Max(4, size / 14) : size / 2);
@@ -361,14 +381,14 @@ internal sealed class PlayerView
         _angle.Angle = angle;
     }
 
-    /// <summary>Text from the taskbar (light or dark), line and card from the cover if the user wants that.</summary>
+    /// <summary>Text from the taskbar (light or dark), the line as the user chose it. The card on the desktop has a background of its own.</summary>
     private void Colours()
     {
         var text = _light ? Color.FromRgb(0x1A, 0x1A, 0x1A) : Colors.White;
         var colour = Colour(_state.Colour);
         Motion.To(_ink, text, _shown ? Motion.Blend : 0); // not white first on a light taskbar
-        _wave?.Colour(_state.Looks.Colour && colour is { } own ? own : text);
-        Motion.To(_back, _state.Looks.Back switch
+        _wave?.Colour(Colour(_state.Accent) is { } own && LineColour.Readable((own.R, own.G, own.B), _light) is var seen ? Color.FromRgb(seen.R, seen.G, seen.B) : text);
+        Motion.To(_back, (_look == Look.Card ? "none" : _state.Looks.Back) switch
         {
             "cover" when colour is { } c => Color.FromArgb(0x55, c.R, c.G, c.B),
             "card" or "cover" => _light ? Color.FromArgb(0x80, 0xFF, 0xFF, 0xFF) : Color.FromArgb(0x1C, 0xFF, 0xFF, 0xFF),
@@ -376,7 +396,8 @@ internal sealed class PlayerView
         }, Motion.Blend);
     }
 
-    private static Color? Colour(string? hex)
+    /// <summary>"#RRGGBB" from NullWave; null when there is none.</summary>
+    internal static Color? Colour(string? hex)
     {
         try { return hex == null ? null : (Color)ColorConverter.ConvertFromString(hex); }
         catch (FormatException) { return null; }

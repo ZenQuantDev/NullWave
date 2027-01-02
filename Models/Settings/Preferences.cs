@@ -27,7 +27,7 @@ public class Preferences
     public bool ScrobbleToLastFm { get; set; } = false;
     public bool AutoCleanMetadata { get; set; } = true;
     public bool PreventDuplicateDownloads { get; set; } = true;
-    public string AccentColor    { get; set; } = "Oxeye Daisy";
+    public string AccentColor    { get; set; } = "Christmas Rose";
     /// <summary>Colour of the NullWave logo: Graphite (default) or White. A paired accent overrides it.</summary>
     public string LogoLook       { get; set; } = "Graphite";
     public string TrackRowStyle  { get; set; } = "Comfortable";
@@ -203,16 +203,16 @@ public class Preferences
     public string TaskbarPlayerMotion { get; set; } = "normal"; // normal, slow or off
     public bool TaskbarPlayerHover { get; set; }            // its buttons only under the mouse
     public bool TaskbarPlayerLyrics { get; set; }           // the sung line in place of the artist; asks the lyrics sources for every song
-    public string TaskbarPlayerScreen { get; set; } = "main"; // main or second
+    public string TaskbarPlayerScreen { get; set; } = "main"; // main, second, third or fourth
     public bool DesktopCard { get; set; }                   // the song on the Windows desktop, behind all windows
     public double? DesktopCardX { get; set; }               // real pixels, upper left corner; null = not dragged yet
     public double? DesktopCardY { get; set; }
     public string DesktopCardSize { get; set; } = "normal"; // small, normal or large
-    public bool DesktopCardSeeThrough { get; set; }
+    public string DesktopCardBack { get; set; } = "solid";  // solid, glass (see-through), cover (its colour) or none
     public bool DesktopCardLocked { get; set; }
     public bool SongWindow { get; set; }                    // small window above the taskbar when the song changes
     public int SongWindowSeconds { get; set; } = 5;
-    public bool TaskbarPlayerCoverColour { get; set; } = true;
+    public string TaskbarPlayerColour { get; set; } = "cover"; // of the line: cover, nullwave, windows or plain
     public bool OfferCopiedText { get; set; } = true;       // look at the clipboard for a link or profile code to offer
     public DownloaderConsent? DownloaderConsent { get; set; }
     public bool? PackageManagerInstallConsent { get; set; }

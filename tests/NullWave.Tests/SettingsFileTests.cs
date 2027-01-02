@@ -93,7 +93,7 @@ public class SettingsFileTests
             "SidebarSectionOrder": ["folders", "SECRET", "folders"], "FontScale": "large"
             """);
         Assert.Equal((12, 100, 8f), (p.CrossfadeDurationSeconds, p.FadeOnPauseDurationMs, p.EqualizerPreamp));
-        Assert.Equal((40, "Light", "Oxeye Daisy", 3, 15), (p.WallpaperOpacity, p.ThemeMode, p.AccentColor, p.SkipPenaltyCap, p.SkipPenaltyWindowSeconds));
+        Assert.Equal((40, "Light", "Christmas Rose", 3, 15), (p.WallpaperOpacity, p.ThemeMode, p.AccentColor, p.SkipPenaltyCap, p.SkipPenaltyWindowSeconds));
         Assert.False(p.GaplessEnabled || p.MonoAudio);
         Assert.Empty(p.EqualizerBands);
         Assert.Equal(0f, p.ReplayGainPreampDb);

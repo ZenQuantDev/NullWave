@@ -24,6 +24,21 @@ public static class Placement
         .Select(s => (X: Math.Max(s.Left, Math.Min(x, s.Right - width)), Y: Math.Max(s.Top, Math.Min(y, s.Bottom - height))))
         .OrderBy(p => Math.Abs((long)p.X - x) + Math.Abs((long)p.Y - y)).FirstOrDefault();
 
+    /// <summary>The nearest place for the card where it covers no desktop icon. No such place: where it was wanted.</summary>
+    public static (int X, int Y) Clear(int x, int y, int width, int height, int gap, IReadOnlyCollection<(int Left, int Top, int Right, int Bottom)> screens, IReadOnlyCollection<(int Left, int Top, int Right, int Bottom)> icons)
+    {
+        bool Free((int X, int Y) p) => !icons.Any(i => p.X < i.Right && p.X + width > i.Left && p.Y < i.Bottom && p.Y + height > i.Top);
+        var wanted = OnScreen(x, y, width, height, screens);
+        if (Free(wanted)) return wanted;
+        // The nearest free place touches an icon or the edge of a screen, or is straight beside, above or below the wanted one.
+        var xs = icons.SelectMany(i => new[] { i.Left - gap - width, i.Right + gap }).Concat(screens.SelectMany(s => new[] { s.Left, s.Right - width })).Append(wanted.X).Distinct().ToList();
+        var ys = icons.SelectMany(i => new[] { i.Top - gap - height, i.Bottom + gap }).Concat(screens.SelectMany(s => new[] { s.Top, s.Bottom - height })).Append(wanted.Y).Distinct().ToList();
+        return xs.SelectMany(left => ys.Select(top => (X: left, Y: top)))
+            .Where(p => screens.Any(s => p.X >= s.Left && p.Y >= s.Top && p.X + width <= s.Right && p.Y + height <= s.Bottom))
+            .OrderBy(p => Math.Abs((long)p.X - wanted.X) + Math.Abs((long)p.Y - wanted.Y))
+            .Where(Free).Append(wanted).First();
+    }
+
     /// <summary>The free places, from the taskbar's buttons. Null when the icons are not known: never guess over them.</summary>
     public static (int Left, int AppsLeft, int AppsRight, int Tray)? Edges(IEnumerable<(string Id, int Left, int Right)> buttons, int trayLeft)
     {

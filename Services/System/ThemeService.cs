@@ -206,8 +206,10 @@ public partial class ThemeService : ObservableObject
     // actually WRITTEN to resources (_appliedAccentName + _appliedAccentMode).
     // The old guard compared the requested name, which the string overload sets
     // before delegating - so it was always "equal" and swallowed every click.
-    private string _lastAccentName = "Oxeye Daisy";
+    private string _lastAccentName = "Christmas Rose"; // as in Preferences; CodenameAccent is not there yet when Instance is made
     private AccentDef? _currentAccent; // what is on screen: the saved accent or the music tint
+    /// <summary>The accent in use now, also while it follows the music.</summary>
+    public Color Accent => (_currentAccent ?? Lookup(_lastAccentName)).PrimaryColor;
     private string _appliedAccentName = string.Empty;
     private string _appliedAccentMode = string.Empty;
     private bool _paletteWasRewritten;
@@ -330,7 +332,7 @@ public partial class ThemeService : ObservableObject
         if (string.Equals(name, CodenameAccent.Name, StringComparison.OrdinalIgnoreCase)) return CodenameAccent;
         foreach (var a in BaseAccents) if (string.Equals(a.Name, name, StringComparison.OrdinalIgnoreCase)) return a;
         foreach (var a in DuotoneAccents) if (string.Equals(a.Name, name, StringComparison.OrdinalIgnoreCase)) return a;
-        return OxeyeDaisyAccent;
+        return CodenameAccent;
     }
 
     private string AccentModeKey(bool light) =>
@@ -339,6 +341,7 @@ public partial class ThemeService : ObservableObject
     private void ApplyAccentCore(AccentDef def)
     {
         _currentAccent = def;
+        OnPropertyChanged(nameof(Accent));
         var primary   = Color.Parse(def.Primary);
         var secondary = Color.Parse(def.Secondary);
 

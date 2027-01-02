@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
@@ -20,7 +21,11 @@ internal sealed class DesktopCard
     private readonly Border _border;
     private readonly ScaleTransform _size = new();
     private readonly IntPtr _watch; // the registration that tells whether the screen is off
+    private readonly SolidColorBrush _back = new(Colors.Transparent), _edge = new(Colors.Transparent);
     private CardLooks _looks = new();
+    private string? _colour; // of the cover
+    private List<(int Left, int Top, int Right, int Bottom)> _icons = [], _screens = []; // as last seen
+    private int _seen;       // calls of Look
     private (double? X, double? Y) _at; // the newest word is the last drag or a change in NullWave
     private bool _dragging, _closed, _light;
 
@@ -31,7 +36,7 @@ internal sealed class DesktopCard
         _border = new Border
         {
             Width = 340, CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1), LayoutTransform = _size,
-            BorderBrush = new SolidColorBrush(Color.FromArgb(0x40, 0x80, 0x80, 0x80)), Child = view.Root,
+            Background = _back, BorderBrush = _edge, Child = view.Root,
         };
         _window = new Window
         {
@@ -56,8 +61,8 @@ internal sealed class DesktopCard
     public void Show(PlayerState state, CardLooks looks)
     {
         if ((looks.X, looks.Y) != (_looks.X, _looks.Y) || !_window.IsVisible) _at = (looks.X, looks.Y); // a message sent before a drag was known says the old place again
-        var again = looks.SeeThrough != _looks.SeeThrough || !_window.IsVisible;
-        _looks = looks;
+        var again = looks.Back != _looks.Back || state.Colour != _colour || !_window.IsVisible;
+        (_looks, _colour) = (looks, state.Colour);
         _size.ScaleX = _size.ScaleY = looks.Size switch { "small" => 0.85, "large" => 1.3, _ => 1 };
         if (again) Colours();
         _view.Show(state);
@@ -65,7 +70,20 @@ internal sealed class DesktopCard
         _window.Show();
         Look();
         _view.Still = Motion.Still; // Windows does not find it while it is still transparent
-        Motion.To(_window, UIElement.OpacityProperty, 1, Motion.Come, Motion.Even, from: 0);
+        Appear();
+    }
+
+    /// <summary>It waits for the icons, so that it does not come up over them and jump away; but not for an Explorer that hangs.</summary>
+    private async void Appear()
+    {
+        await Task.WhenAny(ReadIcons(), Task.Delay(1000));
+        if (!_closed) Motion.To(_window, UIElement.OpacityProperty, 1, Motion.Come, Motion.Even, from: 0);
+    }
+
+    private async Task ReadIcons()
+    {
+        _icons = await DesktopIcons.ReadAsync();
+        Place();
     }
 
     /// <summary>Every two seconds: is it where it belongs, and can it be seen at all?</summary>
@@ -80,7 +98,9 @@ internal sealed class DesktopCard
         }
         if (_light != Taskbar.Light) Colours();
         Place();
-        _view.Still = Motion.Still || Covered();
+        var covered = Covered();
+        _view.Still = Motion.Still || covered;
+        if (++_seen % 30 == 0 && !covered) _ = ReadIcons(); // once a minute: Windows does not say that there is a new icon
     }
 
     /// <summary>Fades out, then the window goes.</summary>
@@ -93,12 +113,22 @@ internal sealed class DesktopCard
         Motion.To(_window, UIElement.OpacityProperty, 0, Motion.Leave, Motion.Even, done: () => { _view.Stop(); _window.Close(); });
     }
 
-    /// <summary>Light or dark as the taskbar, and see-through if the user wants that.</summary>
+    /// <summary>Light or dark as the taskbar, and the background the user chose. Without one the text is white with a shadow, which can be read on any wallpaper.</summary>
     private void Colours()
     {
-        _view.Light = _light = Taskbar.Light;
-        var alpha = (byte)(_looks.SeeThrough ? 0x99 : 0xFF);
-        _border.Background = new SolidColorBrush(_light ? Color.FromArgb(alpha, 0xF3, 0xF3, 0xF3) : Color.FromArgb(alpha, 0x2B, 0x2B, 0x2B));
+        _light = Taskbar.Light;
+        var bare = _looks.Back == "none";
+        (_view.Light, _view.Bare) = (_light && !bare, bare);
+        var plain = (byte)(_light ? 0xF3 : 0x2B);
+        byte Mix(byte part) => (byte)(plain * 0.65 + part * 0.35);
+        Motion.To(_back, _looks.Back switch
+        {
+            "none" => Color.FromArgb(1, 0x80, 0x80, 0x80), // nearly invisible: a fully transparent place lets the click through
+            "glass" => Color.FromArgb(0x99, plain, plain, plain),
+            "cover" when PlayerView.Colour(_colour) is { } c => Color.FromRgb(Mix(c.R), Mix(c.G), Mix(c.B)),
+            _ => Color.FromRgb(plain, plain, plain),
+        }, Motion.Blend);
+        Motion.To(_edge, Color.FromArgb((byte)(bare ? 0 : 0x40), 0x80, 0x80, 0x80), Motion.Blend);
     }
 
     /// <summary>Windows moves it until the button is released. Null: it was only a click.</summary>
@@ -115,21 +145,29 @@ internal sealed class DesktopCard
         Place();
         if (!GetWindowRect(Handle, out var end)) return null;
         _at = (end.Left, end.Top);
+        _ = ReadIcons(); // they may have changed since the last look
         return (end.Left, end.Top);
     }
 
     /// <summary>Behind all other windows.</summary>
     private void Down() => SetWindowPos(Handle, Bottom, 0, 0, 0, 0, NoSize | NoMove | DoNotActivate);
 
-    /// <summary>Where the user left it, wholly on a screen. When that screen is gone, the nearest place; when it is back, there again.</summary>
+    /// <summary>Where the user left it, wholly on a screen and not over an icon, else the nearest such place. When its screen is back, or the icon gone, there again.</summary>
     private void Place()
     {
         if (_closed || _dragging || !GetWindowRect(Handle, out var now)) return;
         var screens = Screens();
         if (screens.Count == 0) return;
-        var (width, height, gap) = (now.Right - now.Left, now.Bottom - now.Top, (int)(24 * VisualTreeHelper.GetDpi(_window).DpiScaleX));
+        if (!screens.SequenceEqual(_screens)) // Windows moves the icons then
+        {
+            var first = _screens.Count == 0;
+            _screens = screens;
+            if (!first) _ = ReadIcons();
+        }
+        var scale = VisualTreeHelper.GetDpi(_window).DpiScaleX;
+        var (width, height, gap) = (now.Right - now.Left, now.Bottom - now.Top, (int)(24 * scale));
         var (x, y) = _at is { X: { } left, Y: { } top } ? (Whole(left), Whole(top)) : (screens[0].Right - width - gap, screens[0].Top + gap);
-        var to = Placement.OnScreen(x, y, width, height, screens);
+        var to = Placement.Clear(x, y, width, height, (int)(8 * scale), screens, _icons);
         if (to != (now.Left, now.Top)) SetWindowPos(Handle, IntPtr.Zero, to.X, to.Y, 0, 0, NoSize | NoOrder | DoNotActivate);
     }
 

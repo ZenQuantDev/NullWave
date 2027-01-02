@@ -145,6 +145,7 @@ It can only be tried on GitHub, so it needs a push.
 | 3.23 | **Less work for the processor** | the wave drew 30 pictures a second also behind other windows; some style rules watched every control; each save of the settings compiled the same code again | **done 02-Jan-2027**: playing behind another window about 30 % less, opening settings pages 14 % less |
 | 3.24 | **Card on the desktop:** the first place is on the main screen | with the taskbar at the top or left and several screens it could be another one | **done 02-Jan-2027**; not tried with several screens |
 | 3.25 | **Settings in a clearer order:** Appearance (theme, ready-made looks, colours, background, layout), a page of its own for the taskbar and the desktop | the owner on 02-Jan-2027: Appearance stays one page, but in a better order | **done 02-Jan-2027**; what was changed and what waits: [UX-REVIEW](UX-REVIEW.md#settings-and-the-new-parts-02-jan-2027) |
+| 3.26 | **Christmas Rose is the first colour of a new NullWave** (before: Oxeye Daisy of 0.6) | the owner on 02-Jan-2027 | **done 02-Jan-2027**; existing users keep theirs |
 | 3.14 | **Plugins that suggest songs** ([CODE-STRUCTURE.md](CODE-STRUCTURE.md), point 3): use them and make them work well | the owner decided on 02-Jan-2027: keep it and improve it | to do, design first |
 
 ## 4. Finish what is built but hidden
@@ -227,4 +228,5 @@ A test wants the newest entry of `CHANGELOG.md` to match the version, so these l
 - Changed: NullWave uses less processor time while it plays behind another window.
 - Changed: Settings > Appearance has a clearer order: theme, ready-made looks with their colours, one card for the accent colour, background, layout. Saving, loading and resetting your look are in one place.
 - Fixed: a slider that is switched off looks switched off, and the Christmas Rose card shows its own colours.
+- Changed: a new NullWave starts in the colours of Christmas Rose, the flower of 0.7. Who uses NullWave already keeps their colours.
 - Added (**not in the changelog of 0.7.3**, hidden; for the version that shows it): a player in the Windows taskbar with the wave as its line, animations, a choice of cover, buttons, background and width, and a larger player on a click; a small window with the new song and what comes next; and a card with the song on the desktop (Settings > Taskbar and desktop; all off at first). The player can also show the sung line, hide its buttons until the mouse is there, and go to the second screen.
