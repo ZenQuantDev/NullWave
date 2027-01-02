@@ -190,6 +190,29 @@ public class Preferences
     public List<string> PhoneFolderChosen { get; set; } = new(); // artist keys or playlist ids
     public bool PhoneFolderAlbums { get; set; }
     public bool CloseToTray { get; set; } = false;          // closing the window hides it next to the clock
+    public bool TaskbarPlayer { get; set; }                 // song and buttons in the Windows taskbar
+    public double TaskbarPlayerAt { get; set; }             // 0 = left end, 1 = beside the clock, or where it was dragged
+    public bool TaskbarPlayerHidePaused { get; set; }
+    public string TaskbarPlayerCover { get; set; } = "square"; // square, round, record (turns) or none
+    public string TaskbarPlayerButtons { get; set; } = "all"; // all, favorite (and all), play or none
+    public string TaskbarPlayerLine { get; set; } = "wave"; // wave, plain or none
+    public string TaskbarPlayerBack { get; set; } = "none"; // none, card or cover (its colour)
+    public int TaskbarPlayerWidth { get; set; } = 300;
+    public bool TaskbarPlayerArtist { get; set; } = true;
+    public bool TaskbarPlayerScroll { get; set; } = true;   // long titles
+    public string TaskbarPlayerMotion { get; set; } = "normal"; // normal, slow or off
+    public bool TaskbarPlayerHover { get; set; }            // its buttons only under the mouse
+    public bool TaskbarPlayerLyrics { get; set; }           // the sung line in place of the artist; asks the lyrics sources for every song
+    public string TaskbarPlayerScreen { get; set; } = "main"; // main or second
+    public bool DesktopCard { get; set; }                   // the song on the Windows desktop, behind all windows
+    public double? DesktopCardX { get; set; }               // real pixels, upper left corner; null = not dragged yet
+    public double? DesktopCardY { get; set; }
+    public string DesktopCardSize { get; set; } = "normal"; // small, normal or large
+    public bool DesktopCardSeeThrough { get; set; }
+    public bool DesktopCardLocked { get; set; }
+    public bool SongWindow { get; set; }                    // small window above the taskbar when the song changes
+    public int SongWindowSeconds { get; set; } = 5;
+    public bool TaskbarPlayerCoverColour { get; set; } = true;
     public bool OfferCopiedText { get; set; } = true;       // look at the clipboard for a link or profile code to offer
     public DownloaderConsent? DownloaderConsent { get; set; }
     public bool? PackageManagerInstallConsent { get; set; }

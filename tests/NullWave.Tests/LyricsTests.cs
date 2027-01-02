@@ -317,6 +317,56 @@ public class LyricsServiceTests
         finally { Directory.Delete(dir, true); }
     }
 
+    [Fact]
+    public async Task The_taskbar_gets_the_line_that_is_sung_now_while_the_panel_is_closed()
+    {
+        var (service, registry, dir) = Make();
+        var source = new FakeLyrics("fake-taskbar", Synced);
+        registry.Register(source);
+        try
+        {
+            var vm = new NullWave.ViewModels.LyricsViewModel(service);
+            vm.SetTrack(new NullWave.Models.Track { Title = "t", Artist = "a" });
+            await Task.Delay(100);
+            Assert.Equal(0, source.Calls); // nobody shows them: nothing is asked
+            vm.IsShownInTaskbar = true;
+            for (var i = 0; i < 100 && !vm.HasLines; i++) await Task.Delay(20);
+            Assert.Null(vm.SungLine);
+            vm.SetPosition(TimeSpan.FromSeconds(4));
+            Assert.Equal(vm.Lines[0].Text, vm.SungLine);
+            vm.SetTrack(new NullWave.Models.Track { Title = "t2", Artist = "a" });
+            Assert.Null(vm.SungLine); // not a line of the song before
+            for (var i = 0; i < 100 && !vm.HasLines; i++) await Task.Delay(20);
+            vm.IsShownInTaskbar = false;
+            var calls = source.Calls;
+            vm.SetTrack(new NullWave.Models.Track { Title = "t3", Artist = "a" });
+            await Task.Delay(100);
+            Assert.Equal(calls, source.Calls); // switched off: nothing is asked again
+        }
+        finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
+    }
+
+    [Theory]
+    [InlineData(NullWave.Models.MediaType.Radio)]
+    [InlineData(NullWave.Models.MediaType.Podcast)]
+    [InlineData(NullWave.Models.MediaType.Audiobook)]
+    public async Task The_taskbar_asks_for_the_lyrics_of_songs_only(NullWave.Models.MediaType type)
+    {
+        var (service, registry, dir) = Make();
+        var source = new FakeLyrics("fake-taskbar", Synced);
+        registry.Register(source);
+        try
+        {
+            var vm = new NullWave.ViewModels.LyricsViewModel(service) { IsShownInTaskbar = true };
+            vm.SetTrack(new NullWave.Models.Track { Title = "t", Artist = "a", MediaType = type });
+            vm.IsShownInTaskbar = false;
+            vm.IsShownInTaskbar = true;
+            await Task.Delay(100);
+            Assert.Equal(0, source.Calls);
+        }
+        finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

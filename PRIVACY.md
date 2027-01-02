@@ -34,7 +34,7 @@ When you use certain features, NullWave may contact these external services:
 - **www.googleapis.com**: YouTube Data API for video metadata (requires your API key); saving a new key asks once whether YouTube accepts it
 - **img.youtube.com**: YouTube video thumbnails
 - **youtube.com** (via yt-dlp): a YouTube playlist you follow (in development, shown only with `--dev`) is read about once a day while NullWave runs, and a song that is missing from it is looked up once. Only the address of the playlist or the video is sent
-- **lrclib.net**: LRCLIB lyrics, only when the LRCLIB plugin is on (no key; off by default). Sends the playing track's title, artist, album and length
+- **lrclib.net**: LRCLIB lyrics, only when the LRCLIB plugin is on (no key; off by default). Sends the playing track's title, artist, album and length, while the lyrics are shown; with "Sung line in place of the artist" (in development, shown only with `--dev`) for every song that plays
 - **open.spotify.com**: Spotify page metadata (public scraping, no API key)
 - **musicbrainz.org**: MusicBrainz track and artist lookups (no key). Looking for the album version of a song also sends its title and artist, to learn how long that version is. On by default; turn it off in Settings → Integrations. If you follow an artist (in development, shown only with `--dev`), the artist's name is sent once so that you can choose the right one, and after that the new releases of that artist are asked for about once a day while NullWave runs
 - **commons.wikimedia.org / upload.wikimedia.org / thumb.wikimedia.org**: the photo of an artist whose Wikipedia page has a free one, and its author and licence. Sends the file name of the picture

@@ -33,5 +33,8 @@
     <Project Path="plugins/NullWave.Plugins.MusicBrainz/NullWave.Plugins.MusicBrainz.csproj" />
     <Project Path="plugins/NullWave.Plugins.Lrclib/NullWave.Plugins.Lrclib.csproj" />
   </Folder>
+  <Folder Name="/taskbar/">
+    <Project Path="taskbar/NullWave.Taskbar/NullWave.Taskbar.csproj" />
+  </Folder>
   <Project Path="NullWave.csproj" />
 </Solution>

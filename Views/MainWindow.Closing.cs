@@ -15,6 +15,7 @@ namespace NullWave.Views;
 public partial class MainWindow
 {
     private TrayService? _tray;
+    private TaskbarPlayer? _taskbarPlayer;
     private bool _closeForReal;      // everything has been asked, let the window close
     private bool _quitWhenIdle;      // hidden until the last download ends
     private bool _asking;
@@ -32,7 +33,8 @@ public partial class MainWindow
         vm.Downloads.BecameIdle += () => Dispatcher.UIThread.Post(() => _ = CloseIfIdleAsync());
         vm.QuitRequested += Quit;
         vm.Settings.RestartToUpdateRequested += () => { _updateOnClose = true; Quit(); };
-        Closed += (_, _) => _tray.Dispose();
+        if (TaskbarPlayer.IsAvailable) _taskbarPlayer = new TaskbarPlayer(vm, ShowFromTray, _tray.ShowMenu);
+        Closed += (_, _) => { _taskbarPlayer?.Dispose(); _tray.Dispose(); };
     }
 
     /// <summary>Brings the window back from the tray, or to the front.</summary>

@@ -34,6 +34,57 @@ public class SettingsApplyTests
         return true;
     }, default);
 
+    [Fact] // the switch is the quick way, a drag the exact one
+    public Task The_side_switch_keeps_a_dragged_taskbar_player_where_it_is() => With(settings =>
+    {
+        settings.TaskbarPlayerAt = 0.7;
+        Assert.True(settings.TaskbarPlayerRight);
+        settings.TaskbarPlayerRight = true;
+        Assert.Equal(0.7, settings.TaskbarPlayerAt);
+        settings.TaskbarPlayerRight = false;
+        Assert.Equal(0, settings.TaskbarPlayerAt);
+    });
+
+    [Fact]
+    public Task The_choices_of_the_taskbar_player_are_kept_and_stay_in_their_limits() => With(settings =>
+    {
+        Assert.Equal((0, 0, 0, 0, 300), (settings.TaskbarPlayerCover, settings.TaskbarPlayerButtons, settings.TaskbarPlayerLine, settings.TaskbarPlayerBack, settings.TaskbarPlayerWidth));
+        settings.TaskbarPlayerButtons = 2;
+        settings.TaskbarPlayerButtons = -1; // a list that is being filled says this
+        Assert.Equal(2, settings.TaskbarPlayerButtons);
+        Assert.Equal("play", settings.TaskbarLooks.Buttons);
+        settings.TaskbarPlayerWidth = 9000;
+        Assert.Equal(480, settings.TaskbarPlayerWidth);
+        Assert.Equal((false, "main"), (settings.TaskbarLooks.Hover, settings.TaskbarLooks.Screen));
+        (settings.TaskbarPlayerHover, settings.TaskbarPlayerScreen) = (true, 1);
+        Assert.Equal((true, "second"), (settings.TaskbarLooks.Hover, settings.TaskbarLooks.Screen));
+    });
+
+    [Fact]
+    public Task The_card_on_the_desktop_is_off_at_first_and_keeps_its_place() => With(settings =>
+    {
+        Assert.Null(settings.TaskbarCard);
+        settings.DesktopCard = true;
+        Assert.Equal(new TaskbarCard(null, null, "normal", false, false), settings.TaskbarCard); // no place yet: the small program chooses one
+        settings.PlaceDesktopCard(-1500.5, 40);
+        (settings.DesktopCardSize, settings.DesktopCardSeeThrough, settings.DesktopCardLocked) = (2, true, true);
+        Assert.Equal(new TaskbarCard(-1500.5, 40, "large", true, true), settings.TaskbarCard);
+    });
+
+    [Fact]
+    public Task The_looks_can_be_changed_while_only_the_card_is_on() => With(settings =>
+    {
+        (settings.TaskbarPlayer, settings.DesktopCard) = (true, false);
+        Assert.True(settings.ShowTaskbarLooks);
+        var raised = 0;
+        settings.PropertyChanged += (_, e) => raised += e.PropertyName == nameof(settings.ShowTaskbarLooks) ? 1 : 0;
+        settings.TaskbarPlayer = false;
+        Assert.False(settings.ShowTaskbarLooks);
+        settings.DesktopCard = true;
+        Assert.True(settings.ShowTaskbarLooks); // the switch for the sung line too: it asks lyrics sources for every song
+        Assert.Equal(2, raised);
+    });
+
     [Fact]
     public Task Equalizer_sliders_show_the_loaded_values() => With(settings =>
     {

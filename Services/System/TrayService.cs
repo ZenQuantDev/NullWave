@@ -36,6 +36,13 @@ public sealed class TrayService : IDisposable
         _vm.Downloads.DownloadCompleted += OnChanged;
         _vm.Downloads.BecameIdle += UpdateSoon;
         _vm.Player.PropertyChanged += OnPlayerChanged;
+        LocalizationService.Instance.PropertyChanged += OnLanguageChanged;
+    }
+
+    /// <summary>The same menu at the mouse pointer, for the player in the Windows taskbar.</summary>
+    public void ShowMenu()
+    {
+        if (OperatingSystem.IsWindows()) (_windowsMenu as WindowsTrayMenu)?.Show();
     }
 
     public bool IsVisible
@@ -109,6 +116,11 @@ public sealed class TrayService : IDisposable
             or nameof(PlayerViewModel.IsCurrentFavorite)) UpdateSoon();
     }
 
+    private void OnLanguageChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(LocalizationService.Version)) UpdateSoon();
+    }
+
     private void UpdateSoon() => Dispatcher.UIThread.Post(Update);
 
     private void Update()
@@ -127,6 +139,7 @@ public sealed class TrayService : IDisposable
         _vm.Downloads.DownloadCompleted -= OnChanged;
         _vm.Downloads.BecameIdle -= UpdateSoon;
         _vm.Player.PropertyChanged -= OnPlayerChanged;
+        LocalizationService.Instance.PropertyChanged -= OnLanguageChanged;
         _windowsMenu?.Dispose();
         if (Application.Current is { } app) TrayIcon.SetIcons(app, null);
         _icon.Dispose();

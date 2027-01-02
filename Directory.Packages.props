@@ -37,6 +37,8 @@
     <PackageVersion Include="xunit" Version="2.9.3" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
     <PackageVersion Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="5.6.0" />
+    <!-- Build only: lets every system compile taskbar/NullWave.Taskbar (.NET Framework 4.8), never shipped -->
+    <PackageVersion Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" />
     <!-- Dev Tools Packages (tools/NullWave.DevMcp, never shipped) -->
     <PackageVersion Include="ModelContextProtocol" Version="2.4.1" />
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.14" />

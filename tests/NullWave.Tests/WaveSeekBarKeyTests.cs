@@ -32,6 +32,27 @@ public sealed class WaveSeekBarKeyTests
         Assert.True(MainWindow.ControlOwnsKey(bar, Key.Left));
     }, System.Threading.CancellationToken.None);
 
+    [Fact]
+    public System.Threading.Tasks.Task The_wave_is_slower_while_another_window_is_used() => SettingsViewBindingTests.Session.Dispatch(() =>
+    {
+        var bar = new WaveSeekBar { Width = 200, Height = 28 };
+        var window = new Window { Content = bar };
+        var timer = (Avalonia.Threading.DispatcherTimer)typeof(WaveSeekBar)
+            .GetField("_timer", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(bar)!;
+        window.Show();
+        window.Activate();
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        Assert.Equal(33, timer.Interval.TotalMilliseconds);
+        // The headless platform never takes the focus away by itself.
+        typeof(WindowBase).GetMethod("HandleDeactivated", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.Invoke(window, null);
+        Assert.False(window.IsActive);
+        Assert.Equal(66, timer.Interval.TotalMilliseconds);
+        window.Activate();
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        Assert.Equal(33, timer.Interval.TotalMilliseconds);
+        window.Close();
+    }, System.Threading.CancellationToken.None);
+
     // The full-screen player hides the main window's bar; a song that starts meanwhile must still move it afterwards.
     [Fact]
     public System.Threading.Tasks.Task The_wave_moves_again_when_its_page_comes_back() => SettingsViewBindingTests.Session.Dispatch(() =>

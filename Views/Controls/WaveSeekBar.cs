@@ -8,6 +8,7 @@ using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using NullWave.Helpers;
 
 namespace NullWave.Views.Controls;
 
@@ -45,28 +46,14 @@ public class WaveSeekBar : RangeBase
 
     // --- Geometry: slim band, tall crests, clear echo ---
     private const double ThumbR       = 7.5;
-    private const double BaseHeight   = 5.0;   // slim flat band
     private const double StrokeGroove = 3.0;   // thinner than the band
-    private const double MaxAmp       = 7.5;   // crest rise above the band
-    private const double EchoAmpMult  = 1.50;  // back-wave crests hover above front
-    private const double EchoAlpha    = 0.45;  // visible on dark themes
-    private const double EchoPhaseOff = 1.25;
+    private const double BaseHeight = WaveShape.BaseHeight, EchoAmpMult = WaveShape.EchoAmpMult, EchoAlpha = WaveShape.EchoAlpha, EchoPhaseOff = WaveShape.EchoPhaseOff;
 
-    // --- Wave components: 3 carriers + AM envelope + FM wobble => organic ---
-    // v7: shorter carriers => ~3 visible humps at half played, ~5 at full,
-    // ~2 on short spans. Still broad enough to read as a ribbon, not a zigzag.
-    private const double L1 = 62.0,  L2 = 38.0,  L3 = 98.0;           // carrier wavelengths
-    private const double L4 = 155.0, L5 = 128.0;                      // FM / AM modulators
-    private const double S1 = 0.34,  S2 = 0.60,  S3 = 0.23;           // drift speeds (cycles/s)
-    private const double S4 = 0.14,  S5 = 0.09;
-    private const double W1 = 0.55,  W2 = 0.25,  W3 = 0.20;
-
+    private readonly WaveShape _shape = new();
     private readonly DispatcherTimer _timer;
     private Window? _window;
     private readonly Stopwatch _clock = Stopwatch.StartNew();
     private long _lastTicks;
-    private double _p1, _p2, _p3, _p4, _p5;
-    private double _amp;
     private bool _dragging;
     private double _dragValue;
     private DateTime _spellUntil;   // Konami egg: while in the future the bar draws NULL instead of the wave
@@ -123,7 +110,7 @@ public class WaveSeekBar : RangeBase
         
         if (change.Property == FrameIntervalMsProperty)
         {
-            _timer.Interval = TimeSpan.FromMilliseconds(FrameIntervalMs);
+            SetPace();
         }
         
         if (change.Property == IsPlayingProperty || change.Property == AnimateProperty || change.Property == IsVisibleProperty)
@@ -144,6 +131,7 @@ public class WaveSeekBar : RangeBase
         base.OnAttachedToVisualTree(e);
         _window = TopLevel.GetTopLevel(this) as Window;
         if (_window != null) _window.PropertyChanged += OnWindowChanged;
+        SetPace();
         UpdateTimer();
     }
 
@@ -159,7 +147,11 @@ public class WaveSeekBar : RangeBase
     private void OnWindowChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
         if (e.Property == Window.WindowStateProperty) UpdateTimer();
+        else if (e.Property == WindowBase.IsActiveProperty) SetPace();
     }
+
+    // Behind a game or another program nobody follows the wave, and every frame draws the window again.
+    private void SetPace() => _timer.Interval = TimeSpan.FromMilliseconds(_window is { IsActive: false } ? Math.Max(FrameIntervalMs, 66) : FrameIntervalMs);
 
     private void UpdateTimer()
     {
@@ -167,10 +159,10 @@ public class WaveSeekBar : RangeBase
         if (!Animate || !IsVisible || !this.IsAttachedToVisualTree() || _window?.WindowState == WindowState.Minimized)
         {
             _timer.Stop();
-            if (!Animate) { _amp = 0; InvalidateVisual(); }
+            if (!Animate) { _shape.Flatten(); InvalidateVisual(); }
             return;
         }
-        if ((IsPlaying || _amp > 0.02) && !_timer.IsEnabled)
+        if ((IsPlaying || _shape.Amp > 0.02) && !_timer.IsEnabled)
         {
             _lastTicks = _clock.ElapsedTicks;
             _timer.Start();
@@ -215,33 +207,8 @@ public class WaveSeekBar : RangeBase
         var dt = Math.Min(0.1, (now - _lastTicks) / (double)Stopwatch.Frequency);
         _lastTicks = now;
 
-        if (IsPlaying)
-        {
-            _p1 = (_p1 + dt * Math.PI * 2 * S1) % (Math.PI * 2);
-            _p2 = (_p2 + dt * Math.PI * 2 * S2) % (Math.PI * 2);
-            _p3 = (_p3 + dt * Math.PI * 2 * S3) % (Math.PI * 2);
-            _p4 = (_p4 + dt * Math.PI * 2 * S4) % (Math.PI * 2);
-            _p5 = (_p5 + dt * Math.PI * 2 * S5) % (Math.PI * 2);
-        }
-
-        var target = IsPlaying ? MaxAmp : 0.0;
-        _amp += (target - _amp) * Math.Min(1, dt * (IsPlaying ? 6 : 8)); // ~0.35s flatten on pause
-
-        if (!IsPlaying && _amp < 0.02) { _amp = 0; _timer.Stop(); } // flat + idle: stop repaints
+        if (!_shape.Advance(dt, IsPlaying)) _timer.Stop(); // flat + idle: stop repaints
         if (IsEffectivelyVisible) InvalidateVisual();
-    }
-
-    /// <summary>Crest height (0..amp) at x: 3 carriers, FM-wobbled spacing, AM-varied heights.</summary>
-    private double WaveHeight(double x, double amp, double phOff, double wavelengthScale)
-    {
-        double fm = 0.45 * Math.Sin(2 * Math.PI * x / (L4 * wavelengthScale) + _p4 + phOff * 0.5);
-        double n = W1 * Math.Sin(2 * Math.PI * x / (L1 * wavelengthScale) + _p1 + phOff + fm)
-                 + W2 * Math.Sin(2 * Math.PI * x / (L2 * wavelengthScale) + _p2 + phOff * 1.7 + fm * 0.6)
-                 + W3 * Math.Sin(2 * Math.PI * x / (L3 * wavelengthScale) + _p3 + phOff * 0.6);
-        // AM floor raised to 0.40 so "suppressed" crests stay visible as short humps
-        double am = 0.70 + 0.30 * Math.Sin(2 * Math.PI * x / (L5 * wavelengthScale) + _p5 + phOff * 1.3);
-        double s = 0.5 + 0.5 * n;
-        return amp * am * Math.Pow(s, 1.1);
     }
 
     /// <summary>Draws a flat groove for the unplayed part, two layered animated waves for the played part (tapered to a flat band at both ends), and the thumb knob (larger while dragging).</summary>
@@ -276,8 +243,8 @@ public class WaveSeekBar : RangeBase
         {
             double played = px - x0;
             double wScale = Math.Clamp(played / 240.0, 0.50, 1.0);
-            FillWave(ctx, wave, EchoAlpha, x0, px, yBottom, _amp * EchoAmpMult, EchoPhaseOff, wScale);
-            FillWave(ctx, wave, 1.0,       x0, px, yBottom, _amp,              0.0,         wScale);
+            FillWave(ctx, wave, EchoAlpha, x0, px, yBottom, _shape.Amp * EchoAmpMult, EchoPhaseOff, wScale);
+            FillWave(ctx, wave, 1.0,       x0, px, yBottom, _shape.Amp,        0.0,         wScale);
             double capR = BaseHeight / 2.0;
             ctx.DrawEllipse(wave, null, new Rect(x0 - capR, midY - capR, capR * 2, capR * 2));
         }
@@ -308,7 +275,7 @@ public class WaveSeekBar : RangeBase
                 double t = (double)i / steps;
                 double x = xa + width * t;
                 double taper = Math.Sin(Math.PI * t);          // 0 at both ends -> flat joins
-                double y = yBottom - BaseHeight - WaveHeight(x, amp, phOff, wScale) * taper;
+                double y = yBottom - BaseHeight - _shape.Height(x, amp, phOff, wScale) * taper;
                 g.LineTo(new Point(x, y));
             }
             g.LineTo(new Point(xb, yBottom));                  // right edge down to flat bottom

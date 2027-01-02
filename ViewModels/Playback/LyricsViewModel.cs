@@ -148,7 +148,24 @@ public sealed class LyricsViewModel : ViewModelBase
         }
     }
 
-    private bool Wanted => IsOpen || IsShownElsewhere;
+    /// <summary>The taskbar player or the card on the desktop shows the line that is sung.</summary>
+    public bool IsShownInTaskbar
+    {
+        get => _isShownInTaskbar;
+        set
+        {
+            if (_isShownInTaskbar == value) return;
+            var wanted = Wanted;
+            _isShownInTaskbar = value;
+            if (!wanted && Wanted) _ = LoadAsync();
+        }
+    }
+
+    // A station or an episode has no lyrics: with the taskbar on, its name would go to the sources all day.
+    private bool Wanted => IsOpen || IsShownElsewhere || (IsShownInTaskbar && _track?.MediaType == MediaType.Music);
+
+    /// <summary>The line that is sung now; null for lyrics without times, before the first line and in a pause.</summary>
+    public string? SungLine => CurrentIndex >= 0 && CurrentIndex < Lines.Count && !string.IsNullOrWhiteSpace(Lines[CurrentIndex].Text) ? Lines[CurrentIndex].Text.Trim() : null;
 
     public LyricsPanelState State
     {
@@ -264,7 +281,7 @@ public sealed class LyricsViewModel : ViewModelBase
             _ => LyricsPanelState.Lines,
         };
         SaveFile();
-        if (CanTime) Hints.Show("lyrics-timing", L("Hint_LyricsTiming"));
+        if (CanTime && (IsOpen || IsShownElsewhere)) Hints.Show("lyrics-timing", L("Hint_LyricsTiming"));
     }
 
     private void Clear(LyricsPanelState state)

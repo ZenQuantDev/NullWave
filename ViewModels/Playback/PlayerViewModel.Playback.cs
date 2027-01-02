@@ -737,6 +737,9 @@ public partial class PlayerViewModel
         : IsShuffle ? null
         : NextInList();
 
+    /// <summary>What comes after this song, as far as it is known. Null too when this song repeats or the music ends with it.</summary>
+    internal Track? NextUp => _currentTrack == null || IsRadio || _navigator.ShouldRepeatCurrent() || StopsAtEnd ? null : PeekNext();
+
     private void CheckCrossfade(float pos)
     {
         _crossfadeTick++;

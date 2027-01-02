@@ -117,6 +117,12 @@ public static class SettingsFile
         nameof(Preferences.LastPage), nameof(Preferences.HasCompletedOnboarding), nameof(Preferences.SetupListOpen), nameof(Preferences.SettingsSidebarCollapsed), nameof(Preferences.LastUpdateCheckUtc),
         nameof(Preferences.LastSeenVersion), nameof(Preferences.UnlockedExclusiveWallpapers), nameof(Preferences.EnableExperimentalFeatures), nameof(Preferences.ForceAllFeatures),
         nameof(Preferences.SingleLetterShortcuts), nameof(Preferences.StreakReminderLastDay), nameof(Preferences.ControllerEnabled), nameof(Preferences.CloseToTray),
+        nameof(Preferences.TaskbarPlayer), nameof(Preferences.TaskbarPlayerAt), nameof(Preferences.TaskbarPlayerHidePaused),
+        nameof(Preferences.TaskbarPlayerCoverColour), nameof(Preferences.TaskbarPlayerCover), nameof(Preferences.TaskbarPlayerButtons), nameof(Preferences.TaskbarPlayerLine),
+        nameof(Preferences.TaskbarPlayerBack), nameof(Preferences.TaskbarPlayerWidth), nameof(Preferences.TaskbarPlayerArtist), nameof(Preferences.TaskbarPlayerScroll),
+        nameof(Preferences.TaskbarPlayerHover), nameof(Preferences.TaskbarPlayerLyrics), nameof(Preferences.TaskbarPlayerScreen),
+        nameof(Preferences.DesktopCard), nameof(Preferences.DesktopCardX), nameof(Preferences.DesktopCardY), nameof(Preferences.DesktopCardSize), nameof(Preferences.DesktopCardSeeThrough), nameof(Preferences.DesktopCardLocked),
+        nameof(Preferences.TaskbarPlayerMotion), nameof(Preferences.SongWindow), nameof(Preferences.SongWindowSeconds),
     };
 
     private static readonly IReadOnlyDictionary<string, PropertyInfo> Settings = Allowed.Keys.ToDictionary(name => name, name => typeof(Preferences).GetProperty(name)!);
@@ -132,7 +138,7 @@ public static class SettingsFile
         foreach (var (name, value) in Take(prefs))
             if (Allowed[name] is not string[] valid || value is List<string> || valid.Contains(Convert.ToString(value, CultureInfo.InvariantCulture), StringComparer.OrdinalIgnoreCase))
                 values[name] = value is List<string> list ? list.Where(((string[])Allowed[name]!).Contains).ToList() : value;
-        return JsonSerializer.Serialize(values, new JsonSerializerOptions { WriteIndented = true });
+        return JsonSerializer.Serialize(values, JsonText.Indented);
     }
 
     /// <summary>The valid settings in the text. Null when it is not a settings file or is from a newer version.</summary>

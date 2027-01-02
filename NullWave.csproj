@@ -34,6 +34,7 @@
     <Compile Include="plugins/NullWave.Plugins.Lrclib/LrcText.cs" /> <!-- one LRC parser for the plugin and for lyrics in song files -->
     <Compile Remove="tests/**" />
     <Compile Remove="tools/**" />
+    <Compile Remove="taskbar/**" />
     <Compile Remove="templates/**" />
     <InternalsVisibleTo Include="NullWave.Tests" />
   </ItemGroup>
@@ -120,5 +121,24 @@
     <Copy SourceFiles="@(_BundledPayload)"
           DestinationFiles="@(_BundledPayload->'$(PublishDir)plugins/%(Plugin)/%(RecursiveDir)%(Filename)%(Extension)')"
           SkipUnchangedFiles="true" />
+  </Target>
+
+  <!-- The player in the Windows taskbar: a program of its own (docs/PLAN-TASKBAR-PLAYER.md), copied to taskbar/. Windows only. -->
+  <PropertyGroup>
+    <TaskbarPlayer Condition="$(RuntimeIdentifier.StartsWith('win')) Or ('$(RuntimeIdentifier)' == '' And $([MSBuild]::IsOSPlatform('Windows')))">true</TaskbarPlayer>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(TaskbarPlayer)' == 'true'">
+    <ProjectReference Include="taskbar/NullWave.Taskbar/NullWave.Taskbar.csproj">
+      <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
+      <SkipGetTargetFrameworkProperties>true</SkipGetTargetFrameworkProperties>
+      <Private>false</Private>
+      <GlobalPropertiesToRemove>OutDir;OutputPath;PublishDir;RuntimeIdentifier;SelfContained;PublishReadyToRun;PublishSingleFile</GlobalPropertiesToRemove>
+    </ProjectReference>
+  </ItemGroup>
+  <Target Name="CopyTaskbarPlayerToOutput" AfterTargets="Build" Condition="'$(TaskbarPlayer)' == 'true'">
+    <Copy SourceFiles="taskbar/NullWave.Taskbar/bin/$(Configuration)/net48/NullWave.Taskbar.exe" DestinationFolder="$(OutDir)taskbar" SkipUnchangedFiles="true" />
+  </Target>
+  <Target Name="CopyTaskbarPlayerToPublish" AfterTargets="Publish" Condition="'$(TaskbarPlayer)' == 'true'">
+    <Copy SourceFiles="taskbar/NullWave.Taskbar/bin/$(Configuration)/net48/NullWave.Taskbar.exe" DestinationFolder="$(PublishDir)taskbar" SkipUnchangedFiles="true" />
   </Target>
 </Project>

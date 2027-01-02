@@ -67,7 +67,8 @@ internal sealed class WindowsTrayMenu : IDisposable
         return 0;
     }
 
-    private void Show()
+    /// <summary>Shows the menu at the mouse pointer. Blocks until it is closed.</summary>
+    public void Show()
     {
         if (_open) return;
         var entries = _entries();
