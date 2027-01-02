@@ -13,7 +13,8 @@ namespace NullWave.Tests;
 public class AccessibleNameCoverageTests
 {
     private static readonly Regex Element = new(
-        @"<(?:\w+:)?(ToggleSwitch|ComboBox|TextBox|ListBox|ProgressBar|CheckBox|Slider|WaveSeekBar)(?=[\s/>])((?:[^>""']|""[^""]*""|'[^']*')*)>");
+        // A SettingRow gives its title to the control inside it.
+        @"(?<!<controls:SettingRow [^>]*Title=""[^>]*>\s*)<(?:\w+:)?(ToggleSwitch|ComboBox|TextBox|ListBox|ProgressBar|CheckBox|Slider|WaveSeekBar)(?=[\s/>])((?:[^>""']|""[^""]*""|'[^']*')*)>");
 
     [Fact]
     public void Every_control_that_needs_a_written_name_has_one()

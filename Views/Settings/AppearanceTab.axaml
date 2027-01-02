@@ -20,15 +20,217 @@
     </ResourceDictionary>
   </UserControl.Resources>
 
+  <UserControl.Styles>
+    <Style Selector="Border.chosen-mark">
+      <Setter Property="IsVisible" Value="False"/>
+    </Style>
+    <Style Selector="Button.card-select.active Border.chosen-mark">
+      <Setter Property="IsVisible" Value="True"/>
+    </Style>
+  </UserControl.Styles>
+
   <ScrollViewer Padding="{DynamicResource PagePadding}" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
     <controls:AutoFitPanel MinColumnWidth="520" Spacing="20" MaxWidth="1700">
 
-      <ContentControl Content="{Binding}" ContentTemplate="{StaticResource AccentSignature}"/>
-      <ContentControl Content="{Binding}" ContentTemplate="{StaticResource AccentBaseColors}"/>
-      <ContentControl Content="{Binding}" ContentTemplate="{StaticResource AccentDuos}"/>
-      <ContentControl Content="{Binding}" ContentTemplate="{StaticResource AppLogo}"/>
-
+      <!-- The order: what changes the whole window first (theme, ready-made looks, accent, background), then the layout, then the small things. -->
       <controls:AppearanceThemeModeView/>
+
+      <!-- READY-MADE LOOKS, AND YOUR OWN AS A FILE -->
+      <StackPanel Spacing="0">
+        <TextBlock Classes="section-label" Text="{loc:Loc Settings_Appearance_Section_Presets}" Margin="{StaticResource MarginSectionLabel}"/>
+        <Border Classes="settings-card">
+          <StackPanel Spacing="16">
+            <ItemsControl ItemsSource="{x:Static services:ThemeService.AppearancePresets}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><UniformGrid Columns="2" ColumnSpacing="12" RowSpacing="12"/></ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="services:ThemeService+AppearancePresetDef">
+                  <Button Classes="card-select" Padding="12" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                          Command="{Binding $parent[ItemsControl].((vm:SettingsViewModel)DataContext).ApplyAppearancePresetCommand}" CommandParameter="{Binding Id}">
+                    <attached:PseudoClass.Active>
+                      <MultiBinding Converter="{x:Static converters:StringEqualsMultiConverter.Instance}">
+                        <Binding Path="$parent[ItemsControl].((vm:SettingsViewModel)DataContext).ActivePresetId"/>
+                        <Binding Path="Id"/>
+                      </MultiBinding>
+                    </attached:PseudoClass.Active>
+                    <AutomationProperties.Name>
+                      <MultiBinding Converter="{x:Static converters:TextKeyConverter.Instance}">
+                        <Binding Path="NameKey"/>
+                        <Binding Source="{x:Static services:LocalizationService.Instance}" Path="Version"/>
+                      </MultiBinding>
+                    </AutomationProperties.Name>
+                    <StackPanel Spacing="6">
+                      <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                        <Border Width="14" Height="14" CornerRadius="{StaticResource RadiusFull}" Background="{Binding Swatch}" VerticalAlignment="Center"/>
+                        <TextBlock Grid.Column="1" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center">
+                          <TextBlock.Text>
+                            <MultiBinding Converter="{x:Static converters:TextKeyConverter.Instance}">
+                              <Binding Path="NameKey"/>
+                              <Binding Source="{x:Static services:LocalizationService.Instance}" Path="Version"/>
+                            </MultiBinding>
+                          </TextBlock.Text>
+                        </TextBlock>
+                        <Border Grid.Column="2" Classes="chosen-mark" Width="18" Height="18" CornerRadius="{StaticResource RadiusFull}" Background="{DynamicResource BrushAccent}">
+                          <material:MaterialIcon Kind="Check" Width="12" Height="12" Foreground="{DynamicResource BrushTextOnAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                      </Grid>
+                      <TextBlock Classes="setting-note">
+                        <TextBlock.Text>
+                          <MultiBinding Converter="{x:Static converters:TextKeyConverter.Instance}">
+                            <Binding Path="DescriptionKey"/>
+                            <Binding Source="{x:Static services:LocalizationService.Instance}" Path="Version"/>
+                          </MultiBinding>
+                        </TextBlock.Text>
+                      </TextBlock>
+                    </StackPanel>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Border Height="1" Background="{StaticResource BrushBorder}"/>
+            <StackPanel Spacing="10">
+              <StackPanel Spacing="3">
+                <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Appearance_Look_Title}"/>
+                <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Appearance_Look_Desc}"/>
+              </StackPanel>
+              <WrapPanel ItemSpacing="8" LineSpacing="8">
+                <Button Classes="chip" Command="{Binding ExportLookCommand}" AutomationProperties.Name="{loc:Loc Settings_Appearance_Look_Export}">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <material:MaterialIcon Kind="Export" Width="14" Height="14"/>
+                    <TextBlock Text="{loc:Loc Settings_Appearance_Look_Export}"/>
+                  </StackPanel>
+                </Button>
+                <Button Classes="chip" Command="{Binding ImportLookCommand}" AutomationProperties.Name="{loc:Loc Settings_Appearance_Look_Import}">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <material:MaterialIcon Kind="Import" Width="14" Height="14"/>
+                    <TextBlock Text="{loc:Loc Settings_Appearance_Look_Import}"/>
+                  </StackPanel>
+                </Button>
+                <Button Classes="chip" Command="{Binding ResetAppearanceCommand}" Content="{loc:Loc Settings_Appearance_Reset}"/>
+              </WrapPanel>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+
+      <StackPanel Spacing="0">
+        <TextBlock Classes="section-label" Text="{loc:Loc Settings_Appearance_Section_Accent}" Margin="{StaticResource MarginSectionLabel}"/>
+        <Border Classes="settings-card">
+          <StackPanel Spacing="12">
+            <ContentControl Content="{Binding}" ContentTemplate="{StaticResource AccentChoices}"/>
+            <Border Height="1" Background="{StaticResource BrushBorder}"/>
+            <controls:SettingRow Title="{loc:Loc Settings_Appearance_AccentFollowsMusic}" Description="{loc:Loc Settings_Appearance_AccentFollowsMusic_Desc}">
+              <ToggleSwitch IsChecked="{Binding AccentFollowsMusic}"/>
+            </controls:SettingRow>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+
+      <controls:AppearanceWallpaperView/>
+
+      <!-- LAYOUT -->
+      <StackPanel Spacing="0">
+        <TextBlock Classes="section-label" Text="{loc:Loc Settings_Appearance_Section_Display}" Margin="{StaticResource MarginSectionLabel}"/>
+        <Border Classes="settings-card">
+          <StackPanel Spacing="16">
+            <StackPanel Spacing="10">
+              <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Appearance_Section_TrackRowStyle}"/>
+              <Grid ColumnDefinitions="*,16,*,16,*" IsEnabled="{Binding !CompactMode}" Opacity="{Binding CompactMode, Converter={StaticResource BoolToDim}}">
+                <Button Grid.Column="0" Classes="card-select" Command="{Binding SetRowStyleCommand}" CommandParameter="Comfortable" ToolTip.Tip="{loc:Loc Settings_Appearance_RowStyle_Disabled_Tooltip}">
+                  <attached:PseudoClass.Active><Binding Path="TrackRowStyle" Converter="{StaticResource StrEq}" ConverterParameter="Comfortable"/></attached:PseudoClass.Active>
+                  <StackPanel Spacing="6">
+                    <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Appearance_RowStyle_Comfortable}"/>
+                    <Border Height="6" Background="{StaticResource BrushTextMuted}" Opacity="0.4" CornerRadius="{StaticResource RadiusXs}"/>
+                    <Border Height="6" Background="{StaticResource BrushTextMuted}" Opacity="0.4" CornerRadius="{StaticResource RadiusXs}" Width="50" HorizontalAlignment="Left"/>
+                    <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Appearance_RowStyle_Comfortable_Desc}"/>
+                  </StackPanel>
+                </Button>
+                <Button Grid.Column="2" Classes="card-select" Command="{Binding SetRowStyleCommand}" CommandParameter="Compact" ToolTip.Tip="{loc:Loc Settings_Appearance_RowStyle_Disabled_Tooltip}">
+                  <attached:PseudoClass.Active><Binding Path="TrackRowStyle" Converter="{StaticResource StrEq}" ConverterParameter="Compact"/></attached:PseudoClass.Active>
+                  <StackPanel Spacing="4">
+                    <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Appearance_RowStyle_Compact}"/>
+                    <Border Height="5" Background="{StaticResource BrushTextMuted}" Opacity="0.4" CornerRadius="{StaticResource RadiusXs}"/>
+                    <Border Height="5" Background="{StaticResource BrushTextMuted}" Opacity="0.4" CornerRadius="{StaticResource RadiusXs}" Width="40" HorizontalAlignment="Left"/>
+                    <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Appearance_RowStyle_Compact_Desc}"/>
+                  </StackPanel>
+                </Button>
+                <Button Grid.Column="4" Classes="card-select" Command="{Binding SetRowStyleCommand}" CommandParameter="Cozy" ToolTip.Tip="{loc:Loc Settings_Appearance_RowStyle_Disabled_Tooltip}">
+                  <attached:PseudoClass.Active><Binding Path="TrackRowStyle" Converter="{StaticResource StrEq}" ConverterParameter="Cozy"/></attached:PseudoClass.Active>
+                  <StackPanel Spacing="8">
+                    <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Appearance_RowStyle_Cozy}"/>
+                    <Border Height="8" Background="{StaticResource BrushTextMuted}" Opacity="0.4" CornerRadius="{StaticResource RadiusXs}"/>
+                    <Border Height="8" Background="{StaticResource BrushTextMuted}" Opacity="0.4" CornerRadius="{StaticResource RadiusXs}" Width="60" HorizontalAlignment="Left"/>
+                    <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Appearance_RowStyle_Cozy_Desc}"/>
+                  </StackPanel>
+                </Button>
+              </Grid>
+            </StackPanel>
+            <Border Height="1" Background="{StaticResource BrushBorder}"/>
+            <controls:SettingRow Title="{loc:Loc Settings_Appearance_CompactMode_Title}" Description="{loc:Loc Settings_Appearance_CompactMode_Desc}">
+              <ToggleSwitch IsChecked="{Binding CompactMode, Mode=TwoWay}"/>
+            </controls:SettingRow>
+            <Border Height="1" Background="{StaticResource BrushBorder}"/>
+            <controls:SettingRow Title="{loc:Loc Settings_Appearance_FontScale_Title}" Description="{loc:Loc Settings_Appearance_FontScale_Desc}">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <Button Classes="chip" Command="{Binding SetFontScaleCommand}" CommandParameter="Small" Content="S" AutomationProperties.Name="{loc:Loc Settings_Appearance_FontScale_Small}">
+                  <attached:PseudoClass.Active><Binding Path="FontScale" Converter="{StaticResource StrEq}" ConverterParameter="Small"/></attached:PseudoClass.Active>
+                </Button>
+                <Button Classes="chip" Command="{Binding SetFontScaleCommand}" CommandParameter="Medium" Content="M" AutomationProperties.Name="{loc:Loc Settings_Appearance_FontScale_Medium}">
+                  <attached:PseudoClass.Active><Binding Path="FontScale" Converter="{StaticResource StrEq}" ConverterParameter="Medium"/></attached:PseudoClass.Active>
+                </Button>
+                <Button Classes="chip" Command="{Binding SetFontScaleCommand}" CommandParameter="Large" Content="L" AutomationProperties.Name="{loc:Loc Settings_Appearance_FontScale_Large}">
+                  <attached:PseudoClass.Active><Binding Path="FontScale" Converter="{StaticResource StrEq}" ConverterParameter="Large"/></attached:PseudoClass.Active>
+                </Button>
+              </StackPanel>
+            </controls:SettingRow>
+            <Border Height="1" Background="{StaticResource BrushBorder}"/>
+            <controls:SettingRow Title="{loc:Loc Settings_Appearance_SidebarWidth_Title}" Description="{loc:Loc Settings_Appearance_SidebarWidth_Desc}">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <Button Classes="chip" Command="{Binding SetSidebarWidthCommand}" CommandParameter="Narrow" Content="{loc:Loc Settings_Appearance_Width_Narrow}">
+                  <attached:PseudoClass.Active><Binding Path="SidebarWidth" Converter="{StaticResource StrEq}" ConverterParameter="Narrow"/></attached:PseudoClass.Active>
+                </Button>
+                <Button Classes="chip" Command="{Binding SetSidebarWidthCommand}" CommandParameter="Normal" Content="{loc:Loc Settings_Appearance_Width_Normal}">
+                  <attached:PseudoClass.Active><Binding Path="SidebarWidth" Converter="{StaticResource StrEq}" ConverterParameter="Normal"/></attached:PseudoClass.Active>
+                </Button>
+                <Button Classes="chip" Command="{Binding SetSidebarWidthCommand}" CommandParameter="Wide" Content="{loc:Loc Settings_Appearance_Width_Wide}">
+                  <attached:PseudoClass.Active><Binding Path="SidebarWidth" Converter="{StaticResource StrEq}" ConverterParameter="Wide"/></attached:PseudoClass.Active>
+                </Button>
+              </StackPanel>
+            </controls:SettingRow>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+
+      <StackPanel Spacing="0">
+        <TextBlock Classes="section-label" Text="{loc:Loc Settings_Appearance_Sidebar_Title}" Margin="{StaticResource MarginSectionLabel}"/>
+        <Border Classes="settings-card">
+          <StackPanel Spacing="10">
+          <ItemsControl x:Name="SectionRows" ItemsSource="{Binding SidebarSectionRows}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:SidebarSectionRow">
+                <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8" Margin="0,0,0,6" KeyDown="OnSectionKeyDown">
+                  <TextBlock Grid.Column="0" Classes="setting-title" Text="{Binding Label}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                  <Button Grid.Column="1" Classes="icon-btn sm" IsEnabled="{Binding CanMoveUp}"
+                          Command="{Binding $parent[ItemsControl].((vm:SettingsViewModel)DataContext).MoveSidebarSectionUpCommand}" CommandParameter="{Binding Id}"
+                          ToolTip.Tip="{loc:Loc Settings_Appearance_Sidebar_MoveUp}" AutomationProperties.Name="{loc:Loc Settings_Appearance_Sidebar_MoveUp}">
+                    <material:MaterialIcon Kind="ArrowUp" Width="16" Height="16"/>
+                  </Button>
+                  <Button Grid.Column="2" Classes="icon-btn sm" IsEnabled="{Binding CanMoveDown}"
+                          Command="{Binding $parent[ItemsControl].((vm:SettingsViewModel)DataContext).MoveSidebarSectionDownCommand}" CommandParameter="{Binding Id}"
+                          ToolTip.Tip="{loc:Loc Settings_Appearance_Sidebar_MoveDown}" AutomationProperties.Name="{loc:Loc Settings_Appearance_Sidebar_MoveDown}">
+                    <material:MaterialIcon Kind="ArrowDown" Width="16" Height="16"/>
+                  </Button>
+                  <ToggleSwitch Grid.Column="3" IsChecked="{Binding IsVisible, Mode=TwoWay}" AutomationProperties.Name="{Binding Label}"/>
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Appearance_Sidebar_Keys}" TextWrapping="Wrap"/>
+          <Button Classes="chip" HorizontalAlignment="Left" Command="{Binding ResetSidebarCommand}" Content="{loc:Loc Settings_Appearance_Sidebar_Reset}"/>
+          </StackPanel>
+        </Border>
+      </StackPanel>
 
       <StackPanel Spacing="0">
         <TextBlock Classes="section-label" Text="{loc:Loc Settings_Appearance_EffectsTier_Title}" Margin="{StaticResource MarginSectionLabel}"/>
@@ -72,108 +274,7 @@
         </Border>
       </StackPanel>
 
-      <StackPanel Spacing="0">
-        <TextBlock Classes="section-label" Text="{loc:Loc Settings_Appearance_Sidebar_Title}" Margin="{StaticResource MarginSectionLabel}"/>
-        <Border Classes="settings-card">
-          <StackPanel Spacing="10">
-          <ItemsControl x:Name="SectionRows" ItemsSource="{Binding SidebarSectionRows}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:SidebarSectionRow">
-                <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8" Margin="0,0,0,6" KeyDown="OnSectionKeyDown">
-                  <TextBlock Grid.Column="0" Classes="setting-title" Text="{Binding Label}" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                  <Button Grid.Column="1" Classes="icon-btn sm" IsEnabled="{Binding CanMoveUp}"
-                          Command="{Binding $parent[ItemsControl].((vm:SettingsViewModel)DataContext).MoveSidebarSectionUpCommand}" CommandParameter="{Binding Id}"
-                          ToolTip.Tip="{loc:Loc Settings_Appearance_Sidebar_MoveUp}" AutomationProperties.Name="{loc:Loc Settings_Appearance_Sidebar_MoveUp}">
-                    <material:MaterialIcon Kind="ArrowUp" Width="16" Height="16"/>
-                  </Button>
-                  <Button Grid.Column="2" Classes="icon-btn sm" IsEnabled="{Binding CanMoveDown}"
-                          Command="{Binding $parent[ItemsControl].((vm:SettingsViewModel)DataContext).MoveSidebarSectionDownCommand}" CommandParameter="{Binding Id}"
-                          ToolTip.Tip="{loc:Loc Settings_Appearance_Sidebar_MoveDown}" AutomationProperties.Name="{loc:Loc Settings_Appearance_Sidebar_MoveDown}">
-                    <material:MaterialIcon Kind="ArrowDown" Width="16" Height="16"/>
-                  </Button>
-                  <ToggleSwitch Grid.Column="3" IsChecked="{Binding IsVisible, Mode=TwoWay}" AutomationProperties.Name="{Binding Label}"/>
-                </Grid>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-          <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Appearance_Sidebar_Keys}" TextWrapping="Wrap"/>
-          <Button Classes="chip" HorizontalAlignment="Left" Command="{Binding ResetSidebarCommand}" Content="{loc:Loc Settings_Appearance_Sidebar_Reset}"/>
-          </StackPanel>
-        </Border>
-      </StackPanel>
-
-      <StackPanel Spacing="0">
-        <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,12">
-          <TextBlock Classes="section-label" Text="{loc:Loc Settings_Appearance_Section_Presets}" VerticalAlignment="Center"/>
-          <Button Grid.Column="1" Classes="chip" Command="{Binding ResetAppearanceCommand}" Content="{loc:Loc Settings_Appearance_Reset}"/>
-        </Grid>
-        <Border Classes="settings-card">
-          <UniformGrid Columns="2">
-            <Button Classes="card-select" Margin="0,0,6,6" Padding="12" Command="{Binding ApplyAppearancePresetCommand}" CommandParameter="OxeyeClassic" ToolTip.Tip="{loc:Loc Settings_Appearance_Preset_OxeyeClassic_Desc}" AutomationProperties.Name="{loc:Loc Settings_Appearance_Preset_OxeyeClassic}">
-              <attached:PseudoClass.Active><Binding Path="ActivePresetId" Converter="{StaticResource StrEq}" ConverterParameter="OxeyeClassic"/></attached:PseudoClass.Active>
-              <StackPanel Spacing="8">
-                <Grid ColumnDefinitions="*,Auto">
-                  <TextBlock Text="{loc:Loc Settings_Appearance_Preset_OxeyeClassic}" FontWeight="SemiBold"/>
-                  <Border Grid.Column="1" Width="18" Height="18" CornerRadius="9" Background="{DynamicResource BrushAccent}" IsVisible="{Binding ActivePresetId, Converter={StaticResource StrEq}, ConverterParameter=OxeyeClassic}">
-                    <material:MaterialIcon Kind="Check" Width="12" Height="12" Foreground="{DynamicResource BrushTextOnAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                  </Border>
-                </Grid>
-                <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Appearance_Preset_OxeyeClassic_Desc}" TextWrapping="Wrap"/>
-              </StackPanel>
-            </Button>
-            <Button Classes="card-select" Margin="6,0,0,6" Padding="12" Command="{Binding ApplyAppearancePresetCommand}" CommandParameter="MidnightOled" ToolTip.Tip="{loc:Loc Settings_Appearance_Preset_MidnightOled_Desc}" AutomationProperties.Name="{loc:Loc Settings_Appearance_Preset_MidnightOled}">
-              <attached:PseudoClass.Active><Binding Path="ActivePresetId" Converter="{StaticResource StrEq}" ConverterParameter="MidnightOled"/></attached:PseudoClass.Active>
-              <StackPanel Spacing="8">
-                <Grid ColumnDefinitions="*,Auto">
-                  <TextBlock Text="{loc:Loc Settings_Appearance_Preset_MidnightOled}" FontWeight="SemiBold"/>
-                  <Border Grid.Column="1" Width="18" Height="18" CornerRadius="9" Background="{DynamicResource BrushAccent}" IsVisible="{Binding ActivePresetId, Converter={StaticResource StrEq}, ConverterParameter=MidnightOled}">
-                    <material:MaterialIcon Kind="Check" Width="12" Height="12" Foreground="{DynamicResource BrushTextOnAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                  </Border>
-                </Grid>
-                <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Appearance_Preset_MidnightOled_Desc}" TextWrapping="Wrap"/>
-              </StackPanel>
-            </Button>
-            <Button Classes="card-select" Margin="0,6,6,0" Padding="12" Command="{Binding ApplyAppearancePresetCommand}" CommandParameter="StudioLight" ToolTip.Tip="{loc:Loc Settings_Appearance_Preset_StudioLight_Desc}" AutomationProperties.Name="{loc:Loc Settings_Appearance_Preset_StudioLight}">
-              <attached:PseudoClass.Active><Binding Path="ActivePresetId" Converter="{StaticResource StrEq}" ConverterParameter="StudioLight"/></attached:PseudoClass.Active>
-              <StackPanel Spacing="8">
-                <Grid ColumnDefinitions="*,Auto">
-                  <TextBlock Text="{loc:Loc Settings_Appearance_Preset_StudioLight}" FontWeight="SemiBold"/>
-                  <Border Grid.Column="1" Width="18" Height="18" CornerRadius="9" Background="{DynamicResource BrushAccent}" IsVisible="{Binding ActivePresetId, Converter={StaticResource StrEq}, ConverterParameter=StudioLight}">
-                    <material:MaterialIcon Kind="Check" Width="12" Height="12" Foreground="{DynamicResource BrushTextOnAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                  </Border>
-                </Grid>
-                <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Appearance_Preset_StudioLight_Desc}" TextWrapping="Wrap"/>
-              </StackPanel>
-            </Button>
-            <Button Classes="card-select" Margin="6,6,0,0" Padding="12" Command="{Binding ApplyAppearancePresetCommand}" CommandParameter="FocusMinimal" ToolTip.Tip="{loc:Loc Settings_Appearance_Preset_FocusMinimal_Desc}" AutomationProperties.Name="{loc:Loc Settings_Appearance_Preset_FocusMinimal}">
-              <attached:PseudoClass.Active><Binding Path="ActivePresetId" Converter="{StaticResource StrEq}" ConverterParameter="FocusMinimal"/></attached:PseudoClass.Active>
-              <StackPanel Spacing="8">
-                <Grid ColumnDefinitions="*,Auto">
-                  <TextBlock Text="{loc:Loc Settings_Appearance_Preset_FocusMinimal}" FontWeight="SemiBold"/>
-                  <Border Grid.Column="1" Width="18" Height="18" CornerRadius="9" Background="{DynamicResource BrushAccent}" IsVisible="{Binding ActivePresetId, Converter={StaticResource StrEq}, ConverterParameter=FocusMinimal}">
-                    <material:MaterialIcon Kind="Check" Width="12" Height="12" Foreground="{DynamicResource BrushTextOnAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                  </Border>
-                </Grid>
-                <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Appearance_Preset_FocusMinimal_Desc}" TextWrapping="Wrap"/>
-              </StackPanel>
-            </Button>
-            <Button Classes="card-select" Margin="0,12,6,0" Padding="12" Command="{Binding ApplyAppearancePresetCommand}" CommandParameter="ChristmasRose" ToolTip.Tip="{loc:Loc Settings_Appearance_Preset_ChristmasRose_Desc}" AutomationProperties.Name="{loc:Loc Settings_Appearance_Preset_ChristmasRose}">
-              <attached:PseudoClass.Active><Binding Path="ActivePresetId" Converter="{StaticResource StrEq}" ConverterParameter="ChristmasRose"/></attached:PseudoClass.Active>
-              <StackPanel Spacing="8">
-                <Grid ColumnDefinitions="*,Auto">
-                  <TextBlock Text="{loc:Loc Settings_Appearance_Preset_ChristmasRose}" FontWeight="SemiBold"/>
-                  <Border Grid.Column="1" Width="18" Height="18" CornerRadius="9" Background="{DynamicResource BrushAccent}" IsVisible="{Binding ActivePresetId, Converter={StaticResource StrEq}, ConverterParameter=ChristmasRose}">
-                    <material:MaterialIcon Kind="Check" Width="12" Height="12" Foreground="{DynamicResource BrushTextOnAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                  </Border>
-                </Grid>
-                <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Appearance_Preset_ChristmasRose_Desc}" TextWrapping="Wrap"/>
-              </StackPanel>
-            </Button>
-          </UniformGrid>
-        </Border>
-      </StackPanel>
-
-      <controls:AppearanceWallpaperView/>
+      <ContentControl Content="{Binding}" ContentTemplate="{StaticResource AppLogo}"/>
 
       <StackPanel Spacing="0">
         <TextBlock Classes="section-label" Text="{loc:Loc Settings_Appearance_Section_ProfileFrame}" Margin="{StaticResource MarginSectionLabel}"/>
@@ -197,94 +298,6 @@
                 <attached:PseudoClass.Active><Binding Path="ProfileFrameStyle" Converter="{StaticResource StrEq}" ConverterParameter="Glow"/></attached:PseudoClass.Active>
               </Button>
             </StackPanel>
-          </StackPanel>
-        </Border>
-      </StackPanel>
-
-      <!-- TRACK ROW STYLE -->
-      <StackPanel Spacing="0">
-        <TextBlock Classes="section-label" Text="{loc:Loc Settings_Appearance_Section_TrackRowStyle}" Margin="{StaticResource MarginSectionLabel}"/>
-        <Border Classes="settings-card">
-          <Grid ColumnDefinitions="*,16,*,16,*" IsEnabled="{Binding !CompactMode}" Opacity="{Binding CompactMode, Converter={StaticResource BoolToDim}}">
-            <Button Grid.Column="0" Classes="card-select" Command="{Binding SetRowStyleCommand}" CommandParameter="Comfortable" ToolTip.Tip="{loc:Loc Settings_Appearance_RowStyle_Disabled_Tooltip}">
-              <attached:PseudoClass.Active><Binding Path="TrackRowStyle" Converter="{StaticResource StrEq}" ConverterParameter="Comfortable"/></attached:PseudoClass.Active>
-              <StackPanel Spacing="6">
-                <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Appearance_RowStyle_Comfortable}"/>
-                <Border Height="6" Background="{StaticResource BrushBorder}" CornerRadius="{StaticResource RadiusXs}"/>
-                <Border Height="6" Background="{StaticResource BrushBorder}" CornerRadius="{StaticResource RadiusXs}" Width="50" HorizontalAlignment="Left"/>
-                <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Appearance_RowStyle_Comfortable_Desc}"/>
-              </StackPanel>
-            </Button>
-            <Button Grid.Column="2" Classes="card-select" Command="{Binding SetRowStyleCommand}" CommandParameter="Compact" ToolTip.Tip="{loc:Loc Settings_Appearance_RowStyle_Disabled_Tooltip}">
-              <attached:PseudoClass.Active><Binding Path="TrackRowStyle" Converter="{StaticResource StrEq}" ConverterParameter="Compact"/></attached:PseudoClass.Active>
-              <StackPanel Spacing="4">
-                <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Appearance_RowStyle_Compact}"/>
-                <Border Height="5" Background="{StaticResource BrushBorder}" CornerRadius="{StaticResource RadiusXs}"/>
-                <Border Height="5" Background="{StaticResource BrushBorder}" CornerRadius="{StaticResource RadiusXs}" Width="40" HorizontalAlignment="Left"/>
-                <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Appearance_RowStyle_Compact_Desc}"/>
-              </StackPanel>
-            </Button>
-            <Button Grid.Column="4" Classes="card-select" Command="{Binding SetRowStyleCommand}" CommandParameter="Cozy" ToolTip.Tip="{loc:Loc Settings_Appearance_RowStyle_Disabled_Tooltip}">
-              <attached:PseudoClass.Active><Binding Path="TrackRowStyle" Converter="{StaticResource StrEq}" ConverterParameter="Cozy"/></attached:PseudoClass.Active>
-              <StackPanel Spacing="8">
-                <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Appearance_RowStyle_Cozy}"/>
-                <Border Height="8" Background="{StaticResource BrushBorder}" CornerRadius="{StaticResource RadiusXs}"/>
-                <Border Height="8" Background="{StaticResource BrushBorder}" CornerRadius="{StaticResource RadiusXs}" Width="60" HorizontalAlignment="Left"/>
-                <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Appearance_RowStyle_Cozy_Desc}"/>
-              </StackPanel>
-            </Button>
-          </Grid>
-        </Border>
-      </StackPanel>
-
-      <!-- DISPLAY -->
-      <StackPanel Spacing="0">
-        <TextBlock Classes="section-label" Text="{loc:Loc Settings_Appearance_Section_Display}" Margin="{StaticResource MarginSectionLabel}"/>
-        <Border Classes="settings-card">
-          <StackPanel Spacing="16">
-            <Grid ColumnDefinitions="*,Auto">
-              <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
-                <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Appearance_FontScale_Title}"/>
-                <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Appearance_FontScale_Desc}"/>
-              </StackPanel>
-              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
-                <Button Classes="chip" Command="{Binding SetFontScaleCommand}" CommandParameter="Small" Content="S" AutomationProperties.Name="{loc:Loc Settings_Appearance_FontScale_Small}">
-                  <attached:PseudoClass.Active><Binding Path="FontScale" Converter="{StaticResource StrEq}" ConverterParameter="Small"/></attached:PseudoClass.Active>
-                </Button>
-                <Button Classes="chip" Command="{Binding SetFontScaleCommand}" CommandParameter="Medium" Content="M" AutomationProperties.Name="{loc:Loc Settings_Appearance_FontScale_Medium}">
-                  <attached:PseudoClass.Active><Binding Path="FontScale" Converter="{StaticResource StrEq}" ConverterParameter="Medium"/></attached:PseudoClass.Active>
-                </Button>
-                <Button Classes="chip" Command="{Binding SetFontScaleCommand}" CommandParameter="Large" Content="L" AutomationProperties.Name="{loc:Loc Settings_Appearance_FontScale_Large}">
-                  <attached:PseudoClass.Active><Binding Path="FontScale" Converter="{StaticResource StrEq}" ConverterParameter="Large"/></attached:PseudoClass.Active>
-                </Button>
-              </StackPanel>
-            </Grid>
-            <Border Height="1" Background="{StaticResource BrushBorder}" Margin="{StaticResource MarginSm}"/>
-            <Grid ColumnDefinitions="*,Auto">
-              <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
-                <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Appearance_SidebarWidth_Title}"/>
-                <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Appearance_SidebarWidth_Desc}"/>
-              </StackPanel>
-              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
-                <Button Classes="chip" Command="{Binding SetSidebarWidthCommand}" CommandParameter="Narrow" Content="{loc:Loc Settings_Appearance_Width_Narrow}">
-                  <attached:PseudoClass.Active><Binding Path="SidebarWidth" Converter="{StaticResource StrEq}" ConverterParameter="Narrow"/></attached:PseudoClass.Active>
-                </Button>
-                <Button Classes="chip" Command="{Binding SetSidebarWidthCommand}" CommandParameter="Normal" Content="{loc:Loc Settings_Appearance_Width_Normal}">
-                  <attached:PseudoClass.Active><Binding Path="SidebarWidth" Converter="{StaticResource StrEq}" ConverterParameter="Normal"/></attached:PseudoClass.Active>
-                </Button>
-                <Button Classes="chip" Command="{Binding SetSidebarWidthCommand}" CommandParameter="Wide" Content="{loc:Loc Settings_Appearance_Width_Wide}">
-                  <attached:PseudoClass.Active><Binding Path="SidebarWidth" Converter="{StaticResource StrEq}" ConverterParameter="Wide"/></attached:PseudoClass.Active>
-                </Button>
-              </StackPanel>
-            </Grid>
-            <Border Height="1" Background="{StaticResource BrushBorder}" Margin="{StaticResource MarginSm}"/>
-            <Grid ColumnDefinitions="*,Auto">
-              <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
-                <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Appearance_CompactMode_Title}"/>
-                <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Appearance_CompactMode_Desc}"/>
-              </StackPanel>
-              <ToggleSwitch Grid.Column="1" IsChecked="{Binding CompactMode, Mode=TwoWay}" VerticalAlignment="Center"/>
-            </Grid>
           </StackPanel>
         </Border>
       </StackPanel>

@@ -64,7 +64,7 @@ A feature is on only when both are true: the switch and its own setting. Check i
 
 | Need | Take it from |
 |---|---|
-| Settings card with a switch | `Views/Settings/GeneralTab.axaml`, the listening streak card (`settings-card`, `setting-title`, `setting-desc`, `ToggleSwitch` with `AutomationProperties.Name`) |
+| Settings card with a switch | `Views/Settings/DesktopTab.axaml`: `settings-card` and inside it a `controls:SettingRow` for each setting (title, text, "?" help, the control on the right; it also gives the control its name for screen readers) |
 | Setting as a property | `ListeningStreakEnabled` in `SettingsViewModel.Preferences.cs` |
 | Question before deleting | `ConfirmDialog(title, message, holdToConfirm: true)` |
 | Entry in the song menu | `TrackMenu`, `AppMenu.Action` |

@@ -40,7 +40,7 @@ public sealed partial class DevControlCommands
 
     public static readonly string[] MainPages = ["Library", "Playlists", "Radio", "Audiobooks", "FileBrowser"];
     public static readonly string[] SettingsTabs =
-        ["General", "Appearance", "Audio", "Downloads", "Integrations", "ApiKeys", "SmartFeatures", "Maintenance", "Updates", "About", "Help", "DevTools"];
+        ["General", "Appearance", "Desktop", "Audio", "Downloads", "Integrations", "ApiKeys", "SmartFeatures", "Maintenance", "Updates", "About", "Help", "DevTools"];
 
     // Command names that delete or reset data; invoke refuses them outside a scratch home.
     private static readonly string[] DestructiveWords = ["Delete", "Remove", "Purge", "Clear", "Reset", "Wipe", "Sweep", "Seed", "Uninstall", "Restore"];

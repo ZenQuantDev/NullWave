@@ -8,8 +8,7 @@
                     xmlns:loc="using:NullWave.Helpers.Localization"
                     xmlns:material="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia">
 
-  <!--  Accent colour and logo, used by Settings, Appearance and by the welcome window. Four templates and not one control:
-        each section is a card of its own in the AutoFitPanel around it.  -->
+  <!--  Accent colour and logo, used by Settings, Appearance and by the welcome window.  -->
   <converters:StringEqualsConverter x:Key="StrEq"/>
 
   <DataTemplate x:Key="AccentChip" x:DataType="services:ThemeService+AccentDef">
@@ -37,55 +36,42 @@
     </Button>
   </DataTemplate>
 
-  <DataTemplate x:Key="AccentSignature" x:DataType="vm:SettingsViewModel">
-    <StackPanel Spacing="0">
-      <TextBlock Classes="section-label" Text="{loc:Loc Settings_Appearance_Section_Signature}" Margin="{StaticResource MarginSectionLabel}"/>
-      <Border Classes="settings-card">
-        <Button Classes="flat" Command="{Binding SetAccentCommand}" CommandParameter="Christmas Rose">
-          <attached:PseudoClass.Active>
-            <Binding Path="AccentColor" Converter="{StaticResource StrEq}" ConverterParameter="Christmas Rose"/>
-          </attached:PseudoClass.Active>
-          <Grid ColumnDefinitions="Auto,*,Auto">
-            <Border Grid.Column="0" Width="44" Height="44" CornerRadius="{StaticResource RadiusFull}" Background="{StaticResource BrushAccentGradient}">
-              <material:MaterialIcon Kind="Flower" Width="22" Height="22" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-            </Border>
-            <StackPanel Grid.Column="1" Spacing="2" Margin="14,0" VerticalAlignment="Center">
-              <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Appearance_Signature_Title}"/>
-              <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Appearance_Signature_Desc}"/>
-            </StackPanel>
-            <Border Grid.Column="2" Width="22" Height="22" CornerRadius="{StaticResource RadiusFull}" Background="{StaticResource BrushAccent}"
-                    IsVisible="{Binding AccentColor, Converter={StaticResource StrEq}, ConverterParameter='Christmas Rose'}">
-              <material:MaterialIcon Kind="Check" Width="14" Height="14" Foreground="{StaticResource BrushTextOnAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-            </Border>
-          </Grid>
-        </Button>
-      </Border>
-    </StackPanel>
-  </DataTemplate>
-
-  <DataTemplate x:Key="AccentBaseColors" x:DataType="vm:SettingsViewModel">
-    <StackPanel Spacing="0">
-      <TextBlock Classes="section-label" Text="{loc:Loc Settings_Appearance_Section_BaseColors}" Margin="{StaticResource MarginSectionLabel}"/>
-      <Border Classes="settings-card">
+  <DataTemplate x:Key="AccentChoices" x:DataType="vm:SettingsViewModel">
+    <StackPanel Spacing="12">
+      <Button Classes="flat" Command="{Binding SetAccentCommand}" CommandParameter="Christmas Rose">
+        <attached:PseudoClass.Active>
+          <Binding Path="AccentColor" Converter="{StaticResource StrEq}" ConverterParameter="Christmas Rose"/>
+        </attached:PseudoClass.Active>
+        <Grid ColumnDefinitions="Auto,*,Auto">
+          <Border Grid.Column="0" Width="44" Height="44" CornerRadius="{StaticResource RadiusFull}" Background="{Binding Swatch, Source={x:Static services:ThemeService.CodenameAccent}}">
+            <material:MaterialIcon Kind="Flower" Width="22" Height="22" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          </Border>
+          <StackPanel Grid.Column="1" Spacing="2" Margin="14,0" VerticalAlignment="Center">
+            <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Appearance_Signature_Title}"/>
+            <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Appearance_Signature_Desc}"/>
+          </StackPanel>
+          <Border Grid.Column="2" Width="22" Height="22" CornerRadius="{StaticResource RadiusFull}" Background="{StaticResource BrushAccent}"
+                  IsVisible="{Binding AccentColor, Converter={StaticResource StrEq}, ConverterParameter='Christmas Rose'}">
+            <material:MaterialIcon Kind="Check" Width="14" Height="14" Foreground="{StaticResource BrushTextOnAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          </Border>
+        </Grid>
+      </Button>
+      <StackPanel Spacing="8">
+        <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Appearance_Section_BaseColors}"/>
         <ItemsControl ItemsSource="{x:Static services:ThemeService.BaseAccents}" ItemTemplate="{StaticResource AccentChip}">
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
           </ItemsControl.ItemsPanel>
         </ItemsControl>
-      </Border>
-    </StackPanel>
-  </DataTemplate>
-
-  <DataTemplate x:Key="AccentDuos" x:DataType="vm:SettingsViewModel">
-    <StackPanel Spacing="0">
-      <TextBlock Classes="section-label" Text="{loc:Loc Settings_Appearance_Section_AccentDuos}" Margin="{StaticResource MarginSectionLabel}"/>
-      <Border Classes="settings-card">
+      </StackPanel>
+      <StackPanel Spacing="8">
+        <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Appearance_Section_AccentDuos}"/>
         <ItemsControl ItemsSource="{x:Static services:ThemeService.DuotoneAccents}" ItemTemplate="{StaticResource AccentChip}">
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
           </ItemsControl.ItemsPanel>
         </ItemsControl>
-      </Border>
+      </StackPanel>
     </StackPanel>
   </DataTemplate>
 

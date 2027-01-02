@@ -21,8 +21,8 @@ public partial class ThemeService : ObservableObject
         public Color PrimaryColor => Color.Parse(Primary);
         public Color SecondaryColor => Color.Parse(Secondary);
         public SolidColorBrush Brush => new SolidColorBrush(PrimaryColor);
-        /// <summary>The dot in the colour lists: both colours for a duo, else the main one.</summary>
-        public IBrush Swatch => DuotoneAccents.Contains(this) ? SplitGradient : Brush;
+        /// <summary>The dot in the colour lists: both colours for a duo and for the edition, else the main one.</summary>
+        public IBrush Swatch => this == CodenameAccent || DuotoneAccents.Contains(this) ? SplitGradient : Brush;
 
         private LinearGradientBrush? _splitGradient;
         public LinearGradientBrush SplitGradient => _splitGradient ??= new()
@@ -45,7 +45,11 @@ public partial class ThemeService : ObservableObject
     /// <summary>The 0.6 signature accent, now one of the base colours (the About 14-tap reward still gives it).</summary>
     public static readonly AccentDef OxeyeDaisyAccent = new("Oxeye Daisy", "#EAB308", "#65A30D");
 
-    public record AppearancePresetDef(string Id, string NameKey, string DescriptionKey, string ThemeMode, string AccentColor, string TrackRowStyle, string FontScale, string? SceneId = null, int? WallpaperOpacity = null);
+    public record AppearancePresetDef(string Id, string NameKey, string DescriptionKey, string ThemeMode, string AccentColor, string TrackRowStyle, string FontScale, string? SceneId = null, int? WallpaperOpacity = null)
+    {
+        /// <summary>The dot on its tile: the accent it brings.</summary>
+        public IBrush Swatch => Lookup(AccentColor).Swatch;
+    }
 
     public static readonly IReadOnlyList<AppearancePresetDef> AppearancePresets = new[]
     {

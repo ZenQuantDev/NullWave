@@ -44,6 +44,66 @@ Nice to have, nothing decided:
 - Queue: the drag animations could be better (maintainer, 12-Dec-2026).
 - Particle feedback on "favourite": a few small dots, 300 ms, off in reduced motion.
 
+## Settings and the new parts, 02-Jan-2027
+
+Looked at in the running app with a test library: General, Appearance, the top of Audio, the main window and the full-screen player.
+
+**State (02-Jan-2027):** the owner said yes to a page of its own for the Windows features, and to a better order of Appearance, which stays **one page**.
+
+| State | Points |
+|---|---|
+| **Done** | A1 to A5, B1, B2, B6, B7, B8. Of C: switches, short texts behind "?" and one kind of row (`SettingRow`) on the new page, titles of the wallpaper cards |
+| Wait for a yes | B3, B4, B5 |
+| The owner thinks about it | the three ideas in D |
+| Open | C on the other pages; the fixed corner values |
+
+The tables below describe how it was before.
+
+**Main finding:** every single setting is fine, but there are too many in one place. In the normal window General is 6.5 screens long with the three Windows features on (5.3 with them off), Appearance is 8.
+
+### A. Small mistakes
+
+| # | What is wrong | Fix |
+|---|---|---|
+| A1 | The "Christmas Rose" card shows the colours of the accent in use (gold and green in the test), not rose | give it its own colours (`AccentSections.axaml`) |
+| A2 | Sliders of a feature that is off look as if they were on (crossfade, scrobbling) | draw `WaveSeekBar` paler while it is disabled |
+| A3 | Under the scrobble slider, "30%" and "70%" stand in the wrong place, and "50%" is always bold | put them where the value is, or take them away: the title already shows it |
+| A4 | Old texts: song history says the recap "will use it later"; "The online wallpaper catalog is not available yet"; "P2P ... nullwave:// protocol"; the lines under the titles of General and Appearance leave out half the page | write them new or remove them |
+| A5 | The width slider of the taskbar player shows no number; the small song window offers a bare "3, 5, 8, 12" | "300 px", "5 seconds" |
+
+### B. Order of the settings
+
+| # | Today | Better |
+|---|---|---|
+| B1 | Player in the taskbar, card on the desktop and small song window stand in General, under "App" | a page of their own, **"Taskbar and desktop"**, only on Windows |
+| B2 | Cover, background, animations, colour, lyrics and long titles also change the desktop card, but stand inside the taskbar player | one card **"Look of both"** on that page, then one card for each feature with only its own options |
+| B3 | Online lookups, scrobbling and provider routing are in General | move to Integrations, where the plugins and accounts are |
+| B4 | The switch for experimental features is at the end of General, but it only opens "Smart features" and one menu item in the profile | move it to the top of Smart features |
+| B5 | "Sharing and devices" in General has no setting, only text | remove it; Profile > Sharing explains it |
+| B6 | Appearance starts with three cards of accent colours; light and dark come after them | new order: theme, ready looks, accent (one card), background, layout, sidebar |
+| B7 | Ready looks, "Reset appearance" and "Export look" are in three places | one card "Looks" |
+| B8 | Density, compact mode, font size and sidebar width are two cards at the very end | one card "Layout" |
+
+### C. One style everywhere
+
+- **One kind of control for one kind of choice:** on or off is a switch (today also 11 check boxes in General); two to four short choices are chips; more are a list.
+- **One row for all settings:** title, short text, control on the right. Today the same block is written again for each setting, and lists have eight different widths.
+- **Titles in the wallpaper cards** are smaller than on all other pages. Use the same style.
+- **Corners:** 27 fixed values of 13 kinds in the views, though `Themes/Shapes.axaml` has seven names for them. Use the names.
+- **Shorter texts:** the taskbar player explains six mouse actions in one paragraph. Put them behind the "?" button that other settings have.
+
+### D. Ideas
+
+- **Search in the settings.** There are 11 pages (12 with the developer page) and no search field. Helps more than any new order.
+- **Three ready looks for the taskbar player** (small, normal, everything), with the single options folded under "More options".
+- **Full-screen player:** a star for favourites and the name of the next song. Otherwise it is good: clear, calm, readable.
+
+### Suggested order
+
+1. B3 to B5, if the owner wants them (they belong in the same version as the new order, so that people search only once). 2. Search (medium). 3. The rest of C, page by page.
+
+**Not looked at:** the taskbar player, the desktop card and the small song window themselves (only their settings), lyrics with a real song, Downloads, Integrations, Smart features, Maintenance and the other pages (only counted), use with the keyboard only, Linux.
+
 ## Screen sizes for website checks
 
 In browser units (CSS pixels). The Pixel 7 and tablet sizes are estimates: check on the real devices. Links should be 44 px high, text lines at most 75 characters.

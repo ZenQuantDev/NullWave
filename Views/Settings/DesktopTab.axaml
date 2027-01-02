@@ -1,0 +1,151 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:NullWave.ViewModels"
+             xmlns:loc="using:NullWave.Helpers.Localization"
+             xmlns:controls="using:NullWave.Views.Controls"
+             x:Class="NullWave.Views.Settings.DesktopTab"
+             x:DataType="vm:SettingsViewModel">
+
+  <UserControl.Styles>
+    <!-- All choices on this page are equally wide, so they stand in one line. -->
+    <Style Selector="controls|SettingRow ComboBox, controls|SettingRow Slider">
+      <Setter Property="Width" Value="230"/>
+    </Style>
+  </UserControl.Styles>
+
+  <ScrollViewer Padding="{DynamicResource PagePadding}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+    <controls:AutoFitPanel GroupSections="True" MinColumnWidth="520" Spacing="24" MaxWidth="1700">
+
+      <!-- PLAYER IN THE TASKBAR -->
+      <TextBlock Classes="section-label" Text="{loc:Loc Settings_Desktop_Section_Taskbar}" Margin="{StaticResource MarginSectionLabel}"/>
+      <Border Classes="settings-card">
+        <StackPanel Spacing="12">
+          <controls:SettingRow Title="{loc:Loc Settings_Desktop_Taskbar_Title}" Description="{loc:Loc Settings_Desktop_Taskbar_Desc}" Help="{loc:Loc Settings_Desktop_Taskbar_Help}">
+            <ToggleSwitch IsChecked="{Binding TaskbarPlayer, Mode=TwoWay}"/>
+          </controls:SettingRow>
+          <StackPanel Spacing="8" IsVisible="{Binding TaskbarPlayer}">
+            <controls:SettingRow Classes="sub" Title="{loc:Loc Settings_Desktop_Taskbar_Screen}">
+              <ComboBox SelectedIndex="{Binding TaskbarPlayerScreen, Mode=TwoWay}">
+                <ComboBoxItem Content="{loc:Loc Settings_Desktop_Taskbar_Screen_Main}"/>
+                <ComboBoxItem Content="{loc:Loc Settings_Desktop_Taskbar_Screen_Second}"/>
+              </ComboBox>
+            </controls:SettingRow>
+            <controls:SettingRow Classes="sub" Title="{loc:Loc Settings_Desktop_Taskbar_Width}" Description="{Binding TaskbarPlayerWidth, StringFormat='{}{0} px'}">
+              <Slider Minimum="180" Maximum="480" TickFrequency="10" IsSnapToTickEnabled="True" SmallChange="10" LargeChange="50" Value="{Binding TaskbarPlayerWidth, Mode=TwoWay}"/>
+            </controls:SettingRow>
+            <controls:SettingRow Classes="sub" Title="{loc:Loc Settings_Desktop_Taskbar_Right}">
+              <ToggleSwitch IsChecked="{Binding TaskbarPlayerRight, Mode=TwoWay}"/>
+            </controls:SettingRow>
+            <controls:SettingRow Classes="sub" Title="{loc:Loc Settings_Desktop_Taskbar_Buttons}">
+              <ComboBox SelectedIndex="{Binding TaskbarPlayerButtons, Mode=TwoWay}">
+                <ComboBoxItem Content="{loc:Loc Settings_Desktop_Taskbar_Buttons_All}"/>
+                <ComboBoxItem Content="{loc:Loc Settings_Desktop_Taskbar_Buttons_Favorite}"/>
+                <ComboBoxItem Content="{loc:Loc Settings_Desktop_Taskbar_Buttons_Play}"/>
+                <ComboBoxItem Content="{loc:Loc Settings_Desktop_Taskbar_None}"/>
+              </ComboBox>
+            </controls:SettingRow>
+            <controls:SettingRow Classes="sub" Title="{loc:Loc Settings_Desktop_Taskbar_Hover}">
+              <ToggleSwitch IsChecked="{Binding TaskbarPlayerHover, Mode=TwoWay}"/>
+            </controls:SettingRow>
+            <controls:SettingRow Classes="sub" Title="{loc:Loc Settings_Desktop_Taskbar_Line}">
+              <ComboBox SelectedIndex="{Binding TaskbarPlayerLine, Mode=TwoWay}">
+                <ComboBoxItem Content="{loc:Loc Settings_Desktop_Taskbar_Line_Wave}"/>
+                <ComboBoxItem Content="{loc:Loc Settings_Desktop_Taskbar_Line_Plain}"/>
+                <ComboBoxItem Content="{loc:Loc Settings_Desktop_Taskbar_None}"/>
+              </ComboBox>
+            </controls:SettingRow>
+            <controls:SettingRow Classes="sub" Title="{loc:Loc Settings_Desktop_Taskbar_Artist}">
+              <ToggleSwitch IsChecked="{Binding TaskbarPlayerArtist, Mode=TwoWay}"/>
+            </controls:SettingRow>
+            <controls:SettingRow Classes="sub" Title="{loc:Loc Settings_Desktop_Taskbar_HidePaused}">
+              <ToggleSwitch IsChecked="{Binding TaskbarPlayerHidePaused, Mode=TwoWay}"/>
+            </controls:SettingRow>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <!-- THE SONG ON THE DESKTOP -->
+      <TextBlock Classes="section-label" Text="{loc:Loc Settings_Desktop_Section_Card}" Margin="{StaticResource MarginSectionLabel}"/>
+      <Border Classes="settings-card">
+        <StackPanel Spacing="12">
+          <controls:SettingRow Title="{loc:Loc Settings_Desktop_Card_Title}" Description="{loc:Loc Settings_Desktop_Card_Desc}">
+            <ToggleSwitch IsChecked="{Binding DesktopCard, Mode=TwoWay}"/>
+          </controls:SettingRow>
+          <StackPanel Spacing="8" IsVisible="{Binding DesktopCard}">
+            <controls:SettingRow Classes="sub" Title="{loc:Loc Settings_Desktop_Card_Size}">
+              <ComboBox SelectedIndex="{Binding DesktopCardSize, Mode=TwoWay}">
+                <ComboBoxItem Content="{loc:Loc Settings_Desktop_Card_Size_Small}"/>
+                <ComboBoxItem Content="{loc:Loc Settings_Desktop_Card_Size_Normal}"/>
+                <ComboBoxItem Content="{loc:Loc Settings_Desktop_Card_Size_Large}"/>
+              </ComboBox>
+            </controls:SettingRow>
+            <controls:SettingRow Classes="sub" Title="{loc:Loc Settings_Desktop_Card_SeeThrough}">
+              <ToggleSwitch IsChecked="{Binding DesktopCardSeeThrough, Mode=TwoWay}"/>
+            </controls:SettingRow>
+            <controls:SettingRow Classes="sub" Title="{loc:Loc Settings_Desktop_Card_Locked}">
+              <ToggleSwitch IsChecked="{Binding DesktopCardLocked, Mode=TwoWay}"/>
+            </controls:SettingRow>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <!-- WHAT THE PLAYER AND THE CARD SHARE -->
+      <TextBlock Classes="section-label" Text="{loc:Loc Settings_Desktop_Section_Look}" Margin="{StaticResource MarginSectionLabel}" IsVisible="{Binding ShowTaskbarLooks}"/>
+      <Border Classes="settings-card" IsVisible="{Binding ShowTaskbarLooks}">
+        <StackPanel Spacing="8">
+          <controls:SettingRow Classes="sub" Title="{loc:Loc Settings_Desktop_Taskbar_Cover}">
+            <ComboBox SelectedIndex="{Binding TaskbarPlayerCover, Mode=TwoWay}">
+              <ComboBoxItem Content="{loc:Loc Settings_Desktop_Taskbar_Cover_Square}"/>
+              <ComboBoxItem Content="{loc:Loc Settings_Desktop_Taskbar_Cover_Round}"/>
+              <ComboBoxItem Content="{loc:Loc Settings_Desktop_Taskbar_Cover_Record}"/>
+              <ComboBoxItem Content="{loc:Loc Settings_Desktop_Taskbar_None}"/>
+            </ComboBox>
+          </controls:SettingRow>
+          <controls:SettingRow Classes="sub" Title="{loc:Loc Settings_Desktop_Taskbar_Back}">
+            <ComboBox SelectedIndex="{Binding TaskbarPlayerBack, Mode=TwoWay}">
+              <ComboBoxItem Content="{loc:Loc Settings_Desktop_Taskbar_None}"/>
+              <ComboBoxItem Content="{loc:Loc Settings_Desktop_Taskbar_Back_Card}"/>
+              <ComboBoxItem Content="{loc:Loc Settings_Desktop_Taskbar_Back_Cover}"/>
+            </ComboBox>
+          </controls:SettingRow>
+          <controls:SettingRow Classes="sub" Title="{loc:Loc Settings_Desktop_Taskbar_Motion}">
+            <ComboBox SelectedIndex="{Binding TaskbarPlayerMotion, Mode=TwoWay}">
+              <ComboBoxItem Content="{loc:Loc Settings_Desktop_Taskbar_Motion_Normal}"/>
+              <ComboBoxItem Content="{loc:Loc Settings_Desktop_Taskbar_Motion_Slow}"/>
+              <ComboBoxItem Content="{loc:Loc Settings_Desktop_Taskbar_Motion_Off}"/>
+            </ComboBox>
+          </controls:SettingRow>
+          <controls:SettingRow Classes="sub" Title="{loc:Loc Settings_Desktop_Taskbar_Colour}">
+            <ToggleSwitch IsChecked="{Binding TaskbarPlayerCoverColour, Mode=TwoWay}"/>
+          </controls:SettingRow>
+          <controls:SettingRow Classes="sub" Title="{loc:Loc Settings_Desktop_Taskbar_Scroll}">
+            <ToggleSwitch IsChecked="{Binding TaskbarPlayerScroll, Mode=TwoWay}"/>
+          </controls:SettingRow>
+          <controls:SettingRow Classes="sub" Title="{loc:Loc Settings_Desktop_Taskbar_Lyrics}" Description="{loc:Loc Settings_Desktop_Taskbar_Lyrics_Desc}">
+            <ToggleSwitch IsChecked="{Binding TaskbarPlayerLyrics, Mode=TwoWay}"/>
+          </controls:SettingRow>
+        </StackPanel>
+      </Border>
+
+      <!-- SMALL WINDOW WHEN THE SONG CHANGES -->
+      <TextBlock Classes="section-label" Text="{loc:Loc Settings_Desktop_Section_SongWindow}" Margin="{StaticResource MarginSectionLabel}"/>
+      <Border Classes="settings-card">
+        <StackPanel Spacing="12">
+          <controls:SettingRow Title="{loc:Loc Settings_Desktop_SongWindow_Title}" Description="{loc:Loc Settings_Desktop_SongWindow_Desc}">
+            <ToggleSwitch IsChecked="{Binding SongWindow, Mode=TwoWay}"/>
+          </controls:SettingRow>
+          <controls:SettingRow Classes="sub" Title="{loc:Loc Settings_Desktop_SongWindow_Time}" IsVisible="{Binding SongWindow}">
+            <ComboBox SelectedIndex="{Binding SongWindowTime, Mode=TwoWay}">
+              <ComboBoxItem Content="3"/>
+              <ComboBoxItem Content="5"/>
+              <ComboBoxItem Content="8"/>
+              <ComboBoxItem Content="12"/>
+            </ComboBox>
+          </controls:SettingRow>
+        </StackPanel>
+      </Border>
+
+      <Border Classes="BottomSpacer"/>
+    </controls:AutoFitPanel>
+  </ScrollViewer>
+</UserControl>

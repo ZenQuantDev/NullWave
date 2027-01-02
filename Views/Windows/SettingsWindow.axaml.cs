@@ -130,6 +130,7 @@ public partial class SettingsWindow : Window
     {
         "General" => new GeneralTab(), 
         "Appearance" => new AppearanceTab(), 
+        "Desktop" => new DesktopTab(),
         "Audio" => new AudioTab(),
         "Downloads" => new DownloadsTab(), 
         "Integrations" => new IntegrationsTab(), 

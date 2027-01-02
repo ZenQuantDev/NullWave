@@ -127,6 +127,10 @@ public class ChristmasRoseTests
         Assert.Equal("frost", preset.SceneId);
     }
 
+    [Fact]
+    public void The_dot_of_the_edition_shows_its_own_two_colours_whatever_accent_is_in_use() =>
+        Assert.Same(ThemeService.CodenameAccent.SplitGradient, ThemeService.CodenameAccent.Swatch);
+
     // Logo Easter egg (FUTURE-DESIGN 18f)
     private static readonly DateTime T0 = new(2026, 12, 21, 12, 0, 0, DateTimeKind.Utc);
 

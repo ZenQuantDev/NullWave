@@ -197,6 +197,17 @@
                                         </Grid>
                                     </Button>
                                 </Grid>
+                                <!-- Windows only, and hidden until the parts are ready. -->
+                                <Grid ColumnDefinitions="3,*" IsVisible="{Binding ShowTaskbarPlayer}">
+                                    <Button Grid.Column="1" Command="{Binding NavigateSettingsCommand}" CommandParameter="Desktop" ToolTip.Tip="{loc:Loc Settings_PageTitle_Desktop}" Classes="nav" Classes.active="{Binding CurrentSettingsPage, Converter={StaticResource StrEq}, ConverterParameter=Desktop}">
+                                        <Grid ColumnDefinitions="Auto,*">
+                                            <Border Classes="art-tile">
+                                                <material:MaterialIcon Kind="DockBottom" Width="20" Height="20" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
+                                            <TextBlock Grid.Column="1" Classes="expand-only" Text="{loc:Loc Settings_Nav_Desktop}" VerticalAlignment="Center" Margin="12,0,0,0" IsVisible="{Binding IsSettingsSidebarExpanded}"/>
+                                        </Grid>
+                                    </Button>
+                                </Grid>
                                 <Grid ColumnDefinitions="3,*">
                                     <Button Grid.Column="1" Command="{Binding NavigateSettingsCommand}" CommandParameter="Audio" ToolTip.Tip="{loc:Loc Settings_Nav_Audio}" Classes="nav" Classes.active="{Binding CurrentSettingsPage, Converter={StaticResource StrEq}, ConverterParameter=Audio}">
                                         <Grid ColumnDefinitions="Auto,*">

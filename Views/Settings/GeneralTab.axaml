@@ -44,134 +44,6 @@
                 </Grid>
             </Border>
 
-            <!-- PLAYER IN THE WINDOWS TASKBAR -->
-            <Border Classes="settings-card" IsVisible="{Binding ShowTaskbarPlayer}">
-                <StackPanel Spacing="12">
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                        <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
-                            <TextBlock Classes="setting-title" Text="{loc:Loc Settings_General_Taskbar_Title}"/>
-                            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_General_Taskbar_Desc}" TextWrapping="Wrap"/>
-                        </StackPanel>
-                        <ToggleSwitch Grid.Column="1" IsChecked="{Binding TaskbarPlayer, Mode=TwoWay}" VerticalAlignment="Center"
-                                      AutomationProperties.Name="{loc:Loc Settings_General_Taskbar_Title}"/>
-                    </Grid>
-                    <StackPanel Spacing="8" IsVisible="{Binding ShowTaskbarLooks}">
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_General_Taskbar_Cover}" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                            <ComboBox Grid.Column="1" SelectedIndex="{Binding TaskbarPlayerCover, Mode=TwoWay}" MinWidth="230" AutomationProperties.Name="{loc:Loc Settings_General_Taskbar_Cover}">
-                                <ComboBoxItem Content="{loc:Loc Settings_General_Taskbar_Cover_Square}"/>
-                                <ComboBoxItem Content="{loc:Loc Settings_General_Taskbar_Cover_Round}"/>
-                                <ComboBoxItem Content="{loc:Loc Settings_General_Taskbar_Cover_Record}"/>
-                                <ComboBoxItem Content="{loc:Loc Settings_General_Taskbar_None}"/>
-                            </ComboBox>
-                        </Grid>
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" IsVisible="{Binding TaskbarPlayer}">
-                            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_General_Taskbar_Buttons}" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                            <ComboBox Grid.Column="1" SelectedIndex="{Binding TaskbarPlayerButtons, Mode=TwoWay}" MinWidth="230" AutomationProperties.Name="{loc:Loc Settings_General_Taskbar_Buttons}">
-                                <ComboBoxItem Content="{loc:Loc Settings_General_Taskbar_Buttons_All}"/>
-                                <ComboBoxItem Content="{loc:Loc Settings_General_Taskbar_Buttons_Favorite}"/>
-                                <ComboBoxItem Content="{loc:Loc Settings_General_Taskbar_Buttons_Play}"/>
-                                <ComboBoxItem Content="{loc:Loc Settings_General_Taskbar_None}"/>
-                            </ComboBox>
-                        </Grid>
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" IsVisible="{Binding TaskbarPlayer}">
-                            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_General_Taskbar_Line}" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                            <ComboBox Grid.Column="1" SelectedIndex="{Binding TaskbarPlayerLine, Mode=TwoWay}" MinWidth="230" AutomationProperties.Name="{loc:Loc Settings_General_Taskbar_Line}">
-                                <ComboBoxItem Content="{loc:Loc Settings_General_Taskbar_Line_Wave}"/>
-                                <ComboBoxItem Content="{loc:Loc Settings_General_Taskbar_Line_Plain}"/>
-                                <ComboBoxItem Content="{loc:Loc Settings_General_Taskbar_None}"/>
-                            </ComboBox>
-                        </Grid>
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_General_Taskbar_Back}" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                            <ComboBox Grid.Column="1" SelectedIndex="{Binding TaskbarPlayerBack, Mode=TwoWay}" MinWidth="230" AutomationProperties.Name="{loc:Loc Settings_General_Taskbar_Back}">
-                                <ComboBoxItem Content="{loc:Loc Settings_General_Taskbar_None}"/>
-                                <ComboBoxItem Content="{loc:Loc Settings_General_Taskbar_Back_Card}"/>
-                                <ComboBoxItem Content="{loc:Loc Settings_General_Taskbar_Back_Cover}"/>
-                            </ComboBox>
-                        </Grid>
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_General_Taskbar_Motion}" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                            <ComboBox Grid.Column="1" SelectedIndex="{Binding TaskbarPlayerMotion, Mode=TwoWay}" MinWidth="230" AutomationProperties.Name="{loc:Loc Settings_General_Taskbar_Motion}">
-                                <ComboBoxItem Content="{loc:Loc Settings_General_Taskbar_Motion_Normal}"/>
-                                <ComboBoxItem Content="{loc:Loc Settings_General_Taskbar_Motion_Slow}"/>
-                                <ComboBoxItem Content="{loc:Loc Settings_General_Taskbar_Motion_Off}"/>
-                            </ComboBox>
-                        </Grid>
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" IsVisible="{Binding TaskbarPlayer}">
-                            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_General_Taskbar_Width}" VerticalAlignment="Center"/>
-                            <Slider Grid.Column="1" Width="230" Minimum="180" Maximum="480" TickFrequency="10" IsSnapToTickEnabled="True" SmallChange="10" LargeChange="50"
-                                    Value="{Binding TaskbarPlayerWidth, Mode=TwoWay}" AutomationProperties.Name="{loc:Loc Settings_General_Taskbar_Width}"/>
-                        </Grid>
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" IsVisible="{Binding TaskbarPlayer}">
-                            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_General_Taskbar_Screen}" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                            <ComboBox Grid.Column="1" SelectedIndex="{Binding TaskbarPlayerScreen, Mode=TwoWay}" MinWidth="230" AutomationProperties.Name="{loc:Loc Settings_General_Taskbar_Screen}">
-                                <ComboBoxItem Content="{loc:Loc Settings_General_Taskbar_Screen_Main}"/>
-                                <ComboBoxItem Content="{loc:Loc Settings_General_Taskbar_Screen_Second}"/>
-                            </ComboBox>
-                        </Grid>
-                        <CheckBox IsVisible="{Binding TaskbarPlayer}" IsChecked="{Binding TaskbarPlayerHover, Mode=TwoWay}" Content="{loc:Loc Settings_General_Taskbar_Hover}"/>
-                        <CheckBox IsVisible="{Binding TaskbarPlayer}" IsChecked="{Binding TaskbarPlayerArtist, Mode=TwoWay}" Content="{loc:Loc Settings_General_Taskbar_Artist}"/>
-                        <CheckBox IsChecked="{Binding TaskbarPlayerLyrics, Mode=TwoWay}" AutomationProperties.Name="{loc:Loc Settings_General_Taskbar_Lyrics}">
-                            <TextBlock Text="{loc:Loc Settings_General_Taskbar_Lyrics}" TextWrapping="Wrap"/>
-                        </CheckBox>
-                        <CheckBox IsChecked="{Binding TaskbarPlayerScroll, Mode=TwoWay}" Content="{loc:Loc Settings_General_Taskbar_Scroll}"/>
-                        <CheckBox IsChecked="{Binding TaskbarPlayerCoverColour, Mode=TwoWay}" Content="{loc:Loc Settings_General_Taskbar_Colour}"/>
-                        <CheckBox IsVisible="{Binding TaskbarPlayer}" IsChecked="{Binding TaskbarPlayerRight, Mode=TwoWay}" Content="{loc:Loc Settings_General_Taskbar_Right}"/>
-                        <CheckBox IsVisible="{Binding TaskbarPlayer}" IsChecked="{Binding TaskbarPlayerHidePaused, Mode=TwoWay}" Content="{loc:Loc Settings_General_Taskbar_HidePaused}"/>
-                    </StackPanel>
-                </StackPanel>
-            </Border>
-
-            <!-- THE SONG ON THE WINDOWS DESKTOP -->
-            <Border Classes="settings-card" IsVisible="{Binding ShowTaskbarPlayer}">
-                <StackPanel Spacing="12">
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                        <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
-                            <TextBlock Classes="setting-title" Text="{loc:Loc Settings_General_Card_Title}"/>
-                            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_General_Card_Desc}" TextWrapping="Wrap"/>
-                        </StackPanel>
-                        <ToggleSwitch Grid.Column="1" IsChecked="{Binding DesktopCard, Mode=TwoWay}" VerticalAlignment="Center"
-                                      AutomationProperties.Name="{loc:Loc Settings_General_Card_Title}"/>
-                    </Grid>
-                    <StackPanel Spacing="8" IsVisible="{Binding DesktopCard}">
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_General_Card_Size}" VerticalAlignment="Center"/>
-                            <ComboBox Grid.Column="1" SelectedIndex="{Binding DesktopCardSize, Mode=TwoWay}" MinWidth="230" AutomationProperties.Name="{loc:Loc Settings_General_Card_Size}">
-                                <ComboBoxItem Content="{loc:Loc Settings_General_Card_Size_Small}"/>
-                                <ComboBoxItem Content="{loc:Loc Settings_General_Card_Size_Normal}"/>
-                                <ComboBoxItem Content="{loc:Loc Settings_General_Card_Size_Large}"/>
-                            </ComboBox>
-                        </Grid>
-                        <CheckBox IsChecked="{Binding DesktopCardSeeThrough, Mode=TwoWay}" Content="{loc:Loc Settings_General_Card_SeeThrough}"/>
-                        <CheckBox IsChecked="{Binding DesktopCardLocked, Mode=TwoWay}" Content="{loc:Loc Settings_General_Card_Locked}"/>
-                    </StackPanel>
-                </StackPanel>
-            </Border>
-
-            <!-- SMALL WINDOW WHEN THE SONG CHANGES -->
-            <Border Classes="settings-card" IsVisible="{Binding ShowTaskbarPlayer}">
-                <StackPanel Spacing="12">
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                        <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center" Margin="{StaticResource MarginCardInternal}">
-                            <TextBlock Classes="setting-title" Text="{loc:Loc Settings_General_SongWindow_Title}"/>
-                            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_General_SongWindow_Desc}" TextWrapping="Wrap"/>
-                        </StackPanel>
-                        <ToggleSwitch Grid.Column="1" IsChecked="{Binding SongWindow, Mode=TwoWay}" VerticalAlignment="Center"
-                                      AutomationProperties.Name="{loc:Loc Settings_General_SongWindow_Title}"/>
-                    </Grid>
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" IsVisible="{Binding SongWindow}">
-                        <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_General_SongWindow_Time}" VerticalAlignment="Center"/>
-                        <ComboBox Grid.Column="1" SelectedIndex="{Binding SongWindowTime, Mode=TwoWay}" MinWidth="230" AutomationProperties.Name="{loc:Loc Settings_General_SongWindow_Time}">
-                            <ComboBoxItem Content="3"/>
-                            <ComboBoxItem Content="5"/>
-                            <ComboBoxItem Content="8"/>
-                            <ComboBoxItem Content="12"/>
-                        </ComboBox>
-                    </Grid>
-                </StackPanel>
-            </Border>
-
             <!-- COPIED LINKS -->
             <Border Classes="settings-card">
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
@@ -233,12 +105,9 @@
                                               ThumbBrush="{DynamicResource BrushAccent}"
                                               Height="32"
                                               IsEnabled="{Binding ScrobbleToLastFm}"/>
-                        <Grid ColumnDefinitions="*,*,*,*,*">
-                            <TextBlock Classes="setting-note" Grid.Column="0" Text="10%" HorizontalAlignment="Left"/>
-                            <TextBlock Classes="setting-note" Grid.Column="1" Text="30%" HorizontalAlignment="Center"/>
-                            <TextBlock Grid.Column="2" Text="50%" Foreground="{StaticResource BrushAccentText}" FontSize="{DynamicResource FontSizeXs}" HorizontalAlignment="Center" FontWeight="SemiBold"/>
-                            <TextBlock Classes="setting-note" Grid.Column="3" Text="70%" HorizontalAlignment="Center"/>
-                            <TextBlock Classes="setting-note" Grid.Column="4" Text="90%" HorizontalAlignment="Right"/>
+                        <Grid>
+                            <TextBlock Classes="setting-note" Text="10%" HorizontalAlignment="Left"/>
+                            <TextBlock Classes="setting-note" Text="90%" HorizontalAlignment="Right"/>
                         </Grid>
                     </StackPanel>
 

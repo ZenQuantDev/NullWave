@@ -32,6 +32,7 @@ public class SettingsLocalizationTests
             "Views/Windows/ProfileWindow.axaml",
             "Views/Settings/AboutTab.axaml",
             "Views/Settings/AppearanceTab.axaml",
+            "Views/Settings/DesktopTab.axaml",
             "Views/Settings/HelpTab.axaml",
             "Views/Settings/SmartSortingTab.axaml",
             "Views/Windows/SettingsWindow.axaml",

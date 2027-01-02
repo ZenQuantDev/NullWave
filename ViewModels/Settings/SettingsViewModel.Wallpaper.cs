@@ -90,7 +90,6 @@ public partial class SettingsViewModel
         ? string.Format(L("Settings_Appearance_Wallpaper_SourceFmt"), art.Title, art.SourceUrl)
         : string.Empty;
     public bool HasWallpaperAttribution => CurrentPainting != null;
-    public bool IsWallpaperCatalogUnavailable => !WallpaperCatalog.IsAvailable;
 
     // Rotation changes the painting behind the page's back; selection changes land here too.
     private void OnWallpaperServicePropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)

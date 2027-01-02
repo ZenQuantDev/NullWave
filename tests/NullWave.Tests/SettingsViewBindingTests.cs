@@ -552,4 +552,56 @@ public sealed class SettingsViewBindingTests
             Assert.Equal("search:x", Assert.Single(prefs.Current.PinnedItems).Key);
         });
     }
+
+    [Fact]
+    public async Task Desktop_tab_binds_without_errors_and_every_control_has_a_name()
+    {
+        var errors = await CollectBindingErrors(
+            vm =>
+            {
+                (vm.TaskbarPlayer, vm.DesktopCard, vm.SongWindow) = (true, true, true); // else most rows are hidden
+                return new Window { Width = 1200, Height = 2000, Content = new NullWave.Views.Settings.DesktopTab { DataContext = vm } };
+            },
+            (prefs, window) =>
+            {
+                prefs.Update(p => p.TaskbarPlayer = p.DesktopCard = p.SongWindow = false);
+                var controls = window.GetVisualDescendants().OfType<Control>()
+                    .Where(c => c is ToggleSwitch or ComboBox or Slider && c.TemplatedParent == null).ToList();
+                Assert.True(controls.Count > 15);
+                Assert.All(controls, c => Assert.False(string.IsNullOrWhiteSpace(Avalonia.Automation.AutomationProperties.GetName(c))));
+            });
+        Assert.Empty(errors);
+    }
+
+    [Fact]
+    public Task A_settings_row_names_its_control_by_its_title_and_keeps_an_own_name() =>
+        Session.Dispatch(() =>
+        {
+            static string? Name(Control c) => Avalonia.Automation.AutomationProperties.GetName(c);
+            var toggle = new ToggleSwitch();
+            var row = new NullWave.Views.Controls.SettingRow { Title = "Width", Content = toggle };
+            Assert.Equal("Width", Name(toggle));
+            row.Title = "Ширина"; // a new language
+            Assert.Equal("Ширина", Name(toggle));
+
+            var named = new ToggleSwitch();
+            Avalonia.Automation.AutomationProperties.SetName(named, "Own");
+            _ = new NullWave.Views.Controls.SettingRow { Title = "Width", Content = named };
+            Assert.Equal("Own", Name(named));
+        }, default);
+
+    [Fact]
+    public Task Appearance_shows_a_tile_for_every_preset_and_marks_the_chosen_one() =>
+        CollectBindingErrors(vm => new Window { Width = 1200, Height = 900, Content = new NullWave.Views.Settings.AppearanceTab { DataContext = vm } }, (prefs, window) =>
+        {
+            var before = (prefs.Current.ThemeMode, prefs.Current.AccentColor, prefs.Current.TrackRowStyle, prefs.Current.FontScale);
+            var tiles = window.GetVisualDescendants().OfType<Button>().Where(b => b.DataContext is ThemeService.AppearancePresetDef).ToList();
+            Assert.Equal(ThemeService.AppearancePresets.Select(p => p.Id), tiles.Select(t => t.CommandParameter));
+            Assert.All(tiles, t => Assert.False(string.IsNullOrWhiteSpace(Avalonia.Automation.AutomationProperties.GetName(t))));
+
+            tiles[3].Command!.Execute(tiles[3].CommandParameter);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal("FocusMinimal", Assert.Single(tiles, t => t.Classes.Contains("active")).CommandParameter);
+            prefs.Update(p => (p.ThemeMode, p.AccentColor, p.TrackRowStyle, p.FontScale) = before);
+        });
 }

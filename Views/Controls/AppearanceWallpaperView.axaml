@@ -96,7 +96,6 @@
               </StackPanel>
             </Button>
             <TextBlock Classes="setting-note" Text="{Binding WallpaperAttribution}" ToolTip.Tip="{Binding WallpaperAttributionSource}" IsVisible="{Binding HasWallpaperAttribution}" TextWrapping="Wrap"/>
-            <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Appearance_Wallpaper_CatalogUnavailable}" IsVisible="{Binding IsWallpaperCatalogUnavailable}" TextWrapping="Wrap"/>
           <StackPanel Spacing="6" IsVisible="{Binding HasRecentWallpapers}">
             <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Appearance_Wallpaper_Recent}"/>
             <ItemsControl ItemsSource="{Binding RecentWallpapers}">
@@ -160,14 +159,9 @@
           <Border Classes="settings-banner" Margin="0" IsVisible="{Binding IsAutoWallpaper}">
             <StackPanel Spacing="8">
               <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Appearance_Wallpaper_Auto_Desc}" TextWrapping="Wrap"/>
-              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                <StackPanel Spacing="2" VerticalAlignment="Center">
-                  <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Appearance_Wallpaper_AutoWeather}" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}"/>
-                  <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Appearance_Wallpaper_AutoWeather_Desc}" TextWrapping="Wrap"/>
-                </StackPanel>
-                <ToggleSwitch Grid.Column="1" IsChecked="{Binding AutoSceneWeather}" VerticalAlignment="Center"
-                              AutomationProperties.Name="{loc:Loc Settings_Appearance_Wallpaper_AutoWeather}"/>
-              </Grid>
+              <controls:SettingRow Classes="sub" Title="{loc:Loc Settings_Appearance_Wallpaper_AutoWeather}" Description="{loc:Loc Settings_Appearance_Wallpaper_AutoWeather_Desc}">
+                <ToggleSwitch IsChecked="{Binding AutoSceneWeather}"/>
+              </controls:SettingRow>
             </StackPanel>
           </Border>
 
@@ -202,9 +196,9 @@
             </StackPanel>
           </Grid>
 
-          <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+          <StackPanel Spacing="6">
             <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Appearance_Wallpaper_Fit}"/>
-            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+            <WrapPanel ItemSpacing="6" LineSpacing="6">
               <Button Classes="chip" Command="{Binding SetWallpaperFitCommand}" CommandParameter="Fill" Content="{loc:Loc Settings_Appearance_Wallpaper_Cover}">
                 <attached:PseudoClass.Active><Binding Path="WallpaperFit" Converter="{StaticResource StrEq}" ConverterParameter="Fill"/></attached:PseudoClass.Active>
               </Button>
@@ -214,8 +208,8 @@
               <Button Classes="chip" Command="{Binding SetWallpaperFitCommand}" CommandParameter="Stretch" Content="{loc:Loc Settings_Appearance_Wallpaper_Stretch}">
                 <attached:PseudoClass.Active><Binding Path="WallpaperFit" Converter="{StaticResource StrEq}" ConverterParameter="Stretch"/></attached:PseudoClass.Active>
               </Button>
-            </StackPanel>
-          </Grid>
+            </WrapPanel>
+          </StackPanel>
 
           <!-- W10: the preview takes clicks and drags -->
           <StackPanel Spacing="4" IsVisible="{Binding IsFocalPickable}">
@@ -252,119 +246,9 @@
       </Grid>
     </Border>
 
-    <TextBlock Classes="section-label" Text="{loc:Loc Settings_Appearance_Section_WallpaperBehavior}" Margin="{StaticResource Margin2xl}"/>
-    <Border Classes="settings-card">
-      <StackPanel Spacing="12">
-        <!-- W2 -->
-        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-          <StackPanel Spacing="2" VerticalAlignment="Center">
-            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Appearance_AccentFollowsMusic}" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}"/>
-            <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Appearance_AccentFollowsMusic_Desc}" TextWrapping="Wrap"/>
-          </StackPanel>
-          <ToggleSwitch Grid.Column="1" IsChecked="{Binding AccentFollowsMusic}" VerticalAlignment="Center"
-                        AutomationProperties.Name="{loc:Loc Settings_Appearance_AccentFollowsMusic}"/>
-        </Grid>
-  
-        <!-- W14 -->
-        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-          <StackPanel Spacing="2" VerticalAlignment="Center">
-            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Appearance_PlaylistArt}" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}"/>
-            <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Appearance_PlaylistArt_Desc}" TextWrapping="Wrap"/>
-          </StackPanel>
-          <ToggleSwitch Grid.Column="1" IsChecked="{Binding WallpaperPlaylistArt}" VerticalAlignment="Center"
-                        AutomationProperties.Name="{loc:Loc Settings_Appearance_PlaylistArt}"/>
-        </Grid>
-  
-        <!-- W12 / W13 -->
-        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-          <StackPanel Spacing="2" VerticalAlignment="Center">
-            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Appearance_SceneMotion}" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}"/>
-            <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Appearance_SceneMotion_Desc}" TextWrapping="Wrap"/>
-          </StackPanel>
-          <ToggleSwitch Grid.Column="1" IsChecked="{Binding SceneMotion}" VerticalAlignment="Center"
-                        AutomationProperties.Name="{loc:Loc Settings_Appearance_SceneMotion}"/>
-        </Grid>
-        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-          <StackPanel Spacing="2" VerticalAlignment="Center">
-            <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Appearance_SceneReactive}" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}"/>
-            <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Appearance_SceneReactive_Desc}" TextWrapping="Wrap"/>
-          </StackPanel>
-          <ToggleSwitch Grid.Column="1" IsChecked="{Binding SceneReactive}" VerticalAlignment="Center"
-                        AutomationProperties.Name="{loc:Loc Settings_Appearance_SceneReactive}"/>
-        </Grid>
-        <Button Classes="chip" Command="{Binding OpenScenesFolderCommand}" HorizontalAlignment="Left" Content="{loc:Loc Settings_Appearance_ScenesFolder}"
-                ToolTip.Tip="{loc:Loc Settings_Appearance_ScenesFolder_Desc}"/>
-      </StackPanel>
-    </Border>
-
-    <TextBlock Classes="section-label" Text="{loc:Loc Settings_Appearance_Section_WallpaperRotation}" Margin="{StaticResource Margin2xl}"/>
-    <Border Classes="settings-card">
-      <StackPanel Spacing="12">
-        <StackPanel Spacing="6">
-          <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Appearance_Wallpaper_Rotate}" ToolTip.Tip="{loc:Loc Settings_Appearance_Wallpaper_Rotate_Desc}"/>
-          <WrapPanel>
-            <Button Classes="chip" Command="{Binding SetWallpaperRotationCommand}" CommandParameter="Off" Content="{loc:Loc Settings_Appearance_Wallpaper_Rotate_Off}" Margin="0,0,6,6">
-              <attached:PseudoClass.Active><Binding Path="WallpaperRotationMode" Converter="{StaticResource StrEq}" ConverterParameter="Off"/></attached:PseudoClass.Active>
-            </Button>
-            <Button Classes="chip" Command="{Binding SetWallpaperRotationCommand}" CommandParameter="1" Content="{loc:Loc Settings_Appearance_Wallpaper_Rotate_1m}" Margin="0,0,6,6">
-              <attached:PseudoClass.Active><Binding Path="WallpaperRotationMode" Converter="{StaticResource StrEq}" ConverterParameter="1"/></attached:PseudoClass.Active>
-            </Button>
-            <Button Classes="chip" Command="{Binding SetWallpaperRotationCommand}" CommandParameter="5" Content="{loc:Loc Settings_Appearance_Wallpaper_Rotate_5m}" Margin="0,0,6,6">
-              <attached:PseudoClass.Active><Binding Path="WallpaperRotationMode" Converter="{StaticResource StrEq}" ConverterParameter="5"/></attached:PseudoClass.Active>
-            </Button>
-            <Button Classes="chip" Command="{Binding SetWallpaperRotationCommand}" CommandParameter="15" Content="{loc:Loc Settings_Appearance_Wallpaper_Rotate_15m}" Margin="0,0,6,6">
-              <attached:PseudoClass.Active><Binding Path="WallpaperRotationMode" Converter="{StaticResource StrEq}" ConverterParameter="15"/></attached:PseudoClass.Active>
-            </Button>
-            <Button Classes="chip" Command="{Binding SetWallpaperRotationCommand}" CommandParameter="60" Content="{loc:Loc Settings_Appearance_Wallpaper_Rotate_60m}" Margin="0,0,6,6">
-              <attached:PseudoClass.Active><Binding Path="WallpaperRotationMode" Converter="{StaticResource StrEq}" ConverterParameter="60"/></attached:PseudoClass.Active>
-            </Button>
-            <Button Classes="chip" Command="{Binding SetWallpaperRotationCommand}" CommandParameter="Track" Content="{loc:Loc Settings_Appearance_Wallpaper_Rotate_Track}" Margin="0,0,6,6">
-              <attached:PseudoClass.Active><Binding Path="WallpaperRotationMode" Converter="{StaticResource StrEq}" ConverterParameter="Track"/></attached:PseudoClass.Active>
-            </Button>
-          </WrapPanel>
-        </StackPanel>
-
-        <!-- W11: a folder of images as a slideshow, on the schedule above -->
-        <StackPanel Spacing="6">
-          <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Appearance_Slideshow_Title}" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}"/>
-          <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Appearance_Slideshow_Desc}" TextWrapping="Wrap"/>
-          <TextBlock Classes="setting-note" Text="{Binding WallpaperSlideshowFolder}" IsVisible="{Binding HasSlideshow}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding WallpaperSlideshowFolder}"/>
-          <WrapPanel>
-            <Button Classes="chip" Command="{Binding ChooseSlideshowFolderCommand}" Margin="0,0,6,6" AutomationProperties.Name="{loc:Loc Settings_Appearance_Slideshow_Choose}">
-              <StackPanel Orientation="Horizontal" Spacing="6">
-                <material:MaterialIcon Kind="FolderMultipleImage" Width="14" Height="14"/>
-                <TextBlock Text="{loc:Loc Settings_Appearance_Slideshow_Choose}"/>
-              </StackPanel>
-            </Button>
-            <Button Classes="chip" Command="{Binding StopSlideshowCommand}" IsVisible="{Binding HasSlideshow}" Margin="0,0,6,6" Content="{loc:Loc Settings_Appearance_Slideshow_Stop}"/>
-          </WrapPanel>
-        </StackPanel>
-
-        <!-- W8: looks -->
-        <StackPanel Spacing="6">
-          <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Appearance_Look_Title}" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}"/>
-          <TextBlock Classes="setting-note" Text="{loc:Loc Settings_Appearance_Look_Desc}" TextWrapping="Wrap"/>
-          <WrapPanel>
-            <Button Classes="chip" Command="{Binding ExportLookCommand}" Margin="0,0,6,6" AutomationProperties.Name="{loc:Loc Settings_Appearance_Look_Export}">
-              <StackPanel Orientation="Horizontal" Spacing="6">
-                <material:MaterialIcon Kind="Export" Width="14" Height="14"/>
-                <TextBlock Text="{loc:Loc Settings_Appearance_Look_Export}"/>
-              </StackPanel>
-            </Button>
-            <Button Classes="chip" Command="{Binding ImportLookCommand}" Margin="0,0,6,6" AutomationProperties.Name="{loc:Loc Settings_Appearance_Look_Import}">
-              <StackPanel Orientation="Horizontal" Spacing="6">
-                <material:MaterialIcon Kind="Import" Width="14" Height="14"/>
-                <TextBlock Text="{loc:Loc Settings_Appearance_Look_Import}"/>
-              </StackPanel>
-            </Button>
-          </WrapPanel>
-        </StackPanel>
-      </StackPanel>
-    </Border>
-
     <!-- BACKGROUND SCENES: procedural scenes + unlocked built-in art, one grid.
          Locked exclusives are absent from GalleryItems, so no lock overlay exists. -->
-    <TextBlock Classes="section-label" Text="{loc:Loc Settings_Appearance_Scenes_Title}" Margin="{StaticResource Margin2xl}"/>
+    <TextBlock Classes="section-label" Text="{loc:Loc Settings_Appearance_Scenes_Title}" Margin="0,20,0,12"/>
     <Border Classes="settings-card">
       <StackPanel>
         <WrapPanel Margin="4,0,0,10">
@@ -413,7 +297,7 @@
                   <StackPanel Grid.Row="1" Spacing="2" Margin="8,6">
                     <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="{DynamicResource FontSizeSm}" Foreground="{DynamicResource BrushTextPrimary}"
                                TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}"/>
-                    <TextBlock Classes="setting-note" Text="{Binding Description}" TextWrapping="Wrap" MaxLines="2"/>
+                    <TextBlock Classes="setting-note" Text="{Binding Description}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Description}"/>
                   </StackPanel>
                 </Grid>
               </Button>
@@ -493,5 +377,63 @@
         </ItemsControl>
       </StackPanel>
     </Border>
+
+    <!-- WHAT THE BACKGROUND DOES BY ITSELF -->
+    <TextBlock Classes="section-label" Text="{loc:Loc Settings_Appearance_Section_WallpaperBehavior}" Margin="0,20,0,12"/>
+    <Border Classes="settings-card">
+      <StackPanel Spacing="12">
+        <StackPanel Spacing="6">
+          <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Appearance_Wallpaper_Rotate}" ToolTip.Tip="{loc:Loc Settings_Appearance_Wallpaper_Rotate_Desc}"/>
+          <WrapPanel>
+            <Button Classes="chip" Command="{Binding SetWallpaperRotationCommand}" CommandParameter="Off" Content="{loc:Loc Settings_Appearance_Wallpaper_Rotate_Off}" Margin="0,0,6,6">
+              <attached:PseudoClass.Active><Binding Path="WallpaperRotationMode" Converter="{StaticResource StrEq}" ConverterParameter="Off"/></attached:PseudoClass.Active>
+            </Button>
+            <Button Classes="chip" Command="{Binding SetWallpaperRotationCommand}" CommandParameter="1" Content="{loc:Loc Settings_Appearance_Wallpaper_Rotate_1m}" Margin="0,0,6,6">
+              <attached:PseudoClass.Active><Binding Path="WallpaperRotationMode" Converter="{StaticResource StrEq}" ConverterParameter="1"/></attached:PseudoClass.Active>
+            </Button>
+            <Button Classes="chip" Command="{Binding SetWallpaperRotationCommand}" CommandParameter="5" Content="{loc:Loc Settings_Appearance_Wallpaper_Rotate_5m}" Margin="0,0,6,6">
+              <attached:PseudoClass.Active><Binding Path="WallpaperRotationMode" Converter="{StaticResource StrEq}" ConverterParameter="5"/></attached:PseudoClass.Active>
+            </Button>
+            <Button Classes="chip" Command="{Binding SetWallpaperRotationCommand}" CommandParameter="15" Content="{loc:Loc Settings_Appearance_Wallpaper_Rotate_15m}" Margin="0,0,6,6">
+              <attached:PseudoClass.Active><Binding Path="WallpaperRotationMode" Converter="{StaticResource StrEq}" ConverterParameter="15"/></attached:PseudoClass.Active>
+            </Button>
+            <Button Classes="chip" Command="{Binding SetWallpaperRotationCommand}" CommandParameter="60" Content="{loc:Loc Settings_Appearance_Wallpaper_Rotate_60m}" Margin="0,0,6,6">
+              <attached:PseudoClass.Active><Binding Path="WallpaperRotationMode" Converter="{StaticResource StrEq}" ConverterParameter="60"/></attached:PseudoClass.Active>
+            </Button>
+            <Button Classes="chip" Command="{Binding SetWallpaperRotationCommand}" CommandParameter="Track" Content="{loc:Loc Settings_Appearance_Wallpaper_Rotate_Track}" Margin="0,0,6,6">
+              <attached:PseudoClass.Active><Binding Path="WallpaperRotationMode" Converter="{StaticResource StrEq}" ConverterParameter="Track"/></attached:PseudoClass.Active>
+            </Button>
+          </WrapPanel>
+        </StackPanel>
+
+        <!-- W11: a folder of images as a slideshow, on the schedule above -->
+        <StackPanel Spacing="6">
+          <TextBlock Classes="setting-title" Text="{loc:Loc Settings_Appearance_Slideshow_Title}"/>
+          <TextBlock Classes="setting-desc" Text="{loc:Loc Settings_Appearance_Slideshow_Desc}" TextWrapping="Wrap"/>
+          <TextBlock Classes="setting-note" Text="{Binding WallpaperSlideshowFolder}" IsVisible="{Binding HasSlideshow}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding WallpaperSlideshowFolder}"/>
+          <WrapPanel>
+            <Button Classes="chip" Command="{Binding ChooseSlideshowFolderCommand}" Margin="0,0,6,6" AutomationProperties.Name="{loc:Loc Settings_Appearance_Slideshow_Choose}">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <material:MaterialIcon Kind="FolderMultipleImage" Width="14" Height="14"/>
+                <TextBlock Text="{loc:Loc Settings_Appearance_Slideshow_Choose}"/>
+              </StackPanel>
+            </Button>
+            <Button Classes="chip" Command="{Binding StopSlideshowCommand}" IsVisible="{Binding HasSlideshow}" Margin="0,0,6,6" Content="{loc:Loc Settings_Appearance_Slideshow_Stop}"/>
+          </WrapPanel>
+        </StackPanel>
+        <Border Height="1" Background="{StaticResource BrushBorder}"/>
+        <controls:SettingRow Title="{loc:Loc Settings_Appearance_PlaylistArt}" Description="{loc:Loc Settings_Appearance_PlaylistArt_Desc}">
+          <ToggleSwitch IsChecked="{Binding WallpaperPlaylistArt}"/>
+        </controls:SettingRow>
+        <controls:SettingRow Title="{loc:Loc Settings_Appearance_SceneMotion}" Description="{loc:Loc Settings_Appearance_SceneMotion_Desc}">
+          <ToggleSwitch IsChecked="{Binding SceneMotion}"/>
+        </controls:SettingRow>
+        <controls:SettingRow Title="{loc:Loc Settings_Appearance_SceneReactive}" Description="{loc:Loc Settings_Appearance_SceneReactive_Desc}">
+          <ToggleSwitch IsChecked="{Binding SceneReactive}"/>
+        </controls:SettingRow>
+        <Button Classes="chip" Command="{Binding OpenScenesFolderCommand}" HorizontalAlignment="Left" Content="{loc:Loc Settings_Appearance_ScenesFolder}"
+                ToolTip.Tip="{loc:Loc Settings_Appearance_ScenesFolder_Desc}"/>
+      </StackPanel>
+    </Border>
   </StackPanel>
-</UserControl>
+</UserControl>

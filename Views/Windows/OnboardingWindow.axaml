@@ -278,12 +278,15 @@
                         <TextBlock TextWrapping="Wrap" Foreground="{StaticResource BrushTextSecondary}" FontSize="{DynamicResource FontSizeBody}" Text="{loc:Loc OnboardingV2_Welcome_Desc}"/>
                     </StackPanel>
                     <controls:AppearanceThemeModeView/>
-                    <controls:AutoFitPanel MinColumnWidth="340" Spacing="16">
-                        <ContentControl Content="{Binding}" ContentTemplate="{StaticResource AccentSignature}"/>
-                        <ContentControl Content="{Binding}" ContentTemplate="{StaticResource AccentBaseColors}"/>
-                        <ContentControl Content="{Binding}" ContentTemplate="{StaticResource AccentDuos}"/>
+                    <StackPanel Spacing="16">
+                        <StackPanel>
+                            <TextBlock Classes="section-label" Text="{loc:Loc Settings_Appearance_Section_Accent}" Margin="{StaticResource MarginSectionLabel}"/>
+                            <Border Classes="settings-card">
+                                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource AccentChoices}"/>
+                            </Border>
+                        </StackPanel>
                         <ContentControl Content="{Binding}" ContentTemplate="{StaticResource AppLogo}"/>
-                    </controls:AutoFitPanel>
+                    </StackPanel>
                 </StackPanel>
 
                 <!--  STEP 3: SYSTEM DEPENDENCIES  -->

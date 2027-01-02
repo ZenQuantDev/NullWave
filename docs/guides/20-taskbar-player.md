@@ -1,6 +1,6 @@
 # Guide 20: Player in the Windows taskbar and card on the desktop
 
-**State:** built on 02-Jan-2027 in three rounds, Windows only. The owner tried the first one: "working, no problems". It stays **hidden in 0.7.3** (`--dev`; owner, 02-Jan-2027). Settings > General > "Player in the taskbar", "Song on the desktop" and "Small window when the song changes", all off by default.
+**State:** built on 02-Jan-2027 in three rounds, Windows only. The owner tried the first one: "working, no problems". It stays **hidden in 0.7.3** (`--dev`; owner, 02-Jan-2027). Settings > "Taskbar and desktop" (a page of its own since 02-Jan-2027; it is in the list only when the hidden features are on): the player, the card, their common look, and the small window when the song changes. All off by default.
 
 **Open and unverified**
 - The second and third round in the owner's real taskbar and desktop: they were tried in Windows Sandbox only.
@@ -59,7 +59,7 @@ If an icon comes too near, the player goes to the end of its side, then it gets 
 | Every animation: times, curves, when nothing may move | `Motion.cs` |
 | The shape of the wave, shared with `WaveSeekBar` | `Helpers/WaveShape.cs` |
 | NullWave's side: starts it, sends the song, does what is clicked | `Services/System/TaskbarPlayer.cs`, made in `Views/MainWindow.Closing.cs` |
-| The settings | `ViewModels/Settings/SettingsViewModel.Taskbar.cs`, the page in `Views/Settings/GeneralTab.axaml` |
+| The settings | `ViewModels/Settings/SettingsViewModel.Taskbar.cs`, the page in `Views/Settings/DesktopTab.axaml` |
 
 The sung line comes from `LyricsViewModel` (`IsShownInTaskbar`, `SungLine`). Tests: `TaskbarPlacementTests`, `TaskbarPlayerTests`, `WaveShapeTests`, `SettingsApplyTests`, `LyricsTests`. Why it is built like this: [PLAN-TASKBAR-PLAYER.md](../PLAN-TASKBAR-PLAYER.md) and, for the second round and ideas, [PLAN-TASKBAR-PLAYER-2.md](../PLAN-TASKBAR-PLAYER-2.md); for the card and the third round, [PLAN-TASKBAR-PLAYER-3.md](../PLAN-TASKBAR-PLAYER-3.md).
 

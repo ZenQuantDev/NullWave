@@ -5,7 +5,7 @@ using NullWave.Models;
 namespace NullWave.ViewModels;
 
 /// <summary>
-/// Settings > General: the player in the Windows taskbar, the card on the desktop and the small window when the song changes.
+/// Settings > Taskbar and desktop: the player in the Windows taskbar, the card on the desktop and the small window when the song changes.
 /// Services.TaskbarPlayer listens to these properties by their names and sends the small program what changed.
 /// </summary>
 public partial class SettingsViewModel
@@ -48,7 +48,7 @@ public partial class SettingsViewModel
         set { _prefsService.Update(p => p.TaskbarPlayerHidePaused = value); OnPropertyChanged(); }
     }
 
-    // Boxes with a choice: the file keeps a word, the box only knows a number. The lists are in the order of the boxes in GeneralTab.axaml.
+    // Boxes with a choice: the file keeps a word, the box only knows a number. The lists are in the order of the boxes in DesktopTab.axaml.
     // The small program gets the words (taskbar/NullWave.Taskbar/PlayerState.cs).
     private static readonly string[] TaskbarCovers = ["square", "round", "record", "none"], TaskbarButtons = ["all", "favorite", "play", "none"],
         TaskbarLines = ["wave", "plain", "none"], TaskbarBacks = ["none", "card", "cover"], TaskbarMotions = ["normal", "slow", "off"],

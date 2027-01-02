@@ -324,6 +324,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     {
         "General" => Material.Icons.MaterialIconKind.TuneVariant,
         "Appearance" => Material.Icons.MaterialIconKind.Palette,
+        "Desktop" => Material.Icons.MaterialIconKind.DockBottom,
         "Audio" => Material.Icons.MaterialIconKind.MusicNote,
         "Downloads" => Material.Icons.MaterialIconKind.Download,
         "Integrations" => Material.Icons.MaterialIconKind.Puzzle,

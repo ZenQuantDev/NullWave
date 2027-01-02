@@ -10,7 +10,7 @@ public static class SmokeRun
 {
     private static readonly string[] Pages = ["Library", "Playlists", "Radio", "Audiobooks", "FileBrowser"];
     private static readonly string[] Tabs =
-        ["General", "Appearance", "Audio", "Downloads", "Integrations", "ApiKeys", "SmartFeatures", "Maintenance", "Updates", "About", "Help", "DevTools"];
+        ["General", "Appearance", "Desktop", "Audio", "Downloads", "Integrations", "ApiKeys", "SmartFeatures", "Maintenance", "Updates", "About", "Help", "DevTools"];
     private static readonly string[] Panels = ["ToggleQueueCommand", "ToggleLyricsCommand"];
 
     public sealed record Step(string Name, bool Ok, string? Error, string[] Problems, string? Screenshot);
